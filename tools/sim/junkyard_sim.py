@@ -29,7 +29,7 @@ BEACH_MIN, BEACH_MAX, YARD_MIN, YARD_MAX = 18, 22, 100, 123
 WALL_THICKNESS, POOL_DROP, POOL_DEPTH_FRACTION = 4, 2, 0.5
 MIN_POOL_DEPTH, FLOOR_THICKNESS, BEACH_DROP, SAND_DEPTH = 60, 6, 3, 12
 EDGE_MARGIN, VISIBLE_LEFT_WALL, OFF_LIMIT = 2, 4, 40
-CACHE_FLOOR_ABOVE_GROUND = 2
+CACHE_FLOOR_ABOVE_GROUND = 0
 # ------------------------------------------------------------------------------------------------
 WORLD_W, WORLD_H, UNDERWORLD, BEACH_END, LAND_Y = 420, 1200, 1000, 340, 300
 
@@ -128,26 +128,21 @@ def generate(rng):
                 w.clear(x, y)
                 w.water.add((x, y))
 
-    def side_heaps(a, b):
-        x = a
-        for _ in range(32):
-            if x >= b:
+    def side_puddles(a, b):
+        x = a + rng.randint(4, 9)
+        for _ in range(16):
+            if x + 5 > b:
                 break
-            half = rng.randint(5, 9)
-            gap = rng.randint(4, 9)
-            c = x + gap + half
-            if c + half > b:
-                puddle(x + 1, b - 1)
-                break
-            puddle(x + 1, x + gap - 1)
-            heap(c, half, rng.randint(4, 8), rng.randint(2, 4))
-            x = c + half + 1
+            width = rng.randint(5, 8)
+            x1 = min(b - 1, x + width - 1)
+            puddle(x, x1)
+            x = x1 + rng.randint(12, 21)
 
     centre = yard_left + yard_w // 2
     centre_half = rng.randint(11, 14)
     heap(centre, centre_half, rng.randint(10, 12), rng.randint(4, 6))
-    side_heaps(yard_left + 3, centre - centre_half - 1)
-    side_heaps(centre + centre_half + 1, beach_left - 2)
+    side_puddles(yard_left + 3, centre - centre_half - 2)
+    side_puddles(centre + centre_half + 2, beach_left - 2)
     floor = yard_ground - CACHE_FLOOR_ABOVE_GROUND
     cx = centre - 1
     for dx in range(-1, 3):

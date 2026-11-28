@@ -1,3 +1,4 @@
+using Cogpunk.Content.Coghaven.Backgrounds;
 using Cogpunk.Core.UI;
 using Terraria;
 using Terraria.ModLoader;
@@ -13,12 +14,13 @@ namespace Cogpunk.Content.Coghaven
 	/// <para>A T4 area (user, 2026-11-06: "not locked by anything, but the enemies should have a T4 equivalent difficulty",
 	/// the pre-Wall-of-Flesh endgame of docs/balance's tier table): vanilla's spawns are off on the island
 	/// (<see cref="CoghavenSpawnRules"/>) and only its own enemies come: the Jade Golem (the Imperial Defender was removed 2026-11-11, user: "it is not fitting the
-	/// jade theme properly"). No music
-	/// of its own yet: the sky's stays. Medium priority, so its scene (and later its music) wins over the sky's.</para>
+	/// jade theme properly"). High priority so <see cref="CoghavenBackgroundStyle"/> wins over adjacent ocean/sky columns.</para>
 	/// </summary>
 	public class CoghavenBiome : ModBiome
 	{
-		public override SceneEffectPriority Priority => SceneEffectPriority.BiomeMedium;
+		public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
+
+		public override ModSurfaceBackgroundStyle SurfaceBackgroundStyle => ModContent.GetInstance<CoghavenBackgroundStyle>();
 
 		public override bool IsBiomeActive(Player player) {
 			return CoghavenSystem.Contains(player.Center);

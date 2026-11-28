@@ -8,12 +8,12 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 	/// telegraph frames, the rim lit).</summary>
 	public static class SheriffRigData
 	{
-		public const int CellWidth = 100, CellHeight = 76, OriginX = 50, OriginY = 74, Frames = 18;
+		public const int CellWidth = 108, CellHeight = 78, OriginX = 54, OriginY = 76, Frames = 18;
 		public const int Walk = 0, WalkFrames = 6, Idle = 6, IdleFrames = 2, Aim = 8, AimFrames = 3, Shoot = 11, ShootFrames = 3, Reload = 14, ReloadFrames = 4;
 		public const int AimAngle = 25, HatTopY = -74;
 		/// <summary>Game px a planted foot slides back per walk frame (the stride over half the cycle).</summary>
 		public const int WalkStep = 3;
-		public const int MuzzleLevelX = -43, MuzzleLevelY = -50, MuzzleUpX = -37, MuzzleUpY = -65, MuzzleDownX = -42, MuzzleDownY = -34;
+		public const int MuzzleLevelX = -46, MuzzleLevelY = -51, MuzzleUpX = -39, MuzzleUpY = -67, MuzzleDownX = -45, MuzzleDownY = -34;
 		public const int StarSpin = 6, StarCell = 26;
 	}
 }

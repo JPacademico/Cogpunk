@@ -138,7 +138,10 @@ namespace Cogpunk.Content.Research
 			// 2026-11-27 (0.4.0: mech armor pen, spark chain, economy chain)
 			CanOpener = "CanOpener",
 			Sparkling = "Sparkling", BetterSparks = "BetterSparks", InducedCombustion = "InducedCombustion",
-			Consumerism = "Consumerism", RealEstateSpeculation = "RealEstateSpeculation", FreeMarket = "FreeMarket";
+			Consumerism = "Consumerism", RealEstateSpeculation = "RealEstateSpeculation", FreeMarket = "FreeMarket",
+			// 2026-11-28 (0.6.1: gravestone suppression node)
+			RestInPeace = "RestInPeace";
+		public const int RestInPeaceGraves = 5;                // user-set: unlocked using 5 gravestones (any)
 		public const int CanOpenerKills = 10;                  // user-set: reveals after defeating 10 mech enemies
 		public const int CanOpenerArmorPen = 3;                // user-set: +3 armor penetration
 		public const float SparklingIgniteChance = 0.75f;      // Sparkling!: extra 75% roll to set enemies on fire
@@ -273,8 +276,11 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.ScrapManual)),
 			});
 			Add(new ResearchNode {
-				Name = Mandacaru, Column = 3, Row = 2, Cost = 1, IconItem = ModContent.ItemType<Desert.Weapons.Cakti>(),
-				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.ScrapManual)),
+				// 0.6.1 (user, 2026-11-28: "cak-ti node now shoud not be from trashtr0m manual instead it shoud reveal once the
+				// player has obtained a cactus block"): moved visually to the world-secrets column (-3, 2) while keeping its exact
+				// registration slot in All so saved sync indices never shift
+				Name = Mandacaru, Column = -3, Row = 2, Cost = 1, IconItem = ModContent.ItemType<Desert.Weapons.Cakti>(),
+				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
 				Recipes = new[] { ModContent.ItemType<Desert.Weapons.Cakti>() },
 			});
 			// 2026-11-18 (third research request); appended (a node's index is its sync bit)
@@ -505,8 +511,8 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				// "a new node that is an "?" until a player kills a cristal lizard. it should be called "twinkling" and increase chance
-				// for rarer gems and more gold to drop from them" (Underground.NPCs.CrystalLizard; the cost is my call: 1 point)
-				Name = Twinkling, Column = -2, Row = -1, Cost = 1, IconItem = ItemID.Diamond, Teaser = true, TeaserHint = "CrystalLizard",
+				// for rarer gems and more gold to drop from them" (Underground.NPCs.CrystalLizard; Ruby icon so it doesn't repeat GemPower's Diamond)
+				Name = Twinkling, Column = -2, Row = -1, Cost = 1, IconItem = ItemID.Ruby, Teaser = true, TeaserHint = "CrystalLizard",
 				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledCrystalLizard,
 			});
 			Add(new ResearchNode {
@@ -582,8 +588,8 @@ namespace Cogpunk.Content.Research
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledWithSpark,
 			});
 			Add(new ResearchNode {
-				// Economy chain 1/3 from Passive Income: "consumerism"
-				Name = Consumerism, Column = 3, Row = -2, Cost = 1, IconItem = ItemID.HermesBoots,
+				// Economy chain 1/3 from Passive Income: "consumerism" (LuckyHorseshoe icon so it doesn't repeat Jogger's HermesBoots)
+				Name = Consumerism, Column = 3, Row = -2, Cost = 1, IconItem = ItemID.LuckyHorseshoe,
 				Requires = new[] { PassiveIncome }, Links = new[] { PassiveIncome },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank || p.GetModPlayer<ResearchPlayer>().Has(PassiveIncome),
 			});
@@ -599,6 +605,35 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { RealEstateSpeculation }, Links = new[] { RealEstateSpeculation },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank || p.GetModPlayer<ResearchPlayer>().Has(PassiveIncome),
 			});
+			// 2026-11-28 (0.6.1); appended at the end so existing node sync indices stay unchanged (SKILL §3.11)
+			Add(new ResearchNode {
+				// "add a new node that can be unlocked using 5 grave stones (any) and it makes so diyng does not generate graves no more"
+				Name = RestInPeace, Column = 1, Row = 3, Cost = 0, IconItem = ItemID.Tombstone,
+				Requires = new[] { TheBasics },
+				Items = new[] { new ResearchItemCost(static item => ResearchItems.IsGravestone(item), RestInPeaceGraves, "AnyGravestone") },
+			});
+			ResearchItems.BuildWoodTable();
+			VerifyUniqueIcons();
+		}
+
+		public override void PostAddRecipes() {
+			ResearchItems.BuildWoodTable();                  // refresh once RecipeGroupID.Wood has every mod's woods
+		}
+
+		private static void VerifyUniqueIcons() {
+			var seen = new Dictionary<string, string>(all.Count);
+			for (int i = 0; i < all.Count; i++) {
+				ResearchNode n = all[i];
+				string key = n.IconTexture != null ? "tex:" + n.IconTexture
+					: n.IconGlyph >= 0 ? "glyph:" + n.IconGlyph
+					: "item:" + n.IconItem;
+				if (seen.TryGetValue(key, out string first)) {
+					Core.Safety.SafeLog.Warn("ResearchNodes.DuplicateIcon", $"Research nodes '{first}' and '{n.Name}' share icon {key}.");
+				}
+				else {
+					seen[key] = n.Name;
+				}
+			}
 		}
 
 		/// <summary>An artifact's record node's name (its item's class name with a prefix; saved: never rename).</summary>
@@ -654,22 +689,55 @@ namespace Cogpunk.Content.Research
 			all.Clear();
 			byName.Clear();
 			ResearchItems.ClearBenchTable();
+			ResearchItems.ClearWoodTable();
 			ResearchSparks.ClearCache();
 			Core.Hooks.SellPriceHooks.PlayerSellMultiplier = null;
 		}
 	}
 
 	/// <summary>Which items are ores (any item that places a tile vanilla flags as an ore, <c>TileID.Sets.Ore</c>: vanilla's and
-	/// other mods' ores alike), the four base pre-Hardmode tiers (The Basics' old step), and which are crafting tables
-	/// (<see cref="IsWorkBench"/>: The Basics' step since 0.2.2).</summary>
+	/// other mods' ores alike), the four base pre-Hardmode tiers (The Basics' old step), crafting tables
+	/// (<see cref="IsWorkBench"/>: The Basics' step since 0.2.2), and non-default woods (<see cref="WoodTaskKey"/>: 2026-11-28).</summary>
 	public static class ResearchItems
 	{
 		private static bool[] bench = Array.Empty<bool>();
+		private static string[] woodTaskKeys = Array.Empty<string>();
+		private static readonly int[] VanillaWoods = {
+			ItemID.BorealWood, ItemID.PalmWood, ItemID.RichMahogany, ItemID.Ebonwood,
+			ItemID.Shadewood, ItemID.Pearlwood, ItemID.AshWood, ItemID.SpookyWood, ItemID.DynastyWood,
+		};
 
 		/// <summary>"A crafting table" (0.2.2, user 2026-11-26: "for to unlock "the basics" node, the player has to just to obtain
 		/// a crafting table"): an item that places a Work Bench (any of vanilla's styles, <c>TileID.WorkBenches</c>) or another
 		/// mod's bench (a tile that counts as one: its <c>ModTile.AdjTiles</c> holds <c>TileID.WorkBenches</c>).</summary>
 		public static bool IsWorkBench(int type) => type > 0 && type < bench.Length && bench[type];
+
+		/// <summary>Precomputed task key (<c>"Wood:&lt;ItemName&gt;"</c>) for any wood item except vanilla default <c>ItemID.Wood</c>,
+		/// or null (D1: zero per-tick string allocation).</summary>
+		public static string WoodTaskKey(int type) => type > 0 && type < woodTaskKeys.Length ? woodTaskKeys[type] : null;
+
+		public static void BuildWoodTable() {
+			string[] keys = new string[ItemLoader.ItemCount];
+			for (int i = 0; i < VanillaWoods.Length; i++) {
+				int t = VanillaWoods[i];
+				if (t > 0 && t < keys.Length && t != ItemID.Wood) {
+					keys[t] = KnowledgeTasks.Wood(t);
+				}
+			}
+			if (RecipeGroup.recipeGroups != null && RecipeGroup.recipeGroups.TryGetValue(RecipeGroupID.Wood, out RecipeGroup group)
+				&& group?.ValidItems != null) {
+				foreach (int t in group.ValidItems) {
+					if (t > 0 && t < keys.Length && t != ItemID.Wood) {
+						keys[t] ??= KnowledgeTasks.Wood(t);
+					}
+				}
+			}
+			woodTaskKeys = keys;
+		}
+
+		public static void ClearWoodTable() {
+			woodTaskKeys = Array.Empty<string>();
+		}
 
 		/// <summary>Once, after every mod's content is in (<see cref="ResearchNodes.PostSetupContent"/>).</summary>
 		public static void BuildBenchTable() {
@@ -699,6 +767,19 @@ namespace Cogpunk.Content.Research
 			}
 			int t = item.createTile;
 			return t >= 0 && t < TileID.Sets.Ore.Length && TileID.Sets.Ore[t];
+		}
+
+		/// <summary>Any gravestone item (all 11 vanilla normal/gold tombstones, markers, crosses, headstones, and obelisks via
+		/// <c>TileID.Tombstones</c>, plus any modded tile counting as one).</summary>
+		public static bool IsGravestone(Item item) {
+			if (item == null || item.IsAir) {
+				return false;
+			}
+			int t = item.createTile;
+			if (t == TileID.Tombstones) {
+				return true;
+			}
+			return t >= TileID.Count && TileLoader.GetTile(t)?.AdjTiles is int[] adj && Array.IndexOf(adj, (int)TileID.Tombstones) >= 0;
 		}
 
 		/// <summary>The base tier (0 copper/tin, 1 iron/lead, 2 silver/tungsten, 3 gold/platinum) of an ore item, or -1.</summary>

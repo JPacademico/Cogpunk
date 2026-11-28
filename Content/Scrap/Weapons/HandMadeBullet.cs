@@ -13,17 +13,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// The <see cref="HandMadeGun"/>'s copper-jacketed slug: fast (28 px/tick across two updates), zero spread, and bounces
-	/// once off the first wall it strikes before breaking on a second wall or its first enemy hit. Pre-rendered in
-	/// <see cref="Headings"/> headings (D4: never rotated at runtime).
+	/// The <see cref="HandMadeGun"/>'s copper-jacketed slug: fast (28 px/tick across two updates), zero spread, and shatters
+	/// into a live Wand of Sparking spark when it bounces off a wall (user, 2026-11-28: "'hand-made gun' projectile should
+	/// become a spark when it bounces"). Pre-rendered in <see cref="Headings"/> headings (D4: never rotated at runtime).
 	/// </summary>
 	public class HandMadeBullet : CogpunkProjectile
 	{
 		public const int Headings = 16;
 		public const int Lifetime = 240;
+		public const float BounceSparkSpeed = 7.5f;
 		private const int Cell = 12, Stride = 14;
-
-		private ref float Bounces => ref Projectile.ai[0];
 
 		public override void SetStaticDefaults() {
 			Main.projFrames[Type] = Headings;
@@ -53,26 +52,27 @@ namespace Cogpunk.Content.Scrap.Weapons
 		}
 
 		public override bool OnTileCollide(Vector2 oldVelocity) {
-			if (Bounces >= 1f) {
-				return true;
-			}
-			Bounces = 1f;
-			if (Projectile.velocity.X != oldVelocity.X) {
-				Projectile.velocity.X = -oldVelocity.X;
-			}
-			if (Projectile.velocity.Y != oldVelocity.Y) {
-				Projectile.velocity.Y = -oldVelocity.Y;
-			}
+			float vx = Projectile.velocity.X != oldVelocity.X ? -oldVelocity.X : Projectile.velocity.X;
+			float vy = Projectile.velocity.Y != oldVelocity.Y ? -oldVelocity.Y : Projectile.velocity.Y;
+			Vector2 bounceDir = new Vector2(vx, vy).SafeNormalize(-oldVelocity.SafeNormalize(Vector2.UnitX));
 			if (Projectile.owner == Main.myPlayer) {
-				Projectile.netUpdate = true;
-			}
-			if (!Main.dedServ) {
-				SoundEngine.PlaySound(SoundID.Item10 with { Pitch = 0.4f, Volume = 0.5f, MaxInstances = 4 }, Projectile.Center);
-				for (int i = 0; i < 4; i++) {
-					SafeSpawn.TryNewDust(Projectile.Center - new Vector2(3f), 6, 6, DustID.Copper, out _);
+				Vector2 sparkVel = bounceDir * BounceSparkSpeed + new Vector2(0f, -0.6f);
+				if (SafeSpawn.TryNewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, sparkVel,
+						ProjectileID.WandOfSparkingSpark, Projectile.damage, Projectile.knockBack * 0.5f,
+						out Projectile spark, Projectile.owner, ai0: 4f)) {
+					spark.DamageType = DamageClass.Ranged;
 				}
 			}
-			return false;
+			if (!Main.dedServ) {
+				SoundEngine.PlaySound(SoundID.Item10 with { Pitch = 0.45f, Volume = 0.55f, MaxInstances = 4 }, Projectile.Center);
+				for (int i = 0; i < 5; i++) {
+					if (SafeSpawn.TryNewDust(Projectile.Center - new Vector2(3f), 6, 6, i < 3 ? DustID.Torch : DustID.Copper, out Dust d)) {
+						d.velocity = bounceDir.RotatedByRandom(0.5f) * Main.rand.NextFloat(1.2f, 3.2f);
+						d.noGravity = i < 3;
+					}
+				}
+			}
+			return true;
 		}
 
 		public override bool PreDraw(ref Color lightColor) {

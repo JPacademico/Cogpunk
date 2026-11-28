@@ -1,58 +1,56 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
 using Cogpunk.Content.Research;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.GameContent.ItemDropRules;
+using Terraria.GameContent.Tile_Entities;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.Default;
+using Terraria.ModLoader.IO;
 
 namespace Cogpunk.Content.Artifacts
 {
 	/// <summary>
-	/// Artifacts (user, 2026-11-26: "a new important mechanic for our mod, it should be called "Artifacts". artifacts are rare
-	/// drops or secret itens that can only be obtained once per WORLD and have the artifact tag on it. artifact weapons cant be
-	/// combined on the combinator, only one artifact accessory can be equiped at a time, artifacts cant be stolen by the drone.
-	/// Picking an artifact for the first time rewards a knowledge point and unlocks a new tab on the ancient research table
-	/// called "Artifacts". Artifacts should not be bound by normal balancing metrics, being able to be up to 80% better than
-	/// other itens on its category").
+	/// Artifacts (2026-11-26; hardened 0.6.1, 2026-11-28):
 	/// <list type="bullet">
-	/// <item>An artifact is an item listed in <see cref="Names"/> (its class name), flagged in <see cref="CogpunkSets.Artifact"/>
-	/// and given <see cref="ArtifactRarity"/>: the tag and a line in its tooltip (<see cref="ArtifactGlobalItem"/>).</item>
-	/// <item>Once per world: each artifact has a world flag (<see cref="WorldFlagSystem"/>, saved by name and synced), set when
-	/// someone in the world first picks it up (the picker's client tells the server, <see cref="ArtifactPickupPacket"/>); its drop
-	/// rule (<see cref="ArtifactDropRule"/>) never drops it again in that world. While a dropped artifact lies on the ground
-	/// unclaimed, no second one drops (<see cref="Dropped"/>, this session only: should the world close with it still lying
-	/// there, it may drop again).</item>
-	/// <item>The first time a character picks up each artifact: one knowledge point (a task, <see cref="TaskKey"/>, so never
-	/// twice for one artifact), its record in the research window's Artifacts tab, which shows from the first one on
-	/// (<see cref="ResearchPlayer.ArtifactsTab"/>).</item>
-	/// <item>Never combined (<see cref="Combinator.Combination.CombinationRules"/>), never stolen (the Delivery Drone), never
-	/// researched in Journey mode (no duplicates), and one artifact accessory worn at a time (<see cref="ArtifactGlobalItem"/>).</item>
-	/// <item>Balance (D3 rule 11): up to 80% over the same-tier anchor of its category.</item>
+	/// <item>Rare/secret items flagged in <see cref="CogpunkSets.Artifact"/> with <see cref="ArtifactRarity"/>, obtainable only
+	/// once per world, never combined, never stolen, never duplicated via Journey research, and limited to one artifact accessory
+	/// equipped at a time.</item>
+	/// <item><b>0.6.1 Anti-Duplication Guard</b> (user, 2026-11-28: "Only one of each artifact item can exist on the world so if
+	/// another one of the same comes (a player figuring out a way to duplicate it, like bringing from another world) the oldest
+	/// existing one stays and the new copy vanishes upon entering the world"):
+	/// each artifact <see cref="Item"/> carries a persistent 64-bit <c>InstanceId</c>, and each world persists the canonical
+	/// <c>ownerIds</c> of the oldest artifact of each kind in that world. Upon world load, player world entry
+	/// (<see cref="ArtifactPlayer.OnEnterWorld"/>), and periodic 1-second audits across ground items, chests, item frames, weapon
+	/// racks, mannequins, hat racks, inventories, equipment, cursor, trash, and all four personal banks, the oldest canonical
+	/// instance stays and any newer or foreign-world duplicate immediately vanishes.</item>
 	/// </list>
-	/// D0: lookups bounds-checked; the packet's item type checked (an artifact, else ignored). D2: the server decides the drops
-	/// and keeps the world flags; the picker's client pays its own knowledge point (as every task).
 	/// </summary>
 	public sealed class ArtifactSystem : ModSystem
 	{
-		/// <summary>The artifacts' item class names, in a fixed order (their world flags are saved by these names: never rename
-		/// one). 2026-11-26: the Jade Cursed Glaives.</summary>
+		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one).</summary>
 		public static readonly string[] Names = { "JadeCursedGlaives" };
 
 		private static int[] flags = Array.Empty<int>();
 		private static int[] types = Array.Empty<int>();
 		private static bool[] dropped = Array.Empty<bool>();
+		private static ulong[] ownerIds = Array.Empty<ulong>();
 		private static string[] taskKeys = Array.Empty<string>();
+		private static bool[] seenThisSweep = Array.Empty<bool>();
 
-		/// <summary>The artifacts' item types, in <see cref="Names"/>' order (0 for one missing); found on first use after the
-		/// items are loaded (the research tree asks in its own PostSetupContent, whichever system runs first).</summary>
+		private static FieldInfo dollItemsField;
+		private static FieldInfo hatRackItemsField;
+
 		public static IReadOnlyList<int> Types {
 			get {
 				EnsureTypes();
@@ -77,11 +75,15 @@ namespace Cogpunk.Content.Artifacts
 		public override void Load() {
 			flags = new int[Names.Length];
 			dropped = new bool[Names.Length];
+			ownerIds = new ulong[Names.Length];
 			taskKeys = new string[Names.Length];
+			seenThisSweep = new bool[Names.Length];
 			for (int k = 0; k < Names.Length; k++) {
 				flags[k] = WorldFlagSystem.Register("Artifact." + Names[k]);
 				taskKeys[k] = "Artifact:" + Names[k];
 			}
+			dollItemsField = typeof(TEDisplayDoll).GetField("_items", BindingFlags.Instance | BindingFlags.NonPublic);
+			hatRackItemsField = typeof(TEHatRack).GetField("_items", BindingFlags.Instance | BindingFlags.NonPublic);
 		}
 
 		public override void PostSetupContent() {
@@ -92,14 +94,373 @@ namespace Cogpunk.Content.Artifacts
 			flags = Array.Empty<int>();
 			types = Array.Empty<int>();
 			dropped = Array.Empty<bool>();
+			ownerIds = Array.Empty<ulong>();
 			taskKeys = Array.Empty<string>();
+			seenThisSweep = Array.Empty<bool>();
+			dollItemsField = hatRackItemsField = null;
 		}
 
 		public override void ClearWorld() {
 			Array.Clear(dropped);
+			Array.Clear(ownerIds);
+			Array.Clear(seenThisSweep);
 		}
 
-		/// <summary>The index of <paramref name="type"/> among the artifacts, or -1.</summary>
+		public override void SaveWorldData(TagCompound tag) {
+			TagCompound owners = new();
+			for (int k = 0; k < Names.Length && k < ownerIds.Length; k++) {
+				if (ownerIds[k] != 0UL) {
+					owners[Names[k]] = unchecked((long)ownerIds[k]);
+				}
+			}
+			if (owners.Count > 0) {
+				tag["ArtifactOwners"] = owners;
+			}
+		}
+
+		public override void LoadWorldData(TagCompound tag) {
+			Array.Clear(ownerIds);
+			if (!tag.ContainsKey("ArtifactOwners")) {
+				return;
+			}
+			TagCompound owners = tag.GetCompound("ArtifactOwners");
+			for (int k = 0; k < Names.Length && k < ownerIds.Length; k++) {
+				if (owners.ContainsKey(Names[k])) {
+					ownerIds[k] = unchecked((ulong)owners.GetLong(Names[k]));
+				}
+			}
+		}
+
+		public override void NetSend(BinaryWriter writer) {
+			writer.Write((byte)Names.Length);
+			for (int k = 0; k < Names.Length; k++) {
+				writer.Write(k < ownerIds.Length ? ownerIds[k] : 0UL);
+			}
+		}
+
+		public override void NetReceive(BinaryReader reader) {
+			int count = reader.ReadByte();
+			for (int k = 0; k < count; k++) {
+				ulong id = reader.ReadUInt64();
+				if (k < ownerIds.Length) {
+					ownerIds[k] = id;
+				}
+			}
+		}
+
+		public override void PostWorldLoad() {
+			if (Main.netMode == NetmodeID.MultiplayerClient) {
+				return;
+			}
+			// Audit world containers & ground items first so any artifact already placed in the world keeps priority
+			AuditWorldAndPlayers(enteringPlayerWhoAmI: -1);
+		}
+
+		public override void PostUpdateWorld() {
+			if (Main.netMode == NetmodeID.MultiplayerClient || Main.GameUpdateCount % 60 != 0) {
+				return;
+			}
+			AuditWorldAndPlayers(enteringPlayerWhoAmI: -1);
+		}
+
+		internal static ulong NextInstanceId() {
+			Span<byte> buf = stackalloc byte[8];
+			RandomNumberGenerator.Fill(buf);
+			ulong val = BitConverter.ToUInt64(buf);
+			return val == 0UL ? 1UL : val;
+		}
+
+		internal static ulong EnsureInstanceId(Item item) {
+			if (!IsArtifact(item)) {
+				return 0UL;
+			}
+			if (item.stack > 1) {
+				item.stack = 1;
+			}
+			if (!item.TryGetGlobalItem(out ArtifactGlobalItem g)) {
+				return 0UL;
+			}
+			if (g.InstanceId == 0UL) {
+				g.InstanceId = NextInstanceId();
+			}
+			return g.InstanceId;
+		}
+
+		internal static ulong GetOwnerId(int artifactIdx) =>
+			artifactIdx >= 0 && artifactIdx < ownerIds.Length ? ownerIds[artifactIdx] : 0UL;
+
+		internal static void ClaimCanonicalOwner(int artifactIdx, int itemType, ulong instanceId) {
+			if (artifactIdx < 0 || artifactIdx >= ownerIds.Length || instanceId == 0UL || Main.netMode == NetmodeID.MultiplayerClient) {
+				return;
+			}
+			bool changed = ownerIds[artifactIdx] != instanceId;
+			ownerIds[artifactIdx] = instanceId;
+			MarkObtained(itemType);
+			if (changed && Main.netMode == NetmodeID.Server) {
+				NetMessage.SendData(MessageID.WorldData);
+			}
+		}
+
+		/// <summary>
+		/// Sweeps world storage (chests, racks/frames/mannequins, ground items) BEFORE player slots so the oldest existing world
+		/// copy always stays, and any second copy or mismatched <c>InstanceId</c> vanishes.
+		/// </summary>
+		internal static void AuditWorldAndPlayers(int enteringPlayerWhoAmI) {
+			EnsureTypes();
+			if (seenThisSweep.Length != Names.Length) {
+				seenThisSweep = new bool[Names.Length];
+			}
+			Array.Clear(seenThisSweep);
+
+			// 1. Chests in the world
+			for (int c = 0; c < Main.maxChests; c++) {
+				Chest chest = Main.chest[c];
+				if (chest?.item == null) {
+					continue;
+				}
+				for (int s = 0; s < chest.item.Length; s++) {
+					CheckAndPurgeWorldSlot(chest.item[s], notifyLocalPlayer: false);
+				}
+			}
+
+			// 2. TileEntities (Item Frames, Weapon Racks, Food Platters, Mannequins, Hat Racks)
+			foreach (KeyValuePair<int, TileEntity> kv in TileEntity.ByID) {
+				TileEntity te = kv.Value;
+				if (te is TEItemFrame frame) {
+					CheckAndPurgeWorldSlot(frame.item, notifyLocalPlayer: false);
+				}
+				else if (te is TEWeaponsRack rack) {
+					CheckAndPurgeWorldSlot(rack.item, notifyLocalPlayer: false);
+				}
+				else if (te is TEFoodPlatter platter) {
+					CheckAndPurgeWorldSlot(platter.item, notifyLocalPlayer: false);
+				}
+				else if (te is TEDisplayDoll && dollItemsField?.GetValue(te) is Item[] dollItems) {
+					for (int i = 0; i < dollItems.Length; i++) {
+						CheckAndPurgeWorldSlot(dollItems[i], notifyLocalPlayer: false);
+					}
+				}
+				else if (te is TEHatRack && hatRackItemsField?.GetValue(te) is Item[] hatItems) {
+					for (int i = 0; i < hatItems.Length; i++) {
+						CheckAndPurgeWorldSlot(hatItems[i], notifyLocalPlayer: false);
+					}
+				}
+			}
+
+			// 3. World ground items (Main.item)
+			for (int i = 0; i < Main.maxItems; i++) {
+				Item ground = Main.item[i];
+				if (ground == null || !ground.active || ground.IsAir) {
+					continue;
+				}
+				if (CheckShouldVanish(ground)) {
+					ground.TurnToAir();
+					if (Main.netMode == NetmodeID.Server) {
+						NetMessage.SendData(MessageID.SyncItem, -1, -1, null, i);
+					}
+				}
+			}
+
+			// 4. Existing active players first, then the newly entering player last (so existing holders always beat newcomers!)
+			for (int pass = 0; pass < 2; pass++) {
+				for (int p = 0; p < Main.maxPlayers; p++) {
+					bool isEntering = (p == enteringPlayerWhoAmI);
+					if ((pass == 0 && isEntering) || (pass == 1 && !isEntering)) {
+						continue;
+					}
+					Player plr = Main.player[p];
+					if (plr == null || !plr.active) {
+						continue;
+					}
+					SweepPlayerContainers(plr, includeCursorAndBanks: Main.netMode == NetmodeID.SinglePlayer && p == Main.myPlayer,
+						notifyPlayer: Main.netMode == NetmodeID.SinglePlayer && p == Main.myPlayer);
+				}
+			}
+		}
+
+		private static void CheckAndPurgeWorldSlot(Item item, bool notifyLocalPlayer) {
+			if (item == null || item.IsAir || !IsArtifact(item)) {
+				return;
+			}
+			if (CheckShouldVanish(item)) {
+				int vanishedType = item.type;
+				item.TurnToAir();
+				if (notifyLocalPlayer && !Main.dedServ) {
+					NotifyVanished(vanishedType);
+				}
+			}
+		}
+
+		private static bool CheckShouldVanish(Item item) {
+			int k = IndexOf(item.type);
+			if (k < 0) {
+				return false;
+			}
+			ulong id = EnsureInstanceId(item);
+
+			// Already saw the world's single allowed instance during this sweep -> duplicate (even with cloned InstanceId!)
+			if (seenThisSweep[k]) {
+				return true;
+			}
+
+			// World already has a canonical owner InstanceId from earlier, and this item is a different copy (e.g. from another world)
+			if (ownerIds[k] != 0UL && id != ownerIds[k]) {
+				return true;
+			}
+
+			// If the world flag says an artifact was already obtained in this world while ownerIds[k] was 0 (legacy world save),
+			// claim the first existing copy seen in this world as its canonical owner; any subsequent copy will fail above!
+			if (ownerIds[k] == 0UL) {
+				ClaimCanonicalOwner(k, item.type, id);
+			}
+
+			seenThisSweep[k] = true;
+			return false;
+		}
+
+		internal static void SweepPlayerContainers(Player plr, bool includeCursorAndBanks, bool notifyPlayer) {
+			ScanItemArray(plr.inventory, notifyPlayer);
+			ScanItemArray(plr.armor, notifyPlayer);
+			ScanItemArray(plr.miscEquips, notifyPlayer);
+			CheckAndPurgeWorldSlot(plr.trashItem, notifyPlayer);
+			if (includeCursorAndBanks) {
+				CheckAndPurgeWorldSlot(Main.mouseItem, notifyPlayer);
+				ScanItemArray(plr.bank?.item, notifyPlayer);
+				ScanItemArray(plr.bank2?.item, notifyPlayer);
+				ScanItemArray(plr.bank3?.item, notifyPlayer);
+				ScanItemArray(plr.bank4?.item, notifyPlayer);
+			}
+		}
+
+		private static void ScanItemArray(Item[] arr, bool notifyPlayer) {
+			if (arr == null) {
+				return;
+			}
+			for (int i = 0; i < arr.Length; i++) {
+				CheckAndPurgeWorldSlot(arr[i], notifyPlayer);
+			}
+		}
+
+		/// <summary>Checks whether any copy of <paramref name="artifactIdx"/> currently exists in world containers, on the ground,
+		/// or on another online player (<c>!= excludePlayer</c>).</summary>
+		internal static bool ExistsInWorldOutsidePlayer(int artifactIdx, int excludePlayer) {
+			EnsureTypes();
+			if (artifactIdx < 0 || artifactIdx >= types.Length) {
+				return false;
+			}
+			int targetType = types[artifactIdx];
+			if (targetType <= 0) {
+				return false;
+			}
+
+			for (int c = 0; c < Main.maxChests; c++) {
+				Item[] items = Main.chest[c]?.item;
+				if (items != null && ArrayHasType(items, targetType)) {
+					return true;
+				}
+			}
+			foreach (KeyValuePair<int, TileEntity> kv in TileEntity.ByID) {
+				TileEntity te = kv.Value;
+				if (te is TEItemFrame f && f.item != null && !f.item.IsAir && f.item.type == targetType) {
+					return true;
+				}
+				if (te is TEWeaponsRack r && r.item != null && !r.item.IsAir && r.item.type == targetType) {
+					return true;
+				}
+				if (te is TEFoodPlatter pl && pl.item != null && !pl.item.IsAir && pl.item.type == targetType) {
+					return true;
+				}
+				if (te is TEDisplayDoll && dollItemsField?.GetValue(te) is Item[] di && ArrayHasType(di, targetType)) {
+					return true;
+				}
+				if (te is TEHatRack && hatRackItemsField?.GetValue(te) is Item[] hi && ArrayHasType(hi, targetType)) {
+					return true;
+				}
+			}
+			for (int i = 0; i < Main.maxItems; i++) {
+				Item ground = Main.item[i];
+				if (ground != null && ground.active && !ground.IsAir && ground.type == targetType) {
+					return true;
+				}
+			}
+			for (int p = 0; p < Main.maxPlayers; p++) {
+				if (p == excludePlayer) {
+					continue;
+				}
+				Player plr = Main.player[p];
+				if (plr == null || !plr.active) {
+					continue;
+				}
+				if (ArrayHasType(plr.inventory, targetType) || ArrayHasType(plr.armor, targetType)
+					|| ArrayHasType(plr.miscEquips, targetType)
+					|| (plr.trashItem != null && !plr.trashItem.IsAir && plr.trashItem.type == targetType)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private static bool ArrayHasType(Item[] arr, int type) {
+			if (arr == null) {
+				return false;
+			}
+			for (int i = 0; i < arr.Length; i++) {
+				if (arr[i] != null && !arr[i].IsAir && arr[i].type == type) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		internal static void PurgeAllOfKindOnLocalClient(Player localPlayer, int artifactIdx) {
+			EnsureTypes();
+			if (localPlayer == null || artifactIdx < 0 || artifactIdx >= types.Length) {
+				return;
+			}
+			int targetType = types[artifactIdx];
+			bool removedAny = false;
+
+			void PurgeArr(Item[] arr) {
+				if (arr == null) {
+					return;
+				}
+				for (int i = 0; i < arr.Length; i++) {
+					if (arr[i] != null && !arr[i].IsAir && arr[i].type == targetType) {
+						arr[i].TurnToAir();
+						removedAny = true;
+					}
+				}
+			}
+
+			PurgeArr(localPlayer.inventory);
+			PurgeArr(localPlayer.armor);
+			PurgeArr(localPlayer.miscEquips);
+			if (localPlayer.trashItem != null && !localPlayer.trashItem.IsAir && localPlayer.trashItem.type == targetType) {
+				localPlayer.trashItem.TurnToAir();
+				removedAny = true;
+			}
+			if (Main.mouseItem != null && !Main.mouseItem.IsAir && Main.mouseItem.type == targetType) {
+				Main.mouseItem.TurnToAir();
+				removedAny = true;
+			}
+			PurgeArr(localPlayer.bank?.item);
+			PurgeArr(localPlayer.bank2?.item);
+			PurgeArr(localPlayer.bank3?.item);
+			PurgeArr(localPlayer.bank4?.item);
+
+			if (removedAny && !Main.dedServ) {
+				NotifyVanished(targetType);
+			}
+		}
+
+		internal static void NotifyVanished(int itemType) {
+			if (Main.dedServ) {
+				return;
+			}
+			Main.NewText(Language.GetTextValue("Mods.Cogpunk.Artifacts.DuplicateVanished", Lang.GetItemNameValue(itemType)),
+				new Color(223, 185, 78));
+		}
+
 		public static int IndexOf(int type) {
 			if (type <= ItemID.None) {
 				return -1;
@@ -117,31 +478,26 @@ namespace Cogpunk.Content.Artifacts
 
 		public static bool IsArtifact(Item item) => item != null && !item.IsAir && IsArtifact(item.type);
 
-		/// <summary>The knowledge task of its first pickup ("Artifact:" + its name; saved: never rename), or null.</summary>
 		public static string TaskKey(int type) {
 			int k = IndexOf(type);
 			return k >= 0 ? taskKeys[k] : null;
 		}
 
-		/// <summary>Someone in this world has picked it up (it never drops here again).</summary>
 		public static bool Obtained(int type) {
 			int k = IndexOf(type);
 			return k >= 0 && WorldFlagSystem.Get(flags[k]);
 		}
 
-		/// <summary>One lies on the ground, dropped this session and not yet picked up (the server's).</summary>
 		public static bool Dropped(int type) {
 			int k = IndexOf(type);
 			return k >= 0 && dropped[k];
 		}
 
-		/// <summary>It may drop now (the server asks): an artifact neither obtained in this world nor lying on its ground.</summary>
 		public static bool Available(int type) {
 			int k = IndexOf(type);
-			return k >= 0 && !WorldFlagSystem.Get(flags[k]) && !dropped[k];
+			return k >= 0 && !WorldFlagSystem.Get(flags[k]) && !dropped[k] && ownerIds[k] == 0UL;
 		}
 
-		/// <summary>The server: one just dropped.</summary>
 		public static void MarkDropped(int type) {
 			int k = IndexOf(type);
 			if (k >= 0) {
@@ -149,7 +505,6 @@ namespace Cogpunk.Content.Artifacts
 			}
 		}
 
-		/// <summary>The server (or singleplayer): someone picked it up; this world is done with it (saved, synced).</summary>
 		public static void MarkObtained(int type) {
 			int k = IndexOf(type);
 			if (k < 0 || Main.netMode == NetmodeID.MultiplayerClient) {
@@ -165,19 +520,119 @@ namespace Cogpunk.Content.Artifacts
 			}
 		}
 
-		/// <summary>The picker's client: an artifact was picked up. The world is told (the server keeps its flag), and the
-		/// character's first one of this kind pays a knowledge point and records it in the Artifacts tab.</summary>
 		public static void OnPickedUp(Player player, Item item) {
 			if (player == null || player.whoAmI != Main.myPlayer || !IsArtifact(item)) {
 				return;
 			}
+			ulong id = EnsureInstanceId(item);
+			int k = IndexOf(item.type);
 			if (Main.netMode == NetmodeID.SinglePlayer) {
-				MarkObtained(item.type);
+				if (k >= 0 && ownerIds[k] == 0UL) {
+					ClaimCanonicalOwner(k, item.type, id);
+				}
+				else {
+					MarkObtained(item.type);
+				}
 			}
-			else if (Main.netMode == NetmodeID.MultiplayerClient && !Obtained(item.type)) {
-				ModContent.GetInstance<ArtifactPickupPacket>().Send(item.type);
+			else if (Main.netMode == NetmodeID.MultiplayerClient && (!Obtained(item.type) || (k >= 0 && ownerIds[k] == 0UL))) {
+				ModContent.GetInstance<ArtifactPickupPacket>().Send(item.type, id);
 			}
 			player.GetModPlayer<ResearchPlayer>().FoundArtifact(item.type);
+		}
+	}
+
+	/// <summary>
+	/// Enforces the one-per-world Artifact anti-duplication security check immediately when a player enters a world
+	/// (<see cref="OnEnterWorld"/>) and once a second on client-private banks/cursor in multiplayer.
+	/// </summary>
+	public sealed class ArtifactPlayer : ModPlayer
+	{
+		public override void OnEnterWorld() {
+			if (Player.whoAmI != Main.myPlayer) {
+				return;
+			}
+			if (Main.netMode == NetmodeID.SinglePlayer) {
+				ArtifactSystem.AuditWorldAndPlayers(enteringPlayerWhoAmI: Player.whoAmI);
+			}
+			else if (Main.netMode == NetmodeID.MultiplayerClient) {
+				EnforceAndReportMultiplayerEntry();
+			}
+		}
+
+		public override void PostUpdate() {
+			if (Player.whoAmI != Main.myPlayer || Main.netMode != NetmodeID.MultiplayerClient || Main.GameUpdateCount % 60 != 0) {
+				return;
+			}
+			EnforceLocalDuplicatesAndMismatches();
+		}
+
+		private void EnforceAndReportMultiplayerEntry() {
+			int n = ArtifactSystem.Names.Length;
+			Span<ulong> heldIds = stackalloc ulong[n];
+			DeduplicateLocalSlots(heldIds);
+
+			for (int k = 0; k < n; k++) {
+				if (heldIds[k] == 0UL) {
+					continue;
+				}
+				ulong worldOwner = ArtifactSystem.GetOwnerId(k);
+				if (worldOwner != 0UL && heldIds[k] != worldOwner) {
+					ArtifactSystem.PurgeAllOfKindOnLocalClient(Player, k);
+					continue;
+				}
+				ModContent.GetInstance<ArtifactEnterAuditPacket>().Send((byte)k, heldIds[k]);
+			}
+		}
+
+		private void EnforceLocalDuplicatesAndMismatches() {
+			int n = ArtifactSystem.Names.Length;
+			Span<ulong> heldIds = stackalloc ulong[n];
+			DeduplicateLocalSlots(heldIds);
+			for (int k = 0; k < n; k++) {
+				ulong worldOwner = ArtifactSystem.GetOwnerId(k);
+				if (heldIds[k] != 0UL && worldOwner != 0UL && heldIds[k] != worldOwner) {
+					ArtifactSystem.PurgeAllOfKindOnLocalClient(Player, k);
+				}
+			}
+		}
+
+		private void DeduplicateLocalSlots(Span<ulong> firstSeenIds) {
+			ScanArrLocal(Player.inventory, firstSeenIds);
+			ScanArrLocal(Player.armor, firstSeenIds);
+			ScanArrLocal(Player.miscEquips, firstSeenIds);
+			ScanSlotLocal(Player.trashItem, firstSeenIds);
+			ScanSlotLocal(Main.mouseItem, firstSeenIds);
+			ScanArrLocal(Player.bank?.item, firstSeenIds);
+			ScanArrLocal(Player.bank2?.item, firstSeenIds);
+			ScanArrLocal(Player.bank3?.item, firstSeenIds);
+			ScanArrLocal(Player.bank4?.item, firstSeenIds);
+		}
+
+		private static void ScanArrLocal(Item[] arr, Span<ulong> firstSeenIds) {
+			if (arr == null) {
+				return;
+			}
+			for (int i = 0; i < arr.Length; i++) {
+				ScanSlotLocal(arr[i], firstSeenIds);
+			}
+		}
+
+		private static void ScanSlotLocal(Item it, Span<ulong> firstSeenIds) {
+			if (it == null || it.IsAir || !ArtifactSystem.IsArtifact(it)) {
+				return;
+			}
+			int k = ArtifactSystem.IndexOf(it.type);
+			if (k < 0 || k >= firstSeenIds.Length) {
+				return;
+			}
+			ulong id = ArtifactSystem.EnsureInstanceId(it);
+			if (firstSeenIds[k] != 0UL) {
+				int t = it.type;
+				it.TurnToAir();
+				ArtifactSystem.NotifyVanished(t);
+				return;
+			}
+			firstSeenIds[k] = id;
 		}
 	}
 
@@ -188,14 +643,50 @@ namespace Cogpunk.Content.Artifacts
 
 		public override Color RarityColor => Color.Lerp(Jade, Gold, (MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f) + 1f) * 0.5f);
 
-		/// <summary>The tag's colour (the tooltip line): the rarity's.</summary>
 		public static Color Tint => Color.Lerp(Jade, Gold, (MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f) + 1f) * 0.5f);
 	}
 
-	/// <summary>The artifacts' items: the tag in the tooltip, one artifact accessory worn at a time, the pickup.</summary>
+	/// <summary>Per-entity Artifact item metadata (<see cref="InstanceId"/>), tooltip tag, single-accessory rule, and pickup hook.</summary>
 	public sealed class ArtifactGlobalItem : GlobalItem
 	{
+		public ulong InstanceId;
+
+		public override bool InstancePerEntity => true;
+
 		public override bool AppliesToEntity(Item entity, bool lateInstantiation) => ArtifactSystem.IsArtifact(entity.type);
+
+		public override GlobalItem Clone(Item from, Item to) {
+			ArtifactGlobalItem copy = (ArtifactGlobalItem)base.Clone(from, to);
+			copy.InstanceId = InstanceId;
+			return copy;
+		}
+
+		public override void OnCreated(Item item, ItemCreationContext context) {
+			ArtifactSystem.EnsureInstanceId(item);
+		}
+
+		public override void SaveData(Item item, TagCompound tag) {
+			if (InstanceId != 0UL) {
+				tag["InstanceId"] = unchecked((long)InstanceId);
+			}
+		}
+
+		public override void LoadData(Item item, TagCompound tag) {
+			if (tag.ContainsKey("InstanceId")) {
+				InstanceId = unchecked((ulong)tag.GetLong("InstanceId"));
+			}
+			if (InstanceId == 0UL) {
+				InstanceId = ArtifactSystem.NextInstanceId();
+			}
+		}
+
+		public override void NetSend(Item item, BinaryWriter writer) {
+			writer.Write(InstanceId);
+		}
+
+		public override void NetReceive(Item item, BinaryReader reader) {
+			InstanceId = reader.ReadUInt64();
+		}
 
 		public override void ModifyTooltips(Item item, List<TooltipLine> tooltips) {
 			int at = tooltips.FindIndex(static l => l.Mod == "Terraria" && l.Name == "ItemName");
@@ -208,16 +699,13 @@ namespace Cogpunk.Content.Artifacts
 			}
 		}
 
-		/// <summary>"only one artifact accessory can be equiped at a time": refused while another one is worn in another slot:
-		/// vanilla's seven functional accessory slots (armor 3..9) and, for the player whose slots the modded ones read now
-		/// (tModLoader's <c>ModAccessorySlot</c>s follow <c>Main.CurrentPlayer</c>), the modded ones.</summary>
 		public override bool CanEquipAccessory(Item item, Player player, int slot, bool modded) {
 			if (!item.accessory) {
 				return true;
 			}
 			for (int i = 3; i < 10 && i < player.armor.Length; i++) {
 				if (!modded && i == slot) {
-					continue;                                    // the slot it goes into: what is there now comes out
+					continue;
 				}
 				if (WornElsewhere(player.armor[i], item)) {
 					return false;
@@ -239,7 +727,8 @@ namespace Cogpunk.Content.Artifacts
 			return true;
 		}
 
-		private static bool WornElsewhere(Item other, Item item) => other != null && !other.IsAir && !ReferenceEquals(other, item) && ArtifactSystem.IsArtifact(other);
+		private static bool WornElsewhere(Item other, Item item) =>
+			other != null && !other.IsAir && !ReferenceEquals(other, item) && ArtifactSystem.IsArtifact(other);
 
 		public override bool OnPickup(Item item, Player player) {
 			ArtifactSystem.OnPickedUp(player, item);
@@ -247,11 +736,6 @@ namespace Cogpunk.Content.Artifacts
 		}
 	}
 
-	/// <summary>
-	/// An artifact's drop: <see cref="Denominator"/> to 1 (with the killer's luck, as vanilla's own rules), only while
-	/// <see cref="ArtifactSystem.Available"/> and the rule's own test hold; a drop marks it lying on the ground. Secret: it shows in no
-	/// bestiary (user: "rare drops or secret itens").
-	/// </summary>
 	public sealed class ArtifactDropRule : IItemDropRule
 	{
 		public readonly int ItemType;
@@ -283,35 +767,97 @@ namespace Cogpunk.Content.Artifacts
 		}
 	}
 
-	/// <summary>The picker's client -> the server: an artifact (its item type) was picked up; the world flag is set and synced.
-	/// D0: the type must be an artifact's, from a real player; anything else is ignored.</summary>
+	/// <summary>Client -> Server: an artifact was picked up; claims canonical world ownership if unclaimed and sets the world flag.</summary>
 	public sealed class ArtifactPickupPacket : CogpunkPacket
 	{
-		public void Send(int type) {
+		public void Send(int type, ulong instanceId) {
 			if (Main.netMode != NetmodeID.MultiplayerClient) {
 				return;
 			}
 			ModPacket packet = Begin();
 			packet.Write(type);
+			packet.Write(instanceId);
 			packet.Send();
 		}
 
 		public override void Receive(BinaryReader reader, int sender) {
 			int type = reader.ReadInt32();
+			ulong instanceId = reader.ReadUInt64();
 			if (Main.netMode != NetmodeID.Server || sender < 0 || sender >= Main.maxPlayers || !Main.player[sender].active) {
 				return;
 			}
-			if (ArtifactSystem.IndexOf(type) >= 0) {
-				ArtifactSystem.MarkObtained(type);
+			int k = ArtifactSystem.IndexOf(type);
+			if (k >= 0) {
+				if (ArtifactSystem.GetOwnerId(k) == 0UL && instanceId != 0UL) {
+					ArtifactSystem.ClaimCanonicalOwner(k, type, instanceId);
+				}
+				else {
+					ArtifactSystem.MarkObtained(type);
+				}
 			}
 		}
 	}
 
-	/// <summary>
-	/// Where artifacts drop. 2026-11-26: the Jade Cursed Glaives (user: "it does not drop from jadey anymore, instead it has a 1%
-	/// drop chance when killing an enemy that is jade petrified"): from any enemy turned to jade (<see cref="Gems.JadeCurseNPC.Petrified"/>)
-	/// as it dies, 1 in <see cref="GlaiveOdds"/>; not a critter, a dummy, a friendly or a statue's spawn.
-	/// </summary>
+	/// <summary>Client -> Server on world entry: verifies whether an artifact carried onto the server collides with an older
+	/// existing artifact in the world (chests, racks, ground, earlier players, or canonical <c>ownerIds</c>).</summary>
+	public sealed class ArtifactEnterAuditPacket : CogpunkPacket
+	{
+		public void Send(byte artifactIdx, ulong instanceId) {
+			if (Main.netMode != NetmodeID.MultiplayerClient || instanceId == 0UL) {
+				return;
+			}
+			ModPacket packet = Begin();
+			packet.Write(artifactIdx);
+			packet.Write(instanceId);
+			packet.Send();
+		}
+
+		public override void Receive(BinaryReader reader, int sender) {
+			byte artifactIdx = reader.ReadByte();
+			ulong instanceId = reader.ReadUInt64();
+			if (Main.netMode != NetmodeID.Server || sender < 0 || sender >= Main.maxPlayers || !Main.player[sender].active) {
+				return;
+			}
+			if (artifactIdx >= ArtifactSystem.Types.Count || instanceId == 0UL) {
+				return;
+			}
+
+			int itemType = ArtifactSystem.Types[artifactIdx];
+			ulong worldOwner = ArtifactSystem.GetOwnerId(artifactIdx);
+			bool existsElsewhere = ArtifactSystem.ExistsInWorldOutsidePlayer(artifactIdx, excludePlayer: sender);
+
+			if (existsElsewhere || (worldOwner != 0UL && worldOwner != instanceId)) {
+				ModContent.GetInstance<ArtifactPurgeClientPacket>().SendToClient(sender, artifactIdx);
+				return;
+			}
+
+			if (worldOwner == 0UL && itemType > 0) {
+				ArtifactSystem.ClaimCanonicalOwner(artifactIdx, itemType, instanceId);
+			}
+		}
+	}
+
+	/// <summary>Server -> Client: instructs a joining client to vanish a duplicate/foreign-world artifact copy immediately.</summary>
+	public sealed class ArtifactPurgeClientPacket : CogpunkPacket
+	{
+		public void SendToClient(int toClient, byte artifactIdx) {
+			if (Main.netMode != NetmodeID.Server || toClient < 0 || toClient >= Main.maxPlayers) {
+				return;
+			}
+			ModPacket packet = Begin();
+			packet.Write(artifactIdx);
+			packet.Send(toClient);
+		}
+
+		public override void Receive(BinaryReader reader, int sender) {
+			byte artifactIdx = reader.ReadByte();
+			if (Main.netMode != NetmodeID.MultiplayerClient || Main.LocalPlayer == null) {
+				return;
+			}
+			ArtifactSystem.PurgeAllOfKindOnLocalClient(Main.LocalPlayer, artifactIdx);
+		}
+	}
+
 	public sealed class ArtifactGlobalNPC : GlobalNPC
 	{
 		public const int GlaiveOdds = 100;                  // user-set: 1%

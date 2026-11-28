@@ -73,8 +73,8 @@ namespace Cogpunk.Content.Scrap.Generation
 			int placed = 0;
 			int biomesSeen = 0;
 			foreach (SurfaceBiome biome in Enum.GetValues<SurfaceBiome>()) {
-				if (biome == SurfaceBiome.None) {
-					continue;
+				if (biome == SurfaceBiome.None || biome == SurfaceBiome.Ocean) {
+					continue;                                // left ocean/beach is the Junkyard, which keeps only its main mound
 				}
 				List<(int start, int end, SurfaceBiome biome)> candidates = segments.FindAll(s => s.biome == biome);
 				if (candidates.Count == 0) {

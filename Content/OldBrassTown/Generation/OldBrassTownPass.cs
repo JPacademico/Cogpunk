@@ -176,6 +176,8 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 				Math.Min(Main.maxTilesX - TileSafety.EditMargin - 1, right + TunnelLength + FramePad), Math.Min(Main.maxTilesY - TileSafety.EditMargin - 1, bottom + FramePad));
 			Rectangle area = new(left, top, right - left + 1, bottom - top + 1);
 			OldBrassTownSystem.SetArea(area);
+			Foliage.BiomeVisualRetrofitSystem.OpenWestworldCavernSky(area);
+			Foliage.CogpunkFoliageTile.SeedArea(area, Foliage.CogpunkFoliageTile.BiomeWestworld, chanceDenominator: 4);
 			GenVars.structures?.AddProtectedStructure(area);
 			SafeLog.Info("WorldGen.OldBrassTown", $"Old Brass Town: {built} buildings in a {width}x{height} cavern at ({cx}, {cy}).");
 			airTop = airBottom = rockTop = rockBottom = null;

@@ -20,7 +20,8 @@ namespace Cogpunk.Content.Scrap.Weapons
 	public class ScrappyBow : CogpunkItem
 	{
 		public const int MinArrows = 1;
-		public const int MaxArrows = 5;
+		public const int MaxArrows = 4;
+		public const float FourArrowChance = 0.15f;
 		public const float SpreadDegrees = 5f;
 		public const float ArrowSpeed = 7f;
 
@@ -43,7 +44,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 
 		// One volley per use, spawned through SafeSpawn (D0); vanilla already took one arrow from the ammo slots.
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			int arrows = Main.rand.Next(MinArrows, MaxArrows + 1);
+			int arrows = Main.rand.NextFloat() < FourArrowChance ? MaxArrows : Main.rand.Next(MinArrows, MaxArrows);
 			for (int i = 0; i < arrows; i++) {
 				Vector2 shot = velocity;
 				if (i > 0) {

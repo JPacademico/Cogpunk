@@ -61,45 +61,27 @@ Items: {
 
 	ScrapBomb: {
 		DisplayName: Bomba de Sucata
-		Tooltip:
-			'''
-			Explode ao impacto, causando {0} de dano de explosão em um raio de {1} blocos
-			Um acerto direto causa o dano total mais a explosão
-			Não destrói blocos
-			'''
+		Tooltip: Explode ao impacto sem destruir blocos
 	}
 
 	ScrapHelmet: {
 		DisplayName: Capacete de Sucata
-		Tooltip:
-			'''
-			Mostra o minério mais valioso ao seu redor
-			Uma panela amassada com um óculos aparafusado. A engrenagem ainda gira.
-			'''
+		Tooltip: Mostra o minério mais valioso ao seu redor
 		SetBonus:
 			'''
 			{0}% de velocidade de movimento
-			Em movimento, lança uma engrenagem quicante a cada {1} segundos ({2} de dano)
-			Ela voa no inimigo mais próximo, ou para trás de você se não houver nenhum
+			Lança periodicamente uma engrenagem quicante ao se mover
 			'''
 	}
 
 	ScrapBreastplate: {
 		DisplayName: Peitoral de Sucata
-		Tooltip:
-			'''
-			{0}% de dano aumentado
-			Rebitado com o que o monte de sucata tinha para dar
-			'''
+		Tooltip: "{0}% de dano aumentado"
 	}
 
 	ScrapLeggings: {
 		DisplayName: Perneiras de Sucata
-		Tooltip:
-			'''
-			{0}% de dano de queda reduzido
-			Enferrujadas, mas ainda com mola
-			'''
+		Tooltip: "{0}% de dano de queda reduzido"
 	}
 
 	PolishedMetal: {
@@ -114,11 +96,7 @@ Items: {
 
 	Junkbait: {
 		DisplayName: Isca de Sucata
-		Tooltip:
-			'''
-			Uma bola de sucata engraxada com um robozinho chacoalhando dentro
-			Use no Ferro-Velho para atrair o Trash-Tr0m
-			'''
+		Tooltip: Use no Ferro-Velho para atrair o Trash-Tr0m
 	}
 
 	LostKey: {
@@ -142,29 +120,20 @@ Items: {
 
 	ScrappyWand: {
 		DisplayName: Varinha de Sucata
-		Tooltip:
-			'''
-			Dispara uma rajada de {0} faíscas
-			Só a primeira vai para onde você mira
-			'''
+		Tooltip: Dispara uma rajada imprecisa de projéteis que viram faíscas
 	}
 
 	ScrappyBow: {
 		DisplayName: Arco de Sucata
-		Tooltip:
-			'''
-			Solta de {0} a {1} flechas pelo preço de uma
-			Só a primeira flecha voa certeira
-			'''
+		Tooltip: Dispara uma salva imprecisa de flechas gastando só uma
 	}
 
 	MiceBot: {
 		DisplayName: Rato-Robô
 		Tooltip:
 			'''
-			Invoca um ratinho de corda para lutar por você
+			Invoca um ratinho de corda que atravessa paredes finas
 			Ocupa meio espaço de lacaio
-			Cava através de paredes e pisos finos para alcançar inimigos
 			'Dê corda e solte'
 			'''
 	}
@@ -178,10 +147,8 @@ Items: {
 		DisplayName: Tétano
 		Tooltip:
 			'''
-			Uma estocada rápida que acerta na ida e de novo na volta, para onde você mirar
-			Segure o botão direito para recolher e carregar: +{0}% de dano a cada quarto de segundo, até +{1}%
-			A investida carregada também acerta na ida e na volta
-			Causa Tétano: o alvo sofre {2}% a mais de dano
+			Acerta na ida e na volta, causando Tétano
+			Segure o botão direito para carregar uma estocada mais forte
 			'Cuidado com a ferrugem'
 			'''
 	}
@@ -190,28 +157,22 @@ Items: {
 		DisplayName: Lança-Sucata
 		Tooltip:
 			'''
-			Dispara sucata mastigada que voa reta pela tela inteira
-			Botão direito para arremessar uma grande bola de sucata que quica uma vez
+			Dispara sucata mastigada em linha reta
+			Botão direito para arremessar uma bola de sucata quicante
 			'Abre a boca'
 			'''
 	}
 
 	Scrapmancer: {
 		DisplayName: Sucatamante
-		Tooltip:
-			'''
-			Golpeia o chão e lança uma onda de sucata na direção do cursor
-			Ela percorre uma tela inteira, atravessa todos os inimigos e os arremessa longe
-			Precisa de chão abaixo de você
-			'''
+		Tooltip: Golpeia o chão e lança uma onda perfurante de sucata
 	}
 
 	Tr0mheadStaff: {
 		DisplayName: Tr0mhead
 		Tooltip:
 			'''
-			Invoca uma sentinela Tr0mhead que suga e mastiga os inimigos próximos
-			Suga por até {0} segundos e depois solta vapor por {1} segundos
+			Invoca uma sentinela Tr0mhead que suga inimigos próximos
 			'Ainda está com fome'
 			'''
 	}
@@ -262,38 +223,26 @@ Items: {
 
 	PolishedHelmet: {
 		DisplayName: Elmo Polido
-		Tooltip:
-			'''
-			{0}% de chance de acerto crítico de mecanista
-			Uma tampa de caldeira lustrada com um manômetro no topo
-			'''
+		Tooltip: "{0}% de chance de acerto crítico de mecanista"
 		SetBonus: Armas de mecanista usam {0}% menos vapor
 	}
 
 	PolishedChestplate: {
 		DisplayName: Peitoral Polido
-		Tooltip:
-			'''
-			Aumenta o vapor máximo em {0}
-			Uma caldeirinha vai nas costas
-			'''
+		Tooltip: Aumenta o vapor máximo em {0}
 	}
 
 	PolishedPants: {
 		DisplayName: Calças Polidas
-		Tooltip:
-			'''
-			{0}% de velocidade de movimento
-			Joelhos de pistão, recém-engraxados
-			'''
+		Tooltip: "{0}% de velocidade de movimento"
 	}
 
 	CogLauncher: {
 		DisplayName: Lança-Engrenagens
 		Tooltip:
 			'''
-			Dispara uma engrenagem giratória que atravessa {0} inimigos e ricocheteia em {1} paredes
-			Uma engrenagem que volta por um inimigo que já cortou causa {2}% a mais de dano
+			Dispara uma engrenagem giratória que atravessa inimigos e ricocheteia em paredes
+			Causa dano extra ao acertar na volta
 			'Um mosquete que aprendeu a dividir'
 			'''
 	}
@@ -343,10 +292,8 @@ Items: {
 		DisplayName: Manual do Cogpunker
 		Tooltip:
 			'''
-			Aumenta o vapor máximo em {0} permanentemente
-			Ensina a investida a vapor: uma rajada de vapor que projéteis atravessam
-			Custa {1} de vapor e fica pronta de novo após {2} segundos. Toque duas vezes para a esquerda ou direita, ou use a tecla abaixo
-			Inimigos em que você investe ainda acertam você
+			Aumenta o vapor máximo em {0} permanentemente e ensina a investida a vapor
+			Toque duas vezes para a esquerda ou direita, ou use a tecla abaixo
 			Só pode ser lido uma vez por personagem
 			'''
 		Learned: Investida a vapor aprendida!
@@ -357,26 +304,18 @@ Items: {
 
 	JaegerHelmet: {
 		DisplayName: Capacete de Jaeger
-		Tooltip:
-			'''
-			{0}% de dano corpo a corpo
-			O visor ainda brilha
-			'''
+		Tooltip: "{0}% de dano corpo a corpo"
 		SetBonus:
 			'''
 			Imune a repulsão e {0}% de repulsão a mais
-			Inimigos em que você encosta sofrem {1} de dano corpo a corpo
+			Causa dano ao encostar em inimigos
 			{2}% de velocidade de movimento a menos
 			'''
 	}
 
 	JaegerChestplate: {
 		DisplayName: Peitoral de Jaeger
-		Tooltip:
-			'''
-			{0}% menos dano ao encostar em inimigos
-			O reator ainda está quente
-			'''
+		Tooltip: "{0}% menos dano ao encostar em inimigos"
 	}
 
 	JaegerGreaves: {
@@ -425,10 +364,8 @@ Items: {
 		DisplayName: Gota Serena
 		Tooltip:
 			'''
-			Os custos de mana são pagos primeiro com vapor, e com mana quando o vapor acaba
+			Paga custos de mana com vapor primeiro e permite que armas a vapor usem mana ao esvaziar
 			Imunidade a Superaquecido
-			Armas de vapor usam mana quando o vapor acaba, a 2 de mana por vapor (com metade dos bônus de vapor)
-			Gastar vapor ou mana impede os dois de recarregarem
 			'Não caiu de olho nenhum. Foi o piche que a chorou'
 			'''
 	}
@@ -442,10 +379,9 @@ Items: {
 			'''
 		SetBonus:
 			'''
-			A cada {0} segundos uma garra de piche irrompe do chão sob o inimigo mais próximo
-			A garra causa {1} de dano mágico a cada inimigo que pegar
+			Faz irromper periodicamente uma garra de piche sob o inimigo mais próximo
 			{2}% de chance de acerto crítico de invocação e mágico
-			A Praga do Piche que você inflige nos inimigos dura {3} segundos a mais
+			Aumenta a duração da Praga do Piche nos inimigos
 			'''
 	}
 
@@ -507,9 +443,8 @@ Items: {
 		DisplayName: Ducha de Piche
 		Tooltip:
 			'''
-			Usa gel como munição, mas borrifa piche que desacelera e corrói os inimigos
-			Segure o botão direito para inchar uma bola de piche no bocal por {3} de vapor: até {1}% de dano em {0} segundos
-			Carregada por completo, atravessa todos os inimigos e deixa {2} blocos de piche onde cai por {4} segundos
+			Usa gel como munição para borrifar piche desacelerador
+			Segure o botão direito para carregar uma bola de piche perfurante
 			'''
 	}
 
@@ -611,11 +546,8 @@ Items: {
 		DisplayName: Revólver do Xerife
 		Tooltip:
 			'''
-			Dispara uma bala de latão veloz que ricocheteia uma vez numa parede, rumo ao inimigo mais próximo à vista
-			Um ricochete acerta com 50% a mais de dano
-			Usa balas: seja qual for a bala, dispara sua própria munição de latão somando o dano da bala
-			Guarda {0} balas e leva {1} segundos para recarregar quando elas acabam, mesmo guardado no coldre
-			Botão direito para disparar todas as balas que restam em um terço de segundo por {2} de vapor
+			Dispara balas de latão que ricocheteiam em inimigos próximos causando dano extra
+			Recarrega a cada {0} tiros; botão direito para descarregar o tambor
 			'Nesta cidade, a lei atira primeiro'
 			'''
 		Rounds: "{0}/{1} balas no tambor"
@@ -815,11 +747,7 @@ Items: {
 
 	BrassHelmet: {
 		DisplayName: Elmo de Latão
-		Tooltip:
-			'''
-			{0}% de chance de acerto crítico mecanista aumentada
-			Um capacete de escafandro de caldeireiro, com uma escotilha por viseira
-			'''
+		Tooltip: "{0}% de chance de acerto crítico mecanista aumentada"
 		SetBonus: O dano recebido enquanto superaquecido é reduzido em {0}%
 	}
 
@@ -841,10 +769,8 @@ Items: {
 		DisplayName: Apito do Trem Amaldiçoado
 		Tooltip:
 			'''
-			Invoca um pequeno trem fantasma para lutar por você
-			Cada novo sopro engata mais um vagão em vez disso
-			Ele investe através dos inimigos e volta até você antes de investir de novo
-			Cada vagão que acerta o mesmo inimigo numa investida causa 12% menos que o anterior
+			Invoca um trem fantasma que investe contra seus inimigos
+			Novos usos engatam vagões extras
 			'''
 	}
 
@@ -852,21 +778,15 @@ Items: {
 		DisplayName: Serra de Fogo
 		Tooltip:
 			'''
-			Brande como uma espada grande: cada golpe volta pelo outro lado
-			Botão direito para golpear com a lâmina em chamas: dois blocos a mais de alcance, deixa os inimigos Em Chamas! por {1} segundos, {0} de vapor por golpe
+			Golpeia em cortes alternados
+			Botão direito para um corte maior em chamas
 			'Puxe a corda, bombeie o combustível, cuidado com os dedos'
 			'''
 	}
 
 	JadeStaff: {
 		DisplayName: Cajado de Jade
-		Tooltip:
-			'''
-			Conjura um raio ondulante de magia de jade que persegue os inimigos transformados em jade
-			Cada acerto lança uma maldição de jade: ataques {0}% mais lentos por acúmulo
-			Com {1} acúmulos o inimigo vira jade por {2} segundos, e depois não pode ser amaldiçoado por {3} segundos
-			Chefes e minichefes precisam de {4} acúmulos, e viram jade no máximo {5} vezes por luta
-			'''
+		Tooltip: Conjura raios ondulantes de jade que desaceleram inimigos e os petrificam com acúmulos máximos
 	}
 
 	DiamondCutter: {
@@ -1057,8 +977,8 @@ Items: {
 		DisplayName: Cak-ti
 		Tooltip:
 			'''
-			Dispara espinhos finos de cacto que ficam presos nos inimigos por {0} segundos
-			Quando um inimigo espetado morre, seus espinhos voam para todos os lados
+			Dispara espinhos de cacto que ficam presos nos inimigos
+			Com {0} espinhos — ou ao morrer — todos explodem para fora
 			{1}% de chance de não consumir munição
 			'Não dê um abraço'
 			'''
@@ -1124,11 +1044,8 @@ Items: {
 		DisplayName: Sonho do Bandido
 		Tooltip:
 			'''
-			Dispara uma bala de latão veloz que ricocheteia uma vez numa parede, rumo ao inimigo mais próximo à vista
-			Um ricochete acerta com 50% a mais de dano
-			Usa balas: seja qual for a bala, dispara sua própria munição de latão somando o dano da bala
-			Guarda {0} balas e leva {1} segundos para recarregar quando elas acabam (o tambor do Revólver do Xerife)
-			Botão direito para um corte à frente com {2}x o dano, que derruba projéteis inimigos, por {3} de vapor: funciona no meio da recarga
+			Dispara balas de latão ricocheteantes e recarrega a cada {0} tiros
+			Botão direito para cortar e destruir projéteis inimigos
 			'O sonho de todo fora da lei: nunca ficar sem balas'
 			'''
 	}
@@ -1137,9 +1054,8 @@ Items: {
 		DisplayName: Espada Molamecânica
 		Tooltip:
 			'''
-			Brande como um sabre: cada golpe volta pelo outro lado
-			Segure o botão direito para dar corda: até {0} segundos para até {1}x de dano, solte para golpear de cima ({2} de vapor)
-			Um golpe totalmente carregado que mata um inimigo desacelera o tempo
+			Segure o botão direito para dar corda num golpe pesado
+			Abates totalmente carregados desaceleram o tempo
 			'Cada engrenagem bem apertada, cada dente afiado'
 			'''
 	}
@@ -1208,7 +1124,7 @@ Items: {
 		DisplayName: Fruta-Estrela Azul
 		Tooltip:
 			'''
-			+3% de dano e chance de acerto crítico mágicos, +3% de regeneração de mana, -3% de custo de mana e +20 de mana máxima por {0} minutos
+			Aumenta levemente os atributos mágicos e a mana máxima
 			Uma refeição de verdade por vez
 			'''
 	}
@@ -1217,7 +1133,7 @@ Items: {
 		DisplayName: Peixe no Espeto
 		Tooltip:
 			'''
-			+3% de dano, chance de acerto crítico, velocidade e repulsão corpo a corpo e +20 de vida máxima por {0} minutos
+			Aumenta levemente os atributos corpo a corpo e a vida máxima
 			Uma refeição de verdade por vez
 			'''
 	}
@@ -1226,7 +1142,7 @@ Items: {
 		DisplayName: Chili do Atirador
 		Tooltip:
 			'''
-			+3% de dano, chance de acerto crítico e velocidade de ataque à distância, 3% de chance de não gastar munição e +20 de vida máxima por {0} minutos
+			Aumenta levemente os atributos à distância e a vida máxima
 			Uma refeição de verdade por vez
 			'''
 	}
@@ -1235,7 +1151,7 @@ Items: {
 		DisplayName: Geleia de Vaga-lume
 		Tooltip:
 			'''
-			+3% de dano de invocação, velocidade e alcance de chicote e repulsão de lacaios e +20 de vida máxima por {0} minutos
+			Aumenta levemente os atributos de invocação e a vida máxima
 			Uma refeição de verdade por vez
 			'''
 	}
@@ -1277,7 +1193,7 @@ Items: {
 
 	Sparkler: {
 		DisplayName: Espalha-Faísca
-		Tooltip: Dispara um cone de {0} faíscas vivas como uma escopeta
+		Tooltip: Dispara um cone curto de faíscas vivas
 	}
 
 	Flintsword: {
@@ -1289,15 +1205,15 @@ Items: {
 		DisplayName: Arma Caseira
 		Tooltip:
 			'''
-			Dispara um projétil rápido e preciso que ricocheteia uma vez nas paredes
-			{0}% de chance de falhar e cuspir uma faísca no lugar
+			Dispara projéteis que viram faísca ao ricochetear
+			Às vezes falha e cospe uma faísca no lugar
 			'''
 	}
 
 	SpareHelmet: {
 		DisplayName: Capacete Sobressalente
 		Tooltip: Aumenta o dano e a chance de acerto crítico em {0}%
-		SetBonus: Libera uma rajada de faíscas de {0} de dano ao sofrer dano
+		SetBonus: Solta faíscas ao sofrer dano
 	}
 
 	SpareVest: {
@@ -1901,6 +1817,7 @@ Tiles: {
 	RainbowMushroomTile.MapEntry: Cogumelo Arco-íris
 	DemonTableTile.MapEntry: Mesa Demoníaca
 	EnemyBannerTile.MapEntry: Estandarte
+	CogpunkFoliageTile.MapEntry: Broto
 }
 
 WorldGen: {
@@ -1918,6 +1835,7 @@ WorldGen: {
 }
 
 UI.BossDefeated: Derrotado
+Menu.DisplayName: Cogpunk
 DamageClasses.MechanistDamage.DisplayName: dano de mecanista
 
 Mechanist: {
@@ -2115,32 +2033,33 @@ Research: {
 		Foods: "{0} comidas diferentes"
 		VoodooDoll: "{0} {$ItemName.GuideVoodooDoll} ou {$ItemName.ClothierVoodooDoll}"
 		RustedCogs: "{0} Engrenagens Enferrujadas"
+		AnyGravestone: "{0} lápides de qualquer tipo"
 	}
 
 	Nodes: {
 		TheBasics: {
 			DisplayName: O Básico
-			Description: +5% de velocidade de mineração
+			Description: Aumenta levemente a velocidade de mineração
 		}
 
 		MineAndCraft: {
 			DisplayName: Minerar e Forjar
-			Description: Minerar qualquer minério tem 10% de chance de render um a mais
+			Description: Minerar tem uma pequena chance de render minério extra
 		}
 
 		Jogger: {
 			DisplayName: Corredor
-			Description: +3% de velocidade de movimento
+			Description: Aumenta levemente a velocidade de movimento
 		}
 
 		Cogpunker: {
 			DisplayName: Cogpunker
-			Description: +10 de capacidade de vapor
+			Description: Aumenta moderadamente o vapor máximo
 		}
 
 		GemPower: {
 			DisplayName: Poder das Gemas
-			Description: Segurando uma arma de gema: +3% de dano, chance de crítico e velocidade de ataque, -3% de custo de mana
+			Description: Melhora levemente os atributos de combate e reduz o custo de mana ao segurar uma arma de gema
 		}
 
 		InACaveWithScraps: {
@@ -2150,7 +2069,7 @@ Research: {
 
 		HitTheJoints: {
 			DisplayName: Acerte as Juntas
-			Description: +10% de dano contra máquinas
+			Description: Aumenta moderadamente o dano contra máquinas
 		}
 
 		Mandacaru: {
@@ -2165,12 +2084,12 @@ Research: {
 
 		Squire: {
 			DisplayName: Escudeiro
-			Description: +1 de defesa
+			Description: Aumenta levemente a defesa
 		}
 
 		JustTheTip: {
 			DisplayName: Só a Pontinha
-			Description: Lanças causam 25% mais dano quando acertam no alcance máximo (o fim da estocada)
+			Description: Lanças causam muito mais dano na ponta da estocada
 		}
 
 		BundleUp: {
@@ -2180,7 +2099,7 @@ Research: {
 
 		HeatManagement: {
 			DisplayName: Gestão de Calor
-			Description: O superaquecimento não te obriga mais a correr: você pode ficar parado
+			Description: O superaquecimento não te obriga mais a continuar correndo
 		}
 
 		BringAKnife: {
@@ -2190,37 +2109,37 @@ Research: {
 
 		TriggerFinger: {
 			DisplayName: Dedo no Gatilho
-			Description: Cada tiro à distância que erra faz seu próximo acerto à distância causar 25% mais dano (até 4 vezes)
+			Description: Tiros à distância perdidos acumulam um grande bônus para o próximo acerto
 		}
 
 		DilatedPupils: {
 			DisplayName: Pupilas Dilatadas
-			Description: +5% de chance de acerto crítico à noite, -5% durante o dia
+			Description: Aumenta levemente a chance de acerto crítico à noite, mas a reduz levemente durante o dia
 		}
 
 		Slimed: {
 			DisplayName: Gosmado!
-			Description: Inimigos que tocam em você ficam gosmados por 5 segundos: grudentos e lentos
+			Description: Inimigos que tocam em você ficam brevemente gosmados e lentos
 		}
 
 		Calcified: {
 			DisplayName: Calcificado
-			Description: Cada inimigo que você derrota arremessa um osso que causa 40 de dano a outro inimigo que acertar
+			Description: Inimigos derrotados arremessam um osso contra inimigos próximos
 		}
 
 		AlchemyInitiate: {
 			DisplayName: Iniciado em Alquimia
-			Description: Poções que você prepara têm 10% de chance de sair em dobro
+			Description: Preparar poções tem uma pequena chance de render o dobro
 		}
 
 		FulfillingConcoction: {
 			DisplayName: Concocção Saciante
-			Description: Beber uma poção deixa você Bem Alimentado por 5 minutos (uma refeição melhor é mantida)
+			Description: Beber uma poção concede Bem Alimentado por um tempo
 		}
 
 		EfficientFuel: {
 			DisplayName: Combustível Eficiente
-			Description: -5% de custo de vapor
+			Description: Reduz levemente o consumo de vapor
 		}
 
 		Reconstructed: {
@@ -2230,17 +2149,17 @@ Research: {
 
 		Seasoning: {
 			DisplayName: Tempero
-			Description: Cozinhar tem 10% de chance de poupar os ingredientes
+			Description: Cozinhar tem uma pequena chance de poupar os ingredientes
 		}
 
 		ProperMeal: {
 			DisplayName: Refeição de Verdade
-			Description: Desbloqueia quatro refeições, uma para cada classe
+			Description: Desbloqueia refeições especiais para cada classe
 		}
 
 		GreenIsGood: {
 			DisplayName: Verde = Bom
-			Description: Matar um inimigo transformado em jade cura 20 de vida; enquanto você está transformado em jade, recebe 20% menos dano
+			Description: Derrotar inimigos petrificados em jade recupera vida, e ficar petrificado reduz moderadamente o dano recebido
 		}
 
 		GreenDiamond: {
@@ -2250,14 +2169,14 @@ Research: {
 
 		MadScience: {
 			DisplayName: Ciência Maluca
-			Description: +5% de velocidade de ataque com armas combinadas
+			Description: Aumenta levemente a velocidade de ataque com armas combinadas
 		}
 
 		SigilFleur: {
 			DisplayName: Sigilo da Flor-de-lis
 			Description:
 				'''
-				+1 de regeneração de vida
+				Aumenta levemente a regeneração de vida
 				Traduz as runas da Pedra Fundamental que traz este sigilo
 				'''
 		}
@@ -2275,7 +2194,7 @@ Research: {
 			DisplayName: Sigilo da Montanha
 			Description:
 				'''
-				+2 de defesa
+				Aumenta moderadamente a defesa
 				Traduz as runas da Pedra Fundamental que traz este sigilo
 				'''
 		}
@@ -2284,7 +2203,7 @@ Research: {
 			DisplayName: Sigilo da Cruz
 			Description:
 				'''
-				+5% de velocidade de movimento
+				Aumenta levemente a velocidade de movimento
 				Traduz as runas da Pedra Fundamental que traz este sigilo
 				'''
 		}
@@ -2293,7 +2212,7 @@ Research: {
 			DisplayName: Sigilo da Onda
 			Description:
 				'''
-				+50% de fôlego
+				Aumenta muito o fôlego debaixo d'água
 				Traduz as runas da Pedra Fundamental que traz este sigilo
 				'''
 		}
@@ -2320,16 +2239,12 @@ Research: {
 
 		BadLuckProtection: {
 			DisplayName: Proteção contra Azar
-			Description:
-				'''
-				Desbloqueia a criação dos itens raros de um inimigo a partir do estandarte dele num altar demoníaco
-				(um estandarte; dois para os itens mais raros)
-				'''
+			Description: Desbloqueia a criação de itens raros de inimigos usando estandartes num altar demoníaco
 		}
 
 		CrateExpectations: {
 			DisplayName: Grandes Caixas-pectativas
-			Description: Desbloqueia a criação do equipamento de uma caixa a partir de 5 dessa caixa num altar demoníaco
+			Description: Desbloqueia a criação de equipamentos de caixas num altar demoníaco
 		}
 
 		WhoIsHe: {
@@ -2343,7 +2258,7 @@ Research: {
 
 		PassiveIncome: {
 			DisplayName: Renda Passiva
-			Description: Seu cofrinho cria uma moeda de cobre a cada segundo
+			Description: Seu cofrinho gera moedas lentamente ao longo do tempo
 		}
 
 		Twinkling: {
@@ -2353,7 +2268,7 @@ Research: {
 
 		YouBrokeIt: {
 			DisplayName: Você Quebrou!
-			Description: Reforjar um item com modificador negativo custa 40% menos
+			Description: Reduz muito o custo de reforjar itens com modificadores negativos
 		}
 
 		BuildTerraria2: {
@@ -2378,7 +2293,7 @@ Research: {
 
 		CanOpener: {
 			DisplayName: Abridor de Latas
-			Description: +3 de penetração de armadura
+			Description: Aumenta moderadamente a penetração de armadura
 		}
 
 		Sparkling: {
@@ -2388,12 +2303,12 @@ Research: {
 
 		BetterSparks: {
 			DisplayName: Faíscas Melhores
-			Description: Aumenta o alcance e a duração das faíscas em 1 segundo antes de sumirem
+			Description: Aumenta moderadamente o alcance e a duração das faíscas
 		}
 
 		InducedCombustion: {
 			DisplayName: Combustão Induzida
-			Description: Inimigos derrotados explodem em 2 a 4 faíscas ao redor
+			Description: Inimigos derrotados explodem em faíscas que podem encadear em novos abates
 		}
 
 		Consumerism: {
@@ -2403,12 +2318,17 @@ Research: {
 
 		RealEstateSpeculation: {
 			DisplayName: Especulação Imobiliária
-			Description: Seu cofrinho gera mais 1 moeda de cobre por segundo para cada morador com casa
+			Description: Aumenta moderadamente as moedas geradas pelo cofrinho para cada morador com casa
 		}
 
 		FreeMarket: {
 			DisplayName: Livre Mercado
-			Description: Reduz os preços das lojas em 20% e aumenta o valor de venda dos itens em 20%
+			Description: Melhora moderadamente os preços de compra e venda nas lojas
+		}
+
+		RestInPeace: {
+			DisplayName: Descanse em Paz
+			Description: Morrer não deixa mais uma lápide para trás
 		}
 	}
 
@@ -2444,6 +2364,7 @@ Research: {
 		Driller: Derrotou um Perfurador
 		Coghawk: Derrotou um Falcão-Engrenagem
 		LifeCrystal: Obteve um Cristal de Vida
+		Wood: Obteve um novo tipo de madeira: {0}
 	}
 
 	StartHere: COMECE AQUI — DESBLOQUEIE PRIMEIRO
@@ -2494,12 +2415,16 @@ Research: {
 	GemRobeGroup: Qualquer Manto de Gema
 	CoinCost: Custa {0}
 	Groups.Either: "{0} ou {1}"
+	ShopPrevTab: Aba anterior da loja
+	ShopNextTab: Próxima aba da loja
+	ShopTabTooltip: Aba da loja {0} de {1}
 }
 
 Artifacts: {
 	Tag: Artefato: um por mundo
 	OneAccessory: Só um acessório artefato pode ser usado por vez
 	Found: Encontrado
+	DuplicateVanished: "{0} se desfez em pó — este mundo já possui um exemplar."
 	Lore.ArtifactJadeCursedGlaives:
 		'''
 		Lâminas gêmeas de um moldador de jade, amaldiçoadas pela pedra que moldaram.

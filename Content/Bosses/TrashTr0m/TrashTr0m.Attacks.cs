@@ -68,6 +68,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const float ChewedScrapSpeed = 11f;
 		public const int SpitBallWindTicks = 24;
 		public const int SpitBallTicks = 54;
+		public const int DirectSpitBallWindTicks = 36;      // >= 30-tick telegraph at T0 when spitting without sucking first (D3)
+		public const int DirectSpitBallTicks = 66;
 		public const float ScrapBallGravity = TrashTr0mScrapBall.Gravity;
 
 		// --- cog volley (automatic, all fight long) -------------------------------------------------------------------
@@ -412,6 +414,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 			else {
 				ChangeState((int)Phase.SpitBall);
+				Arg = 0f;                                  // 0 = post-suction spit (Gulp already provided 30 ticks of telegraph)
 			}
 		}
 
@@ -448,13 +451,23 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		private void DoSpitBall() {
-			if (Timer == SpitBallWindTicks && IsAuthority && NPC.HasValidTarget) {
-				Vector2 mouth = MouthWorld();
-				Vector2 velocity = BallisticVelocity(mouth, Main.player[NPC.target].Center, ScrapBallGravity);
-				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), mouth, velocity, ModContent.ProjectileType<TrashTr0mScrapBall>(),
-					ProjectileDamage(ScrapBallDamage), 0f, out _);
+			bool direct = Arg >= 0.5f;
+			int windTicks = direct ? DirectSpitBallWindTicks : SpitBallWindTicks;
+			int totalTicks = direct ? DirectSpitBallTicks : SpitBallTicks;
+			if (direct && Timer < windTicks) {
+				FaceTarget();
 			}
-			if (Timer >= SpitBallTicks) {
+			if (Timer == windTicks && IsAuthority) {
+				EnsureTarget();
+				FaceTarget();
+				if (NPC.HasValidTarget) {
+					Vector2 mouth = MouthWorld();
+					Vector2 velocity = BallisticVelocity(mouth, Main.player[NPC.target].Center, ScrapBallGravity);
+					SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), mouth, velocity, ModContent.ProjectileType<TrashTr0mScrapBall>(),
+						ProjectileDamage(ScrapBallDamage), 0f, out _);
+				}
+			}
+			if (Timer >= totalTicks) {
 				EndAttack();
 			}
 		}

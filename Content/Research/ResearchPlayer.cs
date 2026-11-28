@@ -49,8 +49,8 @@ namespace Cogpunk.Content.Research
 		private byte gemStaffs;                                  // bit k: Weapons.BundleOfWands.StaffItems[k] had at some point
 		private byte found;                                      // FoundAlchemy | FoundCooking | FoundStone (2026-11-24), saved
 		private const byte FoundAlchemy = 1, FoundCooking = 2, FoundStone = 4, FoundRobe = 8, FoundCrate = 16;
-		private byte found2;                                     // FoundPiggy | FoundReforge | FoundLizard (2026-11-26) | FoundBench (0.2.2) | FoundSparkKill (0.4.0), saved
-		private const byte FoundPiggy = 1, FoundReforge = 2, FoundLizard = 4, FoundBench = 8, FoundSparkKill = 16;
+		private byte found2;                                     // FoundPiggy | FoundReforge | FoundLizard (2026-11-26) | FoundBench (0.2.2) | FoundSparkKill (0.4.0) | FoundCactus (0.6.1), saved
+		private const byte FoundPiggy = 1, FoundReforge = 2, FoundLizard = 4, FoundBench = 8, FoundSparkKill = 16, FoundCactus = 32;
 		private byte mechKills;                                  // 0.4.0: mechanical enemies defeated (CanOpener reveals at 10), saved
 		private uint consumerismSeen;                            // 0.4.0: Consumerism accessories obtained by this character (saved by name)
 		private uint reportedConsumerism;                        // this session: bits already reported to ResearchWorld
@@ -122,6 +122,9 @@ namespace Cogpunk.Content.Research
 		/// <summary>Has killed an enemy with a spark projectile (0.4.0, user 2026-11-27: reveals Sparkling! -> Better Sparks ->
 		/// Induced Combustion); saved.</summary>
 		public bool KilledWithSpark => (found2 & FoundSparkKill) != 0;
+
+		/// <summary>Has obtained a Cactus block (0.6.1, user 2026-11-28: reveals Mandacaru / Cak-ti); saved.</summary>
+		public bool FoundCactusBlock => (found2 & FoundCactus) != 0;
 
 		/// <summary>Mechanical enemies defeated by this character (0.4.0, user 2026-11-27: Can Opener reveals at 10); saved.</summary>
 		public int MechKills => mechKills;
@@ -650,8 +653,8 @@ namespace Cogpunk.Content.Research
 				reportedStaffs = true;                               // once a session: the server sets it for the world
 				ResearchWorld.ReportAllGemStaffs();
 			}
-			if (!HasWorkBench && Main.mouseItem != null && !Main.mouseItem.IsAir) {
-				Collected(Main.mouseItem.type);                      // a bench just crafted waits on the cursor
+			if (Main.mouseItem != null && !Main.mouseItem.IsAir) {
+				Collected(Main.mouseItem.type);                      // items crafted or bought onto the cursor (bench, Dynasty Wood, etc.)
 			}
 			if (HasWorkBench && !reportedBench && !ResearchWorld.WorkBench) {
 				reportedBench = true;                                // once a session: the server sets it for the world (0.2.2)
@@ -768,6 +771,15 @@ namespace Cogpunk.Content.Research
 			}
 			if (type == ItemID.LifeCrystal) {
 				Grant(KnowledgeTasks.LifeCrystal);               // 0.4.0: first Heart Crystal obtained
+			}
+			if (type == ItemID.Cactus && (found2 & FoundCactus) == 0) {
+				found2 |= FoundCactus;                           // 0.6.1: reveals Mandacaru (Cak-ti)
+				MarkDirty();
+				CheckRevealsNow();
+			}
+			string woodKey = ResearchItems.WoodTaskKey(type);
+			if (woodKey != null && !Earned(woodKey)) {
+				Grant(woodKey, Language.GetTextValue("Mods.Cogpunk.Research.Tasks.Wood", Lang.GetItemNameValue(type)));
 			}
 			NoteConsumerism(type);
 			if ((found & FoundRobe) == 0 && ResearchRecipes.IsGemRobe(type)) {

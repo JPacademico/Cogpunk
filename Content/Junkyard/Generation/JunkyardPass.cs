@@ -57,7 +57,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 		private const int MinPoolInterior = 40;
 		private const int ConflictClearance = 4;      // rows kept between the pool floor and whatever it must not cut into
 		private const int ShimmerRadius = 125;        // WorldGen.ShimmerMakeBiome works within +-genRand.Next(105, 125)
-		private const int CacheFloorAboveGround = 2;  // the cache cavity floor, measured up from the yard ground
+		private const int CacheFloorAboveGround = 0;  // 2026-11-28: the Scrappy Trunk cache always sits right on ground level
 
 		private static readonly int[] CacheOres = {
 			ItemID.CopperOre, ItemID.TinOre, ItemID.IronOre, ItemID.LeadOre,
@@ -147,12 +147,12 @@ namespace Cogpunk.Content.Junkyard.Generation
 			}
 			progress.Set(0.6);
 
-			// --- heaps, puddles, the cache ---------------------------------------------------------------------------
+			// --- main heap (where Trash-Tr0m spawns), side tar puddles, ground-level cache ---------------------------
 			int centre = yardLeft + yardWidth / 2;
 			int centreHalf = WorldGen.genRand.Next(11, 15);
 			BuildHeap(centre, centreHalf, WorldGen.genRand.Next(10, 13), WorldGen.genRand.Next(4, 7));
-			BuildSideHeaps(yardLeft + 3, centre - centreHalf - 1);
-			BuildSideHeaps(centre + centreHalf + 1, beachLeft - 2);
+			BuildSidePuddles(yardLeft + 3, centre - centreHalf - 2);
+			BuildSidePuddles(centre + centreHalf + 2, beachLeft - 2);
 			PlaceCache(centre, yardGround - CacheFloorAboveGround);
 			progress.Set(0.75);
 
@@ -181,6 +181,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			Rectangle surfaceArea = new(EdgeMargin, top, right - EdgeMargin, yardGround + 25 - top);
 			Rectangle poolArea = new(poolLeft, poolTop, poolRight - poolLeft, poolBottom - poolTop);
 			JunkyardSystem.SetBounds(surfaceArea, poolArea);
+			Foliage.CogpunkFoliageTile.SeedArea(surfaceArea, Foliage.CogpunkFoliageTile.BiomeJunkyard, chanceDenominator: 4);
 			// the tar pit's Fundamental Stone (user, 2026-11-10): on the pool's floor, in its middle, under the tar
 			int stoneLeft = poolLeft + (poolRight - poolLeft) / 2 - Secrets.FundamentalStoneTile.Width / 2;
 			if (!Secrets.FundamentalStones.TryPlace(Secrets.FundamentalStones.TarPit, stoneLeft, poolBottom)) {
@@ -366,20 +367,15 @@ namespace Cogpunk.Content.Junkyard.Generation
 			}
 		}
 
-		/// <summary>Fills [from, to] with smaller heaps separated by gaps; gaps of 5+ tiles become water puddles.</summary>
-		private void BuildSideHeaps(int from, int to) {
-			int x = from;
-			for (int guard = 0; guard < 32 && x < to; guard++) {
-				int half = WorldGen.genRand.Next(5, 10);
-				int gap = WorldGen.genRand.Next(4, 10);
-				int centre = x + gap + half;
-				if (centre + half > to) {
-					MakePuddle(x + 1, to - 1);
-					break;
-				}
-				MakePuddle(x + 1, x + gap - 1);
-				BuildHeap(centre, half, WorldGen.genRand.Next(4, 9), WorldGen.genRand.Next(2, 5));
-				x = centre + half + 1;
+		/// <summary>2026-11-28 (user: "reduce the ammount of scrap mounts on the junkyard area leaving only the main one (where
+		/// trashtr0m spawns)"): places only spaced tar puddles along the flat flanks, with no secondary scrap mounds.</summary>
+		private void BuildSidePuddles(int from, int to) {
+			int x = from + WorldGen.genRand.Next(4, 10);
+			for (int guard = 0; guard < 16 && x + 5 <= to; guard++) {
+				int width = WorldGen.genRand.Next(5, 9);
+				int x1 = Math.Min(to - 1, x + width - 1);
+				MakePuddle(x, x1);
+				x = x1 + WorldGen.genRand.Next(12, 22);
 			}
 		}
 

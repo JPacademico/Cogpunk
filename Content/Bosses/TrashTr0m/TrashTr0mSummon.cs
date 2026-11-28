@@ -38,7 +38,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 	{
 		public const float MaxReach = 20f * 16f;
 		public const int RequestCooldown = 60;
-		public const int CacheGroundRows = 4;              // the yard ground is 4 rows under the cache's top (JunkyardPass)
+		public const int CacheGroundRows = 2;              // 2026-11-28: the cache sits on ground level, so yard ground is 2 rows under its top
 		public const int BurstHalfWidth = 15;              // columns either side of the cache that the burst clears
 		public const int BurstRows = 14;                   // rows above the ground line it clears (the heap is 10-13 high)
 		public const int PedestalScan = 6;

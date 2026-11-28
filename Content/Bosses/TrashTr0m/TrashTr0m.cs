@@ -112,9 +112,12 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const int CrawlTicks = 150;                 // 2.5 s of crawling between attacks (user-set)
 		public const int CrawlCycleTicks = 75;             // 12 frames in 75 ticks: two cycles fill the crawl exactly
 		public const float DespawnRange = 300f * 16f;
-		/// <summary>When a suction is allowed (a player in range, and the last attack wasn't one), the chance it is chosen over the
-		/// slam (my call, 2026-11-26): with no two suctions running, about 29% of its attacks suck and 71% slam.</summary>
-		public const float SuckChance = 0.4f;
+		/// <summary>When a suction is allowed (a player in range, and the last attack wasn't one), the chance it is chosen (2026-11-28:
+		/// balanced alongside the new direct Scrap Ball Spit so Slam remains its most common attack).</summary>
+		public const float SuckChance = 0.30f;
+		/// <summary>2026-11-28 (user: "add a new attack to trashtr0m boss were he spits a big scrap ball without having to suck
+		/// first"): chance among non-suck attacks to crunch and lob a big scrap ball directly (never twice in a row).</summary>
+		public const float DirectSpitBallChance = 0.36f;
 
 		// --- intro -----------------------------------------------------------------------------------------------------------
 		public const int RumbleTicks = 45;
@@ -147,7 +150,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		private ref float TitleShown => ref NPC.localAI[0];
 
 		private bool playerScaled;                          // life already scaled for players (Expert/Master hook ran)
-		private bool lastWasSuck;                           // server: the last attack was a suction (never two running)
+		private Phase lastAttack = Phase.Crawl;             // server: prevents repeating Suck or Direct SpitBall twice in a row
 
 		public bool IsEmerging => CurrentPhase == Phase.Emerge;
 
@@ -452,13 +455,24 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			KeepInWorld();
 		}
 
-		/// <summary>Server: the slam, mostly; a suction only with a player within range of the mouth, never right after another,
-		/// and then <see cref="SuckChance"/> of the time (the server's roll; the choice reaches clients as the state).</summary>
+		/// <summary>Server: Slam is its most common attack; Suction triggers only with a player in range and never twice in a row;
+		/// Direct Scrap Ball Spit lobs a big scrap ball straight from its furnace throat without sucking first (2026-11-28).</summary>
 		private void PickAttack() {
 			FaceTarget();
-			bool suck = !lastWasSuck && AnyPlayerInSuckRange() && Main.rand.NextFloat() < SuckChance;
-			lastWasSuck = suck;
-			ChangeState((int)(suck ? Phase.SuckWindup : Phase.SlamWindup));
+			if (lastAttack != Phase.SuckWindup && AnyPlayerInSuckRange() && Main.rand.NextFloat() < SuckChance) {
+				lastAttack = Phase.SuckWindup;
+				ChangeState((int)Phase.SuckWindup);
+				Arg = 0f;
+				return;
+			}
+			if (lastAttack != Phase.SpitBall && Main.rand.NextFloat() < DirectSpitBallChance) {
+				lastAttack = Phase.SpitBall;
+				ChangeState((int)Phase.SpitBall);
+				Arg = 1f;                                  // 1 = standalone direct scrap-ball spit (36-tick telegraph)
+				return;
+			}
+			lastAttack = Phase.SlamWindup;
+			ChangeState((int)Phase.SlamWindup);
 			Arg = 0f;                                      // the slam starts with the near arm
 		}
 

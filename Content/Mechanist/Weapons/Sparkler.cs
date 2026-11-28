@@ -12,11 +12,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// Sparkler (Mechanist; user-set 2026-11-27: "a mechanist class weapon that costs 2 steam per attack and shots burst of 4
-	/// sparks (like a shotgun burst). the 'sparks' should be te spark wand sparks projectile. it should be crafted using 3
-	/// rusted cogs and 3 copper or tin bars. it should deal 13 damage (per projectile) and a low 3% base crit chance"): a
-	/// stubby copper-and-cog spark blunderbuss. Each blast spends <see cref="Cost"/> steam and fans <see cref="SparkCount"/>
-	/// Wand of Sparking sparks (<c>ProjectileID.WandOfSparkingSpark</c>) across a <see cref="SpreadDegrees"/>-degree cone.
+	/// Sparkler (Mechanist; user-set 2026-11-27, updated 2026-11-28: "redesign the 'sparkler' it should have a small hammer
+	/// that hits a smal metal piece o the tip (so it looks like thats how it generate the sparks it shoots). increase damage to
+	/// 14"): a clockwork brass-and-oak striker pistol with a hardened metal anvil at the tip and a pivoting mechanical hammer
+	/// (<see cref="SparklerLayer"/>) that slams down onto the metal tip to shower <see cref="SparkCount"/> Wand of Sparking
+	/// sparks (<c>ProjectileID.WandOfSparkingSpark</c>) across a <see cref="SpreadDegrees"/>-degree cone for <see cref="Cost"/> steam.
 	/// <para>D3: <c>Item.crit = -1</c> plus the player's base 4% gives the requested 3% base crit (rule 9); local NPC immunity
 	/// lets all four sparks register at close quarters (~11-tile spark range, close-quarter Mechanist rule 10; anchor the T0
 	/// Platinum Broadsword, docs/balance/weapons.csv). D2: only the owner spawns and configures the burst in <see cref="Shoot"/>.</para>
@@ -24,15 +24,17 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	public class Sparkler : MechanistWeapon
 	{
 		public const int Cost = 2;                                // user-set: 2 steam per attack
-		public const int Damage = 13;                             // user-set: 13 per projectile
+		public const int Damage = 14;                             // user-set 2026-11-28: increased from 13 to 14
 		public const int CritOffset = -1;                         // user-set: 3% base crit (-1 + player's base 4%)
 		public const int SparkCount = 4;                          // user-set: burst of 4 sparks
-		public const int UseTime = 48;                            // 0.8 s shotgun cadence (+14% at point blank vs T0 anchor)
+		public const int UseTime = 48;                            // 0.8 s shotgun cadence (+22.8% point blank vs T0 anchor)
 		public const float SpreadDegrees = 24f;
 		public const float ShotSpeed = 7.5f, Knockback = 2f;
-		public const float MuzzleDistance = 26f;
+		public const float MuzzleDistance = 34f;                  // from grip to the struck metal anvil at the tip
 		public const int LocalImmunityTicks = 15;
 		public const int CogCost = 3, BarCost = 3;                // user-set
+
+		public static readonly Vector2 Holdout = new(-8f, 2f);
 
 		public override int SteamCost => Cost;
 
@@ -48,16 +50,17 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Item.useAnimation = UseTime;
 			Item.autoReuse = true;
 			Item.noMelee = true;
+			Item.noUseGraphic = true;                             // SparklerLayer draws the animated striker hammer
 			Item.UseSound = SoundID.Item36 with { Pitch = 0.25f, Volume = 0.8f };
 			Item.shoot = ProjectileID.WandOfSparkingSpark;
 			Item.shootSpeed = ShotSpeed;
-			Item.width = 42;
-			Item.height = 22;
+			Item.width = 48;
+			Item.height = 26;
 			Item.value = Item.sellPrice(silver: 8);
 			Item.rare = ItemRarityID.White;
 		}
 
-		public override Vector2? HoldoutOffset() => new Vector2(-6f, 0f);
+		public override Vector2? HoldoutOffset() => Holdout;
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			Vector2 dir = velocity.SafeNormalize(Vector2.UnitX * player.direction);

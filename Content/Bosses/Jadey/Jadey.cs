@@ -131,7 +131,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 		public const int StatueMinionGrace = 110;                           // the coins land and hatch before "every minion is killed" counts
 		public const int StatueCrackWarn = 30;                              // cracks show for the last 0.5 s of a statue that times out
 		public const int StatueMinionCap = 12;                              // her minions at most, statue coins included (D0)
-		public const float FightRange = 150f * 16f;
+		public const float FightRange = 260f * 16f;                         // spans all of Coghaven (220 tiles wide + sky height)
 
 		private static LocalizedText epithet;
 
@@ -212,6 +212,30 @@ namespace Cogpunk.Content.Bosses.Jadey
 		public override void OnSpawn(IEntitySource source) {
 			if (Main.netMode == NetmodeID.MultiplayerClient) {
 				return;
+			}
+			// Guard against external/cheat spawns outside the Jade Vault: bind to the vault if a player is inside it, else refuse.
+			if (!HasHome) {
+				if (JadeySummon.TryFindWorldVault(out int vx, out int vy)) {
+					bool someoneInVault = false;
+					foreach (Player p in Main.ActivePlayers) {
+						if (!p.dead && JadeySummon.InVault(p, vx, vy)) {
+							someoneInVault = true;
+							break;
+						}
+					}
+					if (!someoneInVault) {
+						NPC.active = false;
+						return;
+					}
+					NPC.ai[2] = vx;
+					NPC.ai[3] = vy;
+					Rectangle hall = ArenaFor(vx, vy);
+					NPC.Center = hall.Center.ToVector2();
+				}
+				else {
+					NPC.active = false;
+					return;
+				}
 			}
 			if (!playerScaled) {
 				int players = Math.Max(1, NPC.GetActivePlayerCount());
@@ -535,23 +559,30 @@ namespace Cogpunk.Content.Bosses.Jadey
 
 		// --- the fight's bounds ------------------------------------------------------------------------------------------
 
-		/// <summary>Only a living player within <see cref="FightRange"/> may be her target.</summary>
+		/// <summary>Only a living player inside Coghaven (or within <see cref="FightRange"/> in a custom world without Coghaven)
+		/// may be her target.</summary>
 		protected override bool CanTarget(Player player) {
-			return player != null && player.active && !player.dead && Vector2.DistanceSquared(player.Center, NPC.Center) <= FightRange * FightRange;
+			if (player == null || !player.active || player.dead) {
+				return false;
+			}
+			if (CoghavenSystem.Exists) {
+				return CoghavenSystem.Contains(player.Center);
+			}
+			return Vector2.DistanceSquared(player.Center, NPC.Center) <= FightRange * FightRange;
 		}
 
-		/// <summary>Server, every <see cref="CheckInterval"/> ticks: no living player inside Coghaven (user: "she should despawn if
-		/// the players leave coghaven"; a world without Coghaven: none near) for <see cref="LeaveGrace"/> ticks, she leaves.</summary>
+		/// <summary>Server, every <see cref="CheckInterval"/> ticks: Jadey stays active as long as any living player remains
+		/// anywhere in Coghaven, and despawns once all players leave Coghaven for <see cref="LeaveGrace"/> ticks.</summary>
 		private void CheckFight() {
 			if (!IsAuthority || (int)Timer % CheckInterval != 0) {
 				return;
 			}
 			bool anyIn = false;
 			foreach (Player player in Main.ActivePlayers) {
-				if (player.dead || Vector2.DistanceSquared(player.Center, NPC.Center) > FightRange * FightRange) {
+				if (player.dead) {
 					continue;
 				}
-				if (!CoghavenSystem.Exists || CoghavenSystem.Contains(player.Center)) {
+				if (CoghavenSystem.Exists ? CoghavenSystem.Contains(player.Center) : Vector2.DistanceSquared(player.Center, NPC.Center) <= FightRange * FightRange) {
 					anyIn = true;
 					break;
 				}

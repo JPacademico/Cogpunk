@@ -166,6 +166,9 @@ namespace Cogpunk.Content.Secrets.Generation
 				Math.Min(Main.maxTilesX - TileSafety.EditMargin - 1, area.Right + TunnelMax + 2),
 				Math.Min(Main.maxTilesY - TileSafety.EditMargin - 1, area.Bottom + 2));
 			FundamentalRuinsSystem.SetArea(area, arena);
+			Foliage.BiomeVisualRetrofitSystem.OpenRuinsWindowBays(area);
+			Foliage.CogpunkFoliageTile.SeedArea(area, Foliage.CogpunkFoliageTile.BiomeRuins, chanceDenominator: 4);
+			Foliage.BiomeVisualRetrofitSystem.MarkAppliedInNewWorld();
 			MapTargetSystem.SetTarget(new Point(cx, fy - 8));
 			GenVars.structures?.AddProtectedStructure(area);
 			SafeLog.Info("WorldGen.Ruins", $"Fundamental Ruins: {area.Width}x{area.Height} at ({area.X}, {area.Y}){(flip ? ", mirrored" : "")}, the arena's floor at row {fy}, the gate at ({FundamentalRuinsSystem.Gate.X}, {FundamentalRuinsSystem.Gate.Y}), over {(chosen.HasValue ? "a spider nest of " + chosen.Value.Cells + " cells" : "no nest (fallback)")}.");

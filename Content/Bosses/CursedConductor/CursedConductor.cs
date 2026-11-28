@@ -83,7 +83,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 	[AutoloadBossHead]
 	public partial class CursedConductor : BossNPC
 	{
-		public enum Phase { Intro, Hover, Loop, Whistle, Dying, Leaving }
+		public enum Phase { Intro, Hover, Loop, Whistle, Dying, Leaving, PhaseShift }
 
 		// --- stats (Expert, docs/balance/bosses.csv) -------------------------------------------------------------------
 		// 2026-11-18 (user: every boss 10-35% over its tier's vanilla boss, by difficulty): the Wall of Flesh's 11200 + 35%, the most
@@ -158,6 +158,11 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		public const int RiftDelay = 90;                                     // user-set: 1.5 s after a bolt lands
 		private const int VolleySerialWrap = 1_000_000;                      // the volley tokens stay exact as floats
 
+		// --- phase-shift (0.6.0, user: every 12 s quickly fades out & fades in targeting a different player, invincible) -----
+		public const int PhaseShiftInterval = 720;                           // 12 seconds
+		public const int PhaseShiftFade = 18;                                // 0.3 s fade-out + 0.3 s fade-in
+		public const int PhaseShiftTicks = PhaseShiftFade * 2;               // 36 ticks total (0.6 s)
+
 		// --- intro, leaving, death ------------------------------------------------------------------------------------
 		public const int IntroTicks = 180, FadeTicks = 60;
 		public const int TitleTick = 70, TitleHoldTicks = IntroTicks - TitleTick + 45;
@@ -195,11 +200,12 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		private byte throwTarget = 255, loopTarget = 255;
 		private float wavePhase;
 		// the server's own clocks
-		private int passiveClock, lanternClock, loopClock, nextLoop = LoopFirstTicks, absentTicks, volleySerial;
+		private int passiveClock, lanternClock, loopClock, phaseShiftClock, nextLoop = LoopFirstTicks, absentTicks, volleySerial;
 		private bool playerScaled;
 
 		protected override int DyingState => (int)Phase.Dying;
 		protected override int DeathAnimationTicks => DeathTicks;
+		protected override bool PauseAutoTargeting => CurrentPhase == Phase.PhaseShift;
 
 		/// <summary>The rig origin (under his turbine's exhaust bell) in the world.</summary>
 		public Vector2 RigOrigin => new(NPC.Center.X + RigShiftX * NPC.spriteDirection, NPC.Bottom.Y - R.BodyBottom);
@@ -400,9 +406,9 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		// State machine (every side; only the server changes state)
 		// ------------------------------------------------------------------------------------------------------------
 
-		/// <summary>Can't be hurt: materializing, blowing the whistle (user-set: immune 7 s), fading away, dying.</summary>
-		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.Whistle || CurrentPhase == Phase.Leaving
-			|| CurrentPhase == Phase.Dying;
+		/// <summary>Can't be hurt: materializing, blowing the whistle (user-set: immune 7 s), phase-shifting, fading away, dying.</summary>
+		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.Whistle || CurrentPhase == Phase.PhaseShift
+			|| CurrentPhase == Phase.Leaving || CurrentPhase == Phase.Dying;
 
 		protected override void UpdateBoss() {
 			if (!Main.dedServ) {
@@ -428,12 +434,18 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 					break;
 				case Phase.Loop:
 					Drift(throwTick >= 0 ? AttackDrift : HoverSpeed);
+					if (IsAuthority) {
+						phaseShiftClock++;
+					}
 					DoLoop();
 					break;
 				case Phase.Whistle:
 					NPC.velocity *= 0.85f;
 					FaceTarget();
 					DoWhistle();
+					break;
+				case Phase.PhaseShift:
+					DoPhaseShift();
 					break;
 				case Phase.Leaving:
 					NPC.velocity *= 0.9f;
@@ -498,9 +510,60 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 				StartWhistle();
 				return;
 			}
+			phaseShiftClock++;
 			loopClock++;
+			if (phaseShiftClock >= PhaseShiftInterval && passiveTick < 0 && throwTick < 0) {
+				StartPhaseShift();
+				return;
+			}
 			if (loopClock >= nextLoop && passiveTick < 0 && throwTick < 0) {
 				StartLoop();
+			}
+		}
+
+		private void StartPhaseShift() {
+			phaseShiftClock = 0;
+			throwTick = -1;
+			passiveTick = -1;
+			NPC.dontTakeDamage = true;
+			ChangeState((int)Phase.PhaseShift);
+			NPC.netUpdate = true;
+		}
+
+		private void DoPhaseShift() {
+			int t = (int)Timer;
+			NPC.dontTakeDamage = true;
+			NPC.velocity *= 0.8f;
+			FaceTarget();
+			if (!IsAuthority) {
+				return;
+			}
+			if (t == PhaseShiftFade) {
+				if (!SwitchToAnotherTarget(out bool differentPlayer)) {
+					ChangeState((int)Phase.Leaving);
+					NPC.netUpdate = true;
+					return;
+				}
+				Side = differentPlayer
+					? (Main.rand.NextBool() ? -1f : 1f)
+					: (Side >= 0f ? -1f : 1f);
+				Player nextTarget = TargetPlayer;
+				if (nextTarget != null) {
+					UpdateMeleeHover();
+					Vector2 dest = HoverSpot(nextTarget);
+					float minX = 60f * 16f, maxX = (Main.maxTilesX - 60) * 16f;
+					float minY = 60f * 16f, maxY = (Main.maxTilesY - 60) * 16f;
+					NPC.Center = new Vector2(MathHelper.Clamp(dest.X, minX, maxX), MathHelper.Clamp(dest.Y, minY, maxY));
+					NPC.velocity = Vector2.Zero;
+					FaceTarget();
+				}
+				NPC.netUpdate = true;
+			}
+			else if (t >= PhaseShiftTicks) {
+				// Leave a brief beat before the next lantern windup so he never fires on the exact tick he materializes
+				lanternClock = Math.Min(lanternClock, LanternIntervalNow - 24);
+				StartHover();
+				NPC.netUpdate = true;
 			}
 		}
 

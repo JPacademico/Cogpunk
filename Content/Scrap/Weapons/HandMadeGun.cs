@@ -15,12 +15,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// Hand-made Gun (user-set 2026-11-27: "a ranged weapon crafted using a rusted cog and 4 copper/tin. it should shoot a
-	/// quick precise bullet that bounces once and deal 18 damage, but has a chance to whiff and shoot a spark instead (10%)"):
-	/// a crude pipe pistol held together by a brass cog and wire. Fires <see cref="HandMadeBullet"/> straight along the cursor
-	/// line with one wall ricochet, except 1 shot in 10 (<see cref="WhiffChance"/>) misfires with a sputter and coughs out a
-	/// short-lived Wand of Sparking spark instead.
-	/// <para>D2: the misfire roll runs on the owner's client in <see cref="Shoot"/> and syncs through the spawned projectile.
+	/// Hand-made Gun (user-set 2026-11-27; updated 2026-11-28: "'hand-made gun' projectile should become a spark when it
+	/// bounces"): a crude pipe pistol held together by a brass cog and wire. Fires <see cref="HandMadeBullet"/> straight along
+	/// the cursor line, turning into a live Wand of Sparking spark on its wall ricochet, except 1 shot in 10
+	/// (<see cref="WhiffChance"/>) misfires with a sputter and coughs out a short-lived spark right from the barrel instead.
+	/// <para>D2: the misfire roll runs on the owner's client in <see cref="Shoot"/> and syncs through the spawned projectile;
+	/// the ricochet spark is spawned by the bullet's owner in <see cref="HandMadeBullet.OnTileCollide"/>.
 	/// Balance: docs/balance/weapons.csv (anchor the Platinum Bow, +2.8%).</para>
 	/// </summary>
 	public class HandMadeGun : CogpunkItem

@@ -205,16 +205,16 @@ def frame(p):
         hand = (sh_near[0] - math.cos(a) * reach + p.recoil, sh_near[1] + math.sin(a) * reach)
         fist, u = arm(near, sh_near, hand, 0, UPPER, FORE, **ARM)
         muzzle = revolver(near, (fist[0] + 0.6, fist[1] - 0.6), -p.aim + (14.0 if p.recoil else 0.0), 0, style="nickel", flash=p.flash,
-                          glow=glow, barrel=7.2)
+                          glow=glow, barrel=8.2)
         arm(far, sh_far, (sh_far[0] + 0.8, sh_far[1] + 6.6), 1, UPPER, FORE, **ARM)
     elif p.reload:
         fist, u = arm(near, sh_near, (-6.4, -17.4 + p.bob), 0, UPPER, FORE, **ARM)
-        revolver(near, (fist[0] + 0.2, fist[1] - 0.4), -50.0, 0, style="nickel", open_cylinder=True, barrel=7.2)
+        revolver(near, (fist[0] + 0.2, fist[1] - 0.4), -50.0, 0, style="nickel", open_cylinder=True, barrel=8.2)
         far_hand = ((0.8, -14.6), (-1.8, -15.8), (-4.0, -16.8))[p.load]     # at the belt, on the way, at the cylinder
         arm(far, sh_far, (far_hand[0], far_hand[1] + p.bob), 1, UPPER, FORE, **ARM)
     else:
         fist, u = arm(near, sh_near, (p.near_hand[0], p.near_hand[1] + p.bob), 0, UPPER, FORE, **ARM)
-        revolver(near, (fist[0] + 0.2, fist[1] - 0.4), -70.0, 0, style="nickel", barrel=7.2)   # held low, pointing at the ground
+        revolver(near, (fist[0] + 0.2, fist[1] - 0.4), -70.0, 0, style="nickel", barrel=8.2)   # held low, pointing at the ground
         arm(far, sh_far, (p.far_hand[0], p.far_hand[1] + p.bob), 1, UPPER, FORE, **ARM)
     for cv in (far, mid, near):
         finish(cv)

@@ -188,6 +188,36 @@ def knowledge():
     return px
 
 
+# Cogpunk-stylized teaser question mark (12 x 16 at 1x -> 24 x 32 at 2x), symmetrically centered on x in 1..10 (centre 5.5)
+# and y in 0..15 (centre 7.5): beveled gilt-and-copper riveted '?' hook above a miniature toothed brass cog with a jade core.
+QUESTION = (
+    "...sGGGGoo..",
+    "..sGWWWWGgo.",
+    ".sGWgoooGWgo",
+    ".oIGo..oGWgo",
+    ".ooGo.sGGgo.",
+    "..oo.sGWgo..",
+    "....sGWgo...",
+    "....oGGgo...",
+    "....oCcgo...",
+    "....oooo....",
+    "............",
+    ".....gg.....",
+    "....gWGg....",
+    "...gWewgo...",
+    "....ggho....",
+    ".....oo.....",
+)
+QUESTION_LEGEND = {
+    "o": ST[0], "s": G[2], "h": G[3], "g": G[5], "G": G[7], "W": G[8],
+    "I": IV[5], "C": CU[3], "c": CU[2], "e": GH[3], "w": GH[5],
+}
+
+
+def question_mark():
+    return pixmap(QUESTION, QUESTION_LEGEND)
+
+
 SHOT = (
     "..........oo",
     ".........oSo",
@@ -449,6 +479,7 @@ def outputs():
         OUT + "Tiles/AncientResearchTableTile_Highlight.png": tile_sheet(highlight(tab)),
         OUT + "UI/ResearchNode.png": nodes,
         OUT + "UI/ResearchKnowledge.png": image(knowledge(), 14, 13),
+        OUT + "UI/ResearchQuestion.png": image(question_mark(), 12, 16),
         "Content/Bosses/TrashTr0m/Items/TetanusShot.png": image(shot(), 12, 12),
         OUT + "Weapons/BundleOfWands.png": image(bundle(), BUNDLE_W, BUNDLE_H),
         OUT + "Weapons/BanditsDream.png": image(bandits_dream(), 40, 15),

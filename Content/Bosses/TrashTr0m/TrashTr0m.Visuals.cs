@@ -154,7 +154,17 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 					}
 					break;
 				case Phase.SpitBall:
-					body = SpitBody(t, SpitBallWindTicks);
+					if (Arg >= 0.5f) {
+						// Direct scrap-ball spit (36-tick telegraph): jaw cracks open, furnace crunches scrap, cocks back, spits
+						body = t < 6 ? R.BodyJawOpen1
+							: t < 18 ? R.BodyGulp0 + (t / 6) % 2
+							: t < 26 ? R.BodySpitWind0
+							: t < DirectSpitBallWindTicks ? R.BodySpitWind
+							: SpitBody(t, DirectSpitBallWindTicks);
+					}
+					else {
+						body = SpitBody(t, SpitBallWindTicks);
+					}
 					break;
 				case Phase.Retreat:
 					arm = CrawlStep(t) % R.CrawlFrames;
@@ -379,7 +389,23 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 					}
 					break;
 				case Phase.SpitBall:
-					if (Once(SpitBallWindTicks)) {
+					int spitWind = Arg >= 0.5f ? DirectSpitBallWindTicks : SpitBallWindTicks;
+					if (Arg >= 0.5f) {
+						if (Once(1)) {
+							SoundEngine.PlaySound(SoundID.Item22 with { Pitch = -0.35f, Volume = 0.85f }, MouthWorld());
+						}
+						if (Once(14)) {
+							SoundEngine.PlaySound(SoundID.Item2 with { Pitch = -0.7f }, MouthWorld());
+						}
+						if (t < spitWind && t % 4 == 0 && CogpunkClientConfig.RollEffect()) {
+							Vector2 mouth = MouthWorld();
+							if (SafeSpawn.TryNewDust(mouth - new Vector2(12f), 24, 24, t % 8 == 0 ? DustID.Torch : DustID.Smoke,
+								out Dust warn, NPC.spriteDirection * 1.2f, -1.2f, 90, default, 1.3f)) {
+								warn.noGravity = true;
+							}
+						}
+					}
+					if (Once(spitWind)) {
 						SoundEngine.PlaySound(SoundID.Item62 with { Pitch = -0.6f }, MouthWorld());
 						SpitDust(14);
 					}

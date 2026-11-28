@@ -133,11 +133,14 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>0..1: how much of him there is (materializing, fading away, blown to bits).</summary>
+		/// <summary>0..1: how much of him there is (materializing, phase-shifting, fading away, blown to bits).</summary>
 		public float Fade {
 			get {
 				return CurrentPhase switch {
 					Phase.Intro => MathHelper.Clamp(Timer / FadeTicks, 0f, 1f),
+					Phase.PhaseShift => Timer < PhaseShiftFade
+						? MathHelper.Clamp(1f - Timer / PhaseShiftFade, 0f, 1f)
+						: MathHelper.Clamp((Timer - PhaseShiftFade) / PhaseShiftFade, 0f, 1f),
 					Phase.Leaving => MathHelper.Clamp(1f - Timer / LeaveTicks, 0f, 1f),
 					Phase.Dying => Timer >= PickupTick ? 0f : 1f,
 					_ => 1f,
@@ -257,6 +260,8 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			switch (CurrentPhase) {
 				case Phase.Intro:
 					return Timer >= FadeTicks / 2;
+				case Phase.PhaseShift:
+					return Timer < 5 || Timer >= PhaseShiftTicks - 5;
 				case Phase.Leaving:
 					return Timer < LeaveTicks / 2;
 				case Phase.Dying:
@@ -531,6 +536,16 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 					}
 					if (t % 3 == 0) {
 						Mist(NPC.Center, 2);
+					}
+					break;
+				case Phase.PhaseShift:
+					if (Once(1)) {
+						SoundEngine.PlaySound(SoundID.Item8 with { Pitch = 0.35f, Volume = 0.75f }, NPC.Center);
+						Mist(NPC.Center, 12);
+					}
+					if (Once(PhaseShiftFade + 1)) {
+						SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -0.2f, Volume = 0.85f }, NPC.Center);
+						Mist(NPC.Center, 14);
 					}
 					break;
 				case Phase.Dying:

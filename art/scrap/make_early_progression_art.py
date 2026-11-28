@@ -3,14 +3,15 @@
     python -P art/scrap/make_early_progression_art.py
 
 Outputs (all 2x nearest-neighbour, strictly on art/palettes/cogpunk.gpl, <= 16 colours per item):
-    Content/Mechanist/Weapons/Sparkler.png                          42x22
+    Content/Mechanist/Weapons/Sparkler.png                          48x26
+    Content/Mechanist/Weapons/Sparkler_Held.png                     48x110 (4 hammer-strike frames of 48x26, 2 px gap)
     Content/Scrap/Weapons/Flintsword.png                            52x52
     Content/Scrap/Weapons/FlintswordTrail.png                       96x718 (8 crescent frames of 96x88, 2 px gap)
     Content/Scrap/Weapons/HandMadeGun.png                           36x22
     Content/Scrap/Weapons/HandMadeBullet.png                        12x222 (16 headings of 12x12, 2 px gap)
-    Content/Scrap/Armor/SpareHelmet.png + _Head[,_1..3].png         item + 40x1120 equip sheets
-    Content/Scrap/Armor/SpareVest.png + _Body[,_1..3].png           item + 360x224 equip sheets
-    Content/Scrap/Armor/SpareBoots.png + _Legs[,_1..3].png          item + 40x1120 equip sheets
+    Content/Scrap/Armor/SpareHelmet.png + _Head[,_1..3].png         item + 40x1120 equip sheets (construction hard hat)
+    Content/Scrap/Armor/SpareVest.png + _Body[,_1..3].png           item + 360x224 equip sheets (high-vis vest + denim shirt)
+    Content/Scrap/Armor/SpareBoots.png + _Legs[,_1..3].png          item + 40x1120 equip sheets (denim pants + steel-toe boots)
     Content/Research/Items/OreGps.png                               28x28
     Content/Research/Items/DrillerExtractor.png                     44x22
     Content/Research/Items/DrillerExtractorProjectile.png + _Glow   862x160 (16 headings x 3 spins of 52x52, 2 px gap)
@@ -38,6 +39,8 @@ COPPER = [(42, 18, 12), (94, 40, 23), (147, 68, 31), (196, 104, 58), (233, 160, 
 IRON = [(21, 22, 28), (46, 50, 59), (79, 85, 98), (127, 135, 148), (183, 191, 202)]
 OAK = [(40, 21, 14), (76, 40, 22), (110, 60, 30), (146, 86, 42), (180, 116, 60), (212, 154, 90)]
 LEATHER = [(47, 27, 20), (91, 54, 38), (138, 90, 60)]
+HIDE = [(47, 27, 20), (91, 54, 38), (113, 70, 47), (138, 90, 60), (165, 113, 76), (194, 142, 98), (222, 180, 132)]
+DENIM = [(18, 21, 38), (31, 38, 68), (46, 58, 100), (66, 86, 136), (96, 122, 172), (144, 168, 208)]
 EMBER = [(77, 20, 10), (163, 48, 26), (236, 113, 40), (255, 199, 90)]
 GHOST = [(10, 34, 32), (18, 70, 58), (30, 114, 88), (58, 166, 118), (118, 220, 162), (196, 250, 214)]
 GILT = RAMP["gilt"]
@@ -54,51 +57,141 @@ def to_rgba(px, w, h):
 
 
 # ============================================================================================
-# 1. Sparkler (21x11 1x -> 42x22 2x, points right): oak stock, brass cog chamber, flared copper bell
+# 1. Sparkler (24x13 1x -> 48x26 2x, points right): oak pistol grip, brass cog-ratchet box,
+#    exposed hardened metal striker anvil on the tip, and a pivoting small hammer that hits
+#    the metal tip to strike sparks (4 held frames: Strike, Rebound, Cocked, Poised).
 # ============================================================================================
-def make_sparkler():
-    w, h = 21, 11
+def sparkler_frame(pose):
+    """pose: 0 = Strike (hammer slammed on tip), 1 = Rebound, 2 = Cocked back, 3 = Poised (icon)."""
+    w, h = 24, 13
     px = {}
-    # Oak grip & stock (x 1..6, y 4..9)
-    stock = [(1, 7), (1, 8), (2, 6), (2, 7), (2, 8), (2, 9), (3, 5), (3, 6), (3, 7), (3, 8),
-             (4, 4), (4, 5), (4, 6), (4, 7), (5, 4), (5, 5), (5, 6), (6, 4), (6, 5), (6, 6)]
+    # Oiled oak pistol grip & stock (x 1..6, y 6..12)
+    stock = [
+        (1, 10), (1, 11),
+        (2, 8), (2, 9), (2, 10), (2, 11),
+        (3, 7), (3, 8), (3, 9), (3, 10), (3, 11),
+        (4, 6), (4, 7), (4, 8), (4, 9), (4, 10),
+        (5, 5), (5, 6), (5, 7), (5, 8),
+        (6, 5), (6, 6), (6, 7), (6, 8),
+    ]
     stock_s = set(stock)
     for (x, y) in stock:
         out = any((x + dx, y + dy) not in stock_s for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        px[(x, y)] = COPPER[0] if out else (COPPER[3] if y <= 5 else COPPER[1])
-    # Iron trigger guard
-    for (x, y) in ((5, 7), (6, 7), (7, 7), (7, 6)):
-        px[(x, y)] = IRON[1]
-    # Brass steam chamber + cog wheel (x 6..12, y 2..6)
-    for y in range(2, 7):
-        for x in range(6, 13):
-            if (x in (6, 12) and y in (2, 6)):
-                continue
-            out = y in (2, 6) or x in (6, 12)
-            px[(x, y)] = BRASS[1] if out else (BRASS[4] if y == 3 else BRASS[3])
-    # Stamped cog teeth & axle on side of chamber (cx=9, cy=4)
-    for (x, y, c) in ((9, 1, BRASS[2]), (8, 4, BRASS[4]), (10, 4, BRASS[2]), (9, 4, IRON[0]), (8, 3, BRASS[5])):
+        if out:
+            px[(x, y)] = BRASS[0]
+        elif x <= 3 and y <= 8:
+            px[(x, y)] = OAK[4]
+        elif (x + y) % 3 == 0 and y >= 9:
+            px[(x, y)] = OAK[2]
+        else:
+            px[(x, y)] = OAK[3] if y <= 9 else OAK[2]
+
+    # Iron trigger & guard (x 6..8, y 9..10)
+    for (x, y, c) in ((6, 9, IRON[2]), (6, 10, IRON[0]), (7, 10, IRON[0]), (8, 9, IRON[0])):
         px[(x, y)] = c
-    # Copper barrel & blunderbuss flare (x 12..19, y 1..7)
-    for x in range(12, 20):
-        half = 1 if x < 16 else (2 if x < 18 else 3)
-        cy = 4
-        for y in range(cy - half, cy + half + 1):
-            out = y in (cy - half, cy + half) or x == 19
-            if x == 19 and abs(y - cy) <= 1:
-                px[(x, y)] = EMBER[3] if y == cy else EMBER[2]      # glowing spark in the bore
-            elif out:
-                px[(x, y)] = COPPER[1] if y < cy else COPPER[0]
-            elif y < cy:
-                px[(x, y)] = COPPER[4] if x in (14, 17) else COPPER[3]
-            elif y > cy:
-                px[(x, y)] = COPPER[1]
+
+    # Under-slung copper steam feed tube (x 7..14, y 8..9)
+    for x in range(7, 15):
+        px[(x, 8)] = COPPER[3] if x % 2 == 0 else COPPER[1]
+        px[(x, 9)] = BRASS[0]
+
+    # Brass steam-ratchet receiver box (x 6..14, y 4..8)
+    for y in range(4, 9):
+        for x in range(6, 15):
+            if x in (6, 14) and y in (4, 8):
+                continue
+            out = y in (4, 8) or x in (6, 14)
+            if out:
+                px[(x, y)] = BRASS[1] if (y == 4 and x < 12) else BRASS[0]
+            elif y == 5:
+                px[(x, y)] = BRASS[5] if x <= 10 else BRASS[4]
+            elif y == 6:
+                px[(x, y)] = BRASS[4] if x <= 9 else BRASS[3]
             else:
-                px[(x, y)] = COPPER[2]
-    # Iron barrel band at x=15
-    for y in range(3, 6):
-        px[(15, y)] = IRON[0] if y == 5 else (IRON[3] if y == 3 else IRON[2])
-    export_img(to_rgba(px, w, h), "Content/Mechanist/Weapons/Sparkler.png")
+                px[(x, y)] = BRASS[1]
+    # Turning ratchet cog stamped on side of brass receiver (cx=10, cy=6)
+    ring = [(9, 4), (10, 4), (11, 4), (12, 5), (12, 6), (12, 7), (11, 8), (10, 8), (9, 8), (8, 7), (8, 6), (8, 5)]
+    for i, (rx, ry) in enumerate(ring):
+        if (i + pose) % 3 == 0:
+            px[(rx, ry)] = BRASS[4] if ry <= 5 else BRASS[1]
+    px[(10, 6)] = IRON[0]
+    px[(9, 5)] = BRASS[5]
+    px[(11, 6)] = BRASS[3]
+
+    # Forward striker rail / arm holding the metal piece out at the tip (x 14..19, y 6..8)
+    for x in range(14, 20):
+        px[(x, 6)] = COPPER[3] if x < 18 else IRON[3]
+        px[(x, 7)] = COPPER[1] if x < 18 else IRON[2]
+        px[(x, 8)] = BRASS[0] if x < 18 else IRON[0]
+    # Iron clamp band at x=17
+    px[(17, 6)] = IRON[3]
+    px[(17, 7)] = IRON[0]
+
+    # Small hardened metal striker piece ("anvil") mounted at the very tip (x 19..23, y 5..8)
+    anvil = {
+        (19, 5): IRON[0], (20, 5): IRON[4], (21, 5): IRON[4], (22, 5): IRON[3],
+        (19, 6): IRON[2], (20, 6): IRON[3], (21, 6): IRON[4], (22, 6): IRON[3], (23, 6): IRON[2],
+        (19, 7): IRON[0], (20, 7): BRASS[4], (21, 7): IRON[2], (22, 7): IRON[2], (23, 7): IRON[0],
+        (20, 8): IRON[0], (21, 8): IRON[0], (22, 8): IRON[0],
+    }
+    px.update(anvil)
+
+    # Pivot bracket & brass pin at (15, 4..5) where the small hammer swings
+    px[(14, 4)] = IRON[0]
+    px[(15, 4)] = BRASS[4]
+    px[(15, 5)] = BRASS[5]
+    px[(16, 5)] = IRON[0]
+
+    # Small mechanical hammer (solid 2-px arm + brass-collared steel mallet head) hitting the metal piece at the tip
+    if pose == 0:
+        # Strike: slammed down directly onto the metal tip (x 19..22, y 2..4 -> hits y=5), bright spark burst!
+        hammer = {
+            (16, 4): IRON[3], (17, 4): IRON[3], (18, 4): IRON[3],
+            (16, 5): IRON[0], (17, 5): IRON[2], (18, 5): IRON[0],
+            (19, 2): BRASS[0], (20, 2): BRASS[5], (21, 2): IRON[4], (22, 2): IRON[0],
+            (19, 3): BRASS[3], (20, 3): BRASS[4], (21, 3): IRON[4], (22, 3): IRON[2],
+            (19, 4): BRASS[0], (20, 4): IRON[2], (21, 4): IRON[3], (22, 4): EMBER[3],
+            # Contact sparks flying off the struck metal tip
+            (23, 4): EMBER[3], (23, 3): EMBER[2], (23, 2): BRASS[5], (23, 5): EMBER[2],
+        }
+    elif pose == 1:
+        # Rebound: bouncing back up at 35 degrees from the tip after the strike
+        hammer = {
+            (16, 4): IRON[3], (17, 3): IRON[3], (18, 2): IRON[3],
+            (16, 5): IRON[0], (17, 4): IRON[2], (18, 3): IRON[2], (17, 5): IRON[0], (18, 4): IRON[0],
+            (18, 0): BRASS[0], (19, 0): BRASS[5], (20, 0): IRON[4], (21, 0): IRON[0],
+            (18, 1): BRASS[3], (19, 1): BRASS[4], (20, 1): IRON[3], (21, 1): IRON[2],
+            (19, 2): BRASS[0], (20, 2): IRON[2], (21, 2): IRON[0],
+            (22, 4): EMBER[2], (21, 5): EMBER[3],
+        }
+    elif pose == 2:
+        # Cocked: pulled upright/back by the ratchet cog, ready for next strike
+        hammer = {
+            (15, 3): IRON[3], (16, 3): IRON[2],
+            (15, 2): IRON[3], (16, 2): IRON[2], (14, 3): IRON[0], (17, 3): IRON[0],
+            (14, 0): BRASS[0], (15, 0): BRASS[5], (16, 0): IRON[4], (17, 0): IRON[0],
+            (14, 1): BRASS[3], (15, 1): BRASS[4], (16, 1): IRON[3], (17, 1): IRON[2],
+            (14, 2): BRASS[0], (17, 2): IRON[0],
+        }
+    else:
+        # Poised (pose 3 & inventory icon): hovering above the tip anvil, clearly showing how it strikes sparks
+        hammer = {
+            (16, 4): IRON[3], (17, 3): IRON[3], (18, 3): IRON[3],
+            (16, 5): IRON[0], (17, 4): IRON[2], (18, 4): IRON[2], (17, 5): IRON[0], (18, 5): IRON[0],
+            (19, 1): BRASS[0], (20, 1): BRASS[5], (21, 1): IRON[4], (22, 1): IRON[0],
+            (19, 2): BRASS[3], (20, 2): BRASS[4], (21, 2): IRON[4], (22, 2): IRON[2],
+            (19, 3): BRASS[0], (20, 3): IRON[2], (21, 3): IRON[3], (22, 3): IRON[0],
+            # Glint of live flint spark between hammer face and metal piece
+            (21, 4): EMBER[3], (22, 4): EMBER[2],
+        }
+    px.update(hammer)
+    return to_rgba(px, w, h)
+
+
+def make_sparkler():
+    export_img(sparkler_frame(3), "Content/Mechanist/Weapons/Sparkler.png")
+    held_frames = [sparkler_frame(k) for k in range(4)]
+    export_img(vertical(held_frames), "Content/Mechanist/Weapons/Sparkler_Held.png")
 
 
 # ============================================================================================
@@ -260,107 +353,176 @@ def make_hand_made_gun():
 
 
 # ============================================================================================
-# 4. Spare Armor (Wood armor + spinning brass cogs: Helmet, Vest, Boots)
+# 4. Spare Armor — Construction Worker Outfit Redesign (2026-11-28, D4 <= 16 colours per piece):
+#    * SpareHelmet: safety-yellow ribbed construction hard hat with front brim, headlamp & side ratchet cog
+#    * SpareVest:   high-vis orange reflective safety vest over rolled-sleeve blue denim work shirt + leather work gloves
+#    * SpareBoots:  blue denim carpenter work pants with knee patches + tan leather steel-toe construction boots
 # ============================================================================================
 FW, FH = 20, 28
 COG_FRAMES = 4
-COG6_RING = [(1, 0), (2, 0), (3, 0), (4, 0), (5, 1), (5, 2), (5, 3), (5, 4),
-             (4, 5), (3, 5), (2, 5), (1, 5), (0, 4), (0, 3), (0, 2), (0, 1)]
 COG4_RING = [(1, 0), (2, 0), (3, 1), (3, 2), (2, 3), (1, 3), (0, 2), (0, 1)]
 
 
-def cog6_px(anim, direction=1):
-    px = {}
-    for i, (x, y) in enumerate(COG6_RING):
-        if (i - direction * anim) % 4 < 2:
-            px[(x, y)] = BRASS[3] if x + y <= 4 else BRASS[1]
-    body = {
-        (1, 1): BRASS[3], (2, 1): BRASS[4], (3, 1): BRASS[3], (4, 1): BRASS[2],
-        (1, 2): BRASS[4], (2, 2): BRASS[3], (3, 2): BRASS[0], (4, 2): BRASS[1],
-        (1, 3): BRASS[3], (2, 3): BRASS[0], (3, 3): BRASS[2], (4, 3): BRASS[1],
-        (1, 4): BRASS[2], (2, 4): BRASS[1], (3, 4): BRASS[1], (4, 4): BRASS[0],
-    }
-    px.update(body)
-    return px
-
-
-def cog4_px(anim, direction=1):
+def cog4_px(anim, direction=1, dark_hub=BRASS[1]):
     px = {}
     for i, (x, y) in enumerate(COG4_RING):
         if (i - direction * anim) % 4 == 0:
-            px[(x, y)] = BRASS[3] if x + y <= 2 else BRASS[1]
-    px.update({(1, 1): BRASS[4], (2, 1): BRASS[2], (1, 2): BRASS[2], (2, 2): BRASS[0]})
+            px[(x, y)] = BRASS[4] if x + y <= 2 else BRASS[1]
+    px.update({(1, 1): BRASS[5] if dark_hub == EMBER[0] else BRASS[4], (2, 1): BRASS[3], (1, 2): BRASS[3], (2, 2): dark_hub})
     return px
 
 
 def spare_helmet_frame(anim):
+    """Safety-yellow construction hard hat sitting on the head (face left open), front visor bill, headlamp,
+    orange ear-defender pad and 4x4 spinning brass side-ratchet cog. 13 palette colours."""
     px = {}
-    # Wooden cap with plank seams & leather brow strap
-    dome = [(x, y) for y, (x0, x1) in {3: (8, 13), 4: (7, 14), 5: (6, 15), 6: (5, 15), 7: (5, 16)}.items() for x in range(x0, x1 + 1)]
-    neck = [(x, y) for y, (x0, x1) in {8: (5, 11), 9: (5, 10), 10: (6, 9)}.items() for x in range(x0, x1 + 1)]
-    pts = set(dome + neck)
+    # Raised central crown reinforcement rib (y=2, x=8..12) + rounded dome (y=3..6, x=5..15)
+    rows = {
+        2: (8, 12),
+        3: (6, 14),
+        4: (5, 15),
+        5: (5, 15),
+        6: (5, 17),   # hard-hat bill extends forward to x=17!
+        7: (5, 17),   # lower brim & dark suspension liner
+    }
+    pts = {(x, y) for y, (x0, x1) in rows.items() for x in range(x0, x1 + 1)}
     for (x, y) in pts:
         edge = any((x + dx, y + dy) not in pts for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        lit = (x - 1, y) not in pts or (x, y - 1) not in pts
-        if edge:
-            px[(x, y)] = OAK[1] if (lit and y <= 5) else OAK[0]
-        elif x == 10:                                             # plank seam
-            px[(x, y)] = OAK[1]
-        elif y <= 4 or x <= 7:
-            px[(x, y)] = OAK[4]
-        elif y >= 7:
-            px[(x, y)] = OAK[2]
+        lit_edge = (x - 1, y) not in pts or (x, y - 1) not in pts
+        if y == 7:
+            # Underside of forward visor brim (x=14..17) & brow suspension band (x=5..13)
+            if x >= 15:
+                px[(x, y)] = BRASS[0] if x == 17 else BRASS[1]
+            elif x == 14:
+                px[(x, y)] = BRASS[3]
+            else:
+                px[(x, y)] = IRON[0] if x in (5, 13) else IRON[2]
+        elif y == 6 and x >= 15:
+            # Top of projecting front hard-hat visor bill
+            px[(x, y)] = BRASS[4] if x == 15 else (BRASS[3] if x == 16 else BRASS[1])
+        elif edge:
+            px[(x, y)] = BRASS[1] if (lit_edge and x <= 12 and y <= 4) else BRASS[0]
+        elif y == 3 and 8 <= x <= 12:
+            # Bright raised crown rib
+            px[(x, y)] = GILT[9] if x in (8, 9) else BRASS[5]
+        elif y == 4 and 8 <= x <= 12:
+            # Subtle rib-base crease (1 ramp step darker than dome, adds crisp form density)
+            px[(x, y)] = BRASS[4] if x <= 9 else BRASS[3]
+        elif x <= 8 and y <= 5:
+            px[(x, y)] = BRASS[5]
+        elif x <= 12 and y <= 5:
+            px[(x, y)] = BRASS[4]
+        elif x <= 11 and y == 6:
+            px[(x, y)] = BRASS[3]
         else:
-            px[(x, y)] = OAK[3]
-    px[(8, 4)] = OAK[5]
-    px[(9, 4)] = OAK[5]
-    # Leather strap across brow + iron rivets
-    for x in range(9, 16):
-        px[(x, 7)] = IRON[3] if x in (11, 14) else (LEATHER[2] if x < 13 else LEATHER[1])
-    # Spinning 6x6 brass cog over the ear (x=4, y=6)
-    for (cx, cy), c in cog6_px(anim, 1).items():
+            px[(x, y)] = GILT[4]
+
+    # Front construction headlamp mounted on brow (x=13..15, y=4..5)
+    for (x, y, c) in (
+        (13, 4, IRON[2]), (14, 4, IRON[4]), (15, 4, GILT[9]),
+        (13, 5, IRON[0]), (14, 5, IRON[2]), (15, 5, BRASS[5]),
+    ):
+        px[(x, y)] = c
+
+    # Safety-orange ear-defender cup at the temple/ear (x=6..8, y=7..10) + spinning 4x4 side ratchet cog (x=4..7, y=6..9)
+    for (x, y, c) in (
+        (6, 8, EMBER[2]), (7, 8, EMBER[2]), (8, 8, EMBER[0]),
+        (6, 9, EMBER[1]), (7, 9, EMBER[2]), (8, 9, EMBER[0]),
+        (6, 10, EMBER[0]), (7, 10, EMBER[0]),
+    ):
+        px[(x, y)] = c
+    for (cx, cy), c in cog4_px(anim, 1, dark_hub=BRASS[0]).items():
         px[(4 + cx, 6 + cy)] = c
     return px
 
 
 def spare_body_sheet(anim):
+    """High-vis safety-orange vest with silver-yellow retro-reflective H-stripes over a blue denim work shirt,
+    leather utility belt with spinning brass dynamo cog, and tan leather construction work gloves. 16 colours exact."""
     sheet = Image.new("RGBA", (FW * 9, FH * 4), (0, 0, 0, 0))
     cells = LAYOUT["body_cells"]
-    # Wooden slat vest with copper mana/steam capsule & chest cog
-    torso_px = {}
-    for y in range(13, 21):
-        for x in range(6, 14):
-            out = x in (6, 13) or y in (13, 20)
-            if y == 19:
-                torso_px[(x, y)] = LEATHER[0] if x in (6, 13) else (BRASS[4] if x == 11 else LEATHER[1])
-            elif out:
-                torso_px[(x, y)] = OAK[0]
-            elif x == 9:
-                torso_px[(x, y)] = OAK[1]                         # vertical wood slat seam
-            elif x <= 8:
-                torso_px[(x, y)] = OAK[4] if y <= 16 else OAK[3]
-            else:
-                torso_px[(x, y)] = OAK[3] if y <= 15 else OAK[2]
-    # Small copper steam/mana vial strapped on left rib (x=6..7, y=15..18)
-    for (x, y, c) in ((6, 15, COPPER[1]), (7, 15, COPPER[4]), (6, 16, GHOST[3]), (7, 16, GHOST[4]),
-                      (6, 17, COPPER[1]), (7, 17, COPPER[3])):
-        torso_px[(x, y)] = c
-    for (cx, cy), c in cog6_px(anim, -1).items():
-        torso_px[(8 + cx, 13 + cy)] = c
-    torso_im = to_rgba(torso_px, FW, FH)
 
-    # Wooden pauldron with brass rivet
+    def make_torso(female=False):
+        tpx = {}
+        x_left = 7 if female else 6
+        for y in range(13, 21):
+            for x in range(x_left, 14):
+                out = x in (x_left, 13) or y in (13, 20)
+                if y == 19:
+                    # Dark leather utility belt + brass buckle + tan tool pouch
+                    if x in (x_left, 13):
+                        tpx[(x, y)] = LEATHER[0]
+                    elif x in (10, 11):
+                        tpx[(x, y)] = BRASS[4] if x == 10 else BRASS[3]
+                    elif x <= 8:
+                        tpx[(x, y)] = HIDE[4]
+                    else:
+                        tpx[(x, y)] = LEATHER[1]
+                elif y == 20:
+                    tpx[(x, y)] = LEATHER[0] if x not in (10, 11) else BRASS[1]
+                elif y in (13, 14) and x in (9, 10, 11):
+                    # Open V-neck showing blue denim work shirt collar underneath
+                    if y == 13 and x == 10:
+                        tpx[(x, y)] = DENIM[2]
+                    elif x == 9:
+                        tpx[(x, y)] = DENIM[4]
+                    elif x == 10:
+                        tpx[(x, y)] = DENIM[3]
+                    else:
+                        tpx[(x, y)] = DENIM[2]
+                elif x == 10 and 15 <= y <= 18:
+                    # Central front vest zipper seam
+                    tpx[(x, y)] = EMBER[0]
+                elif y == 17 and x_left < x < 13 and x != 10:
+                    # Horizontal retro-reflective safety stripe around waist of vest
+                    tpx[(x, y)] = GILT[9] if x <= 8 else (BRASS[5] if x <= 11 else BRASS[4])
+                elif x == x_left + 1 and 14 <= y <= 17:
+                    # Left vertical retro-reflective chest stripe
+                    tpx[(x, y)] = GILT[9] if y <= 15 else BRASS[5]
+                elif x == 12 and 14 <= y <= 17:
+                    # Right vertical retro-reflective chest stripe
+                    tpx[(x, y)] = BRASS[5] if y <= 15 else BRASS[4]
+                elif out:
+                    tpx[(x, y)] = EMBER[1] if (x == x_left and y <= 16) else EMBER[0]
+                elif x <= 9 and y <= 15:
+                    tpx[(x, y)] = EMBER[3]
+                elif x <= 9:
+                    tpx[(x, y)] = EMBER[2]
+                else:
+                    tpx[(x, y)] = EMBER[2] if y <= 15 else EMBER[1]
+
+        # Clip-on radio / steam-tank canister on back of utility belt (x=5..6, y=14..19) + spinning 4x4 cog (no detached tooth)
+        for (x, y, c) in (
+            (5, 14, BRASS[4]), (5, 15, LEATHER[1]), (5, 16, BRASS[3]),
+        ):
+            tpx[(x, y)] = c
+        for (cx, cy), c in cog4_px(anim, -1, dark_hub=EMBER[0]).items():
+            tpx[(4 + cx, 16 + cy)] = c
+        return to_rgba(tpx, FW, FH)
+
+    male_torso = make_torso(False)
+    female_torso = make_torso(True)
+
+    # Fitted denim shirt shoulder with orange vest strap edge
     pauldron_px = {}
-    p_rows = {12: (5, 8), 13: (4, 9), 14: (3, 9), 15: (3, 8)}
+    p_rows = {12: (6, 8), 13: (4, 9), 14: (4, 9), 15: (4, 8)}
     p_set = {(x, y) for y, (x0, x1) in p_rows.items() for x in range(x0, x1 + 1)}
     for (x, y) in p_set:
         edge = any((x + dx, y + dy) not in p_set for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        pauldron_px[(x, y)] = OAK[0] if edge else (OAK[4] if y <= 13 else OAK[2])
-    pauldron_px[(6, 14)] = BRASS[4]
+        lit = (x - 1, y) not in p_set or (x, y - 1) not in p_set
+        if x >= 8 and y in (12, 13):
+            pauldron_px[(x, y)] = EMBER[2] if y == 12 else EMBER[1]   # vest shoulder strap
+        elif edge:
+            pauldron_px[(x, y)] = DENIM[2] if (lit and y <= 13) else DENIM[0]
+        else:
+            pauldron_px[(x, y)] = DENIM[4] if (y <= 13 and x <= 6) else DENIM[3]
     pauldron_im = to_rgba(pauldron_px, FW, FH)
 
-    back_sh = to_rgba({(14, 13): OAK[0], (15, 13): OAK[0], (14, 14): OAK[2], (15, 14): OAK[0],
-                       (14, 15): OAK[1], (15, 15): OAK[0]}, FW, FH)
+    back_sh = to_rgba({
+        (14, 13): EMBER[1], (15, 13): DENIM[0],
+        (14, 14): DENIM[3], (15, 14): DENIM[0],
+        (14, 15): DENIM[2], (15, 15): DENIM[0],
+    }, FW, FH)
 
     def limb_im(mask, pivot):
         pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
@@ -372,23 +534,31 @@ def spare_body_sheet(anim):
         lpx = {}
         for (x, y) in pts:
             d = dist[(x, y)]
-            cuff = abs(d - far * 0.55) < 0.7
-            hand = d >= far - 2.3
+            cuff = abs(d - far * 0.56) < 0.72
+            glove = d >= far - 2.35
             edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
             lit = (x - 1, y) not in inside or (x, y - 1) not in inside
-            if hand:
-                lpx[(x, y)] = LEATHER[0] if edge else (LEATHER[2] if lit else LEATHER[1])
+            if glove:
+                # Tan leather construction work gloves
+                lpx[(x, y)] = LEATHER[0] if edge else (HIDE[4] if lit else LEATHER[1])
             elif cuff:
-                lpx[(x, y)] = BRASS[0] if edge else (BRASS[4] if lit else BRASS[2])
+                # Rolled denim shirt cuff
+                lpx[(x, y)] = DENIM[0] if edge else (DENIM[4] if lit else DENIM[3])
             else:
-                lpx[(x, y)] = OAK[0] if edge else (OAK[4] if lit else OAK[2])
+                # Blue denim work shirt sleeve
+                if edge:
+                    lpx[(x, y)] = DENIM[2] if (lit and d < far * 0.4) else DENIM[0]
+                else:
+                    lpx[(x, y)] = DENIM[4] if lit else (DENIM[3] if (x + y) % 2 == 0 else DENIM[2])
         return to_rgba(lpx, FW, FH)
 
     for key, mask in cells.items():
         col, row = (int(v) for v in key.split(","))
         if col in (0, 1):
-            if row in (0, 2):
-                cell = torso_im
+            if row == 0:
+                cell = male_torso
+            elif row == 2:
+                cell = female_torso
             elif col == 0:
                 cell = pauldron_im
             else:
@@ -401,29 +571,61 @@ def spare_body_sheet(anim):
 
 
 def spare_legs_frame(mask, anim):
+    """Blue denim carpenter work pants with knee-pad patches, leather tool belt + spinning 4x4 hip cog,
+    and heavy tan leather steel-toe construction boots. 16 colours exact."""
     pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
     if not pts:
         return Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
     inside = set(pts)
     top = min(y for _, y in pts)
     bottom = max(y for _, y in pts)
+    row_xs = {}
+    for (x, y) in pts:
+        row_xs.setdefault(y, []).append(x)
+    for y in row_xs:
+        row_xs[y].sort()
+
     px = {}
     for (x, y) in pts:
+        xs = row_xs[y]
         edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
         lit = (x - 1, y) not in inside or (x, y - 1) not in inside
         if y == top:
-            px[(x, y)] = LEATHER[0] if edge else LEATHER[2]
-        elif y >= bottom - 1:
-            px[(x, y)] = LEATHER[0] if edge else (LEATHER[2] if lit else LEATHER[1])
+            # Leather belt + brass buckle
+            px[(x, y)] = LEATHER[0] if edge else (HIDE[4] if lit else LEATHER[1])
+        elif y >= bottom - 2:
+            # Heavy tan construction boots with steel toe cap at front (rightmost 2 columns of boot)
+            toe = (x >= xs[-1] - 1) and (y >= bottom - 1)
+            if toe:
+                px[(x, y)] = IRON[0] if y == bottom else (IRON[4] if x == xs[-1] - 1 else IRON[2])
+            elif y == bottom:
+                px[(x, y)] = LEATHER[0]                                # thick dark lug sole
+            elif edge:
+                px[(x, y)] = LEATHER[1] if lit else LEATHER[0]
+            else:
+                px[(x, y)] = HIDE[5] if lit else HIDE[4]
         else:
-            px[(x, y)] = OAK[0] if edge else (OAK[4] if lit else OAK[2])
-    belt = sorted(x for x, y in pts if y == top)
+            # Blue denim work pants + reinforced carpenter knee patch (y == bottom - 4..bottom - 3)
+            seam = len(xs) >= 6 and x == xs[len(xs) // 2 - 1]
+            knee = (bottom - 4 <= y <= bottom - 3) and (not edge) and (x >= xs[-1] - 2)
+            if edge:
+                px[(x, y)] = DENIM[1] if lit else DENIM[0]
+            elif seam:
+                px[(x, y)] = DENIM[1]
+            elif knee:
+                px[(x, y)] = IRON[2] if y == bottom - 3 else IRON[4]
+            elif lit:
+                px[(x, y)] = DENIM[4]
+            else:
+                px[(x, y)] = DENIM[3] if y <= top + 2 else DENIM[2]
+
+    belt = row_xs[top]
     if len(belt) >= 2:
         px[(belt[-1] - 1, top)] = BRASS[4]
-    ox, oy = belt[0] + 1, top
-    for (cx, cy), c in cog4_px(anim, 1).items():
+    ox, oy = belt[0], top
+    for (cx, cy), c in cog4_px(anim, 1, dark_hub=LEATHER[0]).items():
         if (ox + cx, oy + cy) in inside:
-            px[(ox + cx, oy + cy)] = c
+            px[(ox + cx, oy + cy)] = BRASS[2] if c == BRASS[5] else c
     return to_rgba(px, FW, FH)
 
 
@@ -458,7 +660,7 @@ def make_spare_armor():
                 cell = body_sheet.crop((col * FW, row * FH, (col + 1) * FW, (row + 1) * FH))
                 idle.alpha_composite(cell, (0, 0))
             export_img(crop_rgba(idle), f"{out}/SpareVest.png")
-            export_img(crop_rgba(spare_legs_frame(LAYOUT["legs"][5], 0)), f"{out}/SpareBoots.png")
+            export_img(crop_rgba(spare_legs_frame(LAYOUT["legs"][0], 0)), f"{out}/SpareBoots.png")
 
 
 # ============================================================================================

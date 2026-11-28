@@ -38,7 +38,7 @@ namespace Cogpunk.Content.Scrap.Armor
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
-			SetBonusText = this.GetLocalization("SetBonus").WithFormatArgs(SpareArmorPlayer.SparkDamage);
+			SetBonusText = this.GetLocalization("SetBonus");
 		}
 
 		public override void SetDefaults() {

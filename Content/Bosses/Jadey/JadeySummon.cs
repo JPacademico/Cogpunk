@@ -54,6 +54,9 @@ namespace Cogpunk.Content.Bosses.Jadey
 
 		/// <summary>Client side of a touch on the sealed vault (<paramref name="left"/>, <paramref name="top"/> = its top-left).</summary>
 		public static void Request(Player player, int left, int top) {
+			if (player == null || !InVault(player, left, top)) {
+				return;
+			}
 			if (NPC.AnyNPCs(ModContent.NPCType<Jadey>())) {
 				Main.NewText(Language.GetTextValue("Mods.Cogpunk.NPCs.Jadey.VaultGuarded"), 140, 201, 176);
 				return;
@@ -89,7 +92,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			if (player == null || !player.active) {
 				return false;
 			}
-			if (cachedLeft >= 0 && IsVault(cachedLeft, cachedTop) && InHall(player, cachedLeft, cachedTop)) {
+			if (cachedLeft >= 0 && IsVault(cachedLeft, cachedTop) && InVault(player, cachedLeft, cachedTop)) {
 				left = cachedLeft;
 				top = cachedTop;
 				return true;
@@ -97,7 +100,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			Point p = player.Center.ToTileCoordinates();
 			for (int y = p.Y - SearchHalfHeight; y <= p.Y + SearchHalfHeight; y++) {
 				for (int x = p.X - SearchHalfWidth; x <= p.X + SearchHalfWidth; x++) {
-					if (IsVault(x, y) && InHall(player, x, y)) {
+					if (IsVault(x, y) && InVault(player, x, y)) {
 						left = cachedLeft = x;
 						top = cachedTop = y;
 						return true;
@@ -107,36 +110,62 @@ namespace Cogpunk.Content.Bosses.Jadey
 			return false;
 		}
 
-		private static bool InHall(Player player, int left, int top) {
+		public static bool InVault(Player player, int left, int top) {
+			if (Coghaven.CoghavenSystem.Exists && (!Coghaven.CoghavenSystem.ContainsTile(new Point(left, top)) || !Coghaven.CoghavenSystem.Contains(player.Center))) {
+				return false;
+			}
 			Rectangle hall = Jadey.ArenaFor(left, top);
-			return hall.Contains(player.Center.ToPoint());
+			return !hall.IsEmpty && hall.Contains(player.Center.ToPoint());
 		}
 
-		/// <summary>Server or singleplayer: validates the request and wakes Jadey over the vault. <paramref name="byIncense"/>:
-		/// a Jade Incense call (she may have been defeated; the player must stand in that vault's hall).</summary>
+		/// <summary>Locates the world's Jade Vault inside Coghaven (bounded by Coghaven's area) when validating external spawns.</summary>
+		public static bool TryFindWorldVault(out int left, out int top) {
+			left = top = -1;
+			if (cachedLeft >= 0 && IsVault(cachedLeft, cachedTop)
+				&& (!Coghaven.CoghavenSystem.Exists || Coghaven.CoghavenSystem.ContainsTile(new Point(cachedLeft, cachedTop)))) {
+				left = cachedLeft;
+				top = cachedTop;
+				return true;
+			}
+			if (!Coghaven.CoghavenSystem.Exists) {
+				return false;
+			}
+			Rectangle area = Coghaven.CoghavenSystem.Area;
+			int x0 = System.Math.Max(1, area.Left), x1 = System.Math.Min(Main.maxTilesX - 2, area.Right);
+			int y0 = System.Math.Max(1, area.Top), y1 = System.Math.Min(Main.maxTilesY - 2, area.Bottom);
+			for (int y = y0; y < y1; y++) {
+				for (int x = x0; x < x1; x++) {
+					if (IsVault(x, y)) {
+						left = cachedLeft = x;
+						top = cachedTop = y;
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		/// <summary>Server or singleplayer: validates the request and wakes Jadey strictly inside the Jade Vault.</summary>
 		internal static bool TrySpawn(int playerIndex, int left, int top, bool byIncense) {
 			if (Main.netMode == NetmodeID.MultiplayerClient || (JadeySystem.Downed && !byIncense) || playerIndex < 0 || playerIndex >= Main.maxPlayers) {
 				return false;
 			}
 			Player player = Main.player[playerIndex];
 			int type = ModContent.NPCType<Jadey>();
-			if (!player.active || player.dead || NPC.AnyNPCs(type) || !IsVault(left, top)) {
+			if (!player.active || player.dead || NPC.AnyNPCs(type) || !IsVault(left, top) || !InVault(player, left, top)) {
 				return false;
 			}
-			if (byIncense) {
-				if (!InHall(player, left, top)) {
-					return false;
-				}
-			}
-			else {
+			if (!byIncense) {
 				Vector2 vault = new(left * 16 + 16, top * 16 + 16);
 				if (Vector2.DistanceSquared(player.Center, vault) > MaxReach * MaxReach) {
 					return false;
 				}
 			}
+			Rectangle hall = Jadey.ArenaFor(left, top);
+			int spawnX = (int)MathHelper.Clamp(left * 16 + 16, hall.Left + Jadey.HitboxWidth, hall.Right - Jadey.HitboxWidth);
+			int spawnBottom = (int)MathHelper.Clamp((top - SpawnRows) * 16, hall.Top + Jadey.HitboxHeight + 8, hall.Bottom - 8);
 			var source = new EntitySource_TileInteraction(player, left, top);
-			int bottom = (top - SpawnRows) * 16;
-			if (!SafeSpawn.TryNewNPC(source, left * 16 + 16, bottom, type, out NPC boss, ai2: left, ai3: top, target: playerIndex, critical: true)) {
+			if (!SafeSpawn.TryNewNPC(source, spawnX, spawnBottom, type, out NPC boss, ai2: left, ai3: top, target: playerIndex, critical: true)) {
 				return false;
 			}
 			if (Main.netMode == NetmodeID.SinglePlayer) {

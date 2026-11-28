@@ -13,27 +13,26 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Desert.Weapons
 {
 	/// <summary>
-	/// The <see cref="Cakti"/>'s spike (2026-11-17): a thin cactus needle that flies dead straight and fast, sticks in the first
-	/// enemy it hits (<see cref="Stuck"/>, for <see cref="StickTicks"/> ticks: user-set, 5 s) and, if that enemy dies with it in
-	/// it, is flung out of the body in a random direction (<see cref="Flung"/>: "when the enemy dies it shoots the spikes that
-	/// were on him everywhere"), hurting the next enemy it meets once. A flung spike never sticks again (D0 rule 4: no chains).
-	/// An enemy holds at most <see cref="MaxStuck"/> of one player's spikes; a new one pushes the oldest out.
-	/// <para><c>ai[0]</c>: the state; <c>ai[1]</c>: the enemy it is stuck in; <c>ai[2]</c>: its heading (one of
-	/// <see cref="Headings"/> pre-rendered: never rotated at runtime). While stuck it rides the enemy at the offset kept in its
-	/// velocity (<see cref="ShouldUpdatePosition"/> false), as ExampleMod 1.4.4's sticky javelin does.</para>
-	/// <para>D2: a player's projectile: the owner sticks it (its hit) and flings it (it sees the enemy gone; the enemy's type is
-	/// remembered so a new NPC in the slot doesn't count), each a <c>netUpdate</c>; every side rides and draws it from the synced
-	/// state. D0: the enemy index is checked every tick; finite lifetimes in every state; the per-enemy cap's scan runs once per
-	/// stick. D1: no allocation.</para>
+	/// The <see cref="Cakti"/>'s cactus needle (reworked 0.6.1, 2026-11-28, user:
+	/// "the spikes dont vanish after 5 seconds but after 7 spikes on the same enemy they burst out even when the enemy isnt
+	/// killed. they should keep bursting out if the enemy is killed before 7 stacks still"):
+	/// <list type="bullet">
+	/// <item>Flies straight and embeds (<see cref="Stuck"/>) in the first enemy hit, refreshing <c>timeLeft</c> every tick while
+	/// the host lives so embedded spikes never time out after 5 seconds.</item>
+	/// <item>Once <see cref="BurstCount"/> (7) spikes accumulate on the same enemy (counting multi-segment worms/bosses via
+	/// <c>realLife</c>), all stuck spikes on that enemy immediately erupt outward in a radial burst (<see cref="Flung"/>) while
+	/// keeping local immunity against the host segment so they visibly burst out into surrounding targets.</item>
+	/// <item>If the enemy dies with fewer than 7 spikes, all embedded spikes still burst outward on death.</item>
+	/// </list>
 	/// </summary>
 	public class CaktiSpike : CogpunkProjectile
 	{
 		public const float Flying = 0f, Stuck = 1f, Flung = 2f;
-		public const int StickTicks = 300;                   // user-set: 5 s
-		public const int MaxStuck = 12;                      // my call: one player's spikes in one enemy
-		public const float FlingSpeed = 9f;
+		public const int BurstCount = 7;                     // user-set 0.6.1: burst out at 7 spikes on the same enemy
+		public const int StuckRefreshTicks = 3600;           // refreshed every tick while host lives (never vanishes after 5s)
+		public const float FlingSpeed = 9.5f;
 		public const int FlingTicks = 50;
-		public const float Embed = 0.7f;                     // a stuck spike sits this far from the centre's offset at impact
+		public const float Embed = 0.7f;
 		public const int Headings = 16, Cell = 18, Gap = 2;
 
 		private ref float State => ref Projectile.ai[0];
@@ -57,35 +56,45 @@ namespace Cogpunk.Content.Desert.Weapons
 		public override bool ShouldUpdatePosition() => State != Stuck;
 
 		public override void AI() {
-			Projectile.extraUpdates = State == Flying ? 1 : 0;      // every side, from the synced state
+			Projectile.extraUpdates = State == Flying ? 1 : 0;
 			if (State == Stuck) {
 				int v = (int)Victim;
 				NPC npc = v >= 0 && v < Main.maxNPCs ? Main.npc[v] : null;
-				bool alive = npc != null && npc.active && npc.life > 0 && (VictimType == 0f || npc.type == (int)VictimType);
-				if (!alive) {
+				bool sameNpc = npc != null && (VictimType == 0f || npc.type == (int)VictimType);
+				if (!sameNpc || !npc.active || npc.life <= 0) {
+					// Quietly clean up if the NPC merely despawned far off-screen with positive life; burst on kill!
+					if (npc != null && sameNpc && !npc.active && npc.life > 0) {
+						Projectile.Kill();
+						return;
+					}
 					if (Projectile.owner == Main.myPlayer) {
-						Fling();
+						Fling(v);
 					}
 					return;
 				}
+
+				Projectile.timeLeft = StuckRefreshTicks;
 				Projectile.Center = npc.Center + Projectile.velocity;
 				Projectile.gfxOffY = npc.gfxOffY;
 				return;
 			}
+
 			float angle = Projectile.velocity.ToRotation();
 			if (float.IsFinite(angle)) {
 				Heading = ((int)MathF.Round(angle / MathHelper.TwoPi * Headings) % Headings + Headings) % Headings;
 			}
 		}
 
-		/// <summary>The owner: out of a dead enemy, in a random direction (a flung spike hurts once and never sticks).</summary>
-		private void Fling() {
+		private void Fling(int hostWhoAmI, float? customAngle = null) {
 			State = Flung;
-			float a = Main.rand.NextFloat(MathHelper.TwoPi);
+			float a = customAngle ?? Main.rand.NextFloat(MathHelper.TwoPi);
 			Projectile.velocity = new Vector2(MathF.Cos(a), MathF.Sin(a)) * FlingSpeed;
 			Projectile.timeLeft = FlingTicks;
 			Projectile.tileCollide = true;
 			Array.Clear(Projectile.localNPCImmunity);
+			if (hostWhoAmI >= 0 && hostWhoAmI < Projectile.localNPCImmunity.Length) {
+				Projectile.localNPCImmunity[hostWhoAmI] = -1; // burst outward cleanly without dying inside a living host's hitbox
+			}
 			Projectile.netUpdate = true;
 		}
 
@@ -102,34 +111,69 @@ namespace Cogpunk.Content.Desert.Weapons
 				return;
 			}
 			if (!target.active || target.life <= 0) {
-				Projectile.Kill();                                  // the hit killed it: nothing to stick in
+				Projectile.Kill();
 				return;
 			}
+
 			State = Stuck;
 			Victim = target.whoAmI;
 			VictimType = target.type;
 			Projectile.velocity = (Projectile.Center - target.Center) * Embed;
-			Projectile.timeLeft = StickTicks;
+			Projectile.timeLeft = StuckRefreshTicks;
 			Projectile.tileCollide = false;
 			Projectile.netUpdate = true;
-			PushOutOldest(target.whoAmI);
+
+			int root = RootEnemyIndex(target.whoAmI);
+			int stuckCount = CountStuckOnEnemy(root);
+			if (stuckCount >= BurstCount) {
+				BurstAllOnEnemy(root, stuckCount, target.Center);
+			}
 		}
 
-		/// <summary>The owner: at most <see cref="MaxStuck"/> of their spikes in one enemy; past it the oldest drops out.</summary>
-		private void PushOutOldest(int victim) {
-			int count = 0, oldest = -1, oldestLeft = int.MaxValue;
+		private static int RootEnemyIndex(int who) {
+			if (who < 0 || who >= Main.maxNPCs) {
+				return -1;
+			}
+			NPC n = Main.npc[who];
+			if (n == null) {
+				return -1;
+			}
+			return n.realLife >= 0 && n.realLife < Main.maxNPCs ? n.realLife : who;
+		}
+
+		private int CountStuckOnEnemy(int root) {
+			if (root < 0) {
+				return 0;
+			}
+			int count = 0;
 			foreach (Projectile p in Main.ActiveProjectiles) {
-				if (p.type != Type || p.owner != Projectile.owner || p.ai[0] != Stuck || (int)p.ai[1] != victim) {
-					continue;
-				}
-				count++;
-				if (p.whoAmI != Projectile.whoAmI && p.timeLeft < oldestLeft) {
-					oldestLeft = p.timeLeft;
-					oldest = p.whoAmI;
+				if (p.type == Type && p.owner == Projectile.owner && p.ai[0] == Stuck && RootEnemyIndex((int)p.ai[1]) == root) {
+					count++;
 				}
 			}
-			if (count > MaxStuck && oldest >= 0) {
-				Main.projectile[oldest].Kill();
+			return count;
+		}
+
+		private void BurstAllOnEnemy(int root, int total, Vector2 burstCenter) {
+			int idx = 0;
+			float baseAngle = Main.rand.NextFloat(MathHelper.TwoPi);
+			foreach (Projectile p in Main.ActiveProjectiles) {
+				if (p.type == Type && p.owner == Projectile.owner && p.ai[0] == Stuck && RootEnemyIndex((int)p.ai[1]) == root
+					&& p.ModProjectile is CaktiSpike spike) {
+					float angle = baseAngle + (idx / (float)Math.Max(1, total)) * MathHelper.TwoPi + Main.rand.NextFloat(-0.22f, 0.22f);
+					spike.Fling((int)p.ai[1], angle);
+					idx++;
+				}
+			}
+
+			if (!Main.dedServ && CogpunkClientConfig.RollEffect()) {
+				SoundEngine.PlaySound(SoundID.Item17 with { Pitch = 0.25f, Volume = 0.7f, MaxInstances = 4 }, burstCenter);
+				for (int i = 0; i < 7; i++) {
+					if (SafeSpawn.TryNewDust(burstCenter - new Vector2(8f), 16, 16, DustID.JunglePlants, out Dust d)) {
+						d.velocity = Main.rand.NextVector2Circular(3.2f, 3.2f);
+						d.scale = 0.85f;
+					}
+				}
 			}
 		}
 

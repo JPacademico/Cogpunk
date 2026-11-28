@@ -4,6 +4,66 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.6.1 (2026-11-28)
+
+Main menu rework with official Cogpunk logo & distant skyline, Ocean-style Junkyard background with emerging/submerging scraps, Westworld visibility fix & mine-railway background with passing minecarts, drifting Terraria-cloud Coghaven islands, reduced ambient leaf/tumbleweed rates, Scrappy Bow & Cak-ti reworks, Artifact anti-duplication security, and the *Rest in Peace* gravestone research node.
+
+### Added
+- **Rest in Peace (`ResearchNodes.RestInPeace`, `TombstoneHooks`)**: new research node unlocked using **5 gravestones of any kind** (normal or golden tombstones, markers, crosses, headstones, or obelisks) that prevents player deaths from spawning gravestones (`On_Player.DropTombstone`).
+- **Artifact anti-duplication security (`ArtifactSystem`, `ArtifactPlayer`, `ArtifactGlobalItem`)**: assigns persistent 64-bit `InstanceId` tokens to every artifact item and tracks each world's canonical oldest instance (`ArtifactOwners`); audits world containers, racks/frames/mannequins, ground items, and entering players (`OnEnterWorld` + 1-second sweeps + multiplayer entry handshake) so if a duplicate or foreign-world copy enters, the oldest existing copy stays and the new copy vanishes.
+- **Dynamic background motion**:
+  - **The Junkyard**: floating scrap pieces (rusted gears, oil drums, salvage pipes) periodically emerge with sea-foam ripples, bob on the waves, and submerge back into the ocean.
+  - **Coghaven**: four richly detailed Terraria-cloud sky islands (pagoda sanctuaries, moon-bridge sakura gardens, clockwork bell pavilions) slowly drift left and right across the sky and smoothly fade out at Coghaven's area borders.
+  - **Westworld**: an animated ore minecart with spinning flanged wheels and a warm miner's headlamp periodically zips along the background mine railway trestle.
+
+### Changed
+- **Main menu (`CogpunkMenu`, `art/ui/make_menu_art.py`)**: replaced the procedural plaque with the official pixel-art `CogpunkLogo` (with breathing boiler firebox glow), removed the invasive front furnace and corner-gear layers, and upgraded the twilight sky, drifting dusk clouds, distant airship/aqueduct ridge, and distant clocktower/observatory skyline.
+- **Junkyard background (`JunkyardBackgroundStyle`)**: redesigned in an airy Ocean-biome layout with open sky, calm coastal sea bands, separated distant scrap islands, and bobbing salvage.
+- **Westworld background & visibility fix (`UndergroundVistaSystem`, `art/backgrounds/make_biome_backgrounds.py`)**: moved subterranean vistas out of cached `Main.DrawBackground` (`backgroundTarget`) into a 60-FPS `RenderLayers.Background` scene overlay strictly clipped/feathered to each biome's `Area`, skipping occluded cells and modulating by `Lighting.GetColor(tx, ty)` so surrounding caves and foreground blocks remain 100% readable; redesigned Westworld's vista as a dark timber mine gallery with a railway trestle.
+- **Ambient frequencies (`CoghavenLeavesSystem`, `WestworldTumbleweedSystem`)**: substantially reduced spawn rate and active caps for Coghaven falling cherry leaves and Westworld passing tumbleweeds.
+- **Scrappy Bow (`ScrappyBow`)**: nerfed volley from `1–5` uniform arrows to **`1–4` arrows** with a lower `15%` chance for 4 arrows (`28.3%` each for `1–3`, mean `2.30`).
+- **Cak-ti & Mandacaru (`Cakti`, `CaktiSpike`, `ResearchNodes`, `ResearchPlayer`)**: `Mandacaru` now reveals upon obtaining a **Cactus** block instead of reading Trash-Tr0m's *Scrap Manual*; embedded Cak-ti spikes no longer vanish after 5 seconds and now radially **burst out at 7 stacks on the same enemy** even while the enemy lives (while still bursting out early if the enemy dies below 7 stacks).
+
+## 0.6.0 (2026-11-28)
+
+Visual quality update: Cogpunk main theme & stylized foundry `ModMenu`, custom multi-layer backgrounds for all four biomes, swaying 3-stage thematic foliage with Coghaven/Ruins dark-glow, Coghaven sakura petals & Jadey vault/biome rules, Westworld rolling tumbleweeds & Bandit/Sheriff revolver redesigns, Cursed Conductor 12-second phase-shift retargeting, Merchant shop multi-tab arrow pagination, and concise qualitative tooltips.
+
+### Added
+- **Cogpunk main theme & stylized main menu (`Assets/Music/CogpunkTheme.wav`, `CogpunkMenu`)**: custom 32-second stereo clockwork/brass main theme and multi-plane steampunk foundry title screen with scrolling skyline/boiler parallax, frame-animated interlocking gears, pooled steam/ember particles, and sculpted brass `COGPUNK` plaque logo, auto-selected when Cogpunk loads.
+- **Custom backgrounds for all four biomes**:
+  - **The Junkyard (`JunkyardBackgroundStyle`)**: multi-plane rusted scrap peaks, gantry cranes, refinery smokestacks, riveted pipelines, and pulsing amber warning beacons.
+  - **Coghaven (`CoghavenBackgroundStyle`)**: altitude-anchored cloud sea, floating bronze-keel jade pagodas, sakura groves, and glowing sky lanterns.
+  - **Westworld (`OldBrassTownBackgroundStyle`, `UndergroundVistaSystem`)**: sandstone/brass underground strata paired with a subterranean canyon, ghost-rail trestle bridge, water tower, and lantern-lit frontier vista visible through open cavern sky arches.
+  - **Fundamental Ruins (`FundamentalRuinsBackgroundStyle`, `UndergroundVistaSystem`)**: sea-worn temple masonry paired with sunken Ghedalari colonnade arches and bioluminescent aether/jade rune obelisks visible through gallery window bays.
+- **Thematic small foliage (`CogpunkFoliageTile`, `FoliageSwaySystem`, `BiomeVisualRetrofitSystem`)**: four biome-specific small plants (Coppercoil Sprout, Jade-Blossom Sprig, Brass-Thorn Scrub, Aether-Rune Frond) with 3 natural growth stages (`RandomUpdate`), 5 pre-baked pixel-art sway frames driven by wind and entity pass-through spring physics, worldgen + existing-world retrofit seeding, and soft bioluminescent dark-glow in Coghaven and the Fundamental Ruins.
+- **Ambient biome effects (`CoghavenLeavesSystem`, `WestworldTumbleweedSystem`)**: fluttering sakura leaves falling from Coghaven's cherry trees and rolling/bouncing tumbleweeds crossing Westworld's streets and rustling scrub foliage.
+- **Cursed Conductor phase-shift (`Phase.PhaseShift`)**: every 12 seconds (between passive train and lantern actions), the Cursed Conductor turns intangible/invincible, quickly fades out over 0.3 s, switches to a different living player when available (or flips flanks solo), and fades back in over 0.3 s.
+- **Merchant shop multi-tab pagination (`MerchantShopPages`)**: expands the Merchant's shop across 3+ navigable 36-item tabs (`<` `[1] [2] [3]` `>` brass bar positioned cleanly at `x=264, y=invBottom+172`, clear of Trash, Savings, Bestiary, and Crafting) so all `Consumerism` exploration accessories fit while preserving sellback slots.
+
+### Changed
+- **Jadey spawn & despawn rules (`JadeySummon`, `Jadey`)**: Jadey can now only be awakened while standing inside Coghaven's Jade Vault (both sealed chest interaction and Jade Incense, plus external-spawn guard), and stays active anywhere inside Coghaven (`FightRange` expanded to 260 tiles), despawning only when all living players leave Coghaven.
+- **Brass Bandit & Sheriff revolvers (`art/oldbrasstown/westbots.py`)**: redesigned with sleek stepped half-lug barrels, raised brass front sights, distinct fluted cylinders (tarnished brass ring on the Bandit's rusted iron six-shooter; gleaming gilt cylinder & ventilated silver rib on the Sheriff's Peacekeeper), spurred hammers, and flared bird's-head grips.
+- **Concise tooltips & qualitative Research Node text (`en-US`, `pt-BR`)**: trimmed overly explicative item/armor visual descriptions and replaced raw numbers/percentages across Research Node descriptions with qualitative wording (`slightly`, `moderately`, `greatly`, etc.).
+
+## 0.5.0 (2026-11-28)
+
+Trash-Tr0m direct scrap-ball attack, wood-type knowledge rewards, Spare construction-worker armor & Sparkler striker redesigns, spark projectile conversions, Induced Combustion chaining, Junkyard mound/cache cleanup, Research UI polish, and a technical study on advanced visual effects across tModLoader mods.
+
+### Added
+- **Trash-Tr0m direct Scrap Ball Spit**: Trash-Tr0m can now crunch scrap in its furnace throat (36-tick telegraph) and lob its big `TrashTr0mScrapBall` directly at any range without needing to inhale first.
+- **Knowledge tasks (`Wood:<kind>`)**: obtaining each non-default wood type for the first time (Boreal, Palm, Rich Mahogany, Ebonwood, Shadewood, Pearlwood, Ash Wood, Spooky Wood, Dynasty Wood, or modded `Wood`-group woods) rewards 1 knowledge point per character.
+- **Sparkler held striker animation (`SparklerLayer`)**: firing the redesigned Sparkler animates its mechanical striker hammer slamming onto the metal tip anvil to strike sparks.
+- **Technical visual study (`docs/design/visual-techniques-study.md`)**: decompiled analysis of shader illumination, fluid motion/procedural animation, glowing outlines/effects, and interactive small-plant vegetation across Starlight River, Luminance, Calamity, Terraria Overhaul, LogSpiralLibrary, and vanilla 1.4.4.
+
+### Changed
+- **Hand-made Gun (`HandMadeBullet`)**: bouncing off a wall now shatters the slug into a live `WandOfSparkingSpark` (keeping full ranged damage).
+- **Scrappy Wand (`ScrappyWandBolt`)**: bolts now turn into normal Terraria sparks (`WandOfSparkingSpark`) after traveling 15 blocks (240 px).
+- **Induced Combustion**: killing an enemy with an Induced Combustion spark now chain-triggers another 2–4 spark burst (guarded with a 24-generation depth cap and per-tick deduplication).
+- **Spare Armor (`SpareHelmet`, `SpareVest`, `SpareBoots`)**: redesigned as a Cogpunk construction worker outfit (safety-yellow ribbed hard hat with headlamp & side ratchet cog, high-vis orange reflective vest over blue denim work shirt & leather work gloves, and blue denim carpenter pants with steel-toe tan work boots).
+- **Sparkler**: redesigned with a pivoting small striker hammer poised over an exposed hardened metal piece at the tip; base damage increased from **13** to **14**.
+- **Junkyard world generation (`JunkyardPass`, `ScrapMoundPass`, `TrashTr0mSummon`)**: removed secondary scrap mounds so only the main central Trash-Tr0m mound spawns in the Junkyard, and placed the locked Scrappy Trunk cache flush on ground level.
+- **Research UI (`ResearchQuestion.png`, `ResearchNodes`)**: replaced the off-center plain white font `?` on teaser nodes with a pixel-centered Cogpunk-stylized brass-and-cog question mark sprite, and deduplicated node icons (`Twinkling` -> Ruby, `Consumerism` -> Lucky Horseshoe) with an automatic uniqueness check.
+
 ## 0.4.0 (2026-11-27)
 
 Jade Golem size adjustment, Life Crystal progression guarantees, and seven new research nodes across mechanical combat, spark builds, and co-op economy.

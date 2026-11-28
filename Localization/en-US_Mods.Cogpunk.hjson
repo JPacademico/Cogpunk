@@ -61,45 +61,27 @@ Items: {
 
 	ScrapBomb: {
 		DisplayName: Scrap Bomb
-		Tooltip:
-			'''
-			Explodes on impact, dealing {0} blast damage in a {1} tile radius
-			A direct hit deals its full damage plus the blast
-			Does not destroy tiles
-			'''
+		Tooltip: Explodes on impact without destroying tiles
 	}
 
 	ScrapHelmet: {
 		DisplayName: Scrap Helmet
-		Tooltip:
-			'''
-			Displays the most valuable ore around you
-			A dented pot with a goggle bolted on. The cog still turns.
-			'''
+		Tooltip: Displays the most valuable ore around you
 		SetBonus:
 			'''
 			{0}% increased movement speed
-			While moving, lobs a bouncing cog every {1} seconds ({2} damage)
-			It flies at the nearest enemy, or out behind you when none is near
+			Periodically lobs a bouncing cog while moving
 			'''
 	}
 
 	ScrapBreastplate: {
 		DisplayName: Scrap Breastplate
-		Tooltip:
-			'''
-			{0}% increased damage
-			Riveted together from whatever the heap gave up
-			'''
+		Tooltip: "{0}% increased damage"
 	}
 
 	ScrapLeggings: {
 		DisplayName: Scrap Leggings
-		Tooltip:
-			'''
-			{0}% reduced fall damage
-			Rusty, but there's still a spring in them
-			'''
+		Tooltip: "{0}% reduced fall damage"
 	}
 
 	PolishedMetal: {
@@ -114,11 +96,7 @@ Items: {
 
 	Junkbait: {
 		DisplayName: Junkbait
-		Tooltip:
-			'''
-			A greasy ball of scrap with a little robot rattling inside
-			Use in the Junkyard to lure out Trash-Tr0m
-			'''
+		Tooltip: Use in the Junkyard to lure out Trash-Tr0m
 	}
 
 	LostKey: {
@@ -142,29 +120,20 @@ Items: {
 
 	ScrappyWand: {
 		DisplayName: Scrappy Wand
-		Tooltip:
-			'''
-			Fires a burst of {0} sparks
-			Only the first one goes where you aim
-			'''
+		Tooltip: Fires an inaccurate burst of bolts that turn into sparks
 	}
 
 	ScrappyBow: {
 		DisplayName: Scrappy Bow
-		Tooltip:
-			'''
-			Looses {0} to {1} arrows for the price of one
-			Only the first arrow flies true
-			'''
+		Tooltip: Fires an inaccurate volley of arrows from a single arrow
 	}
 
 	MiceBot: {
 		DisplayName: Mice-bot
 		Tooltip:
 			'''
-			Summons a clockwork mouse to fight for you
+			Summons a clockwork mouse that burrows through thin walls
 			Takes half a minion slot
-			Digs through thin walls and floors to reach enemies
 			'Wind it up and let it go'
 			'''
 	}
@@ -178,10 +147,8 @@ Items: {
 		DisplayName: Tetanus
 		Tooltip:
 			'''
-			A quick thrust that hits on the way out and again on the way back, wherever you aim
-			Hold right click to draw it back and charge: +{0}% damage every quarter second, up to +{1}%
-			The charged lunge also hits going out and coming back
-			Inflicts Tetanus: the target takes {2}% more damage
+			Hits going out and coming back, inflicting Tetanus
+			Hold right click to charge a stronger lunge
 			'Mind the rust'
 			'''
 	}
@@ -190,28 +157,22 @@ Items: {
 		DisplayName: Scrap Launcher
 		Tooltip:
 			'''
-			Fires chewed scrap that flies straight across the screen
-			Right click to lob a big scrap ball that bounces once
+			Fires chewed scrap in a straight line
+			Right click to lob a bouncing scrap ball
 			'Open wide'
 			'''
 	}
 
 	Scrapmancer: {
 		DisplayName: Scrapmancer
-		Tooltip:
-			'''
-			Slams a junk shockwave along the ground towards the cursor
-			It rolls a whole screen, pierces every enemy and knocks them flying
-			Needs ground beneath you
-			'''
+		Tooltip: Slams a piercing junk shockwave along the ground
 	}
 
 	Tr0mheadStaff: {
 		DisplayName: Tr0mhead
 		Tooltip:
 			'''
-			Summons a Tr0mhead sentry that inhales nearby enemies and chews them
-			Sucks for up to {0} seconds, then vents steam for {1} seconds
+			Summons a Tr0mhead sentry that inhales nearby enemies
 			'It's still hungry'
 			'''
 	}
@@ -262,38 +223,26 @@ Items: {
 
 	PolishedHelmet: {
 		DisplayName: Polished Helmet
-		Tooltip:
-			'''
-			{0}% increased mechanist critical strike chance
-			A buffed-up boiler cap with a pressure gauge for a crest
-			'''
+		Tooltip: "{0}% increased mechanist critical strike chance"
 		SetBonus: Mechanist weapons use {0}% less steam
 	}
 
 	PolishedChestplate: {
 		DisplayName: Polished Chestplate
-		Tooltip:
-			'''
-			Increases maximum steam by {0}
-			A little boiler rides on the back
-			'''
+		Tooltip: Increases maximum steam by {0}
 	}
 
 	PolishedPants: {
 		DisplayName: Polished Pants
-		Tooltip:
-			'''
-			{0}% increased movement speed
-			Piston knees, freshly greased
-			'''
+		Tooltip: "{0}% increased movement speed"
 	}
 
 	CogLauncher: {
 		DisplayName: Cog-launcher
 		Tooltip:
 			'''
-			Fires a spinning cog that passes through {0} enemies and rebounds off {1} walls
-			A cog that comes back through an enemy it already cut deals {2}% more damage
+			Fires a spinning cog that pierces enemies and rebounds off walls
+			Deals extra damage on return hits
 			'A musket that learned to share'
 			'''
 	}
@@ -343,10 +292,8 @@ Items: {
 		DisplayName: Cogpunker Manual
 		Tooltip:
 			'''
-			Permanently increases maximum steam by {0}
-			Teaches the steam dash: a burst of steam that projectiles pass through
-			Costs {1} steam, ready again after {2} seconds. Double tap left or right, or use the key below
-			Enemies you dash into still hit you
+			Permanently increases maximum steam by {0} and teaches the steam dash
+			Double tap left or right, or press the key below
 			Can only be read once per character
 			'''
 		Learned: Steam dash learned!
@@ -357,26 +304,18 @@ Items: {
 
 	JaegerHelmet: {
 		DisplayName: Jaeger Helmet
-		Tooltip:
-			'''
-			{0}% increased melee damage
-			The visor still glows
-			'''
+		Tooltip: "{0}% increased melee damage"
 		SetBonus:
 			'''
 			Immune to knockback and {0}% increased knockback
-			Enemies you touch take {1} melee damage
+			Damages enemies on contact
 			{2}% reduced movement speed
 			'''
 	}
 
 	JaegerChestplate: {
 		DisplayName: Jaeger Chestplate
-		Tooltip:
-			'''
-			{0}% less damage taken from touching enemies
-			The reactor is still warm
-			'''
+		Tooltip: "{0}% less damage taken from touching enemies"
 	}
 
 	JaegerGreaves: {
@@ -425,10 +364,8 @@ Items: {
 		DisplayName: Serene Tear
 		Tooltip:
 			'''
-			Mana costs are paid with steam first, and with mana once the steam runs out
-			Immunity to Overheat
-			Steam weapons draw mana once the steam runs out, at 2 mana a steam (their steam bonuses halved)
-			Spending steam or mana holds both from refilling
+			Pays mana costs with steam first, and lets steam weapons draw mana when empty
+			Grants immunity to Overheat
 			'It fell from no eye. The tar wept it'
 			'''
 	}
@@ -442,10 +379,9 @@ Items: {
 			'''
 		SetBonus:
 			'''
-			Every {0} seconds a tar claw erupts from the ground under the closest enemy
-			The claw deals {1} magic damage to every enemy it catches
+			Periodically erupts a tar claw under the closest enemy
 			{2}% increased summon and magic critical strike chance
-			Tar Plague you inflict on enemies lasts {3} seconds longer
+			Extends Tar Plague duration on enemies
 			'''
 	}
 
@@ -507,9 +443,8 @@ Items: {
 		DisplayName: Tar-Shower
 		Tooltip:
 			'''
-			Uses gel as ammo, but sprays tar that slows enemies and eats through them
-			Hold right click to swell a ball of tar at the nozzle for {3} steam: up to {1}% damage after {0} seconds
-			Fully charged, it flies through every enemy and leaves {2} tiles of tar where it lands for {4} seconds
+			Uses gel as ammo to spray slowing tar
+			Hold right click to charge a piercing tar ball
 			'''
 	}
 
@@ -611,11 +546,8 @@ Items: {
 		DisplayName: Sheriff's Revolver
 		Tooltip:
 			'''
-			Fires a fast brass bullet that ricochets once off a wall, towards the nearest foe in sight
-			A ricochet hits for 50% more damage
-			Uses bullets: whatever the bullet, it fires its own brass round with the bullet's damage added
-			Holds {0} rounds and takes {1} seconds to reload once they are spent, even when holstered
-			Right click to fan every round left in a third of a second for {2} steam
+			Fires brass rounds that ricochet toward nearby foes for extra damage
+			Reloads every {0} shots; right click to fan the cylinder
 			'In this town, the law shoots first'
 			'''
 		Rounds: "{0}/{1} rounds in the cylinder"
@@ -815,11 +747,7 @@ Items: {
 
 	BrassHelmet: {
 		DisplayName: Brass Helmet
-		Tooltip:
-			'''
-			{0}% increased mechanist critical strike chance
-			A steamfitter's diving helm with a porthole for a visor
-			'''
+		Tooltip: "{0}% increased mechanist critical strike chance"
 		SetBonus: Damage taken while overheated is reduced by {0}%
 	}
 
@@ -841,10 +769,8 @@ Items: {
 		DisplayName: Cursed Train Whistle
 		Tooltip:
 			'''
-			Summons a little ghost train to fight for you
-			Each further blow hitches on another wagon instead
-			It charges through enemies, then returns to you before charging again
-			Each wagon that hits the same enemy in a charge deals 12% less than the one before
+			Summons a charging ghost train to fight for you
+			Additional summons hitch on extra wagons
 			'''
 	}
 
@@ -852,21 +778,15 @@ Items: {
 		DisplayName: Firesaw
 		Tooltip:
 			'''
-			Swing it like a greatsword: every slash comes back the other way
-			Right click to slash with the blade alight: two tiles more reach, sets enemies On Fire! for {1} seconds, {0} steam a swing
+			Swings back and forth
+			Right click for a longer, fiery slash
 			'Pull the cord, pump the fuel, mind the fingers'
 			'''
 	}
 
 	JadeStaff: {
 		DisplayName: Jade Staff
-		Tooltip:
-			'''
-			Casts a weaving bolt of jade magic that homes in on enemies turned to jade
-			Each hit lays a jade curse: {0}% slower attacks per stack
-			At {1} stacks the enemy turns to jade for {2} seconds, then can't be cursed for {3} seconds
-			Bosses and mini-bosses need {4} stacks, and turn to jade at most {5} times a fight
-			'''
+		Tooltip: Casts weaving jade bolts that slow enemies and petrify them at full stacks
 	}
 
 	DiamondCutter: {
@@ -1057,8 +977,8 @@ Items: {
 		DisplayName: Cak-ti
 		Tooltip:
 			'''
-			Fires thin cactus spikes that stick in enemies for {0} seconds
-			When a spiked enemy dies, its spikes fly out in every direction
+			Fires cactus spikes that stick in enemies
+			At {0} spikes — or on death — all embedded spikes burst outward
 			{1}% chance not to consume ammo
 			'Don't hug it'
 			'''
@@ -1124,11 +1044,8 @@ Items: {
 		DisplayName: Bandit's Dream
 		Tooltip:
 			'''
-			Fires a fast brass bullet that ricochets once off a wall, towards the nearest foe in sight
-			A ricochet hits for 50% more damage
-			Uses bullets: whatever the bullet, it fires its own brass round with the bullet's damage added
-			Holds {0} rounds and takes {1} seconds to reload once they are spent (the Sheriff's Revolver's cylinder)
-			Right click to slash in front for {2}x damage, cutting enemy projectiles down, for {3} steam: it works mid-reload
+			Fires ricocheting brass rounds and reloads every {0} shots
+			Right click to slash and cut down enemy projectiles
 			'Every outlaw's dream: never run out of bullets'
 			'''
 	}
@@ -1137,9 +1054,8 @@ Items: {
 		DisplayName: Cogspring Sword
 		Tooltip:
 			'''
-			Swing it like a sabre: every slash comes back the other way
-			Hold right click to wind the spring: up to {0} seconds for up to {1}x damage, then let go to slam it down ({2} steam)
-			A fully charged slam that kills an enemy slows time
+			Hold right click to wind up a heavy slam
+			Fully charged kills slow time
 			'Every cog wound tight, every tooth sharp'
 			'''
 	}
@@ -1208,7 +1124,7 @@ Items: {
 		DisplayName: Blue Star Fruit
 		Tooltip:
 			'''
-			+3% magic damage and critical strike chance, +3% mana regeneration, -3% mana cost and +20 maximum mana for {0} minutes
+			Slightly increases magic stats and maximum mana
 			One proper meal at a time
 			'''
 	}
@@ -1217,7 +1133,7 @@ Items: {
 		DisplayName: Fish on a Spear
 		Tooltip:
 			'''
-			+3% melee damage, critical strike chance, melee speed and knockback and +20 maximum life for {0} minutes
+			Slightly increases melee stats and maximum life
 			One proper meal at a time
 			'''
 	}
@@ -1226,7 +1142,7 @@ Items: {
 		DisplayName: Deadeye Chili
 		Tooltip:
 			'''
-			+3% ranged damage, critical strike chance and attack speed, a 3% chance not to use ammo and +20 maximum life for {0} minutes
+			Slightly increases ranged stats and maximum life
 			One proper meal at a time
 			'''
 	}
@@ -1235,7 +1151,7 @@ Items: {
 		DisplayName: Firefly Jelly
 		Tooltip:
 			'''
-			+3% summon damage, whip speed, whip range and minion knockback and +20 maximum life for {0} minutes
+			Slightly increases summon stats and maximum life
 			One proper meal at a time
 			'''
 	}
@@ -1277,7 +1193,7 @@ Items: {
 
 	Sparkler: {
 		DisplayName: Sparkler
-		Tooltip: Blasts a shotgun cone of {0} live sparks
+		Tooltip: Blasts a short cone of live sparks
 	}
 
 	Flintsword: {
@@ -1289,15 +1205,15 @@ Items: {
 		DisplayName: Hand-made Gun
 		Tooltip:
 			'''
-			Fires a quick, pinpoint slug that ricochets once off walls
-			{0}% chance to misfire and cough out a spark instead
+			Fires slugs that shatter into a spark on bounce
+			Occasionally misfires a spark instead
 			'''
 	}
 
 	SpareHelmet: {
 		DisplayName: Spare Helmet
 		Tooltip: Increases damage and critical strike chance by {0}%
-		SetBonus: Releases a burst of {0}-damage sparks when taking damage
+		SetBonus: Releases damaging sparks when hit
 	}
 
 	SpareVest: {
@@ -1901,6 +1817,7 @@ Tiles: {
 	RainbowMushroomTile.MapEntry: Rainbow Mushroom
 	DemonTableTile.MapEntry: Demon Table
 	EnemyBannerTile.MapEntry: Banner
+	CogpunkFoliageTile.MapEntry: Sprout
 }
 
 WorldGen: {
@@ -1918,6 +1835,7 @@ WorldGen: {
 }
 
 UI.BossDefeated: Defeated
+Menu.DisplayName: Cogpunk
 DamageClasses.MechanistDamage.DisplayName: mechanist damage
 
 Mechanist: {
@@ -2115,32 +2033,33 @@ Research: {
 		Foods: "{0} different foods"
 		VoodooDoll: "{0} {$ItemName.GuideVoodooDoll} or {$ItemName.ClothierVoodooDoll}"
 		RustedCogs: "{0} Rusted Cogs"
+		AnyGravestone: "{0} gravestones of any kind"
 	}
 
 	Nodes: {
 		TheBasics: {
 			DisplayName: The Basics
-			Description: +5% mining speed
+			Description: Slightly increases mining speed
 		}
 
 		MineAndCraft: {
 			DisplayName: Mine and Craft
-			Description: Mining any ore has a 10% chance to give one more
+			Description: Mining ore has a small chance to yield extra ore
 		}
 
 		Jogger: {
 			DisplayName: Jogger
-			Description: +3% movement speed
+			Description: Slightly increases movement speed
 		}
 
 		Cogpunker: {
 			DisplayName: Cogpunker
-			Description: +10 steam capacity
+			Description: Moderately increases maximum steam
 		}
 
 		GemPower: {
 			DisplayName: Gem Power
-			Description: While holding a gem weapon: +3% damage, critical strike chance and attack speed, -3% mana cost
+			Description: Slightly boosts combat stats and reduces mana cost while holding a gem weapon
 		}
 
 		InACaveWithScraps: {
@@ -2150,7 +2069,7 @@ Research: {
 
 		HitTheJoints: {
 			DisplayName: Hit the Joints
-			Description: +10% damage against machines
+			Description: Moderately increases damage against machines
 		}
 
 		Mandacaru: {
@@ -2165,12 +2084,12 @@ Research: {
 
 		Squire: {
 			DisplayName: Squire
-			Description: +1 defense
+			Description: Slightly increases defense
 		}
 
 		JustTheTip: {
 			DisplayName: Just the Tip
-			Description: Spears deal 25% more damage when they hit at full reach (the end of the thrust)
+			Description: Spears deal greatly increased damage at the tip of the thrust
 		}
 
 		BundleUp: {
@@ -2180,7 +2099,7 @@ Research: {
 
 		HeatManagement: {
 			DisplayName: Heat Management
-			Description: Overheating no longer keeps you running: you can stand still
+			Description: Overheating no longer forces you to keep running
 		}
 
 		BringAKnife: {
@@ -2190,37 +2109,37 @@ Research: {
 
 		TriggerFinger: {
 			DisplayName: Trigger Finger
-			Description: Each ranged shot that misses makes your next ranged hit deal 25% more damage (up to 4 times)
+			Description: Missed ranged shots stack up to greatly boost your next ranged hit
 		}
 
 		DilatedPupils: {
 			DisplayName: Dilated Pupils
-			Description: +5% critical strike chance at night, -5% during the day
+			Description: Slightly increases critical strike chance at night, but slightly reduces it during the day
 		}
 
 		Slimed: {
 			DisplayName: Slimed!
-			Description: Enemies that touch you are slimed for 5 seconds: sticky and slow
+			Description: Enemies that touch you are briefly slimed and slowed
 		}
 
 		Calcified: {
 			DisplayName: Calcified
-			Description: Every enemy you defeat throws a bone that deals 40 damage to another enemy it hits
+			Description: Defeated enemies fling a damaging bone at nearby foes
 		}
 
 		AlchemyInitiate: {
 			DisplayName: Alchemy Initiate
-			Description: Potions you brew have a 10% chance to come out doubled
+			Description: Brewing potions has a small chance to yield double
 		}
 
 		FulfillingConcoction: {
 			DisplayName: Fulfilling Concoction
-			Description: Drinking a potion makes you Well Fed for 5 minutes (a better meal is kept)
+			Description: Drinking a potion grants Well Fed for a while
 		}
 
 		EfficientFuel: {
 			DisplayName: Efficient Fuel
-			Description: -5% steam cost
+			Description: Slightly reduces steam usage
 		}
 
 		Reconstructed: {
@@ -2230,17 +2149,17 @@ Research: {
 
 		Seasoning: {
 			DisplayName: Seasoning
-			Description: Cooking has a 10% chance to keep its ingredients
+			Description: Cooking has a small chance to save ingredients
 		}
 
 		ProperMeal: {
 			DisplayName: Proper Meal
-			Description: Unlocks cooking four meals, one for each class
+			Description: Unlocks cooking class-specialty meals
 		}
 
 		GreenIsGood: {
 			DisplayName: Green = Good
-			Description: Killing an enemy turned to jade heals 20 life; while you are turned to jade you take 20% less damage
+			Description: Defeating petrified enemies restores life, and being petrified moderately reduces damage taken
 		}
 
 		GreenDiamond: {
@@ -2250,14 +2169,14 @@ Research: {
 
 		MadScience: {
 			DisplayName: Mad Science
-			Description: +5% attack speed with combined weapons
+			Description: Slightly increases attack speed with combined weapons
 		}
 
 		SigilFleur: {
 			DisplayName: Sigil of the Fleur
 			Description:
 				'''
-				+1 life regeneration
+				Slightly increases life regeneration
 				Translates the runes on the Fundamental Stone that bears this sigil
 				'''
 		}
@@ -2275,7 +2194,7 @@ Research: {
 			DisplayName: Sigil of the Mountain
 			Description:
 				'''
-				+2 defense
+				Moderately increases defense
 				Translates the runes on the Fundamental Stone that bears this sigil
 				'''
 		}
@@ -2284,7 +2203,7 @@ Research: {
 			DisplayName: Sigil of the Cross
 			Description:
 				'''
-				+5% movement speed
+				Slightly increases movement speed
 				Translates the runes on the Fundamental Stone that bears this sigil
 				'''
 		}
@@ -2293,7 +2212,7 @@ Research: {
 			DisplayName: Sigil of the Wave
 			Description:
 				'''
-				+50% breath
+				Greatly increases underwater breath
 				Translates the runes on the Fundamental Stone that bears this sigil
 				'''
 		}
@@ -2320,16 +2239,12 @@ Research: {
 
 		BadLuckProtection: {
 			DisplayName: Bad Luck Protection
-			Description:
-				'''
-				Unlocks crafting an enemy's rare drops from its banner at a demon altar
-				(one banner; two for the rarest drops)
-				'''
+			Description: Unlocks crafting rare enemy drops from banners at a demon altar
 		}
 
 		CrateExpectations: {
 			DisplayName: Crate Expectations
-			Description: Unlocks crafting a crate's equipment from 5 of that crate at a demon altar
+			Description: Unlocks crafting crate equipment from crates at a demon altar
 		}
 
 		WhoIsHe: {
@@ -2343,7 +2258,7 @@ Research: {
 
 		PassiveIncome: {
 			DisplayName: Passive Income
-			Description: Your piggy bank makes a copper coin every second
+			Description: Your piggy bank slowly generates coins over time
 		}
 
 		Twinkling: {
@@ -2353,7 +2268,7 @@ Research: {
 
 		YouBrokeIt: {
 			DisplayName: You Broke It!
-			Description: Reforging an item with a negative modifier costs 40% less
+			Description: Greatly reduces reforge cost on items with negative modifiers
 		}
 
 		BuildTerraria2: {
@@ -2378,7 +2293,7 @@ Research: {
 
 		CanOpener: {
 			DisplayName: Can Opener
-			Description: +3 armor penetration
+			Description: Moderately increases armor penetration
 		}
 
 		Sparkling: {
@@ -2388,12 +2303,12 @@ Research: {
 
 		BetterSparks: {
 			DisplayName: Better Sparks
-			Description: Increases spark range and lifetime so sparks take 1 second longer to vanish
+			Description: Moderately increases spark range and lifetime
 		}
 
 		InducedCombustion: {
 			DisplayName: Induced Combustion
-			Description: Defeated enemies burst into 2-4 damaging sparks around them
+			Description: Defeated enemies burst into damaging sparks that can chain on further kills
 		}
 
 		Consumerism: {
@@ -2403,12 +2318,17 @@ Research: {
 
 		RealEstateSpeculation: {
 			DisplayName: Real Estate Speculation
-			Description: Your piggy bank generates 1 extra copper coin per second for each housed resident town NPC
+			Description: Moderately boosts piggy bank coin generation for each housed townsfolk
 		}
 
 		FreeMarket: {
 			DisplayName: Free Market
-			Description: Reduces shop prices by 20% and increases item sell prices by 20%
+			Description: Moderately improves shop buy and sell prices
+		}
+
+		RestInPeace: {
+			DisplayName: Rest in Peace
+			Description: Dying no longer leaves a gravestone behind
 		}
 	}
 
@@ -2444,6 +2364,7 @@ Research: {
 		Driller: Defeated a Driller
 		Coghawk: Defeated a Coghawk
 		LifeCrystal: Obtained a Crystal Heart
+		Wood: Obtained a new kind of wood: {0}
 	}
 
 	StartHere: START HERE — UNLOCK FIRST
@@ -2494,12 +2415,16 @@ Research: {
 	GemRobeGroup: Any Gem Robe
 	CoinCost: Costs {0}
 	Groups.Either: "{0} or {1}"
+	ShopPrevTab: Previous shop tab
+	ShopNextTab: Next shop tab
+	ShopTabTooltip: Shop tab {0} of {1}
 }
 
 Artifacts: {
 	Tag: Artifact: one per world
 	OneAccessory: Only one artifact accessory can be worn at a time
 	Found: Found
+	DuplicateVanished: "{0} dissolved into dust — this world already holds one."
 	Lore.ArtifactJadeCursedGlaives:
 		'''
 		Twin blades of a jade-shaper, cursed by the stone they shaped.

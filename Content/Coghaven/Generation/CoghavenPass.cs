@@ -177,6 +177,8 @@ namespace Cogpunk.Content.Coghaven.Generation
 				Math.Min(Main.maxTilesX - TileSafety.EditMargin - 1, left + W + FramePad), Math.Min(Main.maxTilesY - TileSafety.EditMargin - 1, lowest + FramePad));
 			Rectangle area = new(left, highest, W, lowest - highest + 1);
 			CoghavenSystem.SetArea(area);
+			Foliage.CogpunkFoliageTile.SeedArea(area, Foliage.CogpunkFoliageTile.BiomeCoghaven, chanceDenominator: 3);
+			Foliage.BiomeVisualRetrofitSystem.MarkAppliedInNewWorld();
 			GenVars.structures?.AddProtectedStructure(area);
 			SafeLog.Info("WorldGen.Coghaven", $"Coghaven: a {W}x{depth} island at ({left}, {s}), a {pagoda.Length}-row pagoda, {clearance} rows over the ground, {furniture.Count} pieces of furniture.");
 			top = bottom = null;

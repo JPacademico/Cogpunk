@@ -294,6 +294,7 @@ namespace Cogpunk.Content.Research.UI
 		public const float DragThreshold = 6f, PanMargin = 24f;
 
 		private static Asset<Texture2D> frames;                  // ResearchNode.png: locked, available, researched (56 x 56, 2 apart)
+		private static Asset<Texture2D> questionMark;            // ResearchQuestion.png: Cogpunk-stylized teaser '?' (24 x 32)
 		private static Asset<Texture2D> runes;                   // the Fundamental Stones' glyphs (14 x 18 on a 16 px stride)
 		private static Asset<Texture2D>[] iconTextures;          // nodes' own icons (ResearchNode.IconTexture), by node index
 		private const int GlyphW = 14, GlyphH = 18, GlyphStride = 16;
@@ -328,6 +329,10 @@ namespace Cogpunk.Content.Research.UI
 			if (!Main.dedServ && frames == null) {
 				const string path = "Cogpunk/Content/Research/UI/ResearchNode";
 				frames = ModContent.HasAsset(path) ? ModContent.Request<Texture2D>(path) : null;
+			}
+			if (!Main.dedServ && questionMark == null) {
+				const string qPath = "Cogpunk/Content/Research/UI/ResearchQuestion";
+				questionMark = ModContent.HasAsset(qPath) ? ModContent.Request<Texture2D>(qPath) : null;
 			}
 			if (!Main.dedServ && runes == null) {
 				const string glyphs = "Cogpunk/Content/Secrets/FundamentalRunes";
@@ -492,7 +497,14 @@ namespace Cogpunk.Content.Research.UI
 						hovered = k;
 					}
 					DrawNode(sb, px, r, 0, overTeaser, 0);
-					Utils.DrawBorderStringBig(sb, "?", r.Center.ToVector2() + new Vector2(0f, 4f), new Color(138, 144, 150), 0.8f, 0.5f, 0.5f);
+					if (questionMark?.IsLoaded == true) {
+						Texture2D qt = questionMark.Value;
+						Vector2 qAt = new((r.X + (r.Width - qt.Width) / 2) & ~1, (r.Y + (r.Height - qt.Height) / 2) & ~1);
+						sb.Draw(qt, qAt, overTeaser ? Color.White : new Color(232, 232, 240));
+					}
+					else {
+						Utils.DrawBorderStringBig(sb, "?", r.Center.ToVector2(), new Color(223, 185, 78), 0.75f, 0.5f, 0.42f);
+					}
 					continue;
 				}
 				ResearchPlayer.Blocker why = research.Check(node);
@@ -590,6 +602,7 @@ namespace Cogpunk.Content.Research.UI
 		/// <summary>The static textures go with the mod (D0 rule 12; called by <see cref="ResearchUISystem.Unload"/>).</summary>
 		public static void UnloadAssets() {
 			frames = null;
+			questionMark = null;
 			runes = null;
 			iconTextures = null;
 		}

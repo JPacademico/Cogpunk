@@ -122,8 +122,8 @@ namespace Cogpunk.Content.Research
 			return mask & ValidMask;
 		}
 
-		/// <summary>Inserts unlocked Consumerism accessories into free slots of the Merchant's active shop before pricing runs.</summary>
-		public static void FillMerchantShop(Item[] items) {
+		/// <summary>Bitmask of all <see cref="StockItems"/> currently unlocked for the Merchant in this world.</summary>
+		public static uint GetActiveMask() {
 			uint mask = ResearchWorld.ConsumerismMask;
 			if (Main.myPlayer >= 0 && Main.myPlayer < Main.maxPlayers && Main.LocalPlayer != null && Main.LocalPlayer.active) {
 				ResearchPlayer local = Main.LocalPlayer.GetModPlayer<ResearchPlayer>();
@@ -131,7 +131,12 @@ namespace Cogpunk.Content.Research
 					mask |= local.ConsumerismSeen;
 				}
 			}
-			mask &= ValidMask;
+			return mask & ValidMask;
+		}
+
+		/// <summary>Inserts unlocked Consumerism accessories into free slots of the Merchant's active shop before pricing runs.</summary>
+		public static void FillMerchantShop(Item[] items) {
+			uint mask = GetActiveMask();
 			if (mask == 0u || items == null) {
 				return;
 			}

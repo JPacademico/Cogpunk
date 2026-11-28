@@ -161,98 +161,153 @@ def arm(cv, shoulder, hand, depth, upper, fore, r_upper=1.9, r_fore=1.7, sleeve=
     return fist, u
 
 
-def revolver(cv, grip, angle, depth, style="rusty", recoil=0.0, open_cylinder=False, flash=False, glow=None, barrel=6.8):
-    """A chunky six-shooter pointing left from the hand at `grip` (the top of the grip), turned by `angle` degrees (+
-    raises the muzzle: rig.py turns clockwise on screen, which lifts a barrel pointing left). style "rusty" (the Bandit:
-    a steel frame with copper rust, an oak grip with its grain) or "nickel" (the Sheriff: bright steel, an ivory grip, a
-    gilt hammer). One outlined silhouette (small props drown in per-part outlines, 2026-11-05), the grip, the cylinder
-    (swung out when reloading) and the barrel shaded inside it with dark seams between them, the front sight, the hammer
-    and the trigger guard. Returns the muzzle point (rig space)."""
+def revolver(cv, grip, angle, depth, style="rusty", recoil=0.0, open_cylinder=False, flash=False, glow=None, barrel=7.6):
+    """0.6.0 redesigned steampunk western six-shooters pointing left from `grip`:
+    - style "rusty" (Brass Bandit): slim tapered octagonal iron barrel with stepped half-lug ejector housing, tarnished
+      gilt cylinder band & blade front sight, copper-rusted frame, spurred hammer, and brass-riveted weathered oak
+      bird's-head grip.
+    - style "nickel" (Sheriff): long ventilated-rib silver-steel Peacekeeper barrel with gilt muzzle collar & stepped
+      ejector lug, gleaming gilt 6-flute cylinder, sculpted gilt hammer & trigger guard, and carved ivory grip inlaid
+      with a miniature gilt star pin.
+    Returns the muzzle point (rig space)."""
     xf = Xf.pose(angle, (0.0, 0.0), (grip[0] + recoil, grip[1]))
     nickel = style == "nickel"
-    lo, hi = (4, 7) if nickel else (3, 6)
-    bx = -2.2 - barrel
-    grip_shape = Poly([(-0.4, -0.4), (2.6, -0.4), (4.2, 4.2), (3.8, 5.4), (1.2, 5.4), (0.0, 3.8)])
-    frame_shape = Poly([(-2.8, -4.6), (2.2, -4.6), (3.2, -2.8), (2.8, 0.6), (-2.8, 0.6)])
-    barrel_shape = box(bx, -4.6, -2.0, -0.6)
-    cyl_shape = Ellipse(-0.8, 1.8, 2.4, 2.2) if open_cylinder else box(-2.6, -5.6, 1.2, 0.6)
-    sil = cv.part(xf, Union(grip_shape, frame_shape, barrel_shape, cyl_shape), "steel",
-                  face((-0.4, -0.6, 0.7), lo=lo, hi=hi, ramp_len=9, fixed=True), rust=0.0 if nickel else 0.4, seed=41)
+    lo, hi = (4, 7) if nickel else (2, 6)
+    bx = -2.4 - barrel
+    lug_x = bx + barrel * 0.44
+
+    # Sleek revolver silhouette: flared bird's-head grip + arched frame + slim upper barrel + stepped half-lug ejector!
+    grip_shape = Poly([(-0.2, -0.4), (2.7, -0.4), (4.6, 3.8), (4.0, 5.5), (1.1, 5.6), (-0.1, 3.6)])
+    frame_shape = Poly([(-2.8, -4.8), (1.8, -5.0), (3.1, -2.8), (2.8, 0.6), (-2.8, 0.6)])
+    barrel_upper = box(bx, -4.5, -2.2, -2.1)
+    barrel_lug = box(lug_x, -2.2, -2.2, -0.8)
+    cyl_shape = Ellipse(-0.8, 1.9, 2.5, 2.3) if open_cylinder else box(-2.6, -5.4, 1.2, 0.4)
+
+    sil = cv.part(xf, Union(grip_shape, frame_shape, barrel_upper, barrel_lug, cyl_shape), "steel",
+                  face((-0.45, -0.6, 0.68), lo=lo, hi=hi, ramp_len=9, fixed=True), rust=0.0 if nickel else 0.38, seed=41)
+
+    # Flared grip: carved ivory with gilt star pin (Sheriff) or grained oak with riveted wrap & brass pommel (Bandit)
     grip_ramp = "ivory" if nickel else "oak"
     gr = RAMP[grip_ramp]
-    grip_shade = face((-0.5, -0.3, 0.8), lo=2, hi=len(gr) - 1, ramp_len=len(gr), bias=0.25, fixed=True)
+    grip_shade = face((-0.5, -0.35, 0.8), lo=2, hi=len(gr) - 1, ramp_len=len(gr), bias=0.28, fixed=True)
     if not nickel:
         grip_shade = texture(grip_shade, "grain", seed=5)
     grip_px = cv.part(xf, grip_shape, grip_ramp, grip_shade, outline=False, clip=sil, rust=0.0)
-    q = P(xf, (2.0, 2.4))
-    if q in grip_px:
-        cv.put(q[0], q[1], G[7] if nickel else ST[6])               # the grip screw
-    for k in range(5):                                              # the seam between the grip and the frame
-        qq = P(xf, (-0.2 + k * 0.6, 0.0))
+
+    # Brass/gilt butt-cap & grip medallion
+    for k in range(3):
+        qb = P(xf, (1.4 + k * 0.9, 4.8))
+        if qb in grip_px:
+            cv.put(qb[0], qb[1], G[7 if nickel else 5])
+    q_pin = P(xf, (2.1, 2.4))
+    if q_pin in grip_px:
+        cv.put(q_pin[0], q_pin[1], G[8] if nickel else IV[4])
+        if not nickel and (q_pin[0] - 1, q_pin[1] + 1) in grip_px:
+            cv.put(q_pin[0] - 1, q_pin[1] + 1, IV[3])  # outlaw grip cloth wrap
+
+    for k in range(5):  # crisp dark frame-to-grip seam
+        qq = P(xf, (-0.1 + k * 0.6, 0.0))
         if qq in sil:
             cv.put(qq[0], qq[1], gr[1])
-    cyl_shade = dome(-1.4, 0.8, 2.4, lo=lo, hi=hi + 1, fixed=True) if open_cylinder else dome(-1.6, -2.6, 3.4, lo=lo, hi=hi + 1, fixed=True)
-    cyl = cv.part(xf, cyl_shape, "steel", cyl_shade, outline=False, clip=sil, rust=0.0)
+
+    # Cylinder: gleaming gilt flutes for Sheriff, tarnished iron + brass ratchet ring for Bandit
+    cyl_ramp = "gilt" if nickel else "steel"
+    c_lo, c_hi = (4, 8) if nickel else (3, 6)
+    cyl_shade = (dome(-1.4, 0.9, 2.5, lo=c_lo, hi=c_hi, fixed=True)
+                 if open_cylinder else dome(-1.5, -2.8, 3.4, lo=c_lo, hi=c_hi, fixed=True))
+    cyl = cv.part(xf, cyl_shape, cyl_ramp, cyl_shade, outline=False, clip=sil, rust=0.0)
+
     if open_cylinder:
-        for (x, y) in ((-0.8, 1.4), (-1.8, 0.8), (0.2, 2.0)):
+        for (x, y) in ((-0.8, 1.4), (-1.8, 0.9), (0.2, 2.1), (-0.8, 2.6)):
             qq = P(xf, (x, y))
             if qq in cyl:
-                cv.put(qq[0], qq[1], ST[1])                         # its empty chambers
+                cv.put(qq[0], qq[1], ST[1])  # empty chambers while reloading
     else:
-        for y in (-3.8, -1.6):                                      # the flutes
+        flute_col = G[4] if nickel else ST[1]
+        for y in (-4.0, -1.8):  # crisp recessed cylinder flutes
             for x in (-1.8, -0.6, 0.4):
                 qq = P(xf, (x, y))
                 if qq in cyl:
-                    cv.put(qq[0], qq[1], ST[lo - 1])
-        for y in range(-6, 1):                                      # the cylinder's front and back seams
+                    cv.put(qq[0], qq[1], flute_col)
+        if not nickel:
+            # Tarnished brass cylinder band on Bandit's six-shooter for Cogpunk mechanical contrast
+            for y in (-4.4, -3.2, -2.0, -0.8):
+                qq = P(xf, (-2.1, y))
+                if qq in cyl:
+                    cv.put(qq[0], qq[1], G[6 if y < -2.5 else 4])
+        for y in range(-5, 1):  # front & back cylinder gap seams
             for x in (-2.6, 1.2):
-                qq = P(xf, (x, y + 0.5))
+                qq = P(xf, (x, y + 0.4))
                 if qq in sil:
                     cv.put(qq[0], qq[1], ST[1])
-    for k in range(int(barrel)):                                    # the barrel's lit top line
-        qq = P(xf, (bx + 0.6 + k, -3.6))
+
+    # Ventilated / octagonal barrel top highlight & gilt muzzle collar
+    for k in range(int(barrel) + 1):
+        qq = P(xf, (bx + 0.5 + k, -3.6))
         if qq in sil:
-            cv.put(qq[0], qq[1], ST[hi + 1] if k % 3 else ST[min(8, hi + 2)])
-    for k in range(int(barrel) - 1):                                # the ejector rod's groove along its underside
-        qq = P(xf, (bx + 1.2 + k, -1.5))
-        if qq in sil and k % 2 == 0:
-            cv.put(qq[0], qq[1], ST[lo - 1])
-    qq = P(xf, (bx + 0.5, -5.1))
-    cv.put(qq[0], qq[1], ST[hi])                                    # the front sight
+            if nickel:
+                # Ventilated rib glints + gilt muzzle ring
+                col = G[7] if k == 0 else (ST[8] if k % 2 == 0 else ST[6])
+            else:
+                col = G[6] if k == 0 else (ST[6] if k % 3 != 1 else C[3])
+            cv.put(qq[0], qq[1], col)
+
+    # Under-lug ejector rod highlight & screw pin
+    for k in range(max(1, int(barrel * 0.52))):
+        qq = P(xf, (lug_x + 0.5 + k, -1.4))
+        if qq in sil:
+            cv.put(qq[0], qq[1], G[6] if (nickel and k == 0) else ST[lo])
+
+    # Raised blade front sight (gilt brass so the muzzle silhouette reads instantly!)
+    qs = P(xf, (bx + 0.7, -5.0))
+    cv.put(qs[0], qs[1], G[8 if nickel else 6])
+    qs_base = P(xf, (bx + 1.4, -4.6))
+    if qs_base in sil:
+        cv.put(qs_base[0], qs_base[1], G[6 if nickel else 4])
+
+    # Sculpted spurred hammer
     hammer = G if nickel else ST
-    qq = P(xf, (2.2, -5.4))
-    cv.put(qq[0], qq[1], hammer[6])                                 # the hammer
-    cv.put(qq[0] + 1, qq[1] - 1, hammer[4])
+    qh = P(xf, (2.2, -5.4))
+    cv.put(qh[0], qh[1], hammer[7 if nickel else 6])
+    cv.put(qh[0] + 1, qh[1] - 1, hammer[8 if nickel else 5])
+    cv.put(qh[0] + 1, qh[1], hammer[4])
+
+    # Curved trigger guard bow & trigger
     if not open_cylinder:
-        qq = P(xf, (-0.4, 1.2))
-        cv.put(qq[0], qq[1], ST[1])                                 # the trigger guard
-        cv.put(qq[0] - 1, qq[1] + 1, ST[2])
-        cv.put(qq[0], qq[1] + 1, ST[1])
-    if flash and glow is not None:                                  # the muzzle flash (glow: drawn at full brightness)
-        m = xf.fwd((bx - 1.0, -2.6))
-        for (dx, dy, col) in ((0, 0, E[3]), (-1, 0, E[3]), (-2, 0, E[3]), (-3, 0, E[2]), (-1, -1, E[2]), (-1, 1, E[2]), (-2, -1, E[1]),
-                              (-2, 1, E[1]), (-4, 0, E[1]), (0, -1, E[2]), (0, 1, E[2]), (-3, -2, E[1]), (-3, 2, E[1])):
+        qt = P(xf, (-0.5, 1.2))
+        bow_col = G[5] if nickel else ST[2]
+        cv.put(qt[0], qt[1], ST[1])
+        cv.put(qt[0] - 1, qt[1] + 1, bow_col)
+        cv.put(qt[0], qt[1] + 1, bow_col)
+        cv.put(qt[0] + 1, qt[1] + 1, ST[1])
+
+    if flash and glow is not None:  # crisp multi-ray Cogpunk muzzle flash
+        m = xf.fwd((bx - 1.0, -3.2))
+        for (dx, dy, col) in ((0, 0, E[3]), (-1, 0, E[3]), (-2, 0, E[3]), (-3, 0, E[2]), (-1, -1, E[2]), (-1, 1, E[2]),
+                              (-2, -1, E[1]), (-2, 1, E[1]), (-4, 0, E[1]), (0, -1, E[2]), (0, 1, E[2]), (-3, -2, E[1]), (-3, 2, E[1])):
             x, y = int(math.floor(m[0])) + dx, int(math.floor(m[1])) + dy
             cv.put_glow(x, y, col)
             glow.put_glow(x, y, col)
-    return xf.fwd((bx - 0.4, -2.6))
+    return xf.fwd((bx - 0.4, -3.2))
 
 
 def holster(cv, at, style="rusty"):
-    """A leather holster on the hip, its stitching a shade up, the revolver's grip sticking out of it (the gun put away).
-    Built round (0, 0), placed at `at`."""
+    """A stitched leather holster on the hip with the redesigned bird's-head grip & brass pommel peeking out."""
     xf = Xf.pose(0.0, (0.0, 0.0), at)
-    inner = cv.part(xf, Poly([(-1.6, 0.0), (1.8, 0.0), (1.4, 5.2), (-0.4, 5.8), (-1.8, 2.0)]), "hide",
-                    face((-0.5, -0.3, 0.8), lo=2, hi=4, ramp_len=7, fixed=True), rust=0.0)
-    for k in (0, 2):
+    inner = cv.part(xf, Poly([(-1.6, 0.0), (1.9, 0.0), (1.5, 5.4), (-0.4, 6.0), (-1.8, 2.0)]), "hide",
+                    face((-0.5, -0.3, 0.8), lo=2, hi=5, ramp_len=7, fixed=True), rust=0.0)
+    for k in (0, 1, 2):
         q = P(xf, (-0.8 + 0.3 * k, 1.0 + k * 1.1))
         if q in inner:
-            cv.put(q[0], q[1], H[5])                                # stitches
+            cv.put(q[0], q[1], H[5])
     grip_ramp = "ivory" if style == "nickel" else "oak"
-    cv.part(xf, Poly([(-0.6, -3.0), (1.4, -3.2), (1.8, 0.4), (-0.6, 0.4)]), grip_ramp,
-            face((-0.5, -0.4, 0.8), lo=2, hi=4, ramp_len=6, fixed=True), rust=0.0)
-    q = P(xf, (-0.8, -0.6))
-    cv.put(q[0], q[1], ST[6])                                       # the hammer peeking out
+    gp = cv.part(xf, Poly([(-0.6, -3.2), (1.6, -3.4), (2.0, 0.4), (-0.6, 0.4)]), grip_ramp,
+                 face((-0.5, -0.4, 0.8), lo=2, hi=5, ramp_len=6, fixed=True), rust=0.0)
+    qp = P(xf, (0.6, -2.8))
+    if qp in gp:
+        cv.put(qp[0], qp[1], G[7 if style == "nickel" else 5])
+    q = P(xf, (-0.8, -0.8))
+    cv.put(q[0], q[1], G[7] if style == "nickel" else ST[6])
 
 
 def cowboy_hat(cv, top_center, brim_w, crown_h, crown_w, ramp="hide", band="gilt", depth=0, star=False, tilt=0.0, hole=False,

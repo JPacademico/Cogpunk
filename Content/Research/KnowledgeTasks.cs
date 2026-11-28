@@ -66,10 +66,25 @@ namespace Cogpunk.Content.Research
 		// 0.4.0 (user, 2026-11-27: "make it so getting a heart crystal for the first time rewards a knowledge point")
 		public const string LifeCrystal = "LifeCrystal";
 
+		/// <summary>0.5.0 (user, 2026-11-28: "getting a new type of wood (except drom default one) should reward a knowledge
+		/// point"): one point per distinct non-default wood kind obtained, saved by item name.</summary>
+		public static string Wood(int itemType) => "Wood:" + ItemNameOf(itemType);
+
 		/// <summary>A boss or mini-boss by its canonical NPC type (the Twins and the Eater of Worlds count once).</summary>
 		public static string Boss(int type) => "Boss:" + NameOf(type);
 
 		public static string Event(string name) => "Event:" + name;
+
+		/// <summary>The item's saved name: vanilla's internal name, or Mod/Name for a modded item (D0 rule 9: never numeric ID).</summary>
+		public static string ItemNameOf(int type) {
+			if (type > 0 && type < ItemID.Count) {
+				return ItemID.Search.TryGetName(type, out string n) ? n : type.ToString();
+			}
+			Terraria.ModLoader.ModItem modItem = type >= ItemID.Count && type < Terraria.ModLoader.ItemLoader.ItemCount
+				? Terraria.ModLoader.ItemLoader.GetItem(type)
+				: null;
+			return modItem != null ? modItem.FullName : type.ToString();
+		}
 
 		/// <summary>The NPC's saved name: vanilla's internal name, or Mod/Name for a modded NPC.</summary>
 		public static string NameOf(int type) {

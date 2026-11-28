@@ -35,16 +35,18 @@ namespace Cogpunk.Content.Economy
 			if (items == null) {
 				return;
 			}
-			if (npc.type == NPCID.Merchant) {
-				Research.ResearchConsumerism.FillMerchantShop(items);
-			}
 			bool applyMarkup = npc.type != NPCID.DD2Bartender;
 			bool freeMarket = Main.myPlayer >= 0 && Main.myPlayer < Main.maxPlayers && Main.LocalPlayer != null
 				&& Main.LocalPlayer.active && Main.LocalPlayer.GetModPlayer<Research.ResearchPlayer>().Has(Research.ResearchNodes.FreeMarket);
+			double factor = (applyMarkup ? Markup : 1.0) * (freeMarket ? 1.0 - Research.ResearchNodes.FreeMarketShopDiscount : 1.0);
+
+			if (npc.type == NPCID.Merchant) {
+				Research.MerchantShopPages.BuildMerchantPages(items, factor);
+				return;
+			}
 			if (!applyMarkup && !freeMarket) {
 				return;
 			}
-			double factor = (applyMarkup ? Markup : 1.0) * (freeMarket ? 1.0 - Research.ResearchNodes.FreeMarketShopDiscount : 1.0);
 			for (int i = 0; i < items.Length; i++) {
 				Item item = items[i];
 				if (item == null || item.IsAir || item.shopSpecialCurrency != -1) {

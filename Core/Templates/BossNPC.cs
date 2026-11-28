@@ -293,10 +293,38 @@ namespace Cogpunk.Core.Templates
 			}
 		}
 
+		/// <summary>Allows a boss mechanic (such as Cursed Conductor's 12-second phase-shift) to pause the 5-second automatic
+		/// target rotation while mid-transition.</summary>
+		protected virtual bool PauseAutoTargeting => false;
+
+		/// <summary>Server: switches to another valid target (excluding the current one when possible), resets the 5-second target
+		/// timer, and snaps the floaty hover focus to the new target's position.</summary>
+		protected bool SwitchToAnotherTarget(out bool switchedToDifferentPlayer) {
+			switchedToDifferentPlayer = false;
+			if (!IsAuthority) {
+				return false;
+			}
+			int prev = NPC.target;
+			int next = BestTarget(prev);
+			if (next >= 0) {
+				switchedToDifferentPlayer = true;
+			}
+			else {
+				next = BestTarget(-1);
+			}
+			if (next < 0) {
+				return false;
+			}
+			SetTarget(next);
+			focusTarget = next;
+			focus = Main.player[next].Center;
+			return true;
+		}
+
 		/// <summary>Server, every tick: the damage fades; a lost target is replaced at once; every
 		/// <see cref="TargetSwitchTicks"/> the target becomes the top damage dealer among the others (alone, the same).</summary>
 		private void UpdateTargeting() {
-			if (!IsAuthority || IsDying) {
+			if (!IsAuthority || IsDying || PauseAutoTargeting) {
 				return;
 			}
 			if (damageBy != null && Main.GameUpdateCount % DamageDecayInterval == 0) {

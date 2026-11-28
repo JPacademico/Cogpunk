@@ -22,16 +22,21 @@ namespace Cogpunk.Content.Research
 	/// at <c>ai[0] &gt;= 60f</c> (invisible while <c>ai[0] &lt;= 3f</c>). Once <c>ai[0] &gt;= 4f</c>, holding <c>ai[0]</c> back 30
 	/// ticks in straight flight and 30 ticks across the arc adds an exact +60 ticks (+1.0 s) of lifetime and extends forward
 	/// reach without losing dust visibility.</item>
-	/// <item><b>Induced Combustion</b>: marks its burst sparks with <see cref="InducedCombustionTag"/> in <c>ai[2]</c> (synced,
-	/// unused by vanilla <c>WandOfSparkingSpark</c>) so a combustion spark kill never triggers another combustion burst (D0 rule 4:
-	/// no infinite feedback loops).</item>
+	/// <item><b>Induced Combustion</b>: updated 2026-11-28 (user: "the induced combustion node effect should chain trigger if an
+	/// enemy dies to another killed enemy spark"): enemies killed by an Induced Combustion spark also burst into 2-4 sparks,
+	/// carrying a generation counter (<see cref="ChainTagBase"/> + depth in <c>ai[2]</c>, unused by vanilla
+	/// <c>WandOfSparkingSpark</c>) capped at <see cref="MaxChainDepth"/> plus per-tick root-NPC deduplication and
+	/// <see cref="SafeSpawn"/>'s projectile reserve budget (D0 rule 4: chain reactions across enemy packs with guaranteed termination).</item>
 	/// </list>
 	/// </summary>
 	public static class ResearchSparks
 	{
-		public const float InducedCombustionTag = 77f;
+		public const float ChainTagBase = 1000f;
+		public const int MaxChainDepth = 24;
 
 		private static int scrappyBoltType = -1;
+		private static uint lastBurstTick;
+		private static int lastBurstNpc = -1;
 
 		public static bool IsSpark(int projType) {
 			if (projType == ProjectileID.WandOfSparkingSpark || projType == ProjectileID.Spark
@@ -46,17 +51,24 @@ namespace Cogpunk.Content.Research
 
 		public static void ClearCache() {
 			scrappyBoltType = -1;
+			lastBurstTick = 0;
+			lastBurstNpc = -1;
 		}
 
-		/// <summary>Owner's client: spawns 2-4 non-chaining sparks around an enemy just killed by <paramref name="player"/>.</summary>
+		/// <summary>Owner's client: spawns 2-4 sparks around an enemy just killed by <paramref name="player"/>, chaining up to
+		/// <see cref="MaxChainDepth"/> generations when one of those sparks kills another enemy.</summary>
 		public static void BurstOnKill(Player player, NPC target, Projectile killingProj, int damageDone) {
 			if (player == null || player.whoAmI != Main.myPlayer || target == null || damageDone <= 0
 				|| !player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.InducedCombustion)) {
 				return;
 			}
+			int nextDepth = 1;
 			if (killingProj != null && IsSpark(killingProj.type)
-				&& Math.Abs(killingProj.ai[2] - InducedCombustionTag) < 0.01f) {
-				return;                                              // D0 rule 4: burst sparks never chain-burst
+				&& killingProj.ai[2] >= ChainTagBase + 0.5f && killingProj.ai[2] < ChainTagBase + 200f) {
+				nextDepth = (int)MathF.Round(killingProj.ai[2] - ChainTagBase) + 1;
+				if (nextDepth > MaxChainDepth) {
+					return;                                          // D0 rule 4: bounded chain depth
+				}
 			}
 			NPC root = target.realLife >= 0 && target.realLife < Main.maxNPCs && Main.npc[target.realLife].active
 				? Main.npc[target.realLife]
@@ -65,6 +77,11 @@ namespace Cogpunk.Content.Research
 				|| root.lifeMax <= 5 || root.CountsAsACritter || root.immortal) {
 				return;
 			}
+			if (lastBurstTick == Main.GameUpdateCount && lastBurstNpc == root.whoAmI) {
+				return;                                              // D0: never burst the same dying NPC twice on one tick
+			}
+			lastBurstTick = Main.GameUpdateCount;
+			lastBurstNpc = root.whoAmI;
 			int count = Main.rand.Next(ResearchNodes.CombustionMinSparks, ResearchNodes.CombustionMaxSparks + 1);
 			int damage = Math.Max(1, (int)player.GetTotalDamage(DamageClass.Generic).ApplyTo(ResearchNodes.CombustionSparkDamage));
 			float baseAngle = Main.rand.NextFloat(MathHelper.TwoPi);
@@ -73,7 +90,7 @@ namespace Cogpunk.Content.Research
 				float angle = baseAngle + MathHelper.TwoPi * i / count + Main.rand.NextFloat(-0.32f, 0.32f);
 				Vector2 vel = angle.ToRotationVector2() * Main.rand.NextFloat(4.8f, 7.2f) + new Vector2(0f, -1.2f);
 				if (SafeSpawn.TryNewProjectile(source, target.Center, vel, ProjectileID.WandOfSparkingSpark, damage, 1.5f,
-						out Projectile spark, player.whoAmI, 0f, 0f, InducedCombustionTag)) {
+						out Projectile spark, player.whoAmI, 4f, 0f, ChainTagBase + nextDepth)) {
 					spark.DamageType = DamageClass.Generic;
 					spark.usesLocalNPCImmunity = true;
 					spark.localNPCHitCooldown = 20;
@@ -115,11 +132,7 @@ namespace Cogpunk.Content.Research
 				return;
 			}
 			if (projectile.type == ModContent.ProjectileType<ScrappyWandBolt>()) {
-				if (extraTicks == 0) {
-					extraTicks = 1;
-					projectile.timeLeft += ResearchNodes.BetterSparksExtraTicks * (projectile.extraUpdates + 1);
-				}
-				return;
+				return;                                              // converts into WandOfSparkingSpark at 15 blocks, which then gets +60 ticks
 			}
 			if (projectile.ai[0] < 4f || extraTicks >= ResearchNodes.BetterSparksExtraTicks) {
 				return;
