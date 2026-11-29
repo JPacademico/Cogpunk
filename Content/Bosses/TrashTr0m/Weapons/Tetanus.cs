@@ -29,9 +29,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 	{
 		public const int UseTime = 24;
 		public const float ReachTiles = 8.5f;
-		public const int ChargeStepTicks = 15;          // +20% per 0.25 s held (user, 2026-10-30: half the time to a full charge)
-		public const int ChargeStepPercent = 20;
-		public const int MaxChargeSteps = 5;            // +100% at 1.25 s
+		public const int ChargeStepTicks = 15;          // +80% per 0.25 s held (0.6.2: 5x max damage in the same 1.25 s charge time; was +20% -> 2x)
+		public const int ChargeStepPercent = 80;
+		public const int MaxChargeSteps = 5;            // +400% (5x base damage) at 1.25 s
 		public const int MaxChargePercent = ChargeStepPercent * MaxChargeSteps;
 		public const int DebuffTicks = 120;
 

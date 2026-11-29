@@ -52,7 +52,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 	{
 		private enum Phase { Float, Wrath, Smash, Stunned, Rise }
 
-		public const int Life = 640, SmashDamage = 150, Defense = 22;
+		public const int Life = 640, SmashDamage = 150, Defense = 14;  // 0.6.2 (2026-11-29, user: reduce Coghaven common enemy armor): was 22
 		public const float FloatSpeed = 2.6f, FloatAccel = 0.05f;      // 2026-11-16 (user: faster): was 1.4 / 0.035
 		public const float HoverHeight = 9f * 16f, AimWidth = 2f * 16f, MinDrop = 4f * 16f;
 		public const int FloatTicks = 120;

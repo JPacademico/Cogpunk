@@ -4,6 +4,19 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.6.2 (2026-11-29)
+
+Balance and naming update across Mechanist, melee, and magic weapons and Coghaven common enemies.
+
+### Changed
+- **Diamond Cutter & Jade Refractor (`DiamondCutterBeam.ArmorIgnore`)**: increased armor penetration from `20%` to **`50%`** (shared across both weapons, tooltips, and their Combinator `ArmorPierce` trait).
+- **Sparkler (`Sparkler`)**: increased damage per spark from `14` to **`16`**.
+- **Trapper Chain (`TrapperChain`)**: increased damage by `10%`, from `32` to **`35`**.
+- **Coghaven common enemies (`Cogscorpion`, `FlyingBuddhaHead`, `JadeGolem`)**: reduced defense across all common Coghaven enemies (`Cogscorpion` `16 → 10`, `Buddha Head` `22 → 14`, `Jade Golem` `22 → 14`), leaving `Jadey` and her `Jade Bat` / `Jade Beetle` minions unchanged.
+- **Tetanus (`Tetanus`, `TetanusProjectile`)**: increased right-click charged lunge maximum damage from `2x` (`+100%`) to **`5x`** (`+400%`, `+80%` per `0.25 s` step) at the same `1.25 s` full-charge time, while keeping knockback scaling capped at `2x` so both outward and return hits connect reliably.
+- **Scrappy Wand (`ScrappyWand`)**: increased damage per bolt from `18` to **`22`**.
+- **Buddha Head (`FlyingBuddhaHead` localization)**: shortened display name from *Flying Buddha Head* to **Buddha Head** (*Cabeça de Buda* in `pt-BR`), preserving internal class/banner identifiers.
+
 ## 0.6.1 (2026-11-28)
 
 Main menu rework with official Cogpunk logo & distant skyline, Ocean-style Junkyard background with emerging/submerging scraps, Westworld visibility fix & mine-railway background with passing minecarts, drifting Terraria-cloud Coghaven islands, reduced ambient leaf/tumbleweed rates, Scrappy Bow & Cak-ti reworks, Artifact anti-duplication security, and the *Rest in Peace* gravestone research node.

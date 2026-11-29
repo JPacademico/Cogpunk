@@ -1600,7 +1600,7 @@ NPCs: {
 	}
 
 	FlyingBuddhaHead: {
-		DisplayName: Flying Buddha Head
+		DisplayName: Buddha Head
 		Bestiary: The head of a great golden statue, cut from its body and kept aloft by Coghaven's machinery, its halo still turning. It drifts after intruders in perfect calm and never strikes in passing. When its eyes open, it drops like a temple bell, and needs a moment to collect itself.
 	}
 

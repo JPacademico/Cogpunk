@@ -58,7 +58,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 	{
 		private enum Phase { Walk, Charge, Lock, Fire, Recover }
 
-		public const int Life = 720, ContactDamage = 90, Defense = 22;
+		public const int Life = 720, ContactDamage = 90, Defense = 14;  // 0.6.2 (2026-11-29, user: reduce Coghaven common enemy armor): was 22
 		public const float WalkSpeed = 0.7f, WalkAccel = 0.04f, JumpSpeed = 6.5f;
 		public const int WalkTicks = 300;                                    // user-set: stops every 5 s
 		public const int ChargeTicks = 90;                                   // user-set: charges for 1.5 s

@@ -37,7 +37,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 18;
+			Item.damage = 22;                            // user-set 0.6.2 (2026-11-29): increased from 18 to 22
 			Item.crit = 4;                               // + the player's base 4% = 8%
 			Item.knockBack = 1.5f;
 			Item.DamageType = DamageClass.Magic;

@@ -1600,7 +1600,7 @@ NPCs: {
 	}
 
 	FlyingBuddhaHead: {
-		DisplayName: Cabeça de Buda Voadora
+		DisplayName: Cabeça de Buda
 		Bestiary: A cabeça de uma grande estátua dourada, cortada do corpo e mantida no ar pelas máquinas de Coghaven, com a auréola ainda girando. Ela persegue intrusos em calma perfeita e nunca fere de passagem. Quando abre os olhos, despenca como um sino de templo, e precisa de um momento para se recompor.
 	}
 

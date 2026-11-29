@@ -15,8 +15,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The Diamond Cutter's beam (user-set 2026-11-11b: "a precise instantaneous thin laser that can pierce up to 3 enemies
-	/// ... should ignore 20% of enemy defense"). A hitscan line: the owner measures it as it fires (<see cref="Measure"/>:
+	/// The Diamond Cutter's beam (user-set 2026-11-11b, buffed 0.6.2 2026-11-29: "a precise instantaneous thin laser that can pierce up to 3 enemies
+	/// ... increase the armor penetration of diamond cuter and jade refractor weapons to 50%"). A hitscan line: the owner measures it as it fires (<see cref="Measure"/>:
 	/// to the first solid block, platforms let it through, at most <see cref="Range"/>, and cut short inside the
 	/// <see cref="MaxTargets"/>th enemy it reaches, so the ones it strikes are the nearest along it) and it strikes in the tick
 	/// it is fired only (<see cref="CanDamage"/>), each enemy once, at most <see cref="MaxTargets"/> of them, ignoring
@@ -33,7 +33,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	public class DiamondCutterBeam : CogpunkProjectile
 	{
 		public const int MaxTargets = 3;                           // user-set: "pierce up to 3 enemies"
-		public const float ArmorIgnore = 0.2f;                     // user-set: "ignore 20% of enemy defense"
+		public const float ArmorIgnore = 0.5f;                     // user-set 0.6.2 (2026-11-29): 50% armor penetration (was 0.2f; shared with JadeRefractor)
 		public const float Range = 60f * 16f;                      // my call: well past the screen's half width
 		public const float HitRadius = 3f;                         // half the beam's drawn width
 		public const int Lifetime = 12;                            // the fade, ticks

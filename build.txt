@@ -1,6 +1,6 @@
 displayName = Cogpunk (Alpha)
 author = Pitico
-version = 0.6.1
+version = 0.6.2
 hideCode = false
 hideResources = false
 includeSource = true

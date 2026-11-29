@@ -24,7 +24,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	public class Sparkler : MechanistWeapon
 	{
 		public const int Cost = 2;                                // user-set: 2 steam per attack
-		public const int Damage = 14;                             // user-set 2026-11-28: increased from 13 to 14
+		public const int Damage = 16;                             // user-set 0.6.2 (2026-11-29): increased from 14 to 16
 		public const int CritOffset = -1;                         // user-set: 3% base crit (-1 + player's base 4%)
 		public const int SparkCount = 4;                          // user-set: burst of 4 sparks
 		public const int UseTime = 48;                            // 0.8 s shotgun cadence (+22.8% point blank vs T0 anchor)

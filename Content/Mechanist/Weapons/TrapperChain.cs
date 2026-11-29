@@ -14,12 +14,12 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// overlapping it in that moment, and is reeled back in. <b>The next throw is ready the moment the trap is back</b>
 	/// (user-set): the trap keeps the use going while it's out, so a bite close by resets faster than a long miss, never
 	/// faster than <see cref="MinCycleTicks"/>. One trap out at a time. User-set: <see cref="Cost"/> steam per throw,
-	/// 32 damage. Balance: docs/balance/weapons.csv (anchor: Harpoon).
+	/// 35 damage (+10% in 0.6.2, was 32). Balance: docs/balance/weapons.csv (anchor: Harpoon).
 	/// </summary>
 	public class TrapperChain : MechanistWeapon
 	{
 		public const int Cost = 5;
-		public const int Damage = 32;
+		public const int Damage = 35;                             // user-set 0.6.2 (2026-11-29): +10% (32 -> 35.2, rounded to 35)
 		/// <summary>The fastest a throw can follow the last one (a bite at point-blank range): the cycle is otherwise the
 		/// trap's round trip.</summary>
 		public const int MinCycleTicks = 20;

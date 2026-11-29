@@ -32,8 +32,9 @@ namespace Cogpunk.Content.Coghaven.NPCs
 	public class Cogscorpion : GridWalkerNPC
 	{
 		/// <summary>2026-11-26b (user: "decrease a bit the size and health of cogscorpions"): 320 life (380 before, my call:
-		/// -16%), drawn at 85% of its first size (art/coghaven/make_cogscorpion_art.py SIZE; the hitbox with it).</summary>
-		public const int Life = 320, ContactDamage = 56, Defense = 16;
+		/// -16%), drawn at 85% of its first size (art/coghaven/make_cogscorpion_art.py SIZE; the hitbox with it). 0.6.2 (2026-11-29,
+		/// user: "reduce armour for all coghaven common enemies"): Defense 16 -> 10.</summary>
+		public const int Life = 320, ContactDamage = 56, Defense = 10;
 		public const float WalkSpeed = 1.6f, WalkAccel = 0.08f, JumpSpeed = 6.5f;
 		public const int JadeOdds = 4, JadeMin = 1, JadeMax = 2;
 		public const float SpawnWeight = 1f;

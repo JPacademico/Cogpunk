@@ -230,9 +230,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 		}
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
-			float mult = DamageMultiplier;
-			modifiers.SourceDamage *= mult;
-			modifiers.Knockback *= mult;
+			modifiers.SourceDamage *= DamageMultiplier;
+			modifiers.Knockback *= Mode == Thrust ? 1f + 0.2f * ChargeSteps : 1f;
 		}
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
