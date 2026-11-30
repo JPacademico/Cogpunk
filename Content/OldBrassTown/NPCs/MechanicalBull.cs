@@ -1,6 +1,4 @@
 using System;
-using Cogpunk.Content.OldBrassTown.Items;
-using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -32,8 +30,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Antlion Charger, the underground desert's charger,
 	/// decompiled 1.4.4 NPC 508: 110 life, 16 defense, 38 contact in Classic = 220 / 16 / 76 in Expert, value 175):
 	/// <see cref="Life"/> life, <see cref="Defense"/> defense, <see cref="TrotDamage"/> contact while trotting and twice that
-	/// charging. Spawns only in Old Brass Town (<see cref="SpawnWeight"/>). Drops 2-3 Tarnished Brass Bars and 2-4 Rusted
-	/// Cogs.</para>
+	/// charging. Spawns only in Old Brass Town (<see cref="SpawnWeight"/>). Drops 1-3 Rusted Cogs.</para>
 	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the charge's direction (locked by the server with the
 	/// state change), <c>ai[3]</c> the cooldown; the server decides; every side runs the movement and sets the contact damage
 	/// from the synced state (each client checks its own player's contact). D1: no allocation; steam and sounds on
@@ -121,8 +118,6 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => OldBrassTownSpawnRules.TownSpawnWeight(spawnInfo, SpawnWeight);
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<TarnishedBrassBar>(), 1, 2, 3));
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), 1, 2, 4));
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Accessories.RedCloth>(), Accessories.RedCloth.DropOneIn));   // user-set 2026-11-10b
 		}
 

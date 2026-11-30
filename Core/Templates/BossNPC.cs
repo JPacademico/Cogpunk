@@ -113,8 +113,8 @@ namespace Cogpunk.Core.Templates
 		/// that doesn't repeat every few seconds).</summary>
 		public const int DriftPeriodY = 270;
 
-		/// <summary>How much of the way to its target the hover's focus moves each tick (about a 10-tick lag).</summary>
-		public const float FocusFollow = 0.1f;
+		/// <summary>How much of the way to its target the ranged hover's focus moves each tick (about an 18-tick lag).</summary>
+		public const float FocusFollow = 0.055f;
 
 		/// <summary>The sway's clock (every side; synced through the boss's ExtraAI).</summary>
 		protected int DriftClock;
@@ -129,7 +129,7 @@ namespace Cogpunk.Core.Templates
 		public const int MeleeBlendTicks = 90;
 
 		/// <summary>How much of the way to a melee target the hover's focus moves each tick (about a 25-tick lag, against
-		/// <see cref="FocusFollow"/>'s 10 at range): it keeps tracking, slowly.</summary>
+		/// <see cref="FocusFollow"/>'s 18 at range): it keeps tracking, slowly.</summary>
 		public const float MeleeFocusFollow = 0.04f;
 
 		/// <summary>The melee hover's steering: top speed (px/tick, about a walking player's), the share of the distance it

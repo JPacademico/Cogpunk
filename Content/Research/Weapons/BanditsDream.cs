@@ -144,7 +144,7 @@ namespace Cogpunk.Content.Research.Weapons
 			}
 			Main.mouseRightRelease = false;
 			if (!Player.GetModPlayer<SteamPlayer>().TryPayAttack(BanditsDream.SlashSteamCost, out _)) {
-				return true;                                // no tank (a hint) or too little steam (an overheat)
+				return true;
 			}
 			Vector2 aim = (Main.MouseWorld - Player.MountedCenter).SafeNormalize(Vector2.UnitX * Player.direction);
 			Player.direction = aim.X >= 0f ? 1 : -1;

@@ -32,6 +32,7 @@ namespace Cogpunk.Content.Research
 	public sealed class ResearchPlayer : ModPlayer
 	{
 		public const int CheckInterval = 30;
+		private const string RetiredHeatManagement = "HeatManagement";
 		private const int MaxSaved = 512;                        // D0: a cap on what a save can make us hold
 		public const long PlatinumTarget = 10L * 1000000L;       // user-set: 10 platinum coins, in copper
 		public const int AnglerTarget = 5;                       // user-set: 5 fisherman quests
@@ -66,7 +67,7 @@ namespace Cogpunk.Content.Research
 		private int quietTicks;                                  // a manual's own chat line covers the reveals it causes
 		private bool announceReveal;                             // a reveal was kept since the last "Knowledge expanded!"
 		private int missStacks;                                  // Trigger Finger: ranged shots missed since the last hit (owner)
-		private bool gotBook;
+		private bool restoreBook;
 		private int lastChest = -1;
 		private static readonly int[] noSlots = Array.Empty<int>();
 		/// <summary>Guards the sets: vanilla saves the character on a thread-pool thread (decompiled
@@ -185,7 +186,7 @@ namespace Cogpunk.Content.Research
 			Kills = 0;
 			reportedStaffs = false;
 			quietTicks = 0;
-			gotBook = false;
+			restoreBook = false;
 		}
 
 		// --- nodes ------------------------------------------------------------------------------------------------------------
@@ -645,6 +646,9 @@ namespace Cogpunk.Content.Research
 			if ((Main.GameUpdateCount + (uint)Player.whoAmI) % CheckInterval != 0) {
 				return;
 			}
+			if (restoreBook) {
+				RestoreBook();
+			}
 			if ((found & (FoundAlchemy | FoundCooking)) != (FoundAlchemy | FoundCooking)) {
 				FindStations();
 			}
@@ -689,11 +693,15 @@ namespace Cogpunk.Content.Research
 			if (!Earned(KnowledgeTasks.LifeCrystal) && Player.ConsumedLifeCrystals > 0) {
 				Grant(KnowledgeTasks.LifeCrystal);
 			}
-			if (Player.ZoneBeach) {
+			byte previousEdges = edges;
+			if (JunkyardSystem.Contains(Player.Center)) {
+				edges |= 2;
+			}
+			else if (Player.ZoneBeach) {
 				edges |= 1;
 			}
-			if (Player.InModBiome<JunkyardBiome>()) {
-				edges |= 2;
+			if (edges != previousEdges) {
+				MarkDirty();
 			}
 			for (int i = 0; i < 58 && i < Player.inventory.Length; i++) {
 				Item it = Player.inventory[i];
@@ -910,7 +918,17 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>The owner's client picked up an artifact (<see cref="Artifacts.ArtifactSystem.OnPickedUp"/>): the first of each kind
+		/// <summary>Record artifacts transferred into the inventory without a pickup, such as from a chest.</summary>
+		internal void DiscoverInventoryArtifacts() {
+			for (int slot = 0; slot < 50 && slot < Player.inventory.Length; slot++) {
+				Item item = Player.inventory[slot];
+				if (Artifacts.ArtifactSystem.IsArtifact(item)) {
+					FoundArtifact(item.type);
+				}
+			}
+		}
+
+		/// <summary>The owner's client acquired an artifact: the first of each kind
 		/// pays one knowledge point (user, 2026-11-26: "Picking an artifact for the first time rewards a knowledge point") and fills
 		/// its record in the Artifacts tab (researched without a click), which shows from then on.</summary>
 		public void FoundArtifact(int type) {
@@ -954,11 +972,7 @@ namespace Cogpunk.Content.Research
 		// --- the book ---------------------------------------------------------------------------------------------------------
 
 		public override IEnumerable<Item> AddStartingItems(bool mediumCoreDeath) {
-			if (mediumCoreDeath) {
-				return Array.Empty<Item>();
-			}
-			gotBook = true;
-			return new[] { new Item(ModContent.ItemType<AncientResearchBook>()) };
+			return new[] { AncientResearchBook.CreateBook() };
 		}
 
 		public override void OnEnterWorld() {
@@ -970,11 +984,24 @@ namespace Cogpunk.Content.Research
 			reportedBench = false;
 			reportedConsumerism = 0u;
 			CheckReveals();                                      // keep whatever this world reveals at once
-			if (gotBook) {
+			RestoreBook();
+		}
+
+		private void RestoreBook() {
+			restoreBook = false;
+			if (AncientResearchBook.IsBook(Main.mouseItem) || Array.Exists(Player.inventory, AncientResearchBook.IsBook)) {
 				return;
 			}
-			gotBook = true;                                      // a character made before the research update: one book, once
-			Player.QuickSpawnItem(Player.GetSource_GiftOrReward(), ModContent.ItemType<AncientResearchBook>());
+			// Use a main inventory slot so a full inventory never causes the replacement to spawn on the ground.
+			int slot = Array.FindIndex(Player.inventory, 0, 50, static item => item == null || item.IsAir);
+			if (slot < 0) {
+				restoreBook = true;
+				return;
+			}
+			Player.inventory[slot] = AncientResearchBook.IsBook(Player.trashItem) ? Player.trashItem : AncientResearchBook.CreateBook();
+			if (AncientResearchBook.IsBook(Player.trashItem)) {
+				Player.trashItem = new Item();
+			}
 		}
 
 		// --- saving and sync --------------------------------------------------------------------------------------------------
@@ -990,7 +1017,7 @@ namespace Cogpunk.Content.Research
 				tag["GemStaffs"] = gemStaffs;
 				tag["Found"] = found;
 				tag["Found2"] = found2;
-				tag["GotBook"] = gotBook;
+				tag["DistinctCoastVisits"] = true;
 				tag["Kills"] = Kills;
 				if (mechKills > 0) {
 					tag["MechKills"] = mechKills;
@@ -1007,12 +1034,18 @@ namespace Cogpunk.Content.Research
 				Fill(earned, tag, "Earned");
 				Fill(unlocked, tag, "Unlocked");
 				Fill(revealed, tag, "Revealed");
+				if (unlocked.Remove(RetiredHeatManagement) && Knowledge < int.MaxValue) {
+					Knowledge++;
+				}
+				revealed.Remove(RetiredHeatManagement);
 				oreTiers = tag.GetByte("OreTiers");
 				edges = tag.GetByte("Edges");
+				if (!tag.GetBool("DistinctCoastVisits") && ReachedBothEdges && !unlocked.Contains(ResearchNodes.Jogger)) {
+					edges &= 2; // Legacy saves could record both in one visit. Keep the Junkyard visit and re-check the Ocean.
+				}
 				gemStaffs = tag.GetByte("GemStaffs");
 				found = tag.GetByte("Found");
 				found2 = tag.GetByte("Found2");
-				gotBook = tag.GetBool("GotBook");
 				Kills = Math.Clamp(tag.GetInt("Kills"), 0, MaxKills);
 				mechKills = tag.GetByte("MechKills");
 				consumerismSeen = tag.ContainsKey("ConsumerismSeen")

@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -35,9 +36,12 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			if (x1 <= x0 || y1 <= y0) {
 				return Rectangle.Empty;
 			}
-			Vector2 origin = RigOrigin;
-			int left = NPC.spriteDirection == 1 ? (int)origin.X - x1 : (int)origin.X + x0;   // mirrored when facing right
-			return new Rectangle(left, (int)origin.Y + y0, x1 - x0, y1 - y0);
+			bool flip = NPC.spriteDirection == 1;
+			Vector2 topLeft = RigToWorld(flip ? x1 : x0, y0);
+			Vector2 bottomRight = RigToWorld(flip ? x0 : x1, y1);
+			int left = (int)MathF.Round(topLeft.X);
+			int top = (int)MathF.Round(topLeft.Y);
+			return new Rectangle(left, top, (int)MathF.Round(bottomRight.X) - left, (int)MathF.Round(bottomRight.Y) - top);
 		}
 
 		/// <summary>True if <paramref name="box"/> meets the silhouette of the current pose; <paramref name="hit"/> is the strip.</summary>

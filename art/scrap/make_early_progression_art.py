@@ -634,15 +634,20 @@ def crop_rgba(im):
     return im.crop(bbox) if bbox else im
 
 
+def spare_helmet_head_sheet(frame):
+    sheet = Image.new("RGBA", (FW, FH * 20), (0, 0, 0, 0))
+    # Seat the brim over the vanilla forehead, just above the eyes. Keep the walk bob in the sheet.
+    for index, bob in enumerate(LAYOUT["head_bob"]):
+        sheet.alpha_composite(frame, (0, index * FH + bob + 2))
+    return sheet
+
+
 def make_spare_armor():
     out = "Content/Scrap/Armor"
     for anim in range(COG_FRAMES):
         suf = "" if anim == 0 else f"_{anim}"
-        head_sheet = Image.new("RGBA", (FW, FH * 20), (0, 0, 0, 0))
         hframe = to_rgba(spare_helmet_frame(anim), FW, FH)
-        for f, dy in enumerate(LAYOUT["head_bob"]):
-            head_sheet.alpha_composite(hframe, (0, f * FH + dy))
-        export_img(head_sheet, f"{out}/SpareHelmet_Head{suf}.png")
+        export_img(spare_helmet_head_sheet(hframe), f"{out}/SpareHelmet_Head{suf}.png")
 
         body_sheet = spare_body_sheet(anim)
         export_img(body_sheet, f"{out}/SpareVest_Body{suf}.png")

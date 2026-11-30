@@ -48,6 +48,17 @@ namespace Cogpunk.Content.Junkyard
 			return Exists && (SurfaceArea.Contains(tile) || PoolArea.Contains(tile));
 		}
 
+		public override void Load() {
+			On_WorldGen.oceanDepths += ExcludeReplacedOcean;
+		}
+
+		private static bool ExcludeReplacedOcean(On_WorldGen.orig_oceanDepths orig, int x, int y) {
+			if (!WorldGen.gen && Exists && x < WorldGen.beachDistance) {
+				return false;
+			}
+			return orig(x, y);
+		}
+
 		/// <summary>
 		/// Keeps vanilla's big structures away from the Junkyard before building it: the Dungeon goes right
 		/// (<see cref="JunkyardLayoutPass"/>), the footprint is claimed in the structure map (<see cref="JunkyardReservePass"/>)

@@ -73,7 +73,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		public const float LockBlend = 0.3f;                                 // a client's arm easing onto the server's lock, a tick
 		public const float RecoverTurn = 0.06f;                              // the arm lowered after the shot, radians a tick (no faster than it tracks)
 		public const int JadeOdds = 4, JadeMin = 1, JadeMax = 2;             // user-set 2026-11-09: 1-2 Jade, 25%
-		public const float SpawnWeight = 1f;                                 // Coghaven's only enemy since 2026-11-11 (the Imperial Defender removed)
+		public const float SpawnWeight = 0.35f;
 		public const float Value = 1200f;                                    // the Bone Serpent's (decompiled NPC 39: value 1200)
 		private const float Hanging = MathHelper.PiOver2;                    // the arm at rest: straight down
 		private const float AimMin = R.ArmMinDegrees * MathHelper.Pi / 180f;

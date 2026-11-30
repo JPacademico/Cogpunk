@@ -86,7 +86,7 @@ namespace Cogpunk.Content.Foliage
 			num = fail ? 1 : 3;
 		}
 
-		/// <summary> stays rooted only while a solid, unsloped anchor block remains directly underneath. </summary>
+		/// <summary>Stays rooted only while a solid, unsloped anchor block remains directly underneath.</summary>
 		public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak) {
 			if (!HasValidGround(i, j)) {
 				WorldGen.KillTile(i, j);
@@ -162,7 +162,8 @@ namespace Cogpunk.Content.Foliage
 		}
 
 		public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch) {
-			if (swaySheet == null || !swaySheet.IsLoaded || !TileSafety.TryGetTile(i, j, out Tile tile, 1) || !tile.HasTile) {
+			if (swaySheet == null || !swaySheet.IsLoaded || !TileSafety.TryGetTile(i, j, out Tile tile, 1)
+				|| !tile.HasTile || tile.TileType != Type) {
 				return;
 			}
 
@@ -172,9 +173,8 @@ namespace Cogpunk.Content.Foliage
 			int leanFrame = FoliageSwaySystem.GetLeanFrame(i, j, biome);
 
 			Rectangle src = new(leanFrame * CellSize, row * CellSize, CellSize, CellSize);
-			Vector2 offScreen = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange, Main.offScreenRange);
-			// Cell is 24x24, bottom of plant sits flush with bottom of tile (j * 16 + 16)
-			Vector2 drawPos = new Vector2(i * 16 - 4, j * 16 - 8) - Main.screenPosition + offScreen;
+			// CustomNonSolid draws to the screen. The last row of the sprite meets the top of the block under the plant.
+			Vector2 drawPos = new Vector2(i * 16 + (16 - CellSize) * 0.5f, (j + 1) * 16 - CellSize) - Main.screenPosition;
 
 			Color light = Lighting.GetColor(i, j);
 			spriteBatch.Draw(swaySheet.Value, drawPos, src, light, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);

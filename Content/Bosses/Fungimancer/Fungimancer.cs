@@ -95,7 +95,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public const int StunTicks = 120;
 
 		// --- the float -----------------------------------------------------------------------------------------------------
-		public const float HoverX = 12f * 16f, HoverY = 6f * 16f;
+		public const float HoverX = 20f * 16f, HoverY = 8f * 16f;
 		public const float SwayX = 3f * 16f, BobY = 20f, MeleeSwayX = 12f, MeleeBobY = 8f;
 		public const float HoverSpeed = 6f, AttackSpeed = 2.5f, HoverAccel = 0.08f, HoverApproach = 0.06f;
 		public const float MeleeGap = 14f, MeleeLift = 6f;

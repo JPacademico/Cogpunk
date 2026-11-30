@@ -1,6 +1,5 @@
 using System;
 using Cogpunk.Content.Rain.Projectiles;
-using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
@@ -29,7 +28,7 @@ namespace Cogpunk.Content.Rain.NPCs
 	/// NPC 223: 50 life, 8 defense, 16 contact in Classic = 100 / 8 / 32 in Expert): <see cref="Life"/> life,
 	/// <see cref="Defense"/> defense, <see cref="ContactDamage"/> contact (it fights at range), water
 	/// <see cref="WaterDamage"/>. Spawns on the surface in the rain, day and night (<see cref="SpawnWeight"/>), not in the
-	/// snow (it snows there) or in towns. Drops the Raincoat Zombie's coins, 1-2 Rusted Cogs and, 1 in
+	/// snow (it snows there) or in towns. Drops the Raincoat Zombie's coins, 1-3 Rusted Cogs and, 1 in
 	/// <see cref="UmbrellaOdds"/>, vanilla's Umbrella (the one it wore).</para>
 	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shot cooldown (every side counts it); the server
 	/// targets, decides and fires (hostile projectiles through <see cref="SafeSpawn"/>, damage through
@@ -112,7 +111,6 @@ namespace Cogpunk.Content.Rain.NPCs
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), 1, 1, 2));
 			npcLoot.Add(ItemDropRule.Common(ItemID.Umbrella, UmbrellaOdds));
 		}
 

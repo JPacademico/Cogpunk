@@ -12,7 +12,7 @@ namespace Cogpunk.Content.Mechanist
 	/// <summary>
 	/// Base for every Mechanist weapon (ExampleMod 1.4.4 <c>ExampleCustomResourceWeapon</c>: check in <c>CanUseItem</c>, pay in
 	/// <c>UseItem</c>). Each use costs <see cref="SteamCost"/> steam (scaled by the player's cost multiplier). Using one
-	/// without enough steam doesn't fire: it <see cref="Overheat"/>s the player instead. A player whose whole tank is
+	/// without enough steam finishes the attack and then <see cref="Overheat"/>s the player. A player whose whole tank is
 	/// smaller than the cost (no Mechanist gear: the base capacity is 0) can't fire it at all and doesn't overheat, since
 	/// no refill could ever pay; the tooltip and a hint say a steam tank is needed.
 	/// <para>Derived weapons set <c>Item.DamageType = ModContent.GetInstance&lt;MechanistDamage&gt;()</c> and override
@@ -82,7 +82,7 @@ namespace Cogpunk.Content.Mechanist
 			if (player.whoAmI != Main.myPlayer) {
 				return true;                                   // the owner decided (D2)
 			}
-			return player.GetModPlayer<SteamPlayer>().CanPayAttack(ItemSteamCost(player));   // the hint or the overheat when it can't
+			return player.GetModPlayer<SteamPlayer>().CanPayAttack(ItemSteamCost(player));
 		}
 
 		/// <summary>

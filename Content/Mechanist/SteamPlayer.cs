@@ -1,4 +1,6 @@
 using System;
+using Cogpunk.Content.Junkyard.Weapons;
+using Cogpunk.Content.Mechanist.Weapons;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
@@ -14,7 +16,7 @@ namespace Cogpunk.Content.Mechanist
 	/// The Mechanist's Steam (user-set 2026-10-27): what mana is to a mage. Mechanist weapons spend it
 	/// (<see cref="MechanistWeapon"/>); it refills only after the player has gone <see cref="RegenDelayTicks"/> (1.5 s)
 	/// without a Mechanist attack, then at <see cref="BaseRegenAmount"/> every <see cref="RegenIntervalTicks"/> (10 per
-	/// 0.5 s; gear raises <see cref="SteamRegen"/>), a little every tick so the gauge rises smoothly (2026-11-26). Trying to fire without enough of it <b>overheats</b> the player
+	/// 0.5 s; gear raises <see cref="SteamRegen"/>), a little every tick so the gauge rises smoothly (2026-11-26). The attack that runs short completes before it <b>overheats</b> the player
 	/// (<see cref="Overheat"/>): no items, and they can't stop moving, until the tank has refilled completely.
 	/// <para>Capacity: <see cref="BaseSteamMax"/> (0: a player has no tank of their own) + <see cref="SteamMaxBonus"/>
 	/// (Mechanist armor and steam containers add to it every tick, like <c>statManaMax2</c>) + <see cref="SteamMaxInnate"/>
@@ -82,6 +84,8 @@ namespace Cogpunk.Content.Mechanist
 		private int paidItemType = -1;                 // the last mana payment (OnConsumeMana): which item, and the steam it took
 		private int paidSteam;
 		private bool lastPaidWithMana;                 // the last steam cost (Spend) was paid in mana (the Serene Tear's fallback)
+		private bool overheatPending;
+		private uint overheatQueuedTick;
 		private int heldDir;                           // overheated, the owner: the way held (or forced) last tick; 0 when not overheated
 		private static LocalizedText noTankText;
 
@@ -119,11 +123,13 @@ namespace Cogpunk.Content.Mechanist
 		public override void UpdateDead() {
 			ResetEffects();
 			Overheated = false;
+			overheatPending = false;
 		}
 
 		public override void OnRespawn() {
 			Steam = Math.Max(BaseSteamMax, SteamMax);   // capped to the real capacity on the next update
 			Overheated = false;
+			overheatPending = false;
 			sinceAttack = RegenDelayTicks;
 		}
 
@@ -179,6 +185,8 @@ namespace Cogpunk.Content.Mechanist
 			}
 			else {
 				Steam = 0;
+				overheatPending = !OverheatImmune;
+				overheatQueuedTick = Main.GameUpdateCount;
 			}
 			NoteAttack();
 			if (lastPaidWithMana) {
@@ -186,14 +194,10 @@ namespace Cogpunk.Content.Mechanist
 			}
 		}
 
-		/// <summary>Owner: whether an attack costing <paramref name="baseCost"/> (before the multiplier) can be paid now, by a
-		/// Mechanist weapon's rules. With <see cref="SteamAsMana"/> (the Serene Tear) a cost the tank can't cover is paid in
-		/// mana instead, <see cref="ManaPerSteam"/> a steam, when there is enough (vanilla's <c>CheckMana</c>, which drinks a
-		/// mana potion through the Mana Flower like any spell). A refusal does what it does for a Mechanist weapon: nothing
-		/// while overheated; the "No steam tank!" hint when the whole tank is smaller than the cost (no refill could ever
-		/// pay); an overheat (or, with <see cref="OverheatImmune"/>, a plain refusal) when the tank is merely short.</summary>
+		/// <summary>Allows an attack if steam or fallback mana covers it. A tank large enough for the attack also allows one
+		/// final use on credit, which starts an overheat after the attack. Overheat immunity requires full payment.</summary>
 		public bool CanPayAttack(int baseCost) {
-			if (Overheated) {
+			if (Overheated || overheatPending) {
 				return false;
 			}
 			int cost = GetCost(baseCost);
@@ -207,8 +211,11 @@ namespace Cogpunk.Content.Mechanist
 				NoteNoTank();
 				return false;
 			}
-			TriggerOverheat();
-			return false;
+			if (OverheatImmune) {
+				gaugeTimer = GaugeLingerTicks;
+				return false;
+			}
+			return true;
 		}
 
 		/// <summary>Owner: pays a steam-costing attack that isn't a Mechanist weapon's item use (a weapon skill,
@@ -277,8 +284,8 @@ namespace Cogpunk.Content.Mechanist
 			return true;
 		}
 
-		/// <summary>Owner: fired without enough steam. Items lock and the player can't stop until the tank is full again.</summary>
-		public void TriggerOverheat() {
+		/// <summary>Owner: the last attack finished. Items lock until the tank is full again.</summary>
+		private void TriggerOverheat() {
 			if (OverheatImmune) {
 				gaugeTimer = GaugeLingerTicks;             // no vent and no extra wait: it fires again once the refill covers it
 				return;
@@ -301,6 +308,23 @@ namespace Cogpunk.Content.Mechanist
 				}
 			}
 		}
+
+		public override void PostUpdate() {
+			// Give a charge spawned this tick time to appear in the player's owned projectile counts.
+			if (Player.whoAmI != Main.myPlayer || !overheatPending || Player.dead || overheatQueuedTick == Main.GameUpdateCount) {
+				return;
+			}
+			if (Player.ItemAnimationActive || Player.ownedProjectileCounts[ModContent.ProjectileType<TarShowerCharge>()] > 0
+				|| Player.ownedProjectileCounts[ModContent.ProjectileType<CogspringSlam>()] > 0
+				|| Player.GetModPlayer<MetalWrenchPlayer>().Guarding) {
+				NoteAttack();
+				return;
+			}
+			overheatPending = false;
+			TriggerOverheat();
+		}
+
+		public override bool CanUseItem(Item item) => Player.whoAmI != Main.myPlayer || !overheatPending;
 
 		/// <summary>Owner: tried to fire a weapon that costs more than the whole tank holds (no Mechanist gear yet).
 		/// Nothing fires and nothing overheats (a refill could never pay for it); a hint shows, at most once a second.</summary>
@@ -414,12 +438,10 @@ namespace Cogpunk.Content.Mechanist
 		/// quickly causing it to loose speed": vanilla's run brakes against the old way first, decompiled
 		/// <c>Player.HorizontalMovement</c>, so quick turns kept the player near a standstill). On the tick a new direction is
 		/// pressed, the speed is turned round to it (at most the run speed: a dash's speed isn't carried), before vanilla's
-		/// movement runs. The research node Heat Management lets them stand still (user, 2026-11-23: "the ability to stay still
-		/// when overheated (not obligatory to move)"), and turning brakes again with it. Owner only (SetControls runs for the
+		/// movement runs. Owner only (SetControls runs for the
 		/// local player before its movement, decompiled Player.Update); the velocity reaches the others with the player's sync.</summary>
 		public override void SetControls() {
-			if (!Overheated || Player.whoAmI != Main.myPlayer || Player.dead
-				|| Player.GetModPlayer<Research.ResearchPlayer>().Has(Research.ResearchNodes.HeatManagement)) {
+			if (!Overheated || Player.whoAmI != Main.myPlayer || Player.dead) {
 				heldDir = 0;
 				return;
 			}

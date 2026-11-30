@@ -26,7 +26,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 	/// (user-set 2026-10-27): knockback <see cref="BaseKnockback"/> + <see cref="KnockbackPerSpeed"/> per px/tick of speed
 	/// (vanilla's contact knockback is 4.5; 12 at full speed), thrown the way it was rolling.
 	/// <para>Stats (user-set 2026-10-26, Expert values like every Cogpunk number, see <see cref="ExpertStats"/>;
-	/// docs/balance/npcs.csv; anchor Antlion Charger): 100 life, 8 defense, 25 contact damage. Drops 1-5 Rusted Cogs and 1-5 Rusted Metal. Spawns on the Junkyard's surface at jungle rates
+	/// docs/balance/npcs.csv; anchor Antlion Charger): 100 life, 8 defense, 25 contact damage. Drops 1-3 Rusted Cogs and 1-5 Rusted Metal. Spawns on the Junkyard's surface
 	/// (<see cref="JunkyardSpawnRules"/>), off-screen like every natural spawn.</para>
 	/// <para>D2: <see cref="StateMachineNPC"/> keeps the state (roll / stunned) and timer in <c>ai[0]</c>/<c>ai[1]</c>;
 	/// <c>ai[2]</c> is the acceleration ramp. The server picks the target and stuns it; the rolling itself runs on every side
@@ -91,7 +91,6 @@ namespace Cogpunk.Content.Junkyard.NPCs
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => JunkyardSpawnRules.SurfaceSpawnWeight(spawnInfo, 1f);
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), 1, 1, 5));
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedMetal>(), 1, 1, 5));
 		}
 

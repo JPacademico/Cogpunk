@@ -14,7 +14,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 	/// <item><b>Suction</b> (<see cref="TrashTr0m.GetPull"/>): a conveyor. The pull is added to the player's velocity right
 	/// before vanilla moves and collides them (<see cref="PreUpdateMovement"/>) and taken off again afterwards
 	/// (<see cref="PostUpdate"/>, scaled by how much of it collision let through), so it never builds up: it simply
-	/// subtracts <see cref="TrashTr0m.MaxPull"/> (5.4 px/tick) from their own speed. Walls and slopes still stop them.
+	/// subtracts up to <see cref="TrashTr0m.MaxPull"/> from their own speed. Walls and slopes still stop them.
 	/// Near the mouth it also lifts them towards it.</item>
 	/// <item><b>Swallowed</b> (<see cref="TrashTr0m.HeldPlayer"/>): locked in the mouth, hidden, controls off, immune to
 	/// everything. On the spit tick the owning client throws them up (<see cref="TrashTr0m.SpitLaunchSpeed"/>) and back
@@ -22,13 +22,14 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 	/// <item><b>Spat</b>: vanilla only resets <c>fallStart</c> on the ground or while jumping (decompiled Player.Update), so
 	/// a launch would count the fall from the mouth. While rising we move <c>fallStart</c> up with the player (as a jump
 	/// does), and while falling we never let the fall exceed <see cref="TrashTr0m.MaxSpitFallTiles"/> + extraFall tiles:
-	/// at most (45 - 25) x 10 = 200 damage, less with fall protection (Lucky Horseshoe, wings and Featherfall negate it,
+	/// half the vanilla damage from that height, at most 100, less with fall protection (Lucky Horseshoe, wings and Featherfall negate it,
 	/// a double jump or a hook breaks it).</item>
 	/// <item><b>Burst</b>: when it erupts from the heap, players near the cache are thrown back once.</item>
 	/// </list>
 	/// </summary>
 	public sealed class TrashTr0mPlayer : ModPlayer
 	{
+		private const int FallDamageSource = 0;
 		public const float BurstKnockRange = 16f * 16f;
 		public const int SpatTimeout = 600;               // stop tracking a spat player after 10 s whatever happens
 
@@ -37,6 +38,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		private bool held;
 		private int heldBy = -1;
 		private int spatTicks;
+		private bool finishSpat;
 		private int knockedBy = -1;
 
 		public bool IsHeld => held;
@@ -99,6 +101,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		private void UpdateSpat() {
+			finishSpat = false;
 			if (spatTicks <= 0) {
 				return;
 			}
@@ -113,11 +116,17 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			else {
 				int lowest = tileY - (TrashTr0m.MaxSpitFallTiles + Player.extraFall);
 				if (Player.fallStart < lowest) {
-					Player.fallStart = lowest;             // never more than 200 fall damage
+					Player.fallStart = lowest;
 				}
 				if (Player.velocity.Y == 0f && spatTicks > 2) {
-					spatTicks = 0;                         // landed (this tick's fall check uses the capped start)
+					finishSpat = true;                     // Keep tracking through this tick's vanilla fall damage check.
 				}
+			}
+		}
+
+		public override void ModifyHurt(ref Player.HurtModifiers modifiers) {
+			if (spatTicks > 0 && modifiers.DamageSource.SourceOtherIndex == FallDamageSource) {
+				modifiers.FinalDamage *= 0.5f;
 			}
 		}
 
@@ -167,6 +176,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		public override void PostUpdate() {
+			if (finishSpat) {
+				spatTicks = 0;
+			}
 			if (held && TrashTr0mSystem.TryGetBoss(out TrashTr0m holder) && holder.NPC.whoAmI == heldBy) {
 				LockInMouth(holder);
 			}

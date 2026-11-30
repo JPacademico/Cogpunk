@@ -16,8 +16,8 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 	/// beetle we already have, weaker because the beetle is from hardmode)"): the <see cref="RhinoBeetle"/>'s body, AI and
 	/// frames (its brace, charge, toss, flight), carved in jade over bronze with a gilt vein
 	/// (art/coghaven/make_jade_beetle_art.py recolours the Rhino Beetle's sheets), and pre-Hardmode numbers: Coghaven's
-	/// tier, T4. Its ram and touch lay a stack of the jade curse (my call, as every jade bite of hers). Only ever made by her
-	/// coins (no natural spawn); no loot (<see cref="JadeyMinion"/>).
+	/// tier, T4. Its ram and touch lay a stack of the jade curse. It spawns naturally in Coghaven and also hatches from
+	/// Jadey's coins (<see cref="JadeyMinion"/>).
 	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv): against Coghaven's own Cogscorpion (380 / 16 / 56) and the
 	/// Antlion Charger (decompiled 1.4.4 NPC 508: 110 / 16 / 38 Classic = 220 / 16 / 76 Expert, the pre-Hardmode charger):
 	/// <see cref="JadeLife"/> life, <see cref="JadeDefense"/> defense, <see cref="JadeContact"/> contact (x1.6 charging), and a
@@ -27,6 +27,7 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 	{
 		public const int JadeLife = 340, JadeContact = 60, JadeDefense = 18;
 		public const float JadeRam = 1.5f, JadeTouch = 1.2f, JadeToss = 7f, JadeResist = 0.4f;
+		public const float CoghavenSpawnWeight = 1f;
 		private static readonly string[] JadeGores = { "JadeBeetle_GoreHorn", "JadeBeetle_GoreShell", "JadeBeetle_GoreLeg" };
 
 		private static Asset<Texture2D> jadeFar, jadeNear, jadeGlow;
@@ -56,8 +57,12 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 			jadeFar = jadeNear = jadeGlow = null;
 		}
 
-		/// <summary>Only Jadey's coins make it.</summary>
-		public override float SpawnChance(NPCSpawnInfo spawnInfo) => 0f;
+		public override void SetDefaults() {
+			base.SetDefaults();
+			SpawnModBiomes = new[] { ModContent.GetInstance<CoghavenBiome>().Type };
+		}
+
+		public override float SpawnChance(NPCSpawnInfo spawnInfo) => CoghavenSpawnRules.SpawnWeight(spawnInfo, CoghavenSpawnWeight);
 
 		public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry) {
 			bestiaryEntry.Info.AddRange(new IBestiaryInfoElement[] {

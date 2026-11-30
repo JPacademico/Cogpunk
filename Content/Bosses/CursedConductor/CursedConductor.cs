@@ -100,7 +100,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		public const int HitboxWidth = R.BodyRight - R.BodyLeft;
 		public const int HitboxHeight = R.BodyBottom - R.BodyTop;      // the coat, head and cap, and the turbine under them
 		public const int RigShiftX = (R.BodyLeft + R.BodyRight) / 2;   // the hitbox's middle from the rig origin (facing left)
-		public const float HoverOffsetX = 16f * 16f, HoverOffsetY = -9f * 16f;
+		public const float HoverOffsetX = 24f * 16f, HoverOffsetY = -10f * 16f;
 		public const float HoverSpeed = 7f, EnragedHoverSpeed = 9f, AttackDrift = 2.5f;
 		public const float HoverAccel = 0.08f, HoverApproach = 0.06f;
 		// the melee hover (user, 2026-11-09): his near edge MeleeGap px from his target's (the Blade of Grass reaches about

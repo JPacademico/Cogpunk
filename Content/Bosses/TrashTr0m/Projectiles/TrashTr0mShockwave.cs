@@ -14,7 +14,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Projectiles
 	/// (hostile colours: ember sparks, steam dust). Its hitbox is the mound itself, measured from the sprite
 	/// (<see cref="HitboxWidth"/> x <see cref="HitboxHeight"/>: the 82 px wide dirt mound without the dust puffs above it),
 	/// so a jump at the right moment clears it: a vanilla jump keeps the feet above 40 px for ~25 ticks and the wave
-	/// passes under a 20 px player in (76 + 20) / <see cref="TrashTr0m.ShockwaveSpeed"/> = 7 ticks.
+	/// passes under a 20 px player in (76 + 20) / <see cref="TrashTr0m.ShockwaveSpeed"/> = 8 ticks.
 	/// <para>It follows the terrain: every tick it finds the surface under its leading edge, climbing steps of up to
 	/// <see cref="MaxStepUp"/> tiles and dropping up to <see cref="MaxDrop"/>; a taller wall or a deeper pit breaks it. The
 	/// surface is the nearest one: up through the solid column from the row it stands on until the air above it, or down to the
@@ -31,7 +31,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Projectiles
 		public const int HitboxWidth = 76;
 		public const int HitboxHeight = 40;
 		public const float RangePx = 1920f;                // a full screen: vanilla's 1920 x 1080 view (Main.maxScreenW)
-		public const int Lifetime = (int)(RangePx / TrashTr0m.ShockwaveSpeed) + 1;   // 138 ticks at 14 px/tick
+		public const int Lifetime = (int)(RangePx / TrashTr0m.ShockwaveSpeed) + 1;
 		public const int MaxStepUp = 8;                    // tiles: the Junkyard's scrap heaps and bumps
 		public const int MaxDrop = 10;
 		public const int Frames = 4;

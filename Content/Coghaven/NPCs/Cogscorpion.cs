@@ -1,6 +1,7 @@
 using System;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -17,8 +18,8 @@ using R = Cogpunk.Content.Coghaven.NPCs.CogscorpionRigData;
 namespace Cogpunk.Content.Coghaven.NPCs
 {
 	/// <summary>
-	/// Cogscorpion (Escorpião de Engrenagens), a Coghaven enemy (user-set 2026-11-12: "add a new enemy to coghaven being the
-	/// cogscorpion"): a palace guardian built like a scorpion, bronze plates edged in red lacquer, a jade head plate and a jade
+	/// Cogscorpion (Escorpião de Engrenagens), an uncommon Underground Desert enemy built like a palace guardian, with bronze
+	/// plates edged in red lacquer, a jade head plate and a jade
 	/// sting (art/coghaven/make_cogscorpion_art.py).
 	/// <para>It skitters at its target (<see cref="WalkSpeed"/>, root-motion frames, D4 rule 14) and hurts by touch alone
 	/// (user, 2026-11-24: "the cogscorpions should only deal contact damage so remove the tail attack"; its jade-cursing tail
@@ -37,7 +38,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		public const int Life = 320, ContactDamage = 56, Defense = 10;
 		public const float WalkSpeed = 1.6f, WalkAccel = 0.08f, JumpSpeed = 6.5f;
 		public const int JadeOdds = 4, JadeMin = 1, JadeMax = 2;
-		public const float SpawnWeight = 1f;
+		public const float SpawnWeight = 0.12f;
 		public const float Value = 900f;
 
 		private static Asset<Texture2D> far, near, glow;
@@ -51,7 +52,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		protected override Asset<Texture2D> FarSheet => far;
 		protected override Asset<Texture2D> NearSheet => near;
 		protected override Asset<Texture2D> GlowSheet => glow;
-		protected override IBestiaryInfoElement BestiaryBiome => ModContent.GetInstance<CoghavenBiome>().ModBiomeBestiaryInfoElement;
+		protected override IBestiaryInfoElement BestiaryBiome => BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.UndergroundDesert;
 
 		protected override float GlowStrength => 0.8f;
 
@@ -67,6 +68,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
+			CogpunkSets.Mechanical[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;    // bronze and jade
 		}
 
@@ -80,7 +82,6 @@ namespace Cogpunk.Content.Coghaven.NPCs
 			NPC.DeathSound = SoundID.NPCDeath14;
 			NPC.value = Value;
 			NPC.aiStyle = -1;
-			SpawnModBiomes = new[] { ModContent.GetInstance<CoghavenBiome>().Type };
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
@@ -88,7 +89,11 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		}
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) {
-			return CoghavenSpawnRules.SpawnWeight(spawnInfo, SpawnWeight);
+			Point tile = new(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY);
+			return spawnInfo.DesertCave && tile.Y >= Main.worldSurface && !spawnInfo.PlayerInTown
+				&& !spawnInfo.Water && !spawnInfo.Invasion && !CoghavenSystem.ContainsTile(tile)
+				&& !OldBrassTown.OldBrassTownSystem.ContainsTile(tile)
+				? SpawnWeight : 0f;
 		}
 
 		protected override void UpdateState() {

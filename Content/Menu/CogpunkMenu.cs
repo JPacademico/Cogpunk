@@ -108,8 +108,6 @@ namespace Cogpunk.Content.Menu
 		}
 
 		public override void Update(bool isOnTitleScreen) {
-			Main.dayTime = false;
-			Main.time = 16200.0;
 			menuTick++;
 
 			int sw = Math.Max(800, Main.screenWidth);

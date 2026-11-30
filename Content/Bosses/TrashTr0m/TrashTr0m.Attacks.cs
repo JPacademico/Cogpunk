@@ -27,7 +27,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const int SlamRecoverTicks = 40;
 		/// <summary>14 px/tick (was 9, user 2026-10-26: less time to react). The wave passes under a jumping player in
 		/// (76 + 20) / 14 = 7 ticks; a vanilla jump keeps the feet above its 40 px for ~25 ticks, so it is still fair.</summary>
-		public const float ShockwaveSpeed = 14f;
+		public const float ShockwaveSpeed = 12f;
 
 		// --- suck ----------------------------------------------------------------------------------------------------------
 		public const int SuckWindupTicks = 45;             // the jaw opens: telegraph
@@ -41,12 +41,13 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		/// speed a player still gains 0.6 px/tick (2.25 tiles/s) and escapes; at 3 (or 4.2 with Swiftness, Aglet and
 		/// Anklet) they lose 1.2-2.4 px/tick and are dragged in. Standing still, it is 5.4 px/tick towards the mouth.
 		/// </summary>
-		public const float MaxPull = 5.4f;
+		// Base run speed is 3 px/tick. A +15% move speed buff gives 3.45, leaving 0.35 px/tick against full suction.
+		public const float MaxPull = 3.1f;
 		public const float SuckRange = 40f * 16f;           // nothing beyond this is pulled; a player inside means "suck"
 		public const float SuckFullRange = 22f * 16f;       // full strength inside this, fading to 0 at SuckRange
 		public const float EnragedSuckScale = 2f;           // enraged: the suction reaches twice as far
 		public const float LiftRange = 9f * 16f;            // within this horizontal distance it lifts players into the mouth
-		public const float LiftSpeed = 6f;
+		public const float LiftSpeed = 4f;
 		public const int MouthBox = 56;                    // touching this square around the mouth = swallowed
 		public const float ProjectilePullSpeed = 13f;
 		public const float ProjectileSteer = 0.18f;
@@ -85,9 +86,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const float CogFlightPerPx = 0.2f;
 		public const float CogMinFlight = 55f, CogMaxFlight = 95f;
 		public const float CogScatter = 40f;               // px either side of the player it may land (server roll)
-		/// <summary>Damage in Expert (user-set 25; Classic half, Master 1.5x; hits for 26, the nearest even number, since
-		/// hostile hits are x2).</summary>
-		public const int CogDamage = 25;
+		public const float CogDamage = 12.5f;              // nominal Expert damage before hostile projectile rounding
 
 		private int cogTimer;                              // every side counts it; the server's is sent in ExtraAI
 
@@ -147,7 +146,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		/// <summary>A rig point (game px, left-facing, relative to the rig origin) in world space.</summary>
 		public Vector2 RigToWorld(int x, int y) {
-			return RigOrigin + new Vector2(NPC.spriteDirection == 1 ? -x : x, y);
+			return RigOrigin + new Vector2(NPC.spriteDirection == 1 ? -x : x, y) * Size;
 		}
 
 		/// <summary>The mouth (throat) in world space for the current pose.</summary>
@@ -164,7 +163,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			return RigToWorld(TrashTr0mRigData.FarContact[armFrame * 2], TrashTr0mRigData.FarContact[armFrame * 2 + 1]);
 		}
 
-		private int ProjectileDamage(int expert) => ExpertStats.HostileProjectile(NPC, expert);
+		private int ProjectileDamage(float expert) => ExpertStats.HostileProjectile(NPC, expert);
 
 		// ------------------------------------------------------------------------------------------------------------
 		// Slam
@@ -384,9 +383,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		/// <summary>
 		/// The launch speed that takes a player from <paramref name="fromBottom"/> to a little over
-		/// <see cref="MaxSpitFallTiles"/> tiles above <paramref name="groundY"/>, the boss's ground: falling back there costs
-		/// the full (45 - 25) x 10 = 200 life without protection (the spat-fall cap in <see cref="TrashTr0mPlayer"/> keeps it
-		/// from ever being more). Discrete kinematics of vanilla's <c>velocity.Y += gravity</c> before each move (decompiled
+		/// <see cref="MaxSpitFallTiles"/> tiles above <paramref name="groundY"/>, the boss's ground. The fall cap and damage
+		/// reduction in <see cref="TrashTr0mPlayer"/> limit that landing to 100 damage. Vanilla applies its gravity before
+		/// each move (decompiled
 		/// Player.Update; no cap on upward speed): height = v^2 / 2g - v / 2.
 		/// </summary>
 		public static float SpitLaunchSpeed(float fromBottom, float groundY, float gravity) {

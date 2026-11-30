@@ -1008,7 +1008,7 @@ Items: {
 		DisplayName: Ancient Research Book
 		Tooltip:
 			'''
-			Used to build an Ancient Research Table
+			Use it from the hotbar or right-click it in your inventory to open research
 			'Its eye seems to follow you'
 			'''
 	}
@@ -2097,11 +2097,6 @@ Research: {
 			Description: Unlocks crafting the Bundle of Wands
 		}
 
-		HeatManagement: {
-			DisplayName: Heat Management
-			Description: Overheating no longer forces you to keep running
-		}
-
 		BringAKnife: {
 			DisplayName: Bring a Knife to a Gunfight
 			Description: Unlocks crafting the Bandit's Dream
@@ -2389,9 +2384,11 @@ Research: {
 
 	Tabs: {
 		Main: Ancient Research
+		Mechanist: Mechanist
 		Mystery: Mystery of the Past
 		Artifacts: Artifacts
 	}
+	NoArtifactInInventory: Carry an artifact to view its research.
 
 	Hints: {
 		AlchemyTable: A secret yet to be revealed: an alchemist's table holds the key

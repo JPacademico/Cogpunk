@@ -60,8 +60,8 @@ namespace Cogpunk.Content.Research.Weapons
 		/// steam cost for the wind up)"): the uses before the beam is out cost nothing (<see cref="JadeRefractorBeam.WindingUp"/>).</summary>
 		public override int SteamCostFor(Player player) => JadeRefractorBeam.WindingUp(player) ? 0 : Cost;
 
-		/// <summary>The owner: a wind-up only starts (or goes on) when the tank could pay the shots after it: no tank, the hint;
-		/// too little steam, the overheat (as before the wind-up, when the first use paid).</summary>
+		/// <summary>The owner applies the tank requirement during the free wind-up. The first beam use actually spends steam
+		/// and can queue an overheat.</summary>
 		protected override bool CanUseMechanist(Player player) {
 			if (player.whoAmI != Main.myPlayer || !JadeRefractorBeam.WindingUp(player)) {
 				return true;

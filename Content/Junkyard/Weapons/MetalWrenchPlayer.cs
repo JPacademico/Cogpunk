@@ -65,7 +65,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	/// right-click feature (decompiled <c>Player.ItemCheck_ManageRightClickFeatures</c>: not over the UI, no tile or NPC
 	/// interaction this tick, a fresh press), and not cooling down; it costs <see cref="WrenchParry.ParrySteamCost"/> steam
 	/// (user, 2026-11-04: <see cref="SteamPlayer.TryPayAttack"/>, a Mechanist weapon's rules: no tank, no parry and a hint;
-	/// too little steam, an overheat), and the click is used up either way so a refusal can't repeat every tick. It lasts
+	/// too little steam, an overheat after the guard), and the click is used up either way so a refusal can't repeat every tick. It lasts
 	/// <see cref="WrenchParry.ParryTicks"/>; a <see cref="MetalWrenchGuard"/> shows it to everyone.</item>
 	/// <item><b>Parry</b>: vanilla asks the hit player's own client before every dodgeable hit (decompiled
 	/// <c>Player.Hurt</c>: <c>PlayerLoader.FreeDodge</c> only when <c>whoAmI == Main.myPlayer</c>), which is where contact
@@ -123,7 +123,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			}
 			Main.mouseRightRelease = false;                 // the click is used up, as vanilla does with its own
 			if (!Player.GetModPlayer<SteamPlayer>().TryPayAttack(WrenchParry.ParrySteamCost, out guardSteam)) {
-				return true;                                // no tank (a hint) or too little steam (an overheat): no guard
+				return true;
 			}
 			guardTicks = WrenchParry.ParryTicks;
 			guardProjectile = -1;

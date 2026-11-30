@@ -1,7 +1,7 @@
 using System;
-using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -11,7 +11,6 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
-using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -58,7 +57,6 @@ namespace Cogpunk.Content.Scrap.NPCs
 		/// <summary>Out of every player's view: vanilla never shows more than <c>Main.maxScreenW</c> x <c>maxScreenH</c>
 		/// (1920 x 1200) world px round a player, plus a margin.</summary>
 		public const float ViewHalfWidth = 1920f * 0.5f + 160f, ViewHalfHeight = 1200f * 0.5f + 160f;
-		public const int CogMin = 1, CogMax = 3;
 		public const int Frames = 6, RotorFrames = 3, FrameTicks = 2;
 		public const int FrameW = 64, FrameH = 44, Gap = 2;
 		public const int EyeX = 15, EyeY = 31, ClawX = 32, ClawY = 42;    // game px in a left-facing frame
@@ -93,6 +91,7 @@ namespace Cogpunk.Content.Scrap.NPCs
 
 		public override void SetStaticDefaults() {
 			Main.npcFrameCount[Type] = Frames;
+			CogpunkSets.Mechanical[Type] = true;
 			NPCID.Sets.CantTakeLunchMoney[Type] = true;               // it steals its own way
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;   // a machine
 			glow = DepthLayers.RequestOptional(Texture + "_Glow");
@@ -125,10 +124,6 @@ namespace Cogpunk.Content.Scrap.NPCs
 		}
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => 0f;     // only DeliveryDroneSystem sends one
-
-		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), 1, CogMin, CogMax));
-		}
 
 		// ------------------------------------------------------------------------------------------------------------
 		// The item

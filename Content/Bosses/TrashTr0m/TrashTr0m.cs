@@ -93,22 +93,24 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const int ExpertLife = 5900;
 		public const float LifePerExtraPlayer = 0.35f;     // +35% of the mode's base life per additional player
 		public const int BaseDefense = 12;
-		public const int ExpertContactDamage = 50;         // Classic 25, Master 75
+		public const int ExpertContactDamage = 25;
 		// Damage a player takes in Expert (ExpertStats.HostileProjectile halves the field: hostile hits are x2).
-		public const int SlamDamage = 120;
-		public const int ChewedScrapDamage = 50;
-		public const int ScrapBallDamage = 100;
+		public const int SlamDamage = 60;
+		public const int ChewedScrapDamage = 25;
+		public const int ScrapBallDamage = 50;
 		public const int MaxSpitFallTiles = 45;            // vanilla fall damage = (tiles - 25 - extraFall) x 10 -> 200 max
 		public const float EnrageLifeFraction = 0.33f;
 
 		// --- size and pacing ----------------------------------------------------------------------------------------------
+		public const float Size = 0.9f;
+
 		/// <summary>The NPC rectangle: the idle body's box measured from the sprite (TrashTr0mRigData.Body*), used as the
 		/// broad phase; the silhouette strips decide what actually touches (TrashTr0m.Hitboxes.cs).</summary>
-		public const int HitboxWidth = TrashTr0mRigData.BodyRight - TrashTr0mRigData.BodyLeft;
-		public const int HitboxHeight = -TrashTr0mRigData.BodyTop;
+		public const int HitboxWidth = (int)((TrashTr0mRigData.BodyRight - TrashTr0mRigData.BodyLeft) * Size + 0.5f);
+		public const int HitboxHeight = (int)(-TrashTr0mRigData.BodyTop * Size + 0.5f);
 		/// <summary>The rig origin sits this far behind the rectangle's centre (left-facing), so the rectangle is centred on
 		/// the body it measures.</summary>
-		public const int RigShiftX = (TrashTr0mRigData.BodyLeft + TrashTr0mRigData.BodyRight) / 2;
+		public const float RigShiftX = (TrashTr0mRigData.BodyLeft + TrashTr0mRigData.BodyRight) * 0.5f * Size;
 		public const int CrawlTicks = 150;                 // 2.5 s of crawling between attacks (user-set)
 		public const int CrawlCycleTicks = 75;             // 12 frames in 75 ticks: two cycles fill the crawl exactly
 		public const float DespawnRange = 300f * 16f;
@@ -166,7 +168,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public Vector2 RigOrigin => NPC.Bottom + new Vector2(RigShiftX * NPC.spriteDirection, 0f);
 
 		/// <summary>Where the camera looks during the intro and the death: the middle of the risen boss.</summary>
-		public Vector2 CameraFocus => RigOrigin - new Vector2(-NPC.spriteDirection * 40f, 150f);
+		public Vector2 CameraFocus => RigToWorld(-40, -150);
 
 		public override void SetStaticDefaults() {
 			Main.npcFrameCount[Type] = 1;
@@ -526,7 +528,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const float ClimbSpeed = 3f;
 		public const float FallAcceleration = 0.4f;
 		public const float MaxFallSpeed = 12f;
-		private const float GroundSampleOffset = 8f * 16f;  // samples under the near hand, the body and the waist
+		private const float GroundSampleOffset = 8f * 16f * Size;  // samples under the near hand, the body and the waist
 
 		private void FollowGround() {
 			float bottom = NPC.Bottom.Y;

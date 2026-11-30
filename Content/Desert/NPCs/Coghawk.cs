@@ -1,6 +1,5 @@
 using System;
 using Cogpunk.Content.Desert.Items;
-using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
@@ -30,7 +29,7 @@ namespace Cogpunk.Content.Desert.NPCs
 	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Vulture, decompiled 1.4.4 NPC 61: 40 life, 4
 	/// defense, 15 contact in Classic = 80 / 4 / 30 in Expert): <see cref="Life"/> life, <see cref="Defense"/> defense,
 	/// <see cref="ContactDamage"/> contact. Spawns on the desert's surface (<see cref="SpawnWeight"/>), day and night. Drops
-	/// the Vulture's coins, 1-2 Rusted Cogs and, 1 in <see cref="HawkEyeOdds"/> (user-set 10%, 2026-11-04), the
+	/// the Vulture's coins, 1-3 Rusted Cogs and, 1 in <see cref="HawkEyeOdds"/> (user-set 10%, 2026-11-04), the
 	/// <see cref="HawkEye"/>.</para>
 	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer; the server targets and decides; during the windup <c>ai[2]</c> is
 	/// the swoop's side, during the swoop <c>ai[2]</c> = side x the low point's x and <c>ai[3]</c> its y (locked by the server,
@@ -110,7 +109,6 @@ namespace Cogpunk.Content.Desert.NPCs
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), 1, 1, 2));
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<HawkEye>(), HawkEyeOdds));
 		}
 

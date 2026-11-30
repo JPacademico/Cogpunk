@@ -670,7 +670,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
 			bool dummy = NPC.IsABestiaryIconDummy;
-			float scale = dummy ? NPC.scale : 1f;
+			float scale = dummy ? NPC.scale * Size : Size;
 			int body, arm;
 			if (dummy) {
 				body = R.BodyIdle0;

@@ -1,7 +1,6 @@
 using System;
 using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.Ocean.Items;
-using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -132,7 +131,6 @@ namespace Cogpunk.Content.Ocean.NPCs
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<SharkEye>(), SharkEyeOdds));
 			npcLoot.Add(ItemDropRule.Common(ItemID.SharkFin, FinOdds));
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), 1, 1, 3));
 		}
 
 		protected override void UpdateState() {

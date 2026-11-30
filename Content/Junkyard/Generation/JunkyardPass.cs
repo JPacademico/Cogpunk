@@ -102,6 +102,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			int poolTop = yardGround + PoolDrop;
 			int top = Math.Max(30, FindHighestGround(EdgeMargin, right) - SkyClearance);
 			int poolBottom = ChoosePoolBottom(poolRight, poolTop);
+			int seamWaterline = FindSeamWaterline(right, top, yardGround);
 			progress.Set(0.1);
 
 			// --- clear what vanilla left in the strip -----------------------------------------------------------------
@@ -110,6 +111,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			// non-solid tiles the fill would erase, so unregister everything down to the fill limit too.
 			int fillLimit = ground + BeachDrop + SandDepth + MaxFillDepth + 1;
 			RemoveChestsAndSigns(new Rectangle(strip.X, strip.Y, strip.Width, Math.Max(strip.Bottom, fillLimit) - strip.Y));
+			DrainFormerCoast(right, Math.Max(strip.Bottom, fillLimit));
 
 			// --- pool and its walls -----------------------------------------------------------------------------------
 			for (int x = EdgeMargin; x < yardLeft; x++) {
@@ -142,6 +144,9 @@ namespace Cogpunk.Content.Junkyard.Generation
 				int s = x >= beachLeft
 					? ground + (int)Math.Round((right - x) / (double)beachWidth * BeachDrop)
 					: yardGround;                                     // flat: the heaps and puddles give the shape
+				if (x >= right - 2 && seamWaterline <= s) {
+					s = seamWaterline - 1;                             // a dry rim above any adjoining surface water
+				}
 				surface[x - yardLeft] = s;
 				BuildGroundColumn(x, top, s);
 			}
@@ -199,6 +204,30 @@ namespace Cogpunk.Content.Junkyard.Generation
 			tile.Slope = SlopeType.Solid;
 			tile.IsHalfBlock = false;
 			tile.LiquidAmount = 0;
+		}
+
+		private static int FindSeamWaterline(int x, int top, int bottom) {
+			for (int y = top + 1; y <= bottom; y++) {
+				if (!TileSafety.TryGetTile(x, y, out Tile tile) || WorldGen.SolidTile(x, y)) {
+					break;
+				}
+				if (tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Water) {
+					return y;
+				}
+			}
+			return int.MaxValue;
+		}
+
+		/// <summary>Drain the replaced coast before filling the tar pool and puddles. Include the old ocean water behind
+		/// the left wall and in cavities under the new surface, which the terrain carve can leave connected to the yard.</summary>
+		private static void DrainFormerCoast(int right, int bottom) {
+			for (int x = 0; x < right; x++) {
+				for (int y = 0; y < bottom; y++) {
+					if (TileSafety.TryGetTile(x, y, out Tile tile) && tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Water) {
+						tile.LiquidAmount = 0;
+					}
+				}
+			}
 		}
 
 		/// <summary>First solid tile from the top, averaged over a few columns; -1 if none.</summary>

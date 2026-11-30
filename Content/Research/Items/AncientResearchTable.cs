@@ -7,10 +7,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Items
 {
 	/// <summary>
-	/// Ancient Research Table (Mesa de Pesquisa Antiga) (user-set 2026-11-18: the book "can be used with wood and clay to craft a
-	/// ancient reasearch table"): places <see cref="AncientResearchTableTile"/>. Recipe: the <see cref="AncientResearchBook"/>,
-	/// <see cref="WoodCost"/> wood of any kind and <see cref="ClayCost"/> Clay Blocks at a Work Bench (the amounts and the
-	/// station are my calls).
+	/// Optional research furniture, made from wood and clay at a Work Bench.
 	/// </summary>
 	public class AncientResearchTable : CogpunkItem
 	{
@@ -31,7 +28,6 @@ namespace Cogpunk.Content.Research.Items
 
 		public override void AddRecipes() {
 			CreateRecipe()
-				.AddIngredient<AncientResearchBook>()
 				.AddRecipeGroup(RecipeGroupID.Wood, WoodCost)
 				.AddIngredient(ItemID.ClayBlock, ClayCost)
 				.AddTile(TileID.WorkBenches)

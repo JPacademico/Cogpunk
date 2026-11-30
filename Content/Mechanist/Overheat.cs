@@ -5,7 +5,7 @@ using Terraria.ID;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// Overheat (user-set 2026-10-27): firing a Mechanist weapon without enough steam vents the boiler. No item can be used
+	/// Overheat: after an attack runs short on steam, the boiler vents. No item can be used
 	/// (vanilla's Cursed lock, <c>player.noItems</c>) and the player can't stop moving (<see cref="SteamPlayer.SetControls"/>)
 	/// until the steam tank has refilled completely. The buff only mirrors <see cref="SteamPlayer.Overheated"/>: the owner
 	/// clears it the tick the tank is full, so its long timer never runs out on its own. It shows to every client (vanilla

@@ -99,10 +99,11 @@ namespace Cogpunk.Content.Bosses.Jadey
 		public const float HealFraction = 0.15f;                            // user-set
 		public const int HealCooldown = 900;                                // my call: 15 s
 		public const int LaserAim = 30, LaserGap = 18, LaserShots = 3;      // the gap and the count user-set (0.3 s)
+		public const int LaserLockTicks = 13;
 		public const int LaserTicks = LaserAim + LaserGap * (LaserShots - 1) + 18;
 
 		// --- the float -------------------------------------------------------------------------------------------------
-		public const float HoverX = 9f * 16f, HoverY = 5f * 16f;
+		public const float HoverX = 15f * 16f, HoverY = 6f * 16f;
 		// the drift (BossNPC's floaty rule, user 2026-11-17): px either way of her hover spot, at range and in her melee hover
 		public const float SwayX = 3f * 16f, BobY = 20f, MeleeSwayX = 12f, MeleeBobY = 8f;
 		public const float HoverSpeed = 5f, AttackSpeed = 2f, HoverAccel = 0.08f, HoverApproach = 0.06f;

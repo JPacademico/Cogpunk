@@ -42,7 +42,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 	{
 		private enum Phase { Sit, Crouch, Air, Land }
 
-		public const int Life = 320, ContactDamage = 70, Defense = 14;
+		public const int Life = 240, ContactDamage = 70, Defense = 14;
 		public const int ConfusionTicks = 120;                          // 2 s, as the Fungimancer's mushrooms (my call)
 		public const int CloudDamage = 24;                              // Expert, the cloud it bursts into
 		public const float KnockbackResist = 0.5f;
@@ -50,7 +50,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 		public const float LeapRange = 26f * 16f, LeapReachX = 14f * 16f, LeapReachY = 12f * 16f;
 		public const float NPCGravity = 0.3f;                           // vanilla's NPC gravity (decompiled NPC.UpdateNPC_UpdateGravity)
 		public const float MaxLeapVX = 6.5f, MinLeapVY = 4.5f, MaxLeapVY = 11f;
-		public const float SpawnWeight = 0.3f;
+		public const float SpawnWeight = 0.15f;
 
 		private static Asset<Texture2D> far, glow, middle;
 

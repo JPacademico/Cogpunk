@@ -195,7 +195,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			}
 			Main.mouseRightRelease = false;
 			if (!Player.GetModPlayer<SteamPlayer>().TryPayAttack(sword.SlamCost(), out _)) {
-				return true;                                    // no tank (a hint) or too little steam (an overheat)
+				return true;
 			}
 			SafeSpawn.TryNewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.MountedCenter, Vector2.Zero,
 				ModContent.ProjectileType<CogspringSlam>(), Player.GetWeaponDamage(Player.HeldItem), Player.GetWeaponKnockback(Player.HeldItem),

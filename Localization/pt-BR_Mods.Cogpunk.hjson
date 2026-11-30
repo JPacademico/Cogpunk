@@ -1008,7 +1008,7 @@ Items: {
 		DisplayName: Livro de Pesquisa Antigo
 		Tooltip:
 			'''
-			Usado para construir uma Mesa de Pesquisa Antiga
+			Use na barra rápida ou clique com o botão direito no inventário para abrir a pesquisa
 			'O olho parece seguir você'
 			'''
 	}
@@ -2097,11 +2097,6 @@ Research: {
 			Description: Libera a fabricação do Feixe de Varinhas
 		}
 
-		HeatManagement: {
-			DisplayName: Gestão de Calor
-			Description: O superaquecimento não te obriga mais a continuar correndo
-		}
-
 		BringAKnife: {
 			DisplayName: Leve uma Faca para um Tiroteio
 			Description: Libera a fabricação do Sonho do Bandido
@@ -2389,9 +2384,11 @@ Research: {
 
 	Tabs: {
 		Main: Pesquisa Ancestral
+		Mechanist: Mecanicista
 		Mystery: Mistério do Passado
 		Artifacts: Artefatos
 	}
+	NoArtifactInInventory: Leve um artefato para ver sua pesquisa.
 
 	Hints: {
 		AlchemyTable: Um segredo ainda por revelar: uma mesa de alquimista guarda a chave

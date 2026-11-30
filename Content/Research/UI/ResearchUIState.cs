@@ -26,29 +26,23 @@ namespace Cogpunk.Content.Research.UI
 
 		private ResearchWindow window;
 		private ResearchTreeView tree;
-		private UIElement clip;
-		private ResearchTabStrip tabs;
-		private bool tabsShown;
+		private ResearchArtifactSelector artifacts;
 
-		/// <summary>The Mystery of the Past's tab (user, 2026-11-24: "a new tab that appears once the player has interacted with
-		/// a fundamental stone"): the strip of tabs shows under the header once there are two, and the field moves down to
-		/// make room; before that the window is as it was.</summary>
 		public override void Update(GameTime gameTime) {
 			ResearchPlayer r = Main.LocalPlayer.GetModPlayer<ResearchPlayer>();
-			bool show = r.MysteryTab || r.ArtifactsTab;          // the strip shows once there is a second tab (2026-11-26: Artifacts)
-			if (show != tabsShown && clip != null) {
-				tabsShown = show;
-				float top = Header + (show ? TabHeight : 0f);
-				clip.Top.Set(top, 0f);
-				clip.Height.Set(-top - 10f, 1f);
-				tree.ResetView();
-				window.Recalculate();
-			}
 			if (!ResearchTabStrip.TabShown(tree.Tab, r)) {
 				tree.Tab = ResearchNodes.MainTab;                 // its tab went away (another character, another world)
 				tree.ResetView();
 			}
-			tabs.Shown = show;
+			bool showSelector = tree.Tab == ResearchNodes.ArtifactsTab;
+			if (artifacts.Shown != showSelector) {
+				artifacts.Shown = showSelector;
+				tree.Width.Set(showSelector ? -ResearchArtifactSelector.PanelWidth : 0f, 1f);
+				window.Recalculate();
+			}
+			if (showSelector) {
+				artifacts.UpdateInventory(Main.LocalPlayer);
+			}
 			base.Update(gameTime);
 		}
 
@@ -64,20 +58,25 @@ namespace Cogpunk.Content.Research.UI
 			window.VAlign = 0.5f;
 			Append(window);
 
-			clip = new() { OverflowHidden = true };
+			UIElement clip = new() { OverflowHidden = true };
 			clip.Left.Set(10f, 0f);
-			clip.Top.Set(Header, 0f);
+			clip.Top.Set(Header + TabHeight, 0f);
 			clip.Width.Set(-20f, 1f);
-			clip.Height.Set(-Header - 10f, 1f);
+			clip.Height.Set(-Header - TabHeight - 10f, 1f);
 			window.Append(clip);
-			tabsShown = false;
 
 			tree = new ResearchTreeView();
 			tree.Width.Set(0f, 1f);
 			tree.Height.Set(0f, 1f);
 			clip.Append(tree);
 
-			tabs = new ResearchTabStrip(tree);
+			artifacts = new ResearchArtifactSelector(tree);
+			artifacts.Left.Set(-ResearchArtifactSelector.PanelWidth, 1f);
+			artifacts.Width.Set(ResearchArtifactSelector.PanelWidth, 0f);
+			artifacts.Height.Set(0f, 1f);
+			clip.Append(artifacts);
+
+			ResearchTabStrip tabs = new(tree);
 			tabs.Left.Set(10f, 0f);
 			tabs.Top.Set(Header, 0f);
 			tabs.Width.Set(-20f, 1f);
@@ -177,12 +176,7 @@ namespace Cogpunk.Content.Research.UI
 		}
 	}
 
-	/// <summary>
-	/// The window's tabs (user, 2026-11-24): "Ancient Research" and, once a Fundamental Stone has been touched, "Mystery of the
-	/// Past" (<see cref="ResearchNodes.MysteryTab"/>): brass folder tabs along the top of the field, the open one lit and joined
-	/// to it, the other dim; a click switches the tree's tab. Drawn by hand (two rectangles and two strings, the widths measured
-	/// when a name changes: D1).
-	/// </summary>
+	/// <summary>Switches research trees. The Mystery and Artifacts tabs appear as their discoveries are made.</summary>
 	public sealed class ResearchTabStrip : UIElement
 	{
 		private static readonly Color Rim = new(21, 22, 28), Brass = new(184, 138, 51), BrassLight = new(223, 185, 78),
@@ -195,25 +189,22 @@ namespace Cogpunk.Content.Research.UI
 		private readonly float[] widths = new float[ResearchNodes.TabCount];
 		private int hovered = -1;
 
-		/// <summary>Set every update by the state: drawn and clickable only once the second tab exists.</summary>
-		public bool Shown;
-
 		public ResearchTabStrip(ResearchTreeView tree) {
 			this.tree = tree;
 		}
 
-		/// <summary>Hidden, it takes no clicks: the tree under it keeps them (it is hit-tested before the field otherwise).</summary>
-		public override bool ContainsPoint(Vector2 point) => Shown && base.ContainsPoint(point);
+		private static string NameKey(int tab) => tab switch {
+			ResearchNodes.MechanistTab => "Mods.Cogpunk.Research.Tabs.Mechanist",
+			ResearchNodes.MysteryTab => "Mods.Cogpunk.Research.Tabs.Mystery",
+			ResearchNodes.ArtifactsTab => "Mods.Cogpunk.Research.Tabs.Artifacts",
+			_ => "Mods.Cogpunk.Research.Tabs.Main",
+		};
 
-		private static string NameKey(int tab) => tab == ResearchNodes.MysteryTab ? "Mods.Cogpunk.Research.Tabs.Mystery"
-			: tab == ResearchNodes.ArtifactsTab ? "Mods.Cogpunk.Research.Tabs.Artifacts" : "Mods.Cogpunk.Research.Tabs.Main";
-
-		/// <summary>A tab the player has: the main one always, the Mystery of the Past once a stone was touched, the Artifacts once
-		/// an artifact was found (2026-11-26).</summary>
-		public static bool TabShown(int tab, ResearchPlayer r) => tab == ResearchNodes.MainTab
+		/// <summary>The main and Mechanist tabs are always available.</summary>
+		public static bool TabShown(int tab, ResearchPlayer r) => tab == ResearchNodes.MainTab || tab == ResearchNodes.MechanistTab
 			|| (tab == ResearchNodes.MysteryTab && r.MysteryTab) || (tab == ResearchNodes.ArtifactsTab && r.ArtifactsTab);
 
-		private void Layout() {
+		private float Layout() {
 			CalculatedStyle d = GetDimensions();
 			float x = d.X;
 			ResearchPlayer r = Main.LocalPlayer.GetModPlayer<ResearchPlayer>();
@@ -231,11 +222,20 @@ namespace Cogpunk.Content.Research.UI
 				rects[t] = new Rectangle((int)x, (int)d.Y + 2, w, (int)d.Height - 2);
 				x += w + Gap;
 			}
+			float width = x - d.X - Gap;
+			float fit = width > d.Width && width > 0f ? d.Width / width : 1f;
+			for (int t = 0; t < rects.Length && fit < 1f; t++) {
+				if (!rects[t].IsEmpty) {
+					rects[t].X = (int)(d.X + (rects[t].X - d.X) * fit);
+					rects[t].Width = (int)(rects[t].Width * fit);
+				}
+			}
+			return fit;
 		}
 
 		public override void LeftClick(UIMouseEvent evt) {
 			base.LeftClick(evt);
-			if (!Shown || hovered < 0 || hovered == tree.Tab) {
+			if (hovered < 0 || hovered == tree.Tab) {
 				return;
 			}
 			tree.Tab = hovered;
@@ -245,10 +245,7 @@ namespace Cogpunk.Content.Research.UI
 
 		protected override void DrawSelf(SpriteBatch sb) {
 			hovered = -1;
-			if (!Shown) {
-				return;
-			}
-			Layout();
+			float fit = Layout();
 			Texture2D px = TextureAssets.MagicPixel.Value;
 			Point mouse = Main.MouseScreen.ToPoint();
 			for (int t = 0; t < ResearchNodes.TabCount; t++) {
@@ -268,7 +265,7 @@ namespace Cogpunk.Content.Research.UI
 				sb.Draw(px, new Rectangle(r.X + 4, r.Y + 4, r.Width - 8, r.Height - 4), open ? Field : Rim);
 				Color ink = open ? (t == ResearchNodes.MysteryTab ? Aether : t == ResearchNodes.ArtifactsTab ? Artifacts.ArtifactRarity.Tint : BrassLight)
 					: over ? Ink : Dim;
-				Utils.DrawBorderString(sb, names[t], new Vector2(r.X + Pad, r.Y + 6f), ink, TextScale);
+				Utils.DrawBorderString(sb, names[t], new Vector2(r.X + Pad * fit, r.Y + 6f), ink, TextScale * fit);
 			}
 		}
 	}
@@ -300,9 +297,9 @@ namespace Cogpunk.Content.Research.UI
 		private const int GlyphW = 14, GlyphH = 18, GlyphStride = 16;
 		private static readonly Color LinkDim = new(127, 135, 148), LinkLit = new(223, 185, 78);
 
-		/// <summary>The tab shown (<see cref="ResearchNodes.MainTab"/> or <see cref="ResearchNodes.MysteryTab"/>): only its nodes
-		/// are laid out, drawn, hovered and counted for the pan.</summary>
+		/// <summary>Only nodes for the current tab and selected artifact are drawn and counted for panning.</summary>
 		public int Tab;
+		public int ArtifactItemType { get; private set; }
 
 		private Vector2 pan;
 		private bool pressing, moved;
@@ -341,12 +338,21 @@ namespace Cogpunk.Content.Research.UI
 		}
 
 		/// <summary>The node belongs to the tab on show.</summary>
-		private bool OnTab(ResearchNode node) => node.Tab == Tab;
+		private bool OnTab(ResearchNode node) => node.Tab == Tab && (Tab != ResearchNodes.ArtifactsTab
+			|| (ArtifactItemType > ItemID.None && node.ArtifactItemType == ArtifactItemType));
+
+		public void SelectArtifact(int itemType) {
+			if (ArtifactItemType != itemType) {
+				ArtifactItemType = itemType;
+				ResetView();
+			}
+		}
 
 		public void ResetView() {
 			pan = Vector2.Zero;
 			pressing = false;
 			moved = false;
+			hovered = -1;
 			tipFor = -2;
 		}
 
@@ -436,6 +442,9 @@ namespace Cogpunk.Content.Research.UI
 				return;
 			}
 			ResearchNode node = ResearchNodes.All[hovered];
+			if (!OnTab(node) || !rects[hovered].Contains(evt.MousePosition.ToPoint())) {
+				return;
+			}
 			ResearchPlayer r = Main.LocalPlayer.GetModPlayer<ResearchPlayer>();
 			if (r.TryUnlock(node)) {
 				SoundEngine.PlaySound(SoundID.ResearchComplete);
@@ -457,6 +466,11 @@ namespace Cogpunk.Content.Research.UI
 				Main.LocalPlayer.mouseInterface = true;
 			}
 			DrawStars(sb, px, area);
+			if (Tab == ResearchNodes.ArtifactsTab && ArtifactItemType == ItemID.None) {
+				Utils.DrawBorderString(sb, Language.GetTextValue("Mods.Cogpunk.Research.NoArtifactInInventory"),
+					area.Center.ToVector2(), new Color(138, 144, 150), 0.8f, 0.5f, 0.5f);
+				return;
+			}
 			Layout();
 			Player player = Main.LocalPlayer;
 			ResearchPlayer research = player.GetModPlayer<ResearchPlayer>();

@@ -283,13 +283,18 @@ namespace Cogpunk.Content.Bosses.Jadey
 		/// <summary>The tick of laser <paramref name="k"/> (0-based) within the attack.</summary>
 		public static int LaserTick(int k) => LaserAim + k * LaserGap;
 
-		/// <summary>She aims from her brow; three lasers 0.3 s apart, each at where the target is then.</summary>
+		/// <summary>Each laser commits to a point before firing so the player can step off the telegraph.</summary>
 		private void DoLaser() {
 			int t = (int)Timer;
 			for (int k = 0; k < LaserShots; k++) {
-				if (IsAuthority && t == LaserTick(k) && CurrentTarget is Player target) {
+				int fire = LaserTick(k);
+				if (IsAuthority && t == fire - LaserLockTicks) {
+					aim = CurrentTarget?.Center ?? Vector2.Zero;
+					NPC.netUpdate = true;
+				}
+				if (IsAuthority && t == fire && aim != Vector2.Zero) {
 					Vector2 from = GemWorld;
-					Vector2 dir = (target.Center - from).SafeNormalize(new Vector2(NPC.spriteDirection, 0f));
+					Vector2 dir = (aim - from).SafeNormalize(new Vector2(NPC.spriteDirection, 0f));
 					float length = JadeRay.RayLength(from, dir, JadeRay.MaxLength);
 					int damage = ExpertStats.HostileProjectile(NPC, LaserDamage);
 					SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), from, Vector2.Zero, ModContent.ProjectileType<JadeRay>(), damage, 0f, out _,

@@ -66,9 +66,10 @@ namespace Cogpunk.Content.Research
 		public string TeaserHint { get; init; }
 		/// <summary>A progress line under a teaser's hint (2026-11-25: Bad Luck Protection's kills); null: none.</summary>
 		public Func<Player, string> TeaserProgress { get; init; }
-		/// <summary>The window's tab the node sits in (user, 2026-11-24: "a new tab ... called "mystery of the past" ... a
-		/// different node set"): <see cref="ResearchNodes.MainTab"/> or <see cref="ResearchNodes.MysteryTab"/>.</summary>
+		/// <summary>The research tab that contains this node.</summary>
 		public int Tab { get; init; }
+		/// <summary>For Artifacts nodes, the item type whose tree contains this record or upgrade.</summary>
+		public int ArtifactItemType { get; init; }
 		/// <summary>A Fundamental Stone glyph (an index into <c>FundamentalRunes.png</c>) drawn as the icon instead of an item
 		/// (the Mystery of the Past's sigils); -1: <see cref="IconItem"/>.</summary>
 		public int IconGlyph { get; init; } = -1;
@@ -119,7 +120,7 @@ namespace Cogpunk.Content.Research
 		public const string TheBasics = "TheBasics", MineAndCraft = "MineAndCraft", Jogger = "Jogger", Cogpunker = "Cogpunker",
 			GemPower = "GemPower", InACaveWithScraps = "InACaveWithScraps", HitTheJoints = "HitTheJoints", Mandacaru = "Mandacaru",
 			CausesAutism = "CausesAutism", Squire = "Squire", JustTheTip = "JustTheTip", BundleUp = "BundleUp",
-			HeatManagement = "HeatManagement", BringAKnife = "BringAKnife", TriggerFinger = "TriggerFinger", DilatedPupils = "DilatedPupils",
+			BringAKnife = "BringAKnife", TriggerFinger = "TriggerFinger", DilatedPupils = "DilatedPupils",
 			Slimed = "Slimed", Calcified = "Calcified",
 			// 2026-11-24
 			AlchemyInitiate = "AlchemyInitiate", FulfillingConcoction = "FulfillingConcoction", EfficientFuel = "EfficientFuel",
@@ -166,7 +167,7 @@ namespace Cogpunk.Content.Research
 		public const long WhoIsHeCoins = 10L * 100L * 100L;    // user-set: "it should cost 10 gold coins to unlock" (in copper)
 		/// <summary>The window's tabs (user, 2026-11-24): the main tree, and the Mystery of the Past once a Fundamental Stone has
 		/// been touched (<see cref="ResearchPlayer.MysteryTab"/>).</summary>
-		public const int MainTab = 0, MysteryTab = 1, ArtifactsTab = 2, TabCount = 3;
+		public const int MainTab = 0, MechanistTab = 1, MysteryTab = 2, ArtifactsTab = 3, TabCount = 4;
 		public const int AlchemyDaybloom = 5, AlchemyMushrooms = 5;       // user-set: "requires 5 daybloom and 5 mushroom"
 		public const float PotionDoubleChance = 0.10f;         // user-set: "10% chance to double the potion when crafting"
 		public const int ConcoctionPotions = 5;                // user-set: "5 different potions"
@@ -241,7 +242,8 @@ namespace Cogpunk.Content.Research
 			});
 			// 2026-11-18 (second research request)
 			Add(new ResearchNode {
-				Name = Cogpunker, Column = 0, Row = 1, Cost = 1, IconItem = ModContent.ItemType<Mechanist.Accessories.BrassContainer>(),
+				Name = Cogpunker, Tab = MechanistTab, Column = 0, Row = 0, Cost = 1,
+				IconItem = ModContent.ItemType<Mechanist.Accessories.BrassContainer>(),
 				Requires = new[] { TheBasics },
 				Passive = static p => p.GetModPlayer<Mechanist.SteamPlayer>().SteamMaxInnate += CogpunkerSteam,
 			});
@@ -309,12 +311,6 @@ namespace Cogpunk.Content.Research
 			eyeKey = KnowledgeTasks.Boss(NPCID.EyeofCthulhu);
 			slimeKey = KnowledgeTasks.Boss(NPCID.KingSlime);
 			skeletronKey = KnowledgeTasks.Boss(NPCID.SkeletronHead);
-			Add(new ResearchNode {
-				// user, 2026-11-23 (replacing 2026-11-19's 10% resistance): "gives the player ability to stay still when overheated
-				// (not obligatory to move). costs a knowledge point" (Mechanist.SteamPlayer.SetControls)
-				Name = HeatManagement, Column = 0, Row = 3, Cost = 1, IconItem = ItemID.ObsidianSkull,
-				Requires = new[] { TheBasics },
-			});
 			// secret: the Sheriff's Law Book (the Cursed Conductor's manual) "should now reveal 2 secret nodes when consumed"
 			Add(new ResearchNode {
 				Name = BringAKnife, Column = 4, Row = 0, Cost = 1, IconItem = ModContent.ItemType<Weapons.BanditsDream>(),
@@ -530,7 +526,7 @@ namespace Cogpunk.Content.Research
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().Has(YouBrokeIt),
 			});
 			// The Artifacts tab (user, 2026-11-26: "Picking an artifact for the first time ... unlocks a new tab on the ancient
-			// research table called "Artifacts""): one record per artifact, a question mark until this character has found it
+			// research table called "Artifacts""): each inventory artifact has its own tree rooted in its discovery record.
 			for (int k = 0; k < Artifacts.ArtifactSystem.Names.Length; k++) {
 				int type = k < Artifacts.ArtifactSystem.Types.Count ? Artifacts.ArtifactSystem.Types[k] : 0;
 				if (type <= 0) {
@@ -538,8 +534,8 @@ namespace Cogpunk.Content.Research
 				}
 				string key = Artifacts.ArtifactSystem.TaskKey(type);
 				Add(new ResearchNode {
-					Name = ArtifactNode(Artifacts.ArtifactSystem.Names[k]), Tab = ArtifactsTab, Column = k % 5 - 2, Row = k / 5, Cost = 0,
-					IconItem = type, Teaser = true, TeaserHint = "Artifact", Record = true,
+					Name = ArtifactNode(Artifacts.ArtifactSystem.Names[k]), Tab = ArtifactsTab, ArtifactItemType = type,
+					Column = 0, Row = 0, Cost = 0, IconItem = type, Record = true,
 					Reveal = p => p.GetModPlayer<ResearchPlayer>().Earned(key),
 				});
 			}
@@ -589,7 +585,7 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				// Economy chain 1/3 from Passive Income: "consumerism" (LuckyHorseshoe icon so it doesn't repeat Jogger's HermesBoots)
-				Name = Consumerism, Column = 3, Row = -2, Cost = 1, IconItem = ItemID.LuckyHorseshoe,
+				Name = Consumerism, Column = 3, Row = -2, Coins = Item.buyPrice(gold: 10), IconItem = ItemID.LuckyHorseshoe,
 				Requires = new[] { PassiveIncome }, Links = new[] { PassiveIncome },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank || p.GetModPlayer<ResearchPlayer>().Has(PassiveIncome),
 			});

@@ -1,6 +1,5 @@
 using System;
 using Cogpunk.Content.Research;
-using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -39,7 +38,7 @@ namespace Cogpunk.Content.Underground.NPCs
 	/// </list>
 	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv): between the cavern's Undead Miner (terraria.wiki.gg 1.4.4 Expert
 	/// pre-Hardmode: 140 life, 9 defense, 44 contact) and Hardmode's Digger (400 / 10-30 / 56-90): a pre-Hardmode cavern
-	/// machine. Drops (my calls): 3-6 of one base ore it bored through (copper, tin, iron or lead), Rusted Cogs 1-2 half the time.</para>
+	/// machine. Drops 3-6 of one base ore it bored through (copper, tin, iron or lead) and 1-3 Rusted Cogs.</para>
 	/// <para>D2: the server decides when it bores in and surfaces (state in <c>ai[0]</c>, the switches synced); while drilling it
 	/// syncs its position and velocity every <see cref="DrillSyncTicks"/> ticks (worms do it often too); every side steers the
 	/// same way between syncs. D0: the open-air test is vanilla's bounded <c>Collision.SolidCollision</c> over its hitbox; every
@@ -51,7 +50,7 @@ namespace Cogpunk.Content.Underground.NPCs
 		private enum Phase { Roll, Bore, Drill }
 
 		public const int Life = 96, ContactDamage = 19, Defense = 8;    // 0.2.4: Life 240 -> 96, ContactDamage 48 -> 19; 0.2.5 (user, 2026-11-27: reduce armor): Defense 14 -> 8
-		public const float KnockbackResist = 0.25f;
+		public const float KnockbackResist = 0.5f;         // Terraria stores the fraction of incoming knockback applied
 		public const float RollSpeed = 2.4f, RollAccel = 0.08f, JumpSpeed = 6.5f;
 		public const int StuckTicks = 90, StrandedTicks = 150, FarRows = 8;
 		public const int BoreTicks = 24, MinDrillTicks = 40, MaxDrillTicks = 6 * 60, DrillSyncTicks = 12;
@@ -133,7 +132,6 @@ namespace Cogpunk.Content.Underground.NPCs
 				ItemDropRule.Common(ItemID.Amber, 1, 1, 2), ItemDropRule.Common(ModContent.ItemType<Gems.Items.Jade>(), 1, 1, 2)));
 			npcLoot.Add(upgraded);
 
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), 2, 1, 2));
 		}
 
 		private sealed class DrillerPlusCondition : IItemDropRuleCondition

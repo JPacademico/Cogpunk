@@ -1,7 +1,5 @@
 using System;
-using Cogpunk.Content.OldBrassTown.Items;
 using Cogpunk.Content.OldBrassTown.Projectiles;
-using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
@@ -12,7 +10,6 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent.Bestiary;
-using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using R = Cogpunk.Content.OldBrassTown.NPCs.BrassBanditRigData;
@@ -31,7 +28,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 	/// decompiled 1.4.4 NPC 508: 110 life, 16 defense, 38 contact in Classic = 220 / 16 / 76 in Expert, value 175):
 	/// <see cref="Life"/> life, <see cref="Defense"/> defense, <see cref="ContactDamage"/> contact (it fights at range),
 	/// bullets <see cref="BulletDamage"/>. Spawns only in Old Brass Town (<see cref="SpawnWeight"/>, the town's commonest).
-	/// Drops the anchor's coins, 1-2 Tarnished Brass Bars and 1-3 Rusted Cogs.</para>
+	/// Drops the anchor's coins and 1-3 Rusted Cogs.</para>
 	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shot count, <c>ai[3]</c> the direction it flees
 	/// (synced with the state change); the server targets, decides and fires (bullets through <see cref="SafeSpawn"/>, damage
 	/// through <see cref="ExpertStats.HostileProjectile"/>); every side runs the movement from the synced state. D1: no
@@ -111,11 +108,6 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		}
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => OldBrassTownSpawnRules.TownSpawnWeight(spawnInfo, SpawnWeight);
-
-		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<TarnishedBrassBar>(), 1, 1, 2));
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), 1, 1, 3));
-		}
 
 		protected override void UpdateState() {
 			Retarget();

@@ -326,21 +326,19 @@ namespace Cogpunk.Content.Bosses.Jadey
 		}
 
 		/// <summary>The aim lines (my calls, the telegraphs): while she spins, a dotted jade line from her paw to where the dart
-		/// will fly; while she aims her lasers, from her gem to her target until the last shot (blinking for its last 6 ticks).</summary>
+		/// will fly; before each laser, from her gem to the point that shot locked on (blinking in its last ticks).</summary>
 		private void DrawAimLines() {
 			int t = (int)Timer;
 			Texture2D dot = TextureAssets.MagicPixel.Value;
 			if (CurrentPhase == Phase.Whip && t >= 8 && t < SpinTicks && aim != Vector2.Zero) {
 				DrawDots(dot, NearPawWorld, aim, 0.5f + 0.5f * t / SpinTicks);
 			}
-			if (CurrentPhase == Phase.Laser && t >= 4 && t < LaserTick(LaserShots - 1) && CurrentTarget is Player target) {
-				bool fireSoon = false;
+			if (CurrentPhase == Phase.Laser && aim != Vector2.Zero) {
 				for (int k = 0; k < LaserShots; k++) {
-					int d = LaserTick(k) - t;
-					fireSoon |= d >= 0 && d < 6;
-				}
-				if (!fireSoon || (t / 2) % 2 == 0) {
-					DrawDots(dot, GemWorld, target.Center, 0.8f);
+					int untilFire = LaserTick(k) - t;
+					if (untilFire > 0 && untilFire <= LaserLockTicks && (untilFire >= 5 || (t / 2) % 2 == 0)) {
+						DrawDots(dot, GemWorld, aim, 0.8f);
+					}
 				}
 			}
 		}

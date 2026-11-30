@@ -1,5 +1,4 @@
 using System;
-using Cogpunk.Content.OldBrassTown.Items;
 using Cogpunk.Content.OldBrassTown.Minions;
 using Cogpunk.Content.OldBrassTown.Projectiles;
 using Cogpunk.Core.Safety;
@@ -167,7 +166,6 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<SheriffBadge>(), BadgeOdds));
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Items.LawHat>(), Items.LawHat.DropOdds));   // user-set 2026-11-09: 20%
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<TarnishedBrassBar>(), 1, 4, 8));
 		}
 
 		protected override void UpdateState() {

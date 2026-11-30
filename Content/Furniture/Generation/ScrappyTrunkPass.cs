@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Cogpunk.Content.Coghaven.Tiles;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.WorldGeneration;
 using Terraria;
@@ -83,7 +84,7 @@ namespace Cogpunk.Content.Furniture.Generation
 			return true;
 		}
 
-		private static bool EnsureLifeCrystal(Chest chest) {
+		internal static bool EnsureLifeCrystal(Chest chest) {
 			if (chest?.item == null) {
 				return false;
 			}
@@ -112,8 +113,25 @@ namespace Cogpunk.Content.Furniture.Generation
 	/// <summary>Registers <see cref="ScrappyTrunkPass"/> after vanilla's last pass ("Final Cleanup"; appended if it's missing).</summary>
 	public sealed class ScrappyTrunkWorldGen : ModSystem
 	{
+		private const int SkywareStyle = 13;
+
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {
 			GenPassUtils.InsertAfter(tasks, "Final Cleanup", new ScrappyTrunkPass(), ref totalWeight);
+		}
+
+		public override void PostWorldGen() {
+			int coghavenChest = ModContent.TileType<CoghavenChestTile>();
+			foreach (Chest chest in Main.chest) {
+				if (chest == null || !TileSafety.TryGetTile(chest.x, chest.y, out Tile tile) || !tile.HasTile
+					|| !TileID.Sets.BasicChest[tile.TileType]) {
+					continue;
+				}
+				bool skyChest = tile.TileType == coghavenChest
+					|| (tile.TileType == TileID.Containers && tile.TileFrameX / WoodenChests.ChestStyleWidth == SkywareStyle);
+				if (chest.y < Main.worldSurface || skyChest) {
+					ScrappyTrunkPass.EnsureLifeCrystal(chest);
+				}
+			}
 		}
 	}
 }
