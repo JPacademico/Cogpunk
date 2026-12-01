@@ -336,6 +336,15 @@ Items: {
 			'''
 	}
 
+	StickySandals: {
+		DisplayName: Sticky Sandals
+		Tooltip:
+			'''
+			{0}% increased running acceleration
+			You can stand still while overheated
+			'''
+	}
+
 	ChickenSnapper: {
 		DisplayName: Chicken Snapper
 		Tooltip:
@@ -1290,7 +1299,7 @@ Buffs: {
 
 	Overheat: {
 		DisplayName: Overheated
-		Description: Your boiler is venting! No items, and you can't stop moving until your steam refills
+		Description: Your boiler is venting! Items are locked until your steam refills. Overheating normally forces you to keep moving.
 	}
 
 	AlarmoboBuff: {
@@ -1772,6 +1781,7 @@ Tiles: {
 	BronzeGearworkTile.MapEntry: Bronze Gearwork
 	JadeRoofTile.MapEntry: Jade Roof Tiles
 	LiftTurbineTile.MapEntry: Lift Turbine
+	MetalCactusTile.MapEntry: Metal Cactus
 
 	FundamentalStoneTile: {
 		MapEntry: Fundamental Stone
@@ -1999,8 +2009,11 @@ Research: {
 	GainedShort: +{0} knowledge
 	Unlocked: Researched: {0}
 	Researched: Researched
+	Discovered: Discovered
+	SecretDiscovered: "Secret discovered: {0}"
 	Cost: Costs {0} knowledge point(s) (you have {1})
 	Requires: Research {0} first
+	RequiresEither: Research either {0} or {1} first
 	Takes: Takes {0} (you have {1})
 	ClickToResearch: Click to research
 	NotYet: Not within your reach yet
@@ -2033,10 +2046,17 @@ Research: {
 		Foods: "{0} different foods"
 		VoodooDoll: "{0} {$ItemName.GuideVoodooDoll} or {$ItemName.ClothierVoodooDoll}"
 		RustedCogs: "{0} Rusted Cogs"
+		RustedMetal: "{0} Rusted Metal"
+		EvilBars: "{0} Crimtane or Demonite Bars, in any combination"
 		AnyGravestone: "{0} gravestones of any kind"
 	}
 
 	Nodes: {
+		ThatsPunk: {
+			DisplayName: thats punk!
+			Description: It seems to have came from outter space. Maybe similar metal can chop it down
+		}
+
 		TheBasics: {
 			DisplayName: The Basics
 			Description: Slightly increases mining speed
@@ -2055,6 +2075,26 @@ Research: {
 		Cogpunker: {
 			DisplayName: Cogpunker
 			Description: Moderately increases maximum steam
+		}
+
+		Superhot: {
+			DisplayName: Superhot
+			Description: Moderately increases running speed while overheated
+		}
+
+		Frontliner: {
+			DisplayName: Frontliner
+			Description: Slightly increases melee Mechanist weapon damage. Researching Backliner first doubles this cost.
+		}
+
+		Backliner: {
+			DisplayName: Backliner
+			Description: Slightly increases ranged Mechanist weapon damage. Researching Frontliner first doubles this cost.
+		}
+
+		LooseWires: {
+			DisplayName: Loose Wires
+			Description: While overheated, periodically sheds sparks that deal moderate damage
 		}
 
 		GemPower: {
@@ -2387,9 +2427,21 @@ Research: {
 		Mechanist: Mechanist
 		Mystery: Mystery of the Past
 		Artifacts: Artifacts
+		Secrets: Secrets
 	}
 
 	NoArtifactInInventory: Carry an artifact to view its research.
+	NoSecretQuests: No secret quests discovered yet.
+
+	Branches: {
+		Cactus: Cactus
+		Gems: Gems
+		Economics: Economics
+		Sparks: Sparks
+		Exploration: Exploration
+		Combat: Combat
+		Utility: Utility
+	}
 
 	Hints: {
 		AlchemyTable: A secret yet to be revealed: an alchemist's table holds the key

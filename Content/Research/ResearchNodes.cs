@@ -21,17 +21,21 @@ namespace Cogpunk.Content.Research
 		/// taken from each.
 		/// </summary>
 		public readonly bool Distinct;
+		private readonly string doublesAfter;
 
-		public ResearchItemCost(Func<Item, bool> matches, int count, string labelKey, bool distinct = false) {
+		public ResearchItemCost(Func<Item, bool> matches, int count, string labelKey, bool distinct = false, string doublesAfter = null) {
 			Matches = matches;
 			Count = count;
 			LabelKey = labelKey;
 			Distinct = distinct;
+			this.doublesAfter = doublesAfter;
 		}
+
+		public int RequiredCount(ResearchPlayer player) => doublesAfter != null && player.Has(doublesAfter) ? Count * 2 : Count;
 	}
 
 	/// <summary>
-	/// One node of the research tree. Shown at (<see cref="Column"/>, <see cref="Row"/>), row 0 at the bottom, with
+	/// One node of the research tree. Shown at (<see cref="Column"/>, <see cref="Row"/>) with
 	/// an item's sprite as its icon (<see cref="IconItem"/>); its name and text are
 	/// <c>Mods.Cogpunk.Research.Nodes.&lt;Name&gt;.DisplayName / Description</c>. Unlocked once, for good, per
 	/// player, when everything it asks for is met: its <see cref="Cost"/> in knowledge points, the nodes it <see
@@ -46,6 +50,7 @@ namespace Cogpunk.Content.Research
 		public string Name { get; init; }
 		public int Column { get; init; }
 		public int Row { get; init; }
+		public ResearchBranch Branch { get; init; }
 		public int Cost { get; init; }
 		public int IconItem { get; init; }
 		public string[] Requires { get; init; } = Array.Empty<string>();
@@ -88,20 +93,19 @@ namespace Cogpunk.Content.Research
 		/// </summary>
 		public long Coins { get; init; }
 
-		/// <summary>
-		/// A record, not a step: it can't be researched by a click; it is filled in by the game (<see
-		/// cref="ResearchPlayer.FoundArtifact"/>) and shows lit from then on. Its name is its item's (<see
-		/// cref="IconItem"/>) and its text <c>Mods.Cogpunk.Artifacts.Lore.&lt;Name&gt;</c>.
-		/// </summary>
+		/// <summary>A discovery filled in by the game and displayed as unlocked.</summary>
 		public bool Record { get; init; }
+		public bool IsArtifactRecord => Record && Tab == ResearchNodes.ArtifactsTab;
 
 		/// <summary>Index in <see cref="ResearchNodes.All"/> (the sync bit).</summary>
 		public int Index { get; internal set; }
 
-		public LocalizedText DisplayName => Record ? Lang.GetItemName(IconItem) : Language.GetText("Mods.Cogpunk.Research.Nodes." + Name + ".DisplayName");
-		public LocalizedText Description => Record ? Language.GetText("Mods.Cogpunk.Artifacts.Lore." + Name)
+		public LocalizedText DisplayName => IsArtifactRecord ? Lang.GetItemName(IconItem) : Language.GetText("Mods.Cogpunk.Research.Nodes." + Name + ".DisplayName");
+		public LocalizedText Description => IsArtifactRecord ? Language.GetText("Mods.Cogpunk.Artifacts.Lore." + Name)
 			: Language.GetText("Mods.Cogpunk.Research.Nodes." + Name + ".Description");
 	}
+
+	public enum ResearchBranch { None, Cactus, Gems, Economics, Sparks, Exploration, Combat, Utility }
 
 	/// <summary>
 	/// The research tree's nodes, registered in a fixed order: a node's index is its sync bit, so the order must be
@@ -126,7 +130,8 @@ namespace Cogpunk.Content.Research
 			CanOpener = "CanOpener",
 			Sparkling = "Sparkling", BetterSparks = "BetterSparks", InducedCombustion = "InducedCombustion",
 			Consumerism = "Consumerism", RealEstateSpeculation = "RealEstateSpeculation", FreeMarket = "FreeMarket",
-			RestInPeace = "RestInPeace";
+			RestInPeace = "RestInPeace", ThatsPunk = "ThatsPunk";
+		public const string Superhot = "Superhot", Frontliner = "Frontliner", Backliner = "Backliner", LooseWires = "LooseWires";
 		public const int RestInPeaceGraves = 5;
 		public const int CanOpenerKills = 10;
 		public const int CanOpenerArmorPen = 3;
@@ -143,7 +148,7 @@ namespace Cogpunk.Content.Research
 		public const float NegativeRerollChance = 0.25f;
 		public const int BadLuckKills = 300;
 		public const long WhoIsHeCoins = 10L * 100L * 100L;
-		public const int MainTab = 0, MechanistTab = 1, MysteryTab = 2, ArtifactsTab = 3, TabCount = 4;
+		public const int MainTab = 0, MechanistTab = 1, MysteryTab = 2, ArtifactsTab = 3, SecretsTab = 4, TabCount = 5;
 		public const int AlchemyDaybloom = 5, AlchemyMushrooms = 5;
 		public const float PotionDoubleChance = 0.10f;
 		public const int ConcoctionPotions = 5;
@@ -162,6 +167,8 @@ namespace Cogpunk.Content.Research
 		public const int MineAndCraftOres = 10;
 		public const float JoggerSpeed = 0.03f;
 		public const int CogpunkerSteam = 10;
+		public const float SuperhotSpeedMultiplier = 1.20f, MechanistSpecializationDamageMultiplier = 1.05f;
+		public const int LooseWiresIntervalTicks = 30, LooseWiresSparkDamage = 35;
 		public const float GemPowerBonus = 0.03f;
 		public const float HitTheJointsBonus = 0.10f;
 		public const int SquireDefense = 1;
@@ -197,26 +204,27 @@ namespace Cogpunk.Content.Research
 				Passive = static p => p.pickSpeed -= BasicsMiningSpeed,
 			});
 			Add(new ResearchNode {
-				Name = MineAndCraft, Column = -1, Row = 1, Cost = 1, IconItem = ItemID.IronOre,
+				Name = MineAndCraft, Branch = ResearchBranch.Exploration, Column = -2, Row = -3, Cost = 1, IconItem = ItemID.IronOre,
 				Requires = new[] { TheBasics },
 				Items = new[] { new ResearchItemCost(static item => ResearchItems.IsOre(item), MineAndCraftOres, "AnyOre") },
 			});
 			Add(new ResearchNode {
-				Name = Jogger, Column = 1, Row = 1, Cost = 1, IconItem = ItemID.HermesBoots,
+				Name = Jogger, Branch = ResearchBranch.Exploration, Column = -2, Row = -2, Cost = 1, IconItem = ItemID.HermesBoots,
 				Requires = new[] { TheBasics },
 				Condition = static p => p.GetModPlayer<ResearchPlayer>().ReachedBothEdges,
 				ConditionText = static p => ResearchPlayer.EdgesText(p),
 				Passive = static p => p.moveSpeed += JoggerSpeed,
 			});
 			Add(new ResearchNode {
-				Name = Cogpunker, Tab = MechanistTab, Column = 0, Row = 0, Cost = 1,
+				Name = Cogpunker, Tab = MechanistTab, Column = 0, Row = 3,
 				IconItem = ModContent.ItemType<Mechanist.Accessories.BrassContainer>(),
 				Requires = new[] { TheBasics },
+				Items = new[] { new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedCog>(), 3, "RustedCogs") },
 				Passive = static p => p.GetModPlayer<Mechanist.SteamPlayer>().SteamMaxInnate += CogpunkerSteam,
 			});
 			Add(new ResearchNode {
-				Name = GemPower, Column = -1, Row = 2, Cost = 0, IconItem = ItemID.Diamond,
-				Requires = new[] { TheBasics },
+				Name = GemPower, Branch = ResearchBranch.Gems, Column = -3, Row = 2, Cost = 0, IconItem = ItemID.Diamond,
+				Requires = new[] { TheBasics }, Links = new[] { TheBasics },
 				Items = GemCosts(),
 				Passive = static p => {
 					if (ResearchRecipes.IsGemWeapon(p.HeldItem)) {
@@ -228,40 +236,40 @@ namespace Cogpunk.Content.Research
 				},
 			});
 			Add(new ResearchNode {
-				Name = CausesAutism, Column = 1, Row = 2, Cost = 1, IconItem = ModContent.ItemType<Bosses.TrashTr0m.Items.TetanusShot>(),
+				Name = CausesAutism, Branch = ResearchBranch.Combat, Column = 3, Row = -2, Cost = 1, IconItem = ModContent.ItemType<Bosses.TrashTr0m.Items.TetanusShot>(),
 				Requires = new[] { TheBasics },
 				Recipes = new[] { ModContent.ItemType<Bosses.TrashTr0m.Items.TetanusShot>() },
 			});
 			Add(new ResearchNode {
-				Name = InACaveWithScraps, Column = 3, Row = 0, Cost = 1, IconItem = ModContent.ItemType<Scrap.Armor.ScrapHelmet>(),
+				Name = InACaveWithScraps, Branch = ResearchBranch.Combat, Column = 4, Row = -4, Cost = 1, IconItem = ModContent.ItemType<Scrap.Armor.ScrapHelmet>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.ScrapManual)),
 				Recipes = new[] { ModContent.ItemType<Scrap.Armor.ScrapHelmet>(), ModContent.ItemType<Scrap.Armor.ScrapBreastplate>(),
 					ModContent.ItemType<Scrap.Armor.ScrapLeggings>() },
 			});
 			Add(new ResearchNode {
-				Name = HitTheJoints, Column = 3, Row = 1, Cost = 2, IconItem = ModContent.ItemType<Scrap.Items.RustedCog>(),
+				Name = HitTheJoints, Branch = ResearchBranch.Combat, Column = 3, Row = -4, Cost = 2, IconItem = ModContent.ItemType<Scrap.Items.RustedCog>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.ScrapManual)),
 			});
 			Add(new ResearchNode {
-				Name = Mandacaru, Column = -3, Row = 2, Cost = 1, IconItem = ModContent.ItemType<Desert.Weapons.Cakti>(),
-				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
+				Name = Mandacaru, Branch = ResearchBranch.Cactus, Column = -3, Row = 0, Cost = 1, IconItem = ModContent.ItemType<Desert.Weapons.Cakti>(),
+				Requires = new[] { TheBasics }, Links = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
 				Recipes = new[] { ModContent.ItemType<Desert.Weapons.Cakti>() },
 			});
 			// Appended (a node's index is its sync bit)
 			Add(new ResearchNode {
-				Name = Squire, Column = 0, Row = 2, Cost = 0, IconItem = ItemID.SquireGreatHelm,
+				Name = Squire, Branch = ResearchBranch.Combat, Column = 2, Row = -2, Cost = 0, IconItem = ItemID.SquireGreatHelm,
 				Requires = new[] { TheBasics },
 				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.ZombieBanner || item.type == ItemID.SlimeBanner
 					|| item.type == ItemID.DemonEyeBanner, 1, "SquireBanner") },
 				Passive = static p => p.statDefense += SquireDefense,
 			});
 			Add(new ResearchNode {
-				Name = JustTheTip, Column = -3, Row = 0, Cost = 1, IconItem = ItemID.Spear,
+				Name = JustTheTip, Branch = ResearchBranch.Combat, Column = 2, Row = -3, Cost = 1, IconItem = ItemID.Spear,
 				Requires = new[] { TheBasics },
 				Reveal = static p => p.ZoneMarble || p.GetModPlayer<ResearchPlayer>().Earned(KnowledgeTasks.Marble),
 			});
 			Add(new ResearchNode {
-				Name = BundleUp, Column = -3, Row = 1, Cost = 1, IconItem = ModContent.ItemType<Weapons.BundleOfWands>(),
+				Name = BundleUp, Branch = ResearchBranch.Gems, Column = -4, Row = 2, Cost = 1, IconItem = ModContent.ItemType<Weapons.BundleOfWands>(),
 				Requires = new[] { TheBasics },
 				Reveal = static p => ResearchWorld.AllGemStaffs,
 				Recipes = new[] { ModContent.ItemType<Weapons.BundleOfWands>() },
@@ -271,34 +279,34 @@ namespace Cogpunk.Content.Research
 			slimeKey = KnowledgeTasks.Boss(NPCID.KingSlime);
 			skeletronKey = KnowledgeTasks.Boss(NPCID.SkeletronHead);
 			Add(new ResearchNode {
-				Name = BringAKnife, Column = 4, Row = 0, Cost = 1, IconItem = ModContent.ItemType<Weapons.BanditsDream>(),
+				Name = BringAKnife, Branch = ResearchBranch.Combat, Column = 3, Row = -5, Cost = 1, IconItem = ModContent.ItemType<Weapons.BanditsDream>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.SheriffsLawBook)),
 				Recipes = new[] { ModContent.ItemType<Weapons.BanditsDream>() },
 			});
 			Add(new ResearchNode {
-				Name = TriggerFinger, Column = 4, Row = 1, Cost = 1, IconItem = ModContent.ItemType<OldBrassTown.Weapons.SheriffsRevolver>(),
+				Name = TriggerFinger, Branch = ResearchBranch.Combat, Column = 4, Row = -5, Cost = 1, IconItem = ModContent.ItemType<OldBrassTown.Weapons.SheriffsRevolver>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.SheriffsLawBook)),
 			});
 			Add(new ResearchNode {
-				Name = DilatedPupils, Column = -4, Row = 0, Cost = 0, IconItem = ItemID.BlackLens, Teaser = true,
+				Name = DilatedPupils, Branch = ResearchBranch.Combat, Column = 4, Row = -2, Cost = 0, IconItem = ItemID.BlackLens, Teaser = true,
 				Requires = new[] { TheBasics }, Reveal = static p => BossDown(p, NPC.downedBoss1, eyeKey),
 				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.BlackLens, 1, "BlackLens") },
 				Passive = static p => p.GetCritChance(DamageClass.Generic) += Main.dayTime ? -DilatedPupilsCrit : DilatedPupilsCrit,
 			});
 			Add(new ResearchNode {
-				Name = Slimed, Column = -4, Row = 1, Cost = 0, IconItem = ItemID.Gel, Teaser = true,
+				Name = Slimed, Branch = ResearchBranch.Combat, Column = 5, Row = -2, Cost = 0, IconItem = ItemID.Gel, Teaser = true,
 				Requires = new[] { TheBasics }, Reveal = static p => BossDown(p, NPC.downedSlimeKing, slimeKey),
 				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.Gel, SlimedGel, "Gel") },
 			});
 			Add(new ResearchNode {
-				Name = Calcified, Column = -4, Row = 2, Cost = 1, IconItem = ItemID.Bone, Teaser = true,
+				Name = Calcified, Branch = ResearchBranch.Combat, Column = 5, Row = -3, Cost = 1, IconItem = ItemID.Bone, Teaser = true,
 				Requires = new[] { TheBasics }, Reveal = static p => BossDown(p, NPC.downedBoss3, skeletronKey),
 			});
 			// Appended (a node's index is its sync bit)
 			Add(new ResearchNode {
 				// "requires 5 daybloom and 5 mushroom and makes so the player has 10% chance to double the potion when crafting"
-				// (ResearchCrafting.OnCreated); on the arch beside Heat Management
-				Name = AlchemyInitiate, Column = -1, Row = 3, Cost = 0, IconItem = ItemID.LesserHealingPotion,
+				// (ResearchCrafting.OnCreated)
+				Name = AlchemyInitiate, Branch = ResearchBranch.Utility, Column = 0, Row = 2, Cost = 0, IconItem = ItemID.LesserHealingPotion,
 				Requires = new[] { TheBasics },
 				Items = new[] {
 					new ResearchItemCost(static item => item.type == ItemID.Daybloom, AlchemyDaybloom, "Daybloom"),
@@ -308,21 +316,20 @@ namespace Cogpunk.Content.Research
 			Add(new ResearchNode {
 				// "connected to this ... an interrogation ... reveals only when the player finds a alchemy table (gets within crafting
 				// range, or gets one in the inventory), its called "fulfilling concoction" and makes so after drinking a potion the
-				// player gets the well fed buff for 5 minutes, and costs 5 diferent potions" (ResearchCrafting.OnConsumeItem); a
-				// secret, so beside the arch
-				Name = FulfillingConcoction, Column = -2, Row = 3, Cost = 0, IconItem = ItemID.AlchemyTable, Teaser = true,
+				// player gets the well fed buff for 5 minutes, and costs 5 diferent potions" (ResearchCrafting.OnConsumeItem)
+				Name = FulfillingConcoction, Branch = ResearchBranch.Utility, Column = 0, Row = 3, Cost = 0, IconItem = ItemID.AlchemyTable, Teaser = true,
 				TeaserHint = "AlchemyTable", Requires = new[] { AlchemyInitiate }, Links = new[] { AlchemyInitiate },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundAlchemyTable,
 				Items = new[] { new ResearchItemCost(static item => ResearchCrafting.IsPotion(item), ConcoctionPotions, "Potions", distinct: true) },
 			});
 			Add(new ResearchNode {
-				Name = EfficientFuel, Column = 5, Row = 0, Cost = 1, IconItem = ModContent.ItemType<Junkyard.Items.CondensedTar>(),
+				Name = EfficientFuel, Branch = ResearchBranch.Utility, Column = 0, Row = 4, Cost = 1, IconItem = ModContent.ItemType<Junkyard.Items.CondensedTar>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.StickyPages)),
 				Passive = static p => p.GetModPlayer<Mechanist.SteamPlayer>().SteamCostMultiplier -= EfficientFuelSaving,
 			});
 			Add(new ResearchNode {
 				// "reconstructed costs a knowledge point and unlocks the crafting recipe for a new mount called "missing bones""
-				Name = Reconstructed, Column = 5, Row = 1, Cost = 1, IconItem = ModContent.ItemType<Mounts.MissingBones>(),
+				Name = Reconstructed, Branch = ResearchBranch.Exploration, Column = -4, Row = -2, Cost = 1, IconItem = ModContent.ItemType<Mounts.MissingBones>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.StickyPages)),
 				Recipes = new[] { ModContent.ItemType<Mounts.MissingBones>() },
 			});
@@ -330,21 +337,21 @@ namespace Cogpunk.Content.Research
 				// "an interrogation and gets revealed when the player finds a cooking pot (gets into use range or gets one on the
 				// inventory), called "seasoning" it requires a 5 diferent food itens and makes so cooking has a 10% chance to not
 				// consume the itens used for the recipe" (ResearchRecipes' cooking callback)
-				Name = Seasoning, Column = 2, Row = 2, Cost = 0, IconItem = ItemID.CookingPot, Teaser = true, TeaserHint = "CookingPot",
+				Name = Seasoning, Branch = ResearchBranch.Utility, Column = 1, Row = 2, Cost = 0, IconItem = ItemID.CookingPot, Teaser = true, TeaserHint = "CookingPot",
 				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCookingPot,
 				Items = new[] { new ResearchItemCost(static item => ResearchCrafting.IsFood(item), SeasoningFoods, "Foods", distinct: true) },
 			});
 			Add(new ResearchNode {
 				// "connected to the "seasoning" node called "propper meal" that costs a knowledge point and unlocks crafting recipes
 				// for 4 new meals"; shown with Seasoning (the same reveal), above it
-				Name = ProperMeal, Column = 2, Row = 3, Cost = 1, IconItem = ModContent.ItemType<Meals.FishOnASpear>(),
+				Name = ProperMeal, Branch = ResearchBranch.Utility, Column = 1, Row = 3, Cost = 1, IconItem = ModContent.ItemType<Meals.FishOnASpear>(),
 				Requires = new[] { Seasoning }, Links = new[] { Seasoning },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCookingPot,
 				Recipes = new[] { ModContent.ItemType<Meals.BlueStarFruit>(), ModContent.ItemType<Meals.FishOnASpear>(),
 					ModContent.ItemType<Meals.DeadeyeChili>(), ModContent.ItemType<Meals.FireflyJelly>() },
 			});
 			Add(new ResearchNode {
-				Name = GreenIsGood, Column = -5, Row = 0, Cost = 1, IconItem = ModContent.ItemType<Gems.Items.Jade>(),
+				Name = GreenIsGood, Branch = ResearchBranch.Gems, Column = -5, Row = 3, Cost = 1, IconItem = ModContent.ItemType<Gems.Items.Jade>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.JadeShaperManual)),
 				Passive = static p => {
 					if (p.GetModPlayer<Gems.JadeCursePlayer>().Petrified) {
@@ -354,7 +361,7 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				// "green diamond costs a knowlegde point and unlocks the "jade refractor" mechanist weapon"
-				Name = GreenDiamond, Column = -5, Row = 1, Cost = 1, IconItem = ModContent.ItemType<Weapons.JadeRefractor>(),
+				Name = GreenDiamond, Branch = ResearchBranch.Gems, Column = -4, Row = 3, Cost = 1, IconItem = ModContent.ItemType<Weapons.JadeRefractor>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.JadeShaperManual)),
 				Recipes = new[] { ModContent.ItemType<Weapons.JadeRefractor>() },
 			});
@@ -362,7 +369,7 @@ namespace Cogpunk.Content.Research
 				// "a new hardmode node that is an interrogation and reveals when the player first crafts a combined weapon from the
 				// combinator, it should be called "mad science" and increase the attack speed of combined weapons by 5% and cost 2
 				// reasearch points" (the Combinator's own knowledge task is paid as a weapon is combined)
-				Name = MadScience, Column = 2, Row = 0, Cost = 2, IconItem = ModContent.ItemType<Combinator.Items.TheCombinator>(),
+				Name = MadScience, Branch = ResearchBranch.Combat, Column = 3, Row = -3, Cost = 2, IconItem = ModContent.ItemType<Combinator.Items.TheCombinator>(),
 				Teaser = true, TeaserHint = "Combinator", Requires = new[] { TheBasics },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().Earned(KnowledgeTasks.Combinator),
 				Passive = static p => {
@@ -386,30 +393,29 @@ namespace Cogpunk.Content.Research
 			// Appended (a node's index is its sync bit)
 			Add(new ResearchNode {
 				// "a new node called "rgbt" it should be connected to the gem mage node but show only an "?" until the player has
-				// obtained at leat one gem robe (any). and unlocks (one knowledge point) the crafting of the rainbow robe"; beside
-				// Gem Power, on its row
-				Name = Rgbt, Column = -2, Row = 2, Cost = 1, IconItem = ModContent.ItemType<Armor.RainbowRobe>(), Teaser = true,
+				// obtained at leat one gem robe (any). and unlocks (one knowledge point) the crafting of the rainbow robe"
+				Name = Rgbt, Branch = ResearchBranch.Gems, Column = -3, Row = 3, Cost = 1, IconItem = ModContent.ItemType<Armor.RainbowRobe>(), Teaser = true,
 				TeaserHint = "GemRobe", Requires = new[] { GemPower }, Links = new[] { GemPower },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundGemRobe,
 				Recipes = new[] { ModContent.ItemType<Armor.RainbowRobe>() },
 			});
 			Add(new ResearchNode {
-				Name = JadeMenagerie, Column = -5, Row = 2, Cost = 1, IconItem = ModContent.ItemType<Summons.JadeCoin>(),
+				Name = JadeMenagerie, Branch = ResearchBranch.Gems, Column = -5, Row = 4, Cost = 1, IconItem = ModContent.ItemType<Summons.JadeCoin>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.JadeShaperManual)),
 				Recipes = new[] { ModContent.ItemType<Summons.JadeCoin>() },
 			});
-			// Appended (a node's index is its sync bit). The quality-of-life recipes: one row under The Basics (a cluster of the altar's crafts; secrets go beside or below the arch, never above it), the Demon Table in the middle
+			// Appended (a node's index is its sync bit). The Demon Altar recipes are unlocked by the individual nodes.
 			Add(new ResearchNode {
 				// "craft for the anklet of the wind and aglet (1 knowledge point, available at any time)": Calamity's two recipes,
 				// at the altar. Not through Recipes: another mod's own Aglet recipe (Calamity's, at an anvil) must stay as it is
-				Name = LaceUp, Column = -1, Row = -1, Cost = 1, IconItem = ItemID.AnkletoftheWind,
+				Name = LaceUp, Branch = ResearchBranch.Exploration, Column = -3, Row = -2, Cost = 1, IconItem = ItemID.AnkletoftheWind,
 				Requires = new[] { TheBasics },
 			});
 			Add(new ResearchNode {
 				// "be able to craft a demon table (demon/crimson altar crafting station but without spreading corruption or scarying
 				// npcs) ... add a node for it that costs a voodoo doll and stays "?" until a crimson or corruption heart is broken on
 				// the world" (either voodoo doll; vanilla's world flag, synced with the world data)
-				Name = UnholyCarpentry, Column = 0, Row = -1, Cost = 0, IconItem = ModContent.ItemType<Altar.DemonTable>(),
+				Name = UnholyCarpentry, Branch = ResearchBranch.Utility, Column = -1, Row = 2, Cost = 0, IconItem = ModContent.ItemType<Altar.DemonTable>(),
 				Teaser = true, TeaserHint = "EvilHeart", Requires = new[] { TheBasics },
 				Reveal = static p => WorldGen.shadowOrbSmashed || p.GetModPlayer<ResearchPlayer>().Earned(KnowledgeTasks.EvilHeart),
 				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.GuideVoodooDoll || item.type == ItemID.ClothierVoodooDoll,
@@ -419,13 +425,13 @@ namespace Cogpunk.Content.Research
 			Add(new ResearchNode {
 				// "be able to craft a rare drop from the enemy using the enemy banner (add a node for it that is a "?" until you kill
 				// 300 enemies and costs 1 knowledge point)" (the kills: ResearchPlayer.Kills)
-				Name = BadLuckProtection, Column = 1, Row = -1, Cost = 1, IconItem = ItemID.ZombieBanner, Teaser = true, TeaserHint = "Kills",
+				Name = BadLuckProtection, Branch = ResearchBranch.Combat, Column = 4, Row = -3, Cost = 1, IconItem = ItemID.ZombieBanner, Teaser = true, TeaserHint = "Kills",
 				TeaserProgress = static p => Language.GetTextValue("Mods.Cogpunk.Research.Hints.KillsProgress",
 					Math.Min(BadLuckKills, p.GetModPlayer<ResearchPlayer>().Kills), BadLuckKills),
 				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().Kills >= BadLuckKills,
 			});
 			Add(new ResearchNode {
-				Name = CrateExpectations, Column = 2, Row = -1, Cost = 1, IconItem = ItemID.WoodenCrate, Teaser = true, TeaserHint = "Crate",
+				Name = CrateExpectations, Branch = ResearchBranch.Exploration, Column = -3, Row = -3, Cost = 1, IconItem = ItemID.WoodenCrate, Teaser = true, TeaserHint = "Crate",
 				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().FishedCrate,
 			});
 			Add(new ResearchNode {
@@ -438,30 +444,30 @@ namespace Cogpunk.Content.Research
 				Teaser = true, TeaserHint = "WhoIsHe", Requires = new[] { TheBasics },
 				Reveal = static p => ResearchWorld.StoneTouched || p.GetModPlayer<ResearchPlayer>().TouchedStone,
 			});
-			// Appended (a node's index is its sync bit). Secrets, so beside or below the arch: the row under The Basics (Passive Income, Twinkling) and a new row under it (You broke it! and its child)
+			// Appended (a node's index is its sync bit).
 			Add(new ResearchNode {
 				// "a new node called "passive income" that is a "?" until the uses a piggy bank. it should cost 1 knowledge point and
 				// makes so the player piggy bank generates a copper coin inside it per second on its own" (ResearchPlayer.PassiveIncome)
-				Name = PassiveIncome, Column = 3, Row = -1, Cost = 1, IconItem = ItemID.PiggyBank, Teaser = true, TeaserHint = "PiggyBank",
-				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank,
+				Name = PassiveIncome, Branch = ResearchBranch.Economics, Column = 3, Row = 2, Cost = 1, IconItem = ItemID.PiggyBank, Teaser = true, TeaserHint = "PiggyBank",
+				Requires = new[] { TheBasics }, Links = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank,
 			});
 			Add(new ResearchNode {
 				// "a new node that is an "?" until a player kills a cristal lizard. it should be called "twinkling" and increase chance
 				// for rarer gems and more gold to drop from them" (Underground.NPCs.CrystalLizard; Ruby icon so it doesn't repeat GemPower's Diamond)
-				Name = Twinkling, Column = -2, Row = -1, Cost = 1, IconItem = ItemID.Ruby, Teaser = true, TeaserHint = "CrystalLizard",
+				Name = Twinkling, Branch = ResearchBranch.Gems, Column = -5, Row = 2, Cost = 1, IconItem = ItemID.Ruby, Teaser = true, TeaserHint = "CrystalLizard",
 				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledCrystalLizard,
 			});
 			Add(new ResearchNode {
 				// "a new node that is a "?" until the player reforges an item. it should be called "you broke it!" and makes so itens
 				// that are with a negative reforge modifier are 40% cheaper to reforge. costs 30 rusted cogs" (ResearchReforge)
-				Name = YouBrokeIt, Column = 0, Row = -2, Cost = 0, IconItem = ItemID.TinkerersWorkshop, Teaser = true, TeaserHint = "Reforge",
+				Name = YouBrokeIt, Branch = ResearchBranch.Economics, Column = 4, Row = 2, Cost = 0, IconItem = ItemID.TinkerersWorkshop, Teaser = true, TeaserHint = "Reforge",
 				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().Reforged,
 				Items = new[] { new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedCog>(), YouBrokeItCogs, "RustedCogs") },
 			});
 			Add(new ResearchNode {
 				// "and reveals another node connected to it called "build terraria 2, make no mistakes." that costs a research point
 				// and gives slightly less chance for negative reforges" (shown once You broke it! is researched)
-				Name = BuildTerraria2, Column = 1, Row = -2, Cost = 1, IconItem = ItemID.Toolbox,
+				Name = BuildTerraria2, Branch = ResearchBranch.Economics, Column = 5, Row = 2, Cost = 1, IconItem = ItemID.Toolbox,
 				Requires = new[] { YouBrokeIt }, Links = new[] { YouBrokeIt },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().Has(YouBrokeIt),
 			});
@@ -479,68 +485,94 @@ namespace Cogpunk.Content.Research
 				});
 			}
 			Add(new ResearchNode {
-				Name = XRay, Column = -1, Row = -2, Cost = 1, IconItem = ModContent.ItemType<Items.OreGps>(),
+				Name = XRay, Branch = ResearchBranch.Exploration, Column = -2, Row = -4, Cost = 1, IconItem = ModContent.ItemType<Items.OreGps>(),
 				Requires = new[] { TheBasics },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().Earned(KnowledgeTasks.Driller),
 				Recipes = new[] { ModContent.ItemType<Items.OreGps>() },
 			});
 			Add(new ResearchNode {
-				Name = DrillerPlus, Column = -2, Row = -2, Cost = 1, IconItem = ItemID.GoldOre,
+				Name = DrillerPlus, Branch = ResearchBranch.Exploration, Column = -3, Row = -4, Cost = 1, IconItem = ItemID.GoldOre,
 				Requires = new[] { XRay }, Links = new[] { XRay },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().Earned(KnowledgeTasks.Driller),
 			});
 			Add(new ResearchNode {
-				Name = PreHardmodeDrill, Column = -3, Row = -2, Cost = 1, IconItem = ModContent.ItemType<Items.DrillerExtractor>(),
+				Name = PreHardmodeDrill, Branch = ResearchBranch.Exploration, Column = -4, Row = -4, Cost = 1, IconItem = ModContent.ItemType<Items.DrillerExtractor>(),
 				Requires = new[] { DrillerPlus }, Links = new[] { DrillerPlus },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().Earned(KnowledgeTasks.Driller),
 				Recipes = new[] { ModContent.ItemType<Items.DrillerExtractor>() },
 			});
 			Add(new ResearchNode {
-				Name = CanOpener, Column = -3, Row = -1, Cost = 1, IconItem = ItemID.SharkToothNecklace,
+				Name = CanOpener, Branch = ResearchBranch.Combat, Column = 2, Row = -4, Cost = 1, IconItem = ItemID.SharkToothNecklace,
 				Requires = new[] { TheBasics },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().MechKills >= CanOpenerKills,
 				Passive = static p => p.GetArmorPenetration(DamageClass.Generic) += CanOpenerArmorPen,
 			});
 			Add(new ResearchNode {
 				// Spark chain 1/3: "sparkling! that increases chance for sparks to set the enemy on fire"
-				Name = Sparkling, Column = -1, Row = -3, Cost = 1, IconItem = ItemID.WandofSparking,
-				Requires = new[] { TheBasics },
+				Name = Sparkling, Branch = ResearchBranch.Sparks, Column = 3, Row = 0, Cost = 1, IconItem = ItemID.WandofSparking,
+				Requires = new[] { TheBasics }, Links = new[] { TheBasics },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledWithSpark,
 			});
 			Add(new ResearchNode {
 				// Spark chain 2/3: "better sparks that increase spark lifetime/range (so it takes 1 more seconds to vanish)"
-				Name = BetterSparks, Column = 0, Row = -3, Cost = 1, IconItem = ItemID.Torch,
+				Name = BetterSparks, Branch = ResearchBranch.Sparks, Column = 4, Row = 0, Cost = 1, IconItem = ItemID.Torch,
 				Requires = new[] { Sparkling }, Links = new[] { Sparkling },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledWithSpark,
 			});
 			Add(new ResearchNode {
 				// Spark chain 3/3: "induced combustion that makes so enemies burst sparks when killed (2-4 sparks arround it at random)"
-				Name = InducedCombustion, Column = 1, Row = -3, Cost = 1, IconItem = ItemID.LivingFireBlock,
+				Name = InducedCombustion, Branch = ResearchBranch.Sparks, Column = 5, Row = 0, Cost = 1, IconItem = ItemID.LivingFireBlock,
 				Requires = new[] { BetterSparks }, Links = new[] { BetterSparks },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledWithSpark,
 			});
 			Add(new ResearchNode {
 				// Economy chain 1/3 from Passive Income: "consumerism" (LuckyHorseshoe icon so it doesn't repeat Jogger's HermesBoots)
-				Name = Consumerism, Column = 3, Row = -2, Coins = Item.buyPrice(gold: 10), IconItem = ItemID.LuckyHorseshoe,
+				Name = Consumerism, Branch = ResearchBranch.Economics, Column = 3, Row = 3, Coins = Item.buyPrice(gold: 10), IconItem = ItemID.LuckyHorseshoe,
 				Requires = new[] { PassiveIncome }, Links = new[] { PassiveIncome },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank || p.GetModPlayer<ResearchPlayer>().Has(PassiveIncome),
 			});
 			Add(new ResearchNode {
 				// Economy chain 2/3: "real estate speculation"
-				Name = RealEstateSpeculation, Column = 4, Row = -2, Cost = 1, IconItem = ItemID.GoldBrick,
+				Name = RealEstateSpeculation, Branch = ResearchBranch.Economics, Column = 4, Row = 3, Cost = 1, IconItem = ItemID.GoldBrick,
 				Requires = new[] { Consumerism }, Links = new[] { Consumerism },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank || p.GetModPlayer<ResearchPlayer>().Has(PassiveIncome),
 			});
 			Add(new ResearchNode {
 				// Economy chain 3/3: "free market"
-				Name = FreeMarket, Column = 5, Row = -2, Cost = 1, IconItem = ItemID.DiscountCard,
+				Name = FreeMarket, Branch = ResearchBranch.Economics, Column = 5, Row = 3, Cost = 1, IconItem = ItemID.DiscountCard,
 				Requires = new[] { RealEstateSpeculation }, Links = new[] { RealEstateSpeculation },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank || p.GetModPlayer<ResearchPlayer>().Has(PassiveIncome),
 			});
 			Add(new ResearchNode {
-				Name = RestInPeace, Column = 1, Row = 3, Cost = 0, IconItem = ItemID.Tombstone,
+				Name = RestInPeace, Branch = ResearchBranch.Utility, Column = -1, Row = 3, Cost = 0, IconItem = ItemID.Tombstone,
 				Requires = new[] { TheBasics },
 				Items = new[] { new ResearchItemCost(static item => ResearchItems.IsGravestone(item), RestInPeaceGraves, "AnyGravestone") },
+			});
+			Add(new ResearchNode {
+				Name = ThatsPunk, Tab = SecretsTab, Column = 0, Row = 0, Record = true,
+				IconTexture = "Cogpunk/Content/Secrets/MetalCactus/MetalCactusIcon", Reveal = static _ => false,
+			});
+			Add(new ResearchNode {
+				Name = Superhot, Tab = MechanistTab, Column = 0, Row = 2, IconItem = ModContent.ItemType<Mechanist.Accessories.PolishedCog>(),
+				Requires = new[] { Cogpunker }, Links = new[] { Cogpunker },
+				Items = new[] { new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedMetal>(), 3, "RustedMetal") },
+			});
+			Add(new ResearchNode {
+				Name = Frontliner, Tab = MechanistTab, Column = -1, Row = 1, IconItem = ModContent.ItemType<Mechanist.Weapons.CogspringSword>(),
+				Requires = new[] { Superhot }, Links = new[] { Superhot }, Items = new[] { MechanistBarCost(Backliner) },
+			});
+			Add(new ResearchNode {
+				Name = Backliner, Tab = MechanistTab, Column = 1, Row = 1, IconItem = ModContent.ItemType<Mechanist.Weapons.CogLauncher>(),
+				Requires = new[] { Superhot }, Links = new[] { Superhot }, Items = new[] { MechanistBarCost(Frontliner) },
+			});
+			Add(new ResearchNode {
+				Name = LooseWires, Tab = MechanistTab, Column = 0, Row = 0, Cost = 1, IconItem = ItemID.Wire,
+				Links = new[] { Frontliner, Backliner },
+				Condition = static p => {
+					ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
+					return research.Has(Frontliner) || research.Has(Backliner);
+				},
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(Frontliner).DisplayName.Value, Get(Backliner).DisplayName.Value),
 			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
@@ -549,6 +581,9 @@ namespace Cogpunk.Content.Research
 		public override void PostAddRecipes() {
 			ResearchItems.BuildWoodTable();                  // refresh once RecipeGroupID.Wood has every mod's woods
 		}
+
+		private static ResearchItemCost MechanistBarCost(string sibling) =>
+			new(static item => item.type is ItemID.CrimtaneBar or ItemID.DemoniteBar, 10, "EvilBars", doublesAfter: sibling);
 
 		private static void VerifyUniqueIcons() {
 			var seen = new Dictionary<string, string>(all.Count);

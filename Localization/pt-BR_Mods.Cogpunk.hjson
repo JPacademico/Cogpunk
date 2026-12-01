@@ -336,6 +336,15 @@ Items: {
 			'''
 	}
 
+	StickySandals: {
+		DisplayName: Sandálias Grudentas
+		Tooltip:
+			'''
+			{0}% de aumento na aceleração de corrida
+			Você pode ficar parado enquanto estiver superaquecido
+			'''
+	}
+
 	ChickenSnapper: {
 		DisplayName: Pinça Pega-Frango
 		Tooltip:
@@ -1290,7 +1299,7 @@ Buffs: {
 
 	Overheat: {
 		DisplayName: Superaquecido
-		Description: Sua caldeira está soltando vapor! Sem itens, e você não consegue parar de se mover até o vapor encher de novo
+		Description: Sua caldeira está soltando vapor! O uso de itens fica bloqueado até o vapor encher de novo. O superaquecimento normalmente obriga você a continuar se movendo.
 	}
 
 	AlarmoboBuff: {
@@ -1772,6 +1781,7 @@ Tiles: {
 	BronzeGearworkTile.MapEntry: Engrenagens de Bronze
 	JadeRoofTile.MapEntry: Telhas de Jade
 	LiftTurbineTile.MapEntry: Turbina de Sustentação
+	MetalCactusTile.MapEntry: Cacto Metálico
 
 	FundamentalStoneTile: {
 		MapEntry: Pedra Fundamental
@@ -1999,8 +2009,11 @@ Research: {
 	GainedShort: +{0} de conhecimento
 	Unlocked: Pesquisado: {0}
 	Researched: Pesquisado
+	Discovered: Descoberto
+	SecretDiscovered: "Segredo descoberto: {0}"
 	Cost: Custa {0} ponto(s) de conhecimento (você tem {1})
 	Requires: Pesquise {0} antes
+	RequiresEither: Pesquise {0} ou {1} antes
 	Takes: Consome {0} (você tem {1})
 	ClickToResearch: Clique para pesquisar
 	NotYet: Ainda fora do seu alcance
@@ -2033,10 +2046,17 @@ Research: {
 		Foods: "{0} comidas diferentes"
 		VoodooDoll: "{0} {$ItemName.GuideVoodooDoll} ou {$ItemName.ClothierVoodooDoll}"
 		RustedCogs: "{0} Engrenagens Enferrujadas"
+		RustedMetal: "{0} Metais Enferrujados"
+		EvilBars: "{0} barras de Carminita ou Demonita, em qualquer combinação"
 		AnyGravestone: "{0} lápides de qualquer tipo"
 	}
 
 	Nodes: {
+		ThatsPunk: {
+			DisplayName: isso é punk!
+			Description: Parece ter vindo do espaço sideral. Talvez um metal parecido consiga cortá-lo
+		}
+
 		TheBasics: {
 			DisplayName: O Básico
 			Description: Aumenta levemente a velocidade de mineração
@@ -2055,6 +2075,26 @@ Research: {
 		Cogpunker: {
 			DisplayName: Cogpunker
 			Description: Aumenta moderadamente o vapor máximo
+		}
+
+		Superhot: {
+			DisplayName: Em Brasa
+			Description: Aumenta moderadamente a velocidade de corrida durante o superaquecimento
+		}
+
+		Frontliner: {
+			DisplayName: Linha de Frente
+			Description: Aumenta levemente o dano das armas mecanistas corpo a corpo. Pesquisar Linha de Retaguarda primeiro dobra este custo.
+		}
+
+		Backliner: {
+			DisplayName: Linha de Retaguarda
+			Description: Aumenta levemente o dano das armas mecanistas de longo alcance. Pesquisar Linha de Frente primeiro dobra este custo.
+		}
+
+		LooseWires: {
+			DisplayName: Fios Soltos
+			Description: Durante o superaquecimento, solta periodicamente faíscas que causam dano moderado
 		}
 
 		GemPower: {
@@ -2387,9 +2427,21 @@ Research: {
 		Mechanist: Mecanicista
 		Mystery: Mistério do Passado
 		Artifacts: Artefatos
+		Secrets: Segredos
 	}
 
 	NoArtifactInInventory: Leve um artefato para ver sua pesquisa.
+	NoSecretQuests: Nenhuma missão secreta descoberta ainda.
+
+	Branches: {
+		Cactus: Cactos
+		Gems: Gemas
+		Economics: Economia
+		Sparks: Faíscas
+		Exploration: Exploração
+		Combat: Combate
+		Utility: Utilidades
+	}
 
 	Hints: {
 		AlchemyTable: Um segredo ainda por revelar: uma mesa de alquimista guarda a chave

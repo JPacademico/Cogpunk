@@ -1,8 +1,13 @@
+using Cogpunk.Content.OldBrassTown.Items;
 using Cogpunk.Content.OldBrassTown.Tiles;
+using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.WorldGeneration;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.Utilities;
 using Terraria.WorldBuilding;
 
 namespace Cogpunk.Content.OldBrassTown.Generation
@@ -17,6 +22,32 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 	internal static class OldBrassTownChests
 	{
 		private const int GoldChestStyle = 1;
+		internal const int BarrelStyle = 5;
+		internal static int RollBarrelOre(UnifiedRandom random) => random.Next(7, 15);
+
+		/// <summary>Converts the original stock in recognizable generated barrels once, without restocking looted ones.</summary>
+		internal static void UpdateLegacyBarrels() {
+			int bars = ModContent.ItemType<TarnishedBrassBar>();
+			int ore = ModContent.ItemType<TarnishedBrassOre>();
+			int cogs = ModContent.ItemType<RustedCog>();
+			var random = new UnifiedRandom(Main.worldID);
+			foreach (Chest chest in Main.chest) {
+				if (chest?.item == null || chest.item.Length < 4 || !OldBrassTownSystem.ContainsTile(new Point(chest.x, chest.y))
+					|| !TileSafety.TryGetTile(chest.x, chest.y, out Tile tile) || !tile.HasTile
+					|| tile.TileType != TileID.Containers || tile.TileFrameX != BarrelStyle * WoodenChests.ChestStyleWidth
+					|| tile.TileFrameY != 0
+					|| !MatchesStock(chest.item[0], bars, 6, 12) || !MatchesStock(chest.item[1], cogs, 10, 20)
+					|| !MatchesStock(chest.item[2], ItemID.SilverCoin, 30, 60)
+					|| !MatchesStock(chest.item[3], ItemID.LesserHealingPotion, 3, 5)) {
+					continue;
+				}
+				chest.item[0].SetDefaults(ore);
+				chest.item[0].stack = RollBarrelOre(random);
+			}
+		}
+
+		private static bool MatchesStock(Item item, int type, int minimum, int maximum) =>
+			item != null && item.type == type && item.stack >= minimum && item.stack <= maximum;
 
 		/// <summary>The primary item vanilla puts in a Gold Chest standing on <paramref name="floorRow"/> (decompiled
 		/// <c>WorldGen.AddBuriedChest</c>): above the cavern layer one of six (Band of Regeneration, Magic Mirror, Cloud in a

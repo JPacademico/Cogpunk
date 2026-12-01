@@ -21,7 +21,7 @@ namespace Cogpunk.Content.Research
 		/// phasesabers, the Jade Staff.).
 		/// </summary>
 		public static bool IsGemWeapon(Item item) {
-			return item != null && !item.IsAir && gemWeapons != null && item.type > 0 && item.type < gemWeapons.Length && gemWeapons[item.type];
+			return item != null && !item.IsAir && gemWeapons != null && item.type > ItemID.None && item.type < gemWeapons.Length && gemWeapons[item.type];
 		}
 
 		public override void Unload() {
@@ -107,7 +107,7 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		private static bool IsWeapon(Item item) => item.damage > 0 && item.useStyle != 0 && item.ammo == 0 && item.pick == 0 && item.axe == 0
+		private static bool IsWeapon(Item item) => item.damage > 0 && item.useStyle != ItemUseStyleID.None && item.ammo == 0 && item.pick == 0 && item.axe == 0
 			&& item.hammer == 0 && !item.accessory;
 
 		public override void PostAddRecipes() {

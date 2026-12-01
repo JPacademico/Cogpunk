@@ -35,8 +35,8 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 	/// The buildings of Old Brass Town, drawn as text so they are easy to read and change. Built from the town's own
 	/// blocks and vanilla furniture in <see cref="OldBrassTownPass"/>.
 	/// <para>Legend. Blocks and air: <c>' '</c> leave the cavern as it is · <c>.</c> interior air, Weathered Plank
-	/// Wall behind · <c>P</c> Weathered Planks · <c>B</c> Tarnished Brass Plating · <c>S</c> Brass Sandstone
-	/// (blocks, plank wall behind) · <c>W</c> window (air, Glass Wall) · <c>F</c> bars (air, Iron Fence wall) ·
+	/// Wall behind · <c>P</c> Weathered Planks (plank wall behind) · <c>W</c> window (air, Glass Wall) ·
+	/// <c>F</c> bars (air, Iron Fence wall) ·
 	/// <c>D</c> doorway (air, plank wall) · <c>p</c> wood platform (plank wall) · <c>a</c> awning platform (cavern
 	/// wall kept) · <c>I</c> Wooden Beam (cavern wall kept) · <c>w</c> water (plank wall).</para>
 	/// <para>Furniture, placed after the blocks at the cell marked (vanilla <c>WorldGen.PlaceObject</c>, anchored at
@@ -54,9 +54,9 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 		public static readonly Blueprint Saloon = new(
 			"Saloon",
 			new[] {
-				"        BBBBBBBBBB        ",
-				"     BBBBBBBBBBBBBBBB     ",
-				"     BBBBBBBBBBBBBBBB     ",
+				"        PPPPPPPPPP        ",
+				"     PPPPPPPPPPPPPPPP     ",
+				"     PPPPPPPPPPPPPPPP     ",
 				" PPPPPPPPPPPPPPPPPPPPPPPP ",
 				" P..L...............L...P ",
 				" P.....WW..m.....WW...t.P ",
@@ -89,7 +89,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			"Store",
 			new[] {
 				"   PPPPPPPPPPPP   ",
-				" BBBBBBBBBBBBBBBB ",
+				" PPPPPPPPPPPPPPPP ",
 				" P.......L......P ",
 				" Pm.m.m.....m.m.P ",
 				"aPppppp....pppppPa",
@@ -102,16 +102,16 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 		public static readonly Blueprint Bank = new(
 			"Bank",
 			new[] {
-				"     BBBBBBBB     ",
-				"   BBBBBBBBBBBB   ",
-				" BBBBBBBBBBBBBBBB ",
-				" B....L....BFFFFB ",
-				" B.WW......BFFFFB ",
-				"aB.WW......BFFtFB ",
-				" D....m.....FFFFB ",
-				" D..........FFFFB ",
-				" D.C..T.c...FGFFB ",
-				"BBBBBBBBBBBBBBBBBB",
+				"     PPPPPPPP     ",
+				"   PPPPPPPPPPPP   ",
+				" PPPPPPPPPPPPPPPP ",
+				" P....L....PFFFFP ",
+				" P.WW......PFFFFP ",
+				"aP.WW......PFFtFP ",
+				" D....m.....FFFFP ",
+				" D..........FFFFP ",
+				" D.C..T.c...FGFFP ",
+				"PPPPPPPPPPPPPPPPPP",
 			});
 
 		public static readonly Blueprint WaterTower = new(

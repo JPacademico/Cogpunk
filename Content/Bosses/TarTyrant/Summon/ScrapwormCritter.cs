@@ -29,7 +29,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Summon
 			NPC.CloneDefaults(NPCID.Worm);
 			NPC.width = 16;
 			NPC.height = 6;
-			NPC.aiStyle = 66;
+			NPC.aiStyle = NPCAIStyleID.CritterWorm;
 			AIType = NPCID.Worm;
 			AnimationType = NPCID.Worm;
 			NPC.catchItem = ModContent.ItemType<Scrapworm>();

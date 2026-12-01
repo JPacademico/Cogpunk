@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Junkyard;
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Content.Research.Items;
+using Cogpunk.Content.Secrets.MetalCactus;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -327,7 +329,7 @@ namespace Cogpunk.Content.Research
 				return Blocker.Condition;
 			}
 			foreach (ResearchItemCost cost in node.Items) {
-				if (CountItems(cost) < cost.Count) {
+				if (CountItems(cost) < cost.RequiredCount(this)) {
 					return Blocker.Items;
 				}
 			}
@@ -380,7 +382,7 @@ namespace Cogpunk.Content.Research
 			}
 			Span<int> taken = stackalloc int[MaxDistinctKinds];          // a Distinct cost's kinds so far
 			foreach (ResearchItemCost cost in node.Items) {
-				int left = cost.Count;
+				int left = cost.RequiredCount(this);
 				int kinds = 0;
 				for (int i = 0; i < 50 && i < Player.inventory.Length && left > 0; i++) {
 					Item it = Player.inventory[i];
@@ -422,6 +424,19 @@ namespace Cogpunk.Content.Research
 				if (unlockedBits[k]) {
 					nodes[k].Passive?.Invoke(Player);
 				}
+			}
+		}
+
+		public override void PostUpdateRunSpeeds() {
+			if (Has(ResearchNodes.Superhot) && Player.GetModPlayer<SteamPlayer>().Overheated) {
+				Player.maxRunSpeed *= ResearchNodes.SuperhotSpeedMultiplier;
+				Player.accRunSpeed *= ResearchNodes.SuperhotSpeedMultiplier;
+			}
+		}
+
+		public override void ModifyWeaponDamage(Item item, ref StatModifier damage) {
+			if (item.ModItem is MechanistWeapon weapon && Has(weapon.IsMelee ? ResearchNodes.Frontliner : ResearchNodes.Backliner)) {
+				damage *= ResearchNodes.MechanistSpecializationDamageMultiplier;
 			}
 		}
 
@@ -664,6 +679,10 @@ namespace Cogpunk.Content.Research
 			}
 			if ((found & (FoundAlchemy | FoundCooking)) != (FoundAlchemy | FoundCooking)) {
 				FindStations();
+			}
+			ResearchNode secret = ResearchNodes.Get(ResearchNodes.ThatsPunk);
+			if (!Has(secret) && ModContent.GetInstance<MetalCactusSystem>().CanDiscover(Player) && UnlockRecord(secret)) {
+				Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.SecretDiscovered", secret.DisplayName.Value), new Color(223, 185, 78));
 			}
 			CheckReveals();
 			if (AllGemStaffs && !reportedStaffs && !ResearchWorld.AllGemStaffs) {
@@ -955,26 +974,33 @@ namespace Cogpunk.Content.Research
 			if (!Earned(key)) {
 				Grant(key, Language.GetTextValue("Mods.Cogpunk.Research.Tasks.Artifact", Lang.GetItemNameValue(type)));
 			}
-			ResearchNode record = ResearchNodes.Get(ResearchNodes.ArtifactNode(Artifacts.ArtifactSystem.Names[index]));
-			if (record != null && !Has(record)) {
-				lock (sync) {
-					unlocked.Add(record.Name);
-					if (revealed.Count < MaxSaved) {
-						revealed.Add(record.Name);
-					}
-				}
-				RebuildBits();
-				SyncPlayer(-1, Main.myPlayer, false);
-				MarkDirty();
-			}
+			UnlockRecord(ResearchNodes.Get(ResearchNodes.ArtifactNode(Artifacts.ArtifactSystem.Names[index])));
 			artifactFound = true;
+		}
+
+		private bool UnlockRecord(ResearchNode record) {
+			if (record?.Record != true || Has(record)) {
+				return false;
+			}
+			lock (sync) {
+				if (!unlocked.Add(record.Name)) {
+					return false;
+				}
+				if (revealed.Count < MaxSaved) {
+					revealed.Add(record.Name);
+				}
+			}
+			RebuildBits();
+			SyncPlayer(-1, Main.myPlayer, false);
+			MarkDirty();
+			return true;
 		}
 
 		/// <summary>A record of the Artifacts tab is filled, or an artifact's task was earned (a save from before its record).</summary>
 		private bool AnyArtifactRecord() {
 			var nodes = ResearchNodes.All;
 			for (int k = 0; k < nodes.Count; k++) {
-				if (nodes[k].Record && (Has(nodes[k]) || Earned(Artifacts.ArtifactSystem.TaskKey(nodes[k].IconItem)))) {
+				if (nodes[k].IsArtifactRecord && (Has(nodes[k]) || Earned(Artifacts.ArtifactSystem.TaskKey(nodes[k].IconItem)))) {
 					return true;
 				}
 			}

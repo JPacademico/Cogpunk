@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using System.IO;
 using Cogpunk.Content.OldBrassTown.Generation;
+using Cogpunk.Content.OldBrassTown.Tiles;
+using Cogpunk.Content.OldBrassTown.Walls;
+using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.WorldGeneration;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -19,6 +23,7 @@ namespace Cogpunk.Content.OldBrassTown
 	public sealed class OldBrassTownSystem : ModSystem
 	{
 		private const string AfterVanilla = "Micro Biomes";
+		private int woodenBuildingsFlag;
 
 		public static Rectangle Area { get; private set; }
 		public static bool Exists => Area.Width > 0 && Area.Height > 0;
@@ -44,6 +49,48 @@ namespace Cogpunk.Content.OldBrassTown
 
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {
 			GenPassUtils.InsertAfter(tasks, AfterVanilla, new OldBrassTownPass(), ref totalWeight);
+		}
+
+		public override void Load() {
+			woodenBuildingsFlag = WorldFlagSystem.Register("Westworld.WoodenBuildingsAndBarrelOre");
+		}
+
+		public override void PostWorldGen() {
+			if (Exists) {
+				WorldFlagSystem.Flag(woodenBuildingsFlag) = true;
+			}
+		}
+
+		public override void PostWorldLoad() {
+			if (!Exists || WorldFlagSystem.Get(woodenBuildingsFlag)) {
+				return;
+			}
+			ReplaceBuildingPlating();
+			OldBrassTownChests.UpdateLegacyBarrels();
+			WorldFlagSystem.Flag(woodenBuildingsFlag) = true;
+		}
+
+		private static void ReplaceBuildingPlating() {
+			int plating = ModContent.TileType<TarnishedBrassPlatingTile>();
+			int plankWall = ModContent.WallType<WeatheredPlankWallTile>();
+			ushort plank = (ushort)ModContent.TileType<WeatheredPlankTile>();
+			Rectangle bounds = Rectangle.Intersect(Area, new Rectangle(TileSafety.EditMargin, TileSafety.EditMargin,
+				Main.maxTilesX - 2 * TileSafety.EditMargin, Main.maxTilesY - 2 * TileSafety.EditMargin));
+			Rectangle changed = Rectangle.Empty;
+			for (int x = bounds.Left; x < bounds.Right; x++) {
+				for (int y = bounds.Top; y < bounds.Bottom; y++) {
+					Tile tile = Main.tile[x, y];
+					if (tile.HasTile && tile.TileType == plating && tile.WallType == plankWall && ContainsTile(new Point(x, y))) {
+						tile.TileType = plank;
+						Rectangle cell = new(x, y, 1, 1);
+						changed = changed.IsEmpty ? cell : Rectangle.Union(changed, cell);
+					}
+				}
+			}
+			if (!changed.IsEmpty) {
+				changed.Inflate(1, 1);
+				WorldGen.RangeFrame(changed.Left, changed.Top, changed.Right, changed.Bottom);
+			}
 		}
 
 		public override void ClearWorld() {

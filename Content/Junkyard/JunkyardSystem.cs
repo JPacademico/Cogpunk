@@ -5,6 +5,7 @@ using Cogpunk.Content.Junkyard.Generation;
 using Cogpunk.Content.Junkyard.Items;
 using Cogpunk.Content.Junkyard.Map;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.WorldGeneration;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -35,6 +36,7 @@ namespace Cogpunk.Content.Junkyard
 		private const string VanillaReset = "Reset";
 		private const string VanillaTerrain = "Terrain";
 		private const int LegacyPetroleumRows = 8;
+		private static int slopeRepairFlag;
 		public static void SetBounds(Rectangle surface, Rectangle pool) {
 			SurfaceArea = surface;
 			PoolArea = pool;
@@ -49,7 +51,14 @@ namespace Cogpunk.Content.Junkyard
 		}
 
 		public override void Load() {
+			slopeRepairFlag = WorldFlagSystem.Register("Junkyard.SurfaceSlopesFixed");
 			On_WorldGen.oceanDepths += ExcludeReplacedOcean;
+		}
+
+		public override void PostWorldGen() {
+			if (Exists) {
+				WorldFlagSystem.Flag(slopeRepairFlag) = true;
+			}
 		}
 
 		private static bool ExcludeReplacedOcean(On_WorldGen.orig_oceanDepths orig, int x, int y) {
@@ -87,6 +96,13 @@ namespace Cogpunk.Content.Junkyard
 				return;
 			}
 			AddMissingCacheItems();
+			if (!WorldFlagSystem.Get(slopeRepairFlag)) {
+				int repaired = JunkyardSurface.RepairLegacySlopes(SurfaceArea);
+				WorldFlagSystem.Flag(slopeRepairFlag) = true;
+				if (repaired > 0) {
+					SafeLog.Info("Junkyard.SurfaceSlopesFixed", $"Junkyard: repaired {repaired} misplaced surface slopes.");
+				}
+			}
 			int placeholder = ModContent.TileType<UnloadedNonSolidTile>();
 			Rectangle pool = PoolArea;
 			int converted = 0;

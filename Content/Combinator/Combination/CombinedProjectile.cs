@@ -111,8 +111,9 @@ namespace Cogpunk.Content.Combinator.Combination
 		/// vanilla type's AI, decompiled <c>ProjectileLoader.ProjectileAI</c>); -1 when out of the set's range.
 		/// </summary>
 		private static int SetKey(Projectile projectile) {
-			int key = projectile.ModProjectile != null && projectile.ModProjectile.AIType > 0 ? projectile.ModProjectile.AIType : projectile.type;
-			return key > 0 && key < ProjectileID.Sets.YoyosMaximumRange.Length ? key : -1;
+			int key = projectile.ModProjectile != null && projectile.ModProjectile.AIType > ProjectileID.None
+				? projectile.ModProjectile.AIType : projectile.type;
+			return key > ProjectileID.None && key < ProjectileID.Sets.YoyosMaximumRange.Length ? key : -1;
 		}
 
 		public override bool PreAI(Projectile projectile) {

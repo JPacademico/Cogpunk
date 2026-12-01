@@ -14,34 +14,26 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Pets
 {
 	/// <summary>
-	/// Jade Spirit vanity pet summoned by <see cref="JadeToken"/>. Glides after its owner on a swirling jade-mist vortex,
-	/// phases through terrain when far behind or blocked, settles to sleep after 5 seconds idle, and emits a soft cyan-jade glow.
+	/// The Jade Token's masked spirit follows its owner in the air and dozes in place when they stand still.
 	/// </summary>
 	public class JadeFoxPet : CogpunkProjectile
 	{
-		private enum PetState { Follow, Float, Sleep, Wake }
+		private enum PetState { Hover, Sleep, Wake }
 
 		public const int FrameCount = 24;
 		public const int FrameIdle = 0, IdleFrames = 4, IdleTicksPerFrame = 10;
-		public const int FrameTrot = 4, TrotFrames = 6;
+		public const int FrameGlide = 4, GlideFrames = 6, GlideTicksPerFrame = 5;
 		public const int FrameFloat = 10, FloatFrames = 4, FloatTicksPerFrame = 6;
 		public const int FrameSettle = 14, SettleTicksPerFrame = 12;
 		public const int FrameSleep = 16, SleepTicksPerFrame = 36;
 		public const int FrameWake = 18, WakeTicksPerFrame = 6, WakeTicks = 3 * WakeTicksPerFrame;
-		public const int FrameJump = 21;
+		public const int FrameVertical = 21;
 
 		private static readonly byte[] IdleSequence = { 0, 1, 2, 1, 0, 1, 2, 3 };
-
-		public const int OriginX = 28, FootPadding = 2;
-		public const float TrotAnimDistance = 12f;
-		public static readonly Vector3 Light = new(0.10f, 0.38f, 0.34f);
-
-		public const int SleepDelay = 300;
-		private const float Gravity = 0.4f, MaxFallSpeed = 10f, Acceleration = 0.3f, WalkSpeed = 4.5f, RunSpeed = 7.5f, JumpSpeed = 7.5f;
-		public const float FollowOffset = 50f, FloatBehind = 50f, FloatAbove = 40f;
-		private const float FloatStartDistance = 480f, FloatStopDistance = 120f, WakeDistance = 200f, TeleportDistance = 2000f;
-		private const int StuckTicksBeforeFloating = 45;
-		public const float StuckDistance = 64f;
+		private static readonly Vector3 Light = new(0.06f, 0.28f, 0.22f);
+		private const int BottomPadding = 2, SleepDelay = 300;
+		private const float HoverBehind = 46f, HoverAbove = 32f, TeleportDistance = 2000f;
+		private const float CruiseSpeed = 8f, CatchUpSpeed = 15f, CatchUpDistance = 120f;
 
 		private static Asset<Texture2D> glowSheet;
 
@@ -52,17 +44,29 @@ namespace Cogpunk.Content.Coghaven.Pets
 
 		private ref float StateTimer => ref Projectile.ai[1];
 		private ref float StillTicks => ref Projectile.localAI[0];
-		private ref float TrotDistance => ref Projectile.localAI[1];
-		private ref float StuckTicks => ref Projectile.localAI[2];
 
-		private bool onGround, hitWall;
+		internal Vector2 GlowPosition => Projectile.Bottom - new Vector2(0f, 26f);
+
+		internal float GlowStrength {
+			get {
+				float pulse = CogpunkClientConfig.Instance?.ReduceFlashing == true
+					? 0.9f
+					: 0.88f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.8f + Projectile.identity * 0.8f);
+				float rest = State switch {
+					PetState.Sleep => MathHelper.Clamp(StateTimer / (2f * SettleTicksPerFrame), 0f, 1f),
+					PetState.Wake => 1f - MathHelper.Clamp(StateTimer / WakeTicks, 0f, 1f),
+					_ => 0f,
+				};
+				return pulse * MathHelper.Lerp(1f, 0.65f, rest) * Projectile.Opacity;
+			}
+		}
 
 		public override void SetStaticDefaults() {
 			Main.projFrames[Type] = FrameCount;
 			Main.projPet[Type] = true;
-			ProjectileID.Sets.CharacterPreviewAnimations[Type] = ProjectileID.Sets.SimpleLoop(FrameTrot, TrotFrames, 5)
-				.WhenNotSelected(FrameIdle, 3, 12)
-				.WithOffset(-8f, 0f);
+			ProjectileID.Sets.CharacterPreviewAnimations[Type] = ProjectileID.Sets.SimpleLoop(FrameGlide, GlideFrames, GlideTicksPerFrame)
+				.WhenNotSelected(FrameIdle, IdleFrames, IdleTicksPerFrame)
+				.WithOffset(-8f, -6f);
 			if (!Main.dedServ) {
 				const string path = "Cogpunk/Content/Coghaven/Pets/JadeFoxPet_Glow";
 				glowSheet = ModContent.HasAsset(path) ? ModContent.Request<Texture2D>(path) : null;
@@ -74,13 +78,14 @@ namespace Cogpunk.Content.Coghaven.Pets
 		}
 
 		public override void SetDefaults() {
-			Projectile.width = 24;
-			Projectile.height = 36;
+			Projectile.width = 18;
+			Projectile.height = 24;
 			Projectile.aiStyle = -1;
 			Projectile.friendly = false;
 			Projectile.hostile = false;
 			Projectile.penetrate = -1;
-			Projectile.tileCollide = true;
+			Projectile.tileCollide = false;
+			Projectile.ignoreWater = true;
 			Projectile.netImportant = true;
 			Projectile.timeLeft = 2;
 		}
@@ -99,142 +104,71 @@ namespace Cogpunk.Content.Coghaven.Pets
 				Projectile.timeLeft = 2;
 			}
 			bool isOwner = Projectile.owner == Main.myPlayer;
-			bool grounded = onGround;
-			bool blocked = hitWall;
-			onGround = false;
-			hitWall = false;
-
-			float distanceSq = Vector2.DistanceSquared(owner.Center, Projectile.Center);
-			if (isOwner && distanceSq > TeleportDistance * TeleportDistance) {
-				Projectile.Center = owner.Center;
+			float bob = MathF.Sin(Main.GlobalTimeWrappedHourly * 3f + Projectile.identity * 0.8f) * 3f;
+			Vector2 spot = owner.Center + new Vector2(-owner.direction * HoverBehind, -HoverAbove * owner.gravDir + bob);
+			Vector2 offset = spot - Projectile.Center;
+			float distance = offset.Length();
+			if (!float.IsFinite(distance) || (isOwner && distance > TeleportDistance)) {
+				Projectile.Center = spot;
 				Projectile.velocity = Vector2.Zero;
-				ChangeState(PetState.Follow, isOwner);
-				Projectile.netUpdate = true;
-			}
-			StateTimer++;
-			switch (State) {
-				case PetState.Float:
-					UpdateFloat(owner, isOwner);
-					break;
-				case PetState.Sleep:
-					UpdateSleep(owner, isOwner, distanceSq);
-					break;
-				case PetState.Wake:
-					UpdateWake(isOwner);
-					break;
-				default:
-					UpdateFollow(owner, isOwner, grounded, blocked, distanceSq);
-					break;
-			}
-			MathSafety.Sanitize(ref Projectile.velocity);
-			if (!MathSafety.IsFinite(Projectile.position)) {
-				Projectile.Center = owner.Center;
-			}
-			UpdateFrame(grounded);
-			if (!Main.dedServ) {
-				Lighting.AddLight(Projectile.Center, State == PetState.Sleep ? Light * 0.6f : Light);
-			}
-		}
-
-		private void UpdateFollow(Player owner, bool isOwner, bool grounded, bool blocked, float distanceSq) {
-			Projectile.tileCollide = true;
-			float dx = owner.Center.X - (owner.direction * FollowOffset) - Projectile.Center.X;
-			float absDx = Math.Abs(dx);
-			bool wantsToMove = absDx > 24f;
-			if (wantsToMove) {
-				float maxSpeed = absDx > 160f ? RunSpeed : WalkSpeed;
-				Projectile.velocity.X = MathHelper.Clamp(Projectile.velocity.X + Math.Sign(dx) * Acceleration, -maxSpeed, maxSpeed);
-				Projectile.spriteDirection = Math.Sign(dx);
-			}
-			else {
-				Projectile.velocity.X *= 0.85f;
-				if (Math.Abs(Projectile.velocity.X) < 0.05f) {
-					Projectile.velocity.X = 0f;
-				}
-				Projectile.spriteDirection = owner.Center.X >= Projectile.Center.X ? 1 : -1;
-			}
-			Collision.StepUp(ref Projectile.position, ref Projectile.velocity, Projectile.width, Projectile.height, ref Projectile.stepSpeed, ref Projectile.gfxOffY);
-			bool ownerAbove = owner.velocity.Y == 0f && owner.Bottom.Y < Projectile.Bottom.Y - 48f && absDx < 160f;
-			if (grounded && ((wantsToMove && blocked) || ownerAbove)) {
-				Projectile.velocity.Y = -JumpSpeed;
+				offset = Vector2.Zero;
+				distance = 0f;
 				if (isOwner) {
-					Projectile.netUpdate = true;
+					ChangeState(PetState.Hover);
 				}
 			}
-			Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + Gravity, MaxFallSpeed);
-			StuckTicks = wantsToMove && blocked && absDx > StuckDistance ? StuckTicks + 1 : 0f;
-			if (!isOwner) {
-				return;
-			}
-			if (distanceSq > FloatStartDistance * FloatStartDistance || StuckTicks > StuckTicksBeforeFloating) {
-				ChangeState(PetState.Float, isOwner);
-				return;
-			}
-			bool ownerStill = owner.velocity.LengthSquared() < 0.01f;
-			StillTicks = ownerStill && grounded && !wantsToMove ? StillTicks + 1 : 0f;
-			if (StillTicks >= SleepDelay) {
-				ChangeState(PetState.Sleep, isOwner);
-			}
-		}
+			bool catchingUp = distance > CatchUpDistance;
+			float speed = Math.Min(distance * 0.15f, catchingUp ? CatchUpSpeed : CruiseSpeed);
+			Vector2 wanted = offset.SafeNormalize(Vector2.Zero) * speed;
+			Projectile.velocity = Vector2.Lerp(Projectile.velocity, wanted, 0.14f);
+			MathSafety.Sanitize(ref Projectile.velocity);
+			Projectile.spriteDirection = Math.Abs(Projectile.velocity.X) > 0.75f ? Math.Sign(Projectile.velocity.X) : owner.direction;
 
-		private void UpdateFloat(Player owner, bool isOwner) {
-			Projectile.tileCollide = false;
-			Vector2 target = owner.Center + new Vector2(-owner.direction * FloatBehind, -FloatAbove);
-			Vector2 toTarget = target - Projectile.Center;
-			float speed = Math.Min(toTarget.Length() / 12f + 2f, 14f);
-			Projectile.velocity = Vector2.Lerp(Projectile.velocity, toTarget.SafeNormalize(Vector2.Zero) * speed, 0.1f);
-			if (Math.Abs(Projectile.velocity.X) > 0.2f) {
-				Projectile.spriteDirection = Math.Sign(Projectile.velocity.X);
+			StateTimer++;
+			if (isOwner) {
+				UpdateRest(owner, distance);
 			}
-			if (!Main.dedServ && CogpunkClientConfig.RollEffect() && Main.rand.NextBool(4)
-				&& SafeSpawn.TryNewDust(Projectile.Bottom + new Vector2(-8f, -10f), 16, 6, DustID.GemEmerald, out Dust wisp, 0f, 0.4f)) {
-				wisp.noGravity = true;
-				wisp.scale = 0.75f;
-			}
-			if (isOwner && Vector2.DistanceSquared(owner.Center, Projectile.Center) < FloatStopDistance * FloatStopDistance
-				&& owner.velocity.Y == 0f && !Collision.SolidCollision(Projectile.position, Projectile.width, Projectile.height)) {
-				ChangeState(PetState.Follow, isOwner);
-			}
-		}
-
-		private void UpdateSleep(Player owner, bool isOwner, float distanceSq) {
-			Projectile.tileCollide = true;
-			Projectile.velocity.X *= 0.8f;
-			Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + Gravity, MaxFallSpeed);
-			if (isOwner && (owner.velocity.LengthSquared() > 0.25f || distanceSq > WakeDistance * WakeDistance)) {
-				ChangeState(PetState.Wake, isOwner);
-			}
-		}
-
-		private void UpdateWake(bool isOwner) {
-			Projectile.tileCollide = true;
-			Projectile.velocity.X = 0f;
-			if (StateTimer == 1f && !Main.dedServ) {
+			if (State == PetState.Wake && StateTimer == 1f && !Main.dedServ) {
 				SoundEngine.PlaySound(SoundID.Item25 with { Volume = 0.25f, Pitch = 0.6f }, Projectile.Center);
 			}
-			Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + Gravity, MaxFallSpeed);
-			if (isOwner && StateTimer >= WakeTicks) {
-				ChangeState(PetState.Follow, isOwner);
+			UpdateFrame(catchingUp);
+			if (!Main.dedServ) {
+				Lighting.AddLight(GlowPosition, Light * GlowStrength);
 			}
 		}
 
-		private void ChangeState(PetState next, bool isOwner) {
-			if (!isOwner) {
-				return;
+		private void UpdateRest(Player owner, float distance) {
+			float ownerSpeedSq = owner.velocity.LengthSquared();
+			switch (State) {
+				case PetState.Sleep:
+					if (ownerSpeedSq > 0.25f || distance > 36f) {
+						ChangeState(PetState.Wake);
+					}
+					break;
+				case PetState.Wake:
+					if (StateTimer >= WakeTicks) {
+						ChangeState(PetState.Hover);
+					}
+					break;
+				default:
+					StillTicks = ownerSpeedSq < 0.01f && distance < 12f ? StillTicks + 1f : 0f;
+					if (StillTicks >= SleepDelay) {
+						ChangeState(PetState.Sleep);
+					}
+					break;
 			}
+		}
+
+		private void ChangeState(PetState next) {
 			State = next;
 			StateTimer = 0f;
 			StillTicks = 0f;
-			StuckTicks = 0f;
 			Projectile.netUpdate = true;
 		}
 
-		private void UpdateFrame(bool grounded) {
+		private void UpdateFrame(bool catchingUp) {
 			int t = (int)StateTimer;
 			switch (State) {
-				case PetState.Float:
-					Projectile.frame = FrameFloat + t / FloatTicksPerFrame % FloatFrames;
-					break;
 				case PetState.Sleep:
 					Projectile.frame = t < SettleTicksPerFrame * 2
 						? FrameSettle + t / SettleTicksPerFrame
@@ -244,19 +178,14 @@ namespace Cogpunk.Content.Coghaven.Pets
 					Projectile.frame = FrameWake + Math.Min(2, t / WakeTicksPerFrame);
 					break;
 				default:
-					float speed = Math.Abs(Projectile.velocity.X);
-					if (!grounded && Math.Abs(Projectile.velocity.Y) > 0.5f) {
-						Projectile.frame = FrameJump + (Projectile.velocity.Y < -1.8f ? 0 : Projectile.velocity.Y < 1.8f ? 1 : 2);
+					if (catchingUp) {
+						Projectile.frame = FrameFloat + t / FloatTicksPerFrame % FloatFrames;
 					}
-					else if (speed > 0.3f) {
-						if (Projectile.frame < FrameTrot || Projectile.frame >= FrameTrot + TrotFrames) {
-							Projectile.frame = FrameTrot;
-						}
-						TrotDistance += speed;
-						if (TrotDistance >= TrotAnimDistance) {
-							TrotDistance = 0f;
-							Projectile.frame = FrameTrot + (Projectile.frame - FrameTrot + 1) % TrotFrames;
-						}
+					else if (Math.Abs(Projectile.velocity.Y) > 1.25f && Math.Abs(Projectile.velocity.Y) > Math.Abs(Projectile.velocity.X)) {
+						Projectile.frame = FrameVertical + (Projectile.velocity.Y < -2f ? 0 : Projectile.velocity.Y > 2f ? 2 : 1);
+					}
+					else if (Projectile.velocity.LengthSquared() > 1f) {
+						Projectile.frame = FrameGlide + t / GlideTicksPerFrame % GlideFrames;
 					}
 					else {
 						Projectile.frame = FrameIdle + IdleSequence[(int)(Main.GameUpdateCount / IdleTicksPerFrame % (uint)IdleSequence.Length)];
@@ -265,29 +194,19 @@ namespace Cogpunk.Content.Coghaven.Pets
 			}
 		}
 
-		public override bool OnTileCollide(Vector2 oldVelocity) {
-			if (Projectile.velocity.X != oldVelocity.X) {
-				hitWall = true;
-			}
-			if (Projectile.velocity.Y != oldVelocity.Y && oldVelocity.Y > 0f) {
-				onGround = true;
-			}
-			return false;
-		}
-
 		public override bool PreDraw(ref Color lightColor) {
 			Texture2D texture = TextureAssets.Projectile[Type].Value;
 			int frameHeight = texture.Height / FrameCount;
 			int frame = Math.Clamp(Projectile.frame, 0, FrameCount - 1);
 			Rectangle source = new(0, frame * frameHeight, texture.Width, frameHeight);
 			bool flip = Projectile.spriteDirection == -1;
-			Vector2 origin = new(flip ? texture.Width - OriginX : OriginX, frameHeight - FootPadding);
-			Vector2 position = (Projectile.Bottom + new Vector2(0f, Projectile.gfxOffY) - Main.screenPosition).Floor();
+			Vector2 origin = new(texture.Width * 0.5f, frameHeight - BottomPadding);
+			Vector2 position = (Projectile.Bottom - Main.screenPosition).Floor();
 			SpriteEffects effects = flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 
 			Main.EntitySpriteDraw(texture, position, source, Projectile.GetAlpha(lightColor), 0f, origin, 1f, effects);
-			if (glowSheet?.IsLoaded == true && glowSheet.Value.Height == texture.Height) {
-				Main.EntitySpriteDraw(glowSheet.Value, position, source, Color.White * Projectile.Opacity, 0f, origin, 1f, effects);
+			if (glowSheet?.IsLoaded == true && glowSheet.Value.Height == texture.Height && glowSheet.Value.Width == texture.Width) {
+				Main.EntitySpriteDraw(glowSheet.Value, position, source, Color.White * (0.7f * GlowStrength), 0f, origin, 1f, effects);
 			}
 			return false;
 		}

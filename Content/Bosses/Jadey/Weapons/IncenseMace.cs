@@ -38,6 +38,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public const float DamageBonus = 0.10f, SpeedBonus = 0.10f;
 
 		public override int SteamCost => SwingSteam;
+		public override bool IsMelee => true;
 
 		public override int SteamCostFor(Player player) => player.altFunctionUse == 2 ? AuraSteam : SwingSteam;
 

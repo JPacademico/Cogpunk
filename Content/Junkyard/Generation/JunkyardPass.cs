@@ -471,11 +471,11 @@ namespace Cogpunk.Content.Junkyard.Generation
 				if (!tile.HasTile || (tile.TileType != sand && tile.TileType != scrap) || Main.tile[x, y - 1].HasTile) {
 					continue;
 				}
-				if (!WorldGen.SolidTile(x - 1, y) && WorldGen.SolidTile(x - 1, y + 1) && WorldGen.SolidTile(x + 1, y) && !Main.tile[x + 1, y - 1].HasTile) {
-					WorldGen.SlopeTile(x, y, 2);
+				if (JunkyardSurface.CanBevel(x, y, -1)) {
+					WorldGen.SlopeTile(x, y, (int)SlopeType.SlopeDownRight);
 				}
-				else if (!WorldGen.SolidTile(x + 1, y) && WorldGen.SolidTile(x + 1, y + 1) && WorldGen.SolidTile(x - 1, y) && !Main.tile[x - 1, y - 1].HasTile) {
-					WorldGen.SlopeTile(x, y, 1);
+				else if (JunkyardSurface.CanBevel(x, y, 1)) {
+					WorldGen.SlopeTile(x, y, (int)SlopeType.SlopeDownLeft);
 				}
 			}
 		}

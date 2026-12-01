@@ -99,7 +99,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Buffs
 		}
 
 		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) {
-			return lateInstantiation && gives != null && entity.type > 0 && entity.type < gives.Length && gives[entity.type];
+			return lateInstantiation && gives != null && entity.type > NPCID.None && entity.type < gives.Length && gives[entity.type];
 		}
 
 		public override void OnHitPlayer(NPC npc, Player target, Player.HurtInfo hurtInfo) {

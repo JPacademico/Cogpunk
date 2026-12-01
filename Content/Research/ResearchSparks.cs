@@ -51,6 +51,15 @@ namespace Cogpunk.Content.Research
 			lastBurstNpc = -1;
 		}
 
+		/// <summary>The owner's Loose Wires vent uses the same spark as the spark research chain.</summary>
+		internal static void VentOverheatSpark(Player player) {
+			Vector2 velocity = Main.rand.NextVector2CircularEdge(6f, 6f);
+			if (SafeSpawn.TryNewProjectile(player.GetSource_Misc(ResearchNodes.LooseWires), player.Center, velocity,
+				ProjectileID.WandOfSparkingSpark, ResearchNodes.LooseWiresSparkDamage, 1.5f, out Projectile spark, player.whoAmI, 4f)) {
+				spark.DamageType = DamageClass.Generic;
+			}
+		}
+
 		/// <summary>Owner's client: spawns 2-4 sparks around an enemy just killed by <paramref name="player"/>, chaining up to
 		/// <see cref="MaxChainDepth"/> generations when one of those sparks kills another enemy.</summary>
 		public static void BurstOnKill(Player player, NPC target, Projectile killingProj, int damageDone) {

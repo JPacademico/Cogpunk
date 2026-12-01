@@ -1,6 +1,7 @@
 using System;
 using Cogpunk.Content.Junkyard.Weapons;
 using Cogpunk.Content.Mechanist.Weapons;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
@@ -69,10 +70,14 @@ namespace Cogpunk.Content.Mechanist
 		/// <summary>Never overheats: a Mechanist weapon without enough steam just doesn't fire (the Serene Tear); reset every tick.</summary>
 		public bool OverheatImmune;
 
+		// SetControls runs before the next equipment update and reads the last completed equipment pass.
+		internal bool CanStandStillWhileOverheated;
+
 		/// <summary>Overheated: set when a Mechanist weapon is used without enough steam, cleared when the tank is full.</summary>
 		public bool Overheated { get; private set; }
 
 		private int sinceAttack = RegenDelayTicks;
+		private int looseWiresTicks;
 		private int gaugeTimer;
 		private int noTankHintTimer;
 		private float regenCarry;
@@ -114,12 +119,14 @@ namespace Cogpunk.Content.Mechanist
 			SteamRegenMultiplier = 1f;
 			SteamAsMana = false;
 			OverheatImmune = false;
+			CanStandStillWhileOverheated = false;
 		}
 
 		public override void UpdateDead() {
 			ResetEffects();
 			Overheated = false;
 			overheatPending = false;
+			looseWiresTicks = 0;
 		}
 
 		public override void OnRespawn() {
@@ -388,6 +395,13 @@ namespace Cogpunk.Content.Mechanist
 			if (Overheated && (Steam >= SteamMax || OverheatImmune)) {
 				EndOverheat();
 			}
+			if (!Overheated || !Player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.LooseWires)) {
+				looseWiresTicks = 0;
+			}
+			else if (++looseWiresTicks >= ResearchNodes.LooseWiresIntervalTicks) {
+				looseWiresTicks = 0;
+				ResearchSparks.VentOverheatSpark(Player);
+			}
 			bool relevant = Overheated || Steam < SteamMax || SteamMaxBonus != 0 || SteamCostMultiplier != 1f
 				|| Player.HeldItem.ModItem is MechanistWeapon || (SteamMax > 0 && Player.HeldItem.ModItem is ISteamSkill);
 			gaugeTimer = relevant ? GaugeLingerTicks : Math.Max(0, gaugeTimer - 1);
@@ -444,7 +458,7 @@ namespace Cogpunk.Content.Mechanist
 		/// velocity reaches the others with the player's sync.
 		/// </summary>
 		public override void SetControls() {
-			if (!Overheated || Player.whoAmI != Main.myPlayer || Player.dead) {
+			if (!Overheated || Player.whoAmI != Main.myPlayer || Player.dead || CanStandStillWhileOverheated) {
 				heldDir = 0;
 				return;
 			}

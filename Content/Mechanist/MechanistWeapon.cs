@@ -28,6 +28,9 @@ namespace Cogpunk.Content.Mechanist
 		/// <summary>Steam spent per use, before the player's cost multiplier.</summary>
 		public abstract int SteamCost { get; }
 
+		/// <summary>Mechanist specialization for this attack style. Projectile-driven melee can override the swing default.</summary>
+		public virtual bool IsMelee => Item.useStyle == ItemUseStyleID.Swing;
+
 		/// <summary>
 		/// The steam cost's multiplier from this item's reforge; 1 without one. An instance field: <c>Item.Prefix</c>
 		/// runs the prefix's <c>Apply</c> on every load, net receive and reforge, after <c>SetDefaults</c> made a fresh

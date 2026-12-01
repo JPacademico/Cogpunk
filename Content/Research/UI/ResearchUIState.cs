@@ -193,11 +193,13 @@ namespace Cogpunk.Content.Research.UI
 			ResearchNodes.MechanistTab => "Mods.Cogpunk.Research.Tabs.Mechanist",
 			ResearchNodes.MysteryTab => "Mods.Cogpunk.Research.Tabs.Mystery",
 			ResearchNodes.ArtifactsTab => "Mods.Cogpunk.Research.Tabs.Artifacts",
+			ResearchNodes.SecretsTab => "Mods.Cogpunk.Research.Tabs.Secrets",
 			_ => "Mods.Cogpunk.Research.Tabs.Main",
 		};
 
-		/// <summary>The main and Mechanist tabs are always available.</summary>
+		/// <summary>The main, Mechanist and Secrets tabs are always available.</summary>
 		public static bool TabShown(int tab, ResearchPlayer r) => tab == ResearchNodes.MainTab || tab == ResearchNodes.MechanistTab
+			|| tab == ResearchNodes.SecretsTab
 			|| (tab == ResearchNodes.MysteryTab && r.MysteryTab) || (tab == ResearchNodes.ArtifactsTab && r.ArtifactsTab);
 
 		private float Layout() {
@@ -267,8 +269,8 @@ namespace Cogpunk.Content.Research.UI
 	}
 
 	/// <summary>
-	/// The tree: every visible node (secret ones once revealed) as a square with its item's sprite, row 0 at the
-	/// bottom ("from bottom-up order"); curved arrows only between the nodes a node <see cref="ResearchNode.Links"/>
+	/// The tree: every visible node (secret ones once revealed) as a square with its item's sprite. The main tab
+	/// starts at The Basics in the center; curved arrows only connect the nodes a node <see cref="ResearchNode.Links"/>
 	/// to; the starry field behind drifts a little as the view is dragged. Dragging: hold the left button anywhere
 	/// in the field, a node too, and move past <see cref="DragThreshold"/> px; the view follows the mouse, kept so
 	/// some node stays in sight (<see cref="ClampPan"/>: the visible nodes' bounds), and the release doesn't count
@@ -282,6 +284,7 @@ namespace Cogpunk.Content.Research.UI
 	{
 		public const int NodeSize = 56;
 		public const float SpacingX = 132f, SpacingY = 116f, BottomMargin = 64f;
+		private const int BranchPadding = 8, BranchHeaderHeight = 22;
 		public const int Stars = 260;
 		private const int StarField = 2048;
 		public const float DragThreshold = 6f, PanMargin = 24f;
@@ -301,6 +304,16 @@ namespace Cogpunk.Content.Research.UI
 		private bool pressing, moved;
 		private Vector2 pressAt, pressPan;
 		private Rectangle[] rects = Array.Empty<Rectangle>();
+		private readonly Rectangle[] branchBounds = new Rectangle[Enum.GetValues<ResearchBranch>().Length];
+		private static readonly (ResearchBranch Branch, string Label, Color Accent)[] MainBranches = {
+			(ResearchBranch.Cactus, "Mods.Cogpunk.Research.Branches.Cactus", new Color(166, 195, 113)),
+			(ResearchBranch.Gems, "Mods.Cogpunk.Research.Branches.Gems", new Color(151, 204, 187)),
+			(ResearchBranch.Economics, "Mods.Cogpunk.Research.Branches.Economics", new Color(229, 197, 120)),
+			(ResearchBranch.Sparks, "Mods.Cogpunk.Research.Branches.Sparks", new Color(235, 165, 113)),
+			(ResearchBranch.Exploration, "Mods.Cogpunk.Research.Branches.Exploration", new Color(144, 187, 221)),
+			(ResearchBranch.Combat, "Mods.Cogpunk.Research.Branches.Combat", new Color(226, 149, 149)),
+			(ResearchBranch.Utility, "Mods.Cogpunk.Research.Branches.Utility", new Color(193, 177, 223)),
+		};
 		private Item[] icons = Array.Empty<Item>();
 		private int hovered = -1, tipFor = -2, tipStamp = -1;
 		private string tip = "";
@@ -337,6 +350,19 @@ namespace Cogpunk.Content.Research.UI
 		private bool OnTab(ResearchNode node) => node.Tab == Tab && (Tab != ResearchNodes.ArtifactsTab
 			|| (ArtifactItemType > ItemID.None && node.ArtifactItemType == ArtifactItemType));
 
+		private bool IsMainTab => Tab == ResearchNodes.MainTab;
+		private float ColumnStep(float width) => IsMainTab ? MathHelper.Clamp(width / 7.5f, 70f, 84f) : SpacingX;
+		private float RowStep(float height) => Tab switch {
+			ResearchNodes.MainTab => MathHelper.Clamp(height / 5f, 64f, 70f),
+			ResearchNodes.MechanistTab => MathHelper.Clamp((height - NodeSize - 24f) / 3f, 54f, 88f),
+			_ => SpacingY,
+		};
+		private float RowOrigin(float height) => Tab switch {
+			ResearchNodes.MainTab => height * 0.5f,
+			ResearchNodes.MechanistTab => height * 0.5f + 1.5f * RowStep(height),
+			_ => height - BottomMargin,
+		};
+
 		public void SelectArtifact(int itemType) {
 			if (ArtifactItemType != itemType) {
 				ArtifactItemType = itemType;
@@ -363,11 +389,18 @@ namespace Cogpunk.Content.Research.UI
 			}
 			CalculatedStyle d = GetDimensions();
 			float cx = d.X + d.Width / 2f + pan.X;
-			float bottom = d.Y + d.Height - BottomMargin + pan.Y;
+			float originY = d.Y + RowOrigin(d.Height) + pan.Y;
+			float columnStep = ColumnStep(d.Width), rowStep = RowStep(d.Height);
+			Array.Clear(branchBounds);
 			for (int k = 0; k < nodes.Count; k++) {
-				int x = (int)MathF.Round(cx + nodes[k].Column * SpacingX - NodeSize / 2f);
-				int y = (int)MathF.Round(bottom - nodes[k].Row * SpacingY - NodeSize / 2f);
+				ResearchNode node = nodes[k];
+				int x = (int)MathF.Round(cx + node.Column * columnStep - NodeSize / 2f);
+				int y = (int)MathF.Round(originY - node.Row * rowStep - NodeSize / 2f);
 				rects[k] = new Rectangle(x, y, NodeSize, NodeSize);
+				if (IsMainTab && node.Tab == ResearchNodes.MainTab && node.Branch != ResearchBranch.None) {
+					ref Rectangle bounds = ref branchBounds[(int)node.Branch];
+					bounds = bounds.IsEmpty ? rects[k] : Rectangle.Union(bounds, rects[k]);
+				}
 			}
 		}
 
@@ -395,14 +428,13 @@ namespace Cogpunk.Content.Research.UI
 			}
 		}
 
-		/// <summary>Keeps the visible nodes reachable: content narrower than the view stays inside it, wider content can be
-		/// moved until its far edge reaches the view's (<see cref="PanMargin"/> px in).</summary>
+		/// <summary>Keeps every branch on the main tab and every visible node on the other tabs reachable.</summary>
 		private void ClampPan() {
 			var nodes = ResearchNodes.All;
 			ResearchPlayer research = Main.LocalPlayer.GetModPlayer<ResearchPlayer>();
 			int minC = 0, maxC = 0, minR = 0, maxR = 0;
 			for (int k = 0; k < nodes.Count; k++) {
-				if (!OnTab(nodes[k]) || (!nodes[k].Teaser && !research.Visible(nodes[k]))) {
+				if (!OnTab(nodes[k]) || (!IsMainTab && !nodes[k].Teaser && !research.Visible(nodes[k]))) {
 					continue;
 				}
 				minC = Math.Min(minC, nodes[k].Column);
@@ -411,10 +443,11 @@ namespace Cogpunk.Content.Research.UI
 				maxR = Math.Max(maxR, nodes[k].Row);
 			}
 			CalculatedStyle d = GetDimensions();
-			float half = NodeSize / 2f;
-			float x0 = minC * SpacingX - half, x1 = maxC * SpacingX + half;              // from the view's centre line
-			float yTop = d.Height - BottomMargin - maxR * SpacingY - half;                // from the view's top edge
-			float yBottom = d.Height - BottomMargin - minR * SpacingY + half;
+			float half = NodeSize / 2f + (IsMainTab ? BranchPadding : 0);
+			float columnStep = ColumnStep(d.Width), rowStep = RowStep(d.Height);
+			float x0 = minC * columnStep - half, x1 = maxC * columnStep + half;
+			float yTop = RowOrigin(d.Height) - maxR * rowStep - half;
+			float yBottom = RowOrigin(d.Height) - minR * rowStep + half;
 			float a = d.Width / 2f - PanMargin - x1, b = -d.Width / 2f + PanMargin - x0;
 			float c = PanMargin - yTop, e = d.Height - PanMargin - yBottom;
 			pan.X = MathHelper.Clamp(pan.X, Math.Min(a, b), Math.Max(a, b));
@@ -468,6 +501,9 @@ namespace Cogpunk.Content.Research.UI
 				return;
 			}
 			Layout();
+			if (IsMainTab) {
+				DrawMainBranches(sb, px, area);
+			}
 			Player player = Main.LocalPlayer;
 			ResearchPlayer research = player.GetModPlayer<ResearchPlayer>();
 			var nodes = ResearchNodes.All;
@@ -487,6 +523,7 @@ namespace Cogpunk.Content.Research.UI
 
 			hovered = -1;
 			Point mouse = Main.MouseScreen.ToPoint();
+			bool hasVisibleNodes = false;
 			for (int k = 0; k < nodes.Count; k++) {
 				ResearchNode node = nodes[k];
 				if (!OnTab(node)) {
@@ -496,6 +533,7 @@ namespace Cogpunk.Content.Research.UI
 				if (!visible && !node.Teaser) {
 					continue;
 				}
+				hasVisibleNodes = true;
 				Rectangle r = rects[k];
 				if (!area.Intersects(r)) {
 					continue;
@@ -535,10 +573,45 @@ namespace Cogpunk.Content.Research.UI
 					DrawBasicsCallout(sb, px, r, state == 1);
 				}
 			}
+			if (Tab == ResearchNodes.SecretsTab && !hasVisibleNodes) {
+				Utils.DrawBorderString(sb, Language.GetTextValue("Mods.Cogpunk.Research.NoSecretQuests"),
+					area.Center.ToVector2(), new Color(138, 144, 150), 0.8f, 0.5f, 0.5f);
+				return;
+			}
 			Utils.DrawBorderString(sb, Language.GetTextValue("Mods.Cogpunk.Research.DragHint"), new Vector2(area.X + 10f, area.Bottom - 26f),
 				new Color(138, 144, 150), 0.8f);
 			if (hovered >= 0 && !moved) {
 				Main.instance.MouseText(Tooltip(nodes[hovered], research));
+			}
+		}
+
+		private void DrawMainBranches(SpriteBatch sb, Texture2D pixel, Rectangle view) {
+			foreach ((ResearchBranch branch, string labelKey, Color accent) in MainBranches) {
+				Rectangle panel = branchBounds[(int)branch];
+				if (panel.IsEmpty) {
+					continue;
+				}
+				panel.Inflate(BranchPadding, BranchPadding);
+				bool headerAtBottom = branch is ResearchBranch.Gems or ResearchBranch.Economics or ResearchBranch.Utility;
+				if (!headerAtBottom) {
+					panel.Y -= BranchHeaderHeight;
+				}
+				panel.Height += BranchHeaderHeight;
+				if (!view.Intersects(panel)) {
+					continue;
+				}
+				int headerY = headerAtBottom ? panel.Bottom - BranchHeaderHeight : panel.Y;
+				sb.Draw(pixel, panel, new Color(24, 23, 38));
+				sb.Draw(pixel, new Rectangle(panel.X, headerY, panel.Width, BranchHeaderHeight), new Color(31, 29, 46));
+				sb.Draw(pixel, new Rectangle(panel.X, headerY, panel.Width, 2), accent * 0.7f);
+				// Align the title towards The Basics so it stays in view even when the rest of the branch needs panning.
+				float anchor = branch switch {
+					ResearchBranch.Cactus or ResearchBranch.Gems or ResearchBranch.Exploration => 1f,
+					ResearchBranch.Economics or ResearchBranch.Sparks or ResearchBranch.Combat => 0f,
+					_ => 0.5f,
+				};
+				float titleX = MathHelper.Lerp(panel.Left + BranchPadding, panel.Right - BranchPadding, anchor);
+				Utils.DrawBorderString(sb, Language.GetTextValue(labelKey), new Vector2(titleX, headerY + 12f), accent, 0.8f, anchor, 0.5f);
 			}
 		}
 
@@ -763,7 +836,8 @@ namespace Cogpunk.Content.Research.UI
 				builder.Append("[c/EED26E:").Append(Language.GetTextValue("Mods.Cogpunk.Research.BasicsNotice")).Append(']').Append('\n');
 			}
 			if (r.Has(node)) {
-				string done = node.Record ? "Mods.Cogpunk.Artifacts.Found" : "Mods.Cogpunk.Research.Researched";
+				string done = node.IsArtifactRecord ? "Mods.Cogpunk.Artifacts.Found"
+					: node.Record ? "Mods.Cogpunk.Research.Discovered" : "Mods.Cogpunk.Research.Researched";
 				builder.Append('\n').Append("[c/8CE458:").Append(Language.GetTextValue(done)).Append(']');
 				return tip = builder.ToString();
 			}
@@ -783,8 +857,9 @@ namespace Cogpunk.Content.Research.UI
 			}
 			foreach (ResearchItemCost cost in node.Items) {
 				int have = r.CountItems(cost);
-				AddLine(Language.GetTextValue("Mods.Cogpunk.Research.Takes", Language.GetTextValue("Mods.Cogpunk.Research.Costs." + cost.LabelKey, cost.Count), have),
-					have >= cost.Count);
+				int required = cost.RequiredCount(r);
+				AddLine(Language.GetTextValue("Mods.Cogpunk.Research.Takes", Language.GetTextValue("Mods.Cogpunk.Research.Costs." + cost.LabelKey, required), have),
+					have >= required);
 			}
 			if (node.Coins > 0) {
 				AddLine(Language.GetTextValue("Mods.Cogpunk.Research.CoinCost", Main.ValueToCoins(node.Coins)), Main.LocalPlayer.CanAfford(node.Coins));

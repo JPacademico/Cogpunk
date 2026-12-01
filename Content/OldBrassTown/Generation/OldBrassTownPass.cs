@@ -89,7 +89,6 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 
 		// vanilla styles (decompiled Item.SetDefaults)
 		private const int DesertTorchStyle = 16;       // ItemID.DesertTorch: DefaultToTorch(16)
-		private const int BarrelStyle = 5;             // ItemID.Barrel: createTile 21, placeStyle 5
 		private const int MugStyle = 4;                // ItemID.Mug: createTile 13, placeStyle 4
 		private const int FramePad = 6;                // framed beyond the footprint: furniture the edge cut through
 		private const int ChestSize = 2;
@@ -108,7 +107,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			}
 		}
 
-		private ushort sandstone, ore, plank, plating, cavernWall, plankWall;
+		private ushort sandstone, ore, plank, cavernWall, plankWall;
 		private int left, right, top, bottom, cx, cy, floorY;
 		private double rx, ry;
 		private int[] airTop, airBottom, rockTop, rockBottom;   // per column, indexed x - left; empty when top > bottom
@@ -125,7 +124,6 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			sandstone = (ushort)ModContent.TileType<BrassSandstoneTile>();
 			ore = (ushort)ModContent.TileType<TarnishedBrassOreTile>();
 			plank = (ushort)ModContent.TileType<WeatheredPlankTile>();
-			plating = (ushort)ModContent.TileType<TarnishedBrassPlatingTile>();
 			cavernWall = (ushort)ModContent.WallType<BrassSandstoneWallTile>();
 			plankWall = (ushort)ModContent.WallType<WeatheredPlankWallTile>();
 
@@ -620,14 +618,6 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 							tile.WallType = plankWall;
 							Place(tile, plank);
 							break;
-						case 'B':
-							tile.WallType = plankWall;
-							Place(tile, plating);
-							break;
-						case 'S':
-							tile.WallType = plankWall;
-							Place(tile, sandstone);
-							break;
 						case 'W':
 							tile.WallType = WallID.Glass;
 							break;
@@ -730,7 +720,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 					WorldGen.PlaceTile(x, y, TileID.Torches, mute: true, forced: false, plr: -1, style: DesertTorchStyle);
 					break;
 				case 'X':
-					int barrel = WorldGen.PlaceChest(x, y, TileID.Containers, false, BarrelStyle);
+					int barrel = WorldGen.PlaceChest(x, y, TileID.Containers, false, OldBrassTownChests.BarrelStyle);
 					if (barrel >= 0 && barrel < Main.maxChests && Main.chest[barrel] != null) {
 						Fill(Main.chest[barrel]);
 					}
@@ -741,11 +731,11 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			}
 		}
 
-		/// <summary>A barrel: Tarnished Brass Bars, Rusted Cogs, silver and healing potions, and a third of the time a piece
+		/// <summary>A barrel: Tarnished Brass Ore, Rusted Cogs, silver and healing potions, and a third of the time a piece
 		/// of vanilla's cowboy vanity.</summary>
 		private static void Fill(Chest chest) {
 			int slot = 0;
-			Add(chest, ref slot, ModContent.ItemType<TarnishedBrassBar>(), WorldGen.genRand.Next(6, 13));
+			Add(chest, ref slot, ModContent.ItemType<TarnishedBrassOre>(), OldBrassTownChests.RollBarrelOre(WorldGen.genRand));
 			Add(chest, ref slot, ModContent.ItemType<RustedCog>(), WorldGen.genRand.Next(10, 21));
 			Add(chest, ref slot, ItemID.SilverCoin, WorldGen.genRand.Next(30, 61));
 			Add(chest, ref slot, ItemID.LesserHealingPotion, WorldGen.genRand.Next(3, 6));
@@ -888,7 +878,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 						Tile tile = Main.tile[x, y];
 						tile.ClearTile();
 						tile.LiquidAmount = 0;
-						if (tile.WallType == 0) {
+						if (tile.WallType == WallID.None) {
 							tile.WallType = cavernWall;
 						}
 					}

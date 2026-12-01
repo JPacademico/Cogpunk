@@ -9,6 +9,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.Graphics.Effects;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Cogpunk.Core.Visuals
@@ -245,7 +246,7 @@ namespace Cogpunk.Core.Visuals
 					if (!TileSafety.TryGetTile(tx + dx, ty + dy, out Tile t, 2)) {
 						continue;
 					}
-					bool opaqueWall = t.WallType > 0 && Main.wallLargeFrames[t.WallType] >= 0 && !Main.wallLight[t.WallType];
+					bool opaqueWall = t.WallType > WallID.None && Main.wallLargeFrames[t.WallType] >= 0 && !Main.wallLight[t.WallType];
 					bool solidFullBlock = t.HasTile && !t.IsActuated && Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType]
 						&& t.BlockType == Terraria.ID.BlockType.Solid;
 					if (!opaqueWall && !solidFullBlock) {
@@ -303,7 +304,7 @@ namespace Cogpunk.Core.Visuals
 
 			// Do not draw the background minecart on top of indoor building walls or solid blocks
 			if (TileSafety.TryGetTile(tx, ty, out Tile centerTile, 2)) {
-				if (centerTile.WallType > 0 || (centerTile.HasTile && !centerTile.IsActuated && Main.tileSolid[centerTile.TileType])) {
+				if (centerTile.WallType > WallID.None || (centerTile.HasTile && !centerTile.IsActuated && Main.tileSolid[centerTile.TileType])) {
 					return;
 				}
 			}
