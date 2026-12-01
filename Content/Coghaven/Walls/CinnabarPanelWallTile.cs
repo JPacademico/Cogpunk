@@ -6,7 +6,10 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Coghaven.Walls
 {
-	/// <summary>Cinnabar Panel Wall (2026-11-06): red lacquered panels with gilt corner studs: the palace's rooms. A placeable wall that makes valid housing.</summary>
+	/// <summary>
+	/// Cinnabar Panel Wall: red lacquered panels with gilt corner studs: the palace's rooms. A placeable wall that
+	/// makes valid housing.
+	/// </summary>
 	public class CinnabarPanelWallTile : CogpunkWall
 	{
 		public override void SetStaticDefaults() {

@@ -7,18 +7,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.BloodMoon.Weapons
 {
 	/// <summary>
-	/// Possessed Cog (Engrenagem Possuída), the Mechromancer's drop (user-set 2026-11-16: "a yoyo weapon that pierces instead
-	/// of bouncing off enemies dealing moderate continuous damage"): a brass cog with a soul's eye glaring from its hub, on a
-	/// string. Thrown and steered like any yoyo (vanilla's yoyo AI, ExampleMod 1.4.4's ExampleYoyo), but its spinning cog
-	/// grinds straight through enemies instead of being knocked back off them: it keeps cutting every enemy it overlaps,
-	/// each at most once every <see cref="PossessedCogYoyo.HitCooldown"/> ticks (<see cref="PossessedCogYoyo"/>).
-	/// <para>Balance (D3; docs/balance/weapons.csv; T3, after Skeletron like its dropper): anchor the Valor, the Dungeon's yoyo
-	/// (terraria.wiki.gg 1.4.4: 28 damage, 3.85 knockback, 11 s, 14.06 tiles; on one target it lands a hit every 12.8 ticks
-	/// in a replay of the decompiled bounce, 136 effective DPS); <see cref="Damage"/> every 8 ticks is 133 (-3%) on one
-	/// target, with the trade of a weaker knockback and a shorter string, and it cuts a crowd at once. Every yoyo's 25-tick
-	/// use. Its base lends nothing to the Combinator but its crit and reach (<c>CombinatorTraits.NoPassives</c>): its one
-	/// trick is its own projectile's, kept whenever it is the augment.</para>
-	/// <para>Art: art/bloodmoon/make_possessed_cog_art.py.</para>
+	/// Possessed Cog, the Mechromancer's drop. Thrown and steered like any yoyo (vanilla's yoyo AI, ExampleMod
+	/// 1.4.4's ExampleYoyo), but its spinning cog grinds straight through enemies instead of being knocked back off
+	/// them: it keeps cutting every enemy it overlaps, each at most once every <see
+	/// cref="PossessedCogYoyo.HitCooldown"/> ticks (<see cref="PossessedCogYoyo"/>).
 	/// </summary>
 	public class PossessedCog : CogpunkItem
 	{

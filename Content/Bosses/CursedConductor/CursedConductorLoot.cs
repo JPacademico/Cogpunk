@@ -6,14 +6,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.CursedConductor
 {
 	/// <summary>
-	/// The Cursed Conductor's loot (my calls, 2026-11-04), shared by the boss (<see cref="CursedConductor.ModifyNPCLoot"/>)
-	/// and its <see cref="CursedConductorBag"/> (Expert and Master only, one per player, D3 rule 0):
-	/// one of his weapons (<see cref="Weapon"/>, as
-	/// vanilla's bosses drop one weapon of their set: the <see cref="CursedLantern"/>, user-set 2026-11-06, or since
-	/// 2026-11-09 the <see cref="CursedTrainWhistle"/>, user-set: "a new weapon to the cursed conductor weapon pool"); the bag always holds the
-	/// <see cref="BottleOfLostSouls"/> (his Expert item, user-set 2026-11-06) and adds the coins of his value, as vanilla
-	/// bags do. Lesser loot goes through <see cref="CursedConductor.BossLoot"/> (Healing Potions). Refights:
-	/// The Friendo-bot sells the <see cref="CursedWhistle"/> once he is beaten (the rule for every boss's summon).
+	/// The Cursed Conductor's loot, shared by the boss (<see cref="CursedConductor.ModifyNPCLoot"/>) and its <see
+	/// cref="CursedConductorBag"/>: one of his weapons; the bag always holds the <see cref="BottleOfLostSouls"/> and
+	/// adds the coins of his value, as vanilla bags do. Lesser loot goes through <see
+	/// cref="CursedConductor.BossLoot"/> (Healing Potions). Refights: The Friendo-bot sells the <see
+	/// cref="CursedWhistle"/> once he is beaten (the rule for every boss's summon).
 	/// </summary>
 	public static class CursedConductorLoot
 	{

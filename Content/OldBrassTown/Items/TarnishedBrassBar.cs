@@ -7,8 +7,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Items
 {
 	/// <summary>
-	/// Tarnished Brass Bar (2026-11-03): Old Brass Town's metal, smelted from <see cref="TarnishedBrassOre"/> (3 a bar at a
-	/// Furnace, like vanilla's gold). A material for the town's gear to come; rolled into <see cref="TarnishedBrassPlating"/>.
+	/// Tarnished Brass Bar: Old Brass Town's metal, smelted from <see cref="TarnishedBrassOre"/> (3 a bar at a
+	/// Furnace, like vanilla's gold). A material for the town's gear to come; rolled into <see
+	/// cref="TarnishedBrassPlating"/>.
 	/// </summary>
 	public class TarnishedBrassBar : CogpunkItem
 	{

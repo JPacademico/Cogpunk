@@ -10,15 +10,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// Base for every Mechanist weapon (ExampleMod 1.4.4 <c>ExampleCustomResourceWeapon</c>: check in <c>CanUseItem</c>, pay in
-	/// <c>UseItem</c>). Each use costs <see cref="SteamCost"/> steam (scaled by the player's cost multiplier). Using one
-	/// without enough steam finishes the attack and then <see cref="Overheat"/>s the player. A player whose whole tank is
-	/// smaller than the cost (no Mechanist gear: the base capacity is 0) can't fire it at all and doesn't overheat, since
-	/// no refill could ever pay; the tooltip and a hint say a steam tank is needed.
-	/// <para>Derived weapons set <c>Item.DamageType = ModContent.GetInstance&lt;MechanistDamage&gt;()</c> and override
-	/// <see cref="CanUseMechanist"/> instead of <c>CanUseItem</c>. D2: only the owner checks and pays (decompiled
-	/// <c>Player.ApplyItemTime</c> calls <c>UseItem</c> once per use, on every client that runs the player's item check);
-	/// other clients just play the use.</para>
+	/// Base for every Mechanist weapon (ExampleMod 1.4.4 <c>ExampleCustomResourceWeapon</c>: check in
+	/// <c>CanUseItem</c>, pay in <c>UseItem</c>). Each use costs <see cref="SteamCost"/> steam (scaled by the
+	/// player's cost multiplier). Using one without enough steam finishes the attack and then <see
+	/// cref="Overheat"/>s the player. A player whose whole tank is smaller than the cost (no Mechanist gear: the
+	/// base capacity is 0) can't fire it at all and doesn't overheat, since no refill could ever pay; the tooltip
+	/// and a hint say a steam tank is needed.
+	/// <para>Only the owner checks and pays (decompiled <c>Player.ApplyItemTime</c> calls <c>UseItem</c> once per
+	/// use, on every client that runs the player's item check); other clients just play the use.</para>
 	/// </summary>
 	public abstract class MechanistWeapon : CogpunkItem
 	{
@@ -29,17 +28,23 @@ namespace Cogpunk.Content.Mechanist
 		/// <summary>Steam spent per use, before the player's cost multiplier.</summary>
 		public abstract int SteamCost { get; }
 
-		/// <summary>The steam cost's multiplier from this item's reforge (<see cref="MechanistPrefix"/>, user, 2026-11-12); 1
-		/// without one. An instance field: <c>Item.Prefix</c> runs the prefix's <c>Apply</c> on every load, net receive and
-		/// reforge, after <c>SetDefaults</c> made a fresh clone of the template with 1 (decompiled <c>Item.Prefix</c>).</summary>
+		/// <summary>
+		/// The steam cost's multiplier from this item's reforge; 1 without one. An instance field: <c>Item.Prefix</c>
+		/// runs the prefix's <c>Apply</c> on every load, net receive and reforge, after <c>SetDefaults</c> made a fresh
+		/// clone of the template with 1 (decompiled <c>Item.Prefix</c>).
+		/// </summary>
 		public float PrefixSteamMultiplier = 1f;
 
-		/// <summary>A cost set on this one item by the Combinator (half the sum of its two weapons' costs, user-set
-		/// 2026-11-12), used instead of <see cref="SteamCostFor"/>; 0 when the item isn't a combination.</summary>
+		/// <summary>
+		/// A cost set on this one item by the Combinator, used instead of <see cref="SteamCostFor"/>; 0 when the item
+		/// isn't a combination.
+		/// </summary>
 		public int CombinedSteamCost;
 
-		/// <summary>The steam the use <paramref name="player"/> is starting costs, before the multiplier: <see cref="SteamCost"/>,
-		/// unless the weapon's alternate use costs more (the Firesaw's fire, 2026-11-09).</summary>
+		/// <summary>
+		/// The steam the use <paramref name="player"/> is starting costs, before the multiplier: <see
+		/// cref="SteamCost"/>, unless the weapon's alternate use costs more.
+		/// </summary>
 		public virtual int SteamCostFor(Player player) => SteamCost;
 
 		/// <summary>What a use costs before the player's multiplier: <see cref="SteamCostFor"/> (or the Combinator's
@@ -72,7 +77,7 @@ namespace Cogpunk.Content.Mechanist
 			manaFallbackText = null;
 		}
 
-		/// <summary>Extra conditions for the weapon (one projectile at a time...), checked before the steam.</summary>
+		/// <summary>Extra conditions for the weapon (one projectile at a time.), checked before the steam.</summary>
 		protected virtual bool CanUseMechanist(Player player) => true;
 
 		public sealed override bool CanUseItem(Player player) {
@@ -80,18 +85,18 @@ namespace Cogpunk.Content.Mechanist
 				return false;
 			}
 			if (player.whoAmI != Main.myPlayer) {
-				return true;                                   // the owner decided (D2)
+				return true;                                   // the owner decided
 			}
 			return player.GetModPlayer<SteamPlayer>().CanPayAttack(ItemSteamCost(player));
 		}
 
 		/// <summary>
-		/// The owner pays the steam, once a use. Vanilla calls this on every tick while the player's item time is 0 (decompiled
-		/// 1.4.4 <c>Player.ItemCheck_Inner</c>: <c>if (ItemTimeIsZero &amp;&amp; itemAnimation &gt; 0)</c>, until it answers true); a
-		/// weapon that shoots reaches it through vanilla's shot instead, which sets the item time, so it is called once a shot.
-		/// A swing that shoots nothing never set it: the Cogspring Sword paid its steam every tick of its swing and flipped its
-		/// slash back and forth (user, 2026-11-26: "a glitched animation that consumes all the steam"). So a swing pays as its
-		/// animation starts and answers true, and vanilla applies its use time once.
+		/// The owner pays the steam, once a use. Vanilla calls this on every tick while the player's item time is 0
+		/// (decompiled 1.4.4 <c>Player.ItemCheck_Inner</c>: <c>if (ItemTimeIsZero &amp;&amp; itemAnimation &gt; 0)</c>,
+		/// until it answers true); a weapon that shoots reaches it through vanilla's shot instead, which sets the item
+		/// time, so it is called once a shot. A swing that shoots nothing never set it: the Cogspring Sword paid its
+		/// steam every tick of its swing and flipped its slash back and forth. So a swing pays as its animation starts
+		/// and answers true, and vanilla applies its use time once.
 		/// </summary>
 		public override bool? UseItem(Player player) {
 			bool swing = Item.shoot <= ProjectileID.None;
@@ -119,7 +124,7 @@ namespace Cogpunk.Content.Mechanist
 				tooltips.Add(line);
 			}
 			if (steam.SteamAsMana && manaFallbackText != null) {
-				// the Serene Tear (user, 2026-11-12): mana pays once the steam runs out, at half the efficiency
+				// the Serene Tear: mana pays once the steam runs out, at half the efficiency
 				tooltips.Insert(tooltips.IndexOf(line) + 1, new TooltipLine(Mod, "SteamManaFallback", manaFallbackText.Format(SteamPlayer.ManaFor(cost))));
 			}
 			else if (steam.SteamMax < cost && noTankTooltip != null) {

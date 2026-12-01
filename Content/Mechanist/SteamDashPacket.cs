@@ -8,9 +8,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// Owner -> server -> other clients: a steam dash started (player, direction), so they show its looks. Two bytes.
-	/// The server only relays a dash for the sender's own player and validates the index (D0); positions and velocity
-	/// arrive with vanilla's player sync as usual.
+	/// Owner -> server -> other clients: a steam dash started (player, direction), so they show its looks. Two
+	/// bytes. The server only relays a dash for the sender's own player and validates the index; positions and
+	/// velocity arrive with vanilla's player sync as usual.
 	/// </summary>
 	public sealed class SteamDashPacket : CogpunkPacket
 	{

@@ -18,18 +18,14 @@ using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
 namespace Cogpunk.Content.Bosses.CursedConductor
 {
 	/// <summary>
-	/// The Cursed Conductor's look (clients only): his frames from the synced state and timers, his two planes drawn with
-	/// <see cref="DepthLayers"/> (2-column grid sheets, art/bosses/cursedconductor/make_conductor_art.py; the far plane went
-	/// with the ghost tail, 2026-11-05b: the lantern arm is in front of him now) and the glow sheet at full brightness; his
-	/// turbine (2026-11-05b): its vanes spinning past the drum's window on their own clock (an overlay sheet riding each
-	/// frame's bob, <see cref="CursedConductorRigData.Bob"/>) and the soot it pumps out of the bell (a pool of pixel-art puffs
-	/// drawn behind him); the telegraphs: the passive train's stretch of ghost track across its target's screen with a ghost
-	/// rift where it will come out, the loop's ring of ghost lights, the whistle's wave of lights; the camera locks of his
-	/// intro and death, his sounds, his ghost-light dust, the fury's flare, and his death: the last train blows him to bits.
-	/// <para>D1: textures requested once in <see cref="LoadVisuals"/>; a telegraph is a run of one small sprite (at most ~130
-	/// draws), the smoke at most <see cref="SmokeCapacity"/> draws from a fixed array (allocated once, on the first client
-	/// update); no allocation per frame. D4: every sprite drawn at whole pixels, never rotated or scaled (a puff may be
-	/// mirrored); the fades are opacity only.</para>
+	/// The Cursed Conductor's look (clients only): his frames from the synced state and timers, his two planes drawn
+	/// with <see cref="DepthLayers"/> and the glow sheet at full brightness; his turbine: its vanes spinning past
+	/// the drum's window on their own clock (an overlay sheet riding each frame's bob, <see
+	/// cref="CursedConductorRigData.Bob"/>) and the soot it pumps out of the bell (a pool of pixel-art puffs drawn
+	/// behind him); the telegraphs: the passive train's stretch of ghost track across its target's screen with a
+	/// ghost rift where it will come out, the loop's ring of ghost lights, the whistle's wave of lights; the camera
+	/// locks of his intro and death, his sounds, his ghost-light dust, the fury's flare, and his death: the last
+	/// train blows him to bits.
 	/// </summary>
 	public partial class CursedConductor
 	{
@@ -39,8 +35,8 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		private const int RingDots = 48;
 		private const int WaveDot = 24;                     // game px between the wave's lights
 		public const int DeathBits = 40;
-		// the turbine (2026-11-05b): the vanes advance a frame every RotorTicks (FuryRotorTicks furious; slowing to a stop as
-		// he dies); a puff of smoke every SmokeInterval ticks (fewer as he dies), each living SmokeLife ticks
+		// the turbine: the vanes advance a frame every RotorTicks (FuryRotorTicks furious; slowing to a stop as he
+		// dies); a puff of smoke every SmokeInterval ticks (fewer as he dies), each living SmokeLife ticks
 		public const int RotorTicks = 2, FuryRotorTicks = 1, DyingRotorTicks = 6;
 		public const int SmokeCapacity = 32, SmokeLife = 48, SmokeInterval = 3, FurySmokeInterval = 2, DyingSmokeInterval = 7;
 		public const float SmokeSpeed = 2.9f, SmokeDrag = 0.94f, SmokeRise = 0.05f, SmokeSpread = 6f, SmokeOpacity = 0.85f;
@@ -83,15 +79,15 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			nearSheet = glowSheet = rail = railDiagonal = riftSheet = rotorSheet = smokeSheet = lanternGlowSheet = null;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Frames
-		// ------------------------------------------------------------------------------------------------------------
 
 		private static int IdleFrame => R.Idle + (int)(Main.GameUpdateCount / IdleFrameTicks % R.IdleFrames);
 
-		/// <summary>The frame for the current state and tick (every side computes the same from the synced state). Since
-		/// 2026-11-09 every sequence leaves the rest pose (the lantern held before his chest) through an in-between and comes
-		/// back through one; the lantern attack has no frames (its cue is the halo, <see cref="DrawLanternGlow"/>).</summary>
+		/// <summary>
+		/// The frame for the current state and tick (every side computes the same from the synced state). every
+		/// sequence leaves the rest pose (the lantern held before his chest) through an in-between and comes back
+		/// through one; the lantern attack has no frames (its cue is the halo, <see cref="DrawLanternGlow"/>).
+		/// </summary>
 		public int ResolveFrame() {
 			int t = (int)Timer;
 			switch (CurrentPhase) {
@@ -133,7 +129,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>0..1: how much of him there is (materializing, phase-shifting, fading away, blown to bits).</summary>
+		/// <summary>0.1: how much of him there is (materializing, phase-shifting, fading away, blown to bits).</summary>
 		public float Fade {
 			get {
 				return CurrentPhase switch {
@@ -148,9 +144,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Drawing
-		// ------------------------------------------------------------------------------------------------------------
 
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
 			bool dummy = NPC.IsABestiaryIconDummy;
@@ -188,9 +182,11 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return false;
 		}
 
-		/// <summary>The lantern attack's cue (user, 2026-11-09: "the visual cue for the attack is just a glow on the lantern"): a
-		/// halo of ghost light round the glass, swelling through the sheet's first three frames over <see cref="ThrowWindup"/>
-		/// ticks, its flash frame for a few ticks as the bolts fly, then fading. Light: full brightness, opacity only (D4).</summary>
+		/// <summary>
+		/// The lantern attack's cue: a halo of ghost light round the glass, swelling through the sheet's first three
+		/// frames over <see cref="ThrowWindup"/> ticks, its flash frame for a few ticks as the bolts fly, then fading.
+		/// Light: full brightness, opacity only.
+		/// </summary>
 		private void DrawLanternGlow(SpriteBatch spriteBatch, Vector2 anchor, int frame, bool flip, float fade) {
 			if (throwTick < 0 || CurrentPhase == Phase.Dying || lanternGlowSheet?.IsLoaded != true) {
 				return;
@@ -222,9 +218,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			spriteBatch.Draw(texture, new Vector2(MathF.Round(x), MathF.Round(y)), source, Color.White * (alpha * fade));
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// The turbine
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>The vanes' frame on the client's own clock (purely visual: no sync), faster furious, slowing as he dies.</summary>
 		private int RotorFrame {
@@ -388,9 +382,11 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>The diagonal dive's warning (2026-11-09): its 45-degree track, a piece every
-		/// <see cref="CursedConductorRigData.RailDiagonalStep"/> px each way (the pieces overlap into one line; at most about 70),
-		/// mirrored for a track running down to the left.</summary>
+		/// <summary>
+		/// The diagonal dive's warning: its 45-degree track, a piece every <see
+		/// cref="CursedConductorRigData.RailDiagonalStep"/> px each way (the pieces overlap into one line; at most
+		/// about 70), mirrored for a track running down to the left.
+		/// </summary>
 		private static void DrawDiagonalTrack(SpriteBatch spriteBatch, Vector2 screenPos, Vector2 entry, Vector2 exit, float strength) {
 			if (railDiagonal?.IsLoaded != true) {
 				return;
@@ -429,8 +425,10 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			spriteBatch.Draw(texture, new Vector2(MathF.Round(p.X), MathF.Round(p.Y)), source, Color.White * strength);
 		}
 
-		/// <summary>0..1 over a telegraph of <paramref name="length"/> ticks: in over its first third, held to its end, then
-		/// out over 12 ticks as the train comes.</summary>
+		/// <summary>
+		/// 0.1 over a telegraph of <paramref name="length"/> ticks: in over its first third, held to its end, then out
+		/// over 12 ticks as the train comes.
+		/// </summary>
 		private static float TelegraphStrength(int t, int length) {
 			if (t <= 0) {
 				return 0f;
@@ -441,9 +439,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return MathHelper.Clamp(1f - (t - length) / 12f, 0f, 1f);
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Client effects
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>True once per tick of the current state, in ascending order (a resync never replays one).</summary>
 		private bool Once(int tick) {
@@ -469,7 +465,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>0..1: how firmly <paramref name="viewer"/>'s camera is locked on him (the intro and the death).</summary>
+		/// <summary>0.1: how firmly <paramref name="viewer"/>'s camera is locked on him (the intro and the death).</summary>
 		public float CameraLock(Player viewer) {
 			if (viewer == null || !viewer.active || Vector2.DistanceSquared(viewer.Center, CameraFocus) > CameraLockRange * CameraLockRange) {
 				return 0f;
@@ -609,7 +605,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 				BossTitleSystem.Show(DisplayName, epithet, TitleHoldTicks);
 			}
 			if (Once(TipRaise)) {
-				SoundEngine.PlaySound(WhistleSound with { Pitch = 0.3f }, NPC.Center);                // "all aboard"
+				SoundEngine.PlaySound(WhistleSound with { Pitch = 0.3f }, NPC.Center);
 				Steam(RigPoint(R.WhistleX, R.WhistleY), 8);
 				Punch(NPC.Center, Vector2.UnitX, 4f, 30, "Cogpunk:ConductorIntro");
 			}
@@ -631,7 +627,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 				SoundEngine.PlaySound(WhistleSound with { Pitch = 0.2f, Volume = 0.8f }, NPC.Center);  // the last train's whistle, far off
 			}
 			if (Once(PickupTick)) {
-				// the last train hits him: he explodes in tiny bits (user-set 2026-11-05)
+				// the last train hits him: he explodes in tiny bits
 				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.2f }, NPC.Center);
 				SoundEngine.PlaySound(SoundID.NPCDeath14 with { Pitch = -0.4f }, NPC.Center);
 				Punch(NPC.Center, Vector2.UnitX, 9f, 45, "Cogpunk:ConductorPickup");

@@ -11,14 +11,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// The Scrap Launcher's impact (user-set 2026-10-27: the shots used to just vanish on an enemy): a brass-and-aether
-	/// starburst drawn by this dust over <see cref="Frames"/> frames, scrap shards and bolts flung out of it, a steam puff and
-	/// a crunch. <see cref="Burst"/> is called from the projectiles' <c>OnKill</c>, which every client runs (the owner kills
-	/// the projectile on the hit and vanilla tells the others), so everyone sees it.
-	/// <para>Sheet (art/bosses/trashtr0m/make_trashtr0m_loot.py, ScrapImpact.png): two columns of <see cref="Frames"/>
-	/// frames, the chunk's <see cref="SmallSize"/> px burst on the left and the ball's <see cref="BigSize"/> px burst on the
-	/// right, on a 2 px gap. Drawn centred at whole pixels and full-bright (it is a flash), never rotated or scaled (D4).
-	/// D1: client-only, one dust per hit.</para>
+	/// The Scrap Launcher's impact. <see cref="Burst"/> is called from the projectiles' <c>OnKill</c>, which every
+	/// client runs (the owner kills the projectile on the hit and vanilla tells the others), so everyone sees it.
 	/// </summary>
 	public class ScrapImpact : ModDust
 	{

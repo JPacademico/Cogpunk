@@ -6,7 +6,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Secrets.Ruins.Walls
 {
-	/// <summary>The Fundamental Ruins' brick wall (2026-11-10b): the bond a step darker than the blocks. Art: art/secrets/make_fundamental_ruins_art.py.</summary>
+	/// <summary>The Fundamental Ruins' brick wall: the bond a step darker than the blocks.</summary>
 	public class FundamentalBrickWallTile : CogpunkWall
 	{
 		public override void SetStaticDefaults() {

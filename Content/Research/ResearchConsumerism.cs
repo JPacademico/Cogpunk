@@ -7,21 +7,6 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Research
 {
-	/// <summary>
-	/// "Consumerism" (user-set 2026-11-27, 0.4.0: "makes so when a player obtain a must have/rare non boss accessory (like
-	/// hermes boots, cloud in a bottle, horse shoe, baloon, ninja belt) the merchant starts to sell then, for other players to
-	/// obtain"):
-	/// <list type="bullet">
-	/// <item>Curates 22 iconic pre-Hardmode and Dungeon exploration accessories (all non-boss) plus recognizes their direct
-	/// tinkered upgrades (e.g. Spectre/Lightning/Frostspark/Terraspark Boots unlock Hermes Boots, Master Ninja Gear unlocks
-	/// Black Belt, Tabi, Climbing Claws and Shoe Spikes).</item>
-	/// <item>Saved by item internal name on both the character and the world (D0 rule 9: never save numeric IDs or raw bit
-	/// positions), packed into a 32-bit runtime mask for O(1) per-tick and network checks (D1).</item>
-	/// <item>Once any player in the world has researched Consumerism, accessories found by players in that world (including ones
-	/// the researcher already obtained earlier) are synced to <see cref="ResearchWorld"/> and added to the Merchant's active
-	/// shop into free slots only, never exceeding <c>Chest.maxItems</c> (40, D0).</item>
-	/// </list>
-	/// </summary>
 	public static class ResearchConsumerism
 	{
 		public static readonly int[] StockItems = {
@@ -153,7 +138,7 @@ namespace Cogpunk.Content.Research
 					nextSlot++;
 				}
 				if (nextSlot >= items.Length) {
-					break;                                           // D0: Chest.maxItems (40) reached; stop cleanly
+					break;                                           // Chest.maxItems (40) reached; stop cleanly
 				}
 				items[nextSlot] ??= new Item();
 				items[nextSlot].SetDefaults(itemType);
@@ -189,7 +174,7 @@ namespace Cogpunk.Content.Research
 		public override void Receive(BinaryReader reader, int sender) {
 			uint mask = reader.ReadUInt32();
 			if (Main.netMode != NetmodeID.Server || sender < 0 || sender >= Main.maxPlayers || !Main.player[sender].active) {
-				return;                                              // D0 rule 7: validate sender and netMode
+				return;                                              // rule 7: validate sender and netMode
 			}
 			Player player = Main.player[sender];
 			if (!ResearchWorld.ConsumerismActive && !player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.Consumerism)) {

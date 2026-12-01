@@ -14,29 +14,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
-	/// Waking the Fundamental Stones, the puzzle's last two layers (user, 2026-11-24: "the first step is translating then how to
-	/// activate the stones then which order to activate"; the translation is <see cref="GhedalariScript.Translated"/>).
-	/// <list type="bullet">
-	/// <item><b>How each stone wakes</b>: Westworld's (the sun) when a Honeyfin is dropped next to it (user: "to activate the
-	/// player has to just drop a honey fin next to it"; the server looks for one every <see cref="ScanTicks"/> ticks within
-	/// <see cref="FishReachX"/> x <see cref="FishReachY"/> tiles and takes one fish); the tar pit's (the fleur) as soon as it is
-	/// touched (user: "should only say "..." and activate right upon interaction"); the ruins' and the two stones still to be
-	/// placed: their riddles are to come (they stay sealed until then).</item>
-	/// <item><b>The order</b> (<see cref="Order"/>, my call: sun, fleur, mountain, cross, wave, which the Last Ghedalari spells
-	/// out in sigils): a stone woken out of turn puts every stone back to sleep (user: "in case a player activates the stones
-	/// in the wrong order all of them just deactivate to be activated again"); with all five awake the world is
-	/// <see cref="Aligned"/> (its reward is to come).</item>
-	/// </list>
-	/// An awake stone's cuts glow gold instead of blue (<see cref="FundamentalStoneTile"/>); a client that sees a stone wake or
-	/// fall asleep plays it (<see cref="Seen"/>), and the toucher of a stone woken out of turn sees it flare and die out at once.
-	/// <para>D2: the server decides (a client's touch is a <see cref="StoneTouchPacket"/>, checked: that stone at that spot, the
-	/// sender alive within reach); the stones' states are world flags (saved by name, sent with the world data). D0: indices
-	/// and tiles checked, the item loop bounded by <see cref="Main.maxItems"/>, the tile search by its box. D1: the server's
-	/// scan runs twice a second and stops at once while Westworld's stone is sealed or awake; no allocation.</para>
+	/// Waking the Fundamental Stones, the puzzle's last two layers. An awake stone's cuts glow gold instead of blue
+	/// (<see cref="FundamentalStoneTile"/>); a client that sees a stone wake or fall asleep plays it (<see
+	/// cref="Seen"/>), and the toucher of a stone woken out of turn sees it flare and die out at once.
+	/// <para>The server decides (a client's touch is a <see cref="StoneTouchPacket"/>, checked: that stone at that
+	/// spot, the sender alive within reach); the stones' states are world flags (saved by name, sent with the world
+	/// data).</para>
 	/// </summary>
 	public sealed class FundamentalStoneAwakening : ModSystem
 	{
-		/// <summary>The order the stones wake in, by stone (my call; hinted in the Last Ghedalari's sixth phrase).</summary>
+		/// <summary>The order the stones wake in, by stone.</summary>
 		public static readonly int[] Order = { FundamentalStones.Westworld, FundamentalStones.TarPit, FundamentalStones.Ruins, 3, 4 };
 
 		public const int ScanTicks = 30;
@@ -200,7 +187,7 @@ namespace Cogpunk.Content.Secrets
 			return false;
 		}
 
-		// --- what clients see --------------------------------------------------------------------------------------------
+		// what clients see
 
 		/// <summary>Clients: the stone's top-left tile is drawn this frame (<see cref="FundamentalStoneTile.DrawEffects"/>); a
 		/// stone this client saw asleep that is now awake wakes here (and the other way round), once.</summary>

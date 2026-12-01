@@ -8,19 +8,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Visuals
 {
 	/// <summary>
-	/// Multiplane drawing for layered sprites (art direction 2026-10-26): bosses, minibosses and other important sprites are
-	/// split into up to three layers, <see cref="Far"/>, <see cref="Middle"/> and <see cref="Near"/> (e.g. the far arm, the
-	/// torso, the near arm), each animated on its own and shifted by a small parallax so the parts read as standing at
+	/// Multiplane drawing for layered sprites: bosses, minibosses and other important sprites are split into up to
+	/// three layers, <see cref="Far"/>, <see cref="Middle"/> and <see cref="Near"/> (e.g. the far arm, the torso,
+	/// the near arm), each animated on its own and shifted by a small parallax so the parts read as standing at
 	/// different depths.
-	/// <para><b>Parallax</b> follows vanilla's background scrolling (decompiled <c>Main.DrawSurfaceBG</c>: a background
-	/// layer is placed at <c>-screenPosition.X * bgParallax</c>, so a factor below 1 moves slower than the world). For a
-	/// layer at depth factor <c>p = 1 + k * depth</c> attached to an object, that is an offset of
-	/// <c>(anchor - screen centre) * (p - 1)</c>: nothing at the centre of the view, growing towards the edges, opposite
-	/// for the far and near layers, so the parts slide against each other as the camera pans. It is clamped to
-	/// <c>maxShift</c> and snapped to the 2 px art grid (D4: whole art pixels only, no mixels).</para>
-	/// <para><b>Optimized:</b> every layer is a pre-rendered frame from a generator (no runtime rotation or scaling) drawn
-	/// with the current SpriteBatch state: no Begin/End, no allocation (D1), the same cost as vanilla's multi-part bosses
-	/// (Skeletron's and Prime's limbs are extra textures drawn from <c>Main.DrawNPCDirect</c> in the same pass).</para>
+	/// <para><b>Parallax</b> follows vanilla's background scrolling (decompiled <c>Main.DrawSurfaceBG</c>: a
+	/// background layer is placed at <c>-screenPosition.X * bgParallax</c>, so a factor below 1 moves slower than
+	/// the world).</para>
 	/// </summary>
 	public static class DepthLayers
 	{
@@ -32,8 +26,10 @@ namespace Cogpunk.Core.Visuals
 		/// ground instead of hovering on it.</summary>
 		public const int GroundOverlap = 2;
 
-		/// <summary>Screen-pixel offset for a layer at <paramref name="depth"/> (-1 far .. +1 near) of an object drawn at
-		/// <paramref name="screenAnchor"/>; at most <paramref name="maxShift"/> px horizontally (half that vertically).</summary>
+		/// <summary>
+		/// Screen-pixel offset for a layer at <paramref name="depth"/> (-1 far. +1 near) of an object drawn at
+		/// <paramref name="screenAnchor"/>; at most <paramref name="maxShift"/> px horizontally (half that vertically).
+		/// </summary>
 		public static Vector2 Shift(Vector2 screenAnchor, float depth, float maxShift) {
 			if (depth == 0f || maxShift <= 0f || Main.screenWidth <= 0 || Main.screenHeight <= 0) {
 				return Vector2.Zero;
@@ -60,17 +56,15 @@ namespace Cogpunk.Core.Visuals
 			return new Color((byte)(light.R * k), (byte)(light.G * k), (byte)(light.B * k), light.A);
 		}
 
-		/// <summary>Values per frame in a packed frame table (<see cref="DrawFrame"/>): page, x, y, width, height, origin x, origin y.</summary>
 		public const int FrameFields = 7;
 
 		/// <summary>
-		/// Draws frame <paramref name="frame"/> of a packed atlas: every frame cropped to its own pixels and packed onto one of
-		/// several <paramref name="pages"/> by the art generator, described by <paramref name="table"/>
-		/// (<see cref="FrameFields"/> values per frame: page, the rectangle on it, and the rig origin inside that rectangle).
-		/// Placement and clipping are the same as <see cref="DrawCell"/>: the origin lands on <paramref name="anchor"/>, nothing
-		/// is drawn more than <see cref="GroundOverlap"/> below it, <paramref name="buried"/> px more are cut off while the sprite
-		/// sinks, and it mirrors around the origin when <paramref name="flip"/>. D0: an unknown frame, a missing or unloaded
-		/// page, or a rectangle outside its texture draws nothing.
+		/// Draws frame <paramref name="frame"/> of a packed atlas: every frame cropped to its own pixels and packed
+		/// onto one of several <paramref name="pages"/> by the art generator, described by <paramref name="table"/>
+		/// (<see cref="FrameFields"/> values per frame: page, the rectangle on it, and the rig origin inside that
+		/// rectangle). Placement and clipping are the same as <see cref="DrawCell"/>: the origin lands on <paramref
+		/// name="anchor"/>, nothing is drawn more than <see cref="GroundOverlap"/> below it, <paramref name="buried"/>
+		/// px more are cut off while the sprite sinks, and it mirrors around the origin when <paramref name="flip"/>.
 		/// </summary>
 		public static void DrawFrame(SpriteBatch spriteBatch, Asset<Texture2D>[] pages, short[] table, int frame, Vector2 anchor,
 			int buried, Color color, bool flip, float scale = 1f) {
@@ -100,8 +94,10 @@ namespace Cogpunk.Core.Visuals
 				flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
 		}
 
-		/// <summary>A layer's atlas pages (<c>Name</c>, <c>Name_Page1</c>, ...), requested once; a missing page stays null and
-		/// its frames are simply not drawn (D0). Clients only: returns null on a dedicated server.</summary>
+		/// <summary>
+		/// A layer's atlas pages (<c>Name</c>, <c>Name_Page1</c>,.), requested once; a missing page stays null and its
+		/// frames are simply not drawn. Clients only: returns null on a dedicated server.
+		/// </summary>
 		public static Asset<Texture2D>[] RequestPages(string path, int count) {
 			if (Main.dedServ || count <= 0) {
 				return null;
@@ -114,19 +110,18 @@ namespace Cogpunk.Core.Visuals
 			return pages;
 		}
 
-		/// <summary>A texture if it exists, requested once; null on a dedicated server or when the file is missing (D0).</summary>
+		/// <summary>A texture if it exists, requested once; null on a dedicated server or when the file is missing.</summary>
 		public static Asset<Texture2D> RequestOptional(string path) {
 			return !Main.dedServ && ModContent.HasAsset(path) ? ModContent.Request<Texture2D>(path) : null;
 		}
 
 		/// <summary>
-		/// A small layered walker: the same <paramref name="frame"/> of its far, middle and near grid sheets (vertical, equal
-		/// cells, <paramref name="padding"/> px under each), far to near, with the far plane a little darker. The parallax is
-		/// horizontal only (at most <paramref name="maxShift"/> px): a walker's feet stay on the ground line. A null sheet
-		/// is skipped. <paramref name="maxShift"/> 0 (the bestiary) draws the planes stacked. A sheet too tall for one column
-		/// (the 2048 px texture limit) wraps into <paramref name="columns"/>, left to right, then down (the Jade Golem, 2026-11-06).
-		/// <paramref name="buried"/> px are cut off the bottom of every plane (sinking into the ground: the Crystal Lizard digging
-		/// away, 2026-11-25).
+		/// A small layered walker: the same <paramref name="frame"/> of its far, middle and near grid sheets (vertical,
+		/// equal cells, <paramref name="padding"/> px under each), far to near, with the far plane a little darker. The
+		/// parallax is horizontal only (at most <paramref name="maxShift"/> px): a walker's feet stay on the ground
+		/// line. A null sheet is skipped. <paramref name="maxShift"/> 0 (the bestiary) draws the planes stacked. A
+		/// sheet too tall for one column (the 2048 px texture limit) wraps into <paramref name="columns"/>, left to
+		/// right, then down. <paramref name="buried"/> px are cut off the bottom of every plane.
 		/// </summary>
 		public static void DrawWalker(SpriteBatch spriteBatch, Texture2D far, Texture2D middle, Texture2D near, int frame, int cellWidth,
 			int cellHeight, int padding, int originX, int originY, Vector2 anchor, Color light, bool flip, float maxShift, float scale = 1f,

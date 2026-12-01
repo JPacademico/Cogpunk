@@ -15,11 +15,7 @@ using Terraria.Utilities;
 
 namespace Cogpunk.Content.Research.UI
 {
-	/// <summary>
-	/// The research window (user, 2026-11-18, with a reference image: a dark starry field, square nodes with an item in each,
-	/// curved arrows between some, a name shown on hover): a brass-framed panel over the screen, its title and the player's
-	/// knowledge points along the top, a close button, and the tree under them (<see cref="ResearchTreeView"/>).
-	/// </summary>
+	/// <summary>The research window.</summary>
 	public sealed class ResearchUIState : UIState
 	{
 		public const float WindowMaxWidth = 1080f, WindowMaxHeight = 700f, Header = 46f, TabHeight = 28f;
@@ -136,13 +132,13 @@ namespace Cogpunk.Content.Research.UI
 			Vector2 size = FontAssets.DeathText.Value.MeasureString(title) * 0.55f;
 			Utils.DrawBorderStringBig(sb, title, new Vector2(MathF.Round(d.X + d.Width / 2f - size.X / 2f), d.Y + 12f), BrassLight, 0.55f);
 
-			// the knowledge points: their sign and the number (user, 2026-11-18: "instead of "knowledge points:" add a stylized icon
-			// so it lowers the text amount"); the words only if the art is missing; hovering the sign names it
+			// the knowledge points: their sign and the number; the words only if the art is missing; hovering the sign
+			// names it
 			int k = Main.LocalPlayer.GetModPlayer<ResearchPlayer>().Knowledge;
 			bool icon = knowledgeIcon?.IsLoaded == true;
 			if (k != shownKnowledge) {
 				shownKnowledge = k;
-				knowledgeText = icon ? k.ToString() : Language.GetTextValue("Mods.Cogpunk.Research.Knowledge", k);   // only on change (D1)
+				knowledgeText = icon ? k.ToString() : Language.GetTextValue("Mods.Cogpunk.Research.Knowledge", k);   // only on change
 			}
 			if (icon) {
 				Texture2D t = knowledgeIcon.Value;
@@ -159,7 +155,7 @@ namespace Cogpunk.Content.Research.UI
 		}
 	}
 
-	/// <summary>The close button: a brass square with an X (lit on hover).</summary>
+	/// <summary>The close button.</summary>
 	public sealed class ResearchCloseButton : UIElement
 	{
 		protected override void DrawSelf(SpriteBatch sb) {
@@ -271,16 +267,16 @@ namespace Cogpunk.Content.Research.UI
 	}
 
 	/// <summary>
-	/// The tree (user, 2026-11-18): every visible node (secret ones once revealed) as a square with its item's sprite, row 0 at
-	/// the bottom ("from bottom-up order"); curved arrows only between the nodes a node <see cref="ResearchNode.Links"/> to;
-	/// the starry field behind drifts a little as the view is dragged. Dragging (user, 2026-11-18: "add draggability on the menu
-	/// so players can navigate it left right top and down when it expands in content"): hold the left button anywhere in the
-	/// field, a node too, and move past <see cref="DragThreshold"/> px; the view follows the mouse, kept so some node stays in
-	/// sight (<see cref="ClampPan"/>: the visible nodes' bounds), and the release doesn't count as a click. Hover: the node's name,
-	/// what it does and what it needs (met in green, missing in red); left click: unlock it if it can be
-	/// (<see cref="ResearchPlayer.TryUnlock"/>), with a chime and a flash, or a dull click if not.
-	/// <para>Drawn by hand (no element per node): the node squares are laid out every frame into a preallocated array, the
-	/// tooltip is rebuilt only when the hovered node or what the player has changes (D1).</para>
+	/// The tree: every visible node (secret ones once revealed) as a square with its item's sprite, row 0 at the
+	/// bottom ("from bottom-up order"); curved arrows only between the nodes a node <see cref="ResearchNode.Links"/>
+	/// to; the starry field behind drifts a little as the view is dragged. Dragging: hold the left button anywhere
+	/// in the field, a node too, and move past <see cref="DragThreshold"/> px; the view follows the mouse, kept so
+	/// some node stays in sight (<see cref="ClampPan"/>: the visible nodes' bounds), and the release doesn't count
+	/// as a click. Hover: the node's name, what it does and what it needs (met in green, missing in red); left
+	/// click: unlock it if it can be (<see cref="ResearchPlayer.TryUnlock"/>), with a chime and a flash, or a dull
+	/// click if not.
+	/// <para>Drawn by hand (no element per node): the node squares are laid out every frame into a preallocated
+	/// array, the tooltip is rebuilt only when the hovered node or what the player has changes.</para>
 	/// </summary>
 	public sealed class ResearchTreeView : UIElement
 	{
@@ -476,8 +472,7 @@ namespace Cogpunk.Content.Research.UI
 			ResearchPlayer research = player.GetModPlayer<ResearchPlayer>();
 			var nodes = ResearchNodes.All;
 
-			// links first (under the nodes); a teaser's line shows with its question mark (user, 2026-11-24: "connected to this ...
-			// an interrogation (unrevealed, but stiil shows like a interrogation)")
+			// links first (under the nodes); a teaser's line shows with its question mark
 			for (int k = 0; k < nodes.Count; k++) {
 				if (!OnTab(nodes[k]) || (!nodes[k].Teaser && !research.Visible(nodes[k]))) {
 					continue;
@@ -505,7 +500,7 @@ namespace Cogpunk.Content.Research.UI
 				if (!area.Intersects(r)) {
 					continue;
 				}
-				if (!visible) {                                  // a question mark until its boss falls (user, 2026-11-19)
+				if (!visible) {
 					bool overTeaser = IsMouseHovering && r.Contains(mouse);
 					if (overTeaser) {
 						hovered = k;
@@ -588,9 +583,11 @@ namespace Cogpunk.Content.Research.UI
 			return true;
 		}
 
-		/// <summary>A node's own icon texture (<see cref="ResearchNode.IconTexture"/>, 2x art, drawn at scale 1 on whole pixels in
-		/// the middle of its square); false when it has none or it is missing (the glyph or the item is drawn instead). Each is
-		/// asked for once, on clients, only when it exists (D0 rule 10).</summary>
+		/// <summary>
+		/// A node's own icon texture (<see cref="ResearchNode.IconTexture"/>, 2x art, drawn at scale 1 on whole pixels
+		/// in the middle of its square); false when it has none or it is missing (the glyph or the item is drawn
+		/// instead). Each is asked for once, on clients, only when it exists.
+		/// </summary>
 		private static bool DrawIconTexture(SpriteBatch sb, int k, Rectangle r, Color tint) {
 			var nodes = ResearchNodes.All;
 			if (k < 0 || k >= nodes.Count || nodes[k].IconTexture == null || Main.dedServ) {
@@ -613,7 +610,7 @@ namespace Cogpunk.Content.Research.UI
 			return true;
 		}
 
-		/// <summary>The static textures go with the mod (D0 rule 12; called by <see cref="ResearchUISystem.Unload"/>).</summary>
+		/// <summary>The static textures go with the mod.</summary>
 		public static void UnloadAssets() {
 			frames = null;
 			questionMark = null;
@@ -647,8 +644,10 @@ namespace Cogpunk.Content.Research.UI
 			}
 		}
 
-		/// <summary>Ornate double-rimmed root frame and corner brackets around <see cref="ResearchNodes.TheBasics"/> so it
-		/// stands out as the keystone node of the tree (user, 2026-11-27).</summary>
+		/// <summary>
+		/// Ornate double-rimmed root frame and corner brackets around <see cref="ResearchNodes.TheBasics"/> so it
+		/// stands out as the keystone node of the tree.
+		/// </summary>
 		private static void DrawBasicsPedestal(SpriteBatch sb, Texture2D px, Rectangle r, int state) {
 			float pulse = 0.65f + 0.35f * MathF.Sin(Main.GlobalTimeWrappedHourly * 4.5f);
 			Color outer = state == 2 ? new Color(223, 185, 78)
@@ -701,9 +700,11 @@ namespace Cogpunk.Content.Research.UI
 			Utils.DrawBorderString(sb, label, new Vector2(pill.Center.X, pill.Center.Y + 2f), arrowCol, 0.78f, 0.5f, 0.5f);
 		}
 
-		/// <summary>A curved arrow from <paramref name="a"/> to <paramref name="b"/>: a quadratic curve of 2 px dots and a head of
-		/// dots at its end; from the top of a node below to the bottom of one above, or side to side between nodes on one row
-		/// (2026-11-24: Alchemy Initiate and Fulfilling Concoction sit side by side).</summary>
+		/// <summary>
+		/// A curved arrow from <paramref name="a"/> to <paramref name="b"/>: a quadratic curve of 2 px dots and a head
+		/// of dots at its end; from the top of a node below to the bottom of one above, or side to side between nodes
+		/// on one row.
+		/// </summary>
 		private static void DrawLink(SpriteBatch sb, Texture2D px, Rectangle a, Rectangle b, Color c) {
 			Vector2 p0, p2;
 			bool sideways = Math.Abs(b.Center.Y - a.Center.Y) < Math.Abs(b.Center.X - a.Center.X) / 2;

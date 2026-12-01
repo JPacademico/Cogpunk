@@ -5,8 +5,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.MechArmy
 {
 	/// <summary>
-	/// Death gores of the Mech Army (<c>Content/MechArmy/Gores/</c>, autoloaded by tModLoader). Clients only (D1); a missing
-	/// gore is skipped (D0). Up to three per call, no <c>params</c> array (D1).
+	/// Death gores of the Mech Army (<c>Content/MechArmy/Gores/</c>, autoloaded by tModLoader). Clients only; a
+	/// missing gore is skipped. Up to three per call, no <c>params</c> array.
 	/// </summary>
 	public static class MechArmyGores
 	{

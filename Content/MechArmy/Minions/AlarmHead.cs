@@ -11,13 +11,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.MechArmy.Minions
 {
 	/// <summary>
-	/// Alarm Head (user-set 2026-10-28), the Annoy-o-tron's beacon head (<see cref="AlarmHeadDrop"/>: 1 in 10, 1 in 100
-	/// once one has dropped in the world): a summon item for an <see cref="AlarmoboMinion"/>, one minion slot. The little
-	/// alarm box follows its owner and never fights; every player within <see cref="NPCs.AnnoyOTron.AlarmRange"/> of it moves
-	/// <see cref="AlarmPlayer.MoveSpeedPerAlarm"/>% faster and attacks <see cref="AlarmPlayer.AttackSpeedPerAlarm"/>% faster,
-	/// stacking with every Alarmobô in range (<see cref="AlarmPlayer"/>). Set up like the Mice-bot (ExampleMod 1.4.4
-	/// <c>ExampleSimpleMinionItem</c>), spawned through SafeSpawn (D0). No damage: it is pure support.
-	/// Balance: docs/balance/weapons.csv (anchor: the Bewitching Table's +1 minion slot, an equal-tier support pick).
+	/// Alarm Head, the Annoy-o-tron's beacon head (<see cref="AlarmHeadDrop"/>: 1 in 10, 1 in 100 once one has
+	/// dropped in the world): a summon item for an <see cref="AlarmoboMinion"/>, one minion slot. The little alarm
+	/// box follows its owner and never fights; every player within <see cref="NPCs.AnnoyOTron.AlarmRange"/> of it
+	/// moves <see cref="AlarmPlayer.MoveSpeedPerAlarm"/>% faster and attacks <see
+	/// cref="AlarmPlayer.AttackSpeedPerAlarm"/>% faster, stacking with every Alarmobô in range (<see
+	/// cref="AlarmPlayer"/>). Set up like the Mice-bot (ExampleMod 1.4.4 <c>ExampleSimpleMinionItem</c>), spawned
+	/// through SafeSpawn. No damage: it is pure support.
 	/// </summary>
 	public class AlarmHead : CogpunkItem
 	{

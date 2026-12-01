@@ -7,9 +7,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
-	/// Coralstone: the ruins' stone overgrown with coral where the sea reached it (2026-11-10b).
-	/// <para>Merges with the ruins' other blocks (<see cref="RuinBlocks.Merge"/>: one clump, no seam between them, D4). Not a
-	/// general placement tile: later world generation keeps off the ruins. Art: art/secrets/make_fundamental_ruins_art.py.</para>
+	/// Coralstone: the ruins' stone overgrown with coral where the sea reached it.
+	/// <para>Merges with the ruins' other blocks. Not a general placement tile: later world generation keeps off the
+	/// ruins. </para>
 	/// </summary>
 	public class FundamentalCoralTile : CogpunkTile
 	{

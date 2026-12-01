@@ -12,20 +12,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Gems
 {
 	/// <summary>
-	/// The jade curse on players (user-set 2026-11-10: "jade golem should apply jade curse to the player on hit"): the
-	/// <see cref="JadeCurseNPC"/> rules turned on the player. Every hit from a <see cref="Coghaven.NPCs.JadeGolem"/> (its
-	/// body or its <see cref="Coghaven.Projectiles.JadeRay"/>) adds a stack (<see cref="JadeCurse"/>, refreshed for
-	/// <see cref="JadeCurseNPC.CurseTicks"/>; the stacks go when it runs out); each stack makes the player's attacks
-	/// <see cref="JadeCurseNPC.SlowPerStack"/> slower (all classes' attack speed). At <see cref="JadeCurseNPC.Stacks"/> the
-	/// player turns to jade for <see cref="JadeCurseNPC.PetrifyTicks"/> ticks (<see cref="JadePetrified"/>): no moving,
-	/// jumping, hooking or item use (it still falls), drawn jade green, still hurt as usual; then
-	/// <see cref="JadeCurseNPC.WardTicks"/> ticks of <see cref="JadeWard"/>, when the curse can't take hold again.
-	/// <para>D2: the hooks that land it run on the hit player's own client (decompiled tModLoader 1.4.4:
-	/// <c>GlobalNPC.OnHitPlayer</c> "on the local client only", <c>ModProjectile.OnHitPlayer</c> "on the client taking
-	/// damage"), so the stacks are that client's; the buffs it adds reach everyone through vanilla's buff sync (the local
-	/// player's buff list is sent when it changes), and every client draws the jade and plays the turn from the buff. The
-	/// controls are cleared on the owner (<see cref="SetControls"/>), whose synced controls then hold the statue still on
-	/// every side. D0: guarded indices; no allocation; nothing spawned but client dust through <see cref="SafeSpawn"/>.</para>
+	/// The jade curse on players: the <see cref="JadeCurseNPC"/> rules turned on the player. Every hit from a <see
+	/// cref="Coghaven.NPCs.JadeGolem"/> (its body or its <see cref="Coghaven.Projectiles.JadeRay"/>) adds a stack
+	/// (<see cref="JadeCurse"/>, refreshed for <see cref="JadeCurseNPC.CurseTicks"/>; the stacks go when it runs
+	/// out); each stack makes the player's attacks <see cref="JadeCurseNPC.SlowPerStack"/> slower (all classes'
+	/// attack speed). At <see cref="JadeCurseNPC.Stacks"/> the player turns to jade for <see
+	/// cref="JadeCurseNPC.PetrifyTicks"/> ticks (<see cref="JadePetrified"/>): no moving, jumping, hooking or item
+	/// use (it still falls), drawn jade green, still hurt as usual; then <see cref="JadeCurseNPC.WardTicks"/> ticks
+	/// of <see cref="JadeWard"/>, when the curse can't take hold again.
+	/// <para>The hooks that land it run on the hit player's own client (decompiled tModLoader 1.4.4:
+	/// <c>GlobalNPC.OnHitPlayer</c>, <c>ModProjectile.OnHitPlayer</c> ), so the stacks are that client's; the buffs
+	/// it adds reach everyone through vanilla's buff sync (the local player's buff list is sent when it changes),
+	/// and every client draws the jade and plays the turn from the buff.</para>
 	/// </summary>
 	public sealed class JadeCursePlayer : ModPlayer
 	{
@@ -58,9 +56,8 @@ namespace Cogpunk.Content.Gems
 		}
 
 		/// <summary>
-		/// The hit player's own client: turned straight to jade, as if three stacks had landed (Jadey's petrify zone, user
-		/// 2026-11-16: "petrify in jade any player on the area (like it has recieved 3 stacks of jade curse)"). The same rules
-		/// as a third stack: the ward of a recent petrification, or immunity to the curse, keeps it off.
+		/// The hit player's own client: turned straight to jade, as if three stacks had landed. The same rules as a
+		/// third stack: the ward of a recent petrification, or immunity to the curse, keeps it off.
 		/// </summary>
 		public static void Petrify(Player player) {
 			if (player == null || !player.active || player.dead || player.whoAmI != Main.myPlayer) {
@@ -76,9 +73,6 @@ namespace Cogpunk.Content.Gems
 			player.AddBuff(ward, JadeCurseNPC.WardTicks);
 		}
 
-		/// <summary>Ticks of immunity a hit that sets <see cref="ShortImmunity"/> leaves (Jadey's lasers: "3 jade lasers in sequence
-		/// (0.3 seconds between each) each dealing small damage but applying a stack of jade curse": vanilla's 40 ticks after a
-		/// hit would let only the first of three lasers 18 ticks apart land; my call: 12).</summary>
 		public const int ShortImmunityTicks = 12;
 
 		/// <summary>Set on the hit player's own client by a hit whose immunity is short (its <c>OnHitPlayer</c> runs before vanilla

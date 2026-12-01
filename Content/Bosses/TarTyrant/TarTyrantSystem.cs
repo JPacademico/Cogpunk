@@ -5,10 +5,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TarTyrant
 {
 	/// <summary>
-	/// Tar Tyrant's world state and a cheap way to find the living boss. <see cref="Downed"/> is a
-	/// <see cref="WorldFlagSystem"/> flag (saved by name, sent with the world data) set by <see cref="TarTyrant.OnKill"/>.
-	/// <see cref="TryGetBoss"/>: the boss reports its index every tick (<see cref="Track"/>), so the Scrapworm's fishing
-	/// check finds it in O(1) (D1).
+	/// Tar Tyrant's world state and a cheap way to find the living boss. <see cref="Downed"/> is a <see
+	/// cref="WorldFlagSystem"/> flag (saved by name, sent with the world data) set by <see
+	/// cref="TarTyrant.OnKill"/>. <see cref="TryGetBoss"/>: the boss reports its index every tick (<see
+	/// cref="Track"/>), so the Scrapworm's fishing check finds it in O(1).
 	/// </summary>
 	public sealed class TarTyrantSystem : ModSystem
 	{

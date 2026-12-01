@@ -17,20 +17,19 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
-	/// A Rune Glyph (user-set 2026-11-11b: "the door to the arena is sealed shut until the player activates 3 rune glyphs on
-	/// the area, placed on the dead ends"): a 2x3 slab of blue rune stone on a slate foot, its rune cut deep, one of
-	/// <see cref="FundamentalRuinsSystem.GlyphCount"/> (the tile's style, each with its own rune), standing at the end of one
-	/// of the ruins' three wings. Right-click it (within reach) to light it: the rune blazes and stays lit for good, and one of
-	/// the sealed gate's three sockets lights with it; the third opens the gate (<see cref="FundamentalRuinsSystem.LightGlyph"/>).
-	/// Unlit, its rune breathes faintly (a cue that it can be used); the cursor names it.
-	/// <para>Placed whole by world generation (<see cref="TryPlace"/>), never by a player: it has no item; nothing takes it
-	/// away (the Fundamental Stone's rules: no anchors, never reframed, can't be mined, blown up, replaced, washed or burnt,
-	/// and the block under it stays). Not solid.</para>
-	/// <para>D2: the lit glyphs are world flags (saved by name, sent with the world data): a client's click asks the server
-	/// (<see cref="FundamentalRuinsSystem.RequestLight"/>, checked there), the server lights it and sends the world data, so
-	/// every client lights the same glyphs; each client plays the lighting once, if it saw the glyph dark
-	/// (<see cref="DrawEffects"/>). D0: no item, no drops, never killed; every index from the frame is clamped. D1: O(1)
-	/// hooks; the glow cached on clients.</para>
+	/// A Rune Glyph: a 2x3 slab of blue rune stone on a slate foot, its rune cut deep, one of <see
+	/// cref="FundamentalRuinsSystem.GlyphCount"/> (the tile's style, each with its own rune), standing at the end of
+	/// one of the ruins' three wings. Right-click it (within reach) to light it: the rune blazes and stays lit for
+	/// good, and one of the sealed gate's three sockets lights with it; the third opens the gate (<see
+	/// cref="FundamentalRuinsSystem.LightGlyph"/>). Unlit, its rune breathes faintly (a cue that it can be used);
+	/// the cursor names it.
+	/// <para>Placed whole by world generation (<see cref="TryPlace"/>), never by a player: it has no item; nothing
+	/// takes it away (the Fundamental Stone's rules: no anchors, never reframed, can't be mined, blown up, replaced,
+	/// washed or burnt, and the block under it stays). Not solid.</para>
+	/// <para>The lit glyphs are world flags (saved by name, sent with the world data): a client's click asks the
+	/// server (<see cref="FundamentalRuinsSystem.RequestLight"/>, checked there), the server lights it and sends the
+	/// world data, so every client lights the same glyphs; each client plays the lighting once, if it saw the glyph
+	/// dark (<see cref="DrawEffects"/>).</para>
 	/// </summary>
 	public class FundamentalGlyphTile : CogpunkTile
 	{
@@ -84,7 +83,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			}
 		}
 
-		// --- world generation -------------------------------------------------------------------------------------------------
+		// world generation
 
 		/// <summary>World generation: glyph <paramref name="style"/> with its left column at <paramref name="left"/>, standing on
 		/// row <paramref name="floorY"/> (it fills the <see cref="Height"/> rows above). Loose cuttable plants in its way are
@@ -118,7 +117,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			return true;
 		}
 
-		// --- nothing takes it away ----------------------------------------------------------------------------------------
+		// nothing takes it away
 
 		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
 			blockDamaged = false;
@@ -131,7 +130,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 
 		public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak) => false;
 
-		// --- lighting it ----------------------------------------------------------------------------------------------------
+		// lighting it
 
 		/// <summary>The glyph's number (its style) and its top-left tile.</summary>
 		public static int StyleAt(int i, int j, out int left, out int top) {
@@ -166,9 +165,11 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			return true;
 		}
 
-		// --- looks -----------------------------------------------------------------------------------------------------------
+		// looks
 
-		/// <summary>Lit: a steady glow breathing 0.85..1. Dark: a faint pulse 0.12..0.36 every 2 s, each glyph out of step.</summary>
+		/// <summary>
+		/// Lit: a steady glow breathing 0.85.1. Dark: a faint pulse 0.12.0.36 every 2 s, each glyph out of step.
+		/// </summary>
 		public static float GlowOf(int style) {
 			float t = Main.GlobalTimeWrappedHourly;
 			return FundamentalRuinsSystem.GlyphLit(style) ? 0.85f + 0.15f * MathF.Sin(t * 1.6f + style)

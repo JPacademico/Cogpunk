@@ -15,25 +15,21 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Combinator.Combination
 {
 	/// <summary>
-	/// A Combinator product (user-set 2026-11-12). The product is an item of the <b>augment's own type</b> carrying this
-	/// global: the base weapon and the augment exactly as they went in (prefixes and modded data kept, for taking it apart),
-	/// and the name the player gave it. Being the augment's type is what makes "the augment defines the projectile and the
-	/// attack animation" hold for every weapon: vanilla keys hundreds of special shots on the item's type (decompiled
-	/// <c>Player.ItemCheck_Shoot</c>: shotguns, bows, the 1.4 sword slashes...) and a mod weapon's hooks live on its
-	/// <c>ModItem</c>, and both still run. The base adds its passives (<see cref="CombinatorTraits"/>, run here for the
-	/// product's own hits and by <see cref="CombinedProjectile"/> for its projectiles), its bonus stats and its range
-	/// (<see cref="CombinationRules.ApplyStats"/>), and its right click (<see cref="CombinedAltPlayer"/>, which also uses this
-	/// global to mark the stand-in it swaps in for that click). The look is drawn in CombinedWeapon.Draw.cs.
-	/// <para>Rebuilt, never trusted: tModLoader rebuilds an item from scratch to save, load, sync and reforge it (decompiled
-	/// <c>ItemIO.Load</c>/<c>Receive</c>: <c>SetDefaults</c>, then <c>Prefix</c>, then the globals' data; <c>Item.ResetPrefix</c>
-	/// round-trips the item through <c>ItemIO.Send</c>/<c>Receive</c>), so <see cref="Recompute"/> writes every combined stat
-	/// from the two weapons' own samples and re-applies the item's prefix once, whenever the data arrives. A reforge then
-	/// rolls a prefix on top of the combined stats, like on any weapon of the augment's class.</para>
-	/// <para>Guards (D0, no weapon lost): <see cref="Clone"/> deep-copies the parts (vanilla clones items freely); research
-	/// is refused (it would consume the item); in shimmer the product never transforms (its shimmer timer is held at 0); a
-	/// product crafted with as the augment's type gives the base back (<see cref="OnCreated"/>); save and load catch a broken
-	/// tag and keep the item as a plain weapon rather than fail. D2: <see cref="NetSend"/> carries both parts and the name
-	/// with the item, wherever vanilla syncs it (inventories, chests, the world).</para>
+	/// A Combinator product. The product is an item of the <b>augment's own type</b> carrying this global: the base
+	/// weapon and the augment exactly as they went in (prefixes and modded data kept, for taking it apart), and the
+	/// name the player gave it. Being the augment's type is what makes hold for every weapon: vanilla keys hundreds
+	/// of special shots on the item's type (decompiled <c>Player.ItemCheck_Shoot</c>: shotguns, bows, the 1.4 sword
+	/// slashes.) and a mod weapon's hooks live on its <c>ModItem</c>, and both still run. The base adds its passives
+	/// (<see cref="CombinatorTraits"/>, run here for the product's own hits and by <see cref="CombinedProjectile"/>
+	/// for its projectiles), its bonus stats and its range (<see cref="CombinationRules.ApplyStats"/>), and its
+	/// right click (<see cref="CombinedAltPlayer"/>, which also uses this global to mark the stand-in it swaps in
+	/// for that click). The look is drawn in CombinedWeapon.Draw.cs.
+	/// <para>Rebuilt, never trusted: tModLoader rebuilds an item from scratch to save, load, sync and reforge it
+	/// (decompiled <c>ItemIO.Load</c>/<c>Receive</c>: <c>SetDefaults</c>, then <c>Prefix</c>, then the globals'
+	/// data; <c>Item.ResetPrefix</c> round-trips the item through <c>ItemIO.Send</c>/<c>Receive</c>), so <see
+	/// cref="Recompute"/> writes every combined stat from the two weapons' own samples and re-applies the item's
+	/// prefix once, whenever the data arrives. A reforge then rolls a prefix on top of the combined stats, like on
+	/// any weapon of the augment's class.</para>
 	/// </summary>
 	public sealed partial class CombinedWeapon : GlobalItem
 	{
@@ -93,7 +89,7 @@ namespace Cogpunk.Content.Combinator.Combination
 		public void Rename(Item item, string name) {
 			CustomName = Clean(name);
 			ApplyName(item);
-			item.NetStateChanged();                            // D2: the name travels with the item's next sync
+			item.NetStateChanged();                            // the name travels with the item's next sync
 		}
 
 		private static string Clean(string name) {
@@ -155,7 +151,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			return clone;                                   // ProxyOf stays a reference: the one product the stand-in returns to
 		}
 
-		// --- save, load, sync ---------------------------------------------------------------------------------------------
+		// save, load, sync
 
 		public override void SaveData(Item item, TagCompound tag) {
 			if (IsProduct) {
@@ -227,7 +223,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			}
 		}
 
-		// --- tooltips -------------------------------------------------------------------------------------------------------
+		// tooltips
 
 		public override void ModifyTooltips(Item item, List<TooltipLine> tooltips) {
 			if (!IsProduct && !IsStandIn) {
@@ -264,7 +260,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			};
 		}
 
-		// --- guards ---------------------------------------------------------------------------------------------------------
+		// guards
 
 		/// <summary>Research would consume the item, and the base with it.</summary>
 		public override bool CanResearch(Item item) => !IsProduct && !IsStandIn;

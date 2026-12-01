@@ -15,13 +15,13 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 {
 	/// <summary>
-	/// One bone of Tar Tyrant's summoned row (user-set 2026-10-29: a wave of bones out of the ground across the whole
-	/// screen, 5 tiles apart, with tar on the ground showing where each will come out). It stands still on the ground: first
-	/// the boiling tar patch for <c>ai[0]</c> ticks (the warning, <see cref="MinWarnTicks"/> or more), then the bone bursts
-	/// up (<see cref="RiseTicks"/>), stands <see cref="HoldTicks"/> and sinks. It hurts (<see cref="TarTyrant.SpikeDamage"/>
-	/// in Expert, and the Tar Plague) only while it is up, and only where it is: the hitbox grows with the drawn bone.
-	/// <para>D2: spawned by the server with its delay in <c>ai[0]</c>; <c>ai[1]</c> counts its ticks on every side, so
-	/// every client shows the same warning and the same eruption. D0: the delay is clamped and the lifetime is finite.</para>
+	/// One bone of Tar Tyrant's summoned row. It stands still on the ground: first the boiling tar patch for
+	/// <c>ai[0]</c> ticks (the warning, <see cref="MinWarnTicks"/> or more), then the bone bursts up (<see
+	/// cref="RiseTicks"/>), stands <see cref="HoldTicks"/> and sinks. It hurts (<see cref="TarTyrant.SpikeDamage"/>
+	/// in Expert, and the Tar Plague) only while it is up, and only where it is: the hitbox grows with the drawn
+	/// bone.
+	/// <para>Spawned by the server with its delay in <c>ai[0]</c>; <c>ai[1]</c> counts its ticks on every side, so
+	/// every client shows the same warning and the same eruption.</para>
 	/// </summary>
 	public class TarTyrantBoneSpike : CogpunkProjectile
 	{

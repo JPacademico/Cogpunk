@@ -15,12 +15,8 @@ namespace Cogpunk.Content.Junkyard.Projectiles
 {
 	/// <summary>
 	/// A glob of steaming tar flung by a <see cref="LivingTar"/> when it lands: a lob aimed to land on the target
-	/// (<see cref="AimAt"/>), that splats on the first tile. A hit coats the player in tar: <see cref="TarPlague"/> for
-	/// <see cref="LivingTar.TarTicks"/> ticks.
-	/// <para>Art (user-set 2026-10-27: it has to read as a projectile, not a dropped item): a glob stretched into a
-	/// teardrop with a trailing tail of drips, pre-rendered for <see cref="Headings"/> headings (heading 0 = flying right,
-	/// clockwise, like the Mysterious Map's arrow) with <see cref="Wobbles"/> wobble frames each, so it always points along
-	/// its velocity without rotating at runtime (D4). Frame = heading x Wobbles + wobble.</para>
+	/// (<see cref="AimAt"/>), that splats on the first tile. A hit coats the player in tar: <see cref="TarPlague"/>
+	/// for <see cref="LivingTar.TarTicks"/> ticks.
 	/// </summary>
 	public class TarGlob : CogpunkProjectile
 	{

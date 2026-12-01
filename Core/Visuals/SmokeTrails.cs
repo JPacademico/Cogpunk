@@ -9,22 +9,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Visuals
 {
 	/// <summary>
-	/// Thin smoke trails behind fast shots (user, 2026-11-05: "a thin smoke trail effect to the bullets ... this smoke trail
-	/// should quickly vanish after some time (0.5 seconds); this is to add more impact to the shots"). A shot adds the
-	/// segment it flew this update (<see cref="Add"/>); every segment lives <see cref="LifeTicks"/> ticks on its own, so the
-	/// trail stays and fades where the shot flew even after the shot is gone. Drawn as a line of 2x2 px squares on the 2 px
-	/// art grid (D4: one art pixel wide, never a rotated or scaled sprite), drifting up a little and breaking up as it fades
-	/// (a part of its squares drop out, then the rest fade out).
-	/// <para>D1/D0: a fixed ring of <see cref="Capacity"/> segments made once on clients (the oldest is reused, never a
-	/// new allocation; at most ~3000 small draws in one SpriteBatch pass); nothing on a dedicated server; NaN and jumps
-	/// (a teleport, a bounce reset) are refused. D2: purely visual and local: each client draws the shots it simulates.
-	/// Drawn after the tiles and NPCs and before the projectiles (decompiled <c>Main.DoDraw</c>: <c>SystemLoader.PostDrawTiles</c>
-	/// runs between them with the SpriteBatch ended, so it is begun and ended here with vanilla's own settings).</para>
+	/// Thin smoke trails behind fast shots. A shot adds the segment it flew this update (<see cref="Add"/>); every
+	/// segment lives <see cref="LifeTicks"/> ticks on its own, so the trail stays and fades where the shot flew even
+	/// after the shot is gone. Drawn as a line of 2x2 px squares on the 2 px art grid, drifting up a little and
+	/// breaking up as it fades (a part of its squares drop out, then the rest fade out).
+	/// <para>Drawn after the tiles and NPCs and before the projectiles (decompiled <c>Main.DoDraw</c>:
+	/// <c>SystemLoader.PostDrawTiles</c> runs between them with the SpriteBatch ended, so it is begun and ended here
+	/// with vanilla's own settings).</para>
 	/// </summary>
 	public sealed class SmokeTrails : ModSystem
 	{
 		public const int Capacity = 1024;
-		public const int LifeTicks = 30;                    // 0.5 s (user-set)
+		public const int LifeTicks = 30;
 		public const float MaxSegment = 160f;               // longer than any shot flies in one update: a jump, not a flight
 		public const float Rise = 0.12f;                    // px a tick the smoke drifts up as it ages
 		private const int Square = 2;                       // one art pixel

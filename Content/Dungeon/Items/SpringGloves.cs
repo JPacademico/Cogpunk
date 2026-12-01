@@ -8,21 +8,19 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Dungeon.Items
 {
 	/// <summary>
-	/// Spring Gloves (user-set 2026-11-03): the <see cref="NPCs.BeatBoxer"/>'s gloves (1 in 5). An attack hits harder and
-	/// pushes harder the more steam it consumes: +<see cref="PercentPerSteam"/>% damage and knockback for every point of
-	/// steam, counted after the wearer's steam-cost discounts (the steam the attack really takes).
-	/// <para>Every attack that consumes steam counts (user, 2026-11-04: "not just Mechanist ... it should also affect weapon
-	/// skills/secondary attacks"): a Mechanist weapon's use, a spell whose mana the steam pays (the Serene Tear,
-	/// <see cref="SteamPlayer.SteamAsMana"/>), and a weapon skill that costs steam (<see cref="ISteamSkill"/>: the
-	/// Tar-Shower's charged glob, the Metal Wrench's riposte after a parry). Uses are read through
-	/// <see cref="SteamPlayer.SteamForUse"/> in <see cref="SpringGlovesPlayer"/> (additive with other damage bonuses); a skill
-	/// whose payoff isn't an item use applies <see cref="SpringGlovesPlayer.BonusFor"/> to its own hit. Summons count
-	/// nothing (the steam pays for the summon, not the minion's attacks).</para>
-	/// <para>Not a Scrappy Trunk trinket: it has its own source (SKILL 3.3). Balance: docs/balance/accessories.csv.</para>
-	/// </summary>
+	/// Spring Gloves: the <see cref="NPCs.BeatBoxer"/>'s gloves (1 in 5). An attack hits harder and pushes harder
+	/// the more steam it consumes: +<see cref="PercentPerSteam"/>% damage and knockback for every point of steam,
+	/// counted after the wearer's steam-cost discounts (the steam the attack really takes).
+	/// <para>Every attack that consumes steam counts: a Mechanist weapon's use, a spell whose mana the steam pays
+	/// (the Serene Tear, <see cref="SteamPlayer.SteamAsMana"/>), and a weapon skill that costs steam (<see
+	/// cref="ISteamSkill"/>: the Tar-Shower's charged glob, the Metal Wrench's riposte after a parry). Uses are read
+	/// through <see cref="SteamPlayer.SteamForUse"/> in <see cref="SpringGlovesPlayer"/> (additive with other damage
+	/// bonuses); a skill whose payoff isn't an item use applies <see cref="SpringGlovesPlayer.BonusFor"/> to its own
+	/// hit. Summons count nothing (the steam pays for the summon, not the minion's attacks).</para>
+	/// <para>Not a Scrappy Trunk trinket: it has its own source.
 	public class SpringGloves : CogpunkItem
 	{
-		public const float PercentPerSteam = 0.5f;      // user-set
+		public const float PercentPerSteam = 0.5f;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(PercentPerSteam);
 
@@ -44,10 +42,10 @@ namespace Cogpunk.Content.Dungeon.Items
 	}
 
 	/// <summary>
-	/// The <see cref="SpringGloves"/>' bonus: in <c>ModifyWeaponDamage</c> / <c>ModifyWeaponKnockback</c> (per use and per
-	/// tooltip; D1: field reads) a use gets +<see cref="SpringGloves.PercentPerSteam"/>% per point of the steam it takes
-	/// (<see cref="SteamPlayer.SteamForUse"/>). Owner-side numbers; vanilla carries the resulting damage into the hits and
-	/// projectiles (D2).
+	/// The <see cref="SpringGloves"/>' bonus: in <c>ModifyWeaponDamage</c> / <c>ModifyWeaponKnockback</c> a use gets
+	/// +<see cref="SpringGloves.PercentPerSteam"/>% per point of the steam it takes (<see
+	/// cref="SteamPlayer.SteamForUse"/>). Owner-side numbers; vanilla carries the resulting damage into the hits and
+	/// projectiles.
 	/// </summary>
 	public sealed class SpringGlovesPlayer : ModPlayer
 	{

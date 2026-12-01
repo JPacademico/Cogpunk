@@ -18,23 +18,17 @@ using R = Cogpunk.Content.OldBrassTown.NPCs.MechanicalBullRigData;
 namespace Cogpunk.Content.OldBrassTown.NPCs
 {
 	/// <summary>
-	/// Mechanical Bull (user-set 2026-11-04: "a bull that charges then rams the player dealing massive contact damage and
-	/// knockback"), Old Brass Town's steam-driven bull. It trots after its target; with the target roughly level with it
-	/// (<see cref="ChargeHeight"/>) and in sight within <see cref="ChargeRange"/> it lowers its head and paws the ground (the
-	/// telegraph, <see cref="PawTicks"/> ticks: steam snorted from its nostrils, a hoof scraping, its eyes flaring), then
-	/// charges straight at where the target was, up to <see cref="ChargeSpeed"/>: it doesn't turn, so a jump or a step aside
-	/// clears it. A charge that slams into a wall leaves it stunned (<see cref="StunTicks"/>); one that overshoots by
-	/// <see cref="Overshoot"/> skids to a stop (<see cref="SkidTicks"/>) and turns. While charging it hits for
-	/// x<see cref="ChargeDamageMultiplier"/> its contact damage and throws the player x<see cref="ChargeKnockback"/> as far
-	/// (vanilla contact knockback 4.5 -> 9: about 20 tiles on flat ground, SKILL 3.9).
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Antlion Charger, the underground desert's charger,
-	/// decompiled 1.4.4 NPC 508: 110 life, 16 defense, 38 contact in Classic = 220 / 16 / 76 in Expert, value 175):
-	/// <see cref="Life"/> life, <see cref="Defense"/> defense, <see cref="TrotDamage"/> contact while trotting and twice that
-	/// charging. Spawns only in Old Brass Town (<see cref="SpawnWeight"/>). Drops 1-3 Rusted Cogs.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the charge's direction (locked by the server with the
-	/// state change), <c>ai[3]</c> the cooldown; the server decides; every side runs the movement and sets the contact damage
-	/// from the synced state (each client checks its own player's contact). D1: no allocation; steam and sounds on
-	/// clients.</para>
+	/// Mechanical Bull, Old Brass Town's steam-driven bull. It trots after its target; with the target roughly level
+	/// with it (<see cref="ChargeHeight"/>) and in sight within <see cref="ChargeRange"/> it lowers its head and
+	/// paws the ground (the telegraph, <see cref="PawTicks"/> ticks: steam snorted from its nostrils, a hoof
+	/// scraping, its eyes flaring), then charges straight at where the target was, up to <see cref="ChargeSpeed"/>:
+	/// it doesn't turn, so a jump or a step aside clears it. A charge that slams into a wall leaves it stunned (<see
+	/// cref="StunTicks"/>); one that overshoots by <see cref="Overshoot"/> skids to a stop (<see cref="SkidTicks"/>)
+	/// and turns. While charging it hits for x<see cref="ChargeDamageMultiplier"/> its contact damage and throws the
+	/// player x<see cref="ChargeKnockback"/> as far.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the charge's direction (locked by the server
+	/// with the state change), <c>ai[3]</c> the cooldown; the server decides; every side runs the movement and sets
+	/// the contact damage from the synced state (each client checks its own player's contact).</para>
 	/// </summary>
 	public class MechanicalBull : GridWalkerNPC
 	{
@@ -50,17 +44,13 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public const float ChargeRange = 28f * 16f;
 		public const float ChargeHeight = 4f * 16f;
 		public const float Overshoot = 6f * 16f;
-		public const int PawTicks = 45;                                     // the telegraph (D3: >= 30 at T0-T4)
+		public const int PawTicks = 45;                                     // the telegraph
 		public const int ChargeMaxTicks = 110;
 		public const int SkidTicks = 30;
 		public const int StunTicks = 90;
 		public const float WallStunSpeed = 4f;
 		public const int ChargeCooldown = 75;
 		public const float SpawnWeight = 0.45f;
-		/// <summary>Game px of travel per trot frame: the art's own hoof step, so a planted hoof never slips. 2026-11-05b (user:
-		/// "the legs animation is too fast when he is not ramming"): the stride doubled (6 frames over 18 px became 10 over
-		/// 40), so at <see cref="TrotSpeed"/> the legs cycle 2.25 times a second instead of 5; only the charge's gallop keeps
-		/// the fast cycle (<see cref="GallopAnimDistance"/>: 48 px a cycle at up to <see cref="ChargeSpeed"/>).</summary>
 		public const float TrotAnimDistance = R.TrotStep;
 		public const float GallopAnimDistance = 12f;
 
@@ -104,7 +94,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, TrotDamage, Defense);
@@ -118,7 +108,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => OldBrassTownSpawnRules.TownSpawnWeight(spawnInfo, SpawnWeight);
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Accessories.RedCloth>(), Accessories.RedCloth.DropOneIn));   // user-set 2026-11-10b
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Accessories.RedCloth>(), Accessories.RedCloth.DropOneIn));
 		}
 
 		protected override void UpdateState() {
@@ -215,10 +205,12 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 			}
 		}
 
-		/// <summary>Server: a ram ends the charge in a skid. The thrown player flies at 9 px/tick and the bull runs at 9.5, so
-		/// a charge that kept going caught them again once their hurt immunity ran out (seen in the D5 sim, 2026-11-04). The
-		/// touch is tested here like the Boombot's (player hitboxes as the server has them, a little slack), since vanilla
-		/// decides the contact hit on the hit player's own client.</summary>
+		/// <summary>
+		/// Server: a ram ends the charge in a skid. The thrown player flies at 9 px/tick and the bull runs at 9.5, so a
+		/// charge that kept going caught them again once their hurt immunity ran out. The touch is tested here like the
+		/// Boombot's (player hitboxes as the server has them, a little slack), since vanilla decides the contact hit on
+		/// the hit player's own client.
+		/// </summary>
 		private bool RammedSomeone() {
 			Rectangle box = NPC.Hitbox;
 			box.Inflate(4, 4);

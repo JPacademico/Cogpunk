@@ -16,15 +16,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.BloodMoon.Projectiles
 {
 	/// <summary>
-	/// The Mechromancer's summon telegraph: a ring of soul fire burnt into the ground with a cog's sign in it, flames licking
-	/// up and green sparks rising, where a zombie will climb out when it burns out (<see cref="Mechromancer.SummonTelegraph"/>
-	/// ticks: D3 T3, at least 30; user, 2026-11-16: "the mechromancer should summon regular zombies instead of cogskeletons":
-	/// vanilla's Zombie, made its thrall by <see cref="MechromancerThrall"/>, which reads this grave as the spawn's source).
-	/// Harmless (neither friendly nor hostile). <c>ai[0]</c> is the Mechromancer's index: no master left, no zombie.
-	/// (Called CogsqueletonGrave until 2026-11-16; projectiles are never saved, so the rename needs no legacy name.)
-	/// <para>D2: the server's (marked by the Mechromancer); the zombie is spawned by the server when it expires
-	/// (<see cref="SafeSpawn"/>, which refuses rather than overflow), and every side plays the sparks. D0/D1: finite, no
-	/// allocation.</para>
+	/// The Mechromancer's summon telegraph: a ring of soul fire burnt into the ground with a cog's sign in it,
+	/// flames licking up and green sparks rising, where a zombie will climb out when it burns out. Harmless (neither
+	/// friendly nor hostile). <c>ai[0]</c> is the Mechromancer's index: no master left, no zombie.
 	/// </summary>
 	public class MechromancerGrave : CogpunkProjectile
 	{

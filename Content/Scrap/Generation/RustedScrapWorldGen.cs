@@ -5,13 +5,7 @@ using Terraria.WorldBuilding;
 
 namespace Cogpunk.Content.Scrap.Generation
 {
-	/// <summary>
-	/// Registers the Rusted Scrap passes (new worlds only):
-	/// <list type="bullet">
-	/// <item><see cref="ScrapNodePass"/> right after vanilla "Silt", so every later pass treats the scrap like the silt it replaced.</item>
-	/// <item><see cref="ScrapMoundPass"/> after "Micro Biomes", once trees, plants and structures exist, so the heaps can avoid them.</item>
-	/// </list>
-	/// </summary>
+	/// <summary>Registers the Rusted Scrap passes (new worlds only):</summary>
 	public sealed class RustedScrapWorldGen : ModSystem
 	{
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {

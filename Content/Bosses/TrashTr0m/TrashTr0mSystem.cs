@@ -6,12 +6,13 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 {
 	/// <summary>
 	/// Trash-Tr0m's world state and a cheap way to find the living boss.
-	/// <para><see cref="Downed"/> is a <see cref="WorldFlagSystem"/> flag: saved by name, sent with the world data, set by
-	/// <see cref="TrashTr0m.OnKill"/> (progression, Boss Checklist). Once it is set, the Junkyard Cache stops waking the
-	/// boss and the Lost Key no longer drops (<see cref="FirstKillCondition"/>): the key from the first kill unlocks it.</para>
-	/// <para><see cref="TryGetBoss"/>: the boss reports its index every tick (<see cref="Track"/>), so per-player code
-	/// (<see cref="TrashTr0mPlayer"/>: suction, swallowing, the burst's knockback) reads it in O(1) instead of scanning the
-	/// NPC array for every player every tick (D1). The camera locks of its intro and death go through
+	/// <para><see cref="Downed"/> is a <see cref="WorldFlagSystem"/> flag: saved by name, sent with the world data,
+	/// set by <see cref="TrashTr0m.OnKill"/> (progression, Boss Checklist). Once it is set, the Junkyard Cache stops
+	/// waking the boss and the Lost Key no longer drops (<see cref="FirstKillCondition"/>): the key from the first
+	/// kill unlocks it.</para>
+	/// <para><see cref="TryGetBoss"/>: the boss reports its index every tick (<see cref="Track"/>), so per-player
+	/// code (<see cref="TrashTr0mPlayer"/>: suction, swallowing, the burst's knockback) reads it in O(1) instead of
+	/// scanning the NPC array for every player every tick. The camera locks of its intro and death go through
 	/// <c>Core/Visuals/CinematicCamera</c>.</para>
 	/// </summary>
 	public sealed class TrashTr0mSystem : ModSystem

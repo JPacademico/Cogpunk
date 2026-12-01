@@ -7,36 +7,18 @@ namespace Cogpunk.Core.Systems
 {
 	/// <summary>
 	/// Short slow motions, for the whole world or for a region of it.
-	/// <list type="bullet">
-	/// <item><b>Everywhere</b> (<see cref="Start"/>; first used by the Metal Wrench's riposte on a boss, user-set 2026-10-30:
-	/// "time slows 80% ... for every entity, for cool effect purposes"): for its length (in real ticks) players, NPCs,
-	/// projectiles, items, gore and dust only update on a fraction of the ticks, so everything moves, animates and counts down
-	/// slower; time of day, spawning, UI, sound and the camera run on.</item>
-	/// <item><b>Around a point</b> (<see cref="StartZone"/>; first used by crit kills, user 2026-11-25: "slow motion (our slow
-	/// motion effect) for everything arround in a 1.5x screen size area (so it does not affect entities or players that are
-	/// too far away)"): the same holding back, but only for entities whose centre is inside one of at most
-	/// <see cref="MaxZones"/> rectangles; an entity inside two follows the first. Dust has no position test (vanilla updates it
-	/// all at once): it follows the zone round the viewer's screen centre.</item>
-	/// </list>
-	/// <para>The speed curve (user, 2026-11-26: "they should last 0.7 seconds now and be more smooth so they dont feel like a
-	/// shutter. it should quickly gradualy return to normal speed now instead of abruptly trasitioning from slow to normal"):
-	/// each slow motion eases from full speed down to its slowest over <see cref="EaseInTicks"/>, holds, then eases back up to
-	/// full speed over its last <see cref="EaseOutTicks"/> (<see cref="Speed"/>, a smoothstep both ways). Each has its own
-	/// clock (an accumulator: an entity updates on the ticks where it passes 1), so the held ticks fall evenly. The other half
-	/// of the smoothness is drawn: between two of its updates a held entity is drawn where its last step would have taken it by
-	/// now (<see cref="Visuals.SlowMotionSmoothing"/>, clients only), so it glides instead of jumping every few frames.</para>
+	/// <para>The speed curve: each slow motion eases from full speed down to its slowest over <see
+	/// cref="EaseInTicks"/>, holds, then eases back up to full speed over its last <see cref="EaseOutTicks"/> (<see
+	/// cref="Speed"/>, a smoothstep both ways). Each has its own clock (an accumulator: an entity updates on the
+	/// ticks where it passes 1), so the held ticks fall evenly. The other half of the smoothness is drawn: between
+	/// two of its updates a held entity is drawn where its last step would have taken it by now (<see
+	/// cref="Visuals.SlowMotionSmoothing"/>, clients only), so it glides instead of jumping every few frames.</para>
 	/// The tick-skipping lives in <see cref="Hooks.SlowMotionHooks"/> (<see cref="ShouldUpdate"/>); projectiles in
 	/// <see cref="CogpunkSets.IgnoresSlowMotion"/> keep full speed (the effect that started it).
-	/// <para>D0: nothing can stick: every length is capped at <see cref="MaxTicks"/>, counted down every world tick before
-	/// anything updates (<c>PreUpdatePlayers</c>, the first hook of <c>Main.DoUpdateInWorld</c>, decompiled), everything is
-	/// cleared with the world, a new world-wide one is refused while one runs or for <see cref="Refractory"/> ticks after it,
-	/// and zones are a fixed array (a full array refuses a new zone). If the hooks failed to load, nothing slows and nothing
-	/// breaks.</para>
-	/// <para>D2: every side runs its own copy, started by the same synced event (a projectile that reaches every side, or the
-	/// server's own packet), and the curve depends only on each slow motion's age, so every side holds back the same entities
-	/// on the same number of ticks, a few ticks apart at most (the packet's trip). The drawn glide moves nothing for real: it
-	/// is put back before anything updates. D1: with nothing running the test is one bool; with zones, four rectangle tests
-	/// per entity at most.</para>
+	/// <para>Nothing can stick: every length is capped at <see cref="MaxTicks"/>, counted down every world tick
+	/// before anything updates (<c>PreUpdatePlayers</c>, the first hook of <c>Main.DoUpdateInWorld</c>, decompiled),
+	/// everything is cleared with the world, a new world-wide one is refused while one runs or for <see
+	/// cref="Refractory"/> ticks after it, and zones are a fixed array (a full array refuses a new zone).</para>
 	/// </summary>
 	public sealed class SlowMotion : ModSystem
 	{
@@ -47,7 +29,6 @@ namespace Cogpunk.Core.Systems
 		public const float ZoneSpeed = 0.2f;
 		/// <summary>Real ticks from full speed down to the slowest (a quick drop).</summary>
 		public const int EaseInTicks = 5;
-		/// <summary>Real ticks from the slowest back up to full speed at the end (0.25 s: "quickly gradualy return to normal").</summary>
 		public const int EaseOutTicks = 15;
 
 		// the world-wide one
@@ -107,10 +88,10 @@ namespace Cogpunk.Core.Systems
 			int easeIn = Math.Min(EaseInTicks, total / 3), easeOut = Math.Min(EaseOutTicks, total - easeIn);
 			float t;
 			if (tick < easeIn) {
-				t = 1f - (tick + 1f) / (easeIn + 1f);                 // 1 -> 0: from full speed down
+				t = 1f - (tick + 1f) / (easeIn + 1f);
 			}
 			else if (tick >= total - easeOut) {
-				t = (tick - (total - easeOut) + 1f) / (easeOut + 1f); // 0 -> 1: back up to full speed
+				t = (tick - (total - easeOut) + 1f) / (easeOut + 1f);
 			}
 			else {
 				return min;
@@ -168,6 +149,33 @@ namespace Cogpunk.Core.Systems
 			return true;
 		}
 
+		/// <summary>Guaranteed zone trigger for major events (such as landing the killing blow on a boss): upgrades an existing
+		/// nearby zone, claims a free slot, or reclaims the oldest active zone slot if all <see cref="MaxZones"/> are busy.</summary>
+		public static bool ForceZone(Vector2 center, Vector2 halfSize, int ticks) {
+			if (ticks <= 0 || !float.IsFinite(center.X) || !float.IsFinite(center.Y) || !(halfSize.X > 0f) || !(halfSize.Y > 0f)) {
+				return false;
+			}
+			ticks = Math.Min(ticks, MaxTicks);
+			if (StartZone(center, halfSize, ticks)) {
+				return true;
+			}
+			int steal = 0;
+			int leastLeft = int.MaxValue;
+			for (int k = 0; k < MaxZones; k++) {
+				int rem = zoneLength[k] - zoneAge[k];
+				if (rem < leastLeft) {
+					leastLeft = rem;
+					steal = k;
+				}
+			}
+			zoneCenter[steal] = center;
+			zoneHalf[steal] = halfSize;
+			zoneLength[steal] = ticks;
+			zoneAge[steal] = 0;
+			zoneAccumulator[steal] = 0f;
+			return true;
+		}
+
 		/// <summary>The zone holding an entity whose centre is at <paramref name="position"/> this tick (the first that contains
 		/// it), or -1.</summary>
 		private static int ZoneAt(Vector2 position) {
@@ -191,8 +199,11 @@ namespace Cogpunk.Core.Systems
 			return k < 0 || zoneUpdate[k];
 		}
 
-		/// <summary>How far (0..1 of a step) an entity at <paramref name="position"/> is from its last update towards its next
-		/// one while a slow motion holds it (0: it updates every tick). The drawn glide moves it this much of its last step.</summary>
+		/// <summary>
+		/// How far (0.1 of a step) an entity at <paramref name="position"/> is from its last update towards its next
+		/// one while a slow motion holds it (0: it updates every tick). The drawn glide moves it this much of its last
+		/// step.
+		/// </summary>
 		public static float HeldFraction(Vector2 position) {
 			if (worldOn) {
 				return accumulator;

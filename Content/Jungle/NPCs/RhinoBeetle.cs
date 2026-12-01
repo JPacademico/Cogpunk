@@ -16,51 +16,43 @@ using R = Cogpunk.Content.Jungle.NPCs.RhinoBeetleRigData;
 namespace Cogpunk.Content.Jungle.NPCs
 {
 	/// <summary>
-	/// Rhino Beetle, a rare Hardmode jungle enemy (user-set 2026-11-11: "add a new enemy to populate the ruins: rhino beetle
-	/// (ensure good sprite and animations)"; moved the same day, second request: "make the rhino beetle have high armor and
-	/// knockback; make the rhino a rare enemy of the jungle on hardmode instead of the ruins now"; the behaviour and numbers
-	/// are my calls). A giant rhinoceros beetle, its shell marked with a spore-lit glow. It crawls after its target; with the
-	/// target roughly level (<see cref="ChargeHeight"/>) and in sight within <see cref="ChargeRange"/> it braces (the
-	/// telegraph, <see cref="BraceTicks"/> ticks: the front sinks, the horn levels, the fore legs scrape, it chirps), then
-	/// charges straight along that line up to <see cref="ChargeSpeed"/>, never turning (a jump clears it). A ram flicks its
-	/// horn up: the player is thrown hard the way it runs (x<see cref="RamKnockback"/> vanilla's knockback) and tossed into the
-	/// air (<see cref="TossSpeed"/>, <see cref="RhinoTossPlayer"/>), and it settles; its plain touch shoves too
-	/// (x<see cref="ContactKnockback"/>). A charge into a wall at speed leaves it dazed (<see cref="DazedTicks"/>, harmless
-	/// meanwhile); overshooting by <see cref="Overshoot"/> makes it skid. When its target is far above it
-	/// (<see cref="FlyRise"/>) or it has made no headway for <see cref="StuckTicks"/> ticks (a wall too high to hop), it opens
-	/// its shell and flies (up to <see cref="FlyMaxTicks"/>, hovering over the target) and drops back down once over them. The
-	/// charge hits for x<see cref="ChargeDamageMultiplier"/> its contact damage. Heavy armour: <see cref="Defense"/> defense,
-	/// and it shrugs off most knockback (<see cref="KnockbackResist"/>).
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Giant Tortoise, terraria.wiki.gg: Hardmode Jungle
-	/// and Underground Jungle, 470 life, 30 defense (60 spinning), 80 contact (160 spinning) in Classic = 940 / 30 / 160 (320)
-	/// in Expert, 70% knockback resistance: the jungle's armoured charger): <see cref="Life"/> life, <see cref="Defense"/>
-	/// defense, <see cref="CrawlDamage"/> contact and 192 charging. Rare: weight <see cref="SpawnWeight"/> in the jungle's
-	/// pool in Hardmode (<see cref="SurfaceWeight"/> on the surface), one at a time (<see cref="SpawnChance"/>). Drops coins
-	/// only.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the charge's direction (locked by the server with the
-	/// state change), <c>ai[3]</c> the charge's cooldown; the server decides every change (its stuck count and flight cooldown
-	/// are server-only); every side runs the movement, gravity and contact damage from the synced state. The toss is applied
-	/// by the thrown player's own client, the knockback by vanilla on the same client. D1: no allocation; dust, sound and
-	/// light on clients.</para>
+	/// Rhino Beetle, a rare Hardmode jungle enemy. A giant rhinoceros beetle, its shell marked with a spore-lit
+	/// glow. It crawls after its target; with the target roughly level (<see cref="ChargeHeight"/>) and in sight
+	/// within <see cref="ChargeRange"/> it braces (the telegraph, <see cref="BraceTicks"/> ticks: the front sinks,
+	/// the horn levels, the fore legs scrape, it chirps), then charges straight along that line up to <see
+	/// cref="ChargeSpeed"/>, never turning (a jump clears it). A ram flicks its horn up: the player is thrown hard
+	/// the way it runs (x<see cref="RamKnockback"/> vanilla's knockback) and tossed into the air (<see
+	/// cref="TossSpeed"/>, <see cref="RhinoTossPlayer"/>), and it settles; its plain touch shoves too (x<see
+	/// cref="ContactKnockback"/>). A charge into a wall at speed leaves it dazed (<see cref="DazedTicks"/>, harmless
+	/// meanwhile); overshooting by <see cref="Overshoot"/> makes it skid. When its target is far above it (<see
+	/// cref="FlyRise"/>) or it has made no headway for <see cref="StuckTicks"/> ticks (a wall too high to hop), it
+	/// opens its shell and flies (up to <see cref="FlyMaxTicks"/>, hovering over the target) and drops back down
+	/// once over them. The charge hits for x<see cref="ChargeDamageMultiplier"/> its contact damage. Heavy armour:
+	/// <see cref="Defense"/> defense, and it shrugs off most knockback (<see cref="KnockbackResist"/>).
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the charge's direction (locked by the server
+	/// with the state change), <c>ai[3]</c> the charge's cooldown; the server decides every change (its stuck count
+	/// and flight cooldown are server-only); every side runs the movement, gravity and contact damage from the
+	/// synced state.</para>
 	/// </summary>
 	public class RhinoBeetle : GridWalkerNPC
 	{
 		private enum Phase { Crawl, Brace, Charge, Toss, Skid, Dazed, TakeOff, Fly, Land }
 
-		public const int Life = 800, CrawlDamage = 120, Defense = 45;        // Expert (user, 2026-11-11b: "high armor")
+		public const int Life = 800, CrawlDamage = 120, Defense = 45;
 		public const float ChargeDamageMultiplier = 1.6f;                     // 192 in Expert
 		public const int Width = 52, Height = 32;
 		public const float KnockbackResist = 0.1f;                            // heavy: 90% resisted (the Tortoise: 70%)
-		/// <summary>Vanilla's knockback on the hit player times this: x2 for a ram (about 20 tiles on flat ground, decompiled
-		/// <c>Player.Hurt</c>: velocity = knockback sideways and x7/9 of it upwards), x1.5 for a plain touch (about 11; user,
-		/// 2026-11-11b: "high knockback").</summary>
+		/// <summary>
+		/// Vanilla's knockback on the hit player times this: x2 for a ram (about 20 tiles on flat ground, decompiled
+		/// <c>Player.Hurt</c>: velocity = knockback sideways and x7/9 of it upwards), x1.5 for a plain touch.
+		/// </summary>
 		public const float RamKnockback = 2f, ContactKnockback = 1.5f;
 		public const float CrawlSpeed = 1.2f, CrawlAccel = 0.08f, JumpSpeed = 6.5f;
 		public const float ChargeSpeed = 7.5f, ChargeAccel = 0.4f;
 		public const float ChargeRange = 22f * 16f;
 		public const float ChargeHeight = 3f * 16f;
 		public const float Overshoot = 5f * 16f;
-		public const int BraceTicks = 40;                                      // the telegraph (D3: >= 30 at T0-T4)
+		public const int BraceTicks = 40;                                      // the telegraph
 		public const int ChargeMaxTicks = 90;
 		public const int TossTicks = 24, SkidTicks = 24, DazedTicks = 75;
 		public const float WallStunSpeed = 4f;
@@ -75,7 +67,6 @@ namespace Cogpunk.Content.Jungle.NPCs
 		public const float FlySpeed = 3.2f, FlyAccel = 0.12f, FlyHover = 3f * 16f, LiftSpeed = 1.8f;
 		public const float DropRangeX = 2f * 16f;
 		public const int FlapTicks = 3;                                        // game ticks per wing frame (a 12-tick beat)
-		/// <summary>Its weight in a Hardmode jungle spawn pool (vanilla's own pick weighs 1): rare (my call).</summary>
 		public const float SpawnWeight = 0.05f;
 		public const float SurfaceWeight = 0.07f;                              // the surface jungle, where the tortoises roam too
 		/// <summary>Game px of travel per walk / charge frame: the art's own foot step, so a planted foot never slips.</summary>
@@ -89,7 +80,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 		private static readonly SoundStyle Bonk = SoundID.Dig with { Pitch = -0.3f, Volume = 0.9f, MaxInstances = 2 };
 		private static readonly SoundStyle Buzz = SoundID.Item32 with { Pitch = -0.45f, Volume = 0.4f, MaxInstances = 2 };
 
-		// --- what a variant changes (2026-11-16: the Jade Beetle, Jadey's lesser jade copy, overrides these) -----------------
+		// what a variant changes
 		/// <summary>Expert life, contact damage and defense (<see cref="CogpunkNPC.SetExpertStats"/>).</summary>
 		protected virtual int ExpertLife => Life;
 		protected virtual int ExpertContact => CrawlDamage;
@@ -149,7 +140,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(ExpertLife, ExpertContact, ExpertDefense);
@@ -160,8 +151,10 @@ namespace Cogpunk.Content.Jungle.NPCs
 			NPC.aiStyle = -1;
 		}
 
-		/// <summary>Rare in a Hardmode jungle, on the ground, one at a time (my calls); never in the temple, the dungeon, water,
-		/// towns, invasions or pillar zones.</summary>
+		/// <summary>
+		/// Rare in a Hardmode jungle, on the ground, one at a time; never in the temple, the dungeon, water, towns,
+		/// invasions or pillar zones.
+		/// </summary>
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) {
 			Player p = spawnInfo.Player;
 			if (!Main.hardMode || !p.ZoneJungle || p.ZoneDungeon || p.ZoneLihzhardTemple || p.ZoneUnderworldHeight || spawnInfo.Water
@@ -474,10 +467,10 @@ namespace Cogpunk.Content.Jungle.NPCs
 	}
 
 	/// <summary>
-	/// The Rhino Beetle's toss on the thrown player: an upward speed applied on that player's own client at its next movement
-	/// update (after vanilla's knockback has set the hurt velocity), so the player is flung up by the horn; gear that cancels
-	/// knockback (the Cobalt Shield's <c>noKnockback</c>) cancels the toss too. The player's own client moves its player and
-	/// syncs the result (D2). D1: one float.
+	/// The Rhino Beetle's toss on the thrown player: an upward speed applied on that player's own client at its next
+	/// movement update (after vanilla's knockback has set the hurt velocity), so the player is flung up by the horn;
+	/// gear that cancels knockback (the Cobalt Shield's <c>noKnockback</c>) cancels the toss too. The player's own
+	/// client moves its player and syncs the result.
 	/// </summary>
 	public sealed class RhinoTossPlayer : ModPlayer
 	{

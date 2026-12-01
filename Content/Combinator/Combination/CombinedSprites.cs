@@ -20,25 +20,12 @@ namespace Cogpunk.Content.Combinator.Combination
 	}
 
 	/// <summary>
-	/// The look of a combination, made at runtime (user, 2026-11-12: "the weapon formed by the combination should always look
-	/// like the two sprites of the weapons combined (first half of the augment and second half of the base); make it dynamic
-	/// so it does not require us to generate every single sprite"). No pair is drawn by hand: the first time a pair is drawn,
-	/// both item textures are read back (<c>Texture2D.GetData</c>, their first animation frame when they have
-	/// <c>Main.itemAnimations</c>) and glued into one new texture, cached per pair.
-	/// <list type="bullet">
-	/// <item>A sprite that points up and right (swords, spears, staffs: vanilla's swing, thrust and staff conventions) is split
-	/// across its diagonal: the augment's lower-left half (the grip, the guard) and the base's upper-right half (the blade,
-	/// the head), their diagonals' middles laid on one point.</item>
-	/// <item>Anything else (guns, bows, books: they point right) is split down the middle: the augment's back half and the
-	/// base's front half, their middle columns and centre rows laid on one line.</item>
-	/// </list>
-	/// Every cut and offset falls on the 2 px grid of the 2x art (D4 rule 1), so no art pixel is cut in two; the result keeps
-	/// both sprites' own pixels and colours. Held items draw it through <see cref="CombinedHeldItemLayer"/>, the inventory and
-	/// the world through <see cref="CombinedWeapon"/>'s draw hooks.
-	/// <para>D0/D1: clients only (a dedicated server has no textures); built once per pair on the main thread (draw code),
-	/// at most <see cref="MaxCached"/> pairs (the oldest disposed first); a texture that isn't loaded yet just shows the plain
-	/// augment for a frame; a failure (an unreadable texture format) is remembered as "no sprite" and logged once; every
-	/// texture is disposed on unload.</para>
+	/// The look of a combination, made at runtime. No pair is drawn by hand: the first time a pair is drawn, both
+	/// item textures are read back (<c>Texture2D.GetData</c>, their first animation frame when they have
+	/// <c>Main.itemAnimations</c>) and glued into one new texture, cached per pair. Every cut and offset falls on
+	/// the 2 px grid of the 2x art, so no art pixel is cut in two; the result keeps both sprites' own pixels and
+	/// colours. Held items draw it through <see cref="CombinedHeldItemLayer"/>, the inventory and the world through
+	/// <see cref="CombinedWeapon"/>'s draw hooks.
 	/// </summary>
 	public static class CombinedSprites
 	{
@@ -106,7 +93,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			return texture.Bounds;
 		}
 
-		/// <summary>Vanilla's conventions for which way a sprite points (D4 rule 8: swords and staffs top-right, guns right).</summary>
+		/// <summary>Vanilla's conventions for which way a sprite points.</summary>
 		public static bool PointsUpRight(int type) {
 			Item sample = CombinationRules.Sample(type);
 			if (sample == null) {

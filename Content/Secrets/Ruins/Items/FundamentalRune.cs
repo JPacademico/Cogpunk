@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Secrets.Ruins.Items
 {
-	/// <summary>Rune Brick: mined from the Fundamental Ruins' arena (2026-11-10b); its runes keep glowing.</summary>
+	/// <summary>Rune Brick: mined from the Fundamental Ruins' arena; its runes keep glowing.</summary>
 	public class FundamentalRune : CogpunkItem
 	{
 		public override void SetStaticDefaults() {

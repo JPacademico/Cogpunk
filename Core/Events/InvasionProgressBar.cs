@@ -11,14 +11,10 @@ using Terraria.UI;
 namespace Cogpunk.Core.Events
 {
 	/// <summary>
-	/// The progress bar of a <see cref="CogpunkInvasion"/>, drawn like vanilla's (decompiled <c>Main.DrawInvasionProgress</c>,
-	/// the no-wave layout): bottom right, the "Cleared N%" bar in the blue box, the invasion's icon and name in a box in its
-	/// colour above it, fading in and out at 0.05 a frame. Shown for <see cref="DisplayTicks"/> after a kill report, and all
-	/// the time while near the invasion when the player picked "show near invasions" (vanilla's
-	/// <c>invasionProgressMode == 2</c> and <c>CheckInvasionProgressDisplay</c>: a roster NPC within 5000 px of the screen,
-	/// player above the surface). If vanilla's own bar is up (a Pumpkin or Frost Moon), ours sits above it.
-	/// <para>Client only (D2); the layer is created once (D1: no allocation per frame, the percentage text is rebuilt only
-	/// when it changes); the near check runs every <see cref="NearCheckInterval"/> ticks.</para>
+	/// The progress bar of a <see cref="CogpunkInvasion"/>, drawn like vanilla's (decompiled
+	/// <c>Main.DrawInvasionProgress</c>, the no-wave layout): bottom right, the (vanilla's <c>invasionProgressMode
+	/// == 2</c> and <c>CheckInvasionProgressDisplay</c>: a roster NPC within 5000 px of the screen, player above the
+	/// surface). If vanilla's own bar is up (a Pumpkin or Frost Moon), ours sits above it.
 	/// </summary>
 	public sealed class InvasionProgressBar : ModSystem
 	{

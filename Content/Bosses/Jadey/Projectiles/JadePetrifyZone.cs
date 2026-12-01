@@ -15,21 +15,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Projectiles
 {
 	/// <summary>
-	/// Jadey's petrify zone (user, 2026-11-16: "she should mark a 12 tile area on the ground and after 1.2 seconds petrify in jade
-	/// any player on the area (like it has recieved 3 stacks of jade curse)"): a band of jade glyphs <see cref="WidthTiles"/>
-	/// long laid along the ground under her target, brightening, motes rising up to its top (<see cref="HeightTiles"/> tiles:
-	/// my call, how high "on the area" reaches: a jump clears it only at its peak), and after <see cref="SnapTick"/> ticks jade
-	/// erupts from it: every player inside is turned to jade (<see cref="JadeCursePlayer.Petrify"/>: the ward of a recent
+	/// Jadey's petrify zone: a band of jade glyphs <see cref="WidthTiles"/> long laid along the ground under her
+	/// target, brightening, motes rising up to its top, and after <see cref="SnapTick"/> ticks jade erupts from it:
+	/// every player inside is turned to jade (<see cref="JadeCursePlayer.Petrify"/>: the ward of a recent
 	/// petrification keeps it off, as a third stack would). It harms no one otherwise.
-	/// <para><c>ai[0]</c> the band's left tile, <c>ai[1]</c> the ground's tile row (the band lies on top of it). D2: the snap is
-	/// judged by each player's own client for its own player, at the same moment on every side (the projectile's synced age);
-	/// the petrification rides vanilla's buff sync. D0: finite; nothing spawned but client dust. D1: no allocation.</para>
+	/// <para><c>ai[0]</c> the band's left tile, <c>ai[1]</c> the ground's tile row (the band lies on top of
+	/// it).</para>
 	/// </summary>
 	public class JadePetrifyZone : CogpunkProjectile
 	{
-		public const int WidthTiles = 12;                       // user-set
-		public const int HeightTiles = 5;                       // my call
-		public const int SnapTick = 72;                         // user-set: 1.2 s
+		public const int WidthTiles = 12;
+		public const int HeightTiles = 5;
+		public const int SnapTick = 72;
 		public const int FadeTicks = 24;
 		public const int Lifetime = SnapTick + FadeTicks;
 

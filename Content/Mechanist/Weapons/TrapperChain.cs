@@ -8,18 +8,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// Trapper Chain (Mechanist; 5% drop from the jungle's Trapper, user-set 2026-10-27): a length of steel chain with a
-	/// dented bear trap on the end. It flings the trap out towards the cursor on its chain
-	/// (<see cref="TrapperChainProjectile"/>); the trap snaps shut on the first enemy it reaches, biting every enemy
-	/// overlapping it in that moment, and is reeled back in. <b>The next throw is ready the moment the trap is back</b>
-	/// (user-set): the trap keeps the use going while it's out, so a bite close by resets faster than a long miss, never
-	/// faster than <see cref="MinCycleTicks"/>. One trap out at a time. User-set: <see cref="Cost"/> steam per throw,
-	/// 35 damage (+10% in 0.6.2, was 32). Balance: docs/balance/weapons.csv (anchor: Harpoon).
+	/// Flings a chained bear trap towards the cursor (<see cref="TrapperChainProjectile"/>); snaps shut on the first
+	/// enemy reached, biting overlapping enemies, and reels back in. The projectile holds the item use active until it
+	/// returns, capped at <see cref="MinCycleTicks"/> minimum cycle time.
 	/// </summary>
 	public class TrapperChain : MechanistWeapon
 	{
 		public const int Cost = 5;
-		public const int Damage = 35;                             // user-set 0.6.2 (2026-11-29): +10% (32 -> 35.2, rounded to 35)
+		public const int Damage = 35;
 		/// <summary>The fastest a throw can follow the last one (a bite at point-blank range): the cycle is otherwise the
 		/// trap's round trip.</summary>
 		public const int MinCycleTicks = 20;

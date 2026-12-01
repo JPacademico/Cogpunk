@@ -19,27 +19,20 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Coghaven.Tiles
 {
 	/// <summary>
-	/// Coghaven's chests (2026-11-16; follows ExampleMod 1.4.4's ExampleChest and the Junkyard Cache,
-	/// <see cref="Furniture.ScrappyTrunkTile"/>). Three styles (art/coghaven/make_coghaven_chests_art.py):
+	/// Coghaven's chests. Three styles:
 	/// <list type="number">
-	/// <item><b>Pagoda Chest</b> (style 0): red lacquer under a little roof of jade tiles; the craftable one
-	/// (<see cref="PagodaChest"/>), and what the locked one becomes once opened.</item>
-	/// <item><b>Locked Pagoda Chest</b> (style 1): the pagoda's treasure (user: "the pagoda chest on coghaven should be locked
-	/// and can only be opened with a key obtained on hardmode (just like default terraria biome chests of the dungeon)"):
-	/// only the <see cref="PagodaKey"/> opens it, which it uses up, and the chest becomes a plain Pagoda Chest with its loot
-	/// (vanilla's <c>Chest.Unlock</c> moves a modded chest one style back, and <c>MessageID.LockAndUnlock</c> syncs it, as
-	/// the Lost Key does the Junkyard Cache). Without the key it stays shut. Locked (<see cref="IsLockedChest"/>), so
-	/// quick-stacking skips it (decompiled <c>Chest.PutItemInNearbyChest</c>).</item>
-	/// <item><b>Jade Vault</b> (style 2): the chest in the middle of the Jade Vault (user: "behave like trashtr0m chest were if
-	/// the player tries to open it summons a boss ... The chest can only be oppened after Jadey has been killed"): while
-	/// Jadey has never been defeated in this world (<see cref="JadeySystem.Downed"/>) it is sealed, its soul seal glowing, and
-	/// a touch wakes her (<see cref="JadeySummon.Request"/>; it says so if she is already awake); from then on it opens like
+	/// <item><b>Pagoda Chest</b> (style 0): red lacquer under a little roof of jade tiles; the craftable one (<see
+	/// cref="PagodaChest"/>), and what the locked one becomes once opened.</item>
+	/// <item><b>Locked Pagoda Chest</b> (style 1): the pagoda's treasure: only the <see cref="PagodaKey"/> opens it,
+	/// which it uses up, and the chest becomes a plain Pagoda Chest with its loot (vanilla's <c>Chest.Unlock</c>
+	/// moves a modded chest one style back, and <c>MessageID.LockAndUnlock</c> syncs it, as the Lost Key does the
+	/// Junkyard Cache). Without the key it stays shut. Locked (<see cref="IsLockedChest"/>), so quick-stacking skips
+	/// it (decompiled <c>Chest.PutItemInNearbyChest</c>).</item>
+	/// <item><b>Jade Vault</b> (style 2): the chest in the middle of the Jade Vault: while Jadey has never been
+	/// defeated in this world (<see cref="JadeySystem.Downed"/>) it is sealed, its soul seal glowing, and a touch
+	/// wakes her (<see cref="JadeySummon.Request"/>; it says so if she is already awake); from then on it opens like
 	/// any chest. It can't be broken while sealed.</item>
 	/// </list>
-	/// <para>World generation fills both chests through vanilla's own sky-island loot as Dynasty chests and turns them into
-	/// these (<see cref="Generation.CoghavenChests"/>). D2: the unlock is vanilla's message; the vault's seal is a world flag
-	/// sent with the world data, read on every side; the summon goes to the server as a packet. D0: every index from a tile
-	/// is checked; light and sparkles on clients only.</para>
 	/// </summary>
 	public class CoghavenChestTile : CogpunkTile
 	{
@@ -152,7 +145,7 @@ namespace Cogpunk.Content.Coghaven.Tiles
 			}
 		}
 
-		// --- chest UI (ExampleMod ExampleChest; a locked or sealed chest never reaches the opening code) ----------------
+		// chest UI (ExampleMod ExampleChest; a locked or sealed chest never reaches the opening code)
 
 		public static string MapChestName(string name, int i, int j) {
 			int left = i;

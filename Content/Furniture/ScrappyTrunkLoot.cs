@@ -10,15 +10,8 @@ using Terraria.Utilities;
 namespace Cogpunk.Content.Furniture
 {
 	/// <summary>
-	/// What a Scrappy Trunk found in the world holds (<see cref="Generation.ScrappyTrunkPass"/>):
-	/// <list type="number">
-	/// <item>a trinket, when any item is in <see cref="CogpunkSets.ScrappyTrunkTrinket"/> (pre-Hardmode, not a boss drop;
-	/// none yet), picked at random;</item>
-	/// <item><see cref="MinScrap"/>-<see cref="MaxScrap"/> Rusted Scrap;</item>
-	/// <item>one or two different pre-Hardmode ores, <see cref="MinOre"/>-<see cref="MaxOre"/> each;</item>
-	/// <item><see cref="MinCoins"/>-<see cref="MaxCoins"/> copper coins.</item>
-	/// </list>
-	/// World generation only, so every roll uses <c>WorldGen.genRand</c> and the trunk's items are saved with the world.
+	/// What a Scrappy Trunk found in the world holds (<see cref="Generation.ScrappyTrunkPass"/>): World generation
+	/// only, so every roll uses <c>WorldGen.genRand</c> and the trunk's items are saved with the world.
 	/// </summary>
 	public static class ScrappyTrunkLoot
 	{
@@ -45,9 +38,10 @@ namespace Cogpunk.Content.Furniture
 			return trinkets;
 		}
 
-		/// <summary>Empties <paramref name="chest"/> and fills it with a fresh trunk roll. Since 0.4.0 (user, 2026-11-27: "make it
-		/// so golden and rust underground chests allways contain a crystal heart"), underground trunks always hold a
-		/// <c>LifeCrystal</c>.</summary>
+		/// <summary>
+		/// Empties <paramref name="chest"/> and fills it with a fresh trunk roll. Since 0.4.0, underground trunks
+		/// always hold a <c>LifeCrystal</c>.
+		/// </summary>
 		public static void Fill(Chest chest, UnifiedRandom rand, List<int> trinkets, bool underground = false) {
 			for (int i = 0; i < chest.item.Length; i++) {
 				chest.item[i] ??= new Item();

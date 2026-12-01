@@ -6,15 +6,15 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Items
 {
 	/// <summary>
-	/// Koi (Carpa Koi), a fish caught only in Coghaven's pond (user, 2026-11-12; <see cref="KoiFishing"/>). A material like
-	/// vanilla's fish (decompiled <c>Item.SetDefaults</c> 2290-2321: common max stack, a sell value by rarity), anchored on
-	/// the Damselfish it replaces there (vanilla's uncommon sky catch, 2304: 30 silver, Blue); a step rarer (Green) since
-	/// one pond in the world holds it. Cooks into Cooked Fish at a Cooking Pot, as vanilla's fish do.
+	/// Koi (Carpa Koi), a fish caught only in Coghaven's pond. A material like vanilla's fish (decompiled
+	/// <c>Item.SetDefaults</c> 2290-2321: common max stack, a sell value by rarity), anchored on the Damselfish it
+	/// replaces there (vanilla's uncommon sky catch, 2304: 30 silver, Blue); a step rarer (Green) since one pond in
+	/// the world holds it. Cooks into Cooked Fish at a Cooking Pot, as vanilla's fish do.
 	/// </summary>
 	public class Koi : CogpunkItem
 	{
 		public override void SetStaticDefaults() {
-			Item.ResearchUnlockCount = 3;                // vanilla's fish
+			Item.ResearchUnlockCount = 3;
 		}
 
 		public override void SetDefaults() {

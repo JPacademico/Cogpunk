@@ -16,15 +16,11 @@ using R = Cogpunk.Content.MechArmy.MechArmyRigData;
 namespace Cogpunk.Content.MechArmy.Minions
 {
 	/// <summary>
-	/// The Alarm Head's minion (user-set 2026-10-28): a reprogrammed Annoy-o-tron, the same alarm box on treads with a
-	/// verdigris beacon instead of the red one (D3 colour code). One minion slot. It never attacks: it rolls along the
-	/// ground after its owner (each one keeps its own spot behind them, so a pack spreads out), hops ledges, and zips back
-	/// through walls when it falls far behind or gets stuck. Every player within <see cref="NPCs.AnnoyOTron.AlarmRange"/>
-	/// gets its bonus (<see cref="AlarmPlayer"/>).
-	/// <para>Movement follows <c>ScrappybotPet</c> (ground follower, owner-decided modes in <c>ai[0]</c>, synced; every
-	/// client runs the same physics, D2). Drawn like the enemy: three grid planes and the spinning beacon on top
-	/// (<see cref="DepthLayers.DrawWalker"/>, cells from <see cref="MechArmyRigData"/>'s Annoy* values; art:
-	/// art/mecharmy/make_mecharmy_art.py). D1: no allocation; textures cached once; light and sound client-side.</para>
+	/// The Alarm Head's minion: a reprogrammed Annoy-o-tron, the same alarm box on treads with a verdigris beacon
+	/// instead of the red one. One minion slot. It never attacks: it rolls along the ground after its owner (each
+	/// one keeps its own spot behind them, so a pack spreads out), hops ledges, and zips back through walls when it
+	/// falls far behind or gets stuck. Every player within <see cref="NPCs.AnnoyOTron.AlarmRange"/> gets its bonus
+	/// (<see cref="AlarmPlayer"/>).
 	/// </summary>
 	public class AlarmoboMinion : CogpunkProjectile
 	{
@@ -71,7 +67,7 @@ namespace Cogpunk.Content.MechArmy.Minions
 			Main.projFrames[Type] = R.AnnoyFrames;
 			Main.projPet[Type] = true;
 			ProjectileID.Sets.MinionSacrificable[Type] = true;
-			far = DepthLayers.RequestOptional(Texture + "_Far");          // null on a dedicated server (D0)
+			far = DepthLayers.RequestOptional(Texture + "_Far");          // null on a dedicated server
 			near = DepthLayers.RequestOptional(Texture + "_Near");
 			glow = DepthLayers.RequestOptional(Texture + "_Glow");
 			beacon = DepthLayers.RequestOptional(Texture + "_Beacon");
@@ -133,7 +129,7 @@ namespace Cogpunk.Content.MechArmy.Minions
 				UpdateFollow(owner, isOwner, grounded, blocked, distanceSq);
 			}
 
-			// D0: never let NaN movement through (it makes the minion vanish and breaks drawing).
+			// Never let NaN movement through (it makes the minion vanish and breaks drawing).
 			MathSafety.Sanitize(ref Projectile.velocity);
 			if (!MathSafety.IsFinite(Projectile.position)) {
 				Projectile.Center = owner.Center;
@@ -207,7 +203,7 @@ namespace Cogpunk.Content.MechArmy.Minions
 			}
 		}
 
-		/// <summary>Only the owner decides; the change reaches the server and other clients through ai[] (D2).</summary>
+		/// <summary>Only the owner decides; the change reaches the server and other clients through ai[].</summary>
 		private void ChangeState(Mode next, bool isOwner) {
 			if (!isOwner) {
 				return;
@@ -259,8 +255,8 @@ namespace Cogpunk.Content.MechArmy.Minions
 			return false;
 		}
 
-		// Drawn by hand like the Annoy-o-tron (MechWalker): the planes from their grid sheets anchored on the ground under
-		// the hitbox, mirrored by direction, never rotated or scaled (D4), then the glow and the spinning beacon.
+		// Drawn by hand like the Annoy-o-tron (MechWalker): the planes from their grid sheets anchored on the ground
+		// under the hitbox, mirrored by direction, never rotated or scaled, then the glow and the spinning beacon.
 		public override bool PreDraw(ref Color lightColor) {
 			Vector2 anchor = Projectile.Bottom - Main.screenPosition + new Vector2(0f, Projectile.gfxOffY);
 			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));

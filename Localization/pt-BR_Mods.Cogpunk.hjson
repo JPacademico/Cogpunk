@@ -999,7 +999,7 @@ Items: {
 		DisplayName: Ficha de Jade
 		Tooltip:
 			'''
-			Invoca uma raposa espiritual de jade
+			Invoca um espírito de jade
 			'Brilha suavemente'
 			'''
 	}
@@ -1388,8 +1388,8 @@ Buffs: {
 	}
 
 	JadeFoxBuff: {
-		DisplayName: Raposa Espiritual de Jade
-		Description: Uma pequena raposa de luz de jade segue você
+		DisplayName: Espírito de Jade
+		Description: Um pequeno espírito de jade segue você
 	}
 
 	ResearchSlimed: {
@@ -1728,7 +1728,7 @@ Projectiles: {
 	CaktiSpike.DisplayName: Espinho de Cacto
 	IncenseMaceHead.DisplayName: Maça de Incenso
 	IncenseAura.DisplayName: Aura de Incenso
-	JadeFoxPet.DisplayName: Raposa Espiritual de Jade
+	JadeFoxPet.DisplayName: Espírito de Jade
 	CalcifiedBone.DisplayName: Osso
 	BanditsSlash.DisplayName: Sonho do Bandido
 	CogspringSlam.DisplayName: Golpe Molamecânico
@@ -2388,6 +2388,7 @@ Research: {
 		Mystery: Mistério do Passado
 		Artifacts: Artefatos
 	}
+
 	NoArtifactInInventory: Leve um artefato para ver sua pesquisa.
 
 	Hints: {

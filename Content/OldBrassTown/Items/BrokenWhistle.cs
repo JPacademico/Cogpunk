@@ -5,10 +5,10 @@ using Terraria.ID;
 namespace Cogpunk.Content.OldBrassTown.Items
 {
 	/// <summary>
-	/// The Broken Whistle (user-set 2026-11-04): a train conductor's brass whistle, cracked, found in the locked
-	/// <see cref="Tiles.BrassStrongboxTile"/> in Old Brass Town's bank vault. A material: with 10 Tarnished Brass Bars at a
-	/// Demon or Crimson Altar it becomes the <see cref="Bosses.CursedConductor.Items.CursedWhistle"/> that calls the Cursed
-	/// Conductor. Art: art/oldbrasstown/make_revolver_art.py.
+	/// The Broken Whistle: a train conductor's brass whistle, cracked, found in the locked <see
+	/// cref="Tiles.BrassStrongboxTile"/> in Old Brass Town's bank vault. A material: with 10 Tarnished Brass Bars at
+	/// a Demon or Crimson Altar it becomes the <see cref="Bosses.CursedConductor.Items.CursedWhistle"/> that calls
+	/// the Cursed Conductor.
 	/// </summary>
 	public class BrokenWhistle : CogpunkItem
 	{

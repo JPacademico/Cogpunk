@@ -4,8 +4,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Research.Meals
 {
-	// --- the melee meal: "fish on a spear using 2 of any fish + a mushroom and a stick ... (3% for melee stats + 20 max health,
-	// lasting 20 minutes)" (the fish: vanilla's "any fish" group of the Seafood Dinner; the stick: any wood)
+	// the melee meal: (the fish: vanilla's "any fish" group of the Seafood Dinner; the stick: any wood)
 
 	public class FishOnASpear : ProperMealItem
 	{

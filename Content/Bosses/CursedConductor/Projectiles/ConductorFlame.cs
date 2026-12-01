@@ -15,18 +15,13 @@ using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
 namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 {
 	/// <summary>
-	/// The Cursed Conductor's lantern bolt (user-set 2026-11-05: "a cursed projectile without bullet drop gravity and more
-	/// space between the shots; if it hits a player it curses it for 6 seconds; projectiles that hit the ground or a wall
-	/// spawn a ghost 1.5 seconds after they landed, with a visual cue for the place where it will spawn"): ghost fire flung
-	/// in a fan from his lantern, flying straight. A player it hits gets the <see cref="ConductorCurse"/>; where it strikes a
-	/// block a <see cref="GhostRift"/> opens and a <see cref="NPCs.ConductorGhost"/> rises out of it
-	/// <see cref="CursedConductor.RiftDelay"/> ticks later (none when the ghosts are at their cap). Hostile colours (ghost
-	/// green with a white heart, D3); four hand-drawn frames, never rotated (D4).
-	/// <para>Since 2026-11-10 (user: "only 1 ghost per lantern attack") only the first bolt of a fan to land opens a rift:
-	/// <c>ai[1]</c> is the fan's token, claimed through <see cref="CursedConductor.ClaimVolleyGhost"/>.</para>
-	/// <para><c>ai[0]</c> = 1 when he was furious (out of town): its ghost is too. D2: the server's (spawned by the boss); its
-	/// flight follows from the synced velocity; the curse is added on the hit player's client (vanilla syncs it); the rift
-	/// is the server's. D0/D1: finite <see cref="Lifetime"/>, no allocation.</para>
+	/// The Cursed Conductor's lantern bolt: ghost fire flung in a fan from his lantern, flying straight. A player it
+	/// hits gets the <see cref="ConductorCurse"/>; where it strikes a block a <see cref="GhostRift"/> opens and a
+	/// <see cref="NPCs.ConductorGhost"/> rises out of it <see cref="CursedConductor.RiftDelay"/> ticks later (none
+	/// when the ghosts are at their cap). Hostile colours; four hand-drawn frames, never rotated.
+	/// <para>only the first bolt of a fan to land opens a rift: <c>ai[1]</c> is the fan's token, claimed through
+	/// <see cref="CursedConductor.ClaimVolleyGhost"/>.</para>
+	/// <para><c>ai[0]</c> = 1 when he was furious (out of town): its ghost is too.</para>
 	/// </summary>
 	public class ConductorFlame : CogpunkProjectile
 	{

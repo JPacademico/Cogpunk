@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Secrets.Ruins.Items
 {
-	/// <summary>Fundamental Column Wall (2026-11-10b): fluted drums; two side by side make a pillar.</summary>
+	/// <summary>Fundamental Column Wall: fluted drums; two side by side make a pillar.</summary>
 	public class FundamentalColumnWall : CogpunkItem
 	{
 		public override void SetStaticDefaults() {

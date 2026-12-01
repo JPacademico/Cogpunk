@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Cogpunk.Core.Combat
 {
-	/// <summary>The kinds of passive a base weapon lends a Combinator product (Content/Combinator, 2026-11-12).</summary>
+	/// <summary>The kinds of passive a base weapon lends a Combinator product.</summary>
 	public enum TraitKind : byte
 	{
 		/// <summary>Projectiles steer at the closest enemy within <c>A</c> px, turning <c>B</c> of the way a tick.</summary>
@@ -46,10 +46,10 @@ namespace Cogpunk.Core.Combat
 	}
 
 	/// <summary>
-	/// A weapon that lends the Combinator its passives itself (2026-11-12, "compatibility for all future weapons"): implement
-	/// it on the weapon's <c>ModItem</c> and add the traits its own code applies (its homing, its debuff, its bonus...).
-	/// The Combinator asks once, at load (<c>CombinatorTraits</c>), so the method may allocate. A weapon with no passive
-	/// leaves the list empty; <c>tools/check_combinator.py</c> reminds every new Cogpunk weapon to decide.
+	/// A weapon that lends the Combinator its passives itself: implement it on the weapon's <c>ModItem</c> and add
+	/// the traits its own code applies (its homing, its debuff, its bonus...).. The Combinator asks once, at load
+	/// (<c>CombinatorTraits</c>), so the method may allocate. A weapon with no passive leaves the list empty;
+	/// <c>tools/check_combinator.py</c> reminds every new Cogpunk weapon to decide.
 	/// </summary>
 	public interface ICombinatorPassives
 	{

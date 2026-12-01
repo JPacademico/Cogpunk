@@ -9,24 +9,25 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Junkyard.Generation
 {
 	/// <summary>
-	/// Takes the place of vanilla's "Shimmer" pass (same name, so other mods' anchors still find it) and keeps the Shimmer
-	/// out of the Junkyard. Vanilla puts it 200 tiles to 11% of the world width from the edge opposite the Dungeon, which
-	/// <see cref="JunkyardLayoutPass"/> makes the left, where it would overlap the Junkyard pool on most small worlds;
-	/// <c>WorldGen.ShimmerMakeBiome</c> only rejects spots with evil stone, it never asks the structure map.
+	/// Takes the place of vanilla's "Shimmer" pass (same name, so other mods' anchors still find it) and keeps the
+	/// Shimmer out of the Junkyard. Vanilla puts it 200 tiles to 11% of the world width from the edge opposite the
+	/// Dungeon, which <see cref="JunkyardLayoutPass"/> makes the left, where it would overlap the Junkyard pool on
+	/// most small worlds; <c>WorldGen.ShimmerMakeBiome</c> only rejects spots with evil stone, it never asks the
+	/// structure map.
 	/// <para>This mirrors the decompiled vanilla pass (same depth range, same 200x200 protected box, same
-	/// <c>GenVars.shimmerPosition</c>) but starts the x range past <see cref="JunkyardReservePass.Area"/> plus the biome's
-	/// largest radius, widening to vanilla's own fallback range (up to 20% of the width) when that leaves no room.
-	/// Attempts are capped (vanilla's loop is not); if they run out, if the layout isn't the expected one, or on any
-	/// exception, the original vanilla pass runs instead, so a world
-	/// always gets its Shimmer (D0). The Junkyard pool still checks for it afterwards. The 10th-anniversary seed uses its
-	/// own depth rules and is left to vanilla.</para>
+	/// <c>GenVars.shimmerPosition</c>) but starts the x range past <see cref="JunkyardReservePass.Area"/> plus the
+	/// biome's largest radius, widening to vanilla's own fallback range (up to 20% of the width) when that leaves no
+	/// room. Attempts are capped (vanilla's loop is not); if they run out, if the layout isn't the expected one, or
+	/// on any exception, the original vanilla pass runs instead, so a world always gets its Shimmer. The Junkyard
+	/// pool still checks for it afterwards. The 10th-anniversary seed uses its own depth rules and is left to
+	/// vanilla.</para>
 	/// </summary>
 	internal sealed class ShimmerPlacementPass : GenPass
 	{
 		public const string VanillaName = "Shimmer";
 		private const int MaxAttempts = 1500;
 		private const int BiomeRadius = 125;           // ShimmerMakeBiome clears and checks X/Y +- genRand.Next(105, 125)
-		private const int ProtectedSize = 200;         // vanilla's AddProtectedStructure box around the Shimmer
+		private const int ProtectedSize = 200;
 		private const int Clearance = 10;
 
 		private readonly GenPass vanilla;
@@ -57,7 +58,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			int minX = Math.Max(200, reserved.Right + BiomeRadius + Clearance);
 			int maxX = (int)(width * 0.11);
 			if (maxX <= minX) {
-				maxX = (int)(width * 0.2);                 // vanilla's own fallback range after 20000 failed tries
+				maxX = (int)(width * 0.2);
 			}
 			if (maxX <= minX) {
 				SafeLog.Warn("WorldGen.Shimmer.NoRoom", "No room for the Shimmer past the Junkyard (x >= {0}); vanilla places it.", minX);

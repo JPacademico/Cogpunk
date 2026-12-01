@@ -8,10 +8,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Events
 {
 	/// <summary>
-	/// Server -> clients: a Cogpunk invasion's state (running, kills left, size at the start), sent when it starts, on every
-	/// kill (with <c>report</c>: show the progress bar, vanilla's message 78) and when it ends. Five bytes; joining players
-	/// get the same values with the world data (<see cref="CogpunkInvasion.NetSend"/>). A client never sends it; one that
-	/// arrives on the server, or names an unknown invasion, is dropped (D0).
+	/// Server -> clients: a Cogpunk invasion's state (running, kills left, size at the start), sent when it starts,
+	/// on every kill (with <c>report</c>: show the progress bar, vanilla's message 78) and when it ends. Five bytes;
+	/// joining players get the same values with the world data (<see cref="CogpunkInvasion.NetSend"/>). A client
+	/// never sends it; one that arrives on the server, or names an unknown invasion, is dropped.
 	/// </summary>
 	public sealed class InvasionStatePacket : CogpunkPacket
 	{

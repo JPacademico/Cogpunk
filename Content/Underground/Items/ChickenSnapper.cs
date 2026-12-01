@@ -7,14 +7,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Underground.Items
 {
 	/// <summary>
-	/// Chicken Snapper (user-set 2026-10-28): the Puxa-frango's pincer claw worn as an accessory (1 in 3 from it):
-	/// +<see cref="MeleeCrit"/>% melee critical strike chance and +<see cref="MeleeSpeed"/>% melee attack speed.
-	/// Balance: docs/balance/accessories.csv (anchor: Feral Claws, +12% melee speed).
+	/// Chicken Snapper: the Puxa-frango's pincer claw worn as an accessory (1 in 3 from it): +<see
+	/// cref="MeleeCrit"/>% melee critical strike chance and +<see cref="MeleeSpeed"/>% melee attack speed.
 	/// </summary>
 	public class ChickenSnapper : CogpunkItem
 	{
 		public const int MeleeCrit = 5;
-		public const int MeleeSpeed = 5;                // percent
+		public const int MeleeSpeed = 5;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MeleeCrit, MeleeSpeed);
 

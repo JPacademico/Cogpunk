@@ -9,8 +9,10 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Mechanist.Armor
 {
-	/// <summary>Brass Greaves (2026-11-09): <see cref="Defense"/> defense (Molten Greaves'), +<see cref="SpeedBonus"/>% Mechanist
-	/// attack speed (their +7% melee speed). Set bonus: <see cref="BrassHelmet"/>.</summary>
+	/// <summary>
+	/// Brass Greaves: <see cref="Defense"/> defense (Molten Greaves'), +<see cref="SpeedBonus"/>% Mechanist attack
+	/// speed (their +7% melee speed). Set bonus: <see cref="BrassHelmet"/>.
+	/// </summary>
 	[AutoloadEquip(EquipType.Legs)]
 	public class BrassGreaves : CogpunkItem
 	{

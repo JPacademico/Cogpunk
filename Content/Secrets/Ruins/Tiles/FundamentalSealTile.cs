@@ -15,17 +15,14 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
-	/// The Sealed Gate (user-set 2026-11-11b: "the door to the arena is sealed shut until the player activates 3 rune glyphs
-	/// on the area"): a 9x3 slab of Ancient Brick set in the arena's crown, the floor of the gate hall over it, carved with a
-	/// ring of runes and three sockets, one for each Rune Glyph. A socket lights when its glyph is lit (the glow sheet, drawn
-	/// added onto the slab); while all three aren't lit the slab is solid and nothing breaks it (the arena's rules); the third
-	/// glyph removes it for good (<see cref="FundamentalRuinsSystem.LightGlyph"/>) and the hall's floor opens onto the arena.
-	/// The cursor names it with how many glyphs are lit.
-	/// <para>Placed whole by world generation (<see cref="Place"/>), never by a player: no item; no anchors, never reframed,
-	/// can't be mined, blown up, hammered, sloped or replaced. Solid, like vanilla's closed doors (a solid frame-important
-	/// tile).</para>
-	/// <para>D2: the sockets read the glyphs' world flags; the server removes the slab's tiles and sends them (a tile square).
-	/// D0: every index from the frame is clamped; no item, no drops. D1: O(1) hooks; the glow cached on clients.</para>
+	/// The Sealed Gate: a 9x3 slab of Ancient Brick set in the arena's crown, the floor of the gate hall over it,
+	/// carved with a ring of runes and three sockets, one for each Rune Glyph. A socket lights when its glyph is lit
+	/// (the glow sheet, drawn added onto the slab); while all three aren't lit the slab is solid and nothing breaks
+	/// it (the arena's rules); the third glyph removes it for good (<see cref="FundamentalRuinsSystem.LightGlyph"/>)
+	/// and the hall's floor opens onto the arena. The cursor names it with how many glyphs are lit.
+	/// <para>Placed whole by world generation (<see cref="Place"/>), never by a player: no item; no anchors, never
+	/// reframed, can't be mined, blown up, hammered, sloped or replaced. Solid, like vanilla's closed doors (a solid
+	/// frame-important tile).</para>
 	/// </summary>
 	public class FundamentalSealTile : CogpunkTile
 	{
@@ -89,7 +86,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			}
 		}
 
-		// --- nothing takes it away (until the glyphs do) --------------------------------------------------------------------
+		// nothing takes it away (until the glyphs do)
 
 		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
 			blockDamaged = false;
@@ -104,7 +101,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 
 		public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak) => false;
 
-		// --- looks -----------------------------------------------------------------------------------------------------------
+		// looks
 
 		public override void MouseOver(int i, int j) {
 			Player player = Main.LocalPlayer;

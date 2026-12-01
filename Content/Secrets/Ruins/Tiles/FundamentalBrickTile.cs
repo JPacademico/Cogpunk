@@ -7,9 +7,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
-	/// Fundamental Brick: the Fundamental Ruins' sea-worn teal ashlar (2026-11-10b), carved with wave scrolls.
-	/// <para>Merges with the ruins' other blocks (<see cref="RuinBlocks.Merge"/>: one clump, no seam between them, D4). Not a
-	/// general placement tile: later world generation keeps off the ruins. Art: art/secrets/make_fundamental_ruins_art.py.</para>
+	/// Fundamental Brick: the Fundamental Ruins' sea-worn teal ashlar, carved with wave scrolls.
+	/// <para>Merges with the ruins' other blocks. Not a general placement tile: later world generation keeps off the
+	/// ruins. </para>
 	/// </summary>
 	public class FundamentalBrickTile : CogpunkTile
 	{

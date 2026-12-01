@@ -12,15 +12,11 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Gems.Generation
 {
 	/// <summary>
-	/// Puts jade in the caverns the way vanilla puts its gems (user, 2026-11-09: "same behaviour and spawn as other default
-	/// gems from terraria ex: amethyst emerald"), right after vanilla's own "Gems" pass. Vanilla (decompiled 1.4.4
-	/// <c>WorldGen</c>, the "Gems" pass): for each gem, <c>maxTilesX * rate * 0.2</c> clusters (Amethyst 0.5, Topaz 0.45,
-	/// Sapphire 0.3, Emerald 0.25, Ruby 0.1, Diamond 0.05), each at a random stone tile from the surface layer down to the
-	/// world's bottom, grown with <c>WorldGen.TileRunner(x, y, 2..5, 3..6, gem)</c>. Jade takes the Emerald's rate
-	/// (<see cref="Rate"/>: 210 clusters in a small world, 420 in a large one).
-	/// <para>D0: vanilla looks for stone with an unbounded loop; here each cluster gets <see cref="MaxTries"/> tries and is
-	/// skipped if they all miss; every tile read goes through <see cref="TileSafety"/>; only <c>WorldGen.genRand</c>; a
-	/// failure is caught by <see cref="SafeGenPass"/>. New worlds only.</para>
+	/// Puts jade in the caverns the way vanilla puts its gems, right after vanilla's own "GemsGems" pass): for each
+	/// gem, <c>maxTilesX * rate * 0.2</c> clusters (Amethyst 0.5, Topaz 0.45, Sapphire 0.3, Emerald 0.25, Ruby 0.1,
+	/// Diamond 0.05), each at a random stone tile from the surface layer down to the world's bottom, grown with
+	/// <c>WorldGen.TileRunner(x, y, 2.5, 3.6, gem)</c>. Jade takes the Emerald's rate (<see cref="Rate"/>: 210
+	/// clusters in a small world, 420 in a large one).
 	/// </summary>
 	internal sealed class JadeGemPass : SafeGenPass
 	{

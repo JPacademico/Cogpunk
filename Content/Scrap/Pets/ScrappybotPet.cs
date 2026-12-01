@@ -13,12 +13,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Pets
 {
 	/// <summary>
-	/// A small rusted box robot that rolls after its owner on tank treads, hops over ledges, jets over gaps
-	/// when it falls far behind, powers down to recharge after the owner stands still for 5 seconds, and
-	/// clunks awake when they move again.
-	/// <para>States live in <c>ai[0]</c>/<c>ai[1]</c> (synced). Only the owner's client changes state; other
-	/// clients run the same physics and animation and follow the synced state (D2). Constants are mirrored in
-	/// tools/sim/scrappybot_sim.py for the D5 animation proof.</para>
+	/// A small rusted box robot that rolls after its owner on tank treads, hops over ledges, jets over gaps when it
+	/// falls far behind, powers down to recharge after the owner stands still for 5 seconds, and clunks awake when
+	/// they move again.
+	/// <para>States live in <c>ai[0]</c>/<c>ai[1]</c> (synced). Only the owner's client changes state; other clients
+	/// run the same physics and animation and follow the synced state.</para>
 	/// </summary>
 	public class ScrappybotPet : CogpunkProjectile
 	{
@@ -34,7 +33,7 @@ namespace Cogpunk.Content.Scrap.Pets
 		private const int FrameWake = 12;     // 4 frames
 		private const int FootPadding = 2;    // transparent rows under the treads
 
-		// Timing (ticks; 60 per second). Multiples of 3 keep the D5 GIF timing exact.
+		// Timing (ticks; 60 per second). Multiples of 3 keep the GIF timing exact.
 		public const int SleepDelay = 300;           // owner still for 5 s
 		public const int SettleTicksPerFrame = 12;
 		public const int SleepTicksPerFrame = 18;
@@ -134,7 +133,7 @@ namespace Cogpunk.Content.Scrap.Pets
 					break;
 			}
 
-			// D0: never let NaN movement through (it makes the pet vanish and breaks drawing).
+			// Never let NaN movement through (it makes the pet vanish and breaks drawing).
 			MathSafety.Sanitize(ref Projectile.velocity);
 			if (!MathSafety.IsFinite(Projectile.position)) {
 				Projectile.Center = owner.Center;
@@ -247,7 +246,7 @@ namespace Cogpunk.Content.Scrap.Pets
 			}
 		}
 
-		/// <summary>Only the owner decides; the change reaches the server and other clients through ai[] (D2).</summary>
+		/// <summary>Only the owner decides; the change reaches the server and other clients through ai[].</summary>
 		private void ChangeState(PetState next, bool isOwner) {
 			if (!isOwner) {
 				return;
@@ -311,8 +310,8 @@ namespace Cogpunk.Content.Scrap.Pets
 			return false;
 		}
 
-		// Drawn by hand: anchored to the hitbox bottom (treads on the ground), flipped by direction,
-		// snapped to whole pixels and never rotated, so the pixel art stays crisp (D4).
+		// Drawn by hand: anchored to the hitbox bottom (treads on the ground), flipped by direction, snapped to whole
+		// pixels and never rotated, so the pixel art stays crisp.
 		public override bool PreDraw(ref Color lightColor) {
 			Texture2D texture = TextureAssets.Projectile[Type].Value;
 			int frameHeight = texture.Height / FrameCount;

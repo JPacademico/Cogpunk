@@ -9,12 +9,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// Draws the <see cref="Sparkler"/>'s mechanical striker hammer while firing (<c>Sparkler_Held.png</c>, 4 frames of 48x26):
-	/// <see cref="StrikeFrame"/> (hammer slammed onto the metal tip piece with a contact spark) as the burst leaves,
-	/// <see cref="ReboundFrame"/> bouncing up, <see cref="CockedFrame"/> ratcheted back by the brass cog, and
-	/// <see cref="PoisedFrame"/> poised to strike again.
-	/// <para>D2: derived purely from synced <c>itemAnimation</c>/<c>itemRotation</c>; zero packets. D1: zero allocations.
-	/// D0: client-only draw layer; missing asset safely skips drawing.</para>
+	/// Draws the <see cref="Sparkler"/>'s mechanical striker hammer while firing (<c>Sparkler_Held.png</c>, 4 frames
+	/// of 48x26): <see cref="StrikeFrame"/> (hammer slammed onto the metal tip piece with a contact spark) as the
+	/// burst leaves, <see cref="ReboundFrame"/> bouncing up, <see cref="CockedFrame"/> ratcheted back by the brass
+	/// cog, and <see cref="PoisedFrame"/> poised to strike again.
 	/// </summary>
 	public sealed class SparklerLayer : PlayerDrawLayer
 	{

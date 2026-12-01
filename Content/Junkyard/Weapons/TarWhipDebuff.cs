@@ -20,8 +20,10 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		}
 	}
 
-	/// <summary>Adds <see cref="TarWhipDebuff.TagDamage"/> to minion and sentry hits on a tagged enemy (ExampleMod 1.4.4
-	/// <c>ExampleWhipDebuffNPC</c>). Per hit, not per tick (D1); no per-entity data, so no instancing.</summary>
+	/// <summary>
+	/// Adds <see cref="TarWhipDebuff.TagDamage"/> to minion and sentry hits on a tagged enemy (ExampleMod 1.4.4
+	/// <c>ExampleWhipDebuffNPC</c>). Per hit, not per tick; no per-entity data, so no instancing.
+	/// </summary>
 	public sealed class TarWhipDebuffNPC : GlobalNPC
 	{
 		// Any NPC can be tagged, so this can't be narrowed by type.

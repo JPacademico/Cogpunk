@@ -15,15 +15,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Foliage
 {
 	/// <summary>
-	/// One-time per-world visual upgrade (<c>VisualUpdate060</c> flag in <see cref="WorldFlagSystem"/>) so worlds created
-	/// before 0.6.0 automatically gain:
-	/// <list type="number">
-	/// <item>Thematic small foliage across the Junkyard, Coghaven, Westworld, and the Fundamental Ruins.</item>
-	/// <item>Open cavern sky vistas above Westworld's street (keeping a natural 3-tile sandstone wall border round the rock
-	/// shell and leaving every building's plank interior wall intact) and arched window bays between fluted pillars in the
-	/// Fundamental Ruins so <see cref="Core.Visuals.UndergroundVistaSystem"/> shines through in existing worlds too.</item>
-	/// </list>
-	/// Also called at the end of each biome's worldgen pass so newly generated worlds share the exact same rules.
+	/// One-time per-world visual upgrade (<c>VisualUpdate060</c> flag in <see cref="WorldFlagSystem"/>) so worlds
+	/// created before 0.6.0 automatically gain: Also called at the end of each biome's worldgen pass so newly
+	/// generated worlds share the exact same rules.
 	/// </summary>
 	public sealed class BiomeVisualRetrofitSystem : ModSystem
 	{

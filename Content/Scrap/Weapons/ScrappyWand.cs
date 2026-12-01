@@ -11,14 +11,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// A wand welded together from scrap, with a topaz at the tip. Each use fires a burst of <see cref="BurstShots"/>
-	/// <see cref="ScrappyWandBolt"/>s, <see cref="ShotDelay"/> ticks apart, for <see cref="ManaPerBurst"/> mana; only the
-	/// first bolt flies where the wand points, the others stray up to <see cref="SpreadDegrees"/> degrees.
-	/// <para>Burst mechanics are vanilla's: <c>useTime</c> = the gap between bolts, <c>useAnimation</c> = the whole cycle
-	/// (26, "Average speed" in the tooltip), <c>useLimitPerAnimation</c> = 3. Mana is paid once, when the animation starts
-	/// (decompiled <c>Player.ItemCheck_CheckCanUse</c>), so the tooltip's "Uses 9 mana" is the burst's cost.
-	/// Balance: docs/balance/weapons.csv (anchor: Wand of Sparking; flagged over budget, numbers set by the user).</para>
-	/// </summary>
+	/// A wand welded together from scrap, with a topaz at the tip. Each use fires a burst of <see
+	/// cref="BurstShots"/> <see cref="ScrappyWandBolt"/>s, <see cref="ShotDelay"/> ticks apart, for <see
+	/// cref="ManaPerBurst"/> mana; only the first bolt flies where the wand points, the others stray up to <see
+	/// cref="SpreadDegrees"/> degrees.
+	/// <para>Burst mechanics are vanilla's: <c>useTime</c> = the gap between bolts, <c>useAnimation</c> = the whole
+	/// cycle (26, is the burst's cost.
 	public class ScrappyWand : CogpunkItem
 	{
 		public const int BurstShots = 3;
@@ -37,7 +35,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 22;                            // user-set 0.6.2 (2026-11-29): increased from 18 to 22
+			Item.damage = 22;
 			Item.crit = 4;                               // + the player's base 4% = 8%
 			Item.knockBack = 1.5f;
 			Item.DamageType = DamageClass.Magic;
@@ -75,7 +73,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 			CreateRecipe()
 				.AddIngredient<RustedCog>()
 				.AddIngredient(ItemID.Topaz)
-				.AddIngredient<RustedMetal>(5)                         // 4 -> 5, x1.2 rounded (user, 2026-11-26)
+				.AddIngredient<RustedMetal>(5)
 				.AddTile(TileID.Anvils)
 				.Register();
 		}

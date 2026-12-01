@@ -12,11 +12,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// A burst of the <see cref="TarShower"/>'s spray: like vanilla's flamethrower flames it spreads as it flies (the hitbox
-	/// grows with the sprite, <see cref="Frames"/> sizes over its <see cref="Lifetime"/>), slows, droops a little, goes
-	/// through up to three enemies (each once) and stops at walls; mid range, ~16 tiles (4 more since 2026-11-03, user-set). Every enemy it touches gets the Tar
-	/// Plague for <see cref="PlagueTicks"/> ticks (10 every half second and half speed, <see cref="TarPlagueNPC"/>).
-	/// <para>D1: no allocation, a dust now and then on clients. D2: the owner's projectile, synced by vanilla.</para>
+	/// A burst of the <see cref="TarShower"/>'s spray: like vanilla's flamethrower flames it spreads as it flies
+	/// (the hitbox grows with the sprite, <see cref="Frames"/> sizes over its <see cref="Lifetime"/>), slows, droops
+	/// a little, goes through up to three enemies (each once) and stops at walls; mid range, ~16 tiles. Every enemy
+	/// it touches gets the Tar Plague for <see cref="PlagueTicks"/> ticks (10 every half second and half speed, <see
+	/// cref="TarPlagueNPC"/>).
 	/// </summary>
 	public class TarSpray : CogpunkProjectile
 	{

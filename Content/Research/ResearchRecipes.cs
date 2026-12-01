@@ -6,18 +6,20 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research
 {
 	/// <summary>
-	/// Recipes a research node unlocks (user, 2026-11-18: nodes "unlocking crafting recipes that were locked before"): every
-	/// recipe that makes an item in a node's <see cref="ResearchNode.Recipes"/> gets a condition (tModLoader's
-	/// <c>Recipe.AddCondition</c>) that the crafting player has unlocked that node, shown in the recipe's tooltip as the node's
-	/// name. None of the first three nodes unlocks a recipe; the hook is here for the ones to come.
+	/// Recipes a research node unlocks: every recipe that makes an item in a node's <see
+	/// cref="ResearchNode.Recipes"/> gets a condition (tModLoader's <c>Recipe.AddCondition</c>) that the crafting
+	/// player has unlocked that node, shown in the recipe's tooltip as the node's name. None of the first three
+	/// nodes unlocks a recipe; the hook is here for the ones to come.
 	/// </summary>
 	public sealed class ResearchRecipes : ModSystem
 	{
 		private static bool[] gemWeapons;
-		public const int GemWeaponPasses = 6;                  // D0: the "made from a gem weapon" chain is followed this deep
+		public const int GemWeaponPasses = 6;                  // the "made from a gem weapon" chain is followed this deep
 
-		/// <summary>"Gem Power" (user, 2026-11-18): a weapon "that use gem or other gem weapons on crafting recipe": a gem or a
-		/// gem weapon in any of its recipes (vanilla's gem staves, phaseblades and phasesabers, the Jade Staff...).</summary>
+		/// <summary>
+		/// "Gem Power": a weapon: a gem or a gem weapon in any of its recipes (vanilla's gem staves, phaseblades and
+		/// phasesabers, the Jade Staff.).
+		/// </summary>
 		public static bool IsGemWeapon(Item item) {
 			return item != null && !item.IsAir && gemWeapons != null && item.type > 0 && item.type < gemWeapons.Length && gemWeapons[item.type];
 		}
@@ -29,9 +31,11 @@ namespace Cogpunk.Content.Research
 
 		private static readonly System.Collections.Generic.Dictionary<string, Condition> nodeConditions = new();
 
-		/// <summary>A recipe condition "Researched: &lt;node&gt;" for recipes added one by one (2026-11-25: the altar's), built once
-		/// per node: the crafting player has unlocked <paramref name="nodeName"/>. Call after <see cref="ResearchNodes"/> is set up
-		/// (in <c>AddRecipes</c>).</summary>
+		/// <summary>
+		/// A recipe condition "Researched: &lt;node&gt;" for recipes added one by one, built once per node: the
+		/// crafting player has unlocked <paramref name="nodeName"/>. Call after <see cref="ResearchNodes"/> is set up
+		/// (in <c>AddRecipes</c>).
+		/// </summary>
 		public static Condition NodeCondition(string nodeName) {
 			if (nodeConditions.TryGetValue(nodeName, out Condition existing)) {
 				return existing;
@@ -43,7 +47,6 @@ namespace Cogpunk.Content.Research
 			return c;
 		}
 
-		/// <summary>Any gem robe: vanilla's seven and the Jade Robe (2026-11-24: the Rainbow Robe's recipe and RGBT's reveal).</summary>
 		public const string GemRobes = "Cogpunk:GemRobes";
 
 		public static readonly int[] VanillaGemRobes = { ItemID.AmethystRobe, ItemID.TopazRobe, ItemID.SapphireRobe, ItemID.EmeraldRobe,
@@ -109,7 +112,7 @@ namespace Cogpunk.Content.Research
 
 		public override void PostAddRecipes() {
 			FindGemWeapons();
-			// Seasoning (2026-11-24): every recipe made at a Cooking Pot (ours, vanilla's, any mod's) may keep its ingredients
+			// Seasoning: every recipe made at a Cooking Pot (ours, vanilla's, any mod's) may keep its ingredients
 			for (int k = 0; k < Recipe.numRecipes; k++) {
 				Recipe recipe = Main.recipe[k];
 				if (recipe?.requiredTile != null && recipe.requiredTile.Contains(TileID.CookingPots)) {

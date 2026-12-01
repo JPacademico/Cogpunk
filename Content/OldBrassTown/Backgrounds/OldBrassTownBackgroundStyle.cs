@@ -3,8 +3,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Backgrounds
 {
 	/// <summary>
-	/// Underground cavern background strata for Westworld / Old Brass Town (0.6.0 visual quality update),
-	/// paired with <see cref="Core.Visuals.UndergroundVistaSystem"/> for multi-plane subterranean canyon parallax.
+	/// Underground cavern background strata for Westworld / Old Brass Town, paired with <see
+	/// cref="Core.Visuals.UndergroundVistaSystem"/> for multi-plane subterranean canyon parallax.
 	/// </summary>
 	public sealed class OldBrassTownBackgroundStyle : ModUndergroundBackgroundStyle
 	{

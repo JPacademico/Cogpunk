@@ -58,16 +58,14 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			Array.Clear(goreTypes);
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
-		// Pose: which body and arm frames to show (pure function of the synced state, so the mouth and hand points the AI
-		// reads are the same on every side)
-		// ------------------------------------------------------------------------------------------------------------
+		// Pose: which body and arm frames to show (pure function of the synced state, so the mouth and hand points the
+		// AI reads are the same on every side)
 
 		/// <summary>
-		/// The pose for the synced state and timer. Every key pose is reached through an in-between (2026-10-26): the
-		/// fist leaves the ground, rises, cocks back and swings through before it lands, then lifts and lowers back to
-		/// rest; the body leans into the wind-up, through the strike and settles; the jaw opens and closes in steps; the
-		/// spit has a wind-up and a follow-through; the death sags through three tweens.
+		/// The pose for the synced state and timer. Every key pose is reached through an in-between: the fist leaves
+		/// the ground, rises, cocks back and swings through before it lands, then lifts and lowers back to rest; the
+		/// body leans into the wind-up, through the strike and settles; the jaw opens and closes in steps; the spit has
+		/// a wind-up and a follow-through; the death sags through three tweens.
 		/// </summary>
 		public void ResolvePose(out int body, out int arm) {
 			int t = (int)Timer;
@@ -212,11 +210,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			return t < release + 8 ? R.BodySpit : (t < release + 16 ? R.BodySpitFollow : R.BodyIdle0);
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Intro / death timing shared by the camera and the drawing
-		// ------------------------------------------------------------------------------------------------------------
 
-		/// <summary>0..1: how firmly <paramref name="viewer"/>'s camera is locked on the boss right now.</summary>
+		/// <summary>0.1: how firmly <paramref name="viewer"/>'s camera is locked on the boss right now.</summary>
 		public float CameraLock(Player viewer) {
 			if (viewer == null || !viewer.active || Vector2.DistanceSquared(viewer.Center, CameraFocus) > CameraLockRange * CameraLockRange) {
 				return 0f;
@@ -254,10 +250,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			return Math.Clamp((int)(buried * 0.5f) * 2, 0, full);
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Client effects (every effect is derived from the synced state; one-shots are keyed so a timer resync from the
 		// server never plays them twice)
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>True once per tick of the current state, for one-shot sounds and bursts on clients. Keys only grow within
 		/// a state (callers ask in ascending tick order), so a timer resync from the server never replays one; entering
@@ -660,9 +654,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Drawing (clients): far arm, body, glow, near arm, with a small multiplane parallax (Core/Visuals/DepthLayers)
-		// ------------------------------------------------------------------------------------------------------------
 
 		public override void FindFrame(int frameHeight) {
 			NPC.frame = new Rectangle(0, 0, R.BodyBoundsWidth, R.BodyBoundsHeight);   // the bestiary sizes its box from this

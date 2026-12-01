@@ -4,9 +4,10 @@ using Terraria.ID;
 
 namespace Cogpunk.Content.Junkyard.Items
 {
-	/// <summary>Condensed Tar (user-set 2026-10-30): <see cref="TarDropsPerBrick"/> Tar Drops boiled down at a Solidifier into
-	/// one hard, glossy brick. A material: with Polished Metal it will make weapons (the user names them in a later update).
-	/// Art: art/junkyard/make_junkyard_loot.py.</summary>
+	/// <summary>
+	/// Condensed Tar: <see cref="TarDropsPerBrick"/> Tar Drops boiled down at a Solidifier into one hard, glossy
+	/// brick. A material: with Polished Metal it will make weapons (the user names them in a later update).
+	/// </summary>
 	public class CondensedTar : CogpunkItem
 	{
 		public const int TarDropsPerBrick = 4;

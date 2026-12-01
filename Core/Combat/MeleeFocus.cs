@@ -9,26 +9,19 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Combat
 {
 	/// <summary>
-	/// Whether a player fights in melee: a boss rule (user, 2026-11-09: "if the player that is being targeted is using a
-	/// melee armor or melee weapon and the boss is a floaty boss (that stays a certain distance from the target like cursed
-	/// conductor) the boss should maintain a melee distance from this player while targeting it (within grass sword
-	/// range)"). Read anywhere through <see cref="Of"/>; floaty bosses close in to <see cref="BladeOfGrassReach"/>.
+	/// Whether a player fights in melee: a boss rule. Read anywhere through <see cref="Of"/>; floaty bosses close in
+	/// to <see cref="BladeOfGrassReach"/>.
 	/// <list type="bullet">
-	/// <item><b>A melee weapon</b>: the held item deals melee damage (<c>CountsAsClass(Melee)</c>: swords, spears, yo-yos,
-	/// flails, boomerangs...), has damage, and is neither a tool (pickaxe, axe, hammer) nor a whip (whips are summon
-	/// weapons, <c>ProjectileID.Sets.IsAWhip</c>).</item>
-	/// <item><b>Melee armor</b>: the three worn armor pieces (vanity ignored) give more melee-only bonuses (damage, crit,
-	/// attack speed) than any other class's. Each piece type is measured once (<see cref="MeleeGear"/>) with vanilla's own
-	/// <c>Player.GrantArmorBenefits</c> on a scratch player flagged as a display doll, which also runs
-	/// <c>ModItem.UpdateEquip</c>, so vanilla's and other mods' armor are judged by what they really give. Generic bonuses
-	/// count for no class; a melee helmet over generic mail and greaves (the Hardmode ore sets) is melee armor.</item>
+	/// <item><b>A melee weapon</b>: the held item deals melee damage (<c>CountsAsClass(Melee)</c>: swords, spears,
+	/// yo-yos, flails, boomerangs.), has damage, and is neither a tool (pickaxe, axe, hammer) nor a whip (whips are
+	/// summon weapons, <c>ProjectileID.Sets.IsAWhip</c>).</item>
+	/// <item><b>Melee armor</b>: the three worn armor pieces (vanity ignored) give more melee-only bonuses (damage,
+	/// crit, attack speed) than any other class's. Each piece type is measured once (<see cref="MeleeGear"/>) with
+	/// vanilla's own <c>Player.GrantArmorBenefits</c> on a scratch player flagged as a display doll, which also runs
+	/// <c>ModItem.UpdateEquip</c>, so vanilla's and other mods' armor are judged by what they really give. Generic
+	/// bonuses count for no class; a melee helmet over generic mail and greaves (the Hardmode ore sets) is melee
+	/// armor.</item>
 	/// </list>
-	/// <para>D2: the owning client decides (it alone knows its gear for sure) and sends the verdict to the server when it
-	/// changes (<see cref="MeleeFocusPacket"/>, the ModPlayer sync pattern: <c>SyncPlayer</c> + <c>CopyClientState</c> +
-	/// <c>SendClientChanges</c>); the server relays it to the other clients. A boss copies its target's verdict into its own
-	/// synced state, so every side flies the same path. D0: the measurement runs foreign code on a scratch player, once per
-	/// item type, inside a try/catch (a boundary: a piece that throws counts as no class, logged once); every index is
-	/// checked. D1: the verdict is a few array reads a tick; nothing allocates after a piece's first measurement.</para>
 	/// </summary>
 	public sealed class MeleeFocusPlayer : ModPlayer
 	{

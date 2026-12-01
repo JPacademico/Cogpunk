@@ -19,20 +19,17 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// Smoker Book (Livro Fumegante), a Mechanist tome found in the Underworld's Shadow Chests (user-set 2026-11-19: "a weapon
-	/// that shoots mid range big area (10% smaller than player in high) quick smoke trail that pieces and does damage to
-	/// everything onthe way, costs 8 steam"). Each use sends a <see cref="SmokerSmoke"/> rushing out <see cref="RangeTiles"/>
-	/// tiles: a band of soot <see cref="SmokerSmoke.BandHeight"/> px tall (the player is 42) that hits every enemy it passes
-	/// once, then hangs in the air and thins away.
-	/// <para>Balance: docs/balance/weapons.csv (anchor the Flamelash, a Shadow Chest weapon: decompiled Item 113, 35 damage,
-	/// use time 22). Art: art/mechanist/make_smoker_book_art.py. Loot: <see cref="SmokerBookPass"/>.</para>
+	/// Smoker Book (Livro Fumegante), a Mechanist tome found in the Underworld's Shadow Chests. Each use sends a
+	/// <see cref="SmokerSmoke"/> rushing out <see cref="RangeTiles"/> tiles: a band of soot <see
+	/// cref="SmokerSmoke.BandHeight"/> px tall (the player is 42) that hits every enemy it passes once, then hangs
+	/// in the air and thins away.
 	/// </summary>
 	public class SmokerBook : MechanistWeapon
 	{
-		public const int Damage = 36, UseTime = 26;               // my call: 86.4 a target (-13% on the Flamelash), every enemy in line
-		public const int Steam = 8;                               // user-set
+		public const int Damage = 36, UseTime = 26;
+		public const int Steam = 8;
 		public const float Speed = 20f;                           // px a tick: "quick"
-		public const int RangeTiles = 22;                         // "mid range" (my call): the smoke runs RangeTiles x 16 px
+		public const int RangeTiles = 22;
 		public const float MuzzleDistance = 18f;
 
 		public override int SteamCost => Steam;
@@ -69,17 +66,16 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	}
 
 	/// <summary>
-	/// The Smoker Book's smoke: an unseen front rushing out at <see cref="SmokerBook.Speed"/> px a tick for
-	/// <see cref="MoveTicks"/> ticks (or until it meets a wall), every enemy within <see cref="BandHeight"/> / 2 px of its path
-	/// hit once (the path between two ticks is swept: nothing slips through); behind it a trail of soot puffs, one every
-	/// <see cref="PuffSpacing"/> px, each laid as the front passes, swelling and rising a little and thinning over
-	/// <see cref="FadeTicks"/> ticks. ai[0] counts its ticks (every side counts the same); the trail's start is where each side
-	/// first saw it (localAI). D1: the trail is computed while drawing (no list); at most ~30 puffs. D0: finite life, the tile
-	/// check on a small box (a 2-tile tunnel doesn't stop it), positions checked.
+	/// The Smoker Book's smoke: an unseen front rushing out at <see cref="SmokerBook.Speed"/> px a tick for <see
+	/// cref="MoveTicks"/> ticks (or until it meets a wall), every enemy within <see cref="BandHeight"/> / 2 px of
+	/// its path hit once (the path between two ticks is swept: nothing slips through); behind it a trail of soot
+	/// puffs, one every <see cref="PuffSpacing"/> px, each laid as the front passes, swelling and rising a little
+	/// and thinning over <see cref="FadeTicks"/> ticks. ai[0] counts its ticks (every side counts the same); the
+	/// trail's start is where each side first saw it (localAI).
 	/// </summary>
 	public class SmokerSmoke : CogpunkProjectile
 	{
-		public const int BandHeight = 38;                         // 10% under the player's 42 (user-set)
+		public const int BandHeight = 38;
 		public const int MoveTicks = (SmokerBook.RangeTiles * 16 + (int)SmokerBook.Speed - 1) / (int)SmokerBook.Speed;
 		public const int FadeTicks = 30;
 		public const float PuffSpacing = 12f;
@@ -198,15 +194,14 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	}
 
 	/// <summary>
-	/// Puts a <see cref="SmokerBook"/> in <see cref="Chance"/> in 100 of the Underworld's Shadow Chests (user-set 2026-11-19:
-	/// "can be found on hell chests"; Shadow and Locked Shadow Chests below the Underworld's top), in the first empty slot,
-	/// and in one of them at least when the dice gave none (my call: every world has one). Runs after vanilla's last pass.
-	/// D0: one bounded loop over <c>Main.maxChests</c>, coordinates checked, failures caught by <see cref="SafeGenPass"/>;
-	/// only <c>WorldGen.genRand</c>.
+	/// Puts a <see cref="SmokerBook"/> in <see cref="Chance"/> in 100 of the Underworld's Shadow Chests, in the
+	/// first empty slot, and in one of them at least when the dice gave none. Runs after vanilla's last pass.
+	/// maxChests</c>, coordinates checked, failures caught by <see cref="SafeGenPass"/>; only
+	/// <c>WorldGen.genRand</c>.
 	/// </summary>
 	internal sealed class SmokerBookPass : SafeGenPass
 	{
-		public const int Chance = 25;                             // my call
+		public const int Chance = 25;
 		private const int ShadowStyle = 3, LockedShadowStyle = 4;
 
 		public SmokerBookPass() : base("Cogpunk: Smoker Books", 0.2) {

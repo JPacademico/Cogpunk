@@ -6,8 +6,8 @@ using Cogpunk.Core.Safety;
 namespace Cogpunk.Core.Networking
 {
 	/// <summary>
-	/// Assigns IDs to <see cref="CogpunkPacket"/>s and routes incoming packets to them.
-	/// A malformed or unknown packet is logged (rate-limited) and dropped; it never crashes the game (D0).
+	/// Assigns IDs to <see cref="CogpunkPacket"/>s and routes incoming packets to them. A malformed or unknown
+	/// packet is logged (rate-limited) and dropped; it never crashes the game.
 	/// </summary>
 	internal static class PacketRegistry
 	{

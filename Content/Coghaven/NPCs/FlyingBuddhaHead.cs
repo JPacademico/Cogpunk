@@ -20,47 +20,25 @@ using R = Cogpunk.Content.Coghaven.NPCs.FlyingBuddhaHeadRigData;
 namespace Cogpunk.Content.Coghaven.NPCs
 {
 	/// <summary>
-	/// Flying Buddha Head (Cabeça de Buda Voadora), a Coghaven enemy (user-set 2026-11-12: "it should float around and try to
-	/// smash the player. high damage but slow and it should stay stunned for 2 seconds after smashing"): a colossal golden
-	/// Buddha head cut from a palace statue, its curls in a tall cone, a radiant halo behind it ringed by a turning brass cog
-	/// (art/coghaven/make_buddha_head_art.py; redrawn the same day after the user's reference picture). <b>It hurts only
-	/// by smashing</b> (user, 2026-11-12: "It should not cause contact damage only smash damage"): touching it while it
-	/// floats, rears up, lies stunned or rises does nothing (<see cref="CanHitPlayer"/>).
-	/// <list type="number">
-	/// <item><b>Float</b>: it drifts (<see cref="FloatSpeed"/>; user, 2026-11-16: "increase the float speed", it was 1.4 px a
-	/// tick) towards a point <see cref="HoverHeight"/> over its target, through walls (a flyer), bobbing.</item>
-	/// <item>Over its target (within <see cref="AimWidth"/> sideways, at least <see cref="MinDrop"/> above), at least
-	/// <see cref="FloatTicks"/> after its last smash: <b>Wrath</b> for <see cref="WrathTicks"/> ticks (the telegraph, D3 T4: at
-	/// least 30): it stops, rises a little, opens its eyes blazing jade and shakes.</item>
-	/// <item><b>Smash</b>: it plunges straight down (<see cref="SmashAccel"/> a tick up to <see cref="SmashSpeed"/>) and now
-	/// collides with the ground; whoever it falls on takes <see cref="SmashDamage"/> ("high damage"), its only damage; on the
-	/// ground it lands with a quake (a screen shake for players near, dust, a boom).</item>
-	/// <item><b>Stunned</b> for <see cref="StunTicks"/> ticks (user: 2 s): still, eyes dazed, stars circling its head, a crack
-	/// over its brow: the moment to hit it.</item>
-	/// <item><b>Rise</b> back into the air for <see cref="RiseTicks"/> ticks, then float again. A plunge that finds no ground
-	/// within <see cref="SmashMaxTicks"/> ticks just rises.</item>
-	/// </list>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; a T4 area): against the island's own heavy, the Jade Golem (720 life,
-	/// 22 defense, 90 contact), and vanilla's flying stone heads (the Cursed Skull: terraria.wiki.gg 40 life, 35 contact in
-	/// Classic): <see cref="Life"/> life, <see cref="Defense"/> defense, immune to knockback, <see cref="SmashDamage"/> when it
-	/// smashes and nothing otherwise. Slow and telegraphed, so it hits hard. Drops 1-3 Jade 1 time in
-	/// <see cref="JadeOdds"/>.</para>
-	/// <para>D2: ai[0]/ai[1] state and timer, ai[2] the ticks since its last smash; the server decides; the landing is decided
-	/// by the server's collision and every side plays its quake when the state turns to Stunned (timer 1). The bob is drawing
-	/// only. D0: every phase capped; spawns only client dust and gores through <see cref="SafeSpawn"/>.</para>
+	/// Flying Buddha Head, a Coghaven enemy: a colossal golden Buddha head cut from a palace statue, its curls in a
+	/// tall cone, a radiant halo behind it ringed by a turning brass cog. <b>It hurts only by smashing</b>: touching
+	/// it while it floats, rears up, lies stunned or rises does nothing (<see cref="CanHitPlayer"/>).
+	/// <para>Ai[0]/ai[1] state and timer, ai[2] the ticks since its last smash; the server decides; the landing is
+	/// decided by the server's collision and every side plays its quake when the state turns to Stunned (timer
+	/// 1).</para>
 	/// </summary>
 	public class FlyingBuddhaHead : GridWalkerNPC
 	{
 		private enum Phase { Float, Wrath, Smash, Stunned, Rise }
 
-		public const int Life = 640, SmashDamage = 150, Defense = 14;  // 0.6.2 (2026-11-29, user: reduce Coghaven common enemy armor): was 22
-		public const float FloatSpeed = 2.6f, FloatAccel = 0.05f;      // 2026-11-16 (user: faster): was 1.4 / 0.035
+		public const int Life = 640, SmashDamage = 150, Defense = 14;
+		public const float FloatSpeed = 2.6f, FloatAccel = 0.05f;
 		public const float HoverHeight = 9f * 16f, AimWidth = 2f * 16f, MinDrop = 4f * 16f;
 		public const int FloatTicks = 120;
 		public const int WrathTicks = 45;                          // 3 frames x 15
 		public const float SmashAccel = 0.6f, SmashSpeed = 15f;
 		public const int SmashMaxTicks = 75;
-		public const int StunTicks = 120;                          // user-set: 2 s
+		public const int StunTicks = 120;
 		public const int RiseTicks = 45;
 		public const float RiseSpeed = 2.4f;
 		public const int JadeOdds = 3, JadeMin = 1, JadeMax = 3;
@@ -89,7 +67,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		protected override Vector2 DrawAnchor {
 			get {
 				float bob = CurrentPhase == Phase.Float || CurrentPhase == Phase.Rise ? MathF.Round(MathF.Sin((Main.GameUpdateCount + NPC.whoAmI * 17) * 0.05f) * 2f) : 0f;
-				float shake = CurrentPhase == Phase.Wrath && Timer % 4f < 2f ? 2f : 0f;   // 0 and 2, never -/+ (D4 rule 17)
+				float shake = CurrentPhase == Phase.Wrath && Timer % 4f < 2f ? 2f : 0f;   // 0 and 2, never -/+
 				return NPC.Bottom + new Vector2(shake, bob);
 			}
 		}
@@ -114,9 +92,9 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
-			NPC.width = 64;                                  // the face and its ears, the collar up to the cap (D4: matched hitbox;
-			NPC.height = 96;                                 // the halo and the thin top of the cone are decoration)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
+			NPC.width = 64;                                  // face, ears, and collar; halo and spire tip excluded from hitbox
+			NPC.height = 96;
 			SetExpertStats(Life, SmashDamage, Defense);
 			NPC.knockBackResist = 0f;
 			NPC.noGravity = true;
@@ -229,7 +207,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 			return dx <= AimWidth && drop >= MinDrop;
 		}
 
-		/// <summary>Only the smash hurts (user-set): no contact damage in any other phase, whatever its damage field says.</summary>
+		/// <summary>Only the smash hurts: no contact damage in any other phase, whatever its damage field says.</summary>
 		public override bool CanHitPlayer(Player target, ref int cooldownSlot) => CurrentPhase == Phase.Smash;
 
 		public override bool CanHitNPC(NPC target) => CurrentPhase == Phase.Smash;

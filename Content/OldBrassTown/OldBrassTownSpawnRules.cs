@@ -6,14 +6,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown
 {
 	/// <summary>
-	/// Old Brass Town's spawns (user, 2026-11-04: "remove normal enemy spawn on the Old Brass Town biome and add new
-	/// enemies"): no vanilla enemy or critter spawns inside the town; only its own outlaws and machines do (the Brass Bandit,
-	/// the Mechanical Bull, the Dinamitrom and, rarely, the Sheriff), which ask <see cref="TownSpawnWeight"/> in their
-	/// <c>SpawnChance</c>.
-	/// <para>Same rule as the Junkyard (decompiled <c>NPCLoader.ChooseSpawn</c>): pool entry 0 is "let vanilla choose", so
-	/// removing it drops every vanilla natural spawn and leaves other mods' entries alone. Invasions and the lunar pillars are
-	/// kept (without their enemies they could never progress). Tested against the spawn tile (an O(1) ellipse test, D1), on
-	/// the server or in singleplayer where vanilla spawns NPCs (D2). The rate is the underground desert's own.</para>
+	/// Old Brass Town's spawns: no vanilla enemy or critter spawns inside the town; only its own outlaws and
+	/// machines do (the Brass Bandit, the Mechanical Bull, the Dinamitrom and, rarely, the Sheriff), which ask <see
+	/// cref="TownSpawnWeight"/> in their <c>SpawnChance</c>.
+	/// <para>Same rule as the Junkyard (decompiled <c>NPCLoader.ChooseSpawn</c>): pool entry 0 is "let vanilla
+	/// choose", so removing it drops every vanilla natural spawn and leaves other mods' entries alone. Invasions and
+	/// the lunar pillars are kept (without their enemies they could never progress). Tested against the spawn tile,
+	/// on the server or in singleplayer where vanilla spawns NPCs. The rate is the underground desert's own.</para>
 	/// </summary>
 	public sealed class OldBrassTownSpawnRules : GlobalNPC
 	{
@@ -34,8 +33,10 @@ namespace Cogpunk.Content.OldBrassTown
 			}
 		}
 
-		/// <summary><paramref name="weight"/> for a spawn on a tile inside the town (not in water, no invasion or pillar
-		/// zone); 0 anywhere else. O(1) (D1).</summary>
+		/// <summary>
+		/// <paramref name="weight"/> for a spawn on a tile inside the town (not in water, no invasion or pillar zone);
+		/// 0 anywhere else. O(1).
+		/// </summary>
 		public static float TownSpawnWeight(NPCSpawnInfo info, float weight) {
 			if (info.Water || info.Invasion || InPillarZone(info.Player)) {
 				return 0f;

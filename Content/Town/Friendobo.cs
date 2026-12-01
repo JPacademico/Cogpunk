@@ -21,39 +21,27 @@ using Terraria.Utilities;
 namespace Cogpunk.Content.Town
 {
 	/// <summary>
-	/// The Last Ghedalari (O Último Ghedalari; user, 2026-11-24: "remake our main npc Friendobot it will now be called "last
-	/// Ghedalari" an ancient humanoid species core for our mod lore. the design should be based on the draenei for the
-	/// biological body features (skin color, bigger ears, hoofs/bended backwards legs, glow eyes without pulpil), and on the
-	/// zandalari trolls for the culture adornments (armors, weapons, inka based structures, clothes)"), Cogpunk's first town NPC:
-	/// the last of the Ghedalari, a tall blue-skinned people with long swept-back ears, glowing eyes without pupils and
-	/// hoofed legs bent backwards, dressed in the gold of a culture that built in stepped stone (a sun-disc collar, stepped gold
-	/// pauldrons and belt plate, a red and teal loincloth, gold greaves) and armed with a spear. He was the Friendo-bot (an old
-	/// bartender robot) until 2026-11-24, and the Friendobô before 2026-11-11: the class, its textures and saves keep the old
-	/// name <c>Friendobo</c>, as Westworld keeps <c>OldBrassTown</c>. The Ghedalari are a seed of the mod's lore (more of
-	/// them to come, the user's: nothing more about them is decided here).
-	/// <para>He moves into a free house once someone in the world has researched "Who is he?" in the Mystery of the Past (user,
-	/// 2026-11-25; <see cref="CanTownNPCSpawn"/> reads a world flag, saved and synced by WorldFlagSystem; the Mech Army's defeat
-	/// before). His shop is the Friendo-bot's: Rusted Cogs and Rusted Scrap at <see cref="ScrapPrice"/> copper each (user-set;
-	/// every shop's prices are +60% since 2026-11-25, <see cref="Economy.ShopPrices"/>), the Steam Injector, and each boss's
-	/// summon once that boss has been beaten (rule, user 2026-11-17: "make this a rule for every boss that we add": the
-	/// Junkbait, the Scrapworm, the Cursed Whistle, the Jade Incense, the Rainbow Mushroom), at the items' own value.</para>
-	/// <para>Vanilla's townsfolk in every respect (ExampleMod 1.4.4's <c>ExamplePerson</c>): vanilla's town AI and the Guide's
-	/// frame rules over a 25-frame sheet at vanilla's density (art/town/make_ghedalari_art.py: standing, in the air, 14
-	/// walking frames, the two chat gestures, sitting, talking, blinking, a 4-frame throw); he throws javelins when enemies come
-	/// near (decompiled <c>NPC.TownNPCAttackProj</c>: projectile 507, the player's Javelin); a party hat on his crest
-	/// (<c>HatOffsetY</c>); a shimmered form (<c>ShimmerTownTransform</c>: pale violet skin and jade where the gold was;
-	/// <see cref="TownNPCProfile"/>) with its own map head; his face as an emote when other townsfolk talk about him
-	/// (<see cref="FriendoboEmote"/>); happiness and an <c>NPCShop</c> with <c>Condition</c>s.</para>
-	/// <para>D2: vanilla runs town NPCs (spawning on the server, shops on the client that opens them, the conditions read
-	/// world flags every side has; the shimmered variant is vanilla's synced <c>townNpcVariationIndex</c>). D0: the shop and
-	/// the profile are built once; the shimmer head and textures are only asked for when they exist, on clients; no per-tick
-	/// work of our own.</para>
+	/// The Last Ghedalari, Cogpunk's first town NPC: the last of the Ghedalari, a tall blue-skinned people with long
+	/// swept-back ears, glowing eyes without pupils and hoofed legs bent backwards, dressed in the gold of a culture
+	/// that built in stepped stone (a sun-disc collar, stepped gold pauldrons and belt plate, a red and teal
+	/// loincloth, gold greaves) and armed with a spear. He was the Friendo-bot (an old bartender robot) until, and
+	/// the Friendobô: the class, its textures and saves keep the old name <c>Friendobo</c>, as Westworld keeps
+	/// <c>OldBrassTown</c>. The Ghedalari are a seed of the mod's lore.
+	/// <para>He moves into a free house once someone in the world has researched "Who is he?" in the Mystery of the
+	/// Past. His shop is the Friendo-bot's: Rusted Cogs and Rusted Scrap at <see cref="ScrapPrice"/> copper each,
+	/// the Steam Injector, and each boss's summon once that boss has been beaten, at the items' own value.</para>
+	/// <para>Vanilla's townsfolk in every respect (ExampleMod 1.4.4's <c>ExamplePerson</c>): vanilla's town AI and
+	/// the Guide's frame rules over a 25-frame sheet at vanilla's density; he throws javelins when enemies come near
+	/// (decompiled <c>NPC.TownNPCAttackProj</c>: projectile 507, the player's Javelin); a party hat on his crest
+	/// (<c>HatOffsetY</c>); a shimmered form (<c>ShimmerTownTransform</c>: pale violet skin and jade where the gold
+	/// was; <see cref="TownNPCProfile"/>) with its own map head; his face as an emote when other townsfolk talk
+	/// about him (<see cref="FriendoboEmote"/>); happiness and an <c>NPCShop</c> with <c>Condition</c>s.</para>
 	/// </summary>
 	[AutoloadHead]
 	public class Friendobo : CogpunkNPC
 	{
 		public const string ShopName = "Shop";
-		public const int ScrapPrice = 50;               // copper, Rusted Cogs and Rusted Scrap (user-set)
+		public const int ScrapPrice = 50;
 		/// <summary>His lines as chat text in the Ghedalari script (<see cref="Secrets.GhedalariScript.Phrases"/>), built once.</summary>
 		private static string[] lines;
 		private static string witchDoctorLine, dryadLine;
@@ -126,10 +114,11 @@ namespace Cogpunk.Content.Town
 			});
 		}
 
-		/// <summary>He comes only once someone in the world has researched "Who is he?" in the Mystery of the Past (user,
-		/// 2026-11-25: "the last ghedalari can only appear after unlocking a node on the mystery of the past tab"; a world flag the
-		/// server sets, <see cref="Research.ResearchWorld.GhedalariInvited"/>). The Mech Army's defeat was the condition before;
-		/// one who already lives in an older world stays, and after a death he comes back only on the same terms.</summary>
+		/// <summary>
+		/// He comes only once someone in the world has researched "Who is he?" in the Mystery of the Past. The Mech
+		/// Army's defeat was the condition before; one who already lives in an older world stays, and after a death he
+		/// comes back only on the same terms.
+		/// </summary>
 		public override bool CanTownNPCSpawn(int numTownNPCs) => Research.ResearchWorld.GhedalariInvited;
 
 		/// <summary>His two looks (vanilla picks by the synced <c>townNpcVariationIndex</c>: 1 once shimmered); no party texture
@@ -150,10 +139,11 @@ namespace Cogpunk.Content.Town
 			"Xal'tuq", "Kazhuro", "Tzuvan", "Ahuyan", "Mal'quri", "Quel'atuk", "Oyan Tekka", "Izharu",
 		};
 
-		/// <summary>He speaks only Ghedalari (user, 2026-11-24: "The last Ghedalari npc should have frases about his species with
-		/// humour and some hints about the stones, but it should talk in Ghedalari symbols"): each line is a phrase of runes
-		/// drawn by the <c>[ghd]</c> chat tag (<see cref="Secrets.GhedalariTagHandler"/>); a rune the player has learned on a
-		/// translated stone shows its picture when hovered.</summary>
+		/// <summary>
+		/// He speaks only Ghedalari: each line is a phrase of runes drawn by the <c>[ghd]</c> chat tag (<see
+		/// cref="Secrets.GhedalariTagHandler"/>); a rune the player has learned on a translated stone shows its picture
+		/// when hovered.
+		/// </summary>
 		public override string GetChat() {
 			if (lines == null) {
 				short[][] phrases = Secrets.GhedalariScript.Phrases;
@@ -178,7 +168,7 @@ namespace Cogpunk.Content.Town
 		}
 
 		public override void SetChatButtons(ref string button, ref string button2) {
-			button = Language.GetTextValue("LegacyInterface.28");   // "Shop"
+			button = Language.GetTextValue("LegacyInterface.28");
 		}
 
 		public override void OnChatButtonClicked(bool firstButton, ref string shop) {
@@ -200,8 +190,8 @@ namespace Cogpunk.Content.Town
 				.Add<Scrapworm>(tarTyrant)
 				.Add<CursedWhistle>(cursedConductor)
 				.Add<Bosses.Jadey.Items.JadeIncense>(jadey)
-				.Add<Bosses.Fungimancer.Items.RainbowMushroom>(fungimancer)   // 2026-11-19: the Fungimancer's summon
-				.Add<Mechanist.Stations.SteamInjector>()          // user, 2026-11-12: 35 gold (its value), always in stock
+				.Add<Bosses.Fungimancer.Items.RainbowMushroom>(fungimancer)
+				.Add<Mechanist.Stations.SteamInjector>()
 				.Register();
 		}
 

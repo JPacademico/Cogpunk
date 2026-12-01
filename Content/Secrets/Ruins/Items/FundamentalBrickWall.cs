@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Secrets.Ruins.Items
 {
-	/// <summary>Fundamental Brick Wall (2026-11-10b).</summary>
+	/// <summary>Fundamental Brick Wall.</summary>
 	public class FundamentalBrickWall : CogpunkItem
 	{
 		public override void SetStaticDefaults() {

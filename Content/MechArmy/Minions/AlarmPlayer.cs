@@ -4,20 +4,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.MechArmy.Minions
 {
 	/// <summary>
-	/// The Alarm Head's bonus (user-set 2026-10-28): +<see cref="MoveSpeedPerAlarm"/>% movement speed and
-	/// +<see cref="AttackSpeedPerAlarm"/>% attack speed (all classes) for each friendly Alarmobô within
-	/// <see cref="NPCs.AnnoyOTron.AlarmRange"/> of the player, whoever owns it; several stack.
-	/// <para>Every <see cref="AlarmoboMinion"/> calls <see cref="Hear"/> for the local player when it is in range (its AI,
-	/// which vanilla runs after the players each tick); the count is read on the next tick in
-	/// <see cref="PostUpdateEquips"/>, where speed bonuses belong (before vanilla turns moveSpeed into run speed). The count
-	/// is keyed by the tick, so a missed tick simply reads 0 (D0: nothing can pile up).</para>
-	/// <para>D2: movement and attack speed are the owning client's business (it moves its own player and times its own
-	/// swings), and every client simulates the minions from their synced positions, so nothing is sent. D1: two ints.</para>
+	/// The Alarm Head's bonus: +<see cref="MoveSpeedPerAlarm"/>% movement speed and +<see
+	/// cref="AttackSpeedPerAlarm"/>% attack speed (all classes) for each friendly Alarmobô within <see
+	/// cref="NPCs.AnnoyOTron.AlarmRange"/> of the player, whoever owns it; several stack.
 	/// </summary>
 	public sealed class AlarmPlayer : ModPlayer
 	{
-		public const int MoveSpeedPerAlarm = 20;       // percent
-		public const int AttackSpeedPerAlarm = 10;     // percent
+		public const int MoveSpeedPerAlarm = 20;
+		public const int AttackSpeedPerAlarm = 10;
 
 		private uint heardTick;
 		private int heardCount;

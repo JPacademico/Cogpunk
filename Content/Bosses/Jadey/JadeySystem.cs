@@ -5,10 +5,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey
 {
 	/// <summary>
-	/// Jadey's world state (2026-11-16). <see cref="Downed"/> is a <see cref="WorldFlagSystem"/> flag (saved by name, sent with
-	/// the world data), set by <see cref="Jadey.OnKill"/>: from then on the Jade Vault opens like any chest instead of waking
-	/// her (<see cref="Coghaven.Tiles.CoghavenChestTile"/>). <see cref="TryGetBoss"/> finds the living boss in O(1) (she
-	/// reports her index every tick), for her projectiles and her minions.
+	/// Jadey's world state. <see cref="Downed"/> is a <see cref="WorldFlagSystem"/> flag (saved by name, sent with
+	/// the world data), set by <see cref="Jadey.OnKill"/>: from then on the Jade Vault opens like any chest instead
+	/// of waking her (<see cref="Coghaven.Tiles.CoghavenChestTile"/>). <see cref="TryGetBoss"/> finds the living
+	/// boss in O(1) (she reports her index every tick), for her projectiles and her minions.
 	/// </summary>
 	public sealed class JadeySystem : ModSystem
 	{

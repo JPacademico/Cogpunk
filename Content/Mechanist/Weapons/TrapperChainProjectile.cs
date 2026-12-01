@@ -13,17 +13,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The Trapper Chain's bear trap on its chain (see <see cref="TrapperChain"/>). It flies out with its jaws open up to
-	/// <see cref="MaxReach"/> from the player and snaps shut on the first enemy it reaches. The bite lands on every enemy
-	/// overlapping the trap while the jaws slam shut (user-set 2026-10-27: hits stay allowed for <see cref="BiteTicks"/>
-	/// ticks from the first one; vanilla's <c>Projectile.Damage</c> tries every NPC each tick, and the trap still drifts a
-	/// little forward into a pack before the reel-in turns it), each enemy at most once; then it is reeled back in. A tile it
-	/// hits sends it back too. While it's out it holds the owner's use (<c>Player.SetDummyItemTime</c>, as vanilla's
-	/// tethered projectiles do), so the next throw comes as soon as it's back, but never sooner than
-	/// <see cref="TrapperChain.MinCycleTicks"/> after the throw. The chain is drawn link by link from the player's hand like
-	/// vanilla's flails and harpoons (ExampleMod 1.4.4 flail drawing), at most <see cref="MaxLinks"/> links (D0).
-	/// <para>D2: <c>ai[0]</c> = returning, <c>ai[1]</c> = snapped (jaws shut); the owner decides both and syncs on change.
-	/// The path is plain velocity on every side; hits are the owner's. D1: no allocation; the chain is a loop of draws.</para>
+	/// The Trapper Chain's bear trap on its chain (see <see cref="TrapperChain"/>). It flies out with its jaws open
+	/// up to <see cref="MaxReach"/> from the player and snaps shut on the first enemy it reaches. The bite lands on
+	/// every enemy overlapping the trap while the jaws slam shut, each enemy at most once; then it is reeled back
+	/// in. A tile it hits sends it back too. While it's out it holds the owner's use
+	/// (<c>Player.SetDummyItemTime</c>, as vanilla's tethered projectiles do), so the next throw comes as soon as
+	/// it's back, but never sooner than <see cref="TrapperChain.MinCycleTicks"/> after the throw. The chain is drawn
+	/// link by link from the player's hand like vanilla's flails and harpoons (ExampleMod 1.4.4 flail drawing), at
+	/// most <see cref="MaxLinks"/> links.
+	/// <para><c>ai[0]</c> = returning, <c>ai[1]</c> = snapped (jaws shut); the owner decides both and syncs on
+	/// change.</para>
 	/// </summary>
 	public class TrapperChainProjectile : CogpunkProjectile
 	{

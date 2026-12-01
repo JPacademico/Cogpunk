@@ -6,11 +6,10 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant
 {
 	/// <summary>
-	/// Hitboxes that follow the art (boss-fight rule, 2026-10-26), as Trash-Tr0m's: the NPC rectangle (the idle frame's
-	/// box, at <see cref="Size"/>) is only the broad phase; contact damage, melee swings and projectiles meet the
-	/// silhouette strips the art generator measured from the current frame (<see cref="R.Hit"/>, the puddle left out: it
-	/// is harmless), scaled with the boss and mirrored when it faces right. Nothing while it is under the tar.
-	/// D1: at most <see cref="R.Strips"/> rectangle tests and one pose lookup per check, no allocation.
+	/// Hitboxes that follow the art, as Trash-Tr0m's: the NPC rectangle (the idle frame's box, at <see
+	/// cref="Size"/>) is only the broad phase; contact damage, melee swings and projectiles meet the silhouette
+	/// strips the art generator measured from the current frame (<see cref="R.Hit"/>, the puddle left out: it is
+	/// harmless), scaled with the boss and mirrored when it faces right. Nothing while it is under the tar.
 	/// </summary>
 	public partial class TarTyrant
 	{

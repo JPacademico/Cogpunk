@@ -7,14 +7,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Tiles
 {
 	/// <summary>
-	/// Tarnished Brass Ore (2026-11-03): brass nuggets ringed with verdigris, in veins through Old Brass Town's sandstone.
-	/// Needs a Nightmare or Deathbringer Pickaxe (<see cref="PickaxePower"/>; user, 2026-11-05: "only mined with a demonite
-	/// pickaxe": the Nightmare Pickaxe's 65%, the Deathbringer's 70%, decompiled Item.SetDefaults 103 and 798) and ignores explosives like other
-	/// gated ores. Ore set (Metal Detector, spelunker glow) like ExampleMod 1.4.4's <c>ExampleOre</c>.
+	/// Tarnished Brass Ore: brass nuggets ringed with verdigris, in veins through Old Brass Town's sandstone. Needs
+	/// a Nightmare or Deathbringer Pickaxe and ignores explosives like other gated ores. Ore set (Metal Detector,
+	/// spelunker glow) like ExampleMod 1.4.4's <c>ExampleOre</c>.
 	/// </summary>
 	public class TarnishedBrassOreTile : CogpunkTile
 	{
-		public const int PickaxePower = 65;            // user-set 2026-11-05: the Nightmare Pickaxe's power (Deathbringer 70%)
+		public const int PickaxePower = 65;
 
 		public override void SetStaticDefaults() {
 			TileID.Sets.GeneralPlacementTiles[Type] = false;   // later world-gen features (micro biomes, other mods) keep off the town

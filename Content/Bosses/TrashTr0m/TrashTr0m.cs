@@ -18,52 +18,29 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m
 {
 	/// <summary>
-	/// Trash-Tr0m, the Junkyard's guardian and Cogpunk's first boss (T0): the torn-off upper half of a Devastator-style
-	/// construction titan, 7x the player's height, seen in a three-quarter side view.
-	/// <para><b>Loop</b> (user-set 2026-10-26): it crawls towards the closest player in the Junkyard for
-	/// <see cref="CrawlTicks"/> (2.5 s, hand over hand, moving only while a planted hand drags), then attacks, then crawls
-	/// again:</para>
-	/// <list type="bullet">
-	/// <item><b>Suck</b> (<see cref="Phase.Suck"/>), only with a player within its suction range, never twice running and only
-	/// <see cref="SuckChance"/> of the time when it may (user, 2026-11-26: "make so it can never use the suction 2 times in a
-	/// row. his slam should be his most common attack"; it sucked whenever anyone was near, which was nearly always): it opens its jaw for
-	/// <see cref="SuckTicks"/> (5 s) and inhales. Players are dragged towards the mouth (<see cref="TrashTr0mPlayer"/>: a
-	/// conveyor pull a player can only outrun at Hermes Boots speed) and friendly projectiles are swallowed. A player who
-	/// reaches the mouth is swallowed, chewed and spat high into the air and out behind it (user-set 2026-10-27) (<see cref="Phase.SwallowPlayer"/>,
-	/// <see cref="Phase.SpitPlayer"/>). Otherwise it gulps and spits the swallowed projectiles back as chewed scrap
-	/// (<see cref="Phase.SpitScrap"/>), or, if it caught nothing, one big ball of scrap (<see cref="Phase.SpitBall"/>).</item>
-	/// <item><b>Slam</b> (<see cref="Phase.SlamWindup"/>), its usual attack (about 70% of them): it raises its near fist and smashes it
-	/// down; a fast ground shockwave runs away from the fist along the terrain (<see cref="Projectiles.TrashTr0mShockwave"/>),
-	/// jumped over at the right moment.</item>
-	/// </list>
-	/// <para><b>Cog volley</b> (user-set 2026-10-27), on its own all fight long: every <see cref="CogInterval"/> ticks
-	/// (2.5 s at any life, enraged too: the user's nerf of 2026-10-29; it was 1.5 s, then 0.75 s from half life) the
-	/// exhaust stacks on its back cough a loose rusted cog high into the air towards a player
-	/// (<see cref="Projectiles.TrashTr0mCog"/>, 25 damage, bounces twice), after a <see cref="CogTelegraphTicks"/>-tick
+	/// Trash-Tr0m, the Junkyard's guardian and Cogpunk's first boss (T0): the torn-off upper half of a
+	/// Devastator-style construction titan, 7x the player's height, seen in a three-quarter side view.
+	/// <para><b>Loop</b>: it crawls towards the closest player in the Junkyard for <see cref="CrawlTicks"/> (2.5 s,
+	/// hand over hand, moving only while a planted hand drags), then attacks, then crawls again:</para>
+	/// <para><b>Cog volley</b>, on its own all fight long: every <see cref="CogInterval"/> ticks the exhaust stacks
+	/// on its back cough a loose rusted cog high into the air towards a player (<see
+	/// cref="Projectiles.TrashTr0mCog"/>, 25 damage, bounces twice), after a <see cref="CogTelegraphTicks"/>-tick
 	/// rattle.</para>
-	/// <para><b>Enraged</b> below <see cref="EnrageLifeFraction"/> of its life: the suction reaches twice as far, and the
-	/// slam comes twice, the near fist and then the far claw, each with its own shockwave. The 2.5 s crawl between
-	/// attacks stays.</para>
-	/// <para>It follows its foes out of the Junkyard (user, 2026-11-26: "trashtr0m should not despawn or enrage outside of the
-	/// junkyard no more"); it burrows back into the ground and despawns (<see cref="Phase.Retreat"/>) only when no living player
-	/// is within <see cref="DespawnRange"/>.</para>
-	/// <para>Spawn: it bursts out from under the Junkyard's central heap when the locked cache is touched, or out of the
-	/// ground in front of a player who uses <see cref="Junkyard.Items.Junkbait"/> (<see cref="TrashTr0mSummon"/>). Death:
-	/// a scripted breakdown with the camera locked (<see cref="Phase.Dying"/>, <see cref="BossNPC"/>); the first kill drops
-	/// the <see cref="LostKey"/> that opens the cache, which stays shut (no longer wakes it) from then on. Loot:
-	/// <see cref="TrashTr0mLoot"/>.</para>
-	/// <para>Stats (user-set 2026-10-26, docs/balance/bosses.csv), <b>Expert</b> values like every Cogpunk number
-	/// (user directive 2026-10-27, <see cref="ExpertStats"/>): 5900 life (0.2.2, user 2026-11-26: "increase trashtr0m boss
-	/// health", +20%, my call on the amount; 4900 from the user's 2026-11-18 band, 10-35% over its tier's vanilla boss, and
-	/// user-set 5000 before that), +35% of that per extra player; contact 50, slam 120, spat scrap 50, scrap ball 100, cog 25.
-	/// Classic gets half, Master 1.5x (life: 7522, vanilla's 0.85 boss adjustment). A spat player falls far enough for up to 200 fall damage (absolute, every mode).</para>
-	/// <para>Hitboxes (TrashTr0m.Hitboxes.cs): contact damage and hits use silhouette strips measured from the sprites,
-	/// not the whole NPC rectangle.</para>
-	/// <para>D2: <see cref="StateMachineNPC"/> keeps state and timer in <c>ai[0]</c>/<c>ai[1]</c>; <c>ai[2]</c> is the
+	/// <para><b>Enraged</b> below <see cref="EnrageLifeFraction"/> of its life: the suction reaches twice as far,
+	/// and the slam comes twice, the near fist and then the far claw, each with its own shockwave. The 2.5 s crawl
+	/// between attacks stays.</para>
+	/// <para>It follows its foes out of the Junkyard; it burrows back into the ground and despawns (<see
+	/// cref="Phase.Retreat"/>) only when no living player is within <see cref="DespawnRange"/>.</para>
+	/// <para>Spawn: it bursts out from under the Junkyard's central heap when the locked cache is touched, or out of
+	/// the ground in front of a player who uses <see cref="Junkyard.Items.Junkbait"/> (<see
+	/// cref="TrashTr0mSummon"/>). Death: a scripted breakdown with the camera locked (<see cref="Phase.Dying"/>,
+	/// <see cref="BossNPC"/>); the first kill drops the <see cref="LostKey"/> that opens the cache, which stays shut
+	/// (no longer wakes it) from then on. Loot: <see cref="TrashTr0mLoot"/>.</para>
+	/// <para>Hitboxes (TrashTr0m.Hitboxes.cs): contact damage and hits use silhouette strips measured from the
+	/// sprites, not the whole NPC rectangle.</para>
+	/// <para><see cref="StateMachineNPC"/> keeps state and timer in <c>ai[0]</c>/<c>ai[1]</c>; <c>ai[2]</c> is the
 	/// state's argument (heap burst flag, which arm slams, eaten count, swallowed player, scrap left to spit) and
-	/// <c>ai[3]</c> the enraged flag; only the server changes them. Movement is root motion from the synced timer plus
-	/// terrain following, so every side computes the same path; the server resyncs once per crawl cycle. Player effects
-	/// are applied by the owning client from the synced state (<see cref="TrashTr0mPlayer"/>).</para>
+	/// <c>ai[3]</c> the enraged flag; only the server changes them.</para>
 	/// </summary>
 	[AutoloadBossHead]
 	public partial class TrashTr0m : BossNPC
@@ -86,12 +63,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			Dying,
 		}
 
-		// --- stats (docs/balance/bosses.csv): Expert values (ExpertStats: Classic half, Master 1.5x) ---------------------
-		// single player; Classic 2950, Master 7522 (x1.5 x vanilla's 0.85). 0.2.2 (user, 2026-11-26: "increase trashtr0m boss
-		// health"): 4900 -> 5900, +20% (my call on the amount), the Eye of Cthulhu's 3640 + 62%: past the 2026-11-18 band
-		// (10-35% over the tier's vanilla boss, where it sat at the top with 4900) by the user's newer word
 		public const int ExpertLife = 5900;
-		public const float LifePerExtraPlayer = 0.35f;     // +35% of the mode's base life per additional player
+		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 12;
 		public const int ExpertContactDamage = 25;
 		// Damage a player takes in Expert (ExpertStats.HostileProjectile halves the field: hostile hits are x2).
@@ -101,7 +74,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const int MaxSpitFallTiles = 45;            // vanilla fall damage = (tiles - 25 - extraFall) x 10 -> 200 max
 		public const float EnrageLifeFraction = 0.33f;
 
-		// --- size and pacing ----------------------------------------------------------------------------------------------
+		// size and pacing
 		public const float Size = 0.9f;
 
 		/// <summary>The NPC rectangle: the idle body's box measured from the sprite (TrashTr0mRigData.Body*), used as the
@@ -111,20 +84,16 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		/// <summary>The rig origin sits this far behind the rectangle's centre (left-facing), so the rectangle is centred on
 		/// the body it measures.</summary>
 		public const float RigShiftX = (TrashTr0mRigData.BodyLeft + TrashTr0mRigData.BodyRight) * 0.5f * Size;
-		public const int CrawlTicks = 150;                 // 2.5 s of crawling between attacks (user-set)
+		public const int CrawlTicks = 150;
 		public const int CrawlCycleTicks = 75;             // 12 frames in 75 ticks: two cycles fill the crawl exactly
 		public const float DespawnRange = 300f * 16f;
-		/// <summary>When a suction is allowed (a player in range, and the last attack wasn't one), the chance it is chosen (2026-11-28:
-		/// balanced alongside the new direct Scrap Ball Spit so Slam remains its most common attack).</summary>
 		public const float SuckChance = 0.30f;
-		/// <summary>2026-11-28 (user: "add a new attack to trashtr0m boss were he spits a big scrap ball without having to suck
-		/// first"): chance among non-suck attacks to crunch and lob a big scrap ball directly (never twice in a row).</summary>
 		public const float DirectSpitBallChance = 0.36f;
 
-		// --- intro -----------------------------------------------------------------------------------------------------------
+		// intro
 		public const int RumbleTicks = 45;
 		public const int BurstTick = RumbleTicks;          // the heap blows apart
-		public const int BurstTicks = 4;                   // the tiles are cleared over this many ticks (D1: spread the work)
+		public const int BurstTicks = 4;                   // the tiles are cleared over this many ticks
 		public const int RiseTicks = 135;
 		public const int RoarTicks = 60;
 		public const int EmergeTicks = RumbleTicks + RiseTicks + RoarTicks;   // 240 ticks = 4 s
@@ -134,7 +103,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const float CameraLockRange = 150f * 16f;
 		public const int RetreatTicks = 90;
 
-		// --- death -----------------------------------------------------------------------------------------------------------
+		// death
 		public const int DeathTicks = 240;
 		public const int DeathSagTick = 40, DeathSlumpTick = 110, DeathDownTick = 150, DeathBlastTick = 200;
 
@@ -209,7 +178,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			NPC.value = Item.buyPrice(gold: 3);
 			NPC.SpawnWithHigherTime(30);
 			if (!Main.dedServ) {
-				Music = MusicID.Boss1;                       // vanilla's "Boss 1" until his own track (user, 2026-11-26)
+				Music = MusicID.Boss1;
 			}
 		}
 
@@ -267,7 +236,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		/// (<see cref="TrashTr0mLoot"/>).</summary>
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.ByCondition(new FirstKillCondition(), ModContent.ItemType<LostKey>()));
-			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.ScrapManual>());   // 2026-11-17: one per player, first defeat
+			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.ScrapManual>());
 			npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<TrashTr0mBag>()));
 			LeadingConditionRule classic = new(new Conditions.NotExpert());
 			classic.OnSuccess(ItemDropRule.OneFromOptionsNotScalingWithLuck(1, TrashTr0mLoot.WeaponPool()));
@@ -290,9 +259,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// State machine (every side; only the server changes state)
-		// ------------------------------------------------------------------------------------------------------------
 
 		protected override void UpdateBoss() {
 			TrashTr0mSystem.Track(NPC.whoAmI);
@@ -346,7 +313,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 					DoSpitBall();
 					break;
 				default:
-					EndAttack();                           // Recover, or an unknown state from a newer version (D0)
+					EndAttack();                           // Recover, or an unknown state from a newer version
 					break;
 			}
 			if (CurrentPhase != Phase.Dying) {
@@ -411,7 +378,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
-		// --- crawl --------------------------------------------------------------------------------------------------------
+		// crawl
 
 		/// <summary>Server: start crawling from the rest pose.</summary>
 		private void StartCrawl() {
@@ -457,8 +424,10 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			KeepInWorld();
 		}
 
-		/// <summary>Server: Slam is its most common attack; Suction triggers only with a player in range and never twice in a row;
-		/// Direct Scrap Ball Spit lobs a big scrap ball straight from its furnace throat without sucking first (2026-11-28).</summary>
+		/// <summary>
+		/// Server: Slam is its most common attack; Suction triggers only with a player in range and never twice in a
+		/// row; Direct Scrap Ball Spit lobs a big scrap ball straight from its furnace throat without sucking first.
+		/// </summary>
 		private void PickAttack() {
 			FaceTarget();
 			if (lastAttack != Phase.SuckWindup && AnyPlayerInSuckRange() && Main.rand.NextFloat() < SuckChance) {
@@ -490,10 +459,10 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			return !JunkyardSystem.Exists || JunkyardSystem.Contains(player.Center) ? d : d * 4f;
 		}
 
-		/// <summary>Server: keeps a target (since 2026-11-09 the shared rule picks it: the top damage dealer, a different
-		/// one every 5 s, <see cref="BossNPC"/>); burrows away only if nobody is alive within <see cref="DespawnRange"/>.
-		/// (It no longer cares whether they are in the Junkyard: user, 2026-11-26.) True while
-		/// fighting.</summary>
+		/// <summary>
+		/// Server: keeps a target; burrows away only if nobody is alive within <see cref="DespawnRange"/>. True while
+		/// fighting.
+		/// </summary>
 		private bool RetargetOrRetreat() {
 			if (!IsAuthority) {
 				return true;
@@ -521,7 +490,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
-		// --- terrain following (every side; tiles are synced, so every side finds the same ground) ---------------------
+		// terrain following (every side; tiles are synced, so every side finds the same ground)
 
 		public const int ClimbRows = 10;                   // how far above its bottom it looks for ground (it climbs ledges)
 		public const int DropRows = 24;
@@ -557,9 +526,11 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
-		/// <summary>Top of the first solid surface in the column under <paramref name="worldX"/>, searched from
-		/// <see cref="ClimbRows"/> above <paramref name="bottom"/> to <see cref="DropRows"/> below; float.MaxValue if none.
-		/// At most ClimbRows + DropRows bounds-checked reads (D0).</summary>
+		/// <summary>
+		/// Top of the first solid surface in the column under <paramref name="worldX"/>, searched from <see
+		/// cref="ClimbRows"/> above <paramref name="bottom"/> to <see cref="DropRows"/> below; float.MaxValue if none.
+		/// At most ClimbRows + DropRows bounds-checked reads.
+		/// </summary>
 		private static float FindGround(float worldX, float bottom, out bool solidAtTop) {
 			int x = (int)(worldX / 16f);
 			int row = (int)(bottom / 16f);

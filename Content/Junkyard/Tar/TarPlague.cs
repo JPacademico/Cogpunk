@@ -8,16 +8,15 @@ namespace Cogpunk.Content.Junkyard.Tar
 {
 	/// <summary>
 	/// Tar Plague ("tar poisoning"): the Junkyard's steaming tar eats through you. While it lasts the player loses
-	/// <see cref="TarPlayer.TickDamage"/> life every <see cref="TarPlayer.TickInterval"/> ticks (10 every half second,
-	/// 20 per second; halved from 20 on 2026-11-03, user-set), regenerates nothing and moves at <see cref="MoveSpeedMultiplier"/> speed. Contact with the tar
-	/// keeps it at <see cref="TarPlayer.LingerTicks"/>, so it wears off shortly after climbing out.
-	/// <para>It is the Junkyard pool's progression barrier: a later item lets players dive by granting immunity the vanilla
-	/// way, <c>player.buffImmune[ModContent.BuffType&lt;TarPlague&gt;()] = true</c> in its equip update.</para>
-	/// <para>Enemies get it too (2026-10-30: the tar weapons): half speed and, since 2026-11-24 (user: "only 20% stronger than
-	/// default poison"), 7.2 life a second, with On Fire! and Hellfire doubled while it lasts (<see cref="TarPlagueNPC"/>).
-	/// Player weapons coat enemies through
-	/// <see cref="InflictOn"/>, which adds the wearer's <see cref="TarPlayer.PlagueBonusTicks"/> (the Tyrant set's +1.5 s,
-	/// 2026-11-03).</para>
+	/// <see cref="TarPlayer.TickDamage"/> life every <see cref="TarPlayer.TickInterval"/> ticks, regenerates nothing
+	/// and moves at <see cref="MoveSpeedMultiplier"/> speed. Contact with the tar keeps it at <see
+	/// cref="TarPlayer.LingerTicks"/>, so it wears off shortly after climbing out.
+	/// <para>It is the Junkyard pool's progression barrier: a later item lets players dive by granting immunity the
+	/// vanilla way, <c>player.buffImmune[ModContent.BuffType&lt;TarPlague&gt;] = true</c> in its equip
+	/// update.</para>
+	/// <para>Enemies get it too: half speed and, 7.2 life a second, with On Fire! and Hellfire doubled while it
+	/// lasts (<see cref="TarPlagueNPC"/>). Player weapons coat enemies through <see cref="InflictOn"/>, which adds
+	/// the wearer's <see cref="TarPlayer.PlagueBonusTicks"/>.</para>
 	/// </summary>
 	public class TarPlague : CogpunkBuff
 	{

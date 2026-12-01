@@ -15,15 +15,12 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 {
 	/// <summary>
-	/// A bone Tar Tyrant's back flings out on its own every 3.5 s (user-set 2026-10-29, in place of the femur throw: "bones
-	/// should automatically fly out of his upper back every 2.5 seconds bouncing once and causing small damage if it
-	/// hits"; 3.5 s since the user's nerf of 2026-10-30): a broken rib or a vertebra (<c>ai[1]</c>), lobbed high under
-	/// <see cref="Gravity"/> at the target's feet
-	/// (<see cref="LobVelocity"/>), spinning. The first wall or floor it meets bounces it (<see cref="BounceDamping"/>); the
-	/// next one shatters it. <see cref="TarTyrant.BackBoneDamage"/> in Expert and the Tar Plague.
-	/// <para>D2: spawned by the server; the arc is deterministic from the synced velocity and every side bounces it on the
-	/// same tiles (<c>ai[0]</c> = bounces so far, as vanilla's bouncing projectiles keep it). D0: finite lifetime; the
-	/// velocity is sanitised every tick. Eight pre-rendered turns per bone (D4: never rotated at runtime).</para>
+	/// A bone Tar Tyrant's back flings out on its own every 3.5 s: a broken rib or a vertebra (<c>ai[1]</c>), lobbed
+	/// high under <see cref="Gravity"/> at the target's feet (<see cref="LobVelocity"/>), spinning. The first wall
+	/// or floor it meets bounces it (<see cref="BounceDamping"/>); the next one shatters it. <see
+	/// cref="TarTyrant.BackBoneDamage"/> in Expert and the Tar Plague.
+	/// <para>Spawned by the server; the arc is deterministic from the synced velocity and every side bounces it on
+	/// the same tiles (<c>ai[0]</c> = bounces so far, as vanilla's bouncing projectiles keep it).</para>
 	/// </summary>
 	public class TarTyrantBackBone : CogpunkProjectile
 	{
@@ -40,8 +37,10 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 		private int Kind => Math.Clamp((int)Projectile.ai[1], 0, R.BoneKinds - 1);
 		private int Age => Lifetime - Projectile.timeLeft;
 
-		/// <summary>The launch velocity that lands on <paramref name="to"/> after <paramref name="ticks"/> under
-		/// <see cref="Gravity"/> (x straight, y solved for the flight time), always upwards first. Always finite (D0).</summary>
+		/// <summary>
+		/// The launch velocity that lands on <paramref name="to"/> after <paramref name="ticks"/> under <see
+		/// cref="Gravity"/> (x straight, y solved for the flight time), always upwards first. Always finite.
+		/// </summary>
 		public static Vector2 LobVelocity(Vector2 from, Vector2 to, float ticks) {
 			ticks = Math.Max(10f, ticks);
 			float vx = (to.X - from.X) / ticks;

@@ -84,13 +84,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 	}
 
 	/// <summary>
-	/// The mushrooms he rains (user, 2026-11-25: "during the fight every 1 seconds it should spawn a small floaty mushroom that comes
-	/// swaying falling and if in contact with a player deals small damage and aply confusion for 2 seconds ... it can be damaged by
-	/// a player and if destroyed or when it lands on the ground it should burst a 4x4 spore cloud that lasts 1.5 seconds ... make
-	/// some adjustments to ensure that the mushroom never spawn inside a block and instantaneously burst"): it drifts down at
-	/// <see cref="FallSpeed"/> swaying side to side; its touch hurts and confuses; shot down or landing (on a block, in a liquid, or
-	/// after <see cref="MaxAge"/>) it bursts into a <see cref="SporeCloud"/>. It is never spawned inside blocks (the boss checks the
-	/// spot) and can't burst on the ground for its first <see cref="Grace"/> ticks.
+	/// The mushrooms he rains: it drifts down at <see cref="FallSpeed"/> swaying side to side; its touch hurts and
+	/// confuses; shot down or landing (on a block, in a liquid, or after <see cref="MaxAge"/>) it bursts into a <see
+	/// cref="SporeCloud"/>. It is never spawned inside blocks (the boss checks the spot) and can't burst on the
+	/// ground for its first <see cref="Grace"/> ticks.
 	/// </summary>
 	public class FloatyMushroom : FungimancerMushroom
 	{
@@ -175,11 +172,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 	}
 
 	/// <summary>
-	/// The orbiting toadstools (user, 2026-11-25: "he summons 6 mushroons that spin arround him and if not detroyed in 6 seconds they
-	/// burst into 1-2 toadstools, he cant cast it again if theres still mushrooms arround it"): six red caps circling him at
-	/// <see cref="Radius"/> (their slot in <c>ai[1]</c>, their age in <c>ai[2]</c>), hurting what they touch; in their last
-	/// second they swell; at <see cref="Hatch"/> (6 s) the server turns each into 1-2 <see cref="Toadstool"/>s (the boss's own: no
-	/// loot; never more than <see cref="MaxToads"/> of his alive).
+	/// The orbiting toadstools: six red caps circling him at <see cref="Radius"/> (their slot in <c>ai[1]</c>, their
+	/// age in <c>ai[2]</c>), hurting what they touch; in their last second they swell; at <see cref="Hatch"/> (6 s)
+	/// the server turns each into 1-2 <see cref="Toadstool"/>s (the boss's own: no loot; never more than <see
+	/// cref="MaxToads"/> of his alive).
 	/// </summary>
 	public class OrbitMushroom : FungimancerMushroom
 	{
@@ -266,17 +262,18 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 	}
 
 	/// <summary>
-	/// The rainbow mushroom he channels (user, 2026-11-25: "chanel a growing rainbow mushroom for 5 seconds ... the mushroom can be
-	/// damaged and destroyed with briefly stuns the boss but if not destroyed it blows up"): it grows over his raised hands in 6
-	/// stages; its death stuns him (<see cref="Fungimancer.MushroomDestroyed"/>); if it still stands when his channel ends, he
-	/// blows it up himself. Harmless to touch. Its life (<see cref="Life"/>, Expert) is a damage race for the 5 s.
+	/// The rainbow mushroom he channels: it grows over his raised hands in 6 stages; its death stuns him (<see
+	/// cref="Fungimancer.MushroomDestroyed"/>); if it still stands when his channel ends, he blows it up himself.
+	/// Harmless to touch. Its life (<see cref="Life"/>, Expert) is a damage race for the 5 s.
 	/// </summary>
 	public class ChannelMushroom : FungimancerMushroom
 	{
 		public const int Life = 3600, Stages = 6, FrameHeight = 72;
 
-		/// <summary>Each growth stage's sprite, game px (ChannelMushroom.png's opaque bounds, 2026-11-25): the hitbox grows with
-		/// it (tools/check_hitboxes.py), so a sprout is not hit through the air where the full cap will be.</summary>
+		/// <summary>
+		/// Each growth stage's sprite, game px: the hitbox grows with it, so a sprout is not hit through the air where
+		/// the full cap will be.
+		/// </summary>
 		private static readonly Point[] StageSize = { new(32, 22), new(40, 30), new(52, 36), new(60, 44), new(72, 52), new(84, 58) };
 
 		private static Asset<Texture2D> glow;

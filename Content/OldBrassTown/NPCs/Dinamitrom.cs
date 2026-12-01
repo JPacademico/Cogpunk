@@ -20,24 +20,15 @@ using R = Cogpunk.Content.OldBrassTown.NPCs.DinamitromRigData;
 namespace Cogpunk.Content.OldBrassTown.NPCs
 {
 	/// <summary>
-	/// Dinamitrom (user-set 2026-11-04: "a dynamite barrel robot that jumps at the player and explodes, low health and high
-	/// damage"), a walking powder keg of Old Brass Town. It hops after its target on its spring legs (one hop every
-	/// <see cref="HopInterval"/> ticks); with the target in sight within <see cref="LeapRange"/> it crouches and its fuse
-	/// flares (the telegraph, <see cref="WindupTicks"/> ticks: a hiss, sparks), then leaps on an arc aimed to land on where
-	/// the target stood, and blows up (<see cref="DinamitromBlast"/>: <see cref="BlastDamage"/> to everyone within 4 tiles) on
-	/// landing or the moment it touches a player. Killed first, it only pops: no blast.
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchors the Boombot, Cogpunk's T1 kamikaze, 40 life and a 70
-	/// blast in Expert, and the underground desert's Antlion Swarmer for the tier, decompiled 1.4.4 NPC 509: 90 life, 12
-	/// defense, 34 contact in Classic = 180 / 12 / 68 in Expert): <see cref="Life"/> life (the user's "low health"),
-	/// <see cref="Defense"/> defense, no contact damage (the blast is the damage, the user's "high damage"). Spawns only in Old
-	/// Brass Town (<see cref="SpawnWeight"/>). Killed, it drops <see cref="DynamiteMin"/>-<see cref="DynamiteMax"/> Dynamite
-	/// 1 time in <see cref="DynamiteOdds"/> (user-set 2026-11-10: "1-2 dynamite at 50% chance") and 1-2 Rusted Scrap; blown
-	/// up, nothing (it was spent).</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the hop timer; the leap's velocity is set by the
-	/// server with the state change (synced); the server sees the touch (player hitboxes plus <see cref="TouchMargin"/> px of
-	/// slack), spawns the synced blast and removes it (SyncNPC), like the Boombot. D0: the blast through
-	/// <see cref="SafeSpawn"/>; if it is refused the Dinamitrom stays and tries again next tick. D1: one pass over the players
-	/// per tick on the server; sparks and sounds on clients.</para>
+	/// Dinamitrom, a walking powder keg of Old Brass Town. It hops after its target on its spring legs (one hop
+	/// every <see cref="HopInterval"/> ticks); with the target in sight within <see cref="LeapRange"/> it crouches
+	/// and its fuse flares (the telegraph, <see cref="WindupTicks"/> ticks: a hiss, sparks), then leaps on an arc
+	/// aimed to land on where the target stood, and blows up (<see cref="DinamitromBlast"/>: <see
+	/// cref="BlastDamage"/> to everyone within 4 tiles) on landing or the moment it touches a player. Killed first,
+	/// it only pops: no blast.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the hop timer; the leap's velocity is set by
+	/// the server with the state change (synced); the server sees the touch (player hitboxes plus <see
+	/// cref="TouchMargin"/> px of slack), spawns the synced blast and removes it (SyncNPC), like the Boombot.</para>
 	/// </summary>
 	public class Dinamitrom : GridWalkerNPC
 	{
@@ -51,14 +42,14 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public const int HopInterval = 40;
 		public const float HopSpeedX = 3.2f, HopSpeedY = 6f;
 		public const float LeapRange = 12f * 16f, LeapHeight = 7f * 16f;
-		public const int WindupTicks = 36;                                  // the telegraph (D3: >= 30 at T0-T4)
+		public const int WindupTicks = 36;                                  // the telegraph
 		public const float Gravity = 0.3f;                                  // vanilla's NPC gravity (decompiled NPC.UpdateNPC_UpdateGravity)
 		public const float LeapMaxUp = 11f;
 		public const int LeapMinTicks = 20, LeapMaxTicks = 45;
 		public const int LeapTimeout = 120;
 		public const int TouchMargin = 4;
 		public const float SpawnWeight = 0.6f;
-		public const int DynamiteOdds = 2, DynamiteMin = 1, DynamiteMax = 2;   // user-set 2026-11-10: 1-2 Dynamite at 50% (was 1 in 4)
+		public const int DynamiteOdds = 2, DynamiteMin = 1, DynamiteMax = 2;
 
 		private static Asset<Texture2D> far, near, glow;
 		private static readonly string[] GoreNames = { "Dinamitrom_GoreStave", "Dinamitrom_GoreHoop", "Dinamitrom_GoreStick" };
@@ -97,7 +88,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, 0, Defense);
@@ -232,7 +223,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 				return R.Hop + 3;                           // just landed
 			}
 			if (HopTimer > HopInterval - 6) {
-				return R.Hop;                               // crouching for the next hop
+				return R.Hop;
 			}
 			return R.Idle + (int)(Timer / 15f) % R.IdleFrames;
 		}

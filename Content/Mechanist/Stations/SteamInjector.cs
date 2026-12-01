@@ -7,8 +7,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Stations
 {
 	/// <summary>
-	/// Places a <see cref="SteamInjectorTile"/>. Sold by the Friendo-bot for <see cref="PriceGold"/> gold (user, 2026-11-12);
-	/// no recipe. Sells back for a fifth, as vanilla items do.
+	/// Places a <see cref="SteamInjectorTile"/>. Sold by the Friendo-bot for <see cref="PriceGold"/> gold; no
+	/// recipe. Sells back for a fifth, as vanilla items do.
 	/// </summary>
 	public class SteamInjector : CogpunkItem
 	{

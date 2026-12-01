@@ -9,26 +9,22 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.NPCs
 {
 	/// <summary>
-	/// Sends the <see cref="DeliveryDrone"/> (the Amazonian Drone until 2026-11-11) (user-set 2026-11-10b: "can spawn anywhere when there are dropped items or coins
-	/// on the ground for more than 20 seconds"; "rare"). Once a second (<see cref="CheckInterval"/>) the server looks for an
-	/// item that has lain on the ground <see cref="LyingTicks"/> (vanilla's own <c>Item.timeSinceItemSpawned</c>) within
-	/// <see cref="NearX"/> x <see cref="NearY"/> of a living player (so the theft is seen: anywhere in the world, any biome
-	/// or layer), and with one found, 1 time in <see cref="SpawnOneIn"/> a drone comes for it, from just off screen beyond
-	/// it, high up. One drone at a time, and none for <see cref="CooldownTicks"/> after one comes (my calls: about 40 s on
-	/// average after the 20, then a minute's rest). Never while a boss is alive (my call: no theft in a boss fight).
-	/// <para>What it takes (<see cref="CanSteal"/>): anything a player could pick up, coins too, but not hearts, mana stars
-	/// and the like (they aren't items to keep), treasure bags (a boss's reward) or quest fish, and nothing a player is
-	/// already pulling in.</para>
-	/// <para>D2: server or singleplayer only (<c>PostUpdateWorld</c>); the NPC is spawned there and synced by vanilla. D0:
-	/// spawned through <see cref="SafeSpawn"/> (its reserve slots respected), the spot clamped inside the world. D1: one pass
-	/// over the 400 items a second, no allocation.</para>
+	/// Sends the <see cref="DeliveryDrone"/>. Once a second (<see cref="CheckInterval"/>) the server looks for an
+	/// item that has lain on the ground <see cref="LyingTicks"/> (vanilla's own <c>Item.timeSinceItemSpawned</c>)
+	/// within <see cref="NearX"/> x <see cref="NearY"/> of a living player (so the theft is seen: anywhere in the
+	/// world, any biome or layer), and with one found, 1 time in <see cref="SpawnOneIn"/> a drone comes for it, from
+	/// just off screen beyond it, high up. One drone at a time, and none for <see cref="CooldownTicks"/> after one
+	/// comes. Never while a boss is alive.
+	/// <para>What it takes (<see cref="CanSteal"/>): anything a player could pick up, coins too, but not hearts,
+	/// mana stars and the like (they aren't items to keep), treasure bags (a boss's reward) or quest fish, and
+	/// nothing a player is already pulling in.</para>
 	/// </summary>
 	public sealed class DeliveryDroneSystem : ModSystem
 	{
 		public const int CheckInterval = 60;
-		public const int LyingTicks = 20 * 60;                          // user-set: 20 s on the ground
-		public const int SpawnOneIn = 40;                               // my call
-		public const int CooldownTicks = 60 * 60;                       // my call: a minute between drones
+		public const int LyingTicks = 20 * 60;
+		public const int SpawnOneIn = 40;
+		public const int CooldownTicks = 60 * 60;
 		public const float NearX = 1400f, NearY = 900f;                 // the item this near a player (a little past the screen)
 		public const float SpawnBeyond = 1100f, SpawnAbove = 300f;      // the drone appears this far off, past the item, and up
 
@@ -45,7 +41,7 @@ namespace Cogpunk.Content.Scrap.NPCs
 			return item != null && item.active && !item.IsAir && item.stack > 0 && item.type > ItemID.None && item.type < ItemLoader.ItemCount
 				&& item.timeSinceItemSpawned >= lying && !item.beingGrabbed && !item.instanced && !item.questItem
 				&& !ItemID.Sets.IsAPickup[item.type] && !ItemID.Sets.BossBag[item.type] && !CogpunkSets.NeverStolen[item.type]
-				&& !CogpunkSets.IsArtifactType(item.type);           // user, 2026-11-26: "artifacts cant be stolen by the drone"
+				&& !CogpunkSets.IsArtifactType(item.type);
 		}
 
 		public override void PostUpdateWorld() {

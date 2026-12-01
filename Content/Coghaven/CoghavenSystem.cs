@@ -11,12 +11,11 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Coghaven
 {
 	/// <summary>
-	/// Where Coghaven is. World generation registers two passes: <see cref="CoghavenSitePass"/> right after vanilla's
-	/// "Floating Islands" (it claims a band of sky just left of the right ocean's beach and moves any vanilla floating island
-	/// out of it) and <see cref="CoghavenPass"/> after vanilla's "Final Cleanup" (it builds the island in that band, once the
-	/// terrain, the Dungeon and the trees under it exist, so it can stay clear of all of them). The island's bounding box is
-	/// <see cref="Area"/>, saved by name with defaults (older worlds simply have no Coghaven) and sent with the world data,
-	/// so clients know it too (D2); <see cref="Contains"/> is an O(1) test for the biome.
+	/// Where Coghaven is. World generation registers two passes: <see cref="CoghavenSitePass"/> right after
+	/// vanilla's "Floating IslandsFinal Cleanup" (it builds the island in that band, once the terrain, the Dungeon
+	/// and the trees under it exist, so it can stay clear of all of them). The island's bounding box is <see
+	/// cref="Area"/>, saved by name with defaults (older worlds simply have no Coghaven) and sent with the world
+	/// data, so clients know it too; <see cref="Contains"/> is an O(1) test for the biome.
 	/// </summary>
 	public sealed class CoghavenSystem : ModSystem
 	{

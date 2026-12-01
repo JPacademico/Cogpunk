@@ -16,26 +16,25 @@ using R = Cogpunk.Content.OldBrassTown.NPCs.SheriffRigData;
 namespace Cogpunk.Content.OldBrassTown.Minions
 {
 	/// <summary>
-	/// A deputy's sheriff star (the <see cref="SheriffBadge"/>'s minion; one minion slot): it floats over its owner's head,
-	/// spinning, in a row with its fellows (a shallow arc, the middle ones highest), and every <see cref="AttackCycle"/> ticks
-	/// (each star a little after the one before: <see cref="Stagger"/>) it flies at the enemy it has picked
-	/// (<see cref="DashSpeed"/> for <see cref="DashTicks"/> ticks, through everything in its way, each enemy once a pass), then
-	/// homes back to its place (<see cref="ReturnSpeed"/>), still hitting on the way: the Sheriff's own stars, turned to the
-	/// law-abiding side (an aether gem instead of an ember one, D3's colours).
-	/// <para>Targeting follows ExampleMod 1.4.4's <c>ExampleSimpleMinion</c>: the owner's whip or right-click target first,
-	/// then the nearest chaseable enemy within <see cref="TargetRange"/> of the owner that the star can see; re-chosen every
-	/// <see cref="RetargetInterval"/> ticks (D1). Summon damage skips vanilla's crit roll, so <see cref="ModifyHitNPC"/> rolls
-	/// <c>CritChance</c> itself (the player's 4% base and summon bonuses), as the Mice-bot does.</para>
-	/// <para>D2: <c>ai[0]</c> the mode, <c>ai[1]</c> its timer, <c>ai[2]</c> the dash's heading, all set by the owner's client
-	/// and synced on change (<c>netUpdate</c>); every client runs the same motion. D0: NaN guarded, a teleport home past
-	/// <see cref="TeleportDistance"/>. D1: no allocation; the place in the row is recounted every
-	/// <see cref="RowRecount"/> ticks.</para>
+	/// A deputy's sheriff star (the <see cref="SheriffBadge"/>'s minion; one minion slot): it floats over its
+	/// owner's head, spinning, in a row with its fellows (a shallow arc, the middle ones highest), and every <see
+	/// cref="AttackCycle"/> ticks (each star a little after the one before: <see cref="Stagger"/>) it flies at the
+	/// enemy it has picked (<see cref="DashSpeed"/> for <see cref="DashTicks"/> ticks, through everything in its
+	/// way, each enemy once a pass), then homes back to its place (<see cref="ReturnSpeed"/>), still hitting on the
+	/// way: the Sheriff's own stars, turned to the law-abiding side.
+	/// <para>Targeting follows ExampleMod 1.4.4's <c>ExampleSimpleMinion</c>: the owner's whip or right-click target
+	/// first, then the nearest chaseable enemy within <see cref="TargetRange"/> of the owner that the star can see;
+	/// re-chosen every <see cref="RetargetInterval"/> ticks. Summon damage skips vanilla's crit roll, so <see
+	/// cref="ModifyHitNPC"/> rolls <c>CritChance</c> itself (the player's 4% base and summon bonuses), as the
+	/// Mice-bot does.</para>
+	/// <para><c>ai[0]</c> the mode, <c>ai[1]</c> its timer, <c>ai[2]</c> the dash's heading, all set by the owner's
+	/// client and synced on change (<c>netUpdate</c>); every client runs the same motion.</para>
 	/// </summary>
 	public class SheriffStarMinion : CogpunkProjectile
 	{
 		private enum Mode { Hover, Dash, Return }
 
-		public const float MinionSlots = 1f;                  // user-set
+		public const float MinionSlots = 1f;
 		public const int AttackCycle = 56;
 		public const int Stagger = 9;
 		public const int MinHoverTicks = 6;
@@ -179,7 +178,7 @@ namespace Cogpunk.Content.OldBrassTown.Minions
 			}
 		}
 
-		/// <summary>Owner: a mode change, reaching the others through <c>ai[]</c> (D2).</summary>
+		/// <summary>Owner: a mode change, reaching the others through <c>ai[]</c>.</summary>
 		private void SetMode(Mode next) {
 			CurrentMode = next;
 			ModeTimer = 0f;
@@ -248,7 +247,7 @@ namespace Cogpunk.Content.OldBrassTown.Minions
 		}
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
-			// summon damage skips vanilla's crit roll; tModLoader keeps CritChance current for minions (the owner's roll, D2)
+			// summon damage skips vanilla's crit roll; tModLoader keeps CritChance current for minions
 			if (Main.rand.Next(100) < Projectile.CritChance) {
 				modifiers.SetCrit();
 			}

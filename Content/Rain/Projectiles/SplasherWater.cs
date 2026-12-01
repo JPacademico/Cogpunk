@@ -12,11 +12,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Rain.Projectiles
 {
 	/// <summary>
-	/// A glob of water from the <see cref="NPCs.Splasher"/>'s gun: a lob aimed to land on the target (<see cref="AimAt"/>),
-	/// bursting on the first tile or player and leaving them Wet (vanilla's harmless debuff, <see cref="WetTicks"/>).
-	/// <para>Art: <see cref="Headings"/> pre-rendered headings (0 = flying right, clockwise), never rotated at runtime (D4);
-	/// steam-white spray (hostile colours), the blue comes from vanilla's water dust trailing it. D0: a finite
-	/// <c>timeLeft</c>; D1: a dust now and then on clients.</para>
+	/// A glob of water from the <see cref="NPCs.Splasher"/>'s gun: a lob aimed to land on the target (<see
+	/// cref="AimAt"/>), bursting on the first tile or player and leaving them Wet (vanilla's harmless debuff, <see
+	/// cref="WetTicks"/>).
 	/// </summary>
 	public class SplasherWater : CogpunkProjectile
 	{

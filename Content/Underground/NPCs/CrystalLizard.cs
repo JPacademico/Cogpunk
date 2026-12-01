@@ -20,60 +20,27 @@ using R = Cogpunk.Content.Underground.NPCs.CrystalLizardRigData;
 
 namespace Cogpunk.Content.Underground.NPCs
 {
-	/// <summary>
-	/// The Crystal Lizard (user, 2026-11-25: "a new enemy that can spawn on the underground called "cristal lizard" its a small
-	/// rare underground enemy that runs from the player when takes damage or comes close and if not killed in 5 seconds it dugs
-	/// away and despawns. It should have good armor and drop from 1-5 gold coins and 1-3 of a random gem and a small chance to
-	/// drop a accessory called "tearstone""): a slate lizard armoured in crystal, a lucky find.
-	/// <list type="bullet">
-	/// <item>Calm, it potters about. A player within <see cref="AlertRange"/>, or any hit, sets it running away from the nearest
-	/// player (<see cref="FleeSpeed"/>, jumping walls; cornered for <see cref="CorneredTicks"/>, it doubles back past them).</item>
-	/// <item><see cref="FleeTicks"/> (5 s, user-set) after it was startled it digs into the ground where it stands
-	/// (<see cref="DigTicks"/>: nose down, sinking, dirt flying; it can still be hit for the first half) and is gone: no loot.</item>
-	/// <item>Killed: 1-5 Gold Coins, 1-3 of one random gem (vanilla's seven and Jade), the <see cref="Tearstone"/> 1 time in
-	/// <see cref="TearstoneOdds"/> (all user-set but the gem list and the Tearstone's odds, my calls).</item>
-	/// <item>Its gem (user, 2026-11-26: "the cristal lizard cristals on his back should have a different color to match the gem
-	/// he would drop when killed"): rolled by the server as it appears (<see cref="RollGem"/>: the rarer gems less often; with the
-	/// nearest player's Twinkling researched, more often: "increase chance for rarer gems") and synced; its crystals grow in that
-	/// gem's colours (its own column of the sheets) and it drops 1-3 of it. Twinkling also adds 1-3 Gold Coins to a lizard its
-	/// owner kills ("and more gold to drop from them").</item>
-	/// <item>Its tail (user, 2026-11-26: "a small chance to let go of his tail which keeps twitching on the ground for some
-	/// seconds while he scapes (just for cool detail animation)"): each hit it lives through, 1 in <see cref="TailOdds"/>, the
-	/// server lets it drop its tail (synced); it runs on without it (the sheets' tailless columns) and on every client the tail
-	/// lies where it fell, twitching (<see cref="Gores.CrystalLizard_Tail"/>, a client-side gore).</item>
-	/// <item>Harmless: no contact damage. Spawns underground (the dirt and cavern layers, not the Dungeon or the Temple), rarely
-	/// (<see cref="SpawnWeight"/>), one at a time; the Lifeform Analyzer calls it out.</item>
-	/// </list>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv): "good armor": the cavern's armoured Giant Shelly
-	/// (terraria.wiki.gg 1.4.4 Expert pre-Hardmode: 100 life, 12 defense, 24 while spinning in its shell) for its kind; this one
-	/// has a little more life and far more defense (<see cref="Defense"/>: a pre-Hardmode weapon's 20-30 damage is cut by 16), so
-	/// it takes a few good hits in the 5 s it allows.</para>
-	/// <para>D2: the server decides (startle, flight direction, the dig and the despawn, sent with SyncNPC); movement runs on every
-	/// side from the synced state. D0: drops through vanilla's loot rules; the despawn is the server's; no per-tick allocation.</para>
-	/// </summary>
+	/// <summary>The Crystal Lizard: a slate lizard armoured in crystal, a lucky find.</summary>
 	public class CrystalLizard : GridWalkerNPC
 	{
 		private enum Phase { Calm, Flee, Dig }
 
 		public const int Life = 160, Defense = 32;
 		public const float AlertRange = 14f * 16f;
-		public const int FleeTicks = 5 * 60;                            // user-set: "if not killed in 5 seconds it dugs away"
+		public const int FleeTicks = 5 * 60;
 		public const int DigTicks = 40, DigVulnerableTicks = 20;
 		public const int CorneredTicks = 40;
 		public const float FleeSpeed = 6.2f, FleeAccel = 0.35f, JumpSpeed = 6.5f, CalmSpeed = 0.5f, CalmAccel = 0.05f;
 		public const float SpawnWeight = 0.012f;
-		public const int TearstoneOdds = 10;                            // "a small chance" (my call: 10%; the lizard is rare)
+		public const int TearstoneOdds = 10;
 		public const int GoldMin = 1, GoldMax = 5, GemMin = 1, GemMax = 3;
-		/// <summary>Twinkling's extra gold (my call: 1-3 more Gold Coins, about two thirds more).</summary>
 		public const int TwinklingGoldMin = 1, TwinklingGoldMax = 3;
-		/// <summary>"a small chance" to drop its tail (my call: 1 in 6 a hit it lives through, once).</summary>
 		public const int TailOdds = 6;
 
-		/// <summary>The gems, in the art's order (art/underground/make_crystal_lizard_art.py GEMS): amethyst, topaz, sapphire,
-		/// emerald, ruby, diamond, amber, jade.</summary>
 		public const int GemCount = R.GemCount;
-		/// <summary>How often each gem grows (my calls, by vanilla's gem rarity: amethyst the commonest, diamond and jade the
-		/// rarest), and with Twinkling: the four rarer ones (ruby, diamond, amber, jade) 29% -> 52%.</summary>
+		/// <summary>
+		/// How often each gem grows, and with Twinkling: the four rarer ones (ruby, diamond, amber, jade) 29% -> 52%.
+		/// </summary>
 		private static readonly int[] GemWeights = { 22, 19, 16, 14, 11, 6, 8, 4 };
 		private static readonly int[] TwinklingWeights = { 10, 11, 13, 14, 15, 14, 13, 10 };
 		private static readonly short[] GemDusts = { DustID.GemAmethyst, DustID.GemTopaz, DustID.GemSapphire, DustID.GemEmerald, DustID.GemRuby,
@@ -97,7 +64,7 @@ namespace Cogpunk.Content.Underground.NPCs
 		private bool tailDropped;                                       // synced: the server's roll
 		private bool tailShed;                                          // this client has dropped the tail's gore
 
-		/// <summary>Its gem (0..<see cref="GemCount"/> - 1).</summary>
+		/// <summary>Its gem (0.<see cref="GemCount"/> - 1).</summary>
 		public int Gem => gem;
 
 		private static Asset<Texture2D> far, glow;
@@ -139,7 +106,7 @@ namespace Cogpunk.Content.Underground.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = R.BodyRight - R.BodyLeft;
 			NPC.height = -R.BodyTop;
 			SetExpertStats(Life, 0, Defense);
@@ -189,7 +156,7 @@ namespace Cogpunk.Content.Underground.NPCs
 		}
 
 		public override void ReceiveExtraAI(BinaryReader reader) {
-			gem = (byte)Math.Min((int)reader.ReadByte(), GemCount - 1);      // D0: a bad byte can't index past the sheet
+			gem = (byte)Math.Min((int)reader.ReadByte(), GemCount - 1);      // a bad byte can't index past the sheet
 			tailDropped = reader.ReadBoolean();
 		}
 

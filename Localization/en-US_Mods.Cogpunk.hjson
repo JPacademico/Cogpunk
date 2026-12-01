@@ -999,7 +999,7 @@ Items: {
 		DisplayName: Jade Token
 		Tooltip:
 			'''
-			Summons a jade spirit fox
+			Summons a jade spirit
 			'It glows softly'
 			'''
 	}
@@ -1388,8 +1388,8 @@ Buffs: {
 	}
 
 	JadeFoxBuff: {
-		DisplayName: Jade Spirit Fox
-		Description: A small fox of jade light follows you
+		DisplayName: Jade Spirit
+		Description: A small jade spirit follows you
 	}
 
 	ResearchSlimed: {
@@ -1728,7 +1728,7 @@ Projectiles: {
 	CaktiSpike.DisplayName: Cactus Spike
 	IncenseMaceHead.DisplayName: Incense Mace
 	IncenseAura.DisplayName: Incense Aura
-	JadeFoxPet.DisplayName: Jade Spirit Fox
+	JadeFoxPet.DisplayName: Jade Spirit
 	CalcifiedBone.DisplayName: Bone
 	BanditsSlash.DisplayName: Bandit's Dream
 	CogspringSlam.DisplayName: Cogspring Slam
@@ -2388,6 +2388,7 @@ Research: {
 		Mystery: Mystery of the Past
 		Artifacts: Artifacts
 	}
+
 	NoArtifactInInventory: Carry an artifact to view its research.
 
 	Hints: {

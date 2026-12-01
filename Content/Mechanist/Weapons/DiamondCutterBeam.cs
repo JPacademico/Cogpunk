@@ -15,28 +15,25 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The Diamond Cutter's beam (user-set 2026-11-11b, buffed 0.6.2 2026-11-29: "a precise instantaneous thin laser that can pierce up to 3 enemies
-	/// ... increase the armor penetration of diamond cuter and jade refractor weapons to 50%"). A hitscan line: the owner measures it as it fires (<see cref="Measure"/>:
-	/// to the first solid block, platforms let it through, at most <see cref="Range"/>, and cut short inside the
-	/// <see cref="MaxTargets"/>th enemy it reaches, so the ones it strikes are the nearest along it) and it strikes in the tick
-	/// it is fired only (<see cref="CanDamage"/>), each enemy once, at most <see cref="MaxTargets"/> of them, ignoring
-	/// <see cref="ArmorIgnore"/> of their defense (vanilla's <c>ScalingArmorPenetration</c>, decompiled
-	/// <c>NPC.HitModifiers.GetDamage</c>: defense x the fraction comes off before the defense counts). Critters are passed
-	/// through, never cut. It stays a few ticks for the eye: a white core between pale blue edges, thinning, then broken into
-	/// sparkles, with a star at the muzzle and where it stops (added onto the scene, the fade in code: D4 rule 9).
-	/// <para>D2: the owner's projectile; the hits are the owner's (vanilla works out a player projectile's hits on its owner's
-	/// client), the length is <c>ai[0]</c> (sent with the spawn), so every client draws the same line; the direction is the
-	/// velocity, which never moves it (<see cref="ShouldUpdatePosition"/>). D0/D1: the wall march is capped by the range,
-	/// the enemy pass is one walk over the active NPCs keeping three floats, no allocation; dust and light on clients only,
-	/// capped.</para>
+	/// The Diamond Cutter's beam. A hitscan line: the owner measures it as it fires (<see cref="Measure"/>: to the
+	/// first solid block, platforms let it through, at most <see cref="Range"/>, and cut short inside the <see
+	/// cref="MaxTargets"/>th enemy it reaches, so the ones it strikes are the nearest along it) and it strikes in
+	/// the tick it is fired only (<see cref="CanDamage"/>), each enemy once, at most <see cref="MaxTargets"/> of
+	/// them, ignoring <see cref="ArmorIgnore"/> of their defense (vanilla's <c>ScalingArmorPenetration</c>,
+	/// decompiled <c>NPC.HitModifiers.GetDamage</c>: defense x the fraction comes off before the defense counts).
+	/// Critters are passed through, never cut. It stays a few ticks for the eye: a white core between pale blue
+	/// edges, thinning, then broken into sparkles, with a star at the muzzle and where it stops.
+	/// <para>The owner's projectile; the hits are the owner's (vanilla works out a player projectile's hits on its
+	/// owner's client), the length is <c>ai[0]</c> (sent with the spawn), so every client draws the same line; the
+	/// direction is the velocity, which never moves it (<see cref="ShouldUpdatePosition"/>).</para>
 	/// </summary>
 	public class DiamondCutterBeam : CogpunkProjectile
 	{
-		public const int MaxTargets = 3;                           // user-set: "pierce up to 3 enemies"
-		public const float ArmorIgnore = 0.5f;                     // user-set 0.6.2 (2026-11-29): 50% armor penetration (was 0.2f; shared with JadeRefractor)
-		public const float Range = 60f * 16f;                      // my call: well past the screen's half width
+		public const int MaxTargets = 3;
+		public const float ArmorIgnore = 0.5f;
+		public const float Range = 60f * 16f;
 		public const float HitRadius = 3f;                         // half the beam's drawn width
-		public const int Lifetime = 12;                            // the fade, ticks
+		public const int Lifetime = 12;
 		public const int FadeFrameTicks = 4;                       // per beam frame: full, thinning, sparkles
 		public const int SegmentLength = 16, BeamHeight = 6, BeamFrames = 3, BeamStride = BeamHeight + 2;
 		public const int SparkSize = 14, SparkFrames = 4, SparkStride = SparkSize + 2, SparkFrameTicks = 3;
@@ -139,7 +136,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			}
 		}
 
-		// --- the line ---------------------------------------------------------------------------------------------------------
+		// the line
 
 		/// <summary>The owner, as it fires: the beam's length from <paramref name="start"/> along the unit
 		/// <paramref name="dir"/>: to the first solid block (<see cref="WallDistance"/>), cut short in the middle of the
@@ -239,7 +236,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			return tIn <= tOut;
 		}
 
-		// --- looks ------------------------------------------------------------------------------------------------------------
+		// looks
 
 		/// <summary>The line in <see cref="SegmentLength"/> px pieces of the frame for its age, the last one cut to fit, and the
 		/// stars at both ends; all added onto the scene (alpha 0 in vanilla's premultiplied batch), fading out in the last

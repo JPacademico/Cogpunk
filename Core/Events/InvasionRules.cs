@@ -7,16 +7,17 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Events
 {
 	/// <summary>
-	/// Natural spawns during a <see cref="CogpunkInvasion"/>, vanilla's invasion rules (decompiled <c>NPC.SpawnNPC</c>):
-	/// a player in the invasion's zone (<see cref="CogpunkInvasion.RollZone"/>) gets spawnRate 20 and maxSpawns
-	/// <c>defaultMaxSpawns x (2 + 0.3 x active players)</c>, and only the invasion's roster spawns
-	/// (<see cref="CogpunkInvasion.FillPool"/>; entry 0, vanilla's own choice, is dropped like every other entry). Pillar
-	/// zones keep their pillar spawns, as in vanilla. The Cogpunk boss rule wins: no spawns near a living boss
-	/// (<see cref="BossNPC.IsFightNear"/>, D3 boss-fight rules).
+	/// Natural spawns during a <see cref="CogpunkInvasion"/>, vanilla's invasion rules (decompiled
+	/// <c>NPC.SpawnNPC</c>): a player in the invasion's zone (<see cref="CogpunkInvasion.RollZone"/>) gets spawnRate
+	/// 20 and maxSpawns <c>defaultMaxSpawns x (2 + 0.3 x active players)</c>, and only the invasion's roster spawns
+	/// (<see cref="CogpunkInvasion.FillPool"/>; entry 0, vanilla's own choice, is dropped like every other entry).
+	/// Pillar zones keep their pillar spawns, as in vanilla. The Cogpunk boss rule wins: no spawns near a living
+	/// boss.
 	/// <para>The zone is rolled once per player per tick (<see cref="ZoneOf"/>, cached), so <c>EditSpawnRate</c> and
-	/// <c>EditSpawnPool</c>, and other code asking the same tick (the Junkyard's spawn rules), agree on the 2-in-3 roll.
-	/// Server and singleplayer only, where vanilla spawns NPCs (D2). Both hooks are global (decompiled
-	/// <c>NPCLoader.EditSpawnRate/ChooseSpawn</c> enumerate every override), so this never attaches to an NPC (D1).</para>
+	/// <c>EditSpawnPool</c>, and other code asking the same tick (the Junkyard's spawn rules), agree on the 2-in-3
+	/// roll. Server and singleplayer only, where vanilla spawns NPCs. Both hooks are global (decompiled
+	/// <c>NPCLoader.EditSpawnRate/ChooseSpawn</c> enumerate every override), so this never attaches to an
+	/// NPC.</para>
 	/// </summary>
 	public sealed class InvasionRules : GlobalNPC
 	{
@@ -89,9 +90,9 @@ namespace Cogpunk.Core.Events
 	}
 
 	/// <summary>
-	/// Invasion progress: a roster NPC killed while its invasion runs takes <see cref="CogpunkInvasion.KillValue"/> off the
-	/// size (vanilla does this in <c>NPC.NPCLoot</c>, which runs where <c>OnKill</c> runs: server or singleplayer). Attaches
-	/// only to roster NPCs (D1).
+	/// Invasion progress: a roster NPC killed while its invasion runs takes <see cref="CogpunkInvasion.KillValue"/>
+	/// off the size (vanilla does this in <c>NPC.NPCLoot</c>, which runs where <c>OnKill</c> runs: server or
+	/// singleplayer). Attaches only to roster NPCs.
 	/// </summary>
 	public sealed class InvasionKillCredit : GlobalNPC
 	{

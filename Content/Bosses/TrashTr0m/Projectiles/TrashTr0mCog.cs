@@ -12,12 +12,11 @@ using Terraria.ID;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Projectiles
 {
 	/// <summary>
-	/// A loose, rusted cog that Trash-Tr0m's exhaust stacks cough up on their own all fight long (user-set 2026-10-27,
-	/// <see cref="TrashTr0m.CogInterval"/>): fired high into the air towards a player, never straight at them
-	/// (<see cref="TrashTr0m.CogVelocity"/>), it comes down on them under <see cref="Gravity"/> and bounces up to
-	/// <see cref="MaxBounces"/> times, losing speed, before the next tile breaks it. 25 damage in Expert (Classic half, Master 1.5x).
-	/// Pre-rendered spin (4 frames, ring teeth; D4: no runtime rotation), an ember spark trail (hostile colours, D3).
-	/// <para>D2: spawned by the server; the bounce count is <c>ai[0]</c> and tile collision runs on every side from the
+	/// A loose, rusted cog that Trash-Tr0m's exhaust stacks cough up on their own all fight long: fired high into
+	/// the air towards a player, never straight at them (<see cref="TrashTr0m.CogVelocity"/>), it comes down on them
+	/// under <see cref="Gravity"/> and bounces up to <see cref="MaxBounces"/> times, losing speed, before the next
+	/// tile breaks it. 25 damage in Expert (Classic half, Master 1.5x). Pre-rendered spin, an ember spark trail.
+	/// <para>Spawned by the server; the bounce count is <c>ai[0]</c> and tile collision runs on every side from the
 	/// same synced start.</para>
 	/// </summary>
 	public class TrashTr0mCog : CogpunkProjectile

@@ -6,14 +6,16 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.MechArmy.Armor
 {
-	/// <summary>Jaeger Chestplate (user-set 2026-10-28): <see cref="Defense"/> defense and -<see cref="ContactReduction"/>%
-	/// damage taken from touching enemies (not from projectiles; <see cref="JaegerArmorPlayer"/>). Set bonus:
-	/// <see cref="JaegerHelmet"/>.</summary>
+	/// <summary>
+	/// Jaeger Chestplate: <see cref="Defense"/> defense and -<see cref="ContactReduction"/>% damage taken from
+	/// touching enemies (not from projectiles; <see cref="JaegerArmorPlayer"/>). Set bonus: <see
+	/// cref="JaegerHelmet"/>.
+	/// </summary>
 	[AutoloadEquip(EquipType.Body)]
 	public class JaegerChestplate : CogpunkItem
 	{
 		public const int Defense = 10;
-		public const int ContactReduction = 15;         // percent
+		public const int ContactReduction = 15;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(ContactReduction);
 

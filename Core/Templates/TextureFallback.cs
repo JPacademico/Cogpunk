@@ -5,9 +5,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Templates
 {
 	/// <summary>
-	/// Missing art must never stop the mod from loading (D0). When a content type's texture is missing,
-	/// this returns the shared placeholder instead and logs one warning per texture, so work-in-progress
-	/// content stays testable and the gap is visible in game and in the log.
+	/// Missing art must never stop the mod from loading. When a content type's texture is missing, this returns the
+	/// shared placeholder instead and logs one warning per texture, so work-in-progress content stays testable and
+	/// the gap is visible in game and in the log.
 	/// </summary>
 	public static class TextureFallback
 	{

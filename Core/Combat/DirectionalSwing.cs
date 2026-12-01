@@ -10,25 +10,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Combat
 {
 	/// <summary>
-	/// Directional melee (user rule, 2026-11-26, 0.2.3: "our melee weapons for the mod must have directional swings that actualy
-	/// track cursor position (like the diretional melee, and not like base terraria limited left and right locked swing
-	/// position)"; the design is docs/design/melee-mechanics-study.md §3, built with public hooks only). A swing's arc (vanilla's,
-	/// <see cref="VanillaArc"/>, or a weapon's own curve) is turned by the <b>aim</b>: the angle from the wielder to the cursor in
-	/// the facing frame (0 ahead, + down), held to ±<see cref="MaxAim"/>. As each swing starts the wielder turns to the
-	/// cursor's side (vanilla turns a player only for items that shoot, decompiled <c>Player.ItemCheck_Shoot</c>), and through the
-	/// swing the aim follows the cursor (<see cref="Follow"/> of the way a tick); the side holds until the next swing (a turn in
-	/// mid-swing would mirror the arc), and a cursor behind the wielder counts by its height only.
+	/// Directional melee. A swing's arc (vanilla's, <see cref="VanillaArc"/>, or a weapon's own curve) is turned by
+	/// the <b>aim</b>: the angle from the wielder to the cursor in the facing frame (0 ahead, + down), held to ±<see
+	/// cref="MaxAim"/>. As each swing starts the wielder turns to the cursor's side (vanilla turns a player only for
+	/// items that shoot, decompiled <c>Player.ItemCheck_Shoot</c>), and through the swing the aim follows the cursor
+	/// (<see cref="Follow"/> of the way a tick); the side holds until the next swing (a turn in mid-swing would
+	/// mirror the arc), and a cursor behind the wielder counts by its height only.
 	/// <para>How a weapon uses it, from its <c>UseStyle</c> (it runs after vanilla posed the swing, decompiled
-	/// <c>ItemCheck_ApplyUseStyle</c>, and before the melee hits are checked): <see cref="Aim"/> once a tick, the arc plus the aim
-	/// posed with <see cref="SwingPose"/> (<see cref="PoseHeld"/> for a sprite the game draws), then <see cref="Note"/>; its hits
-	/// along the drawn blade (<see cref="HeldBladeHits"/>, swept from the last tick's <see cref="Rotation"/>) and its
-	/// <c>UseItemHitbox</c> the blade's bounds (<see cref="HeldBladeBounds"/>). Knockback follows the facing, as vanilla's.</para>
-	/// <para>D2: the owner's aim reaches the others through <see cref="DirectionalAimPacket"/> (the player and the aim in 1.5°
-	/// steps): at once when a swing starts, then at most every <see cref="SyncTicks"/> ticks while it turns more than a step; the
-	/// others ease to it (<see cref="RemoteFollow"/>), so a late packet never snaps the pose; the facing comes with the player's
-	/// own sync. Everything else (the arc, the pose, the ring of angles) is worked out on every side from the synced use. D0:
-	/// a non-finite cursor or pose is ignored; the packet's player index and value are checked. D1: arithmetic, a fixed ring of
-	/// <see cref="History"/> angles a player made on its first swing, a packet only while the aim changes.</para>
+	/// <c>ItemCheck_ApplyUseStyle</c>, and before the melee hits are checked): <see cref="Aim"/> once a tick, the
+	/// arc plus the aim posed with <see cref="SwingPose"/> (<see cref="PoseHeld"/> for a sprite the game draws),
+	/// then <see cref="Note"/>; its hits along the drawn blade (<see cref="HeldBladeHits"/>, swept from the last
+	/// tick's <see cref="Rotation"/>) and its <c>UseItemHitbox</c> the blade's bounds (<see
+	/// cref="HeldBladeBounds"/>). Knockback follows the facing, as vanilla's.</para>
 	/// </summary>
 	public static class DirectionalSwing
 	{
@@ -39,7 +32,6 @@ namespace Cogpunk.Core.Combat
 		/// <summary>Of the way to the owner's last sent aim a tick, everyone else.</summary>
 		public const float RemoteFollow = 0.5f;
 		public const int SyncTicks = 3;
-		/// <summary>The packet's unit (1.5°): ±<see cref="MaxAim"/> fits an sbyte.</summary>
 		public const float SyncStep = MathHelper.Pi / 120f;
 		public const int History = 12;
 
@@ -52,7 +44,7 @@ namespace Cogpunk.Core.Combat
 		/// <summary>Vanilla's arc at <paramref name="done"/> of the use.</summary>
 		public static float VanillaArc(float done) => MathHelper.Lerp(VanillaStart, VanillaEnd, MathHelper.Clamp(done, 0f, 1f));
 
-		/// <summary>0..1: how far <paramref name="player"/>'s use has run, <paramref name="ticksBack"/> ticks ago.</summary>
+		/// <summary>0.1: how far <paramref name="player"/>'s use has run, <paramref name="ticksBack"/> ticks ago.</summary>
 		public static float Done(Player player, int ticksBack = 0) {
 			int max = Math.Max(1, player.itemAnimationMax);
 			return MathHelper.Clamp(1f - (player.itemAnimation + ticksBack) / (float)max, 0f, 1f);
@@ -189,9 +181,10 @@ namespace Cogpunk.Core.Combat
 		}
 	}
 
-	/// <summary>A player's directional swing aim (<see cref="DirectionalSwing"/>): the player byte and the aim in 1.5° steps (an
-	/// sbyte); the owner's client -> the server, which relays it to the others. D0: the index checked, a client speaks only
-	/// for its own player, the value clamped.</summary>
+	/// <summary>
+	/// A player's directional swing aim (<see cref="DirectionalSwing"/>): the player byte and the aim in 1.5° steps
+	/// (an sbyte); the owner's client -> the server, which relays it to the others.
+	/// </summary>
 	public sealed class DirectionalAimPacket : CogpunkPacket
 	{
 		public void Send(int player, float offset, int ignoreClient = -1) {

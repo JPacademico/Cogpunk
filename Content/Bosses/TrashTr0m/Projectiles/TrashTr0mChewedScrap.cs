@@ -11,9 +11,9 @@ using Terraria.ID;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Projectiles
 {
 	/// <summary>
-	/// Regurgitated scrap: what Trash-Tr0m swallowed during its suction (players' arrows, bullets, bolts...), chewed into
-	/// a hot lump and spat back at its target, one per swallowed projectile (at most <see cref="TrashTr0m.MaxSpitBack"/>).
-	/// A light arc; it breaks on tiles. The tumble is three pre-rendered frames (never a runtime rotation, D4).
+	/// Regurgitated scrap: what Trash-Tr0m swallowed during its suction (players' arrows, bullets, bolts.), chewed
+	/// into a hot lump and spat back at its target, one per swallowed projectile (at most <see
+	/// cref="TrashTr0m.MaxSpitBack"/>). A light arc; it breaks on tiles. The tumble is three pre-rendered frames.
 	/// </summary>
 	public class TrashTr0mChewedScrap : CogpunkProjectile
 	{

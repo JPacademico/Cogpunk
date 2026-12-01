@@ -22,35 +22,14 @@ using R = Cogpunk.Content.MechArmy.MechArmyRigData;
 namespace Cogpunk.Content.MechArmy.NPCs
 {
 	/// <summary>
-	/// Jaeger (named "Yager" until 2026-10-28, user), the Mech Army's miniboss (user-set 2026-10-27): a jaeger-style war machine about six times the player's
-	/// height (302 px; the player's sprite is about 50), that only joins once the invasion is half done
-	/// (<see cref="MechArmyInvasion.JaegerFrom"/>). It walks slowly and relentlessly at its target and hurts by contact:
-	/// <see cref="ContactDamage"/> in Expert with a very heavy knockback (<see cref="KnockbackStrength"/>, vanilla's contact
-	/// knockback is 4.5) and thick armour (<see cref="Defense"/>, no knockback taken).
-	/// <list type="bullet">
-	/// <item><b>Walk</b>: a 24-frame cycle (<see cref="R.JaegerWalkFrames"/>), <see cref="TicksPerFrame"/> ticks a frame. Root
-	/// motion (art direction 2026-10-26): it moves only on frame changes, by exactly <see cref="R.JaegerStep"/> px, the
-	/// distance the planted foot slides back in the art, so its feet never slip: 0.75 px/tick (a walking player runs 3).
-	/// Heel strikes thud and shake the ground a little.</item>
-	/// <item><b>Turn</b>: a target more than <see cref="TurnHysteresis"/> px behind it makes it stop and turn
-	/// (<see cref="TurnTicks"/>), so it never jitters back and forth.</item>
-	/// <item><b>Obstacles</b>: when <see cref="HopAfterSteps"/> steps in a row hit a wall, it hops (<see cref="HopSpeed"/>,
-	/// about 6 tiles); after <see cref="GiveUpSteps"/> blocked steps it turns back.</item>
-	/// <item><b>Hitboxes follow the art</b> (boss-fight rule, applied to the miniboss): contact, melee swings and
-	/// projectiles only meet the silhouette strips of the current frame (<see cref="R.JaegerHit"/>).</item>
-	/// <item>The Annoy-o-tron's alarm speeds up its whole cycle by half (<see cref="NPCHaste"/>), so the root motion stays
-	/// exact.</item>
-	/// </list>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor Dark Mage T1, the pre-Hardmode invasion miniboss: 1600
-	/// life / 18 defense / 80 contact in Expert): <see cref="Life"/> life, <see cref="Defense"/> defense, 100 contact
-	/// (user-set). Counts 10 kills (<see cref="MechArmyInvasion.JaegerKillValue"/>). Drops (user, 2026-10-28): the Goblin
-	/// Summoner's coins (value 5000), 1-2 Rusted Metal, one Jaeger armor piece 1 time in <see cref="ArmorPieceOdds"/>
-	/// (<see cref="JaegerHelmet"/>, <see cref="JaegerChestplate"/> or <see cref="JaegerGreaves"/>) and the
-	/// <see cref="CogpunkerManual"/> 1 time in <see cref="ManualOdds"/>.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the walk phase (ticks into the cycle, advanced by
-	/// the haste factor), <c>ai[3]</c> the facing it turns to; the server targets and decides; every side walks and draws
-	/// from the synced values (<see cref="ResolveFrame"/>). Spawned by the natural spawn pool, only where its whole body
-	/// fits (<see cref="SpawnNPC"/>). D1: no allocation; effects client-side.</para>
+	/// Jaeger, the Mech Army's miniboss: a jaeger-style war machine about six times the player's height (302 px; the
+	/// player's sprite is about 50), that only joins once the invasion is half done (<see
+	/// cref="MechArmyInvasion.JaegerFrom"/>). It walks slowly and relentlessly at its target and hurts by contact:
+	/// <see cref="ContactDamage"/> in Expert with a very heavy knockback (<see cref="KnockbackStrength"/>, vanilla's
+	/// contact knockback is 4.5) and thick armour (<see cref="Defense"/>, no knockback taken).
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the walk phase (ticks into the cycle, advanced
+	/// by the haste factor), <c>ai[3]</c> the facing it turns to; the server targets and decides; every side walks
+	/// and draws from the synced values (<see cref="ResolveFrame"/>).</para>
 	/// </summary>
 	[LegacyName("Yager")]
 	public class Jaeger : StateMachineNPC
@@ -71,7 +50,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 		public const float MaxParallax = 4f;
 		public const int Width = 136, Height = -R.JaegerTop;
 		public const int SpawnSearchColumns = 16, SpawnSearchRows = 8;
-		public const int ArmorPieceOdds = 4, ManualOdds = 4;     // 25% each (user-set)
+		public const int ArmorPieceOdds = 4, ManualOdds = 4;
 
 		private static Asset<Texture2D>[] bodyPages, glowPages, nearPages, farPages;
 
@@ -135,9 +114,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 			});
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// AI (every side; decisions on the server)
-		// ------------------------------------------------------------------------------------------------------------
 
 		protected override void UpdateState() {
 			if (IsAuthority && (Timer % RetargetInterval == 1f || !NPC.HasValidTarget)) {
@@ -275,9 +252,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Contact: heavy knockback; hitboxes that follow the art
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>Runs on the hit player's client (vanilla checks NPC contact there); knockback immunity still applies.</summary>
 		public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers) {
@@ -332,17 +307,14 @@ namespace Cogpunk.Content.MechArmy.NPCs
 			return TouchesSilhouette(box, out _) ? null : false;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Spawning: only where the whole body fits
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>
-		/// Natural spawn (decompiled <c>NPCLoader.SpawnNPC</c>: the pool chose this type on the ground tile
-		/// (<paramref name="tileX"/>, <paramref name="tileY"/>)). Its 9 x 19-tile body would be stuck in any overhang, so it
+		/// Natural spawn (decompiled <c>NPCLoader.SpawnNPC</c>: the pool chose this type on the ground tile (<paramref
+		/// name="tileX"/>, <paramref name="tileY"/>)). Its 9 x 19-tile body would be stuck in any overhang, so it
 		/// spawns on the nearest column (up to <see cref="SpawnSearchColumns"/> tiles to either side, the ground up to
-		/// <see cref="SpawnSearchRows"/> tiles up or down) where the ground is solid and the whole box is clear; nowhere, no
-		/// spawn (index <c>Main.maxNPCs</c>, the dummy slot vanilla also returns when full, D0). Bounded loops, every tile
-		/// through <see cref="TileSafety"/>.
+		/// <see cref="SpawnSearchRows"/> tiles up or down) where the ground is solid and the whole box is clear;
+		/// nowhere, no spawn. Bounded loops, every tile through <see cref="TileSafety"/>.
 		/// </summary>
 		public override int SpawnNPC(int tileX, int tileY) {
 			int halfW = (Width / 16 + 1) / 2;
@@ -375,9 +347,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 			return true;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Death and drawing (clients)
-		// ------------------------------------------------------------------------------------------------------------
 
 		public override void HitEffect(NPC.HitInfo hit) {
 			if (Main.dedServ) {

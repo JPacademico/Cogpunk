@@ -7,11 +7,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Gems.Tiles
 {
 	/// <summary>
-	/// Jade in the rock: nuggets of green jade set in grey stone, the block a <see cref="Items.Jade"/> is mined from (user,
-	/// 2026-11-09: "same behaviour and spawn as other default gems"). Set up like vanilla's gem tiles (decompiled 1.4.4
-	/// <c>Main</c>: the Emerald, tile 65: solid, blocks light, <c>tileStone</c> so it frames and merges as stone, a sparkle
-	/// (<c>tileShine</c> 900, <c>tileShine2</c>), the spelunker glow; any pickaxe mines it; no ore-finder entry, as vanilla's gems
-	/// have none). Placed by <see cref="Generation.JadeGemPass"/>. Art: art/gems/make_jade_art.py (a seamless block, D4 rule 7).
+	/// Jade in the rock: nuggets of green jade set in grey stone, the block a <see cref="Items.Jade"/> is mined
+	/// from. Set up like vanilla's gem tiles (decompiled 1.4.4 <c>Main</c>: the Emerald, tile 65: solid, blocks
+	/// light, <c>tileStone</c> so it frames and merges as stone, a sparkle (<c>tileShine</c> 900,
+	/// <c>tileShine2</c>), the spelunker glow; any pickaxe mines it; no ore-finder entry, as vanilla's gems have
+	/// none). Placed by <see cref="Generation.JadeGemPass"/>.
 	/// </summary>
 	public class JadeTile : CogpunkTile
 	{

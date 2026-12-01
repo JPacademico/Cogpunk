@@ -8,22 +8,23 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m
 {
 	/// <summary>
-	/// What Trash-Tr0m does to players, applied from the boss's synced state (D2: a player's movement belongs to its own
-	/// client, so nothing here is decided by the server; every side runs the same math so other clients predict it too).
+	/// What Trash-Tr0m does to players, applied from the boss's synced state.
 	/// <list type="bullet">
-	/// <item><b>Suction</b> (<see cref="TrashTr0m.GetPull"/>): a conveyor. The pull is added to the player's velocity right
-	/// before vanilla moves and collides them (<see cref="PreUpdateMovement"/>) and taken off again afterwards
-	/// (<see cref="PostUpdate"/>, scaled by how much of it collision let through), so it never builds up: it simply
-	/// subtracts up to <see cref="TrashTr0m.MaxPull"/> from their own speed. Walls and slopes still stop them.
-	/// Near the mouth it also lifts them towards it.</item>
-	/// <item><b>Swallowed</b> (<see cref="TrashTr0m.HeldPlayer"/>): locked in the mouth, hidden, controls off, immune to
-	/// everything. On the spit tick the owning client throws them up (<see cref="TrashTr0m.SpitLaunchSpeed"/>) and back
-	/// over the boss (<see cref="TrashTr0m.SpitSideSpeed"/>), out of any tile the mouth may be in.</item>
-	/// <item><b>Spat</b>: vanilla only resets <c>fallStart</c> on the ground or while jumping (decompiled Player.Update), so
-	/// a launch would count the fall from the mouth. While rising we move <c>fallStart</c> up with the player (as a jump
-	/// does), and while falling we never let the fall exceed <see cref="TrashTr0m.MaxSpitFallTiles"/> + extraFall tiles:
-	/// half the vanilla damage from that height, at most 100, less with fall protection (Lucky Horseshoe, wings and Featherfall negate it,
-	/// a double jump or a hook breaks it).</item>
+	/// <item><b>Suction</b> (<see cref="TrashTr0m.GetPull"/>): a conveyor. The pull is added to the player's
+	/// velocity right before vanilla moves and collides them (<see cref="PreUpdateMovement"/>) and taken off again
+	/// afterwards (<see cref="PostUpdate"/>, scaled by how much of it collision let through), so it never builds up:
+	/// it simply subtracts up to <see cref="TrashTr0m.MaxPull"/> from their own speed. Walls and slopes still stop
+	/// them. Near the mouth it also lifts them towards it.</item>
+	/// <item><b>Swallowed</b> (<see cref="TrashTr0m.HeldPlayer"/>): locked in the mouth, hidden, controls off,
+	/// immune to everything. On the spit tick the owning client throws them up (<see
+	/// cref="TrashTr0m.SpitLaunchSpeed"/>) and back over the boss (<see cref="TrashTr0m.SpitSideSpeed"/>), out of
+	/// any tile the mouth may be in.</item>
+	/// <item><b>Spat</b>: vanilla only resets <c>fallStart</c> on the ground or while jumping (decompiled
+	/// Player.Update), so a launch would count the fall from the mouth. While rising we move <c>fallStart</c> up
+	/// with the player (as a jump does), and while falling we never let the fall exceed <see
+	/// cref="TrashTr0m.MaxSpitFallTiles"/> + extraFall tiles: half the vanilla damage from that height, at most 100,
+	/// less with fall protection (Lucky Horseshoe, wings and Featherfall negate it, a double jump or a hook breaks
+	/// it).</item>
 	/// <item><b>Burst</b>: when it erupts from the heap, players near the cache are thrown back once.</item>
 	/// </list>
 	/// </summary>
@@ -93,7 +94,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			spatTicks = 1;
 		}
 
-		/// <summary>The mouth can be inside terrain if the boss is against a wall: climb out (at most 24 steps, D0).</summary>
+		/// <summary>The mouth can be inside terrain if the boss is against a wall: climb out.</summary>
 		private void NudgeOutOfTiles() {
 			for (int i = 0; i < 24 && Collision.SolidCollision(Player.position, Player.width, Player.height); i++) {
 				Player.position.Y -= 8f;

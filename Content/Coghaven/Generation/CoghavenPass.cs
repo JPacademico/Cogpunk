@@ -16,45 +16,16 @@ using B = Cogpunk.Content.Coghaven.Generation.CoghavenBlueprints;
 namespace Cogpunk.Content.Coghaven.Generation
 {
 	/// <summary>
-	/// Builds Coghaven (user-set 2026-11-06): "a floaty island like the default game's cloud islands, always on the right
-	/// side of the map before the beach ocean biome; cog steampunk themed but also a Chinese jade palace, red, bronze and
-	/// jade; double the size of a normal cloud island; a base of cloud and cogs with steam turbines emitting smoke, to look
-	/// like they keep it flying (no actual gravity); the palace like a well designed, detailed dungeon". Runs last, after
-	/// vanilla's "Final Cleanup", in the columns <see cref="CoghavenSitePass"/> claimed (so no vanilla island is there), when
-	/// the terrain, the Dungeon and the trees under it exist; nothing vanilla runs afterwards to smooth, fill or plant it.
-	/// <para>Steps:
-	/// <list type="number">
-	/// <item>Height: the highest thing under the island's columns (any tile, wall or liquid) is found; the tallest pagoda
-	/// of <see cref="CoghavenBlueprints.Pagodas"/> and the deepest base (<see cref="BaseDepth"/> down to
-	/// <see cref="MinBaseDepth"/>) that fit between <see cref="TopLimit"/> and <see cref="MinClearance"/> rows over it are
-	/// chosen, the island hung <see cref="PreferredClearance"/> rows up when there is room. No fit: skipped, logged once.</item>
-	/// <item>The base (twice a vanilla cloud island: <see cref="CoghavenBlueprints.IslandWidth"/> wide against vanilla's
-	/// 100-150, <see cref="BaseDepth"/> deep against vanilla's 15-20): a lens of vanilla Cloud (cloud wall behind its
-	/// inside, as vanilla's islands), billowing underneath with cloud and rain cloud puffs, its ends rounded down; a bronze
-	/// core (a superellipse of Bronze Gearwork), its keel and the turbines' mounts showing through the cloud; a skin of
-	/// Palace Flagstone (the palace's terrace: since the user's second request of 2026-11-06 every floor is stone and the
-	/// jade is the roofs' alone) or dirt and grass (the gardens, with a koi pond and sakura) on top.</item>
-	/// <item>Cogs: big Bronze Cogs turning in sockets on the island's lower flanks; five Lift Turbines bolted under it,
-	/// pouring smoke (<see cref="LiftTurbineTile"/>).</item>
-	/// <item>The palace from <see cref="CoghavenBlueprints"/> (legend in art/coghaven/make_coghaven_blueprints.py): the
-	/// Jade Vault inside the core (since 2026-11-16: one long machine hall with an unbreakable shell, Jadey's arena, the
-	/// <see cref="Tiles.CoghavenChestTile"/> vault in its middle; it replaced the engine deck's rooms), then the gate, the
-	/// Main Hall, the pagoda and the tea pavilion on the surface; then their furniture (vanilla Dynasty and Steampunk pieces,
-	/// placed through <c>WorldGen.PlaceObject</c> at their <c>TileObjectData</c> origins, standing pieces first, then
-	/// candles, then what hangs) and the chests (<see cref="CoghavenChests"/>: the pagoda's is a Locked Pagoda Chest since
-	/// 2026-11-16, the vault's the Jade Vault); lamps and sakura trees in the gardens.</item>
-	/// </list></para>
-	/// <para>D0: <see cref="SafeGenPass"/> catches any failure (world creation continues without Coghaven); every loop is
-	/// bounded by the island's size; every tile through <see cref="TileSafety"/> with the world's edit margin; a blueprint
-	/// that is not rectangular is skipped; our own multi-tiles are written whole with their anchors made sure of (the cogs
-	/// stand on two solid tiles, the turbines hang from four); the area is framed afterwards. D2: the island's box goes to
-	/// <see cref="CoghavenSystem.Area"/> (saved, sent with the world data).</para>
+	/// Builds Coghaven. Runs last, after vanilla's "Final Cleanup", in the columns <see cref="CoghavenSitePass"/>
+	/// claimed (so no vanilla island is there), when the terrain, the Dungeon and the trees under it exist; nothing
+	/// vanilla runs afterwards to smooth, fill or plant it.
+	/// <para>Steps:</para>
 	/// </summary>
 	internal sealed class CoghavenPass : SafeGenPass
 	{
-		// --- the base (tiles) ---
+		// the base (tiles)
 		public const int BaseDepth = 34;               // at the middle; a vanilla cloud island is 15-20 deep
-		public const int MinBaseDepth = 27;            // the Jade Vault (22 rows since 2026-11-26b) still fits under the middle, with cloud under it
+		public const int MinBaseDepth = 27;
 		public const int DepthStep = 2;
 		public const double FlatTop = 0.93;            // of the half-width: beyond it the surface rounds down (x 8-212 flat)
 		public const int EdgeDrop = 6;
@@ -67,12 +38,12 @@ namespace Cogpunk.Content.Coghaven.Generation
 		public const int CloudPuffs = 30;
 		public const int RainCloudOneIn = 3;
 		public const int TipTufts = 6;
-		// --- the bronze core ---
+		// the bronze core
 		public const double CoreRx = 62.0, CoreRy = 11.0, CoreDepth = 16.0, CoreExponent = 3.0;   // the engine deck's middle
 		public const int CoreSkin = 3;                 // rows of cloud kept under the core
 		public const int KeelHalfWidth = 8;
 		public const int MountRows = 3;
-		// --- placement ---
+		// placement
 		public const int TopLimit = 43;                // the highest row anything is built in (the camera stops at 41)
 		public const int PreferredClearance = 40;
 		public const int MinClearance = 12;
@@ -80,7 +51,7 @@ namespace Cogpunk.Content.Coghaven.Generation
 		public const int PuffReach = 4;                // rows the cloud puffs hang under the base, at most
 		public const int ScanBelowSurface = 60;
 		public const int FramePad = 6;
-		// --- vanilla styles (decompiled Item.SetDefaults) ---
+		// vanilla styles (decompiled Item.SetDefaults)
 		private const int DynastyPlatformStyle = 32, DynastyChairStyle = 27, DynastyTableStyle = 25, DynastyBookcaseStyle = 22;
 		private const int DynastySofaStyle = 34, DynastyPianoStyle = 31, DynastyClockStyle = 1, DynastyLanternStyle = 26;
 		private const int DynastyChandelierStyle = 22, DynastyCandleStyle = 17, DynastyLampStyle = 17, DynastyCandelabraStyle = 17;
@@ -100,7 +71,6 @@ namespace Cogpunk.Content.Coghaven.Generation
 
 		private ushort stone, lacquer, gearwork, roofTile, cogTile, turbineTile, vault, chestTile;
 		private ushort stoneWall, panelWall, latticeWall, gearWall, vaultWall;
-		// 2026-11-19 (user: "rework cogpalace design ... a quality terraria japanese building"): white plaster between red beams
 		private const ushort PlasterWall = WallID.WhiteDynasty;
 		private int left, s, depth;
 		private int[] top, bottom;
@@ -186,7 +156,7 @@ namespace Cogpunk.Content.Coghaven.Generation
 			furniture.Clear();
 		}
 
-		// --- height --------------------------------------------------------------------------------------------------
+		// height
 
 		/// <summary>The island's columns and heights: its home columns first (just before the beach), then slid along its
 		/// band (<see cref="Shifts"/>, never further than the band's spare <see cref="CoghavenSitePass.BandMargin"/>, so no
@@ -258,11 +228,12 @@ namespace Cogpunk.Content.Coghaven.Generation
 			return Math.Max(Math.Max(B.Gate.Length, B.MainHall.Length), Math.Max(pagoda?.Length ?? 0, B.Pavilion.Length)) - 1;
 		}
 
-		/// <summary>The tallest pagoda and the deepest base that fit at clearance <paramref name="room"/>: the surface row as
-		/// low as <see cref="PreferredClearance"/> allows, never so low that any column comes within <paramref name="room"/>
-		/// rows of what is under it (column by column: a tall Dungeon entrance under the island's thin end needs less room
-		/// than under its keel), never so high that a roof passes <see cref="TopLimit"/>. A turbine that would then come too
-		/// close to what is under it is left out (they are only a look).</summary>
+		/// <summary>
+		/// The tallest pagoda and the deepest base that fit at clearance <paramref name="room"/>: the surface row as
+		/// low as <see cref="PreferredClearance"/> allows, never so low that any column comes within <paramref
+		/// name="room"/> rows of what is under it (column by column. A turbine that would then come too close to what
+		/// is under it is left out (they are only a look).
+		/// </summary>
 		private bool ChooseHeights(int[] obstacle, int room) {
 			foreach (string[] candidate in B.Pagodas) {
 				pagoda = candidate;
@@ -294,7 +265,7 @@ namespace Cogpunk.Content.Coghaven.Generation
 			return false;
 		}
 
-		// --- the base -------------------------------------------------------------------------------------------------
+		// the base
 
 		private void BuildProfile() {
 			top = new int[W];
@@ -448,10 +419,12 @@ namespace Cogpunk.Content.Coghaven.Generation
 			}
 		}
 
-		/// <summary>The koi pond in the west garden: <see cref="PondDepth"/> rows of water from the surface down, lined with
-		/// flagstone. Since 2026-11-12 it is 14 x 6 = 84 water tiles (it was 10 x 3): vanilla won't fish in a pool of fewer than
-		/// 75 (decompiled <c>Projectile.FishingCheck</c>: "Not Enough Water"), and up here 75 is also the full fishing power
-		/// (the sky's thin air: 300 x 0.25), so the Koi can be caught (<see cref="KoiFishing"/>).</summary>
+		/// <summary>
+		/// The koi pond in the west garden: <see cref="PondDepth"/> rows of water from the surface down, lined with
+		/// flagstone. it is 14 x 6 = 84 water tiles: vanilla won't fish in a pool of fewer than 75 (decompiled
+		/// <c>Projectile.FishingCheck</c>: "Not Enough Water"), and up here 75 is also the full fishing power (the
+		/// sky's thin air: 300 x 0.25), so the Koi can be caught (<see cref="KoiFishing"/>).
+		/// </summary>
 		private void Pond() {
 			for (int i = B.PondLeft - 1; i <= B.PondRight + 1; i++) {
 				for (int y = s; y <= s + PondDepth; y++) {
@@ -471,7 +444,7 @@ namespace Cogpunk.Content.Coghaven.Generation
 			}
 		}
 
-		// --- cogs and turbines ------------------------------------------------------------------------------------------
+		// cogs and turbines
 
 		/// <summary>Big cogs turning in sockets in the island's cloud: a 6x6 hollow with the gearwork wall behind, its
 		/// <see cref="CoghavenBlueprints.CogSocketLift"/> rows above the island's bottom, the cog standing on the base under it.</summary>
@@ -518,9 +491,11 @@ namespace Cogpunk.Content.Coghaven.Generation
 			}
 		}
 
-		/// <summary>Whether island columns <paramref name="i0"/>.. (<paramref name="width"/>) and rows <paramref name="y0"/>..
-		/// (<paramref name="height"/>) come within a tile of the Jade Vault's shell (built later over them: nothing of ours may
-		/// be cut in two by it).</summary>
+		/// <summary>
+		/// Whether island columns <paramref name="i0"/>. (<paramref name="width"/>) and rows <paramref name="y0"/>.
+		/// (<paramref name="height"/>) come within a tile of the Jade Vault's shell (built later over them: nothing of
+		/// ours may be cut in two by it).
+		/// </summary>
 		private bool TouchesVault(int i0, int y0, int width, int height) {
 			int vx0 = B.MainHallX + B.VaultLeft - 1, vx1 = B.MainHallX + B.VaultRight + 1;
 			int vy0 = s + B.VaultTop - 1, vy1 = s + B.VaultFloor + 1;
@@ -567,7 +542,7 @@ namespace Cogpunk.Content.Coghaven.Generation
 			}
 		}
 
-		// --- the palace -------------------------------------------------------------------------------------------------
+		// the palace
 
 		private static bool IsRectangular(string[] rows) {
 			if (rows == null || rows.Length == 0 || string.IsNullOrEmpty(rows[0])) {
@@ -581,9 +556,10 @@ namespace Cogpunk.Content.Coghaven.Generation
 			return true;
 		}
 
-		/// <summary>Writes a blueprint's blocks, walls, platforms and water (the legend in
-		/// art/coghaven/make_coghaven_blueprints.py) with its top-left cell at (<paramref name="x0"/>, <paramref name="y0"/>)
-		/// and queues its furniture.</summary>
+		/// <summary>
+		/// Writes a blueprint's blocks, walls, platforms and water with its top-left cell at (<paramref name="x0"/>,
+		/// <paramref name="y0"/>) and queues its furniture.
+		/// </summary>
 		private void Plan(string[] rows, int x0, int y0) {
 			if (!IsRectangular(rows)) {
 				SafeLog.Warn("Coghaven.BadBlueprint", "Coghaven: a blueprint is not rectangular; skipped.");
@@ -678,10 +654,12 @@ namespace Cogpunk.Content.Coghaven.Generation
 			tile.LiquidAmount = byte.MaxValue;
 		}
 
-		// --- furniture and loot -----------------------------------------------------------------------------------------
+		// furniture and loot
 
-		/// <summary>Standing pieces first (chests, tables, cogs...), then candles on the tables, then what hangs from the
-		/// ceilings. Vanilla checks each spot (<c>TileObject.CanPlace</c>); a piece that doesn't fit is left out.</summary>
+		/// <summary>
+		/// Standing pieces first (chests, tables, cogs.), then candles on the tables, then what hangs from the
+		/// ceilings. Vanilla checks each spot (<c>TileObject.CanPlace</c>); a piece that doesn't fit is left out.
+		/// </summary>
 		private void PlaceFurniture() {
 			int chests = 0;
 			for (int stage = 0; stage < 3; stage++) {
@@ -692,8 +670,8 @@ namespace Cogpunk.Content.Coghaven.Generation
 					if (piece.Kind == 'C' || piece.Kind == 'Q' || piece.Kind == '&') {
 						if (CoghavenChests.Place(piece.X, piece.Y, piece.Kind != 'C', chests, piece.Kind == '&', piece.Kind == 'C') >= 0) {
 							chests++;
-							// filled as a Dynasty chest (vanilla's sky loot), now ours: the gallery's plain (2026-11-17), the
-							// pagoda's locked, the vault's Jadey's
+							// filled as a Dynasty chest (vanilla's sky loot), now ours: the gallery's plain, the pagoda's locked, the
+							// vault's Jadey's
 							CoghavenChests.Convert(piece.X, piece.Y - 1, chestTile, piece.Kind == 'C' ? CoghavenChestTile.PagodaStyle
 								: piece.Kind == 'Q' ? CoghavenChestTile.LockedPagodaStyle : CoghavenChestTile.VaultStyle);
 						}
@@ -801,11 +779,12 @@ namespace Cogpunk.Content.Coghaven.Generation
 			}
 		}
 
-		/// <summary>Sakura trees in the gardens (user, 2026-11-06: "the cherry trees should be able to be cut with an axe, like a
-		/// default Terraria tree"): real vanilla sakura (tile 596, which vanilla's axes cut: decompiled <c>Main.tileAxe[596]</c>)
-		/// grown by vanilla's own grower, on the island's flat top where it has what it needs (decompiled
-		/// <c>WorldGen.GrowTreeWithSettings</c>: grass under it and beside it on the same row, nothing within two columns over
-		/// it). Should one still not take, a vanilla forest tree grows there instead.</summary>
+		/// <summary>
+		/// Sakura trees in the gardens: real vanilla sakura (tile 596, which vanilla's axes cut: decompiled
+		/// <c>Main.tileAxe[596]</c>) grown by vanilla's own grower, on the island's flat top where it has what it needs
+		/// (decompiled <c>WorldGen.GrowTreeWithSettings</c>: grass under it and beside it on the same row, nothing
+		/// within two columns over it). Should one still not take, a vanilla forest tree grows there instead.
+		/// </summary>
 		private void Trees() {
 			foreach (int tx in B.TreeX) {
 				if (tx < 2 || tx >= W - 2) {

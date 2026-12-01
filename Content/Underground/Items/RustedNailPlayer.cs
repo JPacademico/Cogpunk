@@ -8,12 +8,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Underground.Items
 {
 	/// <summary>
-	/// The <see cref="RustedNail"/>'s thorns: when an enemy's touch lands on the wearer, it takes
-	/// <see cref="RustedNail.ThornDamage"/> (no class, no variation: <c>Player.ApplyDamageToNPC</c>, the call vanilla's own
-	/// thorns use, which also syncs the strike) and then gets Tetanus, so the thorn itself deals the plain 30.
-	/// <para>D2: vanilla resolves an enemy's touch on the touched player's client, which runs <c>OnHitByNPC</c>; the strike
-	/// and the buff are sent from there, as vanilla's thorns are. D0: no projectile, no loop; a dead or untouchable enemy is
-	/// skipped. D1: one bool, reset every tick.</para>
+	/// The <see cref="RustedNail"/>'s thorns: when an enemy's touch lands on the wearer, it takes <see
+	/// cref="RustedNail.ThornDamage"/> (no class, no variation: <c>Player.ApplyDamageToNPC</c>, the call vanilla's
+	/// own thorns use, which also syncs the strike) and then gets Tetanus, so the thorn itself deals the plain 30.
 	/// </summary>
 	public sealed class RustedNailPlayer : ModPlayer
 	{

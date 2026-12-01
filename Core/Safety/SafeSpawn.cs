@@ -7,14 +7,17 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Safety
 {
 	/// <summary>
-	/// The only way Cogpunk code spawns NPCs, projectiles, dust and items (D0).
-	/// Vanilla behaviour when the arrays are full (verified by decompiling tModLoader v2026.08.3.0):
+	/// The only way Cogpunk code spawns NPCs, projectiles, dust and items. Vanilla behaviour when the arrays are
+	/// full (verified by decompiling tModLoader v2026.08.3.0):
 	/// <list type="bullet">
-	/// <item><c>Projectile.NewProjectile</c> never fails: it silently <b>overwrites the oldest projectile</b> (1000 slots).</item>
-	/// <item><c>NPC.NewNPC</c> returns 200, <c>Dust.NewDust</c> 6000, <c>Item.NewItem</c> 400: dummy slots past the real arrays.</item>
+	/// <item><c>Projectile.NewProjectile</c> never fails: it silently <b>overwrites the oldest projectile</b> (1000
+	/// slots).</item>
+	/// <item><c>NPC.NewNPC</c> returns 200, <c>Dust.NewDust</c> 6000, <c>Item.NewItem</c> 400: dummy slots past the
+	/// real arrays.</item>
 	/// <item>An invalid type id makes SetDefaults index out of range and crashes.</item>
 	/// </list>
-	/// Every method here returns <c>false</c> instead of misbehaving, and keeps a reserve of slots free for vanilla and other mods.
+	/// Every method here returns <c>false</c> instead of misbehaving, and keeps a reserve of slots free for vanilla
+	/// and other mods.
 	/// </summary>
 	public static class SafeSpawn
 	{
@@ -25,9 +28,9 @@ namespace Cogpunk.Core.Safety
 		public const int NPCReserve = 20;
 
 		/// <summary>
-		/// Spawns an NPC. <b>Server or singleplayer only</b> (D2); syncs it to clients on the server.
-		/// <paramref name="x"/> is the horizontal center and <paramref name="y"/> the bottom, as in <c>NPC.NewNPC</c>.
-		/// Use <paramref name="critical"/> only for spawns that must happen (a boss itself), never for minion waves.
+		/// Spawns an NPC. <b>Server or singleplayer only</b>; syncs it to clients on the server. <paramref name="x"/>
+		/// is the horizontal center and <paramref name="y"/> the bottom, as in <c>NPC.NewNPC</c>. Use <paramref
+		/// name="critical"/> only for spawns that must happen (a boss itself), never for minion waves.
 		/// </summary>
 		public static bool TryNewNPC(IEntitySource source, int x, int y, int type, out NPC npc, int start = 0,
 			float ai0 = 0f, float ai1 = 0f, float ai2 = 0f, float ai3 = 0f, int target = 255, bool critical = false) {
@@ -88,7 +91,7 @@ namespace Cogpunk.Core.Safety
 			return true;
 		}
 
-		/// <summary>Spawns dust. Always <c>false</c> on a dedicated server (dust is visual only, D1).</summary>
+		/// <summary>Spawns dust. Always <c>false</c> on a dedicated server.</summary>
 		public static bool TryNewDust(Vector2 position, int width, int height, int type, out Dust dust,
 			float speedX = 0f, float speedY = 0f, int alpha = 0, Color color = default, float scale = 1f) {
 			dust = null;
@@ -117,7 +120,7 @@ namespace Cogpunk.Core.Safety
 			return index >= 0 && index < Main.maxDust;
 		}
 
-		/// <summary>Spawns gore. Always <c>false</c> on a dedicated server (gore is visual only, D1).</summary>
+		/// <summary>Spawns gore. Always <c>false</c> on a dedicated server.</summary>
 		public static bool TryNewGore(IEntitySource source, Vector2 position, Vector2 velocity, int type, out Gore gore, float scale = 1f) {
 			gore = null;
 			if (Main.dedServ) {
@@ -194,9 +197,9 @@ namespace Cogpunk.Core.Safety
 		}
 
 		/// <summary>
-		/// A copy of <paramref name="template"/> dropped in <paramref name="area"/>, its stack, prefix and modded data kept
-		/// (vanilla's <c>Item.NewItem(source, x, y, w, h, Item)</c>): what a thief gives back (the Delivery Drone, 2026-11-10b).
-		/// Server or singleplayer only, like every world drop.
+		/// A copy of <paramref name="template"/> dropped in <paramref name="area"/>, its stack, prefix and modded data
+		/// kept (vanilla's <c>Item.NewItem(source, x, y, w, h, Item)</c>): what a thief gives back. Server or
+		/// singleplayer only, like every world drop.
 		/// </summary>
 		public static bool TryNewItem(IEntitySource source, Rectangle area, Item template, out Item item) {
 			item = null;

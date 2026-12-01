@@ -16,7 +16,6 @@ namespace Cogpunk.Core.Systems
 		/// <summary>Copper Bar or Tin Bar.</summary>
 		public const string CopperBar = nameof(ItemID.CopperBar);
 
-		/// <summary>Silver Bar or Tungsten Bar (2026-11-09: the Jade Staff, so every world can make it).</summary>
 		public const string SilverBar = nameof(ItemID.SilverBar);
 
 		/// <summary>Gold Bar or Platinum Bar.</summary>

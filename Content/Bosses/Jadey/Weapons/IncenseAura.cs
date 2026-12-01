@@ -13,15 +13,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Weapons
 {
 	/// <summary>
-	/// The <see cref="IncenseMace"/>'s right click (user-set 2026-11-18: "a quick incense aura effect around the player (25 tile
-	/// area) that buffs allies that were on the area"): a ring of incense smoke rolls out from the wielder to
-	/// <see cref="IncenseMace.AuraRadius"/> in <see cref="ExpandTicks"/> ticks and drifts away over <see cref="FadeTicks"/>.
-	/// <para>D2, the blessing: the aura is an ordinary projectile, made by the owner and synced to every client; on its first
-	/// tick on each client, that client blesses its own player (<see cref="IncenseBlessing"/>) if that player is alive, an ally
-	/// of the wielder (anyone not an enemy in PvP, the wielder too) and within the radius of the aura's centre. Every player's
-	/// buffs are theirs to set, so no packet and no buff on someone else's player; the buff's bonuses only matter to its owner's
-	/// own attacks. D0: a finite life; no damage; the owner index is checked every tick. D1: the ring is <see cref="Puffs"/>
-	/// small pre-drawn puffs placed on whole pixels (never scaled or turned), no allocation.</para>
+	/// The <see cref="IncenseMace"/>'s right click: a ring of incense smoke rolls out from the wielder to <see
+	/// cref="IncenseMace.AuraRadius"/> in <see cref="ExpandTicks"/> ticks and drifts away over <see
+	/// cref="FadeTicks"/>.
 	/// </summary>
 	public class IncenseAura : CogpunkProjectile
 	{
@@ -103,13 +97,13 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			}
 		}
 
-		/// <summary>How far out the ring is (0..1, eased out) at <paramref name="age"/> ticks.</summary>
+		/// <summary>How far out the ring is (0.1, eased out) at <paramref name="age"/> ticks.</summary>
 		public static float Reach(float age) {
 			float t = Math.Clamp(age / ExpandTicks, 0f, 1f);
 			return 1f - (1f - t) * (1f - t) * (1f - t);
 		}
 
-		/// <summary>The puff frame (0..3: curling up, full, thinning, wisp) at <paramref name="age"/> ticks.</summary>
+		/// <summary>The puff frame (0.3: curling up, full, thinning, wisp) at <paramref name="age"/> ticks.</summary>
 		public static int PuffFrame(float age) {
 			if (age < ExpandTicks * 0.4f) {
 				return 0;

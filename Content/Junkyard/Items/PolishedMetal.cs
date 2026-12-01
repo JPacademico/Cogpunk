@@ -7,8 +7,10 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Junkyard.Items
 {
-	/// <summary>Placeable <see cref="PolishedMetalTile"/>. Decorative only for now; mined from the Junkyard pool walls, or
-	/// polished out of <see cref="RustedMetalCost"/> Rusted Metal at a <see cref="RustPolisherTile"/> (user-set 2026-10-26).</summary>
+	/// <summary>
+	/// Placeable <see cref="PolishedMetalTile"/>. Decorative only for now; mined from the Junkyard pool walls, or
+	/// polished out of <see cref="RustedMetalCost"/> Rusted Metal at a <see cref="RustPolisherTile"/>.
+	/// </summary>
 	public class PolishedMetal : CogpunkItem
 	{
 		public const int RustedMetalCost = 2;

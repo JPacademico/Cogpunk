@@ -4,23 +4,24 @@ using Terraria;
 namespace Cogpunk.Core.Templates
 {
 	/// <summary>
-	/// Cogpunk is balanced for <b>Expert</b> (user directive, 2026-10-27): every enemy and boss number we write is the
-	/// value a player sees in Expert. Classic and Master follow vanilla's own ratios (decompiled
-	/// <c>GameModeData</c>: enemy life and damage x1 / x2 / x3 in Classic / Expert / Master), so Classic gets half the
-	/// Expert value and Master one and a half times it.
+	/// Cogpunk is balanced for <b>Expert</b>: every enemy and boss number we write is the value a player sees in
+	/// Expert. Classic and Master follow vanilla's own ratios (decompiled <c>GameModeData</c>: enemy life and damage
+	/// x1 / x2 / x3 in Classic / Expert / Master), so Classic gets half the Expert value and Master one and a half
+	/// times it.
 	/// <para><b>NPC life and contact damage</b>: vanilla multiplies the <c>SetDefaults</c> values by the mode
-	/// (<c>NPC.ScaleStats_ApplyGameMode</c>), so <c>SetDefaults</c> holds <see cref="Base"/> (half the Expert value) and
-	/// <c>ApplyDifficultyAndPlayerScaling</c>, which vanilla only calls in Expert and Master, right after that multiply,
-	/// <see cref="Snap"/>s the result onto the exact Expert number. <see cref="CogpunkNPC.SetExpertStats"/> does both.
-	/// Defense is not scaled by the mode (<c>EnemyDefenseMultiplier</c> is 1 everywhere): the Expert value is the value.</para>
+	/// (<c>NPC.ScaleStats_ApplyGameMode</c>), so <c>SetDefaults</c> holds <see cref="Base"/> (half the Expert value)
+	/// and <c>ApplyDifficultyAndPlayerScaling</c>, which vanilla only calls in Expert and Master, right after that
+	/// multiply, <see cref="Snap"/>s the result onto the exact Expert number. <see
+	/// cref="CogpunkNPC.SetExpertStats"/> does both. Defense is not scaled by the mode
+	/// (<c>EnemyDefenseMultiplier</c> is 1 everywhere): the Expert value is the value.</para>
 	/// <para><b>Hostile projectiles</b> hit players for twice their damage field in every mode (decompiled
-	/// <c>Projectile.Damage</c>: <c>Main.DamageVar(damage) * 2</c>), and nothing scales them by mode, so
-	/// <see cref="HostileProjectile"/> passes a quarter / half / three quarters of the Expert number through vanilla's
-	/// <c>GetAttackDamage_ForProjectiles_MultiLerp</c> (which also follows Journey's strength slider). Because of the x2,
-	/// an odd number lands on the nearest even one (25 -> 26).</para>
-	/// <para>Player-side numbers (weapon damage, armor, accessories, buffs) are not mode-scaled by vanilla, so they need
-	/// nothing. Debuffs we put on players: modded buffs are not in <c>BuffID.Sets.LongerExpertDebuff</c>, so the written
-	/// duration is the duration in every mode.</para>
+	/// <c>Projectile.Damage</c>: <c>Main.DamageVar(damage) * 2</c>), and nothing scales them by mode, so <see
+	/// cref="HostileProjectile"/> passes a quarter / half / three quarters of the Expert number through vanilla's
+	/// <c>GetAttackDamage_ForProjectiles_MultiLerp</c> (which also follows Journey's strength slider). Because of
+	/// the x2, an odd number lands on the nearest even one (25 -> 26).</para>
+	/// <para>Player-side numbers (weapon damage, armor, accessories, buffs) are not mode-scaled by vanilla, so they
+	/// need nothing. Debuffs we put on players: modded buffs are not in <c>BuffID.Sets.LongerExpertDebuff</c>, so
+	/// the written duration is the duration in every mode.</para>
 	/// </summary>
 	public static class ExpertStats
 	{

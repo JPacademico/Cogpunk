@@ -15,21 +15,15 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Projectiles
 {
 	/// <summary>
-	/// The curse Jadey's rope dart leaves where it bites (user, 2026-11-16: "leaves the 3 tiles where it landed cursed for 8
-	/// seconds, if a player steps on a cursed tile it gives 1 stack of jade curse and cleanses the cursed spot"): a band of
-	/// glowing jade cracks over the face of the three tiles it struck (the floor's top, a ceiling's underside or a wall's side:
-	/// <c>ai[0]</c> 0..3, the struck tile in <c>ai[1]</c>, <c>ai[2]</c>), for <see cref="Lifetime"/> ticks. A player touching it
-	/// takes one stack of the curse and the whole spot is gone.
-	/// <para>D2: a touch is judged on the touching player's own client (it curses its own player and puts its copy out at once:
-	/// the curse's stacks are that client's, <see cref="JadeCursePlayer"/>) and on the server by its own overlap test with every
-	/// player (which puts the spot out for everyone a tick later, a synced kill): the Dragonete's pattern. D0: finite; the
-	/// face's rectangle from the synced tile; no spawn. D1: one rectangle test per player a tick. D4: drawn from a pre-drawn
-	/// band, turned only by exact quarter turns (lossless), on the 2 px grid, added onto the scene.</para>
+	/// The curse Jadey's rope dart leaves where it bites: a band of glowing jade cracks over the face of the three
+	/// tiles it struck (the floor's top, a ceiling's underside or a wall's side: <c>ai[0]</c> 0.3, the struck tile
+	/// in <c>ai[1]</c>, <c>ai[2]</c>), for <see cref="Lifetime"/> ticks. A player touching it takes one stack of the
+	/// curse and the whole spot is gone.
 	/// </summary>
 	public class JadeCursedGround : CogpunkProjectile
 	{
-		public const int Lifetime = 480;                        // user-set: 8 s
-		public const int Tiles = 3;                             // user-set
+		public const int Lifetime = 480;
+		public const int Tiles = 3;
 		private const int Band = 8;                             // px deep over the face
 		private const int Touch = 2;                            // px the player's hitbox is grown by (standing on it touches it)
 

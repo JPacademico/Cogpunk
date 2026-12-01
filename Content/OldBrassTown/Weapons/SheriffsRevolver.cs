@@ -12,37 +12,25 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Weapons
 {
 	/// <summary>
-	/// The Sheriff's Revolver (user-set 2026-11-04), found in Old Brass Town's locked Brass Strongbox: 33 damage with a Musket
-	/// Ball (<see cref="Damage"/> + the bullet's 7), <see cref="UseTime"/> use time, 6% crit (vanilla's 4% + <c>Item.crit</c> 2). A polished brass magnum (redrawn
-	/// 2026-11-05, user: "a polished brass powerful magnum revolver"); the left click is precise, within
-	/// <see cref="AimSpread"/> degree of the aim (user-set 2026-11-05). It fires a fast brass bullet
-	/// (<see cref="SheriffsBullet"/>) that bounces once off a wall (never off an enemy since 2026-11-19), and always bounces
-	/// towards an enemy when one is in sight.
-	/// <list type="bullet">
-	/// <item><b>Six chambers</b>: after <see cref="SheriffsRevolverPlayer.Chambers"/> shots it must reload for
-	/// <see cref="SheriffsRevolverPlayer.ReloadTicks"/> ticks (1.5 s), the user's price for a weapon stronger than its tier.
-	/// The rounds left are the player's, not the gun's (<see cref="SheriffsRevolverPlayer"/>): swapping weapons never
-	/// refills it, and a reload keeps running while the gun is put away.</item>
-	/// <item><b>Right click</b>: fans every round left in the cylinder, one every <see cref="BurstInterval"/> ticks (all six
-	/// inside a third of a second: user, 2026-11-05, "the burst should be faster, 0.33 seconds"), for <see cref="BurstSteamCost"/> steam (a steam skill, <see cref="ISteamSkill"/>: a Mechanist
-	/// weapon's rules, and the Spring Gloves count it); the reload follows at once.</item>
-	/// </list>
-	/// <b>Bullets</b> (user, 2026-11-09: "the sheriff revolver should use ammo to be affected by the new law hat"; it loaded
-	/// none until then): every shot takes a bullet (<c>useAmmo = AmmoID.Bullet</c>, vanilla's ammo rules), and whatever the
-	/// bullet it fires the magnum's own ricocheting round with the bullet's damage and knockback added (a special bullet's
-	/// own effects don't carry over). The weapon's damage was the user's 33 with no ammo; it is <see cref="Damage"/> now, so a
-	/// Musket Ball (+7, the anchor's own) gives the same 33 and better bullets more, as vanilla's guns. D2: only the owner
-	/// shoots; the rounds and the reload are the owner's (nobody else needs them). Balance: docs/balance/weapons.csv.
+	/// The Sheriff's Revolver, found in Old Brass Town's locked Brass Strongbox: 33 damage with a Musket Ball (<see
+	/// cref="Damage"/> + the bullet's 7), <see cref="UseTime"/> use time, 6% crit (vanilla's 4% + <c>Item.crit</c>
+	/// 2). A polished brass magnum; the left click is precise, within <see cref="AimSpread"/> degree of the aim. It
+	/// fires a fast brass bullet (<see cref="SheriffsBullet"/>) that bounces once off a wall, and always bounces
+	/// towards an enemy when one is in sight. <b>Bullets</b>: every shot takes a bullet (<c>useAmmo =
+	/// AmmoID.Bullet</c>, vanilla's ammo rules), and whatever the bullet it fires the magnum's own ricocheting round
+	/// with the bullet's damage and knockback added (a special bullet's own effects don't carry over). The weapon's
+	/// damage was the user's 33 with no ammo; it is <see cref="Damage"/> now, so a Musket Ball (+7, the anchor's
+	/// own) gives the same 33 and better bullets more, as vanilla's guns.
 	/// </summary>
 	public class SheriffsRevolver : CogpunkItem, ISteamSkill
 	{
-		public const int Damage = 26, UseTime = 23;                // user-set 33 with no ammo = 26 + a Musket Ball's 7 (2026-11-09)
-		public const int BurstSteamCost = 20;                       // user-set
-		public const int BurstInterval = 4;                         // six shots span 20 ticks: "0.33 seconds of burst" (user-set 2026-11-05)
-		public const float AimSpread = 1f;                          // degrees either way, the left click (user-set 2026-11-05)
+		public const int Damage = 26, UseTime = 23;
+		public const int BurstSteamCost = 20;
+		public const int BurstInterval = 4;
+		public const float AimSpread = 1f;
 		public const float ShotSpeed = 16f;                         // px per update: 32 px/tick (the bullet updates twice a tick)
 		public const float BurstSpread = 0.05f;                     // radians each way: a fanned hammer isn't a rifle
-		public const float MuzzleDistance = 34f;                    // the bore of the 44 px magnum (52 px until 2026-11-05b)
+		public const float MuzzleDistance = 34f;
 
 		public int SkillSteamCost => BurstSteamCost;
 
@@ -58,7 +46,7 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = 2;                                          // + the player's base 4% = 6% (user-set)
+			Item.crit = 2;
 			Item.knockBack = 3.5f;
 			Item.DamageType = DamageClass.Ranged;
 			Item.useStyle = ItemUseStyleID.Shoot;
@@ -68,9 +56,9 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 			Item.noMelee = true;
 			Item.shoot = ModContent.ProjectileType<SheriffsBullet>();
 			Item.shootSpeed = ShotSpeed;
-			Item.useAmmo = AmmoID.Bullet;                           // 2026-11-09 (user): bullets, so the Law Hat counts it
+			Item.useAmmo = AmmoID.Bullet;
 			Item.UseSound = SoundID.Item41 with { Pitch = -0.15f };
-			Item.width = 44;                                // 2026-11-05b (user: "decrease a bit the size... on the player hand")
+			Item.width = 44;
 			Item.height = 24;
 			Item.value = Item.sellPrice(gold: 3);
 			Item.rare = ItemRarityID.Orange;

@@ -11,40 +11,37 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// Draws the <see cref="Firesaw"/> in its wielder's hand (2026-11-10; the item is <c>noUseGraphic</c>): the saw at the
-	/// swing's angle with its chain running (<c>FiresawSwing.png</c>, <see cref="Firesaw.Frames"/> frames, one every
-	/// <see cref="Firesaw.FrameTicks"/> ticks), its fire on top while it burns (<c>FiresawFire.png</c>, at full brightness),
-	/// and through the slash a smear (D4 rule 10): the saw again where it was the last <see cref="Ghosts"/> ticks, fainter
-	/// each tick back, under the real one (the Metal Wrench's smear, <c>MetalWrenchSmearLayer</c>).
-	/// <para>Under it all, the phantom slash (2026-11-10b, user: "add a slight phantom slash trail to each swing so it has more
-	/// cool motion animation"): a crescent over the arc the blade swept in the last <see cref="TrailTicks"/> ticks, round the
-	/// shoulder (vanilla's arm points along the blade, so the blade's line runs through the shoulder: the hand
-	/// <see cref="ArmReach"/> px out, decompiled <c>Player.GetFrontHandPosition</c>), its leading edge on the blade. The sheets
-	/// (<c>FiresawTrail.png</c>, <c>FiresawTrailFire.png</c> out to the fire's reach) hold <see cref="TrailFrames"/> crescents,
-	/// each <see cref="TrailStep"/> longer; the one nearest the sweep is turned onto the blade and mirrored for an up-slash,
-	/// added onto what is behind it (alpha 0 under premultiplied blending: light, never a dark smear) at
-	/// <see cref="TrailOpacity"/>, fuller the faster the blade moves. It grows through the slash and shrinks into the blade as
-	/// the swing settles.</para>
-	/// <para>Each copy is posed exactly as vanilla poses a held swing (decompiled <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>:
-	/// at <c>itemLocation</c>, turned by <c>itemRotation</c>, the item's scale, mirrored by <c>itemEffect</c>), except that its
-	/// pivot is the grip on the blade's axis (<see cref="Firesaw.GripX"/>, <see cref="Firesaw.GripY"/>) instead of the
-	/// sprite's corner, so the hand holds the grip with the fuel canister behind it. Every client draws every player's from
-	/// the synced use (<see cref="Firesaw.SwingAngle(Player, int)"/>) and the synced flame. D1: at most 9 draws, textures
-	/// cached on clients, no allocation. D0: textures never touched on a dedicated server; a missing one draws nothing; a
-	/// non-finite sweep draws no trail.</para>
+	/// Draws the <see cref="Firesaw"/> in its wielder's hand: the saw at the swing's angle with its chain running
+	/// (<c>FiresawSwing.png</c>, <see cref="Firesaw.Frames"/> frames, one every <see cref="Firesaw.FrameTicks"/>
+	/// ticks), its fire on top while it burns (<c>FiresawFire.png</c>, at full brightness), and through the slash a
+	/// smear: the saw again where it was the last <see cref="Ghosts"/> ticks, fainter each tick back, under the real
+	/// one (the Metal Wrench's smear, <c>MetalWrenchSmearLayer</c>).
+	/// <para>Under it all, the phantom slash: a crescent over the arc the blade swept in the last <see
+	/// cref="TrailTicks"/> ticks, round the shoulder (vanilla's arm points along the blade, so the blade's line runs
+	/// through the shoulder: the hand <see cref="ArmReach"/> px out, decompiled <c>Player.GetFrontHandPosition</c>),
+	/// its leading edge on the blade. The sheets (<c>FiresawTrail.png</c>, <c>FiresawTrailFire.png</c> out to the
+	/// fire's reach) hold <see cref="TrailFrames"/> crescents, each <see cref="TrailStep"/> longer; the one nearest
+	/// the sweep is turned onto the blade and mirrored for an up-slash, added onto what is behind it (alpha 0 under
+	/// premultiplied blending: light, never a dark smear) at <see cref="TrailOpacity"/>, fuller the faster the blade
+	/// moves. It grows through the slash and shrinks into the blade as the swing settles.</para>
+	/// <para>Each copy is posed exactly as vanilla poses a held swing (decompiled
+	/// <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: at <c>itemLocation</c>, turned by <c>itemRotation</c>, the
+	/// item's scale, mirrored by <c>itemEffect</c>), except that its pivot is the grip on the blade's axis (<see
+	/// cref="Firesaw.GripX"/>, <see cref="Firesaw.GripY"/>) instead of the sprite's corner, so the hand holds the
+	/// grip with the fuel canister behind it.</para>
 	/// </summary>
 	public sealed class FiresawLayer : PlayerDrawLayer
 	{
 		public const int Ghosts = 3;
 		private static readonly float[] Opacity = { 0.45f, 0.28f, 0.13f };
 
-		// --- the phantom slash (art/mechanist/make_firesaw_art.py: crescent frames, their pivot on the shoulder) ---
+		// the phantom slash
 		public const int TrailFrames = 6;
 		public const float TrailStep = 24f * MathHelper.Pi / 180f;   // frame k spans (k + 1) steps
 		public const int TrailTicks = 3;                             // the sweep it shows: the last 3 ticks
 		public const float TrailMin = 0.2f;                          // radians: a shorter sweep shows none
 		public const float TrailFull = 1.4f;                         // radians: a sweep this long shows at full opacity
-		public const float TrailOpacity = 0.5f;                      // "slight"
+		public const float TrailOpacity = 0.5f;
 		public const float ArmReach = 10f;                           // the hand's distance out along the blade from the shoulder
 		private const int TrailW = 168, TrailH = 96, TrailPivotX = 76, TrailPivotY = 92;
 		private const int FireTrailW = 226, FireTrailH = 128, FireTrailPivotX = 102, FireTrailPivotY = 124;

@@ -8,25 +8,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.MechArmy.Armor
 {
 	/// <summary>
-	/// Jaeger armor effects that need per-player state (user-set 2026-10-28):
-	/// <list type="bullet">
-	/// <item><b>Chestplate:</b> contact damage taken x <see cref="ContactDamageTaken"/> (hits from NPC bodies only,
-	/// <see cref="ModifyHitByNPC"/>; projectiles are untouched).</item>
-	/// <item><b>Set bonus, the ram:</b> every enemy the wearer's hitbox touches takes <see cref="RamDamage"/> melee damage
-	/// (scaled by the wearer's melee damage, rolling melee crit, knockback <see cref="RamKnockback"/> scaled by the set's
-	/// knockback bonus), at most once every <see cref="RamCooldown"/> ticks per enemy. The wearer still takes the enemy's
-	/// contact hit as usual (knockback immunity keeps them standing).</item>
-	/// </list>
-	/// <para>D2: the ram runs on the wearer's client (like a melee swing) through vanilla's
-	/// <see cref="Player.ApplyDamageToNPC"/>, which calls the hit hooks and sends the strike (decompiled
-	/// <c>Player.StrikeNPCDirect</c>: <c>NetMessage.SendStrikeNPC</c>). D1: one pass over the active NPCs per tick while the
-	/// set is worn, a per-NPC tick stamp (allocated once per player in <see cref="Initialize"/>), no allocation per tick.</para>
+	/// Jaeger armor effects that need per-player state:
+	/// <para>The ram runs on the wearer's client (like a melee swing) through vanilla's <see
+	/// cref="Player.ApplyDamageToNPC"/>, which calls the hit hooks and sends the strike (decompiled
+	/// <c>Player.StrikeNPCDirect</c>: <c>NetMessage.SendStrikeNPC</c>).</para>
 	/// </summary>
 	public sealed class JaegerArmorPlayer : ModPlayer
 	{
-		public const int RamDamage = 70;                // melee, user-set
+		public const int RamDamage = 70;
 		public const float RamKnockback = 7f;
-		public const int RamCooldown = 30;              // ticks between rams on the same enemy (my call)
+		public const int RamCooldown = 30;
 
 		public bool Ram;
 		public float ContactDamageTaken = 1f;

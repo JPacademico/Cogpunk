@@ -14,20 +14,11 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Bosses.Jadey
 {
 	/// <summary>
-	/// Jadey's jade minions (user, 2026-11-16: "this jade coin should spawn at random a jade golem, or 2 jade bats or jade beetle
-	/// ... where it lands"): the island's own <see cref="JadeGolem"/>, the <see cref="JadeBat"/> and the <see cref="JadeBeetle"/>,
-	/// made hers when one of her coins (<see cref="JadeCoin"/>) turns into them.
-	/// <list type="bullet">
-	/// <item>Her minions are lesser copies: <see cref="LifeScale"/> of their life (my call: a coin every 4 s would otherwise pile
-	/// up a Golem's 720 life every 12 s on average).</item>
-	/// <item>They drop nothing (no coins, items or banner kill, <see cref="PreKill"/>): they are summoned.</item>
-	/// <item>When Jadey is gone (killed, or leaving) they crumble back into jade (a synced instant kill on the server, every
-	/// <see cref="MasterCheckInterval"/> ticks).</item>
-	/// <item>Her channel consumes them (<see cref="Jadey"/>); <see cref="Count"/> is how many she has.</item>
-	/// </list>
-	/// <para>D2: the server sets the master as the minion is made (<see cref="OnSpawn"/>, inside <c>NPC.NewNPC</c>, before the
-	/// spawn's sync) and it rides every sync (<see cref="SendExtraAI"/>), so clients can draw her channel's streams from them.
-	/// D0: indices range-checked. D1: one int per NPC of the three types.</para>
+	/// Jadey's jade minions: the island's own <see cref="JadeGolem"/>, the <see cref="JadeBat"/> and the <see
+	/// cref="JadeBeetle"/>, made hers when one of her coins (<see cref="JadeCoin"/>) turns into them.
+	/// <para>The server sets the master as the minion is made (<see cref="OnSpawn"/>, inside <c>NPC.NewNPC</c>,
+	/// before the spawn's sync) and it rides every sync (<see cref="SendExtraAI"/>), so clients can draw her
+	/// channel's streams from them.</para>
 	/// </summary>
 	public sealed class JadeyMinion : GlobalNPC
 	{

@@ -15,8 +15,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 		public int Width => Rows.Length > 0 ? Rows[0].Length : 0;
 		public int Height => Rows.Length;
 
-		/// <summary>Non-empty and rectangular. <see cref="OldBrassTownPass"/> skips a building that fails this (D0: no row is
-		/// ever indexed past its end).</summary>
+		/// <summary>Non-empty and rectangular. <see cref="OldBrassTownPass"/> skips a building that fails this.</summary>
 		public bool IsValid() {
 			if (Rows == null || Rows.Length == 0 || Rows[0] == null || Rows[0].Length == 0) {
 				return false;
@@ -33,26 +32,22 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 	}
 
 	/// <summary>
-	/// The buildings of Old Brass Town (2026-11-03), drawn as text so they are easy to read and change. Built from
-	/// the town's own blocks and vanilla furniture in <see cref="OldBrassTownPass"/>; checked by
-	/// <c>tools/sim/old_brass_town_sim.py</c> (equal widths, every piece of furniture inside the grid, on free cells and
-	/// standing on something solid), which also renders the town for the D5 proof.
-	/// <para>Legend. Blocks and air:
-	/// <c>' '</c> leave the cavern as it is ·
-	/// <c>.</c> interior air, Weathered Plank Wall behind ·
-	/// <c>P</c> Weathered Planks · <c>B</c> Tarnished Brass Plating · <c>S</c> Brass Sandstone (blocks, plank wall behind) ·
-	/// <c>W</c> window (air, Glass Wall) · <c>F</c> bars (air, Iron Fence wall) · <c>D</c> doorway (air, plank wall) ·
-	/// <c>p</c> wood platform (plank wall) · <c>a</c> awning platform (cavern wall kept) · <c>I</c> Wooden Beam (cavern wall
-	/// kept) · <c>w</c> water (plank wall).</para>
-	/// <para>Furniture, placed after the blocks at the cell marked (vanilla <c>WorldGen.PlaceObject</c>, anchored at the
-	/// tile's <c>TileObjectData</c> origin; decompiled): <c>T</c> wooden table (bottom middle of 3x2) · <c>n</c> piano
-	/// (bottom middle of 3x2) · <c>o</c> bookcase (bottom middle of 3x4) · <c>k</c> keg (bottom left of 2x2) · <c>c</c> /
-	/// <c>C</c> wooden chair facing left / right (bottom of 1x2) · <c>X</c> barrel (bottom left of 2x2,
-	/// <c>WorldGen.PlaceChest</c>, filled with the town's loot) · <c>G</c> the bank vault's locked Brass Strongbox (bottom
-	/// left of 2x2: vanilla's Gold Chest loot, the Sheriff's Revolver and a Broken Whistle; <see cref="OldBrassTownChests"/>;
-	/// the column right of it needs air over a solid floor) · <c>m</c> mug (on a table or platform) · <c>L</c>
-	/// chain lantern (top of 1x2, hangs from the solid block above) · <c>t</c> desert torch. The other cells of a piece
-	/// of furniture are <c>.</c> (or <c>F</c>/<c>W</c>, whose wall they keep).</para>
+	/// The buildings of Old Brass Town, drawn as text so they are easy to read and change. Built from the town's own
+	/// blocks and vanilla furniture in <see cref="OldBrassTownPass"/>.
+	/// <para>Legend. Blocks and air: <c>' '</c> leave the cavern as it is · <c>.</c> interior air, Weathered Plank
+	/// Wall behind · <c>P</c> Weathered Planks · <c>B</c> Tarnished Brass Plating · <c>S</c> Brass Sandstone
+	/// (blocks, plank wall behind) · <c>W</c> window (air, Glass Wall) · <c>F</c> bars (air, Iron Fence wall) ·
+	/// <c>D</c> doorway (air, plank wall) · <c>p</c> wood platform (plank wall) · <c>a</c> awning platform (cavern
+	/// wall kept) · <c>I</c> Wooden Beam (cavern wall kept) · <c>w</c> water (plank wall).</para>
+	/// <para>Furniture, placed after the blocks at the cell marked (vanilla <c>WorldGen.PlaceObject</c>, anchored at
+	/// the tile's <c>TileObjectData</c> origin; decompiled): <c>T</c> wooden table (bottom middle of 3x2) · <c>n</c>
+	/// piano (bottom middle of 3x2) · <c>o</c> bookcase (bottom middle of 3x4) · <c>k</c> keg (bottom left of 2x2) ·
+	/// <c>c</c> / <c>C</c> wooden chair facing left / right (bottom of 1x2) · <c>X</c> barrel (bottom left of 2x2,
+	/// <c>WorldGen.PlaceChest</c>, filled with the town's loot) · <c>G</c> the bank vault's locked Brass Strongbox
+	/// (bottom left of 2x2: vanilla's Gold Chest loot, the Sheriff's Revolver and a Broken Whistle; <see
+	/// cref="OldBrassTownChests"/>; the column right of it needs air over a solid floor) · <c>m</c> mug (on a table
+	/// or platform) · <c>L</c> chain lantern (top of 1x2, hangs from the solid block above) · <c>t</c> desert torch.
+	/// The other cells of a piece of furniture are <c>.</c> (or <c>F</c>/<c>W</c>, whose wall they keep).</para>
 	/// </summary>
 	internal static class OldBrassTownBlueprints
 	{

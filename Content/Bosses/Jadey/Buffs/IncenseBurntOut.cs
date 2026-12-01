@@ -6,9 +6,9 @@ using Terraria.Localization;
 namespace Cogpunk.Content.Bosses.Jadey.Buffs
 {
 	/// <summary>
-	/// The <see cref="Weapons.IncenseMace"/>'s censer rekindling (user-set 2026-11-18: "30 seconds cooldown"): its right click
-	/// waits for this to end. A debuff the player can't cancel and the Nurse can't take off; saved with the player and kept
-	/// through death (<c>Main.persistentBuff</c>), so dying doesn't relight the censer early.
+	/// The <see cref="Weapons.IncenseMace"/>'s censer rekindling: its right click waits for this to end. A debuff
+	/// the player can't cancel and the Nurse can't take off; saved with the player and kept through death
+	/// (<c>Main.persistentBuff</c>), so dying doesn't relight the censer early.
 	/// </summary>
 	public class IncenseBurntOut : CogpunkBuff
 	{

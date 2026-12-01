@@ -105,9 +105,9 @@ namespace Cogpunk.Content.Furniture
 			Chest.DestroyChest(i, j);
 		}
 
-		// --- glow (client only; ModifyLight and DrawEffects never run on a dedicated server) ---------------------------
+		// glow (client only; ModifyLight and DrawEffects never run on a dedicated server)
 
-		/// <summary>0..1 brightness of the cache pulse: a 40-tick swell at the start of every 120-tick period.</summary>
+		/// <summary>0.1 brightness of the cache pulse: a 40-tick swell at the start of every 120-tick period.</summary>
 		public static float Pulse() {
 			uint t = Main.GameUpdateCount % PulsePeriod;
 			return t < PulseLength ? MathF.Sin(MathF.PI * t / PulseLength) : 0f;
@@ -148,7 +148,7 @@ namespace Cogpunk.Content.Furniture
 			}
 		}
 
-		// --- chest UI (ExampleMod ExampleChest; a sealed cache never reaches the opening code) -----------------------
+		// chest UI (ExampleMod ExampleChest; a sealed cache never reaches the opening code)
 
 		public static string MapChestName(string name, int i, int j) {
 			int left = i;

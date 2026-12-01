@@ -19,36 +19,32 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.OldBrassTown.Generation
 {
 	/// <summary>
-	/// Builds Old Brass Town (user-set 2026-11-03): a cavern in the middle of the underground desert holding an abandoned
-	/// old-west street, like Calamity's Sunken Sea is placed there. Runs late (after vanilla's "Micro Biomes"), so the
-	/// desert hive and everything vanilla puts in it already exist.
+	/// Builds Old Brass Town: a cavern in the middle of the underground desert holding an abandoned old-west street,
+	/// like Calamity's Sunken Sea is placed there. Runs late (after vanilla's "Micro Biomes"), so the desert hive
+	/// and everything vanilla puts in it already exist.
 	/// <para>Steps:
 	/// <list type="number">
-	/// <item>Size and place: <see cref="WidthFraction"/> of the hive's width (vanilla <c>GenVars.UndergroundDesertHiveLocation</c>,
-	/// decompiled <c>DesertBiome.ExportDescriptionToEngine</c>; 320 tiles wide on a small world, 640 on a large one),
-	/// clamped to <see cref="MinWidth"/>-<see cref="MaxWidth"/>, centred <see cref="CentreDepth"/> down the hive. Up to
-	/// <see cref="PlacementAttempts"/> nearby centres are tried until the footprint holds no dungeon, temple or Shimmer
-	/// and stays clear of the Junkyard; otherwise the town is skipped (logged once).</item>
+	/// <item>Size and place: <see cref="WidthFraction"/> of the hive's width (vanilla
+	/// <c>GenVars.UndergroundDesertHiveLocation</c>, decompiled <c>DesertBiome.ExportDescriptionToEngine</c>; 320
+	/// tiles wide on a small world, 640 on a large one), clamped to <see cref="MinWidth"/>-<see cref="MaxWidth"/>,
+	/// centred <see cref="CentreDepth"/> down the hive. Up to <see cref="PlacementAttempts"/> nearby centres are
+	/// tried until the footprint holds no dungeon, temple or Shimmer and stays clear of the Junkyard; otherwise the
+	/// town is skipped (logged once).</item>
 	/// <item>Carve: a cavern with a low superellipse roof (<see cref="CeilingExponent"/>; a ragged ceiling with
 	/// stalactites) over an elliptical bowl cut flat at the street (<see cref="FloorLevel"/>), wrapped in at least
-	/// <see cref="ShellThickness"/> tiles of Brass Sandstone whose outer edge is roughened into the desert, with veins of
-	/// Tarnished Brass Ore, all backed by Brass Sandstone Wall. tools/sim/old_brass_town_sim.py --sweep checks that every
-	/// building fits under the roof on every world size.</item>
-	/// <item>Build: the buildings of <see cref="OldBrassTownBlueprints"/> along the street (the saloon in the middle, each
-	/// side shuffled, the whole row mirrored half the time), lamp posts in the gaps, then the furniture and the loot: the
-	/// bank vault's locked Brass Strongbox and the buried cache with its key (<see cref="OldBrassTownChests"/>, user-set
-	/// 2026-11-04).</item>
+	/// <see cref="ShellThickness"/> tiles of Brass Sandstone whose outer edge is roughened into the desert, with
+	/// veins of Tarnished Brass Ore, all backed by Brass Sandstone Wall. --sweep checks that every building fits
+	/// under the roof on every world size.</item>
+	/// <item>Build: the buildings of <see cref="OldBrassTownBlueprints"/> along the street (the saloon in the
+	/// middle, each side shuffled, the whole row mirrored half the time), lamp posts in the gaps, then the furniture
+	/// and the loot: the bank vault's locked Brass Strongbox and the buried cache with its key.</item>
 	/// <item>Connect: a mine tunnel from each end of the cavern out into the hive's caves.</item>
-	/// </list></para>
-	/// <para>D0: every loop is bounded by the cavern's size (or a fixed attempt count); every tile goes through
-	/// <see cref="TileSafety"/> and the footprint keeps <see cref="WorldMargin"/> from the world's edge; chests and signs
-	/// the cavern overwrites are unregistered first; the footprint is framed afterwards, which also removes the remains
-	/// of furniture the edge cut through (vanilla <c>Item.NewItem</c> returns early while <c>WorldGen.gen</c> is set, so
-	/// nothing drops). A failure is caught by <see cref="SafeGenPass"/> and world creation continues.</para>
+	/// </list>
+	/// </para>
 	/// </summary>
 	internal sealed class OldBrassTownPass : SafeGenPass
 	{
-		// --- size and place (tiles) ---
+		// size and place (tiles)
 		public const double WidthFraction = 0.55;      // of the desert hive's width
 		public const int MinWidth = 110;
 		public const int MaxWidth = 220;
@@ -73,7 +69,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 		public const int PlacementAttempts = 8;
 		public const int ShimmerRadius = 125;          // WorldGen.ShimmerMakeBiome works within +-genRand.Next(105, 125)
 
-		// --- the street ---
+		// the street
 		public const int StreetMargin = 6;             // free street kept at each end
 		public const int MinStreetHeadroom = 4;        // a flat column counts as street with this much air above it
 		public const int MinGap = 4;
@@ -81,17 +77,17 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 		public const int HeadRoom = 3;                 // air kept between a building and the ceiling
 		public const int LampGap = 3;                  // a gap at least this wide gets a lamp post
 
-		// --- tunnels and ore ---
+		// tunnels and ore
 		public const int TunnelLength = 45;
 		public const int TunnelHeight = 3;
 		public const int TunnelDrift = 6;              // rows a tunnel may climb from where it starts
 		public const int OreVeinSpacing = 6;           // one vein per this many columns of footprint
 
-		// --- the buried cache ---
+		// the buried cache
 		public const int CacheDepth = 4;               // rows of rock from the street down to the cache's pocket
 		public const int CacheHeight = 3;              // the pocket: 4 wide, this tall, the chest on its floor
 
-		// --- vanilla styles (decompiled Item.SetDefaults) ---
+		// vanilla styles (decompiled Item.SetDefaults)
 		private const int DesertTorchStyle = 16;       // ItemID.DesertTorch: DefaultToTorch(16)
 		private const int BarrelStyle = 5;             // ItemID.Barrel: createTile 21, placeStyle 5
 		private const int MugStyle = 4;                // ItemID.Mug: createTile 13, placeStyle 4
@@ -184,7 +180,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			cacheSpots.Clear();
 		}
 
-		// --- site -------------------------------------------------------------------------------------------------------
+		// site
 
 		private bool ChooseCentre(Rectangle hive) {
 			int margin = (int)Math.Ceiling(ry) + ShellThickness + ShellNoise;
@@ -263,7 +259,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			return tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Shimmer;
 		}
 
-		// --- shape --------------------------------------------------------------------------------------------------
+		// shape
 
 		/// <summary>Per column: the cavern's air (a superellipse roof with a ragged ceiling over an elliptical bowl, cut flat
 		/// at the street) and the rock around it (the same shape, larger and ragged).</summary>
@@ -307,8 +303,10 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			}
 		}
 
-		/// <summary>The roof's height (0..1 of the half-height) at <paramref name="u"/> (-1..1 across): a superellipse of
-		/// <see cref="CeilingExponent"/>, which stays high further out than an ellipse.</summary>
+		/// <summary>
+		/// The roof's height (0.1 of the half-height) at <paramref name="u"/> (-1.1 across): a superellipse of <see
+		/// cref="CeilingExponent"/>, which stays high further out than an ellipse.
+		/// </summary>
 		private static double Roof(double u) => Math.Pow(1.0 - Math.Pow(Math.Abs(u), CeilingExponent), 1.0 / CeilingExponent);
 
 		/// <summary>Smooth value noise in [0, amplitude]: random control points every <see cref="NoiseStep"/> columns,
@@ -342,7 +340,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			return airBottom[i] == floorY - 1 && airBottom[i] - airTop[i] + 1 >= MinStreetHeadroom;
 		}
 
-		// --- carving --------------------------------------------------------------------------------------------------
+		// carving
 
 		/// <summary>Unregisters every chest and sign the footprint touches and clears all four of its tiles (one may stick
 		/// out of the footprint), so no chest entry is left without its tile and no half chest without its entry.</summary>
@@ -492,7 +490,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			}
 		}
 
-		// --- the street -------------------------------------------------------------------------------------------------
+		// the street
 
 		/// <summary>Lays the buildings along the street, centred, with lamp posts in the gaps. Returns how many were built.</summary>
 		private int BuildStreet(List<Piece> furniture) {
@@ -679,7 +677,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			tile.TileFrameY = 0;
 		}
 
-		// --- furniture and loot -----------------------------------------------------------------------------------------
+		// furniture and loot
 
 		/// <summary>Standing furniture first (mugs need their tables), then mugs, lanterns and torches. Vanilla checks each
 		/// spot (<c>TileObject.CanPlace</c>); a piece that doesn't fit is simply left out.</summary>
@@ -756,9 +754,10 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			}
 		}
 
-		/// <summary>The bank vault (user-set 2026-11-04: "this house chest should contain normal gold underground chest loot +
-		/// the Sheriff's Revolver and a Broken Whistle"): a Gold Chest with vanilla's loot and those two, turned into the
-		/// locked Brass Strongbox that only the buried cache's Sheriff's Key opens.</summary>
+		/// <summary>
+		/// The bank vault: a Gold Chest with vanilla's loot and those two, turned into the locked Brass Strongbox that
+		/// only the buried cache's Sheriff's Key opens.
+		/// </summary>
 		private void PlaceVault(int x, int y) {
 			int index = OldBrassTownChests.PlaceGoldChest(x, y);
 			if (index < 0) {
@@ -775,15 +774,15 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			OldBrassTownChests.Add(chest, ModContent.ItemType<BrokenWhistle>(), 1);
 		}
 
-		// --- the buried cache -------------------------------------------------------------------------------------------
+		// the buried cache
 
 		/// <summary>
-		/// The buried cache (user-set 2026-11-04: "a single buried secret chest ... with normal golden underground chest
-		/// loot + the Sheriff's Key"): a Gold Chest with vanilla's loot and the key, sealed in a pocket of rock
-		/// <see cref="CacheDepth"/> rows under the street beneath one of the lamp posts (a random one with rock all round);
-		/// two Weathered Planks in the street over it are the only hint (my call).
-		/// <para>So the revolver and the whistle always stay reachable: if the bank's strongbox wasn't built, the cache holds
-		/// them instead of the key; if no spot fits the cache, the strongbox is left unlocked. Both logged once.</para>
+		/// The buried cache: a Gold Chest with vanilla's loot and the key, sealed in a pocket of rock <see
+		/// cref="CacheDepth"/> rows under the street beneath one of the lamp posts (a random one with rock all round);
+		/// two Weathered Planks in the street over it are the only hint.
+		/// <para>So the revolver and the whistle always stay reachable: if the bank's strongbox wasn't built, the cache
+		/// holds them instead of the key; if no spot fits the cache, the strongbox is left unlocked. Both logged
+		/// once.</para>
 		/// </summary>
 		private void BuryCache() {
 			int count = cacheSpots.Count;
@@ -861,16 +860,16 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			slot++;
 		}
 
-		// --- the Fundamental Stone ------------------------------------------------------------------------------------------
+		// the Fundamental Stone
 
 		/// <summary>
-		/// Westworld's Fundamental Stone (user, 2026-11-10: "one on the westworld"; <see cref="Secrets.FundamentalStones"/>):
-		/// at the west end of the street, standing on the street's level in a niche cut into the cavern's rock (the bowl rises
-		/// and the roof drops there, so the stone, 6 tiles tall, needs the room cut). The niche is the stone's footprint, a
-		/// column of air either side and a row over it, backed by the cavern's wall; it is cut only where it and a ring of two
-		/// tiles round it lie in the town's own footprint (so it never opens the shell to the desert) and only through the
-		/// cavern's rock (never a building, lamp or furniture). If the west end won't take it, the niche slides east a column at
-		/// a time (<see cref="StoneNicheAttempts"/>). Falling blocks over it are turned to Brass Sandstone so its roof holds.
+		/// Westworld's Fundamental Stone: at the west end of the street, standing on the street's level in a niche cut
+		/// into the cavern's rock (the bowl rises and the roof drops there, so the stone, 6 tiles tall, needs the room
+		/// cut). The niche is the stone's footprint, a column of air either side and a row over it, backed by the
+		/// cavern's wall; it is cut only where it and a ring of two tiles round it lie in the town's own footprint (so
+		/// it never opens the shell to the desert) and only through the cavern's rock (never a building, lamp or
+		/// furniture). If the west end won't take it, the niche slides east a column at a time (<see
+		/// cref="StoneNicheAttempts"/>). Falling blocks over it are turned to Brass Sandstone so its roof holds.
 		/// </summary>
 		private void PlaceFundamentalStone() {
 			if (streetWest < 0) {
@@ -933,7 +932,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 			return true;
 		}
 
-		// --- tunnels ----------------------------------------------------------------------------------------------------
+		// tunnels
 
 		/// <summary>
 		/// A 3-tall mine tunnel from the cavern's end on one side (<paramref name="dir"/> -1 left, 1 right), drifting

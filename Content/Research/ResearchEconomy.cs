@@ -7,16 +7,14 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Research
 {
-	/// <summary>Coins into a bank, as vanilla counts them (Passive Income, 2026-11-26; Real Estate Speculation, 0.4.0).</summary>
+	/// <summary>Coins into a bank, as vanilla counts them.</summary>
 	public static class ResearchEconomy
 	{
 		/// <summary>Coins of a kind that make one of the next (vanilla's <c>Player.DoCoins</c>: 100).</summary>
 		public const int CoinsPerNext = 100;
-		/// <summary>D0 cap on copper coins generated per second so even modded NPC crowds keep the loop bounded.</summary>
 		public const int MaxCopperPerSecond = 100;
 
-		/// <summary>"Real Estate Speculation" (user-set 2026-11-27, 0.4.0: "makes so the piggy bank generates one more copper per
-		/// second per housed town npcs (guide, traveling merchant, and pets do not count)"): housed resident town NPCs.</summary>
+		/// <summary>"Real Estate Speculation": housed resident town NPCs.</summary>
 		public static int HousedResidents() {
 			int n = 0;
 			foreach (NPC npc in Main.ActiveNPCs) {
@@ -83,16 +81,13 @@ namespace Cogpunk.Content.Research
 	}
 
 	/// <summary>
-	/// The reforge nodes (user-set 2026-11-26): "You broke it!": "makes so itens that are with a negative reforge modifier are 40%
-	/// cheaper to reforge" (<see cref="ReforgePrice"/>), and its "?" lifts the first time the player reforges an item
-	/// (<see cref="PostReforge"/>); "Build Terraria 2, make no mistakes.": "gives slightly less chance for negative reforges" (a
-	/// negative prefix rolled at the Goblin Tinkerer is rolled again <see cref="ResearchNodes.NegativeRerollChance"/> of the time:
-	/// <see cref="AllowPrefix"/>; tModLoader rolls up to 50 times, so this can't loop).
-	/// <para>A negative prefix: one that lowers its item's value, as vanilla prices prefixes (decompiled <c>Item.Prefix</c>: the
-	/// value is scaled by the square of the stats' product, so below 1 is the prefixes vanilla shows a rarity lower; modded
-	/// prefixes too, through their own <c>ModifyValue</c>): found once, by putting each prefix on a sample item of a kind that
-	/// takes it (<see cref="ResearchPrefixes"/>).</para>
-	/// <para>D2: all on the reforging player's own client (the Goblin Tinkerer's window). D1: a table lookup.</para>
+	/// The reforge nodes: "You broke it!?Build Terraria 2, make no mistakes.": (a negative prefix rolled at the
+	/// Goblin Tinkerer is rolled again <see cref="ResearchNodes.NegativeRerollChance"/> of the time: <see
+	/// cref="AllowPrefix"/>; tModLoader rolls up to 50 times, so this can't loop).
+	/// <para>A negative prefix: one that lowers its item's value, as vanilla prices prefixes (decompiled
+	/// <c>Item.Prefix</c>: the value is scaled by the square of the stats' product, so below 1 is the prefixes
+	/// vanilla shows a rarity lower; modded prefixes too, through their own <c>ModifyValue</c>): found once, by
+	/// putting each prefix on a sample item of a kind that takes it (<see cref="ResearchPrefixes"/>).</para>
 	/// </summary>
 	public sealed class ResearchReforge : GlobalItem
 	{
@@ -154,7 +149,7 @@ namespace Cogpunk.Content.Research
 				}
 			}
 			catch (Exception e) {
-				SafeLog.Error("Research.Prefixes", e);                   // D0: the nodes do nothing rather than break loading
+				SafeLog.Error("Research.Prefixes", e);                   // the nodes do nothing rather than break loading
 				table = new bool[count];
 			}
 			negative = table;

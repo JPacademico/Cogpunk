@@ -13,12 +13,11 @@ using Terraria.UI.Chat;
 namespace Cogpunk.Core.UI
 {
 	/// <summary>
-	/// Biome introduction banner: a large title at the top centre of the screen that fades in quickly, holds for three
-	/// seconds and fades out, framed by the brass cog ornament (<c>Assets/UI/BiomeTitleOrnament.png</c>).
-	/// <para>Client-local by design: call <see cref="Show"/> only for <c>Main.myPlayer</c> (a biome's <c>OnEnter</c> also runs
-	/// for other players on some sides). Nothing is synced and nothing runs on a dedicated server. A title that was shown
-	/// less than <see cref="RepeatCooldown"/> ticks ago is not shown again, so walking back and forth across a biome edge
-	/// doesn't spam it.</para>
+	/// Biome introduction banner.png</c>).
+	/// <para>Client-local by design: call <see cref="Show"/> only for <c>Main.myPlayer</c> (a biome's <c>OnEnter</c>
+	/// also runs for other players on some sides). Nothing is synced and nothing runs on a dedicated server. A title
+	/// that was shown less than <see cref="RepeatCooldown"/> ticks ago is not shown again, so walking back and forth
+	/// across a biome edge doesn't spam it.</para>
 	/// </summary>
 	public sealed class BiomeTitleSystem : ModSystem
 	{

@@ -20,73 +20,54 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant
 {
 	/// <summary>
-	/// Tar Tyrant, the Junkyard tar pool's boss, fished out of the tar with a <see cref="Summon.Scrapworm"/> (the way the
-	/// Truffle Worm calls Duke Fishron). Reworked 2026-10-29 (user): a mass of tar with the bones of a dinosaur sticking
-	/// out of it (a Tyrannosaurus skull for a head, a ridge of spines, ribs, a femur in its back, a bone claw), T3 (after
-	/// Skeletron, anchor Deerclops), three planes, every animation tweened from key poses. (A redraw from the user's
-	/// reference painting replaced this look for a few hours the same day; the user asked for this one back, on the
-	/// redraw's animation; on 2026-10-30 the user asked for a fusion: this design's colours and bones on the redraw's
-	/// hunched, less round build, with its horns on the skull.)
-	/// <para><b>Loop:</b> <see cref="DowntimeTicks"/> (3 s; <see cref="EnragedDowntimeTicks"/> enraged) of oozing after its
-	/// target between attacks, then one attack: too far (<see cref="FarRange"/>, or out of reach for
-	/// <see cref="OutOfReachTicks"/>, King Slime's rule) it <b>melts</b> into the ground and rises where the target will
-	/// be in a second; otherwise, at random and never twice in a row, it <b>burps</b> three bubbles that grow and burst
-	/// into Living Tar, <b>spits</b> a fan of three globs that leave tar on the ground, or raises its claw and
-	/// <b>summons</b> a screen-wide row of bone spikes out of the ground. All fight long, on its own, its back heaves and
-	/// <b>flings bones</b> every 3.5 s (<see cref="VentInterval"/>: three bones that bounce once). Every telegraph is 30
-	/// ticks or more (D3, T0-T4), and every hit it lands gives <see cref="PlagueTicks"/> of Tar Plague (the user's "tar
-	/// poisoning").</para>
-	/// <para><b>Shedding tar:</b> every 2% of its life lost a Living Tar splashes off it (<see cref="SpawnLostTar"/>, at
-	/// most <see cref="MaxSlimes"/> alive) and it shrinks by 1% (<see cref="Size"/>: half its size at the end, like vanilla's
-	/// King Slime; the sprite is drawn scaled, the hitboxes and the AI points follow).</para>
-	/// <para><b>Enrage</b> at a third of its life, with its own attack (<see cref="Phase.Rage"/>): it growls, melts away,
-	/// and a tar claw comes up out of the ground under its target five times (a "!" and a boiling patch 8 tiles wide, 1.5 s
-	/// to get out), then it rises on the other side of the target, roars, and attacks every 1.5 s from then on.</para>
-	/// <para><b>Focus</b> (the rule for every boss since 2026-11-09, <see cref="BossNPC"/>): it hunts the player who does the
-	/// most damage, switching to the top damage dealer among the others every 5 s; with no damage yet, the closest player
-	/// (in the Junkyard first: <see cref="TargetTieBreak"/>). It glides on the ground, so it is not a floaty boss.</para>
-	/// <para>Boss-fight rules (user, 2026-10-26): rises with a title card under a camera lock; dies in a camera-locked
-	/// cinematic (the tar lets go of the bones and runs back into its puddle) with the "Defeated" card
-	/// (<see cref="BossNPC"/>); no natural spawns around it; melts away when nobody has been in the Junkyard for
-	/// <see cref="LeaveGraceTicks"/>; hitboxes follow the art (<see cref="R.Hit"/> strips, scaled with it).</para>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/bosses.csv; anchor Deerclops, Expert 11900 life / 10 defense / 40
-	/// contact / 52 ice spikes / 72 debris): <see cref="ExpertLife"/> life (+35% per extra player), <see cref="BaseDefense"/>
-	/// defense, <see cref="ExpertContactDamage"/> contact; glob <see cref="GlobDamage"/>, bone spike <see cref="SpikeDamage"/>,
-	/// flung bone <see cref="BackBoneDamage"/> (the user's "small damage"), claw <see cref="ClawDamage"/> (user-set).
-	/// Loot (<see cref="TarTyrantLoot"/>): Bones, Tar Drops, at least one piece of the Tyrant armor; the Serene Tear in the
-	/// bag.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer (<see cref="StateMachineNPC"/>), <c>ai[2]</c> spare, <c>ai[3]</c>
-	/// the enraged flag; the melt's and the rage's destination and the bone volley's count in <see cref="SendExtraAI"/>. The
-	/// server decides, targets and spawns; the ooze, the surface following, the size (from the synced life), the volley's
-	/// count and the pose run on every side.</para>
+	/// Tar Tyrant, the Junkyard tar pool's boss, fished out of the tar with a <see cref="Summon.Scrapworm"/> (the
+	/// way the Truffle Worm calls Duke Fishron). a mass of tar with the bones of a dinosaur sticking out of it (a
+	/// Tyrannosaurus skull for a head, a ridge of spines, ribs, a femur in its back, a bone claw), T3 (after
+	/// Skeletron, anchor Deerclops), three planes, every animation tweened from key poses.
+	/// <para><b>Loop:</b> <see cref="DowntimeTicks"/> (3 s; <see cref="EnragedDowntimeTicks"/> enraged) of oozing
+	/// after its target between attacks, then one attack: too far (<see cref="FarRange"/>, or out of reach for <see
+	/// cref="OutOfReachTicks"/>, King Slime's rule) it <b>melts</b> into the ground and rises where the target will
+	/// be in a second; otherwise, at random and never twice in a row, it <b>burps</b> three bubbles that grow and
+	/// burst into Living Tar, <b>spits</b> a fan of three globs that leave tar on the ground, or raises its claw and
+	/// <b>summons</b> a screen-wide row of bone spikes out of the ground. All fight long, on its own, its back
+	/// heaves and <b>flings bones</b> every 3.5 s (<see cref="VentInterval"/>: three bones that bounce once). Every
+	/// telegraph is 30 ticks or more, and every hit it lands gives <see cref="PlagueTicks"/> of Tar Plague.</para>
+	/// <para><b>Shedding tar:</b> every 2% of its life lost a Living Tar splashes off it (<see
+	/// cref="SpawnLostTar"/>, at most <see cref="MaxSlimes"/> alive) and it shrinks by 1% (<see cref="Size"/>: half
+	/// its size at the end, like vanilla's King Slime; the sprite is drawn scaled, the hitboxes and the AI points
+	/// follow).</para>
+	/// <para><b>Enrage</b> at a third of its life, with its own attack (<see cref="Phase.Rage"/>): it growls, melts
+	/// away, and a tar claw comes up out of the ground under its target five times (a "!Defeated" card (<see
+	/// cref="BossNPC"/>); no natural spawns around it; melts away when nobody has been in the Junkyard for <see
+	/// cref="LeaveGraceTicks"/>; hitboxes follow the art (<see cref="R.Hit"/> strips, scaled with it).</para>
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer (<see cref="StateMachineNPC"/>), <c>ai[2]</c> spare,
+	/// <c>ai[3]</c> the enraged flag; the melt's and the rage's destination and the bone volley's count in <see
+	/// cref="SendExtraAI"/>.</para>
 	/// </summary>
 	[AutoloadBossHead]
 	public partial class TarTyrant : BossNPC
 	{
 		public enum Phase { Emerge, Idle, Burp, Spit, Melt, Summon, Rage, Retreat, Dying }
 
-		// --- stats (Expert, docs/balance/bosses.csv) -------------------------------------------------------------------
-		// 2026-11-18 (user: every boss 10-35% over its tier's vanilla boss, by difficulty): Deerclops's 11900 + 20% (it was 11000)
 		public const int ExpertLife = 14300;
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 12;
 		public const int ExpertContactDamage = 50;
 		public const int GlobDamage = 50, SpikeDamage = 55, BackBoneDamage = 30, ClawDamage = 125;
-		/// <summary>Tar Plague from every hit (user, 2026-10-29: "tar poisoning for 1 second").</summary>
 		public const int PlagueTicks = 60;
 		public const float EnrageLifeFraction = 0.33f;
 
-		// --- shedding tar: a Living Tar and 1% of its size every 2% of its life (user, 2026-10-29) ------------------------
+		// shedding tar: a Living Tar and 1% of its size every 2% of its life
 		public const int SizeSteps = 50;
 		public const float ShrinkPerStep = 0.01f;
 		public const int MaxSlimes = 12;
 		public const int MaxSlimesPerTick = 2;
 
-		// --- size, pacing, targeting -----------------------------------------------------------------------------------
+		// size, pacing, targeting
 		public const int HitboxWidth = R.BodyRight - R.BodyLeft;
 		public const int HitboxHeight = -R.BodyTop;
 		public const int RigShiftX = (R.BodyLeft + R.BodyRight) / 2;
-		public const int DowntimeTicks = 180, EnragedDowntimeTicks = 90;   // user-set: 3 s, 1.5 s enraged
+		public const int DowntimeTicks = 180, EnragedDowntimeTicks = 90;
 		public const float OozeSpeed = 1.6f, EnragedOozeSpeed = 2.2f;
 		public const float OozeAccel = 0.06f;
 		public const float HoldDistance = 9f * 16f;        // it stops oozing this close to its target
@@ -99,7 +80,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const int LeaveGraceTicks = 60;
 		public const int JunkyardCheckInterval = 10;
 
-		// --- intro, retreat, death -----------------------------------------------------------------------------------------
+		// intro, retreat, death
 		public const int RiseTicks = 120, RoarTicks = 60;
 		public const int EmergeTicks = RiseTicks + RoarTicks;
 		public const int TitleTick = 70;
@@ -138,7 +119,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 
 		public bool IsEmerging => CurrentPhase == Phase.Emerge;
 
-		/// <summary>2% steps of life lost (0..49), from the synced life.</summary>
+		/// <summary>2% steps of life lost (0.49), from the synced life.</summary>
 		public int LostSteps => NPC.lifeMax <= 0 ? 0 : Math.Clamp((int)((long)(NPC.lifeMax - Math.Max(0, NPC.life)) * SizeSteps / NPC.lifeMax), 0, SizeSteps - 1);
 
 		/// <summary>1 at full life, 1% smaller every 2% of life lost (0.51 at the end).</summary>
@@ -188,7 +169,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			NPC.value = Item.buyPrice(gold: 5);           // Deerclops' 5 gold (terraria.wiki.gg)
 			NPC.SpawnWithHigherTime(30);
 			if (!Main.dedServ) {
-				Music = MusicID.Boss3;                       // vanilla's "Boss 3" until his own track (user, 2026-11-26)
+				Music = MusicID.Boss3;
 			}
 		}
 
@@ -262,7 +243,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		/// (<see cref="TarTyrantLoot"/>).</summary>
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<TarTyrantBag>()));
-			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.StickyPages>());   // 2026-11-17: one per player, first defeat
+			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.StickyPages>());
 			LeadingConditionRule classic = new(new Conditions.NotExpert());
 			TarTyrantLoot.AddClassic(classic);
 			npcLoot.Add(classic);
@@ -281,9 +262,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			target.AddBuff(ModContent.BuffType<TarPlague>(), PlagueTicks);
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// State machine (every side; only the server changes state)
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>Under the tar: nothing can touch it and it touches nothing.</summary>
 		public bool Submerged {
@@ -358,7 +337,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 					UpdateDeath();
 					break;
 				default:
-					StartIdle();                               // an unknown state from a newer version (D0)
+					StartIdle();                               // an unknown state from a newer version
 					break;
 			}
 			UpdateVent();
@@ -490,7 +469,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			NPC.netUpdate = true;
 		}
 
-		// --- targeting: whoever hurts it most ----------------------------------------------------------------------------
+		// targeting: whoever hurts it most
 
 		/// <summary>Server: a living player within <see cref="DespawnRange"/> can be its target.</summary>
 		protected override bool CanTarget(Player player) {
@@ -524,11 +503,13 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		// --- shedding tar ------------------------------------------------------------------------------------------------
+		// shedding tar
 
-		/// <summary>Server: a Living Tar splashes off the mass for every 2% step of life lost (at most
-		/// <see cref="MaxSlimesPerTick"/> a tick: a big hit pays the rest next tick). Past <see cref="MaxSlimes"/> alive a step
-		/// passes without one (D0: bounded).</summary>
+		/// <summary>
+		/// Server: a Living Tar splashes off the mass for every 2% step of life lost (at most <see
+		/// cref="MaxSlimesPerTick"/> a tick: a big hit pays the rest next tick). Past <see cref="MaxSlimes"/> alive a
+		/// step passes without one.
+		/// </summary>
 		private void SpawnLostTar() {
 			int steps = LostSteps;
 			if (shedSteps >= steps || Submerged) {
@@ -559,7 +540,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		// --- the enrage ----------------------------------------------------------------------------------------------------
+		// the enrage
 
 		/// <summary>Server: a third of its life gone: enraged for good, and the rage attack starts. It will come back on the
 		/// other side of its target, as far away as it is now (clamped).</summary>
@@ -612,7 +593,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		// --- surface following: it glides on ground and on liquid (every side; tiles and liquids are synced) --------------
+		// surface following: it glides on ground and on liquid (every side; tiles and liquids are synced)
 
 		public const int ClimbRows = 8, DropRows = 24;
 		public const float ClimbSpeed = 3f, FallAcceleration = 0.4f, MaxFallSpeed = 12f;
@@ -648,15 +629,18 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		/// <summary>Top of the first solid tile or liquid surface in the column under <paramref name="worldX"/>, from
-		/// <see cref="ClimbRows"/> above <paramref name="bottom"/> to <see cref="DropRows"/> below; float.MaxValue if none.
-		/// At most ClimbRows + DropRows + 1 bounds-checked reads (D0).</summary>
+		/// <summary>
+		/// Top of the first solid tile or liquid surface in the column under <paramref name="worldX"/>, from <see
+		/// cref="ClimbRows"/> above <paramref name="bottom"/> to <see cref="DropRows"/> below; float.MaxValue if none.
+		/// At most ClimbRows + DropRows + 1 bounds-checked reads.
+		/// </summary>
 		public static float FindSurface(float worldX, float bottom, out bool liquid) {
 			return FindSurface(worldX, bottom, ClimbRows, DropRows, out liquid);
 		}
 
-		/// <summary>The same with its own window: <paramref name="up"/> rows above to <paramref name="down"/> rows below
-		/// (each at most 64, D0).</summary>
+		/// <summary>
+		/// The same with its own window: <paramref name="up"/> rows above to <paramref name="down"/> rows below.
+		/// </summary>
 		public static float FindSurface(float worldX, float bottom, int up, int down, out bool liquid) {
 			up = Math.Clamp(up, 0, 64);
 			down = Math.Clamp(down, 0, 64);

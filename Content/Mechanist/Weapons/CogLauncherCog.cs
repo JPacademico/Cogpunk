@@ -13,23 +13,17 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The Cog-launcher's cog (user-set 2026-11-05): a Rusted Cog spinning through the air in a straight line (no gravity,
-	/// unlike the Scrap armor's lobbed cog), passing through <see cref="Pierce"/> enemies (the next one stops it), rebounding off
-	/// <see cref="MaxBounces"/> walls (the next wall breaks it), and hitting an enemy it has already hit for
-	/// <see cref="RepeatBonus"/>x (a rebound that comes back through the same enemy).
-	/// <para>2026-11-05b (user: "the cog launcher should shoot spinning rusted cogs like the scrap armor does (but without
-	/// bullet drop gravity) and not this golden cog projectile"): it is the Scrap armor's cog now, the Rusted Cog item sprite
-	/// turning <see cref="SpinSpeed"/> radians a tick the way it flies (<see cref="Scrap.Armor.ScrapCogProjectile"/>'s look and
-	/// spin), rust flaking off where it strikes; the gilt cog sheet is gone.</para>
-	/// <para>Each enemy can be hit again once <see cref="HitCooldown"/> ticks have passed (local immunity), so a cog that
-	/// passes through an enemy hits it once, and again only on its way back. D2: the owner's projectile (the owner decides its
-	/// hits; the bounces are deterministic from the synced flight); <c>ai[0]</c> counts the bounces. D1/D0: no allocation (the
-	/// enemies it hit are three ints), finite <see cref="Lifetime"/>.</para>
+	/// The Cog-launcher's cog.
+	/// <para>-05b: it is the Scrap armor's cog now, the Rusted Cog item sprite turning <see cref="SpinSpeed"/>
+	/// radians a tick the way it flies (<see cref="Scrap.Armor.ScrapCogProjectile"/>'s look and spin), rust flaking
+	/// off where it strikes; the gilt cog sheet is gone.</para>
+	/// <para>The owner's projectile (the owner decides its hits; the bounces are deterministic from the synced
+	/// flight); <c>ai[0]</c> counts the bounces.</para>
 	/// </summary>
 	public class CogLauncherCog : CogpunkProjectile
 	{
-		public const int Pierce = 2, MaxBounces = 3;               // user-set
-		public const float RepeatBonus = 1.5f;                     // user-set: +50% on an enemy this cog already hit
+		public const int Pierce = 2, MaxBounces = 3;
+		public const float RepeatBonus = 1.5f;
 		public const int Lifetime = 180;
 		public const int HitCooldown = 12;
 		public const float SpinSpeed = 0.35f;                      // the Scrap armor's cog's spin (radians a tick)

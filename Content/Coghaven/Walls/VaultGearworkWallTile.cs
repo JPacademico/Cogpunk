@@ -7,9 +7,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Walls
 {
 	/// <summary>
-	/// Vault Gearwork Wall (2026-11-16): the Jade Vault's back wall (user: "the arena room should be unbreakable"): a hammer
-	/// strikes it and nothing happens (<see cref="KillWall"/> fails every hit, decompiled tModLoader 1.4.4
-	/// <c>ModWall.KillWall</c>: "Fail determines whether the tile is mined"), no explosion takes it, and it drops nothing.
+	/// Vault Gearwork Wall: the Jade Vault's back wall: a hammer strikes it and nothing happens (<see
+	/// cref="KillWall"/> fails every hit, decompiled tModLoader 1.4.4 <c>ModWall.KillWall</c>), no explosion takes
+	/// it, and it drops nothing.
 	/// </summary>
 	public class VaultGearworkWallTile : CogpunkWall
 	{

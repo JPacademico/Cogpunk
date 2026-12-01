@@ -17,14 +17,13 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant
 {
 	/// <summary>
-	/// Tar Tyrant's looks (clients). The frame is a pure function of the synced state and timer
-	/// (<see cref="ResolveFrame"/>), so the server's hit strips and every client's sprite agree. Every move goes through
-	/// its tweened frames (user, 2026-10-29: the first version snapped between too few of them): rises and sinks are drawn
-	/// frames now, not a ground-line clip. The sprite is drawn at <see cref="Size"/> (it shrinks as it sheds tar, as vanilla's
-	/// King Slime does: the one runtime scale on a Cogpunk boss, asked for by the user; the vent overlay on its back is part
-	/// of that body and scales with it), its top-left snapped to whole pixels. One-shot sounds are keyed by tick
-	/// (<see cref="Once"/>) so a timer resync never replays them.
-	/// D1: textures cached once; effects throttled; no allocation.
+	/// Tar Tyrant's looks (clients). The frame is a pure function of the synced state and timer (<see
+	/// cref="ResolveFrame"/>), so the server's hit strips and every client's sprite agree. Every move goes through
+	/// its tweened frames: rises and sinks are drawn frames now, not a ground-line clip. The sprite is drawn at <see
+	/// cref="Size"/> (it shrinks as it sheds tar, as vanilla's King Slime does: the one runtime scale on a Cogpunk
+	/// boss, asked for by the user; the vent overlay on its back is part of that body and scales with it), its
+	/// top-left snapped to whole pixels. One-shot sounds are keyed by tick (<see cref="Once"/>) so a timer resync
+	/// never replays them.
 	/// </summary>
 	public partial class TarTyrant
 	{
@@ -32,9 +31,11 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const float MaxParallax = 4f;
 		public const int MoveFrameTicks = 6, IdleFrameTicks = 8;
 
-		/// <summary>The tick each of the 32 death frames starts on (2026-10-29, the user asked for more of them): a recoil and a
-		/// last roar, its bones working loose (the femur slides out of its back), the slump (slowing as it spreads, the femur
-		/// toppling off), the settling, the last bubble.</summary>
+		/// <summary>
+		/// The tick each of the 32 death frames starts on: a recoil and a last roar, its bones working loose (the femur
+		/// slides out of its back), the slump (slowing as it spreads, the femur toppling off), the settling, the last
+		/// bubble.
+		/// </summary>
 		public static readonly short[] DeathFrameTicks = { 0, 10, 20, 30, 40, 48, 56, 64, 72, 80, 89, 97, 106, 114, 123, 131, 140, 148, 157, 165,
 			174, 182, 191, 199, 208, 218, 228, 238, 248, 262, 276, 290 };
 
@@ -64,9 +65,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			patchTexture = ventTexture = null;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Pose (synced state only)
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>The frame for the synced state and timer; -1 while it is wholly under the tar (unless
 		/// <paramref name="allowHidden"/> is false: then the last melt frame, for the AI points).</summary>
@@ -154,7 +153,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			return k;
 		}
 
-		/// <summary>0..1: how firmly <paramref name="viewer"/>'s camera is locked on the boss (intro and death).</summary>
+		/// <summary>0.1: how firmly <paramref name="viewer"/>'s camera is locked on the boss (intro and death).</summary>
 		public float CameraLock(Player viewer) {
 			if (viewer == null || !viewer.active || Vector2.DistanceSquared(viewer.Center, CameraFocus) > CameraLockRange * CameraLockRange) {
 				return 0f;
@@ -168,9 +167,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			return 0f;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Client effects
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>True once per tick of the current state, in ascending order (a resync never replays one).</summary>
 		private bool Once(int tick) {
@@ -442,9 +439,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Drawing
-		// ------------------------------------------------------------------------------------------------------------
 
 		public override void FindFrame(int frameHeight) {
 			NPC.frame = new Rectangle(0, 0, R.BoundsWidth, R.BoundsHeight);   // the bestiary sizes its box from this

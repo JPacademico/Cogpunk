@@ -10,11 +10,9 @@ using Terraria.UI;
 namespace Cogpunk.Core.Visuals
 {
 	/// <summary>
-	/// A white flash over the whole screen that fades out (first used by the Fungimancer's rainbow mushroom blast, user
-	/// 2026-11-25: "with quick a white flash"): <see cref="Flash"/> on a client starts it; it is drawn under the interface (the
-	/// first interface layer), strongest at once and fading by a curve; Reduce Flashing (the client config) halves it.
-	/// <para>D1: one rectangle a frame while it runs, nothing otherwise. Clients only (nothing on a server); cleared with the
-	/// world.</para>
+	/// A white flash over the whole screen that fades out: <see cref="Flash"/> on a client starts it; it is drawn
+	/// under the interface (the first interface layer), strongest at once and fading by a curve; Reduce Flashing
+	/// (the client config) halves it.
 	/// </summary>
 	public sealed class ScreenFlash : ModSystem
 	{

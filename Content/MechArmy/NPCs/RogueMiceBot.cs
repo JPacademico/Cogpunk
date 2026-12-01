@@ -15,18 +15,13 @@ using R = Cogpunk.Content.MechArmy.MechArmyRigData;
 namespace Cogpunk.Content.MechArmy.NPCs
 {
 	/// <summary>
-	/// Rogue Mice-bot (user-set 2026-10-27: "mice bots, like the ones the summon item spawns"): the Mice-bot minion's
-	/// clockwork mouse gone feral, the Mech Army's swarm. Since 2026-10-28 (user: it was too big and too different) it is
-	/// drawn from the minion's own sprite code at the minion's size, mirrored, with an ember eye, and its hitbox is the
-	/// minion's (<see cref="Width"/> x <see cref="Height"/>). It races along the ground at its target (faster than a walking
-	/// player), hops walls, and from <see cref="LeapMin"/> to <see cref="LeapMax"/> away pounces with its jaws open (a
-	/// telegraphed leap: it crouches for <see cref="CrouchTicks"/> ticks first, then a squeak).
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor Goblin Peon, 120 life / 24 contact / 4 defense in
-	/// Expert): <see cref="Life"/> life, <see cref="ContactDamage"/> contact, <see cref="Defense"/> defense, light
-	/// (knockback resistance <see cref="KnockbackResist"/>). Spawns only with the Mech Army. Drops (user, 2026-10-28): the
-	/// Goblin Peon's coins (value 100) and 1-2 Rusted Metal.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the leap cooldown (every side counts it); the server
-	/// targets and decides the leap (its velocity is synced by the state change). D1: no allocation.</para>
+	/// Rogue Mice-bot: the Mice-bot minion's clockwork mouse gone feral, the Mech Army's swarm. it is drawn from the
+	/// minion's own sprite code at the minion's size, mirrored, with an ember eye, and its hitbox is the minion's
+	/// (<see cref="Width"/> x <see cref="Height"/>). It races along the ground at its target (faster than a walking
+	/// player), hops walls, and from <see cref="LeapMin"/> to <see cref="LeapMax"/> away pounces with its jaws open
+	/// (a telegraphed leap: it crouches for <see cref="CrouchTicks"/> ticks first, then a squeak).
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the leap cooldown (every side counts it); the
+	/// server targets and decides the leap (its velocity is synced by the state change).</para>
 	/// </summary>
 	public class RogueMiceBot : MechWalker
 	{
@@ -68,7 +63,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, ContactDamage, Defense);
@@ -114,7 +109,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 				default:
 					Run(target != null ? dir : NPC.direction == 0 ? -1 : NPC.direction, target != null ? RunSpeed * haste : RunSpeed * 0.3f, Accel * haste, JumpSpeed);
 					if (target != null && Grounded && target.Bottom.Y < NPC.Top.Y - 32f && Math.Abs(dx) < 96f) {
-						NPC.velocity.Y = -JumpSpeed;                // it's above: hop up after it
+						NPC.velocity.Y = -JumpSpeed;
 					}
 					float adx = Math.Abs(dx);
 					if (IsAuthority && target != null && Grounded && Cooldown <= 0f && adx >= LeapMin && adx <= LeapMax

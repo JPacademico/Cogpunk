@@ -11,9 +11,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Visuals
 {
 	/// <summary>
-	/// Client-side falling cherry blossom leaf/petal ambient effect across Coghaven (0.6.0 visual quality update).
-	/// Spawns fluttering sakura leaves from Coghaven's sakura canopies and the sky breeze, tumbling across 8 crisp
-	/// pre-baked pixel-art frames without bitmap rotation mixels (D1: fixed struct pool, zero allocations; D0: bounds-checked).
+	/// Client-side falling cherry blossom leaf/petal ambient effect across Coghaven. Spawns fluttering sakura leaves
+	/// from Coghaven's sakura canopies and the sky breeze, tumbling across 8 crisp pre-baked pixel-art frames
+	/// without bitmap rotation mixels.
 	/// </summary>
 	public sealed class CoghavenLeavesSystem : ModSystem
 	{

@@ -5,9 +5,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Systems
 {
 	/// <summary>
-	/// Optional integration with other mods (Boss Checklist, Census, ...) through <c>Mod.Call</c> only.
-	/// No hard dependency: if the other mod is missing, outdated or throws, Cogpunk carries on (D0).
-	/// Call from <c>PostSetupContent</c> (see ExampleMod <c>ModIntegrationsSystem</c> for the argument formats).
+	/// Optional integration with other mods (Boss Checklist, Census,.) through <c>Mod.Call</c> only. No hard
+	/// dependency: if the other mod is missing, outdated or throws, Cogpunk carries on. Call from
+	/// <c>PostSetupContent</c> (see ExampleMod <c>ModIntegrationsSystem</c> for the argument formats).
 	/// </summary>
 	public static class CrossMod
 	{

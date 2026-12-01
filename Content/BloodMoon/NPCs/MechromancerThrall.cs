@@ -12,23 +12,23 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.BloodMoon.NPCs
 {
 	/// <summary>
-	/// The Mechromancer's risen dead (user, 2026-11-16: "the mechromancer should summon regular zombies instead of
-	/// cogskeletons"): vanilla's own Zombie (NPC 3, its fighter AI, stats and look untouched) that climbs out of one of the
-	/// Mechromancer's graves (<see cref="MechromancerGrave"/>). Only zombies raised that way carry a master; every other
-	/// zombie is left as vanilla made it.
+	/// The Mechromancer's risen dead: vanilla's own Zombie (NPC 3, its fighter AI, stats and look untouched) that
+	/// climbs out of one of the Mechromancer's graves (<see cref="MechromancerGrave"/>). Only zombies raised that
+	/// way carry a master; every other zombie is left as vanilla made it.
 	/// <list type="bullet">
-	/// <item><b>The climb</b> (<see cref="RiseTicks"/>): it spawns with its head at the ground and is pushed up through it,
-	/// drawn behind the tiles (vanilla's burrowing trick, <c>NPC.behindTiles</c>, decompiled <c>Main.DrawNPCs</c>), so the
-	/// ground hides what is still under it; meanwhile its AI waits, it can't be hurt and it hurts nobody.</item>
-	/// <item><b>Its master</b>: when the Mechromancer is gone (killed, or leaving at dawn) the zombie collapses back into the
-	/// dirt (the server strikes it dead every <see cref="MasterCheckInterval"/> ticks it has no master; the strike is synced).</item>
-	/// <item><b>No loot</b>: a summoned body drops nothing (no coins, items or banner kill: <see cref="PreKill"/>), like the
-	/// Cogsqueletons it replaces.</item>
+	/// <item><b>The climb</b> (<see cref="RiseTicks"/>): it spawns with its head at the ground and is pushed up
+	/// through it, drawn behind the tiles (vanilla's burrowing trick, <c>NPC.behindTiles</c>, decompiled
+	/// <c>Main.DrawNPCs</c>), so the ground hides what is still under it; meanwhile its AI waits, it can't be hurt
+	/// and it hurts nobody.</item>
+	/// <item><b>Its master</b>: when the Mechromancer is gone (killed, or leaving at dawn) the zombie collapses back
+	/// into the dirt (the server strikes it dead every <see cref="MasterCheckInterval"/> ticks it has no master; the
+	/// strike is synced).</item>
+	/// <item><b>No loot</b>: a summoned body drops nothing (no coins, items or banner kill: <see cref="PreKill"/>),
+	/// like the Cogsqueletons it replaces.</item>
 	/// </list>
-	/// <para>D2: the master and the climb are set by the server as the zombie is made (<see cref="OnSpawn"/>, which runs inside
-	/// <c>NPC.NewNPC</c>, before the spawn's sync) and ride every sync (<see cref="SendExtraAI"/>); every side counts the
-	/// climb down. D0: the master index is range-checked before use; nothing spawned but client dust. D1: two ints per
-	/// zombie (only zombies get this global), no allocation.</para>
+	/// <para>The master and the climb are set by the server as the zombie is made (<see cref="OnSpawn"/>, which runs
+	/// inside <c>NPC.NewNPC</c>, before the spawn's sync) and ride every sync (<see cref="SendExtraAI"/>); every
+	/// side counts the climb down.</para>
 	/// </summary>
 	public sealed class MechromancerThrall : GlobalNPC
 	{

@@ -28,7 +28,7 @@ namespace Cogpunk.Content.Junkyard
 		}
 
 		public override void OnEnter(Player player) {
-			// OnEnter runs wherever this player's biomes are updated; the banner is UI for the local player only (D2).
+			// OnEnter runs wherever this player's biomes are updated; the banner is UI for the local player only.
 			if (!Main.dedServ && player.whoAmI == Main.myPlayer) {
 				BiomeTitleSystem.Show(DisplayName);
 			}

@@ -10,27 +10,12 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Coghaven.Generation
 {
 	/// <summary>
-	/// Claims Coghaven's site (user-set 2026-11-06: "always on the right side of the map, before the beach ocean biome;
-	/// ensure no conflicts on generation logic"). Runs right after vanilla's "Floating Islands".
-	/// <list type="number">
-	/// <item>The island's columns: <see cref="CoghavenBlueprints.IslandWidth"/> wide, its right edge <see cref="BeachGap"/>
-	/// tiles left of <c>GenVars.rightBeachStart</c> (where vanilla's right beach begins, decompiled "Reset": 300-340 tiles
-	/// from the world's edge plus the Dungeon side's extra width), with <see cref="BandMargin"/> spare on each side: the
+	/// Claims Coghaven's site. Runs right after vanilla's builds its house there. Should no spot be found (it never
+	/// happens on the standard sizes) the island is dropped and its house turned off, rather than left inside the
 	/// band.</item>
-	/// <item>Vanilla floating islands and lakes (decompiled "Floating Islands": centres between 10% and 90% of the width, 180
-	/// tiles apart, no more than <c>worldSurfaceLow - 50</c> high, at most 100-150 tiles across) that reach into the band
-	/// are moved out of it: their tiles are cleared (only the island's own kinds: clouds, dirt, snow, sand and the cloud
-	/// wall, only in the sky above every hill) and the same vanilla generator (<c>CloudIsland</c>, <c>CloudLake</c>, the
-	/// drunk world's snow and desert islands) builds it again at a spot chosen by vanilla's own rules, outside the band; its
-	/// entry in <c>GenVars.floatingIslandHouseX/Y</c> is updated, so vanilla's "Floating Island Houses" builds its house
-	/// there. Should no spot be found (it never happens on the standard sizes) the island is dropped and its house turned
-	/// off, rather than left inside the band.</item>
-	/// <item>The band's sky is reserved with <c>GenVars.structures.AddProtectedStructure</c>, so every generator that asks
-	/// (micro biomes, other mods) stays out of it, and recorded for <see cref="CoghavenPass"/>.</item>
+	/// <item>The band's sky is reserved with <c>GenVars.structures.AddProtectedStructure</c>, so every generator
+	/// that asks (micro biomes, other mods) stays out of it, and recorded for <see cref="CoghavenPass"/>.</item>
 	/// </list>
-	/// <para>D0: <see cref="SafeGenPass"/> catches any failure (world creation continues without Coghaven); every loop is
-	/// bounded (<see cref="RelocateAttempts"/>, the box sizes); every tile through <see cref="TileSafety"/>; vanilla's island
-	/// arrays are indexed only below <c>numIslandHouses</c> and their length.</para>
 	/// </summary>
 	internal sealed class CoghavenSitePass : SafeGenPass
 	{

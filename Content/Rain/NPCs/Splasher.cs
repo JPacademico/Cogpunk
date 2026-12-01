@@ -18,21 +18,15 @@ using R = Cogpunk.Content.Rain.NPCs.SplasherRigData;
 namespace Cogpunk.Content.Rain.NPCs
 {
 	/// <summary>
-	/// Splasher (user-set 2026-11-03: "a new enemy that spawns in the rain: a robot with an umbrella on the head that shoots
-	/// with a water gun, mid range"): a squat iron walker with an umbrella bolted to its head and a pump-action water gun.
-	/// It walks towards its target until it is within <see cref="StandRange"/> (it keeps its distance: a mid-range shooter),
-	/// and every <see cref="ShotCooldown"/> ticks, with the target in sight within <see cref="ShootRange"/>, it raises the gun
-	/// and pumps it (the telegraph, <see cref="AimTicks"/> ticks, a gurgle), then fires <see cref="BurstShots"/> globs of
-	/// water (<see cref="SplasherWater"/>), one every <see cref="BurstInterval"/> ticks, lobbed to land on the target.
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Raincoat Zombie, the rain's walker, decompiled 1.4.4
-	/// NPC 223: 50 life, 8 defense, 16 contact in Classic = 100 / 8 / 32 in Expert): <see cref="Life"/> life,
-	/// <see cref="Defense"/> defense, <see cref="ContactDamage"/> contact (it fights at range), water
-	/// <see cref="WaterDamage"/>. Spawns on the surface in the rain, day and night (<see cref="SpawnWeight"/>), not in the
-	/// snow (it snows there) or in towns. Drops the Raincoat Zombie's coins, 1-3 Rusted Cogs and, 1 in
-	/// <see cref="UmbrellaOdds"/>, vanilla's Umbrella (the one it wore).</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shot cooldown (every side counts it); the server
-	/// targets, decides and fires (hostile projectiles through <see cref="SafeSpawn"/>, damage through
-	/// <see cref="ExpertStats.HostileProjectile"/>). D1: no allocation; sounds and dust on clients.</para>
+	/// Splasher: a squat iron walker with an umbrella bolted to its head and a pump-action water gun. It walks
+	/// towards its target until it is within <see cref="StandRange"/> (it keeps its distance: a mid-range shooter),
+	/// and every <see cref="ShotCooldown"/> ticks, with the target in sight within <see cref="ShootRange"/>, it
+	/// raises the gun and pumps it (the telegraph, <see cref="AimTicks"/> ticks, a gurgle), then fires <see
+	/// cref="BurstShots"/> globs of water (<see cref="SplasherWater"/>), one every <see cref="BurstInterval"/>
+	/// ticks, lobbed to land on the target.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shot cooldown (every side counts it); the
+	/// server targets, decides and fires (hostile projectiles through <see cref="SafeSpawn"/>, damage through <see
+	/// cref="ExpertStats.HostileProjectile"/>).</para>
 	/// </summary>
 	public class Splasher : GridWalkerNPC
 	{
@@ -93,7 +87,7 @@ namespace Cogpunk.Content.Rain.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, ContactDamage, Defense);

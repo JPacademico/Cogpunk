@@ -7,22 +7,21 @@ using R = Cogpunk.Content.Bosses.TrashTr0m.TrashTr0mRigData;
 namespace Cogpunk.Content.Bosses.TrashTr0m
 {
 	/// <summary>
-	/// Hitboxes that follow the art. The NPC rectangle (<see cref="HitboxWidth"/> x <see cref="HitboxHeight"/>, the idle
-	/// body's box measured from the sprite) is only the broad phase: a hunched, three-quarter body leaves big empty corners
-	/// in it (above the head, under the waist). The narrow phase uses the silhouette strips the art generator measures
-	/// from every frame (<see cref="R.BodyHit"/>, <see cref="R.NearHit"/>, <see cref="R.FarHit"/>: vertical strips, each
-	/// the box of the opaque pixels in it), for the pose the boss is in right now (<see cref="ResolvePose"/>, synced
-	/// state only, so the server and every client agree).
+	/// Hitboxes that follow the art. The NPC rectangle (<see cref="HitboxWidth"/> x <see cref="HitboxHeight"/>, the
+	/// idle body's box measured from the sprite) is only the broad phase: a hunched, three-quarter body leaves big
+	/// empty corners in it (above the head, under the waist). The narrow phase uses the silhouette strips the art
+	/// generator measures from every frame (<see cref="R.BodyHit"/>, <see cref="R.NearHit"/>, <see
+	/// cref="R.FarHit"/>: vertical strips, each the box of the opaque pixels in it), for the pose the boss is in
+	/// right now (<see cref="ResolvePose"/>, synced state only, so the server and every client agree).
 	/// <list type="bullet">
-	/// <item><b>Contact damage</b> (<see cref="ModifyCollisionData"/>, decompiled <c>NPC.GetMeleeCollisionData</c>: the
-	/// player is hit if its hitbox meets the rectangle this returns): the strip the player touches, or an empty rectangle.
-	/// So the fists and the far claw on the ground hurt, the air above the head doesn't.</item>
+	/// <item><b>Contact damage</b> (<see cref="ModifyCollisionData"/>, decompiled <c>NPC.GetMeleeCollisionData</c>:
+	/// the player is hit if its hitbox meets the rectangle this returns): the strip the player touches, or an empty
+	/// rectangle. So the fists and the far claw on the ground hurt, the air above the head doesn't.</item>
 	/// <item><b>Melee swings</b> (<see cref="CanCollideWithPlayerMeleeAttack"/>, the exact swing rectangle) and
-	/// <b>projectiles</b> (<see cref="CanBeHitByProjectile"/>) hit only where they meet a strip. A projectile whose own
-	/// rectangle is outside the NPC rectangle (lasers, beams, whips that collide by their own shape) is left to its own
-	/// collision code.</item>
+	/// <b>projectiles</b> (<see cref="CanBeHitByProjectile"/>) hit only where they meet a strip. A projectile whose
+	/// own rectangle is outside the NPC rectangle (lasers, beams, whips that collide by their own shape) is left to
+	/// its own collision code.</item>
 	/// </list>
-	/// <para>D1: at most 12 rectangle tests and one pose lookup per check, no allocation.</para>
 	/// </summary>
 	public partial class TrashTr0m
 	{

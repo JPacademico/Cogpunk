@@ -20,59 +20,42 @@ using R = Cogpunk.Content.Coghaven.NPCs.JadeGolemRigData;
 namespace Cogpunk.Content.Coghaven.NPCs
 {
 	/// <summary>
-	/// Jade Golem (Golem de Jade), a Coghaven enemy (user-set 2026-11-06, from the user's reference image: "a slow tanky jade
-	/// golem that does heavy contact damage and stops every 5 seconds to charge a precise jade green electric ray that does
-	/// great damage at great range; he should charge for 1.5 seconds, and his arm should point in the direction he is aiming,
-	/// following the targeted player dynamically"). He lumbers at his target (<see cref="WalkSpeed"/>). After
-	/// <see cref="WalkTicks"/> of walking (5 s), with his target within <see cref="RayRange"/> and in sight, he stops and
-	/// charges for <see cref="ChargeTicks"/> (1.5 s, the telegraph, D3): his near arm swings up, palm out, and follows the
-	/// player, the charge gathers in his open palm, his eyes, heart and runes brighten, and a faint dotted line shows exactly
-	/// where he aims. He tracks an afterimage: where his mark was <see cref="AimDelayTicks"/> ticks ago (user, 2026-11-10b:
-	/// "it should smoothly follow the player with a 0.5 seconds delay on the movement (like it is tracking an after image
-	/// of the player), verify applicability and ensure no abrupt change of positions"; 0.75 s since 2026-11-09), marked by
-	/// a jade reticle, so a player who keeps moving stays ahead of the arm. The arm's angle is continuous: it closes
-	/// <see cref="AimFollow"/> of the gap to that afterimage each tick, never turning more than <see cref="AimMaxTurn"/> a
-	/// tick, so neither the arm nor the line ever jumps (a mark that teleports is swept to, not snapped to); the arm is
-	/// drawn from 37 frames 5 degrees apart (the arm sheets, D4 rule 14: never rotated at runtime) and the line, the charge
-	/// and the ray all leave the palm at <see cref="JadeGolemRigData.PalmReach"/> along that angle. For the last
-	/// <see cref="LockTicks"/> ticks the aim locks (the line blinks: the moment to move), then the <see cref="JadeRay"/>
-	/// fires from the palm along the arm. He recovers (<see cref="RecoverTicks"/>, the arm lowered at
-	/// <see cref="RecoverTurn"/> a tick) and walks on. His hands are open palms (user, 2026-11-10b: "the hands of the jade
-	/// golem should be an open palm hand and the jade laser has to come out from the hand"; they were fists). Drops 1-2 <see cref="Gems.Items.Jade"/> 1 time in <see cref="JadeOdds"/> (user-set 2026-11-09: 25%).
-	/// Every hit he lands, by touch or by ray, lays a stack of the jade curse on the player (user, 2026-11-10:
-	/// <see cref="Gems.JadeCursePlayer"/>: slower attacks, turned to jade at 3 stacks).
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; Coghaven is a T4 area: the anchor is the Bone Serpent's head,
-	/// decompiled 1.4.4 NPC 39: 300 life / 12 defense / 36 contact in Classic = 600 / 12 / 72 in Expert; the ray against the
-	/// Demon's scythe, 21 x 2 = 42 a hit in every mode): <see cref="Life"/> life, <see cref="Defense"/> defense,
-	/// <see cref="ContactDamage"/> contact ("heavy"), immune to knockback ("tanky"), the ray <see cref="RayDamage"/>
-	/// ("great"). Spawns only in Coghaven (<see cref="CoghavenSpawnRules.SpawnWeight"/>).</para>
-	/// <para>D2: ai[0]/ai[1] state and timer, ai[2] the ticks walked, ai[3] the locked aim (radians below forward), all
-	/// synced; the server decides, locks and spawns the ray (its angle and length go with it). Every side keeps its own
-	/// trail of where the mark has been (<see cref="RecordMark"/>) and follows it with the same rule (the arm is visual
-	/// there); only the server's aim decides the lock, and a client's arm eases onto the synced lock (<see cref="LockBlend"/>)
-	/// instead of snapping. D1: the trail is a fixed array made per golem in <see cref="SetDefaults"/>, no allocation per
-	/// tick; the aim line's raycast runs on clients only while he charges and is capped. D0: every angle is clamped to the
-	/// arm's range and checked finite. Art: art/coghaven/make_jade_golem_art.py (the arm sheets: _Arm, _ArmGlow).</para>
+	/// Jade Golem, a Coghaven enemy. He lumbers at his target (<see cref="WalkSpeed"/>). After <see
+	/// cref="WalkTicks"/> of walking (5 s), with his target within <see cref="RayRange"/> and in sight, he stops and
+	/// charges for <see cref="ChargeTicks"/>: his near arm swings up, palm out, and follows the player, the charge
+	/// gathers in his open palm, his eyes, heart and runes brighten, and a faint dotted line shows exactly where he
+	/// aims. He tracks an afterimage: where his mark was <see cref="AimDelayTicks"/> ticks ago, marked by a jade
+	/// reticle, so a player who keeps moving stays ahead of the arm. The arm's angle is continuous: it closes <see
+	/// cref="AimFollow"/> of the gap to that afterimage each tick, never turning more than <see cref="AimMaxTurn"/>
+	/// a tick, so neither the arm nor the line ever jumps (a mark that teleports is swept to, not snapped to); the
+	/// arm is drawn from 37 frames 5 degrees apart and the line, the charge and the ray all leave the palm at <see
+	/// cref="JadeGolemRigData.PalmReach"/> along that angle. For the last <see cref="LockTicks"/> ticks the aim
+	/// locks (the line blinks: the moment to move), then the <see cref="JadeRay"/> fires from the palm along the
+	/// arm. He recovers (<see cref="RecoverTicks"/>, the arm lowered at <see cref="RecoverTurn"/> a tick) and walks
+	/// on. His hands are open palms. Drops 1-2 <see cref="Gems.Items.Jade"/> 1 time in <see cref="JadeOdds"/>. Every
+	/// hit he lands, by touch or by ray, lays a stack of the jade curse on the player.
+	/// <para>Ai[0]/ai[1] state and timer, ai[2] the ticks walked, ai[3] the locked aim (radians below forward), all
+	/// synced; the server decides, locks and spawns the ray (its angle and length go with it).</para>
 	/// </summary>
 	public class JadeGolem : GridWalkerNPC
 	{
 		private enum Phase { Walk, Charge, Lock, Fire, Recover }
 
-		public const int Life = 720, ContactDamage = 90, Defense = 14;  // 0.6.2 (2026-11-29, user: reduce Coghaven common enemy armor): was 22
+		public const int Life = 720, ContactDamage = 90, Defense = 14;
 		public const float WalkSpeed = 0.7f, WalkAccel = 0.04f, JumpSpeed = 6.5f;
-		public const int WalkTicks = 300;                                    // user-set: stops every 5 s
-		public const int ChargeTicks = 90;                                   // user-set: charges for 1.5 s
+		public const int WalkTicks = 300;
+		public const int ChargeTicks = 90;
 		public const int LockTicks = 18;                                     // the charge's last 0.3 s: the aim stops following
 		public const int TrackTicks = ChargeTicks - LockTicks;
 		public const int FireTicks = JadeRay.Lifetime, RecoverTicks = 30;
 		public const int RayDamage = 100;                                    // Expert, through ExpertStats.HostileProjectile
 		public const float RayRange = JadeRay.MaxLength;
-		public const int AimDelayTicks = 30;                                 // user-set 2026-11-10b: the afterimage 0.5 s behind (0.75 s before)
-		public const float AimFollow = 0.16f;                                // of the gap to the afterimage closed each tick (my call)
-		public const float AimMaxTurn = 0.06f;                               // radians a tick at most: 3.4 degrees (my call)
+		public const int AimDelayTicks = 30;
+		public const float AimFollow = 0.16f;
+		public const float AimMaxTurn = 0.06f;
 		public const float LockBlend = 0.3f;                                 // a client's arm easing onto the server's lock, a tick
 		public const float RecoverTurn = 0.06f;                              // the arm lowered after the shot, radians a tick (no faster than it tracks)
-		public const int JadeOdds = 4, JadeMin = 1, JadeMax = 2;             // user-set 2026-11-09: 1-2 Jade, 25%
+		public const int JadeOdds = 4, JadeMin = 1, JadeMax = 2;
 		public const float SpawnWeight = 0.35f;
 		public const float Value = 1200f;                                    // the Bone Serpent's (decompiled NPC 39: value 1200)
 		private const float Hanging = MathHelper.PiOver2;                    // the arm at rest: straight down
@@ -143,8 +126,8 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
-			NPC.width = 34;                                 // 0.4.0 (user, 2026-11-27: 25% smaller): 46 x 104 -> 34 x 78
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
+			NPC.width = 34;
 			NPC.height = 78;
 			SetExpertStats(Life, ContactDamage, Defense);
 			NPC.knockBackResist = 0f;
@@ -160,8 +143,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Gems.Items.Jade>(), JadeOdds, JadeMin, JadeMax));
 		}
 
-		/// <summary>His touch lays the jade curse (user, 2026-11-10; on the hit player's own client, see
-		/// <see cref="Gems.JadeCursePlayer"/>).</summary>
+		/// <summary>His touch lays the jade curse.</summary>
 		public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo) {
 			Gems.JadeCursePlayer.Hit(target);
 		}
@@ -332,7 +314,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 				return;
 			}
 			Vector2 palm = Palm(aim);
-			Lighting.AddLight(palm, 0.12f, 0.6f, 0.22f);          // the emerald glow (v3, 2026-11-26b)
+			Lighting.AddLight(palm, 0.12f, 0.6f, 0.22f);
 			if (Main.rand.NextBool(3) && CogpunkClientConfig.RollEffect()) {
 				Vector2 from = palm + Main.rand.NextVector2CircularEdge(18f, 18f);
 				if (SafeSpawn.TryNewDust(from - new Vector2(2f), 4, 4, DustID.GreenTorch, out Dust d)) {

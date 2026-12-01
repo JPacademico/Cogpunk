@@ -16,19 +16,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Projectiles
 {
 	/// <summary>
-	/// The Jade Golem's ray (user-set 2026-11-06: "a precise jade green electric ray that does great damage at great range"):
-	/// an instant beam from his fist along the line he locked, up to <see cref="MaxLength"/> (50 tiles) or the first solid
-	/// tile. It hurts for its first <see cref="HitTicks"/> ticks (each player is struck once: vanilla's immunity after a
-	/// hit), then fades over the rest of its <see cref="Lifetime"/>. Drawn as a chain of electric nodes, never rotated (D4
-	/// rule 14), jittering across the line every few ticks, with a flare where it ends.
-	/// <para>D2: a hostile projectile the server spawns; ai[0] is the beam's angle and ai[1] its length, both computed by
-	/// the server and synced with the spawn, so every client tests its own player against the same line. D0: a finite
-	/// lifetime; the length raycast (<see cref="RayLength"/>) is capped and bounds-checks every tile. D1: no allocation; the
-	/// line test (<see cref="SwingPose.CapsuleHitsRect"/>) allocates nothing; drawing, light, dust and sound on clients.</para>
+	/// The Jade Golem's ray: an instant beam from his fist along the line he locked, up to <see cref="MaxLength"/>
+	/// (50 tiles) or the first solid tile. It hurts for its first <see cref="HitTicks"/> ticks (each player is
+	/// struck once: vanilla's immunity after a hit), then fades over the rest of its <see cref="Lifetime"/>. Drawn
+	/// as a chain of electric nodes, never rotated, jittering across the line every few ticks, with a flare where it
+	/// ends.
+	/// <para>A hostile projectile the server spawns; ai[0] is the beam's angle and ai[1] its length, both computed
+	/// by the server and synced with the spawn, so every client tests its own player against the same line. A finite
+	/// lifetime; the length raycast (<see cref="RayLength"/>) is capped and bounds-checks every tile.</para>
 	/// </summary>
 	public class JadeRay : CogpunkProjectile
 	{
-		public const float MaxLength = 50f * 16f;            // "great range"
+		public const float MaxLength = 50f * 16f;
 		public const int Lifetime = 24, HitTicks = 8;
 		public const float Radius = 7f;                      // half the hurting width
 		private const float NodeSpacing = 6f, RayStep = 8f;
@@ -61,8 +60,10 @@ namespace Cogpunk.Content.Coghaven.Projectiles
 			Projectile.aiStyle = -1;
 		}
 
-		/// <summary>How far a ray from <paramref name="start"/> along the unit <paramref name="dir"/> runs before a solid tile
-		/// (at most <paramref name="max"/>): 8 px steps, a fixed cap (D0), every tile bounds-checked.</summary>
+		/// <summary>
+		/// How far a ray from <paramref name="start"/> along the unit <paramref name="dir"/> runs before a solid tile
+		/// (at most <paramref name="max"/>): 8 px steps, a fixed cap, every tile bounds-checked.
+		/// </summary>
 		public static float RayLength(Vector2 start, Vector2 dir, float max) {
 			if (!float.IsFinite(start.X) || !float.IsFinite(start.Y) || !float.IsFinite(dir.X) || !float.IsFinite(dir.Y)) {
 				return 0f;
@@ -93,7 +94,7 @@ namespace Cogpunk.Content.Coghaven.Projectiles
 			Vector2 dir = Direction;
 			float length = Length;
 			for (float d = 0f; d <= length; d += 64f) {      // at most 13 lights (800 px / 64)
-				Lighting.AddLight(Start + dir * d, 0.14f * fade, 0.62f * fade, 0.24f * fade);   // the emerald glow (2026-11-26b)
+				Lighting.AddLight(Start + dir * d, 0.14f * fade, 0.62f * fade, 0.24f * fade);
 			}
 		}
 
@@ -115,8 +116,7 @@ namespace Cogpunk.Content.Coghaven.Projectiles
 			return Lifetime - Projectile.timeLeft < HitTicks;
 		}
 
-		/// <summary>The ray lays a stack of the jade curse (user, 2026-11-10; on the hit player's own client, see
-		/// <see cref="Gems.JadeCursePlayer"/>).</summary>
+		/// <summary>The ray lays a stack of the jade curse.</summary>
 		public override void OnHitPlayer(Player target, Player.HurtInfo info) {
 			Gems.JadeCursePlayer.Hit(target);
 			if (Projectile.ai[2] == JadeyLaserFlag && target.whoAmI == Main.myPlayer) {
@@ -124,8 +124,10 @@ namespace Cogpunk.Content.Coghaven.Projectiles
 			}
 		}
 
-		/// <summary><c>ai[2]</c> of a ray fired by Jadey (2026-11-16): a short immunity after its hit
-		/// (<see cref="Gems.JadeCursePlayer.ShortImmunity"/>).</summary>
+		/// <summary>
+		/// <c>ai[2]</c> of a ray fired by Jadey: a short immunity after its hit (<see
+		/// cref="Gems.JadeCursePlayer.ShortImmunity"/>).
+		/// </summary>
 		public const float JadeyLaserFlag = 1f;
 
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {

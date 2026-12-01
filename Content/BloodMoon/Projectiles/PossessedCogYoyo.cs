@@ -14,21 +14,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.BloodMoon.Projectiles
 {
 	/// <summary>
-	/// The <see cref="Weapons.PossessedCog"/> on its string (user-set 2026-11-16: "pierces instead of bouncing off enemies
-	/// dealing moderate continuous damage"). Vanilla's yoyo AI (<c>aiStyle</c> 99, ExampleMod 1.4.4's ExampleYoyoProjectile)
-	/// steers it, draws its string and handles the Yoyo Glove and counterweights; only the bounce is taken away.
-	/// <para><b>The bounce</b> (decompiled 1.4.4 <c>Projectile.Damage</c>): after <c>ModifyHitNPC</c> and before the strike,
-	/// an <c>aiStyle</c> 99 projectile that is still out (<c>ai[0] &gt;= 0</c>) gets
-	/// <c>velocity = velocity * -0.5 + (away from the enemy) * 16</c> and 20 more ticks on its life clock (60 with no line
-	/// of sight to its owner); <c>OnHitNPC</c> runs after the strike. So <see cref="ModifyHitNPC"/> notes the velocity and the
-	/// clock and <see cref="OnHitNPC"/> puts both back: the cog flies on through, as the cursor leads it. It cuts each enemy
-	/// at most once every <see cref="HitCooldown"/> ticks while it stays inside (local immunity: every enemy in its path
-	/// is cut, each on its own clock).</para>
-	/// <para>D2: a player projectile; the hit hooks run on its owner's client (where vanilla works out the hit), which syncs
-	/// the yoyo as vanilla does (the bounce code's own <c>netUpdate</c>). D1: no allocation; the trail's dust and light on
-	/// clients only, throttled. D4: never rotated at runtime (vanilla turns yoyos by <c>rotation</c>): the cog's spin is four
-	/// pre-drawn frames (its eight teeth make 45 degrees a full turn), drawn on the 2 px grid, its soul fire a glow sheet
-	/// added onto the scene; its hub's eye looks where the cog is heading (nine frames).</para>
+	/// The <see cref="Weapons.PossessedCog"/> on its string. Vanilla's yoyo AI (<c>aiStyle</c> 99, ExampleMod
+	/// 1.4.4's ExampleYoyoProjectile) steers it, draws its string and handles the Yoyo Glove and counterweights;
+	/// only the bounce is taken away.
+	/// <para><b>The bounce</b> (decompiled 1.4.4 <c>Projectile.Damage</c>): after <c>ModifyHitNPC</c> and before the
+	/// strike, an <c>aiStyle</c> 99 projectile that is still out (<c>ai[0] &gt;= 0</c>) gets <c>velocity = velocity
+	/// * -0.5 + (away from the enemy) * 16</c> and 20 more ticks on its life clock (60 with no line of sight to its
+	/// owner); <c>OnHitNPC</c> runs after the strike. So <see cref="ModifyHitNPC"/> notes the velocity and the clock
+	/// and <see cref="OnHitNPC"/> puts both back: the cog flies on through, as the cursor leads it. It cuts each
+	/// enemy at most once every <see cref="HitCooldown"/> ticks while it stays inside (local immunity: every enemy
+	/// in its path is cut, each on its own clock).</para>
 	/// </summary>
 	public class PossessedCogYoyo : CogpunkProjectile
 	{

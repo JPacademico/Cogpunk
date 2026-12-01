@@ -7,21 +7,21 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Systems
 {
 	/// <summary>
-	/// Short movement-speed changes on enemies, refreshed by whatever grants them: a haste (x<see cref="Factor"/>, the
-	/// Annoy-o-tron's alarm, user-set 2026-10-27: "increasing their speed by 50%") and a slow (x<see cref="SlowFactor"/>,
-	/// the Tar Plague, 2026-10-30: "keep the slow"); both at once multiply. NPCs have no speed stat, so:
+	/// Short movement-speed changes on enemies, refreshed by whatever grants them: a haste and a slow; both at once
+	/// multiply. NPCs have no speed stat, so:
 	/// <list type="bullet">
-	/// <item>Cogpunk NPCs that set <see cref="CogpunkSets.SelfHasting"/> read <see cref="FactorOf"/> in their own AI (top
-	/// speed, acceleration, animation rate: a walker's root motion stays exact).</item>
-	/// <item>Every other enemy gets the difference as an extra part of a step each tick in <c>PostAI</c> (half a step more
-	/// when hasted, half a step back when slowed), after its AI has chosen its velocity and before vanilla moves it
-	/// (decompiled <c>NPC.UpdateNPC_Inner</c>: <c>AI()</c>, then <c>UpdateCollision()</c>), through vanilla's tile collision
-	/// (<c>Collision.TileCollision</c>, like vanilla's conveyor-belt nudge): horizontal only for walkers (no higher jumps or
-	/// faster falls), both axes for fliers and ghosts. Its velocity is untouched, so its AI is never confused.</item>
+	/// <item>Cogpunk NPCs that set <see cref="CogpunkSets.SelfHasting"/> read <see cref="FactorOf"/> in their own AI
+	/// (top speed, acceleration, animation rate: a walker's root motion stays exact).</item>
+	/// <item>Every other enemy gets the difference as an extra part of a step each tick in <c>PostAI</c> (half a
+	/// step more when hasted, half a step back when slowed), after its AI has chosen its velocity and before vanilla
+	/// moves it (decompiled <c>NPC.UpdateNPC_Inner</c>: <c>AI</c>, then <c>UpdateCollision</c>), through vanilla's
+	/// tile collision (<c>Collision.TileCollision</c>, like vanilla's conveyor-belt nudge): horizontal only for
+	/// walkers (no higher jumps or faster falls), both axes for fliers and ghosts. Its velocity is untouched, so its
+	/// AI is never confused.</item>
 	/// </list>
-	/// Not for bosses, town NPCs, critters, projectile NPCs or worm segments (the slow also skips worm heads and NPCs counted
-	/// as bosses: their AI times its moves). The grant is computed the same way on every side from synced state (positions,
-	/// buffs; no packet); the server's positions win as usual (D2). D1: two ints per NPC, no allocation.
+	/// Not for bosses, town NPCs, critters, projectile NPCs or worm segments (the slow also skips worm heads and
+	/// NPCs counted as bosses: their AI times its moves). The grant is computed the same way on every side from
+	/// synced state (positions, buffs; no packet); the server's positions win as usual.
 	/// </summary>
 	public sealed class NPCHaste : GlobalNPC
 	{
@@ -106,7 +106,7 @@ namespace Cogpunk.Core.Systems
 			if (ticks <= 0) {
 				return;
 			}
-			// A red pulse in step with the alarm light: who is hasted reads at a glance (hostile ember red, D3).
+			// A red pulse in step with the alarm light: who is hasted reads at a glance.
 			float pulse = 0.5f + 0.5f * (float)System.Math.Sin(Main.GlobalTimeWrappedHourly * 12f);
 			drawColor = Color.Lerp(drawColor, new Color(236, 113, 40, drawColor.A), 0.18f + 0.17f * pulse);
 		}

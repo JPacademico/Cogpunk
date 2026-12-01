@@ -12,17 +12,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Combinator.Items
 {
 	/// <summary>
-	/// Combinator Blueprint (Planta do Combinador): rolled-up blueprint paper with a brass seal, the Wall of Flesh's drop on the
-	/// first kill in a world only (user, 2026-11-12: "only on the first kill, make it float and with an aura ray when dropped so
-	/// the players don't miss it"; <see cref="CombinatorSystem"/>'s <see cref="BlueprintDrop"/>). A material for
-	/// <see cref="TheCombinator"/>.
-	/// <para>On the ground it floats where it fell (vanilla's <c>ItemID.Sets.ItemNoGravity</c>, as souls do: the Wall dies
-	/// over the Underworld's lava lakes), glows at full brightness and lights its spot, and stands in a column of light: a
-	/// pixel-art beam <see cref="BeamSegments"/> segments tall, brightest at the bottom, with a ring of light round it, both
-	/// pulsing (drawn added on, with alpha-0 colours in vanilla's premultiplied batch, faded in code: D4 rule 9), and sparks
-	/// rising up it. Not White rarity, so vanilla's lava never burns it (decompiled <c>Item.CheckLavaDeath</c>: only rarity 0).</para>
-	/// <para>D1/D2: the beam and the sparks are client drawing; the light is <c>Lighting.AddLight</c> (nothing on a server).
-	/// Textures cached once on clients.</para>
+	/// Combinator Blueprint: rolled-up blueprint paper with a brass seal, the Wall of Flesh's drop on the first kill
+	/// in a world only. A material for <see cref="TheCombinator"/>.
+	/// <para>On the ground it floats where it fell (vanilla's <c>ItemID.Sets.ItemNoGravity</c>, as souls do: the
+	/// Wall dies over the Underworld's lava lakes), glows at full brightness and lights its spot, and stands in a
+	/// column of light: a pixel-art beam <see cref="BeamSegments"/> segments tall, brightest at the bottom, with a
+	/// ring of light round it, both pulsing, and sparks rising up it. Not White rarity, so vanilla's lava never
+	/// burns it (decompiled <c>Item.CheckLavaDeath</c>: only rarity 0).</para>
 	/// </summary>
 	public class CombinatorBlueprint : CogpunkItem
 	{
@@ -31,7 +27,7 @@ namespace Cogpunk.Content.Combinator.Items
 		private static Asset<Texture2D> beam, aura;
 
 		public override void SetStaticDefaults() {
-			Cogpunk.Core.Systems.CogpunkSets.NeverStolen[Type] = true;        // a once-only drop: no thief takes it (2026-11-26)
+			Cogpunk.Core.Systems.CogpunkSets.NeverStolen[Type] = true;
 			Item.ResearchUnlockCount = 1;
 			ItemID.Sets.ItemNoGravity[Type] = true;
 			ItemID.Sets.ItemIconPulse[Type] = true;

@@ -12,13 +12,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Gems
 {
 	/// <summary>
-	/// The <see cref="LargeJade"/> behaves like vanilla's Capture the Gem gems (decompiled 1.4.4 <c>Player.Update</c>: every
-	/// 10 ticks the inventory is checked for a large gem; <c>Player.KillMe</c>: a softcore or journey character drops theirs
-	/// where they die, the drop flung a little and not grabbable for 100 ticks; <c>PlayerDrawLayers.DrawPlayer_36_CTG</c>:
-	/// it hovers 80 px over the bearer's feet). Vanilla's code checks its own item ids, so jade does it here.
-	/// <para>D2: the inventory is synced, so every side sees who carries one and draws it; the drop runs on the dying
-	/// player's own client and is synced (<see cref="SafeSpawn.TryDropFromPlayer"/>). D1: a 58-slot scan every 10 ticks per
-	/// player, no allocation.</para>
+	/// The <see cref="LargeJade"/> behaves like vanilla's Capture the Gem gems (decompiled 1.4.4
+	/// <c>Player.Update</c>: every 10 ticks the inventory is checked for a large gem; <c>Player.KillMe</c>: a
+	/// softcore or journey character drops theirs where they die, the drop flung a little and not grabbable for 100
+	/// ticks; <c>PlayerDrawLayers.DrawPlayer_36_CTG</c>: it hovers 80 px over the bearer's feet). Vanilla's code
+	/// checks its own item ids, so jade does it here.
 	/// </summary>
 	public sealed class LargeJadePlayer : ModPlayer
 	{
@@ -63,8 +61,10 @@ namespace Cogpunk.Content.Gems
 		}
 	}
 
-	/// <summary>Draws a carried <see cref="LargeJade"/> over its bearer's head, after vanilla's own large gems (higher when
-	/// they are there too), its brightness pulsing with vanilla's text pulse; never scaled (D4).</summary>
+	/// <summary>
+	/// Draws a carried <see cref="LargeJade"/> over its bearer's head, after vanilla's own large gems (higher when
+	/// they are there too), its brightness pulsing with vanilla's text pulse; never scaled.
+	/// </summary>
 	public sealed class LargeJadeLayer : PlayerDrawLayer
 	{
 		private const float Height = 80f, AboveVanilla = 22f;

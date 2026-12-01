@@ -6,14 +6,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven
 {
 	/// <summary>
-	/// Coghaven's spawns (user, 2026-11-06: "disable normal enemy spawn on Coghaven, as we will add our new enemies";
-	/// "Coghaven should be a T4 difficulty area, not locked by anything, its enemies at T4"): no vanilla enemy or critter
-	/// spawns on the island; only its own (Jade Beetle, Flying Buddha Head, and Jade Golem), which ask <see cref="SpawnWeight"/> in
-	/// their <c>SpawnChance</c>. Nothing gates them: they spawn from the first night of a world.
-	/// <para>The Junkyard's and Old Brass Town's rule (decompiled <c>NPCLoader.ChooseSpawn</c>): pool entry 0 is "let vanilla
-	/// choose", so removing it drops every vanilla natural spawn (the sky's harpies and wyverns included) and leaves other
-	/// mods' entries alone. Invasions and the lunar pillars are kept. Tested against the spawn tile (an O(1) box test, D1),
-	/// on the server or in singleplayer where vanilla spawns NPCs (D2).</para>
+	/// Coghaven's spawns: no vanilla enemy or critter spawns on the island; only its own (Jade Beetle, Flying Buddha
+	/// Head, and Jade Golem), which ask <see cref="SpawnWeight"/> in their <c>SpawnChance</c>. Nothing gates them:
+	/// they spawn from the first night of a world.
+	/// <para>The Junkyard's and Old Brass Town's rule (decompiled <c>NPCLoader.ChooseSpawn</c>): pool entry 0 is
+	/// "let vanilla choose", so removing it drops every vanilla natural spawn (the sky's harpies and wyverns
+	/// included) and leaves other mods' entries alone. Invasions and the lunar pillars are kept. Tested against the
+	/// spawn tile, on the server or in singleplayer where vanilla spawns NPCs.</para>
 	/// </summary>
 	public sealed class CoghavenSpawnRules : GlobalNPC
 	{
@@ -34,8 +33,10 @@ namespace Cogpunk.Content.Coghaven
 			}
 		}
 
-		/// <summary><paramref name="weight"/> for a spawn on a tile in Coghaven (not in water, no invasion or pillar zone); 0
-		/// anywhere else. O(1) (D1).</summary>
+		/// <summary>
+		/// <paramref name="weight"/> for a spawn on a tile in Coghaven (not in water, no invasion or pillar zone); 0
+		/// anywhere else. O(1).
+		/// </summary>
 		public static float SpawnWeight(NPCSpawnInfo info, float weight) {
 			if (info.Water || info.Invasion || InPillarZone(info.Player)) {
 				return 0f;

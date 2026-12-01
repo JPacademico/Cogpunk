@@ -12,12 +12,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Minions
 {
 	/// <summary>
-	/// Summon weapon: a wound-up clockwork mouse that becomes a <see cref="MiceBotMinion"/> (half a minion slot, so a
-	/// summoner fields two per slot). Set up like ExampleMod 1.4.4's <c>ExampleSimpleMinionItem</c>, except that the minion
-	/// is spawned through SafeSpawn (D0) and gets its <c>originalDamage</c> here, as vanilla's own staffs do (decompiled
-	/// <c>Player.ItemCheck_Shoot</c>). Minions crit at the usual 4% (see <see cref="MiceBotMinion.ModifyHitNPC"/>), and since
-	/// summon weapons hide the crit line, <see cref="ModifyTooltips"/> adds it back.
-	/// Balance: docs/balance/weapons.csv (anchor: Finch Staff).
+	/// Summon weapon: a wound-up clockwork mouse that becomes a <see cref="MiceBotMinion"/> (half a minion slot, so
+	/// a summoner fields two per slot). Set up like ExampleMod 1.4.4's <c>ExampleSimpleMinionItem</c>, except that
+	/// the minion is spawned through SafeSpawn and gets its <c>originalDamage</c> here, as vanilla's own staffs do
+	/// (decompiled <c>Player.ItemCheck_Shoot</c>). Minions crit at the usual 4% (see <see
+	/// cref="MiceBotMinion.ModifyHitNPC"/>), and since summon weapons hide the crit line, <see
+	/// cref="ModifyTooltips"/> adds it back.
 	/// </summary>
 	public class MiceBot : CogpunkItem
 	{
@@ -73,7 +73,7 @@ namespace Cogpunk.Content.Scrap.Minions
 
 		public override void AddRecipes() {
 			CreateRecipe()
-				.AddIngredient<RustedCog>(10)                          // 8 -> 10, x1.2 rounded (user, 2026-11-26)
+				.AddIngredient<RustedCog>(10)
 				.AddRecipeGroup(VanillaRecipeGroups.CopperBar, 6)
 				.AddTile(TileID.Anvils)
 				.Register();

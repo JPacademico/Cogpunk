@@ -3,13 +3,10 @@ using Terraria;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// A weapon of any class with a skill or secondary attack that costs steam (user, 2026-11-04: the Metal Wrench's parry
-	/// and the Tar-Shower's charge, 10 steam each). The skill pays through <see cref="SteamPlayer.TryPayAttack"/> by a
-	/// Mechanist weapon's rules (the cost multiplier, the "No steam tank!" hint, the overheat); the steam gauge shows while
-	/// one is held with a tank to pay from; and the Spring Gloves count the steam a use took
-	/// (<see cref="SteamPlayer.SteamForUse"/>).
-	/// <para>D1: both members are read in per-tick hooks (the gauge, <c>ModifyWeaponDamage</c>): plain field reads, no
-	/// allocation.</para>
+	/// A weapon of any class with a skill or secondary attack that costs steam. The skill pays through <see
+	/// cref="SteamPlayer.TryPayAttack"/> by a Mechanist weapon's rules (the cost multiplier, the "No steam tank!"
+	/// hint, the overheat); the steam gauge shows while one is held with a tank to pay from; and the Spring Gloves
+	/// count the steam a use took (<see cref="SteamPlayer.SteamForUse"/>).
 	/// </summary>
 	public interface ISteamSkill
 	{

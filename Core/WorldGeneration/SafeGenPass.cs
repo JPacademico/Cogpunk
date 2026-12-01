@@ -6,10 +6,10 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Core.WorldGeneration
 {
 	/// <summary>
-	/// Base for every Cogpunk world-generation pass. If a pass throws, the error is logged and world
-	/// creation continues without that feature, instead of failing the whole world (D0).
-	/// Rules for <see cref="Generate"/>: use only <c>WorldGen.genRand</c>, check bounds with
-	/// <see cref="TileSafety.InWorld"/>, and give every retry loop a fixed attempt cap.
+	/// Base for every Cogpunk world-generation pass. If a pass throws, the error is logged and world creation
+	/// continues without that feature, instead of failing the whole world. Rules for <see cref="Generate"/>: use
+	/// only <c>WorldGen.genRand</c>, check bounds with <see cref="TileSafety.InWorld"/>, and give every retry loop a
+	/// fixed attempt cap.
 	/// </summary>
 	public abstract class SafeGenPass : GenPass
 	{

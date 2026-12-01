@@ -8,25 +8,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Tar
 {
 	/// <summary>
-	/// <see cref="TarPlague"/> on enemies (2026-10-30, the tar weapons): vanilla's damage-over-time path (decompiled
-	/// <c>NPC.UpdateNPC_BuffApplyDOTs</c>: <c>lifeRegen</c> is in half-life a second, 120 counts a point; the server finishes the
-	/// NPC and syncs it) and half speed through <see cref="NPCHaste.ApplySlow"/> (bosses, worms and the like take the damage
-	/// only).
-	/// <list type="bullet">
-	/// <item>The damage (user, 2026-11-24: "decrease a bit tar poisoning so its only 20% stronger than default poison. but keep
-	/// the slow effect"; it was 20 a second since 2026-11-03): vanilla's Poisoned takes 12 <c>lifeRegen</c> from an NPC, 6 life a
-	/// second; the tar takes <see cref="LifeRegenLossFifths"/> fifths, 14.4 on average (15 two ticks in five, 14 the other
-	/// three: a whole number every tick), 7.2 life a second, poison's +20%, shown in chunks of <see cref="DamageChunk"/>.</item>
-	/// <item>Fire (same day: "If a tar poisoned enemy takes fire burning damage it should increase the on fire damage in 2x while
-	/// it is tar poisoned"): On Fire! and Hellfire burn twice as hard on a tarred enemy (the hook runs after vanilla's own burns,
-	/// so their loss is taken once more: 8 and 30 <c>lifeRegen</c>, decompiled). Other burns (Cursed Inferno, Shadowflame,
-	/// Frostburn) are left as they are: my reading of "on fire damage".</item>
-	/// </list>
-	/// The players' tar in the Junkyard pool is unchanged (<see cref="TarPlayer"/>: 20 a second, the pool's barrier that the
-	/// Missing Bones mount opens): my reading of the request, which spoke of enemies.
-	/// <para>D2: the buff is synced by vanilla (<c>NPC.AddBuff</c> on the hitting client); the damage, the fire and the slow then
-	/// run the same on every side (the fifths follow <c>Main.GameUpdateCount</c>). D1: one bool per NPC, set by the buff and
-	/// reset every tick; no allocation.</para>
+	/// <see cref="TarPlague"/> on enemies: vanilla's damage-over-time path (decompiled
+	/// <c>NPC.UpdateNPC_BuffApplyDOTs</c>: <c>lifeRegen</c> is in half-life a second, 120 counts a point; the server
+	/// finishes the NPC and syncs it) and half speed through <see cref="NPCHaste.ApplySlow"/> (bosses, worms and the
+	/// like take the damage only).
 	/// </summary>
 	public sealed class TarPlagueNPC : GlobalNPC
 	{

@@ -10,20 +10,20 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// The Screwdriver's thrust, a held projectile in the shape of ExampleMod 1.4.4's <c>ExampleSpearProjectile</c>: over the
-	/// item's use animation (<c>itemAnimationMax</c>, so melee speed applies) the tip eases out from <see cref="ReachMin"/> to
-	/// <see cref="ReachMax"/> (6.5 tiles; the vanilla Spear reaches about 5) and back.
-	/// <para>Two hits per thrust: local NPC immunity lasts for the whole projectile (<c>localNPCHitCooldown = -1</c>), and
-	/// it is cleared once when the tip turns around, so every NPC can be hit once going out and once coming back. Damage
-	/// is decided by the owner's client, which is where that reset matters (D2).</para>
-	/// <para>The hitbox is the shaft itself (a line from the handle to the tip, <see cref="Colliding"/>), so the reach is
-	/// exact at any angle. The sprite points right and is rotated to the thrust; it is drawn with the player as their
-	/// held projectile.</para>
+	/// The Screwdriver's thrust, a held projectile in the shape of ExampleMod 1.4.4's <c>ExampleSpearProjectile</c>:
+	/// over the item's use animation (<c>itemAnimationMax</c>, so melee speed applies) the tip eases out from <see
+	/// cref="ReachMin"/> to <see cref="ReachMax"/> (6.5 tiles; the vanilla Spear reaches about 5) and back.
+	/// <para>Two hits per thrust: local NPC immunity lasts for the whole projectile (<c>localNPCHitCooldown =
+	/// -1</c>), and it is cleared once when the tip turns around, so every NPC can be hit once going out and once
+	/// coming back. Damage is decided by the owner's client, which is where that reset matters.</para>
+	/// <para>The hitbox is the shaft itself (a line from the handle to the tip, <see cref="Colliding"/>), so the
+	/// reach is exact at any angle. The sprite points right and is rotated to the thrust; it is drawn with the
+	/// player as their held projectile.</para>
 	/// </summary>
 	public class ScrewdriverProjectile : CogpunkProjectile
 	{
 		public const float ReachMin = 40f;               // tip distance from the player's centre at rest
-		public const float ReachMax = 104f;              // 6.5 tiles
+		public const float ReachMax = 104f;
 		private const float Length = 54f;                // sprite length (2x art), the sharp point at the right end
 		private const float ShaftWidth = 10f;
 		private const float GripInset = 8f;              // the hand covers the last pixels of the handle: they don't hit

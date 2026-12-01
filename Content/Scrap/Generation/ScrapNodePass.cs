@@ -12,11 +12,10 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Scrap.Generation
 {
 	/// <summary>
-	/// Turns about one in ten silt nodes into Rusted Scrap. A "node" is a 4-connected cluster of silt, which is
-	/// what each vanilla <c>TileRunner(..., TileID.Silt)</c> call in the "Silt" pass produces. Whole nodes convert,
-	/// so the scrap keeps the natural silt-pocket shapes.
-	/// <para>Cost: one pass over the world plus one flood fill per node (each tile is visited once),
-	/// a 2.5 MB bit array on a large world and a fixed 4096-entry queue.</para>
+	/// Turns about one in ten silt nodes into Rusted Scrap. A "nodeSilt" pass produces. Whole nodes convert, so the
+	/// scrap keeps the natural silt-pocket shapes.
+	/// <para>Cost: one pass over the world plus one flood fill per node (each tile is visited once), a 2.5 MB bit
+	/// array on a large world and a fixed 4096-entry queue.</para>
 	/// </summary>
 	internal sealed class ScrapNodePass : SafeGenPass
 	{
@@ -40,7 +39,7 @@ namespace Cogpunk.Content.Scrap.Generation
 			int nodes = 0;
 			int converted = 0;
 
-			// Stay one tile inside the world so neighbour checks never leave the array (D0).
+			// Stay one tile inside the world so neighbour checks never leave the array.
 			for (int x = 1; x < width - 1; x++) {
 				if ((x & 127) == 0) {
 					progress.Set((double)x / width);

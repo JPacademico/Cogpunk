@@ -9,11 +9,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Weapons
 {
 	/// <summary>
-	/// The Sheriff's Revolver's cylinder shown over its holder's head: six chambers in a little arc, a brass round in each
-	/// loaded one; while it reloads the rounds go back in one by one as the reload runs. Only for the local player (the
-	/// rounds are the owner's, <see cref="SheriffsRevolverPlayer"/>); a draw layer, so nothing runs on a dedicated server.
-	/// <para>D4: a 2-frame sprite (a round, an empty chamber) drawn at whole pixels, never scaled. D1: six draws, no
-	/// allocation.</para>
+	/// The Sheriff's Revolver's cylinder shown over its holder's head: six chambers in a little arc, a brass round
+	/// in each loaded one; while it reloads the rounds go back in one by one as the reload runs. Only for the local
+	/// player (the rounds are the owner's, <see cref="SheriffsRevolverPlayer"/>); a draw layer, so nothing runs on a
+	/// dedicated server.
 	/// </summary>
 	public sealed class RevolverCylinderLayer : PlayerDrawLayer
 	{
@@ -21,7 +20,7 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 		public const float Spacing = 10f, Rise = 18f;
 
 		private static Asset<Texture2D> rounds;
-		private static int revolverType = -1, banditType = -1;    // the Bandit's Dream shares the cylinder (2026-11-19)
+		private static int revolverType = -1, banditType = -1;
 
 		public override void Load() {
 			if (Main.dedServ) {

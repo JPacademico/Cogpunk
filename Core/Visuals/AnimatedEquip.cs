@@ -9,20 +9,23 @@ namespace Cogpunk.Core.Visuals
 {
 	/// <summary>
 	/// Armor pieces whose equip texture animates on its own clock (spinning cogs, pistons, gauges).
-	/// <para>Vanilla draws an armor piece from one equip texture per slot and picks the frame inside it from the player's
-	/// body animation, so a texture can't animate by itself. <see cref="Register"/> adds one more equip texture per
-	/// animation frame (<c>{Texture}_{Type}_{n}.png</c>, n = 1..frames-1; frame 0 is the normal <c>[AutoloadEquip]</c>
-	/// texture) and <see cref="AnimatedEquipPlayer"/> swaps the visible slot to the current frame.</para>
-	/// <para>Why this hook (decompiled tModLoader v2026.08.3.0): <c>Player.PlayerFrame</c> resets head/body/legs from the
-	/// armor and vanity slots every tick, then calls <c>ModPlayer.FrameEffects</c> before anything is drawn. Only our own
-	/// base slot is replaced, so vanity, costumes and other mods keep priority, and vanilla's draw layers render the frame:
-	/// positioning, head bob, dyes, afterimages, invisibility and mounts are unchanged. While the game is paused or the
-	/// player is frozen, webbed or stoned, <c>PlayerFrame</c> returns before that hook and the piece shows frame 0.</para>
-	/// <para>Frames are registered with their item (like ExampleMod's ExampleCostume), so every frame slot maps back to it
-	/// for vanity sets and <c>EquipTexture</c> hooks. They're registered in <c>Load()</c>, which <c>ModType</c> runs before
-	/// <c>Register()</c> adds the <c>[AutoloadEquip]</c> texture, so the item keeps its base slot.</para>
-	/// <para>The clock is <see cref="Main.timeForVisualEffects"/>, which advances every update (menus included) on every
-	/// client, so all pieces and all players stay in step with nothing to sync. Dedicated servers register nothing.</para>
+	/// <para>Vanilla draws an armor piece from one equip texture per slot and picks the frame inside it from the
+	/// player's body animation, so a texture can't animate by itself. <see cref="Register"/> adds one more equip
+	/// texture per animation frame (<c>{Texture}_{Type}_{n}.png</c>, n = 1.frames-1; frame 0 is the normal
+	/// <c>[AutoloadEquip]</c> texture) and <see cref="AnimatedEquipPlayer"/> swaps the visible slot to the current
+	/// frame.</para>
+	/// <para>Why this hook (decompiled tModLoader v2026.08.3.0): <c>Player.PlayerFrame</c> resets head/body/legs
+	/// from the armor and vanity slots every tick, then calls <c>ModPlayer.FrameEffects</c> before anything is
+	/// drawn. Only our own base slot is replaced, so vanity, costumes and other mods keep priority, and vanilla's
+	/// draw layers render the frame: positioning, head bob, dyes, afterimages, invisibility and mounts are
+	/// unchanged. While the game is paused or the player is frozen, webbed or stoned, <c>PlayerFrame</c> returns
+	/// before that hook and the piece shows frame 0.</para>
+	/// <para>Frames are registered with their item (like ExampleMod's ExampleCostume), so every frame slot maps back
+	/// to it for vanity sets and <c>EquipTexture</c> hooks. They're registered in <c>Load</c>, which <c>ModType</c>
+	/// runs before <c>Register</c> adds the <c>[AutoloadEquip]</c> texture, so the item keeps its base slot.</para>
+	/// <para>The clock is <see cref="Main.timeForVisualEffects"/>, which advances every update (menus included) on
+	/// every client, so all pieces and all players stay in step with nothing to sync. Dedicated servers register
+	/// nothing.</para>
 	/// </summary>
 	public sealed class AnimatedEquip : ModSystem
 	{
@@ -43,7 +46,7 @@ namespace Cogpunk.Core.Visuals
 		internal static bool Any => entries.Length > 0;
 
 		/// <summary>
-		/// Call from the armor item's <c>Load()</c>. <paramref name="frames"/> includes frame 0 (the autoloaded texture);
+		/// Call from the armor item's <c>Load</c>. <paramref name="frames"/> includes frame 0 (the autoloaded texture);
 		/// a missing frame texture is logged once and shows frame 0 instead.
 		/// </summary>
 		public static void Register(ModItem item, EquipType type, int frames, int ticksPerFrame) {

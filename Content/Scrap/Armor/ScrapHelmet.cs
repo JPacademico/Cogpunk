@@ -10,18 +10,17 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Armor
 {
 	/// <summary>
-	/// Scrap armor head: Metal Detector ore detection while worn. Also owns the set bonus: 12% movement speed and, while
-	/// moving, a bouncing cog lobbed every 0.75 s at the nearest enemy, or behind the player when none is near
-	/// (<see cref="ScrapArmorPlayer"/>).
-	/// Balance: docs/balance/armor.csv and weapons.csv. The brass cogs on all three pieces spin through
-	/// <see cref="AnimatedEquip"/> (art: art/scrap/make_scrap_armor.py).
+	/// Scrap armor head: Metal Detector ore detection while worn. Also owns the set bonus: 12% movement speed and,
+	/// while moving, a bouncing cog lobbed every 0.75 s at the nearest enemy, or behind the player when none is near
+	/// (<see cref="ScrapArmorPlayer"/>). The brass cogs on all three pieces spin through <see
+	/// cref="AnimatedEquip"/>.
 	/// </summary>
 	[AutoloadEquip(EquipType.Head)]
 	public class ScrapHelmet : CogpunkItem
 	{
-		public const int CogFrames = 4;             // = COG_FRAMES in art/scrap/make_scrap_armor.py
+		public const int CogFrames = 4;
 		public const int CogTicksPerFrame = 6;      // one tooth step every 0.1 s
-		public const int MoveSpeedBonus = 12;       // percent
+		public const int MoveSpeedBonus = 12;
 
 		public static LocalizedText SetBonusText { get; private set; }
 
@@ -67,7 +66,7 @@ namespace Cogpunk.Content.Scrap.Armor
 
 		public override void AddRecipes() {
 			CreateRecipe()
-				.AddIngredient<RustedCog>(6)                           // 5 -> 6, x1.2 (user, 2026-11-26)
+				.AddIngredient<RustedCog>(6)
 				.AddRecipeGroup(VanillaRecipeGroups.GoldBar, 4)
 				.AddTile(TileID.Anvils)
 				.Register();

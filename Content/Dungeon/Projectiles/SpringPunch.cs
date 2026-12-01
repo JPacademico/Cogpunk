@@ -15,26 +15,22 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Dungeon.Projectiles
 {
 	/// <summary>
-	/// One of the <see cref="BeatBoxer"/>'s spring punches: a fist on a coiled spring fixed at its shoulder. It shoots out
-	/// along the boxer's facing to <c>ai[2]</c> px (at most 7 tiles, locked when the volley started) in <see cref="OutTicks"/>
-	/// ticks, holds for <see cref="HoldTicks"/> and is reeled back in <see cref="BackTicks"/>; only the fist hurts (its own
-	/// <see cref="HitWidth"/> x <see cref="HitHeight"/> box: the glove's own outline, 2026-11-25), with 1.5x vanilla's push (hostile projectiles push 4.5 whatever their own knockback:
-	/// SKILL 3.9, so <see cref="ModifyHitPlayer"/> scales it). Decompiled <c>Player.Hurt</c> launches the player at the
-	/// knockback sideways and 7/9 of it upwards, so this is 6.75 and 5.25 px/tick: about 11 tiles on flat ground, twice
-	/// a vanilla hit's ~5 (2x was tried first and threw players about 20 tiles: tools/sim/update_2026_11_03b_sim.py).
-	/// <para>Art: the near fist is the red glove with the white cross (SpringPunch.png), the far one the golden microphone
-	/// (SpringPunch_Mic.png), both facing left like the boxer; the spring is a coil cell (SpringPunch_Spring.png) repeated
-	/// from the shoulder to the fist. Horizontal only, so nothing is rotated (D4).</para>
-	/// <para>D2: spawned by the server with <c>ai[0]</c> = the boxer, <c>ai[1]</c> = the arm, <c>ai[2]</c> = the reach; every
-	/// side places it from the boxer's synced position. D0: a missing, dead or changed boxer ends it at once.</para>
+	/// One of the <see cref="BeatBoxer"/>'s spring punches: a fist on a coiled spring fixed at its shoulder. It
+	/// shoots out along the boxer's facing to <c>ai[2]</c> px (at most 7 tiles, locked when the volley started) in
+	/// <see cref="OutTicks"/> ticks, holds for <see cref="HoldTicks"/> and is reeled back in <see
+	/// cref="BackTicks"/>; only the fist hurts, with 1.5x vanilla's push. Decompiled <c>Player.Hurt</c> launches the
+	/// player at the knockback sideways and 7/9 of it upwards, so this is 6.75 and 5.25 px/tick: about 11 tiles on
+	/// flat ground, twice a vanilla hit's ~5 (2x was tried first and threw players about 20 tiles).
+	/// <para>Spawned by the server with <c>ai[0]</c> = the boxer, <c>ai[1]</c> = the arm, <c>ai[2]</c> = the reach;
+	/// every side places it from the boxer's synced position.</para>
 	/// </summary>
 	public class SpringPunch : CogpunkProjectile
 	{
 		public const int NearArm = 0, FarArm = 1;
 		public const int OutTicks = 6, HoldTicks = 4, BackTicks = 12;
 		public const int Lifetime = OutTicks + HoldTicks + BackTicks;
-		public const int HitWidth = 20, HitHeight = 16;            // the glove's opaque bounds (26 x 26 until 2026-11-25: tools/check_hitboxes.py)
-		public const float KnockbackMultiplier = 1.5f;    // "good knockback" (user): 6.75 instead of vanilla's 4.5
+		public const int HitWidth = 20, HitHeight = 16;
+		public const float KnockbackMultiplier = 1.5f;
 		private const int FistWidth = 28, FistHeight = 24, SpringCell = 8, SpringHeight = 10;
 
 		private static Asset<Texture2D> mic, spring;
@@ -62,7 +58,7 @@ namespace Cogpunk.Content.Dungeon.Projectiles
 			Projectile.aiStyle = -1;
 		}
 
-		/// <summary>How far out the fist is (0..1 of the reach) at an age: eased out, held, reeled back.</summary>
+		/// <summary>How far out the fist is (0.1 of the reach) at an age: eased out, held, reeled back.</summary>
 		public static float Extension(int age) {
 			if (age < OutTicks) {
 				float t = (age + 1f) / OutTicks;
@@ -126,8 +122,8 @@ namespace Cogpunk.Content.Dungeon.Projectiles
 			}
 		}
 
-		// The coil from the shoulder to the fist (cells of the spring sheet, the last one cut to fit), then the fist; every
-		// cell snapped to whole pixels, mirrored with the facing, never rotated or stretched (D4).
+		// The coil from the shoulder to the fist (cells of the spring sheet, the last one cut to fit), then the fist;
+		// every cell snapped to whole pixels, mirrored with the facing, never rotated or stretched.
 		public override bool PreDraw(ref Color lightColor) {
 			if (!TryGetBoxer(out BeatBoxer boxer)) {
 				return false;

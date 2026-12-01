@@ -10,12 +10,12 @@ namespace Cogpunk.Core.Systems
 {
 	/// <summary>
 	/// Per-world boolean flags (bosses downed, biomes generated, events seen), saved by name and synced to clients.
-	/// <para>Register in a content type's <c>Load()</c>: <c>id = WorldFlagSystem.Register("DownedBoilerheart");</c>.
+	/// <para>Register in a content type's <c>Load</c>: <c>id = WorldFlagSystem.Register("DownedBoilerheart");</c>.
 	/// Read with <c>WorldFlagSystem.Get(id)</c>. Set a boss kill in <c>OnKill</c> with
-	/// <c>NPC.SetEventFlagCleared(ref WorldFlagSystem.Flag(id), -1);</c>. For any other change made
-	/// on the server, call <c>NetMessage.SendData(MessageID.WorldData)</c> afterwards.</para>
-	/// <para>Flags are saved by name, so adding, removing or reordering flags never corrupts a world.
-	/// Names that are no longer registered are kept and re-saved instead of being lost.</para>
+	/// <c>NPC.SetEventFlagCleared(ref WorldFlagSystem.Flag(id), -1);</c>. For any other change made on the server,
+	/// call <c>NetMessage.SendData(MessageID.WorldData)</c> afterwards.</para>
+	/// <para>Flags are saved by name, so adding, removing or reordering flags never corrupts a world. Names that are
+	/// no longer registered are kept and re-saved instead of being lost.</para>
 	/// </summary>
 	public sealed class WorldFlagSystem : ModSystem
 	{
@@ -44,8 +44,8 @@ namespace Cogpunk.Core.Systems
 		}
 
 		/// <summary>
-		/// Reference to the flag, for <c>NPC.SetEventFlagCleared(ref ..., -1)</c>. An invalid id returns a
-		/// throwaway value and logs a warning instead of throwing, because this runs on boss kills (D0).
+		/// Reference to the flag, for <c>NPC.SetEventFlagCleared(ref., -1)</c>. An invalid id returns a throwaway value
+		/// and logs a warning instead of throwing, because this runs on boss kills.
 		/// </summary>
 		public static ref bool Flag(int id) {
 			if ((uint)id < (uint)values.Length) {
@@ -84,7 +84,7 @@ namespace Cogpunk.Core.Systems
 			if (!tag.ContainsKey(SaveKey)) {
 				return;
 			}
-			// Save data is a trust boundary: a corrupted tag must not stop the world from loading (D0).
+			// Save data is a trust boundary: a corrupted tag must not stop the world from loading.
 			try {
 				IList<string> saved = tag.GetList<string>(SaveKey);
 				foreach (string name in saved) {

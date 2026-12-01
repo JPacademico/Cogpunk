@@ -9,17 +9,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Armor
 {
 	/// <summary>
-	/// Polished Helmet, the first Mechanist armor (user-set 2026-10-27): <see cref="Defense"/> defense and
-	/// +<see cref="CritBonus"/>% Mechanist crit. Owns the set bonus: every steam cost -<see cref="SteamCostReduction"/>%.
-	/// Crafted at the Rust Polisher from Polished Metal and Tar Drops. Balance: docs/balance/armor.csv (anchor: Gold armor).
-	/// Art: art/mechanist/make_mechanist_art.py.
+	/// Polished Helmet, the first Mechanist armor: <see cref="Defense"/> defense and +<see cref="CritBonus"/>%
+	/// Mechanist crit. Owns the set bonus: every steam cost -<see cref="SteamCostReduction"/>%. Crafted at the Rust
+	/// Polisher from Polished Metal and Tar Drops.
 	/// </summary>
 	[AutoloadEquip(EquipType.Head)]
 	public class PolishedHelmet : CogpunkItem
 	{
 		public const int Defense = 4;
 		public const int CritBonus = 6;
-		public const int SteamCostReduction = 10;          // percent
+		public const int SteamCostReduction = 10;
 		public const int MetalCost = 6;
 		public const int TarCost = 5;
 

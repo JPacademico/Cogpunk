@@ -8,13 +8,15 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Mechanist.Armor
 {
-	/// <summary>Polished Pants (user-set 2026-10-27): <see cref="Defense"/> defense, +<see cref="MoveSpeedBonus"/>% movement
-	/// speed (piston knees). Set bonus: <see cref="PolishedHelmet"/>.</summary>
+	/// <summary>
+	/// Polished Pants: <see cref="Defense"/> defense, +<see cref="MoveSpeedBonus"/>% movement speed (piston knees).
+	/// Set bonus: <see cref="PolishedHelmet"/>.
+	/// </summary>
 	[AutoloadEquip(EquipType.Legs)]
 	public class PolishedPants : CogpunkItem
 	{
 		public const int Defense = 5;
-		public const int MoveSpeedBonus = 10;              // percent
+		public const int MoveSpeedBonus = 10;
 		public const int MetalCost = 12;
 		public const int TarCost = 5;
 

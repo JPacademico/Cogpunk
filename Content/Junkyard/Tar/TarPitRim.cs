@@ -5,17 +5,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Tar
 {
 	/// <summary>
-	/// The tar pit's walls and floor can't be broken (user, 2026-11-24: "the blocks arround the tar pool should be
-	/// unbreakable"): the Polished Metal walls either side of the pool, from the yard's ground down, and the sand and stone
-	/// floor under it (<see cref="JunkyardPass"/>: <see cref="JunkyardPass.WallThickness"/> columns on the yard side, the left
-	/// wall out to the world's edge, <see cref="JunkyardPass.FloorThickness"/> rows of floor). So the only way down to the
-	/// Fundamental Stone on its floor is through the tar (the Missing Bones mount), never round it, and the tar can't be let
-	/// out through a hole. Nothing mines, blows up, swaps, hammers or actuates them (vanilla's actuators ask
-	/// <c>CanKillTile</c> too, decompiled <c>Wiring.DeActive</c>). The air over the tar and anything built in the pool stay
-	/// a player's to change.
-	/// <para>D2: the pool's rectangle is world data every side has (<see cref="JunkyardSystem"/> sends it with the world), and
-	/// vanilla asks on the mining client and on the server alike. D1: a rectangle test; D0: an empty rectangle (no Junkyard)
-	/// protects nothing.</para>
+	/// The tar pit's walls and floor can't be broken: the Polished Metal walls either side of the pool, from the
+	/// yard's ground down, and the sand and stone floor under it (<see cref="JunkyardPass"/>: <see
+	/// cref="JunkyardPass.WallThickness"/> columns on the yard side, the left wall out to the world's edge, <see
+	/// cref="JunkyardPass.FloorThickness"/> rows of floor). So the only way down to the Fundamental Stone on its
+	/// floor is through the tar (the Missing Bones mount), never round it, and the tar can't be let out through a
+	/// hole. Nothing mines, blows up, swaps, hammers or actuates them (vanilla's actuators ask <c>CanKillTile</c>
+	/// too, decompiled <c>Wiring.DeActive</c>). The air over the tar and anything built in the pool stay a player's
+	/// to change.
 	/// </summary>
 	public sealed class TarPitRim : GlobalTile
 	{

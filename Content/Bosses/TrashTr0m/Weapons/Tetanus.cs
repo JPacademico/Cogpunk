@@ -11,27 +11,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// Tetanus (Trash-Tr0m drop, melee): a long, thin, rusted needle of a lance reaching <see cref="ReachTiles"/> tiles
-	/// (8.5, user-set 2026-10-27). Every attack goes where the player aims, in any direction: the lance follows the cursor
-	/// while it is out, and holding the button keeps thrusting.
-	/// <list type="bullet">
-	/// <item><b>Left click</b>: a quick thrust (<see cref="TetanusProjectile"/>, mode <see cref="TetanusProjectile.Quick"/>)
-	/// that hits on the way out and again on the way back, like the <c>Screwdriver</c>.</item>
-	/// <item><b>Right click, held</b>: the lance is drawn back and charges, +<see cref="ChargeStepPercent"/>% damage per
-	/// <see cref="ChargeStepTicks"/> ticks held (0.25 s; 0.5 s until the user's buff of 2026-10-30, "halfs the necessary
-	/// time to full charge it"), up to +<see cref="MaxChargePercent"/>% at 1.25 s; letting go lunges it out in one piercing
-	/// strike that also hits twice, going out and coming back (user-set 2026-10-27).</item>
-	/// </list>
-	/// Every hit gives the target <see cref="TetanusDebuff"/> (+<see cref="TetanusDebuff.DamageTakenPercent"/>% damage
-	/// taken) for <see cref="DebuffTicks"/> ticks. Balance: docs/balance/weapons.csv (anchor: The Rotted Fork).
+	/// Tetanus (Trash-Tr0m drop, melee): a long, thin, rusted needle of a lance reaching <see cref="ReachTiles"/>
+	/// tiles. Every attack goes where the player aims, in any direction: the lance follows the cursor while it is
+	/// out, and holding the button keeps thrusting. Every hit gives the target <see cref="TetanusDebuff"/> (+<see
+	/// cref="TetanusDebuff.DamageTakenPercent"/>% damage taken) for <see cref="DebuffTicks"/> ticks.
 	/// </summary>
 	public class Tetanus : CogpunkItem
 	{
 		public const int UseTime = 24;
 		public const float ReachTiles = 8.5f;
-		public const int ChargeStepTicks = 15;          // +80% per 0.25 s held (0.6.2: 5x max damage in the same 1.25 s charge time; was +20% -> 2x)
+		public const int ChargeStepTicks = 15;
 		public const int ChargeStepPercent = 80;
-		public const int MaxChargeSteps = 5;            // +400% (5x base damage) at 1.25 s
+		public const int MaxChargeSteps = 5;
 		public const int MaxChargePercent = ChargeStepPercent * MaxChargeSteps;
 		public const int DebuffTicks = 120;
 

@@ -9,9 +9,9 @@ namespace Cogpunk.Core.WorldGeneration
 	public static class GenPassUtils
 	{
 		/// <summary>
-		/// Inserts <paramref name="pass"/> after the vanilla pass named <paramref name="anchorName"/>
-		/// (for example "Shinies"). If another mod removed or renamed it, the pass is appended at the end
-		/// and a warning is logged, so the world still generates (D0).
+		/// Inserts <paramref name="pass"/> after the vanilla pass named <paramref name="anchorName"/> (for example
+		/// "Shinies"). If another mod removed or renamed it, the pass is appended at the end and a warning is logged,
+		/// so the world still generates.
 		/// </summary>
 		public static void InsertAfter(List<GenPass> tasks, string anchorName, GenPass pass, ref double totalWeight) {
 			int index = IndexOf(tasks, anchorName);

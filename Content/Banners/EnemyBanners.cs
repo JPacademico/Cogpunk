@@ -9,19 +9,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Banners
 {
 	/// <summary>
-	/// A banner for every Cogpunk enemy that isn't a boss or a mini-boss (user, 2026-11-25: "dont forget to create banners for
-	/// each enemy we have (excluding bosses and mini bosses)"), working exactly as vanilla's (vanilla's banner rules: one dropped
-	/// every <c>ItemID.Sets.KillsToBanner</c> kills, 50 by default; hung up, nearby players deal more damage to that enemy and
-	/// take less from it). Built on tModLoader's <c>ModBannerTile</c> (one tile, a placement style per enemy: it applies the
-	/// banner buff itself, decompiled <c>ModBannerTile.NearbyEffects</c>) and one banner item per enemy, all loaded from
-	/// <see cref="EnemyBannerItem"/> with the enemy's name (<c>ToadstoolBanner</c>...). Each enemy calls
-	/// <see cref="SetBanner"/> in its <c>SetDefaults</c> (<c>Banner = Type</c>, <c>BannerItem</c> = its banner: the
+	/// A banner for every Cogpunk enemy that isn't a boss or a mini-boss, working exactly as vanilla's (vanilla's
+	/// banner rules: one dropped every <c>ItemID.Sets.KillsToBanner</c> kills, 50 by default; hung up, nearby
+	/// players deal more damage to that enemy and take less from it). Built on tModLoader's <c>ModBannerTile</c>
+	/// (one tile, a placement style per enemy: it applies the banner buff itself, decompiled
+	/// <c>ModBannerTile.NearbyEffects</c>) and one banner item per enemy, all loaded from <see
+	/// cref="EnemyBannerItem"/> with the enemy's name (<c>ToadstoolBanner</c>.). Each enemy calls <see
+	/// cref="SetBanner"/> in its <c>SetDefaults</c> (<c>Banner = Type</c>, <c>BannerItem</c> = its banner: the
 	/// ExampleMod pattern). Rare enemies drop theirs sooner (<see cref="Rare"/>: 10 kills, as vanilla's rare ones).
-	/// Not here: the bosses and mini-bosses (Mechromancer, Sheriff, Jaeger), the bosses' own summons (Jade Bat, Jade Beetle,
-	/// Conductor Ghost, Tar Tyrant's bubbles, the Fungimancer's mushrooms), critters (the Scrapworm).
-	/// <para>Art: art/banners/make_banner_art.py (a Cogpunk banner: a brass rod with cog caps, crimson cloth in a brass trim, the
-	/// enemy's own sprite shrunk into it, a notched end). The order of <see cref="Enemies"/> is the tile's style order: append
-	/// new enemies at the end (a placed banner keeps its style).</para>
+	/// Not here: the bosses and mini-bosses (Mechromancer, Sheriff, Jaeger), the bosses' own summons (Jade Bat, Jade
+	/// Beetle, Conductor Ghost, Tar Tyrant's bubbles, the Fungimancer's mushrooms), critters (the Scrapworm).
 	/// </summary>
 	public sealed class EnemyBanners : ILoadable
 	{
@@ -81,7 +78,7 @@ namespace Cogpunk.Content.Banners
 
 		private string texture;
 
-		/// <summary>Its own sprite (art/banners/make_banner_art.py), through the mod's missing-texture fallback.</summary>
+		/// <summary>Its own sprite, through the mod's missing-texture fallback.</summary>
 		public override string Texture => texture ??= TextureFallback.Resolve("Cogpunk/Content/Banners/Items/" + Name);
 
 		protected override bool CloneNewInstances => true;

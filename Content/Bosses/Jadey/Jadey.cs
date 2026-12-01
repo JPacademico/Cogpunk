@@ -21,117 +21,70 @@ using R = Cogpunk.Content.Bosses.Jadey.JadeyRigData;
 namespace Cogpunk.Content.Bosses.Jadey
 {
 	/// <summary>
-	/// Jadey, a Molda-Jade, Coghaven's boss (user-set 2026-11-16): "a panda jademancer" who guards the Jade Vault in the middle of
-	/// the hall under the Main Hall; touching the sealed vault wakes her (<see cref="JadeySummon"/>), and it opens only once she
-	/// is dead (<see cref="JadeySystem.Downed"/>). A panda in a jade qipao sitting cross-legged on a floating crimson cushion,
-	/// a rope dart of jade in her paw, a jade gem on her brow (art/bosses/jadey/make_jadey_art.py).
-	/// <para>The fight (user-set; every number below the user's unless marked):
-	/// <list type="bullet">
-	/// <item>"she should float and dont cause contact damage depending on its attacks or minions to deal damage": she drifts to
-	/// a spot beside and above her target inside the vault (<see cref="HoverX"/>, <see cref="HoverY"/>, my calls), through
-	/// blocks, and never hurts by touch (<see cref="CanHitPlayer"/>).</item>
-	/// <item>"Jadey should quickly throw a jade coin every 4 seconds during the fight" (<see cref="CoinInterval"/>): flicked from
-	/// her far paw, it lands and 0.5 s later becomes a Jade Golem, two Jade Bats or a Jade Beetle, at random
-	/// (<see cref="Projectiles.JadeCoin"/>, <see cref="JadeyMinion"/>). My call: no coin while she has
-	/// <see cref="MaxMinions"/> minions.</item>
-	/// <item>"Jadey should do one of her other attacks every 2 seconds" (<see cref="AttackInterval"/>, from the start of one to
-	/// the next; my call: never the same one twice running when another is possible):
-	/// <list type="number">
-	/// <item><b>Whip</b>: she spins her rope dart for 0.4 s (<see cref="SpinTicks"/>; my call: an aim line shows where it will
-	/// fly) and throws it fast at where her target will be (<see cref="Lead"/>), "high damage" (<see cref="DartDamage"/>), on
-	/// until it bites a wall or floor, which curses the three tiles for 8 s (<see cref="Projectiles.JadeyRopeDart"/>,
-	/// <see cref="Projectiles.JadeCursedGround"/>).</item>
-	/// <item><b>Zone</b>: a 12-tile band of glyphs under her target; 1.2 s later everyone on it is turned to jade
-	/// (<see cref="Projectiles.JadePetrifyZone"/>).</item>
-	/// <item><b>Channel</b> (only with 3+ of her minions up; my call: not again for <see cref="HealCooldown"/> ticks): 1.2 s with
-	/// her eyes glowing green, then she consumes her minions and heals 15% of her life (<see cref="HealFraction"/>). My call:
-	/// minions killed during the channel aren't eaten; with none left, no heal.</item>
-	/// <item><b>Lasers</b>: she aims (<see cref="LaserAim"/>, my call; an aim line) and fires three jade lasers from her brow gem
-	/// 0.3 s apart (<see cref="LaserGap"/>), small damage (<see cref="LaserDamage"/>) and a stack each; each may land (a short
-	/// immunity after one, <see cref="Gems.JadeCursePlayer.ShortImmunity"/>).</item>
-	/// </list></item>
-	/// <item>"All attacks of jadey should apply a stack of jade curse to the player hit and she should be immune to jade curse".</item>
-	/// <item>"she should despawn if the players leave coghaven" (<see cref="CheckFight"/>): no living player in Coghaven for
-	/// <see cref="LeaveGrace"/> ticks and she bows out in a swirl of jade (<see cref="Phase.Leave"/>).</item>
-	/// </list></para>
-	/// <para>Boss rules (2026-10-26 / 11-09): an intro with a camera lock and a title card (her name and her epithet, "a
-	/// Molda-Jade"); a death cinematic under a camera lock: the jade creeps up her from the cushion, she is a statue, it cracks
-	/// and bursts (<see cref="BossNPC"/>: the "Defeated" card); no natural spawns near her; DPS targeting with a switch every
-	/// 5 s; she is floaty (<see cref="Floaty"/>): a target that fights in melee gets her close, within the Blade of Grass's
-	/// reach. Her hitbox is her cushion, body and head from the art (<see cref="R.BodyTop"/>).</para>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/bosses.csv; Coghaven is T4: anchor the Wall of Flesh, terraria.wiki.gg Expert
-	/// 11200 life, 12 defense): <see cref="ExpertLife"/> life (+35% per extra player, as every Cogpunk boss) because her adds
-	/// and heals add to it, <see cref="BaseDefense"/> defense, no contact damage. Loot (<see cref="JadeyLoot"/>).</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer; <c>ai[2]</c>/<c>ai[3]</c> the vault's top-left tile (her home: the
-	/// arena is reckoned from it); the clocks, the last attack, the heal cooldown and the locked aim in <see cref="SendExtraAI"/>.
-	/// The server decides, targets and spawns; the float, the frames and the telegraphs follow the synced state everywhere.
-	/// D0: every spawn through <see cref="Core.Safety.SafeSpawn"/>, minions capped, scans bounded and bounds-checked. D1: no
-	/// allocation per tick.</para>
+	/// Jadey, a Molda-Jade, Coghaven's boss: card); no natural spawns near her; DPS targeting with a switch every 5
+	/// s; she is floaty (<see cref="Floaty"/>): a target that fights in melee gets her close, within the Blade of
+	/// Grass's reach. Her hitbox is her cushion, body and head from the art (<see cref="R.BodyTop"/>).</para>
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer; <c>ai[2]</c>/<c>ai[3]</c> the vault's top-left tile (her
+	/// home: the arena is reckoned from it); the clocks, the last attack, the heal cooldown and the locked aim in
+	/// <see cref="SendExtraAI"/>. Every spawn through <see cref="Core.Safety.SafeSpawn"/>, minions capped, scans
+	/// bounded and bounds-checked.</para>
 	/// </summary>
 	[AutoloadBossHead]
 	public partial class Jadey : BossNPC
 	{
 		public enum Phase { Intro, Idle, Whip, Zone, Channel, Laser, Leave, Dying, Statue }
 
-		// --- stats (Expert, docs/balance/bosses.csv) -------------------------------------------------------------------
-		// 2026-11-18 (user: every boss 10-35% over its tier's vanilla boss, by difficulty): the Wall of Flesh's 11200 + 10%, the
-		// band's bottom because her heals and her invulnerable statue phases lengthen the fight already (it was 7000)
 		public const int ExpertLife = 12300;
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 14;
 		public const int DartDamage = 90, LaserDamage = 30;                 // "high damage", "small damage" (Expert)
 
-		// --- the cadence -----------------------------------------------------------------------------------------------
-		public const int AttackInterval = 120;                              // user-set: an attack every 2 s
+		// the cadence
+		public const int AttackInterval = 120;
 		public const int MinIdle = 16;
-		public const int CoinInterval = 240;                                // user-set: a coin every 4 s
-		public const int MaxMinions = 6;                                    // my call
+		public const int CoinInterval = 240;
+		public const int MaxMinions = 6;
 		public const int FlickTicks = 18;                                   // the far paw's flick (6 frames x 3)
 
-		// --- the attacks -----------------------------------------------------------------------------------------------
-		public const int SpinTicks = 24;                                    // user-set: 0.4 s
+		// the attacks
+		public const int SpinTicks = 24;
 		public const int WhipTicks = 90;
 		public const float LeadMax = 12f * 16f;                             // the most it leads a running target
 		public const int ZoneTicks = Projectiles.JadePetrifyZone.SnapTick + 18;
 		public const int ZoneGroundScan = 24;
-		public const int ChannelTicks = 72, ChannelRecover = 18;            // user-set: 1.2 s
-		public const int MinMinionsToChannel = 3;                           // user-set
-		public const float HealFraction = 0.15f;                            // user-set
-		public const int HealCooldown = 900;                                // my call: 15 s
-		public const int LaserAim = 30, LaserGap = 18, LaserShots = 3;      // the gap and the count user-set (0.3 s)
+		public const int ChannelTicks = 72, ChannelRecover = 18;
+		public const int MinMinionsToChannel = 3;
+		public const float HealFraction = 0.15f;
+		public const int HealCooldown = 900;
+		public const int LaserAim = 30, LaserGap = 18, LaserShots = 3;
 		public const int LaserLockTicks = 13;
 		public const int LaserTicks = LaserAim + LaserGap * (LaserShots - 1) + 18;
 
-		// --- the float -------------------------------------------------------------------------------------------------
+		// the float
 		public const float HoverX = 15f * 16f, HoverY = 6f * 16f;
-		// the drift (BossNPC's floaty rule, user 2026-11-17): px either way of her hover spot, at range and in her melee hover
+		// the drift: px either way of her hover spot, at range and in her melee hover
 		public const float SwayX = 3f * 16f, BobY = 20f, MeleeSwayX = 12f, MeleeBobY = 8f;
 		public const float HoverSpeed = 5f, AttackSpeed = 2f, HoverAccel = 0.08f, HoverApproach = 0.06f;
 		// the Blade of Grass's reach (BossNPC rule); she eases in over BossNPC.MeleeBlendTicks and tracks at BossNPC.MeleeTrackSpeed
 		public const float MeleeGap = 14f, MeleeLift = 6f;
 		public const float ArenaMarginX = 3f * 16f, ArenaMarginTop = 2f * 16f, ArenaMarginBottom = 1f * 16f;
-		// my calls: with less than this share of HoverX between her target and the wall on her side (and more on the other),
-		// she crosses to the other side instead of hanging over a cornered target's head
 		public const float WallRoomShare = 0.5f, SideSwitchMargin = 16f;
 
-		// --- intro, leaving, death -------------------------------------------------------------------------------------
+		// intro, leaving, death
 		public const int IntroTicks = 150, TitleTick = 50, TitleHoldTicks = 140;
 		public const int LeaveTicks = 50;
 		public const int DeathTicks = 240, ShatterTick = 196;
 		public const int CameraEaseTicks = 30;
 		public const float CameraLockRange = 120f * 16f;
 		public const int CheckInterval = 30, LeaveGrace = 60;
-		// the statue (user-set 2026-11-17: "every 20% health lost she should stop to perform a special attack throwing 3 jade
-		// coins that spawn 1-2 random jade minions each and becoming petrified in jade and immune to damage for 8 seconds (or until
-		// every minion is killed), if there's still minions alive by the end of the duration she should drain them restoring life")
-		public const float StatueStep = 0.2f;                               // user-set: every 20%
+		public const float StatueStep = 0.2f;
 		public const int StatueCount = 4;                                   // at 80, 60, 40 and 20% of her life
-		public const int StatueCoins = 3, StatueCoinGap = 12;               // user-set: 3 coins (a flick each, 0.2 s apart)
+		public const int StatueCoins = 3, StatueCoinGap = 12;
 		public const int PetrifyAt = 42, PetrifyTurnTicks = 20;            // she turns to jade once the third coin is away
-		public const int StatueTicks = 480;                                 // user-set: 8 s
+		public const int StatueTicks = 480;
 		public const int StatueMinionGrace = 110;                           // the coins land and hatch before "every minion is killed" counts
 		public const int StatueCrackWarn = 30;                              // cracks show for the last 0.5 s of a statue that times out
-		public const int StatueMinionCap = 12;                              // her minions at most, statue coins included (D0)
+		public const int StatueMinionCap = 12;                              // her minions at most, statue coins included
 		public const float FightRange = 260f * 16f;                         // spans all of Coghaven (220 tiles wide + sky height)
 
 		private static LocalizedText epithet;
@@ -158,7 +111,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);
-			NPCID.Sets.SpecificDebuffImmunity[Type][ModContent.BuffType<JadeCurse>()] = true;   // user-set: immune to the jade curse
+			NPCID.Sets.SpecificDebuffImmunity[Type][ModContent.BuffType<JadeCurse>()] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][ModContent.BuffType<JadePetrified>()] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][ModContent.BuffType<JadeWard>()] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
@@ -181,7 +134,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			NPC.height = HitboxHeight;
 			NPC.lifeMax = ExpertStats.Base(ExpertLife);
 			NPC.defense = BaseDefense;
-			NPC.damage = 0;                                   // no contact damage (user-set)
+			NPC.damage = 0;
 			NPC.knockBackResist = 0f;
 			NPC.HitSound = SoundID.NPCHit5;
 			NPC.DeathSound = null;                            // the statue's burst is her death sound (Visuals)
@@ -193,12 +146,12 @@ namespace Cogpunk.Content.Bosses.Jadey
 			NPC.value = Item.buyPrice(gold: 6);
 			NPC.SpawnWithHigherTime(30);
 			if (!Main.dedServ) {
-				Music = MusicID.QueenSlime;                  // vanilla's Queen Slime theme until her own track (user, 2026-11-26)
+				Music = MusicID.QueenSlime;
 			}
 		}
 
 		/// <summary>Her hitbox: the cushion, the body and the head (the art's box, a little inside the cushion's tassels).</summary>
-		public const int HitboxWidth = R.BodyRight - R.BodyLeft, HitboxHeight = -R.BodyTop - 2;   // her body and cushion (2026-11-18:
+		public const int HitboxWidth = R.BodyRight - R.BodyLeft, HitboxHeight = -R.BodyTop - 2;
 		                                                                                          // the arms out at her sides)
 
 		/// <summary>Expert lands exactly on <see cref="ExpertLife"/>; Master keeps vanilla's boss adjustment; +35% per extra player.</summary>
@@ -295,7 +248,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 		/// <summary>A bag per player in Expert/Master (vanilla <c>ItemDropRule.BossBag</c>), its contents in Classic.</summary>
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<JadeyBag>()));
-			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.JadeShaperManual>());   // 2026-11-17: one per player, first defeat
+			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.JadeShaperManual>());
 			LeadingConditionRule classic = new(new Conditions.NotExpert());
 			JadeyLoot.AddClassic(classic);
 			npcLoot.Add(classic);
@@ -305,7 +258,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			potionType = ItemID.HealingPotion;             // Coghaven's tier: before the Wall of Flesh
 		}
 
-		/// <summary>She never touches anyone (user-set: "dont cause contact damage").</summary>
+		/// <summary>She never touches anyone.</summary>
 		public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
 
 		/// <summary>The vault unseals: the world flag (sent with the world data) and a line in the chat.</summary>
@@ -325,9 +278,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// The state machine (every side; only the server changes state)
-		// ------------------------------------------------------------------------------------------------------------
 
 		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.Leave || CurrentPhase == Phase.Dying
 			|| (CurrentPhase == Phase.Statue && Timer >= PetrifyAt);
@@ -405,7 +356,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 					break;
 				default:
 					if (IsAuthority) {
-						ChangeState((int)Phase.Idle);      // an unknown state from a newer version (D0)
+						ChangeState((int)Phase.Idle);      // an unknown state from a newer version
 					}
 					break;
 			}
@@ -432,7 +383,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			NPC.netUpdate = true;
 		}
 
-		// --- the float ---------------------------------------------------------------------------------------------------
+		// the float
 
 		private void FaceTarget() {
 			Player target = CurrentTarget;
@@ -441,11 +392,12 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		/// <summary>Every side: she eases to her spot beside and above her target (close in, at a melee fighter's side), inside the
-		/// vault; slower while attacking. The spot hangs round a point that follows her target with a lag and sways side to side and
-		/// up and down (BossNPC's drift, user rule 2026-11-17: never a perfect lock-on), a little in her melee hover so she stays in
-		/// a blade's reach. She slides into the melee hover over 1.5 s and tracks a melee fighter slowly (BossNPC's melee
-		/// approach, user 2026-11-25: "slowly float into melee range and keep traking slowly").</summary>
+		/// <summary>
+		/// Every side: she eases to her spot beside and above her target (close in, at a melee fighter's side), inside
+		/// the vault; slower while attacking. The spot hangs round a point that follows her target with a lag and sways
+		/// side to side and up and down, a little in her melee hover so she stays in a blade's reach. She slides into
+		/// the melee hover over 1.5 s and tracks a melee fighter slowly.
+		/// </summary>
 		private void Float(float speed) {
 			Player target = CurrentTarget;
 			FaceTarget();
@@ -470,13 +422,14 @@ namespace Cogpunk.Content.Bosses.Jadey
 		/// and the blueprint's numbers; empty without a home.</summary>
 		public Rectangle Arena => HasHome ? ArenaFor(HomeX, HomeY) : Rectangle.Empty;
 
-		/// <summary>The hall of the vault whose chest's top-left tile is (<paramref name="homeX"/>, <paramref name="homeY"/>), in world
-		/// px (the inside of the shell; also the Jade Incense's test, <see cref="JadeySummon"/>). Measured from the world: the
-		/// first Vault Gearwork left and right of the chest along the row it stands on, and over it (2026-11-26b: the vault grew
-		/// in new worlds, "increase a bit the size of jadey arena"; a world made before keeps its smaller hall, and she keeps to
-		/// that one, never into its walls). Each wall is looked for at most <see cref="MaxWallScan"/> tiles away; a side not found
-		/// (the shell broken by another mod) falls back to the blueprint's number. Remembered for the last home asked (the shell
-		/// is unbreakable: it never changes in a world).</summary>
+		/// <summary>
+		/// The hall of the vault whose chest's top-left tile is (<paramref name="homeX"/>, <paramref name="homeY"/>),
+		/// in world px (the inside of the shell; also the Jade Incense's test, <see cref="JadeySummon"/>). Measured
+		/// from the world: the first Vault Gearwork left and right of the chest along the row it stands on, and over
+		/// it. Each wall is looked for at most <see cref="MaxWallScan"/> tiles away; a side not found (the shell broken
+		/// by another mod) falls back to the blueprint's number. Remembered for the last home asked (the shell is
+		/// unbreakable: it never changes in a world).
+		/// </summary>
 		public static Rectangle ArenaFor(int homeX, int homeY) {
 			if (homeX == arenaHomeX && homeY == arenaHomeY && !arenaCache.IsEmpty) {
 				return arenaCache;
@@ -499,8 +452,11 @@ namespace Cogpunk.Content.Bosses.Jadey
 		private static int arenaHomeX = int.MinValue, arenaHomeY = int.MinValue;
 		private static Rectangle arenaCache;
 
-		/// <summary>The first Vault Gearwork tile from (<paramref name="x"/>, <paramref name="y"/>) stepping (<paramref name="dx"/>,
-		/// <paramref name="dy"/>), its column (dx) or row (dy); <paramref name="fallback"/> when none is met (D0: bounded, bounds-checked).</summary>
+		/// <summary>
+		/// The first Vault Gearwork tile from (<paramref name="x"/>, <paramref name="y"/>) stepping (<paramref
+		/// name="dx"/>, <paramref name="dy"/>), its column (dx) or row (dy); <paramref name="fallback"/> when none is
+		/// met.
+		/// </summary>
 		private static int WallFrom(int x, int y, int dx, int dy, int fallback) {
 			int shell = ModContent.TileType<Coghaven.Tiles.VaultGearworkTile>();
 			for (int k = 0; k < MaxWallScan; k++, x += dx, y += dy) {
@@ -558,7 +514,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		// --- the fight's bounds ------------------------------------------------------------------------------------------
+		// the fight's bounds
 
 		/// <summary>Only a living player inside Coghaven (or within <see cref="FightRange"/> in a custom world without Coghaven)
 		/// may be her target.</summary>

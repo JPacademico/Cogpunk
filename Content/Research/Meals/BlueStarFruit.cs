@@ -4,8 +4,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Research.Meals
 {
-	// --- the mage's meal: "blue star fruit ... gives +3% mage damage and crit +3% mana regen -3% mana consumption and +20 max
-	// mana (can pass the limit) for 20 minutes and uses one of any fruit item and a mana star" (the star read as a Fallen Star)
+	// the mage's meal: (the star read as a Fallen Star)
 
 	public class BlueStarFruit : ProperMealItem
 	{

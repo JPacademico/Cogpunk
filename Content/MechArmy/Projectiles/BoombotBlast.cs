@@ -15,13 +15,10 @@ using R = Cogpunk.Content.MechArmy.MechArmyRigData;
 namespace Cogpunk.Content.MechArmy.Projectiles
 {
 	/// <summary>
-	/// The Boombot's detonation: a hostile blast of <see cref="Radius"/> px that hurts every player it reaches in its first
-	/// <see cref="HurtTicks"/> ticks (a circle, not the square sprite: <see cref="Colliding"/>), and throws them away from
-	/// its centre. Then <see cref="R.BlastFrames"/> frames of fireball and smoke, fading in code (D4 rule 9: no
-	/// semi-transparent pixels in the sheet). Hostile effects in the ember and steam ramps (D3).
-	/// <para>D2: spawned by the server and synced like any hostile projectile; each client checks its own player (vanilla
-	/// <c>Projectile.Damage</c>). Effects (sound, dust, a small shake) run once per client on its first tick. D1: no
-	/// allocation; <see cref="Projectile.timeLeft"/> is <see cref="LifeTicks"/>.</para>
+	/// The Boombot's detonation: a hostile blast of <see cref="Radius"/> px that hurts every player it reaches in
+	/// its first <see cref="HurtTicks"/> ticks (a circle, not the square sprite: <see cref="Colliding"/>), and
+	/// throws them away from its centre. Then <see cref="R.BlastFrames"/> frames of fireball and smoke, fading in
+	/// code. Hostile effects in the ember and steam ramps.
 	/// </summary>
 	public class BoombotBlast : CogpunkProjectile
 	{

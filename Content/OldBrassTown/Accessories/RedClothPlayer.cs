@@ -14,18 +14,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Accessories
 {
 	/// <summary>
-	/// The <see cref="RedCloth"/>'s dodge: while the cloth is worn and not recharging (<see cref="RedClothCooldown"/>), the next
-	/// enemy touch is cancelled (<see cref="ConsumableDodge"/>), the wearer gets <see cref="RedCloth.ImmuneTicks"/> ticks of
-	/// immunity against everything (as vanilla's dodges give, decompiled <c>Player.ShadowDodge</c>:
-	/// <c>SetImmuneTimeForAllTypes</c>; the user's 0.7 s whatever else is worn) and the recharge starts.
+	/// The <see cref="RedCloth"/>'s dodge: while the cloth is worn and not recharging (<see
+	/// cref="RedClothCooldown"/>), the next enemy touch is cancelled (<see cref="ConsumableDodge"/>), the wearer
+	/// gets <see cref="RedCloth.ImmuneTicks"/> ticks of immunity against everything and the recharge starts.
 	/// <para>A touch is what vanilla's enemy collision reports: <c>Player.Update_NPCCollision</c> hurts with
-	/// <c>PlayerDeathReason.ByNPC</c> (an NPC, no projectile); a projectile's hit names its projectile and isn't dodged.
-	/// vanilla's own dodges run first (decompiled <c>Player.Hurt</c>: the Black Belt, the Brain of Confusion and Shadow Dodge,
-	/// then the mods' <c>ConsumableDodge</c>), so the cloth stays ready when one of them takes the hit; an undodgeable hit
-	/// never reaches it.</para>
-	/// <para>D2: vanilla resolves a touch on the touched player's own client, the only one that calls <c>ConsumableDodge</c>;
-	/// the recharge is a buff (synced by vanilla) and the dodge's looks go to the other clients through
-	/// <see cref="RedClothPacket"/>. D1: a flag, a buff lookup per hit. D0: the source index is range-checked.</para>
+	/// <c>PlayerDeathReason.ByNPC</c> (an NPC, no projectile); a projectile's hit names its projectile and isn't
+	/// dodged. vanilla's own dodges run first (decompiled <c>Player.Hurt</c>: the Black Belt, the Brain of Confusion
+	/// and Shadow Dodge, then the mods' <c>ConsumableDodge</c>), so the cloth stays ready when one of them takes the
+	/// hit; an undodgeable hit never reaches it.</para>
 	/// </summary>
 	public sealed class RedClothPlayer : ModPlayer
 	{
@@ -97,8 +93,8 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 	}
 
 	/// <summary>
-	/// Dodging client -> server -> the other clients: a Red Cloth dodge happened (player, the enemy's side), so they show it.
-	/// Two bytes. The server relays only a dodge for the sender's own player (D0: the index is validated).
+	/// Dodging client -> server -> the other clients: a Red Cloth dodge happened (player, the enemy's side), so they
+	/// show it. Two bytes. The server relays only a dodge for the sender's own player.
 	/// </summary>
 	public sealed class RedClothPacket : CogpunkPacket
 	{

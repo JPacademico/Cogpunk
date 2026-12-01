@@ -4,7 +4,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Research.Meals
 {
-	// --- the summoner's meal (my design): Firefly Jelly, gel set round a firefly in a bottle's water
+	// the summoner's meal (my design): Firefly Jelly, gel set round a firefly in a bottle's water
 
 	public class FireflyJelly : ProperMealItem
 	{

@@ -10,10 +10,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Backgrounds
 {
 	/// <summary>
-	/// Multi-layer parallax sky-palace background for Coghaven (0.6.1 update):
-	/// anchored to Coghaven's sky-island elevation with a Terraria-style billowy cloud sea and detailed floating
-	/// pagoda/sakura cloud islands that slowly drift left or right and smoothly fade out at Coghaven's area borders
-	/// (D1: fixed struct array, zero allocations).
+	/// Multi-layer parallax sky-palace background for Coghaven: anchored to Coghaven's sky-island elevation with a
+	/// Terraria-style billowy cloud sea and detailed floating pagoda/sakura cloud islands that slowly drift left or
+	/// right and smoothly fade out at Coghaven's area borders.
 	/// </summary>
 	public sealed class CoghavenBackgroundStyle : ModSurfaceBackgroundStyle
 	{

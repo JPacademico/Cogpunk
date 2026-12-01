@@ -16,19 +16,18 @@ using Terraria.UI.Chat;
 namespace Cogpunk.Content.Research
 {
 	/// <summary>
-	/// Multi-tab pagination with navigation arrows for the Merchant NPC's shop (0.6.0, user:
-	/// "add more slot tabs to the merchant npc shop so the 'consumerism' node buff has more space to propperly work,
-	/// add some arrows for player navigation through the tabs. verify position so it does no conflict with anything").
-	/// <para>How it works: when the Merchant's shop opens (<see cref="BuildMerchantPages"/>, called from
-	/// <see cref="Economy.ShopPrices.ModifyActiveShop"/>), all base Merchant stock and all unlocked
-	/// <see cref="ResearchConsumerism"/> exploration accessories are priced once and distributed across at least
-	/// <see cref="MinTabs"/> 36-item tabs (leaving 4 free slots on every tab so the player can always sell items and buy them
-	/// back). Player-sold buyback items on any tab are preserved across tab switches.</para>
-	/// <para>Verified UI placement (decompiled <c>Main.DrawInventory</c>):
-	/// Shop 10x4 grid occupies <c>x = 73..493, y = invBottom (258)..424</c>; Trash sits at <c>x = 453..492, y = 426..465</c>;
-	/// Savings sits at <c>x = 504, y = 258..350</c>; Bestiary/Emotes sit at <c>x = 503..568, y = 446..476</c>; Crafting sits at
-	/// <c>y = 582+</c>. Centring the compact <c>[ &lt; ] [ 1 ] [ 2 ] [ 3 ] [ &gt; ]</c> bar at <c>x = 264, y = invBottom + 172 (430)</c>
-	/// gives 68+ px clearance left of Trash, 120+ px clearance above Crafting, and zero overlap with any vanilla or modded icon.</para>
+	/// Multi-tab pagination with navigation arrows for the Merchant NPC's shop.
+	/// <para>How it works: when the Merchant's shop opens (<see cref="BuildMerchantPages"/>, called from <see
+	/// cref="Economy.ShopPrices.ModifyActiveShop"/>), all base Merchant stock and all unlocked <see
+	/// cref="ResearchConsumerism"/> exploration accessories are priced once and distributed across at least <see
+	/// cref="MinTabs"/> 36-item tabs (leaving 4 free slots on every tab so the player can always sell items and buy
+	/// them back). Player-sold buyback items on any tab are preserved across tab switches.</para>
+	/// <para>Verified UI placement (decompiled <c>Main.DrawInventory</c>): Shop 10x4 grid occupies <c>x = 73.493, y
+	/// = invBottom (258).424</c>; Trash sits at <c>x = 453.492, y = 426.465</c>; Savings sits at <c>x = 504, y =
+	/// 258.350</c>; Bestiary/Emotes sit at <c>x = 503.568, y = 446.476</c>; Crafting sits at <c>y = 582+</c>.
+	/// Centring the compact <c>[ &lt; ] [ 1 ] [ 2 ] [ 3 ] [ &gt; ]</c> bar at <c>x = 264, y = invBottom + 172
+	/// (430)</c> gives 68+ px clearance left of Trash, 120+ px clearance above Crafting, and zero overlap with any
+	/// vanilla or modded icon.</para>
 	/// </summary>
 	public sealed class MerchantShopPages : ModSystem
 	{

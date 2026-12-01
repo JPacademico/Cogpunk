@@ -18,20 +18,15 @@ using R = Cogpunk.Content.Underground.NPCs.PuxaFrangoRigData;
 namespace Cogpunk.Content.Underground.NPCs
 {
 	/// <summary>
-	/// Puxa-frango ("chicken-puller", user-set 2026-10-28, designed from the user's reference image): a rare underground
-	/// robot that creeps hunched over on long spindly legs and snatches with C-shaped pincer claws. It stalks its target
-	/// slowly (<see cref="StalkSpeed"/>); within <see cref="LungeRange"/> and in sight it crouches for
-	/// <see cref="CrouchTicks"/> (the telegraph: a creak, its claws opening wide), then lunges and snaps its claws shut.
-	/// A snap that lands yanks the player towards it instead of knocking them away (the "pull" of its name) and hits
-	/// harder (<see cref="SnapDamageMultiplier"/>). Then it recovers and stalks again (<see cref="LungeCooldown"/>).
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Nymph, the rare cavern ambusher: 600 life / 16
-	/// defense / 70 contact in Expert, value 2 gold): <see cref="Life"/> life, <see cref="Defense"/> defense,
-	/// <see cref="ContactDamage"/> contact (the snap x <see cref="SnapDamageMultiplier"/>), knockback resistance
-	/// <see cref="KnockbackResist"/>. Spawn: dirt and cavern layers, one at a time, weight <see cref="SpawnWeight"/> (the
-	/// Nymph's ~1 in 160). Drops the <see cref="ChickenSnapper"/> 1 time in <see cref="SnapperOdds"/> (user-set 33%).</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the lunge cooldown; the server targets and decides,
-	/// the lunge's velocity is synced with the state change; the contact hit is resolved on the hit player's client
-	/// (vanilla), which applies the yank. D1: no allocation; effects client-side.</para>
+	/// Puxa-frango: a rare underground robot that creeps hunched over on long spindly legs and snatches with
+	/// C-shaped pincer claws. It stalks its target slowly (<see cref="StalkSpeed"/>); within <see
+	/// cref="LungeRange"/> and in sight it crouches for <see cref="CrouchTicks"/> (the telegraph: a creak, its claws
+	/// opening wide), then lunges and snaps its claws shut. A snap that lands yanks the player towards it instead of
+	/// knocking them away (the "pull" of its name) and hits harder (<see cref="SnapDamageMultiplier"/>). Then it
+	/// recovers and stalks again (<see cref="LungeCooldown"/>).
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the lunge cooldown; the server targets and
+	/// decides, the lunge's velocity is synced with the state change; the contact hit is resolved on the hit
+	/// player's client (vanilla), which applies the yank.</para>
 	/// </summary>
 	public class PuxaFrango : GridWalkerNPC
 	{
@@ -81,7 +76,7 @@ namespace Cogpunk.Content.Underground.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = 34;
 			NPC.height = 56;
 			SetExpertStats(Life, ContactDamage, Defense);

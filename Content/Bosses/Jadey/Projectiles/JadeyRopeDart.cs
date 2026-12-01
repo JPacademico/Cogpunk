@@ -16,17 +16,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Projectiles
 {
 	/// <summary>
-	/// Jadey's thrown whip, a jade rope dart (user, 2026-11-16: "she should quickly spin her jade whip for 0.4 seconds then throw
-	/// it (fast speed, predicting player movement) into a player dealing high damage, it should proceed until hits a wall or
-	/// floor which leaves the 3 tiles where it landed cursed for 8 seconds"): a jade blade on a crimson silk cord from her near
-	/// paw. It flies straight at <see cref="Speed"/> through players (each hit: <see cref="Jadey.DartDamage"/> and a stack of
-	/// the jade curse) until its tip meets a solid block; there it bites in, the three tiles along the face it struck are
-	/// cursed (<see cref="JadeCursedGround"/>), and after <see cref="StuckTicks"/> she pulls it home (<see cref="ReturnTicks"/>).
-	/// <para><c>ai[0]</c> Jadey's index, <c>ai[1]</c> the state (0 flying, 1 bitten in, 2 coming home), <c>ai[2]</c> ticks in the
-	/// state. D2: the server spawns it with its velocity; every side moves it and tests the same tiles (deterministic), the
-	/// server alone curses the ground; a hostile hit lands on the hit player's client (vanilla). D0: the tile walk is bounded
-	/// and bounds-checked (<see cref="TileSafety"/>); a finite life; no master, no dart. D1: the cord is a loop of small
-	/// unrotated links (at most <see cref="MaxLinks"/>), no allocation. D4: the blade is drawn from 16 pre-drawn headings.</para>
+	/// Jadey's thrown whip, a jade rope dart. It flies straight at <see cref="Speed"/> through players (each hit:
+	/// <see cref="Jadey.DartDamage"/> and a stack of the jade curse) until its tip meets a solid block; there it
+	/// bites in, the three tiles along the face it struck are cursed (<see cref="JadeCursedGround"/>), and after
+	/// <see cref="StuckTicks"/> she pulls it home (<see cref="ReturnTicks"/>).
+	/// <para><c>ai[0]</c> Jadey's index, <c>ai[1]</c> the state (0 flying, 1 bitten in, 2 coming home), <c>ai[2]</c>
+	/// ticks in the state. The tile walk is bounded and bounds-checked (<see cref="TileSafety"/>); no master, no
+	/// dart.</para>
 	/// </summary>
 	public class JadeyRopeDart : CogpunkProjectile
 	{
@@ -71,7 +67,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Projectiles
 
 		public override bool CanHitPlayer(Player target) => State == 0f;
 
-		/// <summary>A stack of the jade curse on the hit player's own client (every attack of hers, user-set).</summary>
+		/// <summary>A stack of the jade curse on the hit player's own client.</summary>
 		public override void OnHitPlayer(Player target, Player.HurtInfo info) {
 			JadeCursePlayer.Hit(target);
 		}
@@ -165,7 +161,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Projectiles
 			}
 		}
 
-		/// <summary>The heading index (0..15, 22.5 degrees apart, 0 = right, clockwise on screen) of a velocity.</summary>
+		/// <summary>The heading index (0.15, 22.5 degrees apart, 0 = right, clockwise on screen) of a velocity.</summary>
 		public static int Heading(Vector2 v) {
 			int k = (int)MathF.Round(MathF.Atan2(v.Y, v.X) / (MathHelper.TwoPi / JadeyRigData.DartHeadings));
 			return ((k % JadeyRigData.DartHeadings) + JadeyRigData.DartHeadings) % JadeyRigData.DartHeadings;
@@ -197,7 +193,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Projectiles
 			}
 		}
 
-		/// <summary>The jade blade at <paramref name="center"/>, its heading one of 16 pre-drawn (D4: never rotated).</summary>
+		/// <summary>The jade blade at <paramref name="center"/>, its heading one of 16 pre-drawn.</summary>
 		public static void DrawBlade(Vector2 center, int heading, Color light) {
 			Texture2D tex = TextureAssets.Projectile[ModContent.ProjectileType<JadeyRopeDart>()].Value;
 			int cell = JadeyRigData.DartCell;

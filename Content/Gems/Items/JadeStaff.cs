@@ -12,16 +12,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Gems.Items
 {
 	/// <summary>
-	/// Jade Staff (Cajado de Jade), jade's gem staff (user-set 2026-11-09: "a jade staff mage weapon that shoots a wave motion
-	/// jade magic projectile (like the diamond staff projectile but jade green); it should be like the gem staffs in
-	/// attributes and apply the jade curse on hit"). The Emerald Staff's numbers, as jade sits at the Emerald's rarity
-	/// (decompiled 1.4.4 <c>Item.SetDefaults</c> 742: 19 damage, use time 32, 6 mana, shot speed 8, knockback 4.25, auto
-	/// swing, Blue rarity, value 15000; <c>Recipe</c>: 10 Tungsten Bars + 8 gems at an anvil; here Silver or Tungsten, so
-	/// every world can make it). It fires a <see cref="JadeBolt"/> that weaves as it flies, homes in on enemies turned to jade
-	/// (2026-11-10) and lays the <see cref="JadeCurseNPC"/> curse on what it hits. Held and aimed like vanilla's gem staffs
-	/// (<c>Item.staff</c>: drawn turned along the aim, the arm towards the cursor); redrawn 2026-11-10 (user: "more like a
-	/// terraria gem staff, only with a brass and red detail on the staff and the jade gem on the tip"). Balance:
-	/// docs/balance/weapons.csv. Art: art/gems/make_jade_art.py (the first staff in previous/).
+	/// Jade Staff, jade's gem staff. The Emerald Staff's numbers, as jade sits at the Emerald's rarity (decompiled
+	/// 1.4.4 <c>Item.SetDefaults</c> 742: 19 damage, use time 32, 6 mana, shot speed 8, knockback 4.25, auto swing,
+	/// Blue rarity, value 15000; <c>Recipe</c>: 10 Tungsten Bars + 8 gems at an anvil; here Silver or Tungsten, so
+	/// every world can make it). It fires a <see cref="JadeBolt"/> that weaves as it flies, homes in on enemies
+	/// turned to jade and lays the <see cref="JadeCurseNPC"/> curse on what it hits. Held and aimed like vanilla's
+	/// gem staffs (<c>Item.staff</c>: drawn turned along the aim, the arm towards the cursor); redrawn. (the first
+	/// staff in previous/).
 	/// </summary>
 	public class JadeStaff : CogpunkItem
 	{

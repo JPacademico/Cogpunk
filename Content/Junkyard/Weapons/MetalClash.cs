@@ -15,19 +15,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// The Metal Wrench's clash (user-set 2026-10-30: "a metal clash sound and effect"): a starburst of brass and white
-	/// (<see cref="Frames"/> frames of <see cref="FrameTicks"/> ticks), the clang (Assets/Sounds/Weapons/MetalClash.wav) and
-	/// sparks, by mode (<c>ai[0]</c>):
-	/// <list type="bullet">
-	/// <item><see cref="ParryMode"/>: a blow turned aside by the guard.</item>
-	/// <item><see cref="HitMode"/>: the riposte landing on an ordinary enemy (smaller).</item>
-	/// <item><see cref="BossMode"/>: the riposte landing on a boss or a mini-boss: the clang an octave down, a heavier camera
-	/// punch, and <see cref="SlowMotion"/> for every entity (<see cref="WrenchParry.SlowMotionTicks"/> ticks at
-	/// <see cref="WrenchParry.SlowMotionSpeed"/>). It starts on each side as this projectile first updates there: the owner at
-	/// once, the server and the other clients when vanilla's projectile sync brings it (D2, no packet of its own).</item>
-	/// </list>
-	/// It keeps full speed through the slow motion it starts (<see cref="CogpunkSets.IgnoresSlowMotion"/>), deals no damage
-	/// and lives <see cref="Lifetime"/> ticks. D1: effects client-side and throttled by the effect density.
+	/// The Metal Wrench's clash: a starburst of brass and white (<see cref="Frames"/> frames of <see
+	/// cref="FrameTicks"/> ticks), the clang (Assets/Sounds/Weapons/MetalClash.wav) and sparks, by mode
+	/// (<c>ai[0]</c>): It keeps full speed through the slow motion it starts (<see
+	/// cref="CogpunkSets.IgnoresSlowMotion"/>), deals no damage and lives <see cref="Lifetime"/> ticks.
 	/// </summary>
 	public class MetalClash : CogpunkProjectile
 	{

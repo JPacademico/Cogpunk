@@ -13,23 +13,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Weapons
 {
 	/// <summary>
-	/// The <see cref="JadeShaperWhip"/>'s lash (ExampleMod 1.4.4 <c>ExampleWhipProjectile</c>): vanilla's whip AI and collision
-	/// (<c>DefaultToWhip</c>, aiStyle 165), <see cref="Segments"/> segments at range x<see cref="RangeMultiplier"/>. A hit on an
-	/// enemy turned to jade deals x<see cref="PetrifiedBonus"/> (<see cref="ModifyHitNPC"/>, the owner's client, where vanilla works
-	/// out a player's hit); every enemy it hits is tagged (<see cref="JadeShaperWhipDebuff"/>) and becomes the minions' target;
-	/// each further enemy in one lash takes <see cref="MultihitFactor"/> of the last one's damage.
-	/// <para>Art (JadeShaperWhipProjectile.png, <see cref="FrameWidth"/> px wide, every piece pointing down the lash): the gilt
-	/// handle with a crimson tassel, a jade bead and a gilt bead taking turns along the cord, and Jadey's jade dart at the tip; the
-	/// crimson cord is drawn under them (one flat quad a gap, as vanilla draws its lines) so the gaps never show. The pieces turn
-	/// with the lash every frame, as every vanilla whip's do.</para>
-	/// <para>D1: one reusable list for the control points; jade motes on clients only, a few a lash. D2: the owner's projectile;
-	/// vanilla syncs it, the hit and the buffs.</para>
+	/// The <see cref="JadeShaperWhip"/>'s lash (ExampleMod 1.4.4 <c>ExampleWhipProjectile</c>): vanilla's whip AI
+	/// and collision (<c>DefaultToWhip</c>, aiStyle 165), <see cref="Segments"/> segments at range x<see
+	/// cref="RangeMultiplier"/>. A hit on an enemy turned to jade deals x<see cref="PetrifiedBonus"/> (<see
+	/// cref="ModifyHitNPC"/>, the owner's client, where vanilla works out a player's hit); every enemy it hits is
+	/// tagged (<see cref="JadeShaperWhipDebuff"/>) and becomes the minions' target; each further enemy in one lash
+	/// takes <see cref="MultihitFactor"/> of the last one's damage.
 	/// </summary>
 	public class JadeShaperWhipProjectile : CogpunkProjectile
 	{
 		public const int Segments = 20;
 		public const float RangeMultiplier = 1.05f;
-		public const float PetrifiedBonus = 1.5f;          // user-set: +50%
+		public const float PetrifiedBonus = 1.5f;
 		public const float MultihitFactor = 0.92f;
 		public const int FrameWidth = 16;
 		public const int HandleY = 0, HandleHeight = 28;

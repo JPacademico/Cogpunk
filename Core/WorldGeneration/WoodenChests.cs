@@ -11,7 +11,7 @@ namespace Cogpunk.Core.WorldGeneration
 	/// </summary>
 	public static class WoodenChests
 	{
-		public const int ChestStyleWidth = 36;           // 2 tiles x 18 px per chest style
+		public const int ChestStyleWidth = 36;
 
 		/// <summary>All four cells of the chest at (x, y) are an unwired style-0 <c>TileID.Containers</c> tile (bounds
 		/// checked through <see cref="TileSafety"/>).</summary>

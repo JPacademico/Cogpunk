@@ -4,12 +4,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// Which way the <see cref="Firesaw"/>'s current swing goes (user, 2026-11-10: "slash like a sword ... like the melee
-	/// rework mods"): swings held one after another alternate, a down-slash then an up-slash; a pause (more than
-	/// <see cref="ResetGap"/> ticks between two swings) starts again with a down-slash.
-	/// <para>D2: flipped in <see cref="Firesaw.UseItem"/>, which vanilla calls once per use on every client that plays the
-	/// player's item use (decompiled <c>Player.ApplyItemTime</c>), so every side poses the same swing; a remote client that
-	/// misses a use only draws one swing the other way round (the hits are the owner's). No packet, no allocation.</para>
+	/// Which way the <see cref="Firesaw"/>'s current swing goes: swings held one after another alternate, a
+	/// down-slash then an up-slash; a pause (more than <see cref="ResetGap"/> ticks between two swings) starts again
+	/// with a down-slash.
+	/// <para>Flipped in <see cref="Firesaw.UseItem"/>, which vanilla calls once per use on every client that plays
+	/// the player's item use (decompiled <c>Player.ApplyItemTime</c>), so every side poses the same swing; a remote
+	/// client that misses a use only draws one swing the other way round (the hits are the owner's).</para>
 	/// </summary>
 	public sealed class FiresawPlayer : ModPlayer
 	{

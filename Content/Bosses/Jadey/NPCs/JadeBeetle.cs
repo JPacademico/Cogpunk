@@ -12,16 +12,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.NPCs
 {
 	/// <summary>
-	/// Jade Beetle (Besouro de Jade), one of Jadey's coin minions (user, 2026-11-16: "jade beetle (the jade version of the rhino
-	/// beetle we already have, weaker because the beetle is from hardmode)"): the <see cref="RhinoBeetle"/>'s body, AI and
-	/// frames (its brace, charge, toss, flight), carved in jade over bronze with a gilt vein
-	/// (art/coghaven/make_jade_beetle_art.py recolours the Rhino Beetle's sheets), and pre-Hardmode numbers: Coghaven's
-	/// tier, T4. Its ram and touch lay a stack of the jade curse. It spawns naturally in Coghaven and also hatches from
-	/// Jadey's coins (<see cref="JadeyMinion"/>).
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv): against Coghaven's own Cogscorpion (380 / 16 / 56) and the
-	/// Antlion Charger (decompiled 1.4.4 NPC 508: 110 / 16 / 38 Classic = 220 / 16 / 76 Expert, the pre-Hardmode charger):
-	/// <see cref="JadeLife"/> life, <see cref="JadeDefense"/> defense, <see cref="JadeContact"/> contact (x1.6 charging), and a
-	/// softer ram (x<see cref="JadeRam"/> knockback, a lower toss) than the Hardmode beetle's x2; halved again as her minion.</para>
+	/// Jade Beetle, one of Jadey's coin minions: the <see cref="RhinoBeetle"/>'s body, AI and frames (its brace,
+	/// charge, toss, flight), carved in jade over bronze with a gilt vein, and pre-Hardmode numbers: Coghaven's
+	/// tier, T4. Its ram and touch lay a stack of the jade curse. It spawns naturally in Coghaven and also hatches
+	/// from Jadey's coins (<see cref="JadeyMinion"/>).
 	/// </summary>
 	public class JadeBeetle : RhinoBeetle
 	{

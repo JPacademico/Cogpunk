@@ -11,13 +11,11 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Research
 {
 	/// <summary>
-	/// Ore blocks players placed (2026-11-18, user: "ensure no exploits"): "Mine and Craft"'s extra ore
-	/// (<see cref="ResearchGlobalTile"/>) is for ore found in the world, not ore set down and mined again (each round trip would
-	/// make 10% more, forever). The placing client tells the server (<see cref="PlacedOrePacket"/>; singleplayer: at once); the
-	/// server (or singleplayer) keeps the spots, saved with the world, and forgets each when its block breaks. A placed ore that
-	/// breaks drops only itself.
-	/// <para>D0: at most <see cref="MaxSpots"/> spots (past that the oldest go: a mined-out spot is forgotten anyway); every
-	/// coordinate checked (<see cref="TileSafety"/>). D1: a hash lookup per ore drop.</para>
+	/// Ore blocks players placed: "Mine and Craft"'s extra ore (<see cref="ResearchGlobalTile"/>) is for ore found
+	/// in the world, not ore set down and mined again (each round trip would make 10% more, forever). The placing
+	/// client tells the server (<see cref="PlacedOrePacket"/>; singleplayer: at once); the server (or singleplayer)
+	/// keeps the spots, saved with the world, and forgets each when its block breaks. A placed ore that breaks drops
+	/// only itself.
 	/// </summary>
 	public sealed class PlacedOres : ModSystem
 	{
@@ -90,8 +88,7 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>Client -> server: "I placed an ore block at (i, j)". Two shorts, checked (D0 rule 7); the server re-reads the
-	/// tile itself.</summary>
+	/// <summary>Client -> server. Two shorts, checked; the server re-reads the tile itself.</summary>
 	public sealed class PlacedOrePacket : CogpunkPacket
 	{
 		public void Send(int i, int j) {

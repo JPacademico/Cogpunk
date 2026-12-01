@@ -12,13 +12,12 @@ using Terraria.UI.Chat;
 namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
-	/// The Ghedalari script in text (2026-11-24: the Last Ghedalari "should talk in Ghedalari symbols"): the chat tag
-	/// <c>[ghd:N]</c> draws word N's rune, <c>[ghd/p:N]</c> its pictogram, <c>[ghd/s:K]</c> stone K's sigil
-	/// (<see cref="GhedalariScript"/>). Vanilla parses tags in NPC dialogue (decompiled 1.4.4 <c>Main.TextDisplayCache</c>:
-	/// <c>Utils.WordwrapStringSmart</c> -> <c>ChatManager.ParseMessage</c>) and in mouse text, so his lines are written as tags.
-	/// Hovering a rune whose meaning the player has learned (a stone translated: <see cref="GhedalariScript.Knows"/>) shows its
-	/// pictogram; an unknown one shows only that it is Ghedalari. D0: a bad number draws nothing; a missing sheet draws nothing;
-	/// registered on clients only, removed on unload (<see cref="ChatTagRegistry"/>).
+	/// The Ghedalari script in text: the chat tag <c>[ghd:N]</c> draws word N's rune, <c>[ghd/p:N]</c> its
+	/// pictogram, <c>[ghd/s:K]</c> stone K's sigil (<see cref="GhedalariScript"/>). Vanilla parses tags in NPC
+	/// dialogue (decompiled 1.4.4 <c>Main.TextDisplayCache</c>: <c>Utils.WordwrapStringSmart</c> ->
+	/// <c>ChatManager.ParseMessage</c>) and in mouse text, so his lines are written as tags. Hovering a rune whose
+	/// meaning the player has learned (a stone translated: <see cref="GhedalariScript.Knows"/>) shows its pictogram;
+	/// an unknown one shows only that it is Ghedalari.
 	/// </summary>
 	public sealed class GhedalariTagHandler : ITagHandler
 	{

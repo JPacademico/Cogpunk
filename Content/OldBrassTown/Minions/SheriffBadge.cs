@@ -10,13 +10,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Minions
 {
 	/// <summary>
-	/// Sheriff Badge (user-set 2026-11-04: "a summon weapon that summons the flying sheriff stars to hover above the player
-	/// and attack enemies, 1 summon slot each"), the <see cref="NPCs.Sheriff"/>'s drop (1 in
-	/// <see cref="NPCs.Sheriff.BadgeOdds"/>). Each use pins on another <see cref="SheriffStarMinion"/> (one minion slot).
-	/// Set up like ExampleMod 1.4.4's <c>ExampleSimpleMinionItem</c> (the minion through SafeSpawn, its
-	/// <c>originalDamage</c> set here as vanilla's staffs do); the stars crit at the usual 4%, and since summon weapons hide
-	/// the crit line, <see cref="ModifyTooltips"/> adds it back (as the Mice-bot does). Balance: docs/balance/weapons.csv
-	/// (anchor: the Hornet Staff).
+	/// Sheriff Badge, the <see cref="NPCs.Sheriff"/>'s drop (1 in <see cref="NPCs.Sheriff.BadgeOdds"/>). Each use
+	/// pins on another <see cref="SheriffStarMinion"/> (one minion slot). Set up like ExampleMod 1.4.4's
+	/// <c>ExampleSimpleMinionItem</c> (the minion through SafeSpawn, its <c>originalDamage</c> set here as vanilla's
+	/// staffs do); the stars crit at the usual 4%, and since summon weapons hide the crit line, <see
+	/// cref="ModifyTooltips"/> adds it back (as the Mice-bot does).
 	/// </summary>
 	public class SheriffBadge : CogpunkItem
 	{

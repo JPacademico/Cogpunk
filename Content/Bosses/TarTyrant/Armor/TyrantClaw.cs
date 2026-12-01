@@ -15,14 +15,10 @@ using R = Cogpunk.Content.Bosses.TarTyrant.Armor.TyrantClawRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 {
 	/// <summary>
-	/// The Tyrant armor's set-bonus claw (user-set 2026-10-29: "a tar claw (like the boss one) erupts from the ground
-	/// underneath the closest enemy dealing high damage on the area"; removed by the 2026-11-03 summoner rework, restored
-	/// 2026-11-06: "the set bonus should maintain the tar claw effect"): Tar Tyrant's enrage claw cut down to a player's size,
-	/// 5 tiles wide (<see cref="HitboxWidth"/>). The ground boils for <see cref="WarnTicks"/>, the claw bursts up, snaps shut and
-	/// sinks; while it is out it hits every enemy in it once (magic, the damage <see cref="TyrantArmorPlayer"/> gave it, the
-	/// wearer's magic crit). Art: art/bosses/tartyrant/make_tyrant_claw.py (<see cref="TyrantClawRigData"/>).
-	/// <para>D2: the wearer's projectile (it syncs itself), standing still; everything follows from its age. The hitbox grows
-	/// with the drawn claw, as the boss's does. D1: dust and sounds on clients only, no allocation.</para>
+	/// The Tyrant armor's set-bonus claw: Tar Tyrant's enrage claw cut down to a player's size, 5 tiles wide (<see
+	/// cref="HitboxWidth"/>). The ground boils for <see cref="WarnTicks"/>, the claw bursts up, snaps shut and
+	/// sinks; while it is out it hits every enemy in it once (magic, the damage <see cref="TyrantArmorPlayer"/> gave
+	/// it, the wearer's magic crit). (<see cref="TyrantClawRigData"/>).
 	/// </summary>
 	public class TyrantClaw : CogpunkProjectile
 	{

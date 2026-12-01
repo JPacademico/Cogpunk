@@ -11,27 +11,19 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 {
 	/// <summary>
-	/// Cursed Train Whistle (Apito do Trem Amaldiçoado), a summon weapon in the Cursed Conductor's weapon pool (user-set
-	/// 2026-11-09: "a new weapon to the cursed conductor weapon pool called cursed whistle: summon weapon that summons a train
-	/// minion (smaller than the boss train so it's not too visually aggressive), but only the head of the train, and using it
-	/// to summon more adds wagons to the train instead of summoning more (like the stardust dragon default terraria summon);
-	/// this summon should float around the player and attack the enemies by passing through enemies, dealing damage for every
-	/// wagon that hits"). <b>Named "Cursed Train Whistle"</b> because the item that summons him is already the Cursed Whistle
-	/// (<see cref="Items.CursedWhistle"/>): my call, flagged to the user.
+	/// Cursed Train Whistle, a summon weapon in the Cursed Conductor's weapon pool. <b>Named "Cursed Train
+	/// Whistle"</b> because the item that summons him is already the Cursed Whistle (<see
+	/// cref="Items.CursedWhistle"/>).
 	/// <para>The first blow calls the <see cref="GhostTrainEngine"/> (one minion slot); every further blow hitches a
-	/// <see cref="GhostTrainWagon"/> behind the last (one slot each, at most <see cref="GhostTrainEngine.MaxWagons"/>), as the
-	/// Stardust Dragon Staff adds body segments (decompiled 1.4.4 <c>Player.ItemCheck_Shoot</c>, item 3531). At full slots
-	/// vanilla frees the oldest sacrificable minion first (<c>Player.FreeUpPetsAndMinions</c>): a wagon or another minion,
-	/// never the engine (<c>ProjectileID.Sets.MinionCannotBeFreed</c>), so the train keeps its length.</para>
-	/// <para>Balance (docs/balance/weapons.csv; T5 like the Conductor's other drops, anchor the Spider Staff: decompiled
-	/// 1.4.4 item 2551, 26 damage, use time 36, 10 mana, a spider per slot hitting at most every 15 ticks): every segment hits
-	/// for <see cref="Damage"/> once a pass (<see cref="GhostTrainEngine.HitCooldown"/>-tick immunity each), a pass about
-	/// every <see cref="GhostTrainEngine.PassTicks"/> ticks on a single target; segments crit at the player's summon crit
-	/// (rolled in <c>ModifyHitNPC</c>, as the other Cogpunk minions). Art: art/bosses/cursedconductor/make_train_whistle_art.py.</para>
+	/// <see cref="GhostTrainWagon"/> behind the last (one slot each, at most <see
+	/// cref="GhostTrainEngine.MaxWagons"/>), as the Stardust Dragon Staff adds body segments (decompiled 1.4.4
+	/// <c>Player.ItemCheck_Shoot</c>, item 3531). At full slots vanilla frees the oldest sacrificable minion first
+	/// (<c>Player.FreeUpPetsAndMinions</c>): a wagon or another minion, never the engine
+	/// (<c>ProjectileID.Sets.MinionCannotBeFreed</c>), so the train keeps its length.</para>
 	/// </summary>
 	public class CursedTrainWhistle : CogpunkItem
 	{
-		public const int Damage = 57, Mana = 10, UseTime = 36;            // per segment a pass (docs/balance/weapons.csv)
+		public const int Damage = 57, Mana = 10, UseTime = 36;            // per segment a pass
 		public const float Knockback = 2f;
 
 		public override void SetStaticDefaults() {

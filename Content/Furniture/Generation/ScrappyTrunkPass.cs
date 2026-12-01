@@ -12,18 +12,16 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Furniture.Generation
 {
 	/// <summary>
-	/// Turns <see cref="ReplaceChance"/> in 100 of the world's plain Wooden Chests (surface and underground) into Scrappy
-	/// Trunks filled by <see cref="ScrappyTrunkLoot"/>. Runs after vanilla's last pass, so every chest vanilla (and earlier
-	/// mods) placed exists.
-	/// <para>Only the plain Wooden Chest qualifies (<see cref="WoodenChests.IsPlain"/>: style 0, no wire). The swap keeps
-	/// the chest's slot in <c>Main.chest</c> and its 2x2 frames (a style-0 trunk has the same frames), and only changes the
-	/// tile type and the items, so nothing else in the world moves.</para>
-	/// <para>D0: one bounded loop over <c>Main.maxChests</c>; every coordinate goes through <see cref="TileSafety"/>; a
-	/// failure is caught by <see cref="SafeGenPass"/>. Server or singleplayer only (world generation), saved with the world.</para>
+	/// Turns <see cref="ReplaceChance"/> in 100 of the world's plain Wooden Chests (surface and underground) into
+	/// Scrappy Trunks filled by <see cref="ScrappyTrunkLoot"/>. Runs after vanilla's last pass, so every chest
+	/// vanilla (and earlier mods) placed exists.
+	/// <para>Only the plain Wooden Chest qualifies (<see cref="WoodenChests.IsPlain"/>: style 0, no wire). The swap
+	/// keeps the chest's slot in <c>Main.chest</c> and its 2x2 frames (a style-0 trunk has the same frames), and
+	/// only changes the tile type and the items, so nothing else in the world moves.</para>
 	/// </summary>
 	internal sealed class ScrappyTrunkPass : SafeGenPass
 	{
-		public const int ReplaceChance = 20;             // percent
+		public const int ReplaceChance = 20;
 
 		public ScrappyTrunkPass() : base("Cogpunk: Scrappy Trunks", 1.0) {
 		}
@@ -64,9 +62,10 @@ namespace Cogpunk.Content.Furniture.Generation
 			SafeLog.Info("WorldGen.ScrappyTrunks", $"Scrappy Trunks: {replaced} of {candidates} Wooden Chests replaced; {goldHearts} underground Gold Chests stocked with Life Crystals.");
 		}
 
-		/// <summary>0.4.0 (user, 2026-11-27: "make it so golden and rust underground chests allways contain a crystal heart"):
-		/// unlocked underground Gold Chests (<c>TileID.Containers</c> style 1) and Dead Man's Chests (<c>TileID.Containers2</c>
-		/// style 4), never Dungeon Locked Gold Chests (style 2).</summary>
+		/// <summary>
+		/// 0.4.0: unlocked underground Gold Chests (<c>TileID.Containers</c> style 1) and Dead Man's Chests
+		/// (<c>TileID.Containers2</c> style 4), never Dungeon Locked Gold Chests (style 2).
+		/// </summary>
 		private static bool IsUndergroundGoldChest(int x, int y) {
 			for (int dx = 0; dx < 2; dx++) {
 				for (int dy = 0; dy < 2; dy++) {

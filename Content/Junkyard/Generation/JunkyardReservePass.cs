@@ -8,15 +8,15 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Junkyard.Generation
 {
 	/// <summary>
-	/// Claims the Junkyard's future footprint as a protected structure right after vanilla "Terrain", before any structure
-	/// is placed. Everything that asks <c>GenVars.structures.CanPlace</c> first (cabins, shrines, enchanted sword shrines,
-	/// campsites, jungle shrines, other mods' structures) then stays out instead of being built and later erased by
-	/// <see cref="JunkyardPass"/>. The Dungeon and the Shimmer don't ask; <see cref="JunkyardLayoutPass"/> and
-	/// <see cref="ShimmerPlacementPass"/> handle those.
-	/// <para>The area is a safe over-estimate made before the beach exists: from the top of the world down to below the
-	/// deepest possible pool floor, and from the world edge to <see cref="Padding"/> tiles past the vanilla left beach.
-	/// Every vanilla structure that checks the map retries with a fixed cap or picks elsewhere, so it never blocks
-	/// generation (D0 rule 3).</para>
+	/// Claims the Junkyard's future footprint as a protected structure right after vanilla "Terrain", before any
+	/// structure is placed. Everything that asks <c>GenVars.structures.CanPlace</c> first (cabins, shrines,
+	/// enchanted sword shrines, campsites, jungle shrines, other mods' structures) then stays out instead of being
+	/// built and later erased by <see cref="JunkyardPass"/>. The Dungeon and the Shimmer don't ask; <see
+	/// cref="JunkyardLayoutPass"/> and <see cref="ShimmerPlacementPass"/> handle those.
+	/// <para>The area is a safe over-estimate made before the beach exists: from the top of the world down to below
+	/// the deepest possible pool floor, and from the world edge to <see cref="Padding"/> tiles past the vanilla left
+	/// beach. Every vanilla structure that checks the map retries with a fixed cap or picks elsewhere, so it never
+	/// blocks generation.</para>
 	/// </summary>
 	internal sealed class JunkyardReservePass : SafeGenPass
 	{

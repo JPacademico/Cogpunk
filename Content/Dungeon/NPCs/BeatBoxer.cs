@@ -20,22 +20,16 @@ using R = Cogpunk.Content.Dungeon.NPCs.BeatBoxerRigData;
 namespace Cogpunk.Content.Dungeon.NPCs
 {
 	/// <summary>
-	/// Beat-Boxer (user-set 2026-11-03, designed from the user's reference image: a boxing robot with red gloves marked with
-	/// a white cross, a golden face plate and a golden microphone for a second fist): a heavy Dungeon robot that walks at
-	/// the Angry Bones' pace (<see cref="WalkSpeed"/>, decompiled <c>NPC.AI_003_Fighters</c>: 1.5 px/tick) and fights with
-	/// spring punches: with its target in line within <see cref="PunchReach"/> (7 tiles) it plants its feet and cocks both
-	/// fists (the telegraph, <see cref="WindupTicks"/> ticks, a ratchet), then fires them one after the other on their
-	/// springs (<see cref="SpringPunch"/>: the red glove, then <see cref="SecondPunchDelay"/> ticks later the golden one;
-	/// always two), each reaching for where the target stood, with a strong push. Then it recovers and walks again. While it
-	/// walks it jumps when its target jumps (user, 2026-11-10: <see cref="GridWalkerNPC.MirrorJump"/>).
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Angry Bones, decompiled 1.4.4 NPC 31: 80 life, 8
-	/// defense, 26 contact in Classic = 160 / 8 / 52 in Expert): <see cref="Life"/> life (the user's "high health"),
-	/// <see cref="Defense"/> defense, <see cref="ContactDamage"/> contact, punches <see cref="PunchDamage"/>. Spawns in the
-	/// Dungeon after Skeletron (<see cref="SpawnWeight"/>). Drops 2-4 <see cref="PolishedMetal"/> and, 1 in
-	/// <see cref="GlovesOdds"/> (20%, user-set), the <see cref="SpringGloves"/>.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the punch cooldown, <c>ai[3]</c> the reach locked
-	/// for the volley (every side reads it); the server targets, decides and fires (the punches are server projectiles
-	/// that follow the boxer on every side). D1: no allocation; sounds and dust on clients.</para>
+	/// Beat-Boxer: a heavy Dungeon robot that walks at the Angry Bones' pace (<see cref="WalkSpeed"/>, decompiled
+	/// <c>NPC.AI_003_Fighters</c>: 1.5 px/tick) and fights with spring punches: with its target in line within <see
+	/// cref="PunchReach"/> (7 tiles) it plants its feet and cocks both fists (the telegraph, <see
+	/// cref="WindupTicks"/> ticks, a ratchet), then fires them one after the other on their springs (<see
+	/// cref="SpringPunch"/>: the red glove, then <see cref="SecondPunchDelay"/> ticks later the golden one; always
+	/// two), each reaching for where the target stood, with a strong push. Then it recovers and walks again. While
+	/// it walks it jumps when its target jumps.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the punch cooldown, <c>ai[3]</c> the reach
+	/// locked for the volley (every side reads it); the server targets, decides and fires (the punches are server
+	/// projectiles that follow the boxer on every side).</para>
 	/// </summary>
 	public class BeatBoxer : GridWalkerNPC
 	{
@@ -46,7 +40,7 @@ namespace Cogpunk.Content.Dungeon.NPCs
 		public const int Width = 34, Height = 48;
 		public const float KnockbackResist = 0.3f;
 		public const float WalkSpeed = 1.5f, WalkAccel = 0.07f, JumpSpeed = 7f;
-		public const float PunchReach = 7f * 16f;                         // user-set: up to 7 tiles
+		public const float PunchReach = 7f * 16f;
 		public const float PunchMinReach = 3f * 16f;
 		public const float PunchHeight = 3f * 16f;                        // the target within this many px up or down
 		public const int WindupTicks = 24;
@@ -54,9 +48,9 @@ namespace Cogpunk.Content.Dungeon.NPCs
 		public const int PunchTicks = SecondPunchDelay + SpringPunch.Lifetime;
 		public const int RecoverTicks = 20;
 		public const int PunchCooldown = 90;
-		public const float WalkAnimDistance = 4f;                         // px of travel per walk frame
+		public const float WalkAnimDistance = 4f;
 		public const float SpawnWeight = 0.08f;
-		public const int GlovesOdds = 5;                                  // 20% (user-set)
+		public const int GlovesOdds = 5;
 
 		private static Asset<Texture2D> far, near, glow;
 		private static readonly string[] GoreNames = { "BeatBoxer_GoreHead", "BeatBoxer_GoreGlove", "BeatBoxer_GoreMic" };
@@ -101,7 +95,7 @@ namespace Cogpunk.Content.Dungeon.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, ContactDamage, Defense);
@@ -162,7 +156,7 @@ namespace Cogpunk.Content.Dungeon.NPCs
 					break;
 				default:
 					Run(target != null ? dir : 0, WalkSpeed, WalkAccel, JumpSpeed);
-					MirrorJump(target);                             // it jumps when its target jumps (user, 2026-11-10)
+					MirrorJump(target);
 					FaceMotion(dir);
 					float adx = Math.Abs(dx);
 					if (IsAuthority && target != null && Grounded && Cooldown <= 0f && adx <= PunchReach + Width * 0.5f

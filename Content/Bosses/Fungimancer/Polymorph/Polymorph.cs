@@ -14,13 +14,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Fungimancer.Polymorph
 {
 	/// <summary>
-	/// Polymorphed (user, 2026-11-25: the Fungimancer's burp "polymorphs the player hit into a toadstool for 2.5 seconds (cant
-	/// attack only jump and move) and makes so it can be damaged by other players while polymorphed"): the player is a Toadstool
-	/// (<see cref="PolymorphDrawLayer"/>: the Toadstool's own frames, picked from the player's motion), can walk and jump but
-	/// uses no items, no hooks, no mounts and no wings or rocket boots (<see cref="PolymorphPlayer"/>), and other players' hits
-	/// land on it whether or not PvP is on (<see cref="PolymorphPvP"/>). A debuff the Nurse can't remove.
-	/// <para>D2: a buff on the hit player (vanilla syncs its buffs), so every client draws the toad and every attacker's client
-	/// sees whom it may hit.</para>
+	/// Polymorphed: the player is a Toadstool (<see cref="PolymorphDrawLayer"/>: the Toadstool's own frames, picked
+	/// from the player's motion), can walk and jump but uses no items, no hooks, no mounts and no wings or rocket
+	/// boots (<see cref="PolymorphPlayer"/>), and other players' hits land on it whether or not PvP is on (<see
+	/// cref="PolymorphPvP"/>). A debuff the Nurse can't remove.
 	/// </summary>
 	public class Polymorphed : CogpunkBuff
 	{
@@ -35,8 +32,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Polymorph
 		}
 	}
 
-	/// <summary>Shell-Shocked (user, 2026-11-25: the rainbow mushroom's blast is "stunning the players for 1.5 seconds"): the
-	/// player can't move or act (<see cref="PolymorphPlayer"/>), stars circle its head. A debuff the Nurse can't remove.</summary>
+	/// <summary>
+	/// Shell-Shocked: the player can't move or act (<see cref="PolymorphPlayer"/>), stars circle its head. A debuff
+	/// the Nurse can't remove.
+	/// </summary>
 	public class ShellShocked : CogpunkBuff
 	{
 		public override void SetStaticDefaults() {
@@ -189,12 +188,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Polymorph
 	}
 
 	/// <summary>
-	/// "it can be damaged by other players while polymorphed": other players' projectiles and melee swings hurt a polymorphed
-	/// player even with PvP off, the way vanilla's PvP does it (decompiled <c>Projectile.Damage</c> and
-	/// <c>Player.ItemCheck_MeleeHitPVP</c>: the attacker's client calls <c>Hurt(..., pvp: true)</c> on the victim and sends
-	/// <c>NetMessage.SendPlayerHurt</c>; the projectile's per-player immunity, 40 ticks; the victim's own hurt immunity stops a
-	/// swing landing twice). Only when someone is polymorphed (<see cref="ToadCount"/>, counted once a tick), only on the
-	/// attacker's client.
+	/// : other players' projectiles and melee swings hurt a polymorphed player even with PvP off, the way vanilla's
+	/// PvP does it (decompiled <c>Projectile.Damage</c> and <c>Player.ItemCheck_MeleeHitPVP</c>: the attacker's
+	/// client calls <c>Hurt(., pvp: true)</c> on the victim and sends <c>NetMessage.SendPlayerHurt</c>; the
+	/// projectile's per-player immunity, 40 ticks; the victim's own hurt immunity stops a swing landing twice). Only
+	/// when someone is polymorphed (<see cref="ToadCount"/>, counted once a tick), only on the attacker's client.
 	/// </summary>
 	public sealed class PolymorphPvP : ModSystem
 	{

@@ -18,30 +18,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Weapons
 {
 	/// <summary>
-	/// Bandit's Dream (Sonho do Bandido), the Sheriff's Revolver with a sabre's blade along its barrel (user-set 2026-11-19: "a
-	/// old west revolver with a sharp blade atatched ... it should have the same 6 bulets then reload mechanic that the sherif
-	/// revolver has (and the ricochet bulets) but on the right click it performs a quick slash attack on front (molten sword
-	/// range) that deals 6x the weapon damage and destroy enemy projectiles, costing 10 steam and can be performed mid
-	/// reload"). Its recipe is locked until the "Bring a Knife to a Gunfight" node (the Sheriff's Law Book reveals it).
-	/// <list type="bullet">
-	/// <item><b>Left click</b>: the revolver's own: <see cref="SheriffsBullet"/> (bullets for ammo, the bullet's damage added;
-	/// ricochets off walls only, 2026-11-19), six rounds then a 1.5 s reload. The cylinder is the player's
-	/// (<see cref="SheriffsRevolverPlayer"/>), shared with the Sheriff's Revolver.</item>
-	/// <item><b>Right click</b>: a quick slash in front (<see cref="BanditsSlash"/>: the Volcano's reach, the molten sword's),
-	/// <see cref="SlashMultiplier"/>x the gun's damage, cutting enemy projectiles out of the air, for <see cref="SlashSteamCost"/>
-	/// steam (a steam skill, <see cref="ISteamSkill"/>). Not an item use (<see cref="BanditsDreamPlayer"/> starts it): it
-	/// needs no bullet and works while the cylinder reloads.</item>
-	/// </list>
-	/// D2: the owner shoots and slashes; the slash is a player projectile, so the server runs it too and destroys hostile
-	/// projectiles where it is authoritative. Balance: docs/balance/weapons.csv.
+	/// Bandit's Dream, the Sheriff's Revolver with a sabre's blade along its barrel. Its recipe is locked until the
+	/// node (the Sheriff's Law Book reveals it).
 	/// </summary>
 	public class BanditsDream : CogpunkItem, ISteamSkill
 	{
-		public const int Damage = 34, UseTime = 23;                 // my call (the revolver: 26), see the CSV
-		public const int SlashSteamCost = 10;                       // user-set
-		public const float SlashMultiplier = 6f;                    // user-set: "6x the weapon damage"
+		public const int Damage = 34, UseTime = 23;
+		public const int SlashSteamCost = 10;
+		public const float SlashMultiplier = 6f;
 		public const float AimSpread = 1f, ShotSpeed = 16f, MuzzleDistance = 44f;   // the muzzle: 44 px from the hand (the sprite)
-		public const int TarCost = 8, BarCost = 10;                 // my call: the user named the parts, not the counts
+		public const int TarCost = 8, BarCost = 10;
 
 		public int SkillSteamCost => SlashSteamCost;
 
@@ -116,10 +102,11 @@ namespace Cogpunk.Content.Research.Weapons
 	}
 
 	/// <summary>
-	/// The Bandit's Dream's right click (the Metal Wrench's pattern: caught just before the item check, where vanilla takes its
-	/// own right clicks, so it is no item use and needs no bullet): pays <see cref="BanditsDream.SlashSteamCost"/> steam and
-	/// throws the <see cref="BanditsSlash"/> at the cursor, <see cref="BanditsDream.SlashMultiplier"/>x the gun's damage.
-	/// D2: the owner's; the slash projectile carries the aim (ai[0]) to everyone.
+	/// The Bandit's Dream's right click (the Metal Wrench's pattern: caught just before the item check, where
+	/// vanilla takes its own right clicks, so it is no item use and needs no bullet): pays <see
+	/// cref="BanditsDream.SlashSteamCost"/> steam and throws the <see cref="BanditsSlash"/> at the cursor, <see
+	/// cref="BanditsDream.SlashMultiplier"/>x the gun's damage. The owner's; the slash projectile carries the aim
+	/// (ai[0]) to everyone.
 	/// </summary>
 	public sealed class BanditsDreamPlayer : ModPlayer
 	{
@@ -160,11 +147,11 @@ namespace Cogpunk.Content.Research.Weapons
 	}
 
 	/// <summary>
-	/// The Bandit's Dream's slash: the whole weapon swept through <see cref="Arc"/> radians round the aim in
-	/// <see cref="Ticks"/> ticks (quick), blade first, out to <see cref="Reach"/> px (the Volcano's: its 54 px sprite held at
-	/// arm's length). Each enemy is hit once; every hostile projectile its blade crosses is destroyed (the server's copy of
-	/// this player projectile does it, authoritative in multiplayer; the owner's copy too, so it shows at once).
-	/// D0: owner and indices checked; finite life and a bounded scan of active projectiles.
+	/// The Bandit's Dream's slash: the whole weapon swept through <see cref="Arc"/> radians round the aim in <see
+	/// cref="Ticks"/> ticks (quick), blade first, out to <see cref="Reach"/> px (the Volcano's: its 54 px sprite
+	/// held at arm's length). Each enemy is hit once; every hostile projectile its blade crosses is destroyed (the
+	/// server's copy of this player projectile does it, authoritative in multiplayer; the owner's copy too, so it
+	/// shows at once).
 	/// </summary>
 	public class BanditsSlash : CogpunkProjectile
 	{

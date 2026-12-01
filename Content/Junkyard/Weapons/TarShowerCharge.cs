@@ -15,17 +15,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// The <see cref="TarShower"/>'s right-click charge, a held projectile (like the Tetanus lance's charge): while the
-	/// button is held a ball of tar swells at the nozzle (<see cref="Stages"/> sizes, a gurgle at each, a chime and an aether
-	/// rim at full), the gun stays aimed at the cursor, and the damage climbs from x1 to
-	/// x<see cref="TarShower.MaxChargeMultiplier"/> over <see cref="TarShower.MaxChargeTicks"/> ticks. Letting go throws it:
-	/// a <see cref="TarShowerBigGlob"/> at full charge, else a <see cref="TarShowerGlob"/> for its share.
-	/// <para>The charge cost <see cref="TarShower.ChargeSteamCost"/> steam when it started (its damage already holds the Spring
-	/// Gloves' bonus for it: <see cref="TarShower.SteamForUse"/>); while it is held the steam doesn't refill, as while a
-	/// Mechanist weapon fires (<see cref="SteamPlayer.NoteAttack"/>).</para>
-	/// <para>D2: <c>ai[0]</c> = charge ticks (every side counts them); the owner aims (synced only when the aim has moved more
-	/// than <see cref="AimResync"/> radians) and decides the release. The gun itself is drawn by vanilla (the player keeps
-	/// using it); this draws the ball. D1: no allocation; effects client-side and throttled.</para>
+	/// The <see cref="TarShower"/>'s right-click charge, a held projectile (like the Tetanus lance's charge): while
+	/// the button is held a ball of tar swells at the nozzle (<see cref="Stages"/> sizes, a gurgle at each, a chime
+	/// and an aether rim at full), the gun stays aimed at the cursor, and the damage climbs from x1 to x<see
+	/// cref="TarShower.MaxChargeMultiplier"/> over <see cref="TarShower.MaxChargeTicks"/> ticks. Letting go throws
+	/// it: a <see cref="TarShowerBigGlob"/> at full charge, else a <see cref="TarShowerGlob"/> for its share.
+	/// <para>The charge cost <see cref="TarShower.ChargeSteamCost"/> steam when it started (its damage already holds
+	/// the Spring Gloves' bonus for it: <see cref="TarShower.SteamForUse"/>); while it is held the steam doesn't
+	/// refill, as while a Mechanist weapon fires (<see cref="SteamPlayer.NoteAttack"/>).</para>
+	/// <para><c>ai[0]</c> = charge ticks (every side counts them); the owner aims (synced only when the aim has
+	/// moved more than <see cref="AimResync"/> radians) and decides the release.</para>
 	/// </summary>
 	public class TarShowerCharge : CogpunkProjectile
 	{
@@ -39,7 +38,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		private ref float StageShown => ref Projectile.localAI[0];
 		private float lastSyncedAim;
 
-		/// <summary>0..1 of a full charge.</summary>
+		/// <summary>0.1 of a full charge.</summary>
 		public float Charge => MathHelper.Clamp(ChargeTicks / TarShower.MaxChargeTicks, 0f, 1f);
 
 		public bool Full => ChargeTicks >= TarShower.MaxChargeTicks;

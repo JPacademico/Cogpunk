@@ -8,13 +8,11 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Research.Altar
 {
 	/// <summary>
-	/// The Demon Table (user, 2026-11-25: "be able to craft a demon table (demon/crimson altar crafting station but without
-	/// spreading corruption or scarying npcs) so the player does not need to allways go to the corruption or crimsom biome to
-	/// craft something"): a placeable altar to carry home. Its tile counts as a Demon/Crimson Altar for every recipe that needs
-	/// one (<see cref="DemonTableTile"/>). Its recipe is unlocked by the research node Unholy Carpentry (a voodoo doll's price,
-	/// shown once a Shadow Orb or Crimson Heart has been smashed in the world). Recipe (my call): 15 Ebonstone or Crimstone, 8
-	/// Demonite or Crimtane Bars and 5 Rotten Chunks or Vertebrae, at an altar: the evil biome's own stuff, so the trip there is
-	/// made once.
+	/// The Demon Table: a placeable altar to carry home. Its tile counts as a Demon/Crimson Altar for every recipe
+	/// that needs one (<see cref="DemonTableTile"/>). Its recipe is unlocked by the research node Unholy Carpentry
+	/// (a voodoo doll's price, shown once a Shadow Orb or Crimson Heart has been smashed in the world). Recipe: 15
+	/// Ebonstone or Crimstone, 8 Demonite or Crimtane Bars and 5 Rotten Chunks or Vertebrae, at an altar: the evil
+	/// biome's own stuff, so the trip there is made once.
 	/// </summary>
 	public class DemonTable : CogpunkItem
 	{

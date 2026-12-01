@@ -10,17 +10,17 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Armor
 {
 	/// <summary>
-	/// Spare Vest (user-set 2026-11-27: "spare vest crafted using wood chest + 4 rusted cogs. it should give +10 max
-	/// mana/steam capacity"): a Wooden Breastplate strapped with a brass cog and small copper pressure vessel, giving early
-	/// mages and Mechanists alike a +10 resource boost (an immediate starter steam tank for the <see cref="Mechanist.Weapons.Sparkler"/>).
+	/// Spare Vest: a Wooden Breastplate strapped with a brass cog and small copper pressure vessel, giving early
+	/// mages and Mechanists alike a +10 resource boost (an immediate starter steam tank for the <see
+	/// cref="Mechanist.Weapons.Sparkler"/>).
 	/// </summary>
 	[AutoloadEquip(EquipType.Body)]
 	public class SpareVest : CogpunkItem
 	{
 		public const int Defense = 3;
-		public const int ManaBonus = 10;              // user-set: +10 max mana
-		public const int SteamBonus = 10;             // user-set: +10 steam capacity
-		public const int CogCost = 4;                 // user-set
+		public const int ManaBonus = 10;
+		public const int SteamBonus = 10;
+		public const int CogCost = 4;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(ManaBonus, SteamBonus);
 

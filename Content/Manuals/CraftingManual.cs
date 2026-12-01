@@ -17,22 +17,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Manuals
 {
 	/// <summary>
-	/// A crafting manual (user, 2026-11-17: "a consumable item that will serve a greater purpose in the future for a new crafting
-	/// unlocking mechanic we will add"): each Cogpunk boss leaves one on its first defeat in a world, one for every player who
-	/// fought it, like the treasure bags (<see cref="ManualDrop"/>): the Scrap Manual (Trash-Tr0m), the Sticky Pages (Tar
-	/// Tyrant), the Sheriff's Law Book (the Cursed Conductor) and the Jade-shaper Manual (Jadey).
-	/// <para>Reading it (a use, held up like a Life Crystal: ExampleMod 1.4.4's <c>ExampleLifeFruit</c>) uses it up and writes
-	/// its knowledge into the reader's <see cref="ManualPlayer"/>, saved with the character by the manual's class name, so the
-	/// crafting mechanic that comes later can ask <see cref="ManualPlayer.Knows"/>; a second copy can't be read (it can be
-	/// sold). Until that mechanic exists the reading only records the knowledge.</para>
-	/// <para>So nobody misses it on the ground (user: "floaty and a glow"): it floats where it fell (vanilla's
-	/// <c>ItemID.Sets.ItemNoGravity</c>, as souls do), bobbing <see cref="BobPixels"/> px over <see cref="BobTicks"/> ticks in
-	/// whole art pixels (D4 rule 17), at full brightness, inside a pulsing ring of its own colour (its <c>_Aura</c> sprite drawn
-	/// added, alpha-0 colour in vanilla's premultiplied batch: D4 rule 9), lighting its spot and shedding sparks of its colour
+	/// A crafting manual: each Cogpunk boss leaves one on its first defeat in a world, one for every player who
+	/// fought it, like the treasure bags (<see cref="ManualDrop"/>): the Scrap Manual (Trash-Tr0m), the Sticky Pages
+	/// (Tar Tyrant), the Sheriff's Law Book (the Cursed Conductor) and the Jade-shaper Manual (Jadey).
+	/// <para>Reading it (a use, held up like a Life Crystal: ExampleMod 1.4.4's <c>ExampleLifeFruit</c>) uses it up
+	/// and writes its knowledge into the reader's <see cref="ManualPlayer"/>, saved with the character by the
+	/// manual's class name, so the crafting mechanic that comes later can ask <see cref="ManualPlayer.Knows"/>; a
+	/// second copy can't be read (it can be sold). Until that mechanic exists the reading only records the
+	/// knowledge.</para>
+	/// <para>So nobody misses it on the ground: it floats where it fell (vanilla's <c>ItemID.Sets.ItemNoGravity</c>,
+	/// as souls do), bobbing <see cref="BobPixels"/> px over <see cref="BobTicks"/> ticks in whole art pixels, at
+	/// full brightness, inside a pulsing ring of its own colour, lighting its spot and shedding sparks of its colour
 	/// (the Combinator Blueprint's treatment, <see cref="Combinator.Items.CombinatorBlueprint"/>).</para>
-	/// <para>D0/D1: the aura is cached once on clients (<see cref="ModContent.HasAsset"/> first); the draw is one or two
-	/// sprites, no allocation; sparks on clients only, one in <see cref="SparkOneIn"/> ticks. D2: drawing and light are
-	/// client-side; the reading runs on the reader's own client (<see cref="UseItem"/>), the knowledge is that player's.</para>
 	/// </summary>
 	public abstract class CraftingManual : CogpunkItem
 	{
@@ -47,7 +43,7 @@ namespace Cogpunk.Content.Manuals
 		/// <summary>This manual's world flag (<see cref="WorldFlagSystem"/>, saved by name): set when it has dropped in this world.</summary>
 		public int DroppedFlag { get; private set; } = -1;
 
-		/// <summary>The light it gives off on the ground (r, g, b in 0..1).</summary>
+		/// <summary>The light it gives off on the ground (r, g, b in 0.1).</summary>
 		protected abstract Vector3 GlowLight { get; }
 
 		/// <summary>The dust of the sparks it sheds on the ground.</summary>
@@ -65,7 +61,7 @@ namespace Cogpunk.Content.Manuals
 		}
 
 		public override void SetStaticDefaults() {
-			Cogpunk.Core.Systems.CogpunkSets.NeverStolen[Type] = true;        // a once-only drop: no thief takes it (2026-11-26)
+			Cogpunk.Core.Systems.CogpunkSets.NeverStolen[Type] = true;
 			Item.ResearchUnlockCount = 1;
 			ItemID.Sets.ItemNoGravity[Type] = true;
 			learnedText = Mod.GetLocalization("Manuals.Learned");
@@ -105,9 +101,7 @@ namespace Cogpunk.Content.Manuals
 				if (learnedText != null) {
 					CombatText.NewText(player.getRect(), new Color(238, 241, 243), learnedText.Format(Item.Name));
 				}
-				// research (user, 2026-11-18: "when players use the manual consumables that some bosses drop it should reveal players
-				// new secret nodes to unlock ... with a chat message "Knowledge expanded""): the nodes that ask for this manual
-				// (ResearchNode.Reveal) now show in the reader's research tree
+				// research: the nodes that ask for this manual (ResearchNode.Reveal) now show in the reader's research tree
 				Main.NewText(Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.Research.KnowledgeExpanded"), new Color(223, 185, 78));
 				Research.ResearchPlayer research = player.GetModPlayer<Research.ResearchPlayer>();
 				research.QuietReveals();                         // this line already says it: the reveal check stays quiet

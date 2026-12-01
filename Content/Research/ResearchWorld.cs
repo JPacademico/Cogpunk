@@ -15,24 +15,10 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Research
 {
 	/// <summary>
-	/// The world's side of the knowledge tasks (user, 2026-11-18): "every first boss or miniboss kill on the world should give a
-	/// knowledge point to players on the world (only first kill)" and "finishing a event (100%) for the first time should give
-	/// one (to every player)". The server (or singleplayer) remembers which bosses and events this world has already paid for
-	/// (saved with the world, by name), and on a first tells every player in the world (<see cref="ResearchGrantPacket"/>);
-	/// each character takes a point once per boss or event (<see cref="ResearchPlayer.Grant(string, string, int)"/>).
-	/// <list type="bullet">
-	/// <item>Bosses and mini-bosses (<see cref="ResearchGlobalNPC"/>): <c>npc.boss</c> or <see cref="CogpunkSets.Miniboss"/>
-	/// (terraria.wiki.gg's mini-bosses: the Old One's Army's Dark Mage, Ogre and Betsy, the Flying Dutchman, the Pumpkin and
-	/// Frost Moons' bosses, the Martian Saucer; Cogpunk's own mark themselves), counted on the part that finishes them: the
-	/// last Eater of Worlds segment, the second Twin, Moon Lord's core, Golem's body, the Saucer's core; parts that share a
-	/// life with a head never count.</item>
-	/// <item>Events, polled every <see cref="PollInterval"/> ticks: vanilla's own "defeated" flags (the Goblin Army, the
-	/// Frost Legion, the Pirates, Martian Madness, each of the Old One's Army's three tiers), the Pumpkin and Frost Moons
-	/// reaching their last wave (15 and 20: they have no other end; my reading of "100%"), and every Cogpunk invasion's flag
-	/// (the Mech Army). Events this world finished before (before this update too) are noted when the world loads and pay
-	/// nothing.</item>
-	/// </list>
-	/// <para>D0: the saved list is capped; packet indices validated. D2: server decides, every client grants its own player.</para>
+	/// The world's side of the knowledge tasks: and. The server (or singleplayer) remembers which bosses and events
+	/// this world has already paid for (saved with the world, by name), and on a first tells every player in the
+	/// world (<see cref="ResearchGrantPacket"/>); each character takes a point once per boss or event (<see
+	/// cref="ResearchPlayer.Grant(string, string, int)"/>).
 	/// </summary>
 	public sealed class ResearchWorld : ModSystem
 	{
@@ -56,27 +42,33 @@ namespace Cogpunk.Content.Research
 		private static bool orbSeen;                              // the server pushed the world data for a smashed orb once
 		private const int MaxTownSaved = 512;
 
-		/// <summary>"Bundle Up!"'s reveal (user, 2026-11-18: "appears when a any player has obtained all pre hardmode gem staffs
-		/// (globally)"): a player of this world has had all seven (<see cref="ResearchPlayer.AllGemStaffs"/>); a world flag,
-		/// saved with the world and synced to every client (<see cref="WorldFlagSystem"/>), so the node shows for everyone.</summary>
+		/// <summary>
+		/// "Bundle Up!"'s reveal: a player of this world has had all seven (<see cref="ResearchPlayer.AllGemStaffs"/>);
+		/// a world flag, saved with the world and synced to every client (<see cref="WorldFlagSystem"/>), so the node
+		/// shows for everyone.
+		/// </summary>
 		public static bool AllGemStaffs => WorldFlagSystem.Get(gemStaffsFlag);
 
-		/// <summary>Someone in this world has touched a Fundamental Stone (user, 2026-11-25: "Who is he?" reveals "after interacting
-		/// with a fundamental stone (globaly)"); a world flag (saved, synced).</summary>
+		/// <summary>Someone in this world has touched a Fundamental Stone; a world flag (saved, synced).</summary>
 		public static bool StoneTouched => WorldFlagSystem.Get(stoneTouchedFlag);
 
-		/// <summary>Someone in this world has researched "Who is he?" (user, 2026-11-25: "the last ghedalari can only appear after
-		/// unlocking a node"): the Last Ghedalari may move in (<see cref="Town.Friendobo.CanTownNPCSpawn"/>). Set by the server
-		/// when any player in the world has the node (their unlocked nodes are synced to it); a world flag (saved, synced).</summary>
+		/// <summary>
+		/// Someone in this world has researched "Who is he?": the Last Ghedalari may move in (<see
+		/// cref="Town.Friendobo.CanTownNPCSpawn"/>). Set by the server when any player in the world has the node (their
+		/// unlocked nodes are synced to it); a world flag (saved, synced).
+		/// </summary>
 		public static bool GhedalariInvited => WorldFlagSystem.Get(ghedalariFlag);
 
-		/// <summary>Someone in this world has had a crafting table (0.2.2, user 2026-11-26: "for to unlock "the basics" node, the
-		/// player has to just to obtain a crafting table, and make it global"): The Basics' step is met for everyone here
-		/// (<see cref="ResearchPlayer.HasWorkBench"/> for the character's own); a world flag (saved, synced).</summary>
+		/// <summary>
+		/// Someone in this world has had a crafting table: The Basics' step is met for everyone here (<see
+		/// cref="ResearchPlayer.HasWorkBench"/> for the character's own); a world flag (saved, synced).
+		/// </summary>
 		public static bool WorkBench => WorldFlagSystem.Get(benchFlag);
 
-		/// <summary>Someone in this world has researched Consumerism (0.4.0, user 2026-11-27): accessories obtained by players in
-		/// this world stock the Merchant's shop for everyone here.</summary>
+		/// <summary>
+		/// Someone in this world has researched Consumerism: accessories obtained by players in this world stock the
+		/// Merchant's shop for everyone here.
+		/// </summary>
 		public static bool ConsumerismActive => WorldFlagSystem.Get(consumerismFlag);
 
 		/// <summary>Bitmask of <see cref="ResearchConsumerism.StockItems"/> unlocked in this world's Merchant shop.</summary>
@@ -260,9 +252,11 @@ namespace Cogpunk.Content.Research
 			return ModContent.TryFind(name, out ModNPC modNPC) ? modNPC.Type : 0;
 		}
 
-		/// <summary>A town NPC whose first arrival pays (user, 2026-11-25) and who counts for Real Estate Speculation (0.4.0): not
-		/// the Guide (every world starts with him) nor the Travelling Merchant (he comes and goes), not the Old Man, not a town pet
-		/// or a town slime.</summary>
+		/// <summary>
+		/// A town NPC whose first arrival pays and who counts for Real Estate Speculation: not the Guide (every world
+		/// starts with him) nor the Travelling Merchant (he comes and goes), not the Old Man, not a town pet or a town
+		/// slime.
+		/// </summary>
 		public static bool IsResident(NPC npc) {
 			int t = npc.type;
 			return npc.townNPC && t > NPCID.None && t != NPCID.Guide && t != NPCID.TravellingMerchant && t != NPCID.OldMan
@@ -353,15 +347,12 @@ namespace Cogpunk.Content.Research
 					Pay(KnowledgeTasks.Event(invasions[k].Name), InvasionBase + k, first);
 				}
 			}
-			// user, 2026-11-24: "breaking a demon altar for the first time rewards a knowledge point globally": vanilla counts the
-			// altars smashed in the world (decompiled WorldGen.SmashAltar: altarCount++, server or singleplayer only; saved with
-			// the world), so the first one this world sees pays every player; a world that smashed some before pays nothing
+			// user,: vanilla counts the altars smashed in the world (decompiled WorldGen.SmashAltar: altarCount++, server
+			// or singleplayer only; saved with the world), so the first one this world sees pays every player; a world
+			// that smashed some before pays nothing
 			if (WorldGen.altarCount > 0 && paid.Count < MaxSaved && paid.Add(KnowledgeTasks.DemonAltar) && !first) {
 				ResearchGrantPacket.ToAll(ResearchGrantPacket.Kind.DemonAltar, 0);
 			}
-			// user, 2026-11-25: "after breaking a crimsom or corruption heart on the world (globaly)": vanilla's own flag (set on the
-			// server as an orb or heart is smashed, saved, sent with the world data); the world data goes out at once the first
-			// time it is seen set, so Unholy Carpentry's question mark lifts on every client without waiting
 			if (WorldGen.shadowOrbSmashed) {
 				if (!orbSeen) {
 					orbSeen = true;
@@ -392,11 +383,13 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>The server (or singleplayer), every poll: town NPCs of a kind this world has never had (user, 2026-11-25: one
-		/// point per new kind, "the first time a nurse comes, the first time a driad comes and so on"). The kinds living here
-		/// when the world loads are noted without pay (older worlds' townsfolk); after that each new kind pays every player in
-		/// the world once as it moves in (each character keeps that kind's task once, so another world can't pay it again); a
-		/// respawn is a kind already noted, so killing one to bring it back pays nothing. Bounded: the active NPCs once a second.</summary>
+		/// <summary>
+		/// The server (or singleplayer), every poll: town NPCs of a kind this world has never had. The kinds living
+		/// here when the world loads are noted without pay (older worlds' townsfolk); after that each new kind pays
+		/// every player in the world once as it moves in (each character keeps that kind's task once, so another world
+		/// can't pay it again); a respawn is a kind already noted, so killing one to bring it back pays nothing.
+		/// Bounded: the active NPCs once a second.
+		/// </summary>
 		private static void CheckTownArrivals(bool first) {
 			foreach (NPC npc in Main.ActiveNPCs) {
 				int t = npc.type;
@@ -451,9 +444,10 @@ namespace Cogpunk.Content.Research
 	}
 
 	/// <summary>
-	/// A knowledge task done (server -> one client or all): which kind and its argument (the boss's NPC type, the event's id).
-	/// Each client grants its own player (<see cref="ResearchPlayer.Grant(string, string, int)"/>). In singleplayer it is
-	/// applied at once. A kind byte and an int; the NPC type and event id are validated on receipt (D0 rule 7).
+	/// A knowledge task done (server -> one client or all): which kind and its argument (the boss's NPC type, the
+	/// event's id). Each client grants its own player (<see cref="ResearchPlayer.Grant(string, string, int)"/>). In
+	/// singleplayer it is applied at once. A kind byte and an int; the NPC type and event id are validated on
+	/// receipt.
 	/// </summary>
 	public sealed class ResearchGrantPacket : CogpunkPacket
 	{
@@ -552,8 +546,10 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>A client's player touched a Fundamental Stone (client -> server; no payload): the server sets
-	/// <see cref="ResearchWorld.StoneTouched"/> (once; later ones are ignored). Only from an active player (D0 rule 7).</summary>
+	/// <summary>
+	/// A client's player touched a Fundamental Stone (client -> server; no payload): the server sets <see
+	/// cref="ResearchWorld.StoneTouched"/> (once; later ones are ignored). Only from an active player.
+	/// </summary>
 	public sealed class StoneTouchedPacket : CogpunkPacket
 	{
 		public void Send() {
@@ -571,8 +567,10 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>A client's player has had a crafting table (client -> server; no payload; 0.2.2): the server sets
-	/// <see cref="ResearchWorld.WorkBench"/> (once; later ones are ignored). Only from an active player (D0 rule 7).</summary>
+	/// <summary>
+	/// A client's player has had a crafting table: the server sets <see cref="ResearchWorld.WorkBench"/> (once;
+	/// later ones are ignored). Only from an active player.
+	/// </summary>
 	public sealed class WorkBenchPacket : CogpunkPacket
 	{
 		public void Send() {
@@ -590,8 +588,10 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>A client's player has had all seven pre-Hardmode gem staffs (client -> server; no payload): the server sets
-	/// <see cref="ResearchWorld.AllGemStaffs"/> (once; later ones are ignored). Only from an active player (D0 rule 7).</summary>
+	/// <summary>
+	/// A client's player has had all seven pre-Hardmode gem staffs (client -> server; no payload): the server sets
+	/// <see cref="ResearchWorld.AllGemStaffs"/> (once; later ones are ignored). Only from an active player.
+	/// </summary>
 	public sealed class GemStaffsPacket : CogpunkPacket
 	{
 		public void Send() {
@@ -609,8 +609,10 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>A player's unlocked research nodes (client -> server for its own player; server -> the other clients), as
-	/// bits: a count byte and that many bytes (at most <see cref="ResearchNodes.MaxNodes"/> / 8). Validated (D0 rule 7).</summary>
+	/// <summary>
+	/// A player's unlocked research nodes (client -> server for its own player; server -> the other clients), as
+	/// bits: a count byte and that many bytes (at most <see cref="ResearchNodes.MaxNodes"/> / 8). Validated.
+	/// </summary>
 	public sealed class ResearchSyncPacket : CogpunkPacket
 	{
 		public void Send(int player, byte[] mask, int toClient = -1, int ignoreClient = -1) {
@@ -646,13 +648,14 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>Kills that count for research (the server or singleplayer, where loot and <c>OnKill</c> run): a boss or
-	/// mini-boss's first defeat in the world (<see cref="ResearchWorld"/>), and "killing a pink slime" (Pinky,
-	/// <c>NPCID.Pinky</c>) or "a gnome" (<c>NPCID.Gnome</c>) for the player who killed it (vanilla's
-	/// <c>lastInteraction</c>).</summary>
+	/// <summary>
+	/// Kills that count for research (the server or singleplayer, where loot and <c>OnKill</c> run): a boss or
+	/// mini-boss's first defeat in the world (<see cref="ResearchWorld"/>), and (Pinky, <c>NPCID.Pinky</c>) or "a
+	/// gnome" (<c>NPCID.Gnome</c>) for the player who killed it (vanilla's <c>lastInteraction</c>).
+	/// </summary>
 	public sealed class ResearchGlobalNPC : GlobalNPC
 	{
-		/// <summary>Only bosses, mini-boss parts, the slime type Pinky is made from and gnomes (D1: a narrow global).</summary>
+		/// <summary>Only bosses, mini-boss parts, the slime type Pinky is made from and gnomes.</summary>
 		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) {
 			if (!lateInstantiation) {
 				return false;
@@ -689,10 +692,12 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>"Mine and Craft" (user-set 2026-11-18: "a chance to double nugget while mining any ore (10%)"): when an ore
-	/// block drops (the server or singleplayer, vanilla's <c>KillTile</c> drops), the player nearest to it (who mined it)
-	/// with the node gets one more of that ore, <see cref="ResearchNodes.DoubleOreChance"/> of the time. The ore item for
-	/// each ore block is found once (the item that places it).</summary>
+	/// <summary>
+	/// "Mine and Craft": when an ore block drops (the server or singleplayer, vanilla's <c>KillTile</c> drops), the
+	/// player nearest to it (who mined it) with the node gets one more of that ore, <see
+	/// cref="ResearchNodes.DoubleOreChance"/> of the time. The ore item for each ore block is found once (the item
+	/// that places it).
+	/// </summary>
 	public sealed class ResearchGlobalTile : GlobalTile
 	{
 		private static int[] oreItemOfTile;
@@ -721,7 +726,7 @@ namespace Cogpunk.Content.Research
 				return;
 			}
 			if (PlacedOres.Take(i, j)) {
-				return;                                          // a player set this ore down: no extra (2026-11-18, no exploits)
+				return;
 			}
 			int p = Player.FindClosest(new Microsoft.Xna.Framework.Vector2(i * 16f, j * 16f), 16, 16);
 			if (p < 0 || p >= Main.maxPlayers || !Main.player[p].active

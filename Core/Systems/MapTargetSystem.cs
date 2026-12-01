@@ -8,13 +8,14 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Core.Systems
 {
 	/// <summary>
-	/// The world point the Mysterious Map's arrow leads to (player guidance towards a structure added in a later update).
-	/// <para>The structure's own world generation will call <see cref="SetTarget"/> (server or world generation) once it
-	/// exists; until then, and in worlds made before it, <see cref="Target"/> is a <b>placeholder</b> computed from the
-	/// world's size alone: the cavern layer, <see cref="PlaceholderX"/> of the way across from the Junkyard's (left) edge.
-	/// The placeholder is never saved, so a later update can still give older worlds a real target.</para>
-	/// <para>D0: a target is always clamped inside the world; saved by name, read with defaults. D2: a real target is sent
-	/// with the world data (<see cref="NetSend"/>); every side can compute the placeholder itself.</para>
+	/// The world point the Mysterious Map's arrow leads to (player guidance towards a structure added in a later
+	/// update).
+	/// <para>The structure's own world generation will call <see cref="SetTarget"/> (server or world generation)
+	/// once it exists; until then, and in worlds made before it, <see cref="Target"/> is a <b>placeholder</b>
+	/// computed from the world's size alone: the cavern layer, <see cref="PlaceholderX"/> of the way across from the
+	/// Junkyard's (left) edge. The placeholder is never saved, so a later update can still give older worlds a real
+	/// target.</para>
+	/// <para>A target is always clamped inside the world; saved by name, read with defaults.</para>
 	/// </summary>
 	public sealed class MapTargetSystem : ModSystem
 	{

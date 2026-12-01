@@ -10,11 +10,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// Tar Bone Staff (user-set 2026-10-30): a femur wrapped in tar with a little tyrant skull on top. It looses a slow,
-	/// homing tyrant skull (<see cref="TyrantSkullBolt"/>, "like the Book of Skulls": the same speed, homing and steering)
-	/// that bites the first enemy it reaches and bursts there, hurting every other enemy within a 5-tile circle.
-	/// <see cref="SkullSpeed"/> is the Book of Skulls' (decompiled 1.4.4 <c>Item.SetDefaults</c> case 1313: shootSpeed 3.5).
-	/// Balance: docs/balance/weapons.csv (anchor: Book of Skulls).
+	/// Tar Bone Staff: a femur wrapped in tar with a little tyrant skull on top. It looses a slow, homing tyrant
+	/// skull (<see cref="TyrantSkullBolt"/>,: the same speed, homing and steering) that bites the first enemy it
+	/// reaches and bursts there, hurting every other enemy within a 5-tile circle. <see cref="SkullSpeed"/> is the
+	/// Book of Skulls' (decompiled 1.4.4 <c>Item.SetDefaults</c> case 1313: shootSpeed 3.5).
 	/// </summary>
 	public class TarBoneStaff : CogpunkItem
 	{
@@ -28,11 +27,11 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 33;                              // user-set
-			Item.crit = 3;                                 // + the player's base 4% = 7% (user-set)
+			Item.damage = 33;
+			Item.crit = 3;
 			Item.knockBack = 3.5f;
 			Item.DamageType = DamageClass.Magic;
-			Item.mana = 19;                                // user-set
+			Item.mana = 19;
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.useTime = UseTime;
 			Item.useAnimation = UseTime;

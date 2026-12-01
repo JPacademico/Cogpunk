@@ -14,11 +14,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// The thrown Scrap Bomb. Flies under gravity with a lit fuse; the first tile or enemy it touches makes it explode.
-	/// <para>Damage: the contact hit uses the thrown damage (<see cref="ScrapBomb.DirectDamage"/> base). The blast is a
-	/// 3-tick damage window with a circular hitbox and its own hit list (<c>ResetLocalNPCHitImmunity</c>), so the target
-	/// hit directly also takes the blast: 43 + 32 on a direct hit, 32 for everything else in range. Tiles are never destroyed.</para>
-	/// <para>Sync: <c>ai[0]</c> = exploding, <c>ai[1..2]</c> = blast centre, all synced. Contact hits run on the
+	/// The thrown Scrap Bomb. Flies under gravity with a lit fuse; the first tile or enemy it touches makes it
+	/// explode.
+	/// <para>Damage: the contact hit uses the thrown damage (<see cref="ScrapBomb.DirectDamage"/> base). The blast
+	/// is a 3-tick damage window with a circular hitbox and its own hit list (<c>ResetLocalNPCHitImmunity</c>), so
+	/// the target hit directly also takes the blast: 43 + 32 on a direct hit, 32 for everything else in range. Tiles
+	/// are never destroyed.</para>
+	/// <para>Sync: <c>ai[0]</c> = exploding, <c>ai[1.2]</c> = blast centre, all synced. Contact hits run on the
 	/// owner, which syncs the explosion; tile hits are detected on every client.</para>
 	/// </summary>
 	public class ScrapBombProjectile : CogpunkProjectile

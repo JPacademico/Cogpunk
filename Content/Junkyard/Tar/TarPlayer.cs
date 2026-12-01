@@ -9,19 +9,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Tar
 {
 	/// <summary>
-	/// The Junkyard's tar hurts: a player whose hitbox is in water inside the Junkyard (all of it is drawn as tar there, see
-	/// <see cref="TarWaterStyle"/>) gets <see cref="TarPlague"/>, and the plague deals <see cref="TickDamage"/> every
-	/// <see cref="TickInterval"/> ticks, the way vanilla's damage-over-time debuffs do (decompiled
-	/// <c>Player.UpdateLifeRegen</c>): life is subtracted on every side with a DoT number, positive regeneration stops, and
-	/// only the owner kills the player, which syncs the death and the life total.
-	/// <para>D2: the buff is applied by the owning client (player movement and <c>wet</c> are simulated there) and reaches
-	/// other clients through vanilla's buff sync; everything else follows from the buff. Lava, honey and shimmer are left
-	/// alone. D1: O(1) per tick (a rectangle test and a few flags), allocation-free.</para>
+	/// The Junkyard's tar hurts: a player whose hitbox is in water inside the Junkyard (all of it is drawn as tar
+	/// there, see <see cref="TarWaterStyle"/>) gets <see cref="TarPlague"/>, and the plague deals <see
+	/// cref="TickDamage"/> every <see cref="TickInterval"/> ticks, the way vanilla's damage-over-time debuffs do
+	/// (decompiled <c>Player.UpdateLifeRegen</c>): life is subtracted on every side with a DoT number, positive
+	/// regeneration stops, and only the owner kills the player, which syncs the death and the life total.
 	/// </summary>
 	public sealed class TarPlayer : ModPlayer
 	{
-		public const int TickDamage = 10;              // halved 2026-11-03 (user: "half tar poisoning damage"), was 20
-		public const int TickInterval = 30;             // half a second
+		public const int TickDamage = 10;
+		public const int TickInterval = 30;
 		public const int LingerTicks = 40;              // a brief dip costs one tick, never two
 		private const float TarTintR = 0.48f, TarTintG = 0.45f, TarTintB = 0.42f;
 		private const int DripOneIn = 6;

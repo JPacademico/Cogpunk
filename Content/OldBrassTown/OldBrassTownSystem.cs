@@ -11,16 +11,13 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.OldBrassTown
 {
 	/// <summary>
-	/// Where Old Brass Town is. World generation (<see cref="OldBrassTownPass"/>) records the cavern's outer bounds (the
-	/// shell included); the town is the ellipse inscribed in that rectangle, so <see cref="ContainsTile"/> is an O(1) test
-	/// instead of a tile count. Saved by name with defaults (older worlds simply have no town) and sent with the world
-	/// data, so clients know the bounds too (D2).
+	/// Where Old Brass Town is. World generation (<see cref="OldBrassTownPass"/>) records the cavern's outer bounds
+	/// (the shell included); the town is the ellipse inscribed in that rectangle, so <see cref="ContainsTile"/> is
+	/// an O(1) test instead of a tile count. Saved by name with defaults (older worlds simply have no town) and sent
+	/// with the world data, so clients know the bounds too.
 	/// </summary>
 	public sealed class OldBrassTownSystem : ModSystem
 	{
-		/// <summary>The vanilla pass the town follows: late, after vanilla's micro biomes, like the Junkyard and Calamity's
-		/// Sunken Sea, so nothing vanilla places afterwards lands inside it (only "Water Plants", "Stalac", "Remove Broken
-		/// Traps" and "Final Cleanup" follow, none of which touches the town's own tiles).</summary>
 		private const string AfterVanilla = "Micro Biomes";
 
 		public static Rectangle Area { get; private set; }

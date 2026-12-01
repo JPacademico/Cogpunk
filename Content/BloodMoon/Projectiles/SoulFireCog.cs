@@ -15,12 +15,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.BloodMoon.Projectiles
 {
 	/// <summary>
-	/// The Mechromancer's Soul Fire Cog (user-set 2026-11-12: "shoots soul fire cogs"): a brass cog wreathed in soul fire,
-	/// flung from its staff in a volley (<see cref="NPCs.Mechromancer"/>), flying straight and spinning (four pre-drawn
-	/// frames, never rotated: D4), breaking on the first block it meets in a burst of soul fire. Ghost green like the
-	/// Cursed Conductor's soul fire (the mod's undead flame), its heart white.
-	/// <para>D2: the server's (spawned by the Mechromancer's AI); its flight follows from the synced velocity. D0/D1: a finite
-	/// <see cref="Lifetime"/>, no allocation; light and dust on clients only.</para>
+	/// The Mechromancer's Soul Fire Cog. Ghost green like the Cursed Conductor's soul fire (the mod's undead flame),
+	/// its heart white.
 	/// </summary>
 	public class SoulFireCog : CogpunkProjectile
 	{

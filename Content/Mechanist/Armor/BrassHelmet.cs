@@ -10,23 +10,20 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Armor
 {
 	/// <summary>
-	/// Brass Helmet, the Brass armor's head (user-set 2026-11-09: "a new set of armor called Brass armor for the mechanist
-	/// class (T5 balanced, the last armor for the mechanist in pre-hardmode, like the hellstone armor is the last for melee);
-	/// its set bonus should reduce any damage taken during overheat by 35%; a cohesive craft (based on other crafts of our
-	/// mod) using brass bars"). The Mechanist's Molten armor: the anchor is vanilla's last pre-Hardmode melee set (decompiled
-	/// 1.4.4 <c>Item.SetDefaults</c> 231-233: 8/9/8 defense; <c>Player.GrantArmorBenefits</c>: +7% melee crit, +7% melee
-	/// damage, +7% melee speed; its set +10% melee damage and fire-block immunity; <c>Recipe</c>: 10/20/15 Hellstone Bars at
-	/// an anvil), each melee bonus turned Mechanist. <see cref="Defense"/> defense, +<see cref="CritBonus"/>% Mechanist crit.
-	/// Owns the set bonus: while overheated, every hit taken is <see cref="OverheatDamageReduction"/>% smaller
-	/// (<see cref="BrassArmorPlayer"/>). Recipes at the Rust Polisher, like the Polished set: Tarnished Brass Bars in
-	/// Molten's numbers and Polished Metal. Balance: docs/balance/armor.csv. Art: art/mechanist/make_brass_armor.py.
+	/// Brass Helmet, the Brass armor's head. The Mechanist's Molten armor: the anchor is vanilla's last pre-Hardmode
+	/// melee set (decompiled 1.4.4 <c>Item.SetDefaults</c> 231-233: 8/9/8 defense; <c>Player.GrantArmorBenefits</c>:
+	/// +7% melee crit, +7% melee damage, +7% melee speed; its set +10% melee damage and fire-block immunity;
+	/// <c>Recipe</c>: 10/20/15 Hellstone Bars at an anvil), each melee bonus turned Mechanist. <see cref="Defense"/>
+	/// defense, +<see cref="CritBonus"/>% Mechanist crit. Owns the set bonus: while overheated, every hit taken is
+	/// <see cref="OverheatDamageReduction"/>% smaller (<see cref="BrassArmorPlayer"/>). Recipes at the Rust
+	/// Polisher, like the Polished set: Tarnished Brass Bars in Molten's numbers and Polished Metal.
 	/// </summary>
 	[AutoloadEquip(EquipType.Head)]
 	public class BrassHelmet : CogpunkItem
 	{
 		public const int Defense = 8;
 		public const int CritBonus = 7;
-		public const int OverheatDamageReduction = 35;     // percent, user-set
+		public const int OverheatDamageReduction = 35;
 		public const int BarCost = 10, MetalCost = 4;
 
 		public static LocalizedText SetBonusText { get; private set; }
@@ -72,9 +69,11 @@ namespace Cogpunk.Content.Mechanist.Armor
 		}
 	}
 
-	/// <summary>The Brass set bonus (user-set 2026-11-09): while the wearer is overheated, damage taken is cut by
-	/// <see cref="BrassHelmet.OverheatDamageReduction"/>%. Runs where vanilla hurts a player: the hurt player's own client,
-	/// which also owns the overheat state (<see cref="SteamPlayer.Overheated"/>).</summary>
+	/// <summary>
+	/// The Brass set bonus: while the wearer is overheated, damage taken is cut by <see
+	/// cref="BrassHelmet.OverheatDamageReduction"/>%. Runs where vanilla hurts a player: the hurt player's own
+	/// client, which also owns the overheat state (<see cref="SteamPlayer.Overheated"/>).
+	/// </summary>
 	public sealed class BrassArmorPlayer : ModPlayer
 	{
 		public bool SetBonus;

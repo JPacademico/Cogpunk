@@ -15,14 +15,11 @@ using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
 namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 {
 	/// <summary>
-	/// Where one of the Cursed Conductor's ghosts will rise (user, 2026-11-05: "add a visual cue for the place where it will
-	/// spawn"): a rift of ghost light that widens over its <c>ai[0]</c> ticks, motes rising out of it, a low moan at the end,
-	/// then a <see cref="ConductorGhost"/> comes out of it. Harmless (neither hostile nor friendly). Opened where a lantern
-	/// bolt struck a block (1.5 s), round the player trapped in the loop and out of the ground during the whistle.
-	/// <para><c>ai[1]</c> = 1 for a furious (out of town) ghost. D2: the server's; the ghost is spawned by the server
-	/// through <see cref="SafeSpawn"/> (refused, never forced, when the NPC array is full) and only while the ghosts are
-	/// under their cap (<see cref="CursedConductor.GhostRoom"/>). D4: four pre-drawn frames at whole pixels, at full
-	/// brightness (it is light).</para>
+	/// Where one of the Cursed Conductor's ghosts will rise: a rift of ghost light that widens over its <c>ai[0]</c>
+	/// ticks, motes rising out of it, a low moan at the end, then a <see cref="ConductorGhost"/> comes out of it.
+	/// Harmless (neither hostile nor friendly). Opened where a lantern bolt struck a block (1.5 s), round the player
+	/// trapped in the loop and out of the ground during the whistle.
+	/// <para><c>ai[1]</c> = 1 for a furious (out of town) ghost.</para>
 	/// </summary>
 	public class GhostRift : CogpunkProjectile
 	{

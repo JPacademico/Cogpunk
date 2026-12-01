@@ -7,25 +7,19 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Combinator.Combination
 {
 	/// <summary>
-	/// A combination's right click is its base's when the base has one (user-set 2026-11-12: "the right mouse attack should be
-	/// taken from the base but if the base does not have a right mouse attack it should take from the augment"). The product is
-	/// the augment's type, so its own right click is the augment's (vanilla's alternate use runs on the held item's type and
-	/// <c>ModItem</c>); for the base's, the owner swaps a <b>stand-in</b> into the held slot for exactly that use: an item of
-	/// the base's own type carrying the combined stats (<see cref="CombinationRules.ApplyStats"/> with the base's attack) and
-	/// marked with the product it stands for. Vanilla then runs the base's own alternate use, its projectile, animation and
-	/// every hook keyed on its type, and the product goes back in the slot the tick the use is over. A right-click skill that
-	/// isn't an item use (the Metal Wrench's parry) needs no swap: its own code accepts a product whose base it is
-	/// (<see cref="Core.Combat.RightClickOwner"/>).
-	/// <para>When: just before the item check (<see cref="PreItemCheck"/>), on the same right click vanilla would start an
-	/// alternate use with (decompiled <c>Player.ItemCheck_ManageRightClickFeatures</c>: right held, left released, no tile or
-	/// NPC interaction, not over the UI), with nothing in use; back in <see cref="PostItemCheck"/> once nothing is in use and
-	/// nothing is channelled. A use the base refuses (no rounds, no steam) swaps back the same tick.</para>
-	/// <para>No weapon can be lost or doubled (D0): the stand-in is favorited (vanilla never throws, sells or quick-stacks a
-	/// favorited item); the product goes back before a death drops the inventory (<see cref="PreKill"/>) and before the player
-	/// is saved (<see cref="PreSavePlayer"/>); if the stand-in ever left the slot it is found and replaced, or made air and the
-	/// product given back; a stand-in found anywhere else (a save from a crash, the world) turns back into its product or
-	/// disappears (it is only ever a copy). D2: the owner's inventory; vanilla syncs the slot both ways like any swap, and
-	/// other clients draw the base's use with the combined look (the stand-in's synced augment type).</para>
+	/// A combination's right click is its base's when the base has one. The product is the augment's type, so its
+	/// own right click is the augment's (vanilla's alternate use runs on the held item's type and <c>ModItem</c>);
+	/// for the base's, the owner swaps a <b>stand-in</b> into the held slot for exactly that use: an item of the
+	/// base's own type carrying the combined stats (<see cref="CombinationRules.ApplyStats"/> with the base's
+	/// attack) and marked with the product it stands for. Vanilla then runs the base's own alternate use, its
+	/// projectile, animation and every hook keyed on its type, and the product goes back in the slot the tick the
+	/// use is over. A right-click skill that isn't an item use (the Metal Wrench's parry) needs no swap: its own
+	/// code accepts a product whose base it is (<see cref="Core.Combat.RightClickOwner"/>).
+	/// <para>When: just before the item check (<see cref="PreItemCheck"/>), on the same right click vanilla would
+	/// start an alternate use with (decompiled <c>Player.ItemCheck_ManageRightClickFeatures</c>: right held, left
+	/// released, no tile or NPC interaction, not over the UI), with nothing in use; back in <see
+	/// cref="PostItemCheck"/> once nothing is in use and nothing is channelled. A use the base refuses (no rounds,
+	/// no steam) swaps back the same tick.</para>
 	/// </summary>
 	public sealed class CombinedAltPlayer : ModPlayer
 	{
@@ -76,9 +70,10 @@ namespace Cogpunk.Content.Combinator.Combination
 		}
 
 		/// <summary>
-		/// D2: vanilla resyncs a slot only when its item's type, stack, prefix or <c>NetStateVersion</c> differs from what it
-		/// last sent (decompiled <c>Main.TrySyncingMyPlayer</c>, <c>Item.IsNetStateDifferent</c>). A product and its stand-in
-		/// can share all three (a weapon combined with its own kind), so the item taking the slot gets a version of its own.
+		/// Vanilla resyncs a slot only when its item's type, stack, prefix or <c>NetStateVersion</c> differs from what
+		/// it last sent (decompiled <c>Main.TrySyncingMyPlayer</c>, <c>Item.IsNetStateDifferent</c>). A product and its
+		/// stand-in can share all three (a weapon combined with its own kind), so the item taking the slot gets a
+		/// version of its own.
 		/// </summary>
 		internal static void MarkReplaced(Item now, Item was) {
 			if (now != null && was != null && now.NetStateVersion == was.NetStateVersion) {

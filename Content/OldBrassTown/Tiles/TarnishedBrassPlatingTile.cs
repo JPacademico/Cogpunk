@@ -7,7 +7,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Tiles
 {
 	/// <summary>
-	/// Tarnished Brass Plating (2026-11-03): riveted brass sheets with patina, Old Brass Town's roofs and signs. A building
+	/// Tarnished Brass Plating: riveted brass sheets with patina, Old Brass Town's roofs and signs. A building
 	/// block, rolled from Tarnished Brass Bars at a Furnace.
 	/// </summary>
 	public class TarnishedBrassPlatingTile : CogpunkTile

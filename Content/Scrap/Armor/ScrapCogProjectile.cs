@@ -12,10 +12,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Armor
 {
 	/// <summary>
-	/// Scrap armor set bonus shot: a spinning Rusted Cog lobbed in an arc (<see cref="Gravity"/>, capped at
-	/// <see cref="MaxFallSpeed"/>). It bounces off up to <see cref="MaxBounces"/> walls or floors (the next contact breaks
-	/// it) and breaks on the first enemy it hits. <c>ai[0]</c> = bounces so far (synced); the arc itself is deterministic
-	/// from the synced velocity, so every client draws the same path (D2). Fired by <see cref="ScrapArmorPlayer"/>.
+	/// Scrap armor set bonus shot: a spinning Rusted Cog lobbed in an arc (<see cref="Gravity"/>, capped at <see
+	/// cref="MaxFallSpeed"/>). It bounces off up to <see cref="MaxBounces"/> walls or floors (the next contact
+	/// breaks it) and breaks on the first enemy it hits. <c>ai[0]</c> = bounces so far (synced); the arc itself is
+	/// deterministic from the synced velocity, so every client draws the same path. Fired by <see
+	/// cref="ScrapArmorPlayer"/>.
 	/// </summary>
 	public class ScrapCogProjectile : CogpunkProjectile
 	{

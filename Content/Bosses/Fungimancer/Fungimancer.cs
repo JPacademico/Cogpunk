@@ -27,80 +27,59 @@ using R = Cogpunk.Content.Bosses.Fungimancer.FungimancerRigData;
 namespace Cogpunk.Content.Bosses.Fungimancer
 {
 	/// <summary>
-	/// The Fungimancer, the glowing mushroom biome's secret boss (user, 2026-11-19: a magic dumb frog summoned by breaking a rare
-	/// Rainbow Mushroom; a floaty boss; Hardmode-intended, Duke Fishron's tier; drops the Fungi Manual). Drawn from the v4 model in
-	/// three parallax planes (art/bosses/fungimancer/make_fungimancer_art.py), every pose that model's own parts moved.
-	/// <para><b>The fight</b> (user, 2026-11-25, his eight mechanics; the numbers are mine unless quoted):
-	/// <list type="number">
-	/// <item>Idle, all fight long: a <see cref="FloatyMushroom"/> every <see cref="RainInterval"/> (1 s) drifting down over a
-	/// player (never inside blocks); its touch and its 4 x 4 spore cloud confuse.</item>
-	/// <item>A burp (<see cref="BurpCooldown"/>, 10 s; over any other attack, an overlay of his throat and mouth): a pink
-	/// <see cref="PolymorphBolt"/> that speeds up and homes softly; its hit turns the player into a toadstool for 2.5 s.</item>
-	/// <item>Five spores: the hand raised quickly and shaken, five <see cref="RainbowSpore"/>s hang for 1.2 s, then fire one by one
-	/// at the target (heavy, confusing).</item>
-	/// <item>Idle, all fight long: a <see cref="RainbowLaser"/> every <see cref="LaserInterval"/> (2 s): a diagonal line through a
-	/// player, 0.6 s of warning, then the beam.</item>
-	/// <item>Six <see cref="OrbitMushroom"/>s circling him for 6 s, then hatching into 1-2 Toadstools each; not again while any
-	/// remain.</item>
-	/// <item>The channel: he stops, raises both arms (his eyes a spinning rainbow), takes half damage, and a
-	/// <see cref="ChannelMushroom"/> grows over his hands for 5 s: destroyed, it stuns him (<see cref="StunTicks"/>); still
-	/// standing, it blows up (<see cref="ChannelBlast"/>: the whole screen, a white flash, ringing ears, players stunned 1.5 s).</item>
-	/// <item>A fan: the hand shaken, six spores hang for 1.5 s, then burst out in a fan at the target.</item>
-	/// <item>A missile: the hand shaken, a <see cref="MushroomMissile"/> hangs for 1.3 s turning to its target, then shoots and
-	/// bounces off up to 3 blocks (heavy).</item>
-	/// </list>
-	/// Between attacks he rests <see cref="Downtime"/> (2 s; 1.5 s under half his life), counted from the moment an attack's last
-	/// spell has left (a delayed spell's wait is part of the attack), never the same attack twice running, the channel no more
-	/// than once in three. Floaty (BossNPC rules): a lagged drifting hover, into a blade's reach of a melee fighter slowly, no touch
-	/// damage.</para>
-	/// <para><b>Defeat</b> (user: "he should croack and puff transform into a default terraria frog critter"): dazed, he croaks
-	/// (his throat swells), a puff of magic smoke swells over him and, as it clears, a Frog (<c>NPCID.Frog</c>, vanilla's critter)
-	/// sits where he was; the camera is held as in his intro, the "Defeated" card shows (BossNPC).</para>
-	/// <para><b>Stats</b> (Expert, D3 rule 0; docs/balance/bosses.csv; user, 2026-11-25: "make sure that he is a very strong boss
-	/// since its suposed duke fishroom tier"): Duke Fishron (terraria.wiki.gg 1.4.4 Expert: 78000 life, 50 defense; 100 bubble,
-	/// 140 contact) + 35% life (the top of the user's 10-35% band: the most mechanics of any Cogpunk boss) = <see cref="ExpertLife"/>,
-	/// +35% per extra player; his hits at Fishron's level and above (the heavy and massive ones).</para>
-	/// <para>D2: the server decides (attacks, targets, spawns); state and timer in ai[0]/ai[1], the rest in ExtraAI (clocks, the
-	/// burp, the downtime, the channel mushroom, the drift); every side counts the clocks between syncs. D0: spawns through
-	/// SafeSpawn, scans bounded, indices checked. D1: no allocation per tick.</para>
+	/// The Fungimancer, the glowing mushroom biome's secret boss. Drawn from the v4 model in three parallax planes,
+	/// every pose that model's own parts moved.
+	/// <para><b>The fight</b>: Between attacks he rests <see cref="Downtime"/> (2 s; 1.5 s under half his life),
+	/// counted from the moment an attack's last spell has left (a delayed spell's wait is part of the attack), never
+	/// the same attack twice running, the channel no more than once in three. Floaty (BossNPC rules): a lagged
+	/// drifting hover, into a blade's reach of a melee fighter slowly, no touch damage.</para>
+	/// <para><b>Defeat</b>: dazed, he croaks (his throat swells), a puff of magic smoke swells over him and, as it
+	/// clears, a Frog (<c>NPCID.Frog</c>, vanilla's critter) sits where he was; the camera is held as in his intro,
+	/// the "Defeated" card shows (BossNPC).</para>
+	/// <para><b>Stats</b>: Duke Fishron (terraria.wiki.gg 1.4.4 Expert: 78000 life, 50 defense; 100 bubble, 140
+	/// contact) + 35% life = <see cref="ExpertLife"/>, +35% per extra player; his hits at Fishron's level and above
+	/// (the heavy and massive ones).</para>
+	/// <para>The server decides (attacks, targets, spawns); state and timer in ai[0]/ai[1], the rest in ExtraAI
+	/// (clocks, the burp, the downtime, the channel mushroom, the drift); every side counts the clocks between
+	/// syncs.</para>
 	/// </summary>
 	[AutoloadBossHead]
 	public class Fungimancer : BossNPC
 	{
 		public enum Phase { Intro, Idle, Spores, Orbit, Channel, Fan, Missile, Stunned, Leave, Dying }
 
-		// --- stats (Expert) ------------------------------------------------------------------------------------------------
+		// stats (Expert)
 		public const int ExpertLife = 105300;                             // Duke Fishron's Expert 78000 + 35%
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 50;                                // Duke Fishron's
 		public const int RainDamage = 50, CloudDamage = 40, LaserDamage = 110, BurpDamage = 70, SporeDamage = 140, FanDamage = 120,
 			MissileDamage = 180, BlastDamage = 360;
 
-		// --- the idle mechanics (user-set intervals) ----------------------------------------------------------------------------
+		// the idle mechanics
 		public const int RainInterval = 60, MaxRain = 10, RainTries = 6;
 		public const int LaserInterval = 120;
 		public const int BurpCooldown = 600, BurpTicks = 30, BurpRelease = 16;
 
-		// --- the attacks ---------------------------------------------------------------------------------------------------
-		public const int Downtime = 120, DowntimeEnraged = 90;            // user-set: 2 s, 1.5 s under half life
+		// the attacks
+		public const int Downtime = 120, DowntimeEnraged = 90;
 		public const float EnrageAt = 0.5f;
 		public const int ConjureTick = 30;                                // the hand raised (6) and shaken (24): the spell appears
-		public const int SporeCount = 5, SporeHover = 72, SporeGap = 5;   // user-set: 5, 1.2 s
-		public const int FanCount = 6, FanDelay = 90;                     // user-set: 6, 1.5 s
+		public const int SporeCount = 5, SporeHover = 72, SporeGap = 5;
+		public const int FanCount = 6, FanDelay = 90;
 		public const float FanSpread = 0.7f;
-		public const int MissileDelay = 78;                               // user-set: 1.3 s
+		public const int MissileDelay = 78;
 		public const int OrbitCount = 6, OrbitTicks = 48, OrbitRelease = 24;
-		public const int ChannelRaise = 12, ChannelTicks = 300, ChannelLower = 8;   // user-set: 5 s
-		public const float ChannelReduction = 0.5f;                       // user-set: 50% less damage
+		public const int ChannelRaise = 12, ChannelTicks = 300, ChannelLower = 8;
+		public const float ChannelReduction = 0.5f;
 		public const int StunTicks = 120;
 
-		// --- the float -----------------------------------------------------------------------------------------------------
+		// the float
 		public const float HoverX = 20f * 16f, HoverY = 8f * 16f;
 		public const float SwayX = 3f * 16f, BobY = 20f, MeleeSwayX = 12f, MeleeBobY = 8f;
 		public const float HoverSpeed = 6f, AttackSpeed = 2.5f, HoverAccel = 0.08f, HoverApproach = 0.06f;
 		public const float MeleeGap = 14f, MeleeLift = 6f;
 
-		// --- intro, leaving, death -----------------------------------------------------------------------------------------
+		// intro, leaving, death
 		public const int IntroTicks = 150, TitleTick = 50, TitleHoldTicks = 140;
 		public const int LeaveTicks = 50;
 		public const int DeathTicks = 170, CroakStart = 40, PuffTick = 100, PuffFrameTicks = 6, HideTick = PuffTick + 12;
@@ -195,7 +174,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			NPC.value = Item.buyPrice(gold: 15);
 			NPC.SpawnWithHigherTime(30);
 			if (!Main.dedServ) {
-				Music = MusicID.Boss4;                       // vanilla's "Boss 4" until his own track (user, 2026-11-26)
+				Music = MusicID.Boss4;
 			}
 		}
 
@@ -287,16 +266,14 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			}
 		}
 
-		/// <summary>The channel: his damage is halved while he holds the mushroom up (user-set).</summary>
+		/// <summary>The channel: his damage is halved while he holds the mushroom up.</summary>
 		public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers) {
 			if (Channeling) {
 				modifiers.FinalDamage *= 1f - ChannelReduction;
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// The state machine (every side; only the server changes state)
-		// ------------------------------------------------------------------------------------------------------------
 
 		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.Leave || CurrentPhase == Phase.Dying;
 
@@ -365,7 +342,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 					}
 					break;
 				case Phase.Channel:
-					NPC.velocity *= 0.85f;                         // "he stops"
+					NPC.velocity *= 0.85f;
 					FaceTarget();
 					if (IsAuthority && t == ChannelRaise) {
 						GrowMushroom();
@@ -423,7 +400,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			NPC.netUpdate = true;
 		}
 
-		// --- the idle mechanics: the mushroom rain, the lasers, the burp ---------------------------------------------------------
+		// the idle mechanics: the mushroom rain, the lasers, the burp
 
 		private void IdleMechanics() {
 			rainClock++;
@@ -449,7 +426,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 				burpClock++;
 				if (IsAuthority && burpClock >= BurpCooldown && CurrentPhase != Phase.Stunned && CurrentTarget != null) {
 					burpClock = 0;
-					burpTick = 0;                                  // over whatever he is doing (user: "can be performed on the midle of other attacks")
+					burpTick = 0;
 					NPC.netUpdate = true;
 				}
 			}
@@ -528,7 +505,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 				ExpertStats.HostileProjectile(NPC, BurpDamage), 0f, out _, ai0: p.whoAmI);
 		}
 
-		// --- the attacks ------------------------------------------------------------------------------------------------
+		// the attacks
 
 		private void StartAttack() {
 			if (!EnsureTarget()) {
@@ -538,7 +515,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			int orbit = ModContent.NPCType<OrbitMushroom>();
 			foreach (NPC n in Main.ActiveNPCs) {
 				if (n.type == orbit && (int)n.ai[0] == NPC.whoAmI) {
-					orbitsUp = true;                               // "he cant cast it again if theres still mushrooms arround"
+					orbitsUp = true;
 					break;
 				}
 			}
@@ -664,7 +641,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			ChangeState((int)Phase.Stunned);
 		}
 
-		// --- the float -----------------------------------------------------------------------------------------------------
+		// the float
 
 		private void FaceTarget() {
 			Player target = CurrentTarget;
@@ -673,9 +650,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			}
 		}
 
-		/// <summary>Every side: it eases to its spot beside and above its target (at a melee fighter's side, close in), round a
-		/// point that follows the target with a lag and sways (BossNPC's floaty rules); into the melee hover it slides over 1.5 s
-		/// and tracks slowly (BossNPC's melee approach, user 2026-11-25).</summary>
+		/// <summary>
+		/// Every side: it eases to its spot beside and above its target (at a melee fighter's side, close in), round a
+		/// point that follows the target with a lag and sways (BossNPC's floaty rules); into the melee hover it slides
+		/// over 1.5 s and tracks slowly.
+		/// </summary>
 		private void Float(float speed) {
 			Player target = CurrentTarget;
 			FaceTarget();
@@ -719,9 +698,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Looks (clients)
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>The delayed spells' hand: up in 6 ticks, shaken for 24 (a frame every 3), let go, lowered, then resting.</summary>
 		private int CastFrame(int t) {

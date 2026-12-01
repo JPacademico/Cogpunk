@@ -9,31 +9,12 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Research.Armor
 {
-	/// <summary>
-	/// The Rainbow Robe (Manto Arco-Íris), unlocked by the research node "RGBT" (user, 2026-11-24: "unlocks (one knowledge point)
-	/// the crafting of the rainbow robe a powerfull mage chest piece that should be slightly stronger than all other pre hardmode
-	/// mage chest pieces and make so while using any gem mage weapon it fires a extra projectile without extra mana cost"): the
-	/// Jade Robe's cut in bands of every gem.
-	/// <list type="bullet">
-	/// <item>Its numbers (my calls, "slightly stronger than all"; vanilla decompiled 1.4.4, <c>Player.GrantArmorBenefits</c> and
-	/// <c>Item.SetDefaults</c>): <see cref="Defense"/> defense (the Meteor Suit's and Jungle Shirt's 6, the Diamond Robe's 3),
-	/// +<see cref="ManaBonus"/> max mana and -<see cref="ManaCostReduction"/>% mana cost (between the Ruby Robe's 60 / 13% and the
-	/// Diamond Robe's 80 / 15%), +<see cref="MagicDamage"/>% magic damage (the Meteor Suit's is 7%, the Mystic Robe's 6%).</item>
-	/// <item>With a gem mage weapon (a magic weapon made from gems or another gem weapon: <see cref="ResearchRecipes.IsGemWeapon"/>)
-	/// every shot sends one more of its projectile, a little to one side or the other in turn, paid by nothing
-	/// (<see cref="RainbowRobePlayer"/>).</item>
-	/// <item>Like vanilla's gem robes it completes the Wizard Hat and Magic Hat sets (<see cref="IsArmorSet"/>).</item>
-	/// </list>
-	/// <para>Recipe (my call): any gem robe and <see cref="GemCost"/> of each gem (vanilla's seven and jade) at a loom, locked until
-	/// the node is researched (<see cref="ResearchRecipes"/>). D2: the stats on every side; the extra shot on the owner (vanilla
-	/// runs <c>Shoot</c> there; the projectile is synced by vanilla). Art: art/research/make_rainbow_robe_art.py. Balance:
-	/// docs/balance/armor.csv.</para>
-	/// </summary>
+	/// <summary>The Rainbow Robe, unlocked by the research node "RGBT": the Jade Robe's cut in bands of every gem.</summary>
 	[AutoloadEquip(EquipType.Body)]
 	public class RainbowRobe : CogpunkItem
 	{
 		public const int Defense = 6, ManaBonus = 60, ManaCostReduction = 12, MagicDamage = 5;
-		public const int WizardCrit = 10, MagicHatMana = 60;   // vanilla's two robe sets
+		public const int WizardCrit = 10, MagicHatMana = 60;
 		public const int GemCost = 3;
 		public const float ExtraSpread = 0.1f;                 // radians either side, in turn
 
@@ -105,9 +86,11 @@ namespace Cogpunk.Content.Research.Armor
 		}
 	}
 
-	/// <summary>The Rainbow Robe's extra shot: the owner, as a gem mage weapon fires, sends one more of the shot's projectile
-	/// (the shot's own type, damage and knockback), turned <see cref="RainbowRobe.ExtraSpread"/> to one side, then the other.
-	/// No mana: the use already paid. D0: through <see cref="SafeSpawn"/>; one projectile per shot, never from a projectile.</summary>
+	/// <summary>
+	/// The Rainbow Robe's extra shot: the owner, as a gem mage weapon fires, sends one more of the shot's projectile
+	/// (the shot's own type, damage and knockback), turned <see cref="RainbowRobe.ExtraSpread"/> to one side, then
+	/// the other. No mana: the use already paid.
+	/// </summary>
 	public sealed class RainbowRobePlayer : ModPlayer
 	{
 		public bool Worn;

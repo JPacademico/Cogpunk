@@ -9,25 +9,21 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research
 {
 	/// <summary>
-	/// The kitchen and the alchemy bench of the research tree (user, 2026-11-24):
+	/// The kitchen and the alchemy bench of the research tree:
 	/// <list type="bullet">
-	/// <item><b>Alchemy Initiate</b>: "10% chance to double the potion when crafting (so instead of crafting one it crafts two
-	/// despite costing like one)": a potion (<see cref="IsPotion"/>) made at a Placed Bottle or an Alchemy Table (any recipe
-	/// needing <c>TileID.Bottles</c>; the table counts as one, decompiled 1.4.4 <c>Player.AdjTiles</c>) comes out with its
-	/// recipe's stack again on top, <see cref="ResearchNodes.PotionDoubleChance"/> of the time
-	/// (<see cref="OnCreated"/>: vanilla clones the result, takes the ingredients, then calls it before the stack reaches the
-	/// cursor, decompiled <c>Main.CraftItem</c>; never past the cursor's room).</item>
-	/// <item><b>Fulfilling Concoction</b>: "after drinking a potion the player gets the well fed buff for 5 minutes": every
-	/// potion drunk (<see cref="OnConsumeItem"/>), unless a better meal (Plenty Satisfied, Exquisitely Stuffed) is on: vanilla's
-	/// <c>AddBuff</c> clears every fed state before adding one (decompiled <c>BuffID.Sets.IsFedState</c>), so it would take the
-	/// better one away.</item>
-	/// <item><b>Seasoning</b>: "cooking has a 10% chance to not consume the itens used for the recipe": a recipe made at a
-	/// Cooking Pot (or a Cauldron, its other style) takes nothing, <see cref="ResearchNodes.SeasoningChance"/> of the time
-	/// (<see cref="SeasonIngredient"/>, added to those recipes by <see cref="ResearchRecipes"/>; vanilla asks it for each
-	/// ingredient in order, decompiled <c>Recipe.Create</c>, so the first one rolls for the whole craft).</item>
+	/// <item><b>Alchemy Initiate</b>:: a potion (<see cref="IsPotion"/>) made at a Placed Bottle or an Alchemy Table
+	/// (any recipe needing <c>TileID.Bottles</c>; the table counts as one, decompiled 1.4.4 <c>Player.AdjTiles</c>)
+	/// comes out with its recipe's stack again on top, <see cref="ResearchNodes.PotionDoubleChance"/> of the time
+	/// (<see cref="OnCreated"/>: vanilla clones the result, takes the ingredients, then calls it before the stack
+	/// reaches the cursor, decompiled <c>Main.CraftItem</c>; never past the cursor's room).</item>
+	/// <item><b>Fulfilling Concoction</b>:: every potion drunk (<see cref="OnConsumeItem"/>), unless a better meal
+	/// (Plenty Satisfied, Exquisitely Stuffed) is on: vanilla's <c>AddBuff</c> clears every fed state before adding
+	/// one (decompiled <c>BuffID.Sets.IsFedState</c>), so it would take the better one away.</item>
+	/// <item><b>Seasoning</b>:: a recipe made at a Cooking Pot (or a Cauldron, its other style) takes nothing, <see
+	/// cref="ResearchNodes.SeasoningChance"/> of the time (<see cref="SeasonIngredient"/>, added to those recipes by
+	/// <see cref="ResearchRecipes"/>; vanilla asks it for each ingredient in order, decompiled <c>Recipe.Create</c>,
+	/// so the first one rolls for the whole craft).</item>
 	/// </list>
-	/// <para>D2: crafting and drinking happen on the player's own client (vanilla syncs the inventory and the buff); the rolls
-	/// are that client's. D1: none of this runs per tick.</para>
 	/// </summary>
 	public sealed class ResearchCrafting : GlobalItem
 	{
@@ -85,7 +81,7 @@ namespace Cogpunk.Content.Research
 			int held = cursor != null && !cursor.IsAir && cursor.type == item.type ? cursor.stack : 0;
 			int room = item.maxStack - item.stack - held;
 			if (room <= 0 || extra <= 0) {
-				return;                                          // the cursor's stack is full: nothing to add (D0: no overflow)
+				return;                                          // the cursor's stack is full: nothing to add
 			}
 			item.stack += System.Math.Min(extra, room);
 			CombatText.NewText(player.getRect(), new Color(140, 228, 88), Language.GetTextValue("Mods.Cogpunk.Research.DoubleBrew"));

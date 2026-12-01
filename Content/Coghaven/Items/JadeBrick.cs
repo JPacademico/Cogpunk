@@ -5,9 +5,10 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Coghaven.Items
 {
-	/// <summary>The block (see <see cref="Tiles.JadeBrickTile"/>): no longer part of Coghaven (since 2026-11-06 the palace's
-	/// floors are Palace Flagstone and its jade is the roofs'), so it is made at a Furnace: ten from ten stone and an emerald;
-	/// four of its wall make one back at a Work Bench.</summary>
+	/// <summary>
+	/// The block (see <see cref="Tiles.JadeBrickTile"/>): no longer part of Coghaven, so it is made at a Furnace:
+	/// ten from ten stone and an emerald; four of its wall make one back at a Work Bench.
+	/// </summary>
 	public class JadeBrick : CogpunkItem
 	{
 		public override void SetStaticDefaults() {

@@ -14,17 +14,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey
 {
 	/// <summary>
-	/// How Jadey wakes (user, 2026-11-16: "the chest should ... behave like trashtr0m chest were if the player tries to open it
-	/// summons a boss"): right-clicking the sealed Jade Vault (<see cref="CoghavenChestTile"/>, style 2) before her first defeat.
-	/// She appears <see cref="SpawnRows"/> tiles over the vault, in the middle of the arena, and plays her intro.
-	/// <para>D2: the client only asks (<see cref="JadeySummonPacket"/>); the server (or singleplayer) validates everything the
-	/// request names (an active, living player within <see cref="MaxReach"/> of a real sealed vault, Jadey not yet defeated and
-	/// not alive) and spawns her with <see cref="SafeSpawn"/> (critical: the boss itself). A client asks at most once per
-	/// <see cref="RequestCooldown"/> ticks. D0: tile reads bounds-checked; packet fields are shorts, validated.</para>
-	/// <para>Again with the Jade Incense (2026-11-17, user: "add a boss summon for friendo-bot to sell after defeating Jadey";
-	/// <see cref="Items.JadeIncense"/>): burnt inside a vault's hall (<see cref="FindVault"/>: a bounded search for the vault
-	/// chest round the player, then <see cref="Jadey.ArenaFor"/>), it asks for her the same way, flagged as an incense call:
-	/// the server then accepts a defeated Jadey and checks the player stands in that vault's hall instead of the reach.</para>
+	/// How Jadey wakes: right-clicking the sealed Jade Vault (<see cref="CoghavenChestTile"/>, style 2) before her
+	/// first defeat. She appears <see cref="SpawnRows"/> tiles over the vault, in the middle of the arena, and plays
+	/// her intro.
+	/// <para>Tile reads bounds-checked; packet fields are shorts, validated.</para>
+	/// <para>Again with the Jade Incense: burnt inside a vault's hall (<see cref="FindVault"/>: a bounded search for
+	/// the vault chest round the player, then <see cref="Jadey.ArenaFor"/>), it asks for her the same way, flagged
+	/// as an incense call: the server then accepts a defeated Jadey and checks the player stands in that vault's
+	/// hall instead of the reach.</para>
 	/// </summary>
 	public static class JadeySummon
 	{
@@ -184,8 +181,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 		}
 	}
 
-	/// <summary>Client -> server: "I touched the Jade Vault at (left, top)" or "I burnt a Jade Incense in it". Two shorts and a
-	/// bool; validated by <see cref="JadeySummon.TrySpawn"/>.</summary>
+	/// <summary>Client -> server: or. Two shorts and a bool; validated by <see cref="JadeySummon.TrySpawn"/>.</summary>
 	public sealed class JadeySummonPacket : CogpunkPacket
 	{
 		public void Send(int left, int top, bool byIncense) {

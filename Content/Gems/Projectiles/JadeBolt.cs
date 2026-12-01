@@ -13,29 +13,24 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Gems.Projectiles
 {
 	/// <summary>
-	/// The <see cref="Items.JadeStaff"/>'s bolt (user-set 2026-11-09: "a wave motion jade magic projectile, like the diamond
-	/// staff projectile but jade green"): a jade spark that weaves either side of its course (<see cref="WaveAmplitude"/> px,
-	/// one wave every <see cref="WavePeriod"/> ticks) trailing green gem dust, as vanilla's gem bolts trail theirs (decompiled
-	/// 1.4.4 <c>Projectile.SetDefaults</c> 124, the Emerald Bolt: 10x10, magic, through one enemy into a second). It lays the
-	/// jade curse on every enemy it hits (<see cref="JadeCurseNPC"/>), and breaks on blocks.
-	/// <para><b>Homing</b> (user, 2026-11-10: "jade staff projectiles should home in petrified enemies"): with an enemy turned
-	/// to jade (<see cref="JadeCurseNPC.Petrified"/>) within <see cref="HomingRange"/>, the course turns towards the nearest
-	/// one, at most <see cref="HomingTurn"/> a tick, still weaving; it hits each enemy once (local immunity), so it never
-	/// circles back into the one it just struck. Unfrozen enemies are not chased (my call: the curse's stacks still come
-	/// from aiming).</para>
-	/// <para>D2: the course (the line it weaves about) is in <c>ai[0]</c>, <c>ai[1]</c>, and its age in <c>ai[2]</c>, all
-	/// synced; every side weaves and homes it alike from them (the centreline point is where it is less this tick's
-	/// sideways offset, so a client that joins mid-flight gets the same line), and while it homes its owner resyncs it every
-	/// <see cref="HomingSyncTicks"/> ticks. The curse is laid by the owner's hit through the server
-	/// (<see cref="JadeCurseNPC.Hit"/>). D0: a finite life, NaN guarded. D1: one pass over the NPCs a tick, no allocation.
-	/// D4: a small rotation-free spark drawn at full brightness (it is magic light).</para>
+	/// The <see cref="Items.JadeStaff"/>'s bolt.4.4 <c>Projectile.SetDefaults</c> 124, the Emerald Bolt: 10x10,
+	/// magic, through one enemy into a second). It lays the jade curse on every enemy it hits (<see
+	/// cref="JadeCurseNPC"/>), and breaks on blocks.
+	/// <para><b>Homing</b>: with an enemy turned to jade (<see cref="JadeCurseNPC.Petrified"/>) within <see
+	/// cref="HomingRange"/>, the course turns towards the nearest one, at most <see cref="HomingTurn"/> a tick,
+	/// still weaving; it hits each enemy once (local immunity), so it never circles back into the one it just
+	/// struck. Unfrozen enemies are not chased.</para>
+	/// <para>The course (the line it weaves about) is in <c>ai[0]</c>, <c>ai[1]</c>, and its age in <c>ai[2]</c>,
+	/// all synced; every side weaves and homes it alike from them (the centreline point is where it is less this
+	/// tick's sideways offset, so a client that joins mid-flight gets the same line), and while it homes its owner
+	/// resyncs it every <see cref="HomingSyncTicks"/> ticks.</para>
 	/// </summary>
 	public class JadeBolt : CogpunkProjectile
 	{
 		public const float WaveAmplitude = 10f;
 		public const int WavePeriod = 20, Lifetime = 300;
-		public const float HomingRange = 25f * 16f;            // my call: 25 tiles
-		public const float HomingTurn = 0.12f;                 // my call: about 7 degrees a tick
+		public const float HomingRange = 25f * 16f;
+		public const float HomingTurn = 0.12f;
 		public const int HomingSyncTicks = 10;
 
 		private ref float Age => ref Projectile.ai[2];
@@ -84,7 +79,7 @@ namespace Cogpunk.Content.Gems.Projectiles
 			// the centreline point it weaves about: where it is, less this tick's sideways offset
 			Vector2 line = Projectile.Center - Side(course) * Offset(Age);
 			NPC mark = FindPetrified(line);
-			if (mark != null) {                                    // turn the course towards it (user, 2026-11-10)
+			if (mark != null) {
 				float speed = course.Length();
 				float now = course.ToRotation();
 				float turn = MathHelper.Clamp(MathHelper.WrapAngle((mark.Center - line).ToRotation() - now), -HomingTurn, HomingTurn);

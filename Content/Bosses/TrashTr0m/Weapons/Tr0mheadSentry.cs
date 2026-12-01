@@ -15,21 +15,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// Tr0mhead: a small copy of Trash-Tr0m's head on a scrap tripod (sentry, <see cref="Tr0mheadStaff"/>). When an enemy
-	/// comes within <see cref="SuckRange"/> (and in line of sight) it turns to it, drops its jaw and inhales like the boss's
-	/// suction, without the spitting: enemies in range are dragged towards its mouth and chewed for the staff's damage once
-	/// per second each (<see cref="HitCooldown"/>: 15 summon damage per second). It sucks for at most
-	/// <see cref="SuckTicks"/> (5 s), or until nothing has been in range for <see cref="NoTargetGrace"/> ticks, then shuts
-	/// its jaw and vents steam for <see cref="RestTicks"/> (2.5 s) before it can suck again.
-	/// <para>The pull is a steer of the enemy's velocity towards the mouth, scaled by its knockback resistance, so bosses and
-	/// anything that ignores knockback don't move (walkers are only pulled sideways, fliers in both axes). Fliers
-	/// (<c>noGravity</c>) are pulled harder (user-set 2026-10-27): <see cref="FlyerPullScale"/>x the speed and
-	/// <see cref="FlyerSteerScale"/>x the steer.</para>
-	/// <para>D2: <c>ai[0]</c> state, <c>ai[1]</c> timer, <c>ai[2]</c> facing; every side counts the timer, only the owner
-	/// changes state or facing and syncs then. The pull runs on every side from that synced state, the way vanilla applies
-	/// knockback on every side; the server's copy is authoritative and its NPC syncs correct any drift. Damage is the
-	/// owner's, as for every player projectile. D1: one pass over the active NPCs per tick, a line-of-sight check only for
-	/// those already in range, no allocation; effects client-only.</para>
+	/// Tr0mhead. When an enemy comes within <see cref="SuckRange"/> (and in line of sight) it turns to it, drops its
+	/// jaw and inhales like the boss's suction, without the spitting: enemies in range are dragged towards its mouth
+	/// and chewed for the staff's damage once per second each (<see cref="HitCooldown"/>: 15 summon damage per
+	/// second). It sucks for at most <see cref="SuckTicks"/> (5 s), or until nothing has been in range for <see
+	/// cref="NoTargetGrace"/> ticks, then shuts its jaw and vents steam for <see cref="RestTicks"/> (2.5 s) before
+	/// it can suck again.
+	/// <para>The pull is a steer of the enemy's velocity towards the mouth, scaled by its knockback resistance, so
+	/// bosses and anything that ignores knockback don't move (walkers are only pulled sideways, fliers in both
+	/// axes). Fliers (<c>noGravity</c>) are pulled harder: <see cref="FlyerPullScale"/>x the speed and <see
+	/// cref="FlyerSteerScale"/>x the steer.</para>
+	/// <para><c>ai[0]</c> state, <c>ai[1]</c> timer, <c>ai[2]</c> facing; every side counts the timer, only the
+	/// owner changes state or facing and syncs then.</para>
 	/// </summary>
 	public class Tr0mheadSentry : CogpunkProjectile
 	{
@@ -122,7 +119,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			}
 			Timer++;
 			bool owner = Projectile.owner == Main.myPlayer;
-			NPC target = owner && (State == SentryState.Idle || State == SentryState.Suck) ? FindTarget() : null;   // only these use it (D1)
+			NPC target = owner && (State == SentryState.Idle || State == SentryState.Suck) ? FindTarget() : null;   // only these use it
 			switch (State) {
 				case SentryState.Idle:
 					if (owner && target != null) {
@@ -159,7 +156,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 					break;
 				default:
 					if (owner) {
-						Switch(SentryState.Idle);                // unknown state from a newer version (D0)
+						Switch(SentryState.Idle);                // unknown state from a newer version
 					}
 					break;
 			}
@@ -281,9 +278,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Effects (clients)
-		// ------------------------------------------------------------------------------------------------------------
 
 		private void SpawnEffects() {
 			for (int i = 0; i < 16; i++) {

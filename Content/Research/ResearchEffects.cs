@@ -13,12 +13,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research
 {
 	/// <summary>
-	/// "Slimed!"'s debuff on an enemy that touched its player (user, 2026-11-19: "aply slimed effect to enemy upon contact").
-	/// Vanilla's own Slimed (<c>BuffID.Slimed</c>) only colours an NPC (decompiled 1.4.4 <c>NPC.UpdateNPC_BuffSetFlags</c>
-	/// sets <c>drippingSlime</c>, a tint and drips), so this one shows the same drips and also slows the enemy as vanilla's
-	/// slows a player (<see cref="NPCHaste.ApplySlow"/>: half speed; bosses, worms and the like only drip). Vanilla's own
-	/// Slimed is left as it is.
-	/// <para>D2: vanilla syncs NPC buffs (the touching player's client adds it); the slow runs where the NPC moves.</para>
+	/// "Slimed!"'s debuff on an enemy that touched its player. Vanilla's own Slimed (<c>BuffID.Slimed</c>) only
+	/// colours an NPC (decompiled 1.4.4 <c>NPC.UpdateNPC_BuffSetFlags</c> sets <c>drippingSlime</c>, a tint and
+	/// drips), so this one shows the same drips and also slows the enemy as vanilla's slows a player (<see
+	/// cref="NPCHaste.ApplySlow"/>: half speed; bosses, worms and the like only drip). Vanilla's own Slimed is left
+	/// as it is.
 	/// </summary>
 	public class ResearchSlimed : CogpunkBuff
 	{
@@ -27,17 +26,15 @@ namespace Cogpunk.Content.Research
 		}
 
 		public override void Update(NPC npc, ref int buffIndex) {
-			npc.drippingSlime = true;                            // vanilla's tint and drips
+			npc.drippingSlime = true;
 			NPCHaste.ApplySlow(npc, 2);                          // refreshed every tick while the debuff lasts
 		}
 	}
 
 	/// <summary>
-	/// "Calcified"'s bone (user, 2026-11-19: "every enemy killed launches a small bone fliyng that deals 40 damage if it hits
-	/// another enemy"): thrown up out of the fallen enemy, it arcs down under gravity, breaks on the ground or on the first
-	/// other enemy it hits (40 damage, fixed: no class scaling). Spins through <see cref="Spins"/> pre-drawn turns (D4: never
-	/// rotated at runtime). D2: the killing player's projectile; D0: finite life, no bones from a bone's kill
-	/// (<see cref="ResearchPlayer"/>).
+	/// "Calcified"'s bone: thrown up out of the fallen enemy, it arcs down under gravity, breaks on the ground or on
+	/// the first other enemy it hits (40 damage, fixed: no class scaling). Spins through <see cref="Spins"/>
+	/// pre-drawn turns.
 	/// </summary>
 	public class CalcifiedBone : CogpunkProjectile
 	{

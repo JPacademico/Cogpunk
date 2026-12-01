@@ -6,21 +6,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 {
 	/// <summary>
-	/// The Tyrant armor's set-bonus claw (user-set 2026-10-29, restored 2026-11-06: "the set bonus should maintain the tar
-	/// claw effect"). Every <see cref="ClawInterval"/> ticks (4 s) a tar claw like Tar Tyrant's own (<see cref="TyrantClaw"/>,
-	/// 5 tiles wide) erupts from the ground under the closest enemy within <see cref="ClawRange"/> that the wearer can see and
-	/// that stands within <see cref="GroundReach"/> tiles of the ground (the claw comes out of it, so a bird high overhead is
-	/// passed over for the next enemy). It deals <see cref="ClawDamage"/> magic damage (the user's "high damage", my number)
-	/// to every enemy in it, scaled by the wearer's magic damage and rolling their magic crit. With no such enemy it waits,
-	/// charged, and erupts as soon as one comes; taking the set off empties the charge.
-	/// <para>D2: runs on the wearer's client; the claw is the wearer's projectile and syncs itself. D1: one pass over the
-	/// active NPCs only while charged, bounded ground checks (<see cref="TarTyrant.FindSurface(float, float, int, int, out bool)"/>),
-	/// no allocation.</para>
+	/// The Tyrant armor's set-bonus claw. Every <see cref="ClawInterval"/> ticks (4 s) a tar claw like Tar Tyrant's
+	/// own (<see cref="TyrantClaw"/>, 5 tiles wide) erupts from the ground under the closest enemy within <see
+	/// cref="ClawRange"/> that the wearer can see and that stands within <see cref="GroundReach"/> tiles of the
+	/// ground (the claw comes out of it, so a bird high overhead is passed over for the next enemy). It deals <see
+	/// cref="ClawDamage"/> magic damage to every enemy in it, scaled by the wearer's magic damage and rolling their
+	/// magic crit. With no such enemy it waits, charged, and erupts as soon as one comes; taking the set off empties
+	/// the charge.
 	/// </summary>
 	public sealed class TyrantArmorPlayer : ModPlayer
 	{
-		public const int ClawInterval = 240;            // 4 s, user-set (2026-10-29)
-		public const int ClawDamage = 100;              // magic, my call (2026-10-29)
+		public const int ClawInterval = 240;
+		public const int ClawDamage = 100;
 		public const float ClawKnockback = 7f;
 		public const float ClawRange = 40f * 16f;
 		public const int GroundReach = 6;               // tiles between an enemy's feet and the ground under it, at most

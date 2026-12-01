@@ -18,32 +18,26 @@ using R = Cogpunk.Content.Bosses.Fungimancer.NPCs.ToadstoolRigData;
 namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 {
 	/// <summary>
-	/// The Toadstool (user, 2026-11-25: "a new enemy called toadstoll that spawns on mushroom biomes and its a medium frog with
-	/// small mushrooms growing on his back that try to jump at the player and deals contact damage and causes confusion, they
-	/// also burst into a spore cloud when killed"), the Fungimancer's kin: the toads his orbiting mushrooms burst into, and the
-	/// shape his polymorph gives a player (<see cref="DrawForm"/>).
+	/// The Toadstool, the Fungimancer's kin: the toads his orbiting mushrooms burst into, and the shape his
+	/// polymorph gives a player (<see cref="DrawForm"/>).
 	/// <list type="bullet">
 	/// <item>It sits a moment (<see cref="SitMin"/>-<see cref="SitMax"/> ticks, rolled by the server), crouches
-	/// (<see cref="CrouchTicks"/>: the anticipation, a croak) and leaps at its target on a ballistic arc aimed at where they
-	/// stand (an air time from the distance, the launch from vanilla's NPC gravity), lands with a squash and sits again.</item>
+	/// (<see cref="CrouchTicks"/>: the anticipation, a croak) and leaps at its target on a ballistic arc aimed at
+	/// where they stand (an air time from the distance, the launch from vanilla's NPC gravity), lands with a squash
+	/// and sits again.</item>
 	/// <item>Its touch hurts and confuses (vanilla's Confused, <see cref="ConfusionTicks"/>).</item>
-	/// <item>Killed, it bursts into a <see cref="SporeCloud"/> (the server spawns it, the cloud's damage
-	/// <see cref="CloudDamage"/>).</item>
-	/// <item>Spawns in the glowing mushroom fields, surface and underground (weight <see cref="SpawnWeight"/>); the Fungimancer's
-	/// own (<see cref="FromBoss"/>, <c>ai[3]</c>) drop nothing.</item>
+	/// <item>Killed, it bursts into a <see cref="SporeCloud"/> (the server spawns it, the cloud's damage <see
+	/// cref="CloudDamage"/>).</item>
+	/// <item>Spawns in the glowing mushroom fields, surface and underground (weight <see cref="SpawnWeight"/>); the
+	/// Fungimancer's own (<see cref="FromBoss"/>, <c>ai[3]</c>) drop nothing.</item>
 	/// </list>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv): the glowing mushroom fields' own, terraria.wiki.gg 1.4.4 Expert:
-	/// Anomura Fungus 460 life / 24 defense / 76 contact, Mushi Ladybug 440 / 16 / 120; this one is softer (it leaps, and its
-	/// confusion and cloud are its danger).</para>
-	/// <para>D2: the server decides the leaps (the arc rides the NPC's synced velocity) and the sit times; frames are picked on
-	/// clients from the synced state. D0: spawns through SafeSpawn; numbers clamped. D1: no allocation per tick.</para>
 	/// </summary>
 	public class Toadstool : GridWalkerNPC
 	{
 		private enum Phase { Sit, Crouch, Air, Land }
 
 		public const int Life = 240, ContactDamage = 70, Defense = 14;
-		public const int ConfusionTicks = 120;                          // 2 s, as the Fungimancer's mushrooms (my call)
+		public const int ConfusionTicks = 120;
 		public const int CloudDamage = 24;                              // Expert, the cloud it bursts into
 		public const float KnockbackResist = 0.5f;
 		public const int SitMin = 40, SitMax = 80, CrouchTicks = 18, LandTicks = 10, AirMaxTicks = 300;
@@ -95,7 +89,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = R.BodyRight - R.BodyLeft;
 			NPC.height = -R.BodyTop;
 			SetExpertStats(Life, ContactDamage, Defense);
@@ -120,7 +114,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ItemID.GlowingMushroom, 2, 2, 4));   // half the time, 2-4 (my call)
+			npcLoot.Add(ItemDropRule.Common(ItemID.GlowingMushroom, 2, 2, 4));
 		}
 
 		/// <summary>The server (or singleplayer), as it dies: the spore cloud; the Fungimancer's own drop nothing.</summary>

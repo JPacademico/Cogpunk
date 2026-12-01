@@ -14,23 +14,17 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Weapons
 {
 	/// <summary>
-	/// The Sheriff's Revolver's and the Bandit's Dream's bullet (user-set 2026-11-04: "a high speed bullet that bounces once
-	/// ... and always bounces in the direction of an enemy"; nerfed 2026-11-19: "it should not rebounce onto a enemy after
-	/// hiting a enemy only after hiting a wall"): fast (32 px a tick: two updates a tick), it bounces once, off the first
-	/// wall it strikes, and the bounce turns it at the nearest enemy in sight within <see cref="BounceRange"/>; with nobody
-	/// to turn to it glances off the wall as a ricochet would. Any enemy it hits ends it; so does its second wall.
-	/// <para>A ricochet hits harder (user, 2026-11-05: "shots that ricochet onto an enemy should deal 50% more damage"): every
-	/// hit after the bounce deals <see cref="RicochetBonus"/>x. A thin smoke trail follows it and fades in half a second
-	/// (<see cref="SmokeTrails"/>, user 2026-11-05).</para>
-	/// <para>Friendly colours (Brass and Aether, D3); <see cref="Headings"/> pre-rendered headings (D4: never rotated).
-	/// D2: the owner's projectile; the owner picks the bounce's target and syncs the turn (other clients run the same
-	/// deterministic choice meanwhile). D1: one pass over the NPCs per bounce, no allocation; finite
-	/// <see cref="Lifetime"/>.</para>
+	/// The Sheriff's Revolver's and the Bandit's Dream's bullet: fast (32 px a tick: two updates a tick), it bounces
+	/// once, off the first wall it strikes, and the bounce turns it at the nearest enemy in sight within <see
+	/// cref="BounceRange"/>; with nobody to turn to it glances off the wall as a ricochet would. Any enemy it hits
+	/// ends it; so does its second wall.
+	/// <para>A ricochet hits harder: every hit after the bounce deals <see cref="RicochetBonus"/>x. A thin smoke
+	/// trail follows it and fades in half a second.</para>
 	/// </summary>
 	public class SheriffsBullet : CogpunkProjectile
 	{
-		public const int Headings = 16;                       // 22.5 degrees apart (2026-11-05: 45 made true shots look off)
-		public const float RicochetBonus = 1.5f;              // user-set 2026-11-05
+		public const int Headings = 16;
+		public const float RicochetBonus = 1.5f;
 		public const int Lifetime = 240;                        // updates (two a tick): 2 s
 		public const float BounceRange = 40f * 16f;
 		private const int Cell = 14, Stride = 16;
@@ -73,7 +67,7 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 		}
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
-			Projectile.Kill();                                      // 2026-11-19 (user): only walls bounce it, never an enemy
+			Projectile.Kill();
 		}
 
 		public override bool OnTileCollide(Vector2 oldVelocity) {

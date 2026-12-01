@@ -13,19 +13,19 @@ namespace Cogpunk.Content.Jungle.Projectiles
 {
 	/// <summary>
 	/// A spike ball lobbed by the <see cref="NPCs.Trapper"/>: it falls under <see cref="Gravity"/>, bounces (losing
-	/// speed, <see cref="Bounce"/>) and then lies on the ground like the goblins' Spiky Balls (vanilla projectile 24,
-	/// aiStyle 14, rolls to a stop), still hurting anyone who steps on it, for up to <see cref="Lifetime"/> ticks; it
-	/// fades out over its last <see cref="FadeTicks"/>. Pre-rendered spin frames (no runtime rotation, D4), turned by the
-	/// distance it rolls.
-	/// <para>D2: a hostile projectile spawned by the server; <c>ai[1]</c> is the thrower (for its per-Trapper cap). D1: a
-	/// fixed lifetime; the Trapper keeps at most 6 alive.</para>
+	/// speed, <see cref="Bounce"/>) and then lies on the ground like the goblins' Spiky Balls (vanilla projectile
+	/// 24, aiStyle 14, rolls to a stop), still hurting anyone who steps on it, for up to <see cref="Lifetime"/>
+	/// ticks; it fades out over its last <see cref="FadeTicks"/>. Pre-rendered spin frames, turned by the distance
+	/// it rolls.
+	/// <para>A hostile projectile spawned by the server; <c>ai[1]</c> is the thrower (for its per-Trapper
+	/// cap).</para>
 	/// </summary>
 	public class TrapperSpikeBall : CogpunkProjectile
 	{
 		public const float Gravity = 0.3f;
 		public const float Bounce = 0.45f;
 		public const float RollFriction = 0.94f;
-		public const int Lifetime = 600;                   // 10 s
+		public const int Lifetime = 600;
 		public const int FadeTicks = 60;
 		public const int Frames = 4;
 		private const int FrameSize = 20, FrameStride = 22;

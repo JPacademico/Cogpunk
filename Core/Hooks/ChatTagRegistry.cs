@@ -6,11 +6,10 @@ using Terraria.UI.Chat;
 namespace Cogpunk.Core.Hooks
 {
 	/// <summary>
-	/// Chat tags of our own (<c>[tag:...]</c> in chat, NPC dialogue and mouse text: vanilla parses them through
-	/// <c>ChatManager.ParseMessage</c>, decompiled 1.4.4). Registering is vanilla's public <c>ChatManager.Register&lt;T&gt;</c>;
-	/// vanilla has no way to remove one, so <see cref="Unregister"/> takes ours out of its private <c>_handlers</c> table by
-	/// reflection when the mod unloads (the one reflection touch here, D0 rule 14: wrapped, logged once, and harmless if it
-	/// fails: a leftover handler is only ever asked for our own tag).
+	/// Chat tags of our own (<c>[tag.]</c> in chat, NPC dialogue and mouse text: vanilla parses them through
+	/// <c>ChatManager.ParseMessage</c>, decompiled 1.4.4). Registering is vanilla's public
+	/// <c>ChatManager.Register&lt;T&gt;</c>; vanilla has no way to remove one, so <see cref="Unregister"/> takes
+	/// ours out of its private <c>_handlers</c> table by reflection when the mod unloads.
 	/// </summary>
 	public static class ChatTagRegistry
 	{

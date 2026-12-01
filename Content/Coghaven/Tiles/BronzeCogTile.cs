@@ -10,14 +10,9 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Coghaven.Tiles
 {
 	/// <summary>
-	/// Bronze Cog (2026-11-06): a 6x6 bronze cog with a jade hub that turns standing on its axle: the two tiles under its
-	/// middle hold it (no wall needed behind it, so in the open sky its corners stay clear). Coghaven's island is "a base of
-	/// cloud and cogs" (user): they turn in sockets on its flanks, by the Main Hall's throne, in its engine deck and on the
-	/// pagoda's mast.
-	/// <para>Animated: <see cref="Frames"/> frames of 5 degrees (its six spokes repeat every 60 degrees) on a
-	/// <see cref="FrameHeight"/> px stride, a frame every <see cref="TicksPerFrame"/> ticks, so it turns once in 9.6 s.
-	/// Style 0 turns clockwise, style 1 (the second column of the sheet, world generation's meshing partner) the other way:
-	/// <see cref="AnimateIndividualTile"/> reads the frames backwards for it. O(1), no allocation.</para>
+	/// Bronze Cog: a 6x6 bronze cog with a jade hub that turns standing on its axle: the two tiles under its middle
+	/// hold it (no wall needed behind it, so in the open sky its corners stay clear). Coghaven's island is: they
+	/// turn in sockets on its flanks, by the Main Hall's throne, in its engine deck and on the pagoda's mast.
 	/// </summary>
 	public class BronzeCogTile : CogpunkTile
 	{

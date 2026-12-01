@@ -10,12 +10,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Map
 {
 	/// <summary>
-	/// The Mysterious Map's guidance arrow: a brass compass needle with a cog hub and an aether tip that circles a player
-	/// holding the map at <see cref="Radius"/> px and points at <see cref="MapTargetSystem.Target"/>. Every player holding
-	/// one shows it (the held item is synced); it is a draw layer, so nothing runs on a dedicated server (D1, D2).
-	/// <para>D4: the arrow is never rotated at runtime. The sheet holds <see cref="Directions"/> pre-rendered headings
-	/// (one every 22.5 degrees, heading 0 = right, clockwise in screen space), and the closest one is drawn at whole pixels
-	/// on the circle. The aether glow (its own texture) pulses faster as the player gets close.</para>
+	/// The Mysterious Map's guidance arrow. Every player holding one shows it (the held item is synced); it is a
+	/// draw layer, so nothing runs on a dedicated server.
 	/// </summary>
 	public sealed class MysteriousMapArrowLayer : PlayerDrawLayer
 	{

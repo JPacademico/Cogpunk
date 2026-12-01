@@ -13,9 +13,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// The <see cref="HandMadeGun"/>'s copper-jacketed slug: fast (28 px/tick across two updates), zero spread, and shatters
-	/// into a live Wand of Sparking spark when it bounces off a wall (user, 2026-11-28: "'hand-made gun' projectile should
-	/// become a spark when it bounces"). Pre-rendered in <see cref="Headings"/> headings (D4: never rotated at runtime).
+	/// The <see cref="HandMadeGun"/>'s copper-jacketed slug: fast (28 px/tick across two updates), zero spread, and
+	/// shatters into a live Wand of Sparking spark when it bounces off a wall. Pre-rendered in <see
+	/// cref="Headings"/> headings.
 	/// </summary>
 	public class HandMadeBullet : CogpunkProjectile
 	{

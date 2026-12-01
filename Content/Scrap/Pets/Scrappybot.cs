@@ -29,8 +29,8 @@ namespace Cogpunk.Content.Scrap.Pets
 			return true;
 		}
 
-		// Vanilla would spawn the pet here with a raw Projectile.NewProjectile, which overwrites the oldest
-		// projectile when the array is full. The buff spawns it through SafeSpawn instead (D0).
+		// Vanilla would spawn the pet here with a raw Projectile.NewProjectile, which overwrites the oldest projectile
+		// when the array is full. The buff spawns it through SafeSpawn instead.
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			return false;
 		}

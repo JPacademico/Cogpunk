@@ -18,27 +18,13 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 {
 	/// <summary>
 	/// The two ways Trash-Tr0m wakes up.
-	/// <list type="bullet">
-	/// <item><b>The Junkyard Cache</b> (<see cref="ScrappyTrunkTile"/>, style 1, locked until the <see cref="Items.LostKey"/>
-	/// opens it): until Trash-Tr0m's first defeat, right-clicking it without the key wakes the guardian (afterwards it just
-	/// stays locked; the server re-checks the downed flag), which bursts up <b>from under the central heap</b>:
-	/// its ground line is the yard ground beneath the heap (<see cref="CacheGroundRows"/> under the cache's floor, where
-	/// world generation buries it), the heap's Rusted Scrap above that line is blown away over
-	/// <see cref="TrashTr0m.BurstTicks"/> ticks (<see cref="ClearHeapRows"/>; the column holding the cache up is kept), and
-	/// players near the cache are thrown back (<see cref="TrashTr0mPlayer"/>).</item>
-	/// <item><b>Junkbait</b> (<see cref="Junkyard.Items.Junkbait"/>), used inside the Junkyard: it climbs out of the ground
-	/// <see cref="ItemSpawnDistance"/> in front of the player (<see cref="FindItemGround"/>); no tiles are broken.</item>
-	/// </list>
-	/// <para>D2: the client only asks (<see cref="TrashTr0mSummonPacket"/>, <see cref="TrashTr0mBaitPacket"/>); the server
-	/// (or singleplayer) validates everything the request names (an active, living player, in reach of a real cache or
-	/// inside the Junkyard, no Trash-Tr0m alive) and spawns with <c>SafeSpawn</c> (critical). A client re-asks at most once
-	/// per <see cref="RequestCooldown"/> ticks. D0: every tile scan has a fixed bound and is bounds-checked.</para>
+	/// <para>Every tile scan has a fixed bound and is bounds-checked.</para>
 	/// </summary>
 	public static class TrashTr0mSummon
 	{
 		public const float MaxReach = 20f * 16f;
 		public const int RequestCooldown = 60;
-		public const int CacheGroundRows = 2;              // 2026-11-28: the cache sits on ground level, so yard ground is 2 rows under its top
+		public const int CacheGroundRows = 2;
 		public const int BurstHalfWidth = 15;              // columns either side of the cache that the burst clears
 		public const int BurstRows = 14;                   // rows above the ground line it clears (the heap is 10-13 high)
 		public const int PedestalScan = 6;
@@ -62,9 +48,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			return false;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// The cache
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>Client side of a key-less right-click on the locked cache (<paramref name="left"/>, <paramref name="top"/> = its top-left tile).
 		/// Once Trash-Tr0m has been defeated the cache no longer wakes it: it just stays locked until the Lost Key opens it.</summary>
@@ -169,9 +153,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			return false;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Junkbait
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>True where Junkbait can be used: inside the Junkyard, with no Trash-Tr0m alive and ground to climb out of.</summary>
 		public static bool CanUseBait(Player player) {
@@ -230,8 +212,6 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 				&& (Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]);
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
-
 		private static bool ValidPlayer(int playerIndex, out Player player) {
 			player = null;
 			if (Main.netMode == NetmodeID.MultiplayerClient || playerIndex < 0 || playerIndex >= Main.maxPlayers) {
@@ -256,7 +236,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 	}
 
-	/// <summary>Client -> server: "I touched the Junkyard Cache at (left, top) without its key". Two shorts; validated by <see cref="TrashTr0mSummon.TrySpawn"/>.</summary>
+	/// <summary>Client -> server. Two shorts; validated by <see cref="TrashTr0mSummon.TrySpawn"/>.</summary>
 	public sealed class TrashTr0mSummonPacket : CogpunkPacket
 	{
 		public void Send(int left, int top) {

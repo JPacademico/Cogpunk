@@ -10,14 +10,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Items
 {
 	/// <summary>
-	/// Jade Incense (Incenso de Jade), Jadey's summon (user, 2026-11-17: "add a boss summon for friendo-bot to sell after
-	/// defeating Jadey. Make this a rule for every boss that we add"): a stick of jade-green incense in a little gilt burner.
-	/// Burnt inside a Jade Vault's hall it calls her back for another fight (<see cref="JadeySummon.RequestByItem"/>: the vault
-	/// she guards is her arena, so the incense works only there); used up, like vanilla's summons. The Friendo-bot sells it
-	/// once she has been defeated (<see cref="Town.Friendobo.AddShops"/>), at its own value; it has no recipe (my call: the
-	/// vault itself calls her the first time).
-	/// <para>D2: the use plays on every client; only the user's own client asks (a packet the server validates, as the vault's
-	/// touch does). D0: the vault search is bounded (<see cref="JadeySummon.FindVault"/>). Art: art/bosses/jadey/make_jadey_loot_art.py.</para>
+	/// Jade Incense, Jadey's summon: a stick of jade-green incense in a little gilt burner. Burnt inside a Jade
+	/// Vault's hall it calls her back for another fight (<see cref="JadeySummon.RequestByItem"/>: the vault she
+	/// guards is her arena, so the incense works only there); used up, like vanilla's summons. The Friendo-bot sells
+	/// it once she has been defeated (<see cref="Town.Friendobo.AddShops"/>), at its own value; it has no recipe.
 	/// </summary>
 	public class JadeIncense : CogpunkItem
 	{

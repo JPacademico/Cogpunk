@@ -10,14 +10,11 @@ using Terraria.UI;
 namespace Cogpunk.Content.Equipment
 {
 	/// <summary>
-	/// Cogpunk's own extra accessory slot (user, 2026-11-25: "add a cogpunk stylized aditional accessory slot for players on our
-	/// mod. it should be locked for now but in future updates we will add a way to unlock it"): a tModLoader
-	/// <c>ModAccessorySlot</c> (functional, vanity and dye, under vanilla's), drawn in brass and rivets
-	/// (art/equipment/make_slot_art.py). While locked it shows a padlock, takes no item (<see cref="CanAcceptItem"/>) and gives
-	/// nothing (<see cref="IsEnabled"/>); hovering it says so. Unlocking is a saved flag on the character
-	/// (<see cref="CogpunkSlotPlayer.Unlocked"/>) for the update that adds a way to earn it.
-	/// <para>D2: tModLoader syncs and saves the slot's items itself; the lock is the character's, the same on every side (it can
-	/// only be false for now). D0: a locked slot can't hold anything, so nothing can be lost in it.</para>
+	/// Cogpunk's own extra accessory slot: a tModLoader <c>ModAccessorySlot</c> (functional, vanity and dye, under
+	/// vanilla's), drawn in brass and rivets. While locked it shows a padlock, takes no item (<see
+	/// cref="CanAcceptItem"/>) and gives nothing (<see cref="IsEnabled"/>); hovering it says so. Unlocking is a
+	/// saved flag on the character (<see cref="CogpunkSlotPlayer.Unlocked"/>) for the update that adds a way to earn
+	/// it.
 	/// </summary>
 	public sealed class CogpunkAccessorySlot : ModAccessorySlot
 	{
@@ -81,8 +78,6 @@ namespace Cogpunk.Content.Equipment
 		}
 	}
 
-	/// <summary>Carries <see cref="CogpunkSlotPlayer.Unlocked"/> (D0: the player index is validated, a client speaks only
-	/// for its own player).</summary>
 	public sealed class CogpunkSlotPacket : CogpunkPacket
 	{
 		public void Send(int player, bool unlocked, int toClient = -1, int ignoreClient = -1) {

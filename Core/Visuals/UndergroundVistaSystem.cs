@@ -14,16 +14,17 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Visuals
 {
 	/// <summary>
-	/// Renders subterranean parallax vistas in Westworld (<see cref="OldBrassTownBiome"/>: timber mine gallery, elevated
-	/// railway trestle, and a periodically passing ore minecart) and the Fundamental Ruins (<see cref="FundamentalRuinsBiome"/>).
-	/// <para>Why registered as a <see cref="RenderLayers.Background"/> <see cref="Overlay"/> via <see cref="SceneOverlayRegistry"/>
-	/// (fixing the 0.6.0 Westworld visibility bug):
-	/// <c>Main.DrawBackground</c> renders into Terraria's cached <c>backgroundTarget</c> (updated only on 16-px camera steps),
-	/// where unlit full-screen sprites overwrote <c>Lighting.GetColor</c> across surrounding pitch-black caves and left black
-	/// foreground blocks silhouetted against a bright unlit backdrop. Drawing here at <c>RenderLayers.Background</c> runs every
-	/// frame at 60 FPS before <c>DoDraw_WallsTilesNPCs</c>, clips strictly inside each biome's world <c>Area</c> with a smooth
-	/// border fade (zero bleed into surrounding caves), skips cells occluded by solid tiles/walls, and modulates every cell by
-	/// <c>Lighting.GetColor(tx, ty)</c> so blocks, walls, and caves remain 100% readable.</para>
+	/// Renders subterranean parallax vistas in Westworld (<see cref="OldBrassTownBiome"/>: timber mine gallery,
+	/// elevated railway trestle, and a periodically passing ore minecart) and the Fundamental Ruins (<see
+	/// cref="FundamentalRuinsBiome"/>).
+	/// <para>Why registered as a <see cref="RenderLayers.Background"/> <see cref="Overlay"/> via <see
+	/// cref="SceneOverlayRegistry"/>: <c>Main.DrawBackground</c> renders into Terraria's cached
+	/// <c>backgroundTarget</c> (updated only on 16-px camera steps), where unlit full-screen sprites overwrote
+	/// <c>Lighting.GetColor</c> across surrounding pitch-black caves and left black foreground blocks silhouetted
+	/// against a bright unlit backdrop. Drawing here at <c>RenderLayers.Background</c> runs every frame at 60 FPS
+	/// before <c>DoDraw_WallsTilesNPCs</c>, clips strictly inside each biome's world <c>Area</c> with a smooth
+	/// border fade (zero bleed into surrounding caves), skips cells occluded by solid tiles/walls, and modulates
+	/// every cell by <c>Lighting.GetColor(tx, ty)</c> so blocks, walls, and caves remain 100% readable.</para>
 	/// </summary>
 	public sealed class UndergroundVistaSystem : ModSystem
 	{
@@ -198,7 +199,7 @@ namespace Cogpunk.Core.Visuals
 				}
 
 				for (int tx = minTx; tx <= maxTx; tx += 2) {
-					// Skip 2x2 cells completely occluded by solid blocks or opaque walls (D1 optimization + zero overdraw)
+					// Skip 2x2 cells completely occluded by solid blocks or opaque walls
 					if (IsCellFullyOccluded(tx, ty)) {
 						continue;
 					}

@@ -19,16 +19,8 @@ using Terraria.UI;
 namespace Cogpunk.Content.Research.Items
 {
 	/// <summary>
-	/// Clump scanner, player state, multiplayer packets, compass arrow layer, and icon-picker UI for <see cref="OreGps"/>.
-	/// <list type="bullet">
-	/// <item><b>D0</b>: every tile check goes through <see cref="TileSafety.TryGetTile"/>; the 6-tile clump BFS uses a
-	/// stack-allocated 6-slot buffer (zero heap allocation, at most 48 neighbor reads per matching tile); shell scan is bounded
-	/// by <see cref="MaxSearchRadius"/>; packet player/target/coordinate values are validated.</item>
-	/// <item><b>D1</b>: scans run only on selection and every <see cref="RescanIntervalTicks"/> ticks while tracking; arrow
-	/// drawing reuses the cached Mysterious Map arrow sheets with zero allocations.</item>
-	/// <item><b>D2</b>: in multiplayer, the server owns the full world tile map and answers <see cref="OreGpsRequestPacket"/>
-	/// with <see cref="OreGpsTargetPacket"/> so veins outside streamed client sections are still found accurately.</item>
-	/// </list>
+	/// Clump scanner, player state, multiplayer packets, compass arrow layer, and icon-picker UI for <see
+	/// cref="OreGps"/>.
 	/// </summary>
 	public sealed class OreGpsSystem : ModSystem
 	{

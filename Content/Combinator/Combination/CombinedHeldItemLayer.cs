@@ -23,15 +23,13 @@ namespace Cogpunk.Content.Combinator.Combination
 
 	/// <summary>
 	/// A combination in the hand looks combined too. Vanilla draws the held item from the item type's own texture
-	/// (decompiled <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: <c>TextureAssets.Item[type]</c>, its frame, an origin at the
-	/// grip worked out from that frame's size, the swing's rotation and flips). Rather than redo all of that, this layer runs
-	/// right after it and swaps the texture in the entries it added for <see cref="CombinedSprites"/>' glued one, moving the
-	/// origin by where the item's own sprite sits inside the glued one, mirrored for a flip (the origin is a point on the
-	/// drawn quad, and a flip mirrors the texture across it: FNA's <c>SpriteBatch.PushSprite</c>), so the grip stays in the
-	/// hand and the rest grows round it. The item's glow mask, drawn from the plain sprite's layout, is hidden.
-	/// <para>Only the item sprite: weapons drawn by their own projectile or layer (spears, yoyos, the Firesaw, held guns with
-	/// <c>noUseGraphic</c>) show that projectile or layer as before. D1: a loop over the few entries the held item added, no
-	/// allocation; clients only (drawing).</para>
+	/// (decompiled <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: <c>TextureAssets.Item[type]</c>, its frame, an
+	/// origin at the grip worked out from that frame's size, the swing's rotation and flips). Rather than redo all
+	/// of that, this layer runs right after it and swaps the texture in the entries it added for <see
+	/// cref="CombinedSprites"/>' glued one, moving the origin by where the item's own sprite sits inside the glued
+	/// one, mirrored for a flip (the origin is a point on the drawn quad, and a flip mirrors the texture across it:
+	/// FNA's <c>SpriteBatch.PushSprite</c>), so the grip stays in the hand and the rest grows round it. The item's
+	/// glow mask, drawn from the plain sprite's layout, is hidden.
 	/// </summary>
 	public sealed class CombinedHeldItemLayer : PlayerDrawLayer
 	{

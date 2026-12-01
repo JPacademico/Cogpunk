@@ -13,15 +13,11 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Mechanist.Stations
 {
 	/// <summary>
-	/// Steam Injector (Injetor de Vapor), a Mechanist buff station (user, 2026-11-12: "sold by the friendo-bot npc costing 35
-	/// gold; upon use (right mouse), it gives +10 max steam and -5% steam consumption"): a 2x3 brass pressure tank on a
-	/// cast-iron foot, a gauge, a valve wheel on top and a hose ending in a big brass injector needle. Used like vanilla's
-	/// stations (decompiled <c>Player.TileInteractionsUse</c>: <c>AddBuff</c> + a sound on the right click, a smart-interact
-	/// outline): right click for <see cref="SteamInjection"/>, which lasts until death
-	/// (<see cref="Furniture.BuffStationRules"/>).
-	/// <para>D2: <see cref="RightClick"/> runs on the clicking player's own client, which adds the buff to its local player
-	/// (vanilla then syncs the buff list); the hiss and the puff are client effects. D0: one buff, no spawns but client dust
-	/// through <see cref="SafeSpawn"/>; the frame's top-left is found from the tile's frame, bounded by the 2x3 size.</para>
+	/// Steam Injector, a Mechanist buff station: a 2x3 brass pressure tank on a cast-iron foot, a gauge, a valve
+	/// wheel on top and a hose ending in a big brass injector needle. Used like vanilla's stations (decompiled
+	/// <c>Player.TileInteractionsUse</c>: <c>AddBuff</c> + a sound on the right click, a smart-interact outline):
+	/// right click for <see cref="SteamInjection"/>, which lasts until death (<see
+	/// cref="Furniture.BuffStationRules"/>).
 	/// </summary>
 	public class SteamInjectorTile : CogpunkTile
 	{

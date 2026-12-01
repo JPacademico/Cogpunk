@@ -13,10 +13,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Visuals
 {
 	/// <summary>
-	/// Client-side ambient passing tumbleweed system in Westworld (<see cref="OldBrassTownBiome"/>, 0.6.0 visual quality update).
-	/// Tumbleweeds roll and hop across the dusty frontier street and sandstone ledges using 8 pre-baked spin frames with
-	/// fixed top-left lighting (zero mixels), kicking up sand specks and rustling <see cref="CogpunkFoliageTile"/> scrub as
-	/// they pass through (D1: fixed struct pool, zero allocations; D0: every tile read through <see cref="TileSafety"/>).
+	/// Client-side ambient passing tumbleweed system in Westworld. Tumbleweeds roll and hop across the dusty
+	/// frontier street and sandstone ledges using 8 pre-baked spin frames with fixed top-left lighting (zero
+	/// mixels), kicking up sand specks and rustling <see cref="CogpunkFoliageTile"/> scrub as they pass through.
 	/// </summary>
 	public sealed class WestworldTumbleweedSystem : ModSystem
 	{

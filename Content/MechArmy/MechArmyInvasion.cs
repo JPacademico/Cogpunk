@@ -11,23 +11,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.MechArmy
 {
 	/// <summary>
-	/// The Mech Army (user-set 2026-10-27): an invasion like the goblin army, run by <see cref="CogpunkInvasion"/> with
-	/// vanilla's rules (size 80 + 40 per player with 5 Life Crystals, approach from a world edge, warnings, surface spawns
-	/// near it at invasion rates, kill count, "defeated" and a downed flag, one invasion at a time).
-	/// <list type="bullet">
-	/// <item><b>When:</b> only once Trash-Tr0m has been defeated (<see cref="TrashTr0mSystem.Downed"/>), at dawn, with the
-	/// goblin army's odds (decompiled <c>Main.UpdateTime_StartDay</c>): 1 in 3 until the Mech Army is first defeated, then
-	/// 1 in 30, 1 in 60 in Hardmode. It rolls first and takes priority over vanilla's invasions that dawn
-	/// (<see cref="InvasionDirector"/>). <c>/mecharmy</c> starts it for testing (<see cref="MechArmyCommand"/>).</item>
-	/// <item><b>Roster</b> (<see cref="FillPool"/>; weights against the goblin army's mix, decompiled <c>NPC.SpawnNPC</c>:
-	/// warrior 32%, archer 24%, peon 18%, thief 16%, sorcerer 11%): Rogue Mice-bots 40% (the swarm), Trappers 25% (the
-	/// ranged hunters), Boombots 22% (kamikazes), Annoy-o-trons 13% and at most <see cref="MaxAnnoyOTrons"/> at once (the
-	/// support). The <see cref="Jaeger"/> miniboss joins from <see cref="JaegerFrom"/> (50%, user-set) of the way through:
-	/// one at a time, 1 spawn in <see cref="JaegerOdds"/> (the Goblin Summoner's odds), and it counts
-	/// <see cref="JaegerKillValue"/> kills (the summoner's <c>InvasionSlotCount</c>).</item>
-	/// <item><b>Hardmode</b> will add enemies and buffs (user, 2026-10-27, to be specified): <see cref="FillPool"/> and the
-	/// enemies' stats are where they go.</item>
-	/// </list>
+	/// The Mech Army: an invasion like the goblin army, run by <see cref="CogpunkInvasion"/> with vanilla's rules
+	/// (size 80 + 40 per player with 5 Life Crystals, approach from a world edge, warnings, surface spawns near it
+	/// at invasion rates, kill count, "defeated" and a downed flag, one invasion at a time).
 	/// </summary>
 	public sealed class MechArmyInvasion : CogpunkInvasion
 	{
@@ -73,7 +59,7 @@ namespace Cogpunk.Content.MechArmy
 		}
 	}
 
-	/// <summary>The Mech Army's sounds (client-side; tModLoader loads the .wav files; nothing plays on a server).</summary>
+	/// <summary>The Mech Army's sounds (client-side; tModLoader loads the.wav files; nothing plays on a server).</summary>
 	public static class MechArmySounds
 	{
 		/// <summary>The Annoy-o-tron's hi-lo siren, 0.96 s, played once a second; two at a time at most.</summary>

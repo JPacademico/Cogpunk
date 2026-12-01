@@ -6,16 +6,17 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.MechArmy.Armor
 {
-	/// <summary>Jaeger Greaves (user-set 2026-10-28): <see cref="Defense"/> defense, a higher jump
-	/// (<see cref="JumpSpeedBoost"/> jump speed, the smaller of vanilla's jump-accessory steps; the Frog Leg gives 2.4,
-	/// decompiled <c>Player.UpdateJumpHeight</c>) and +<see cref="MeleeCrit"/>% melee critical strike chance. Set bonus:
-	/// <see cref="JaegerHelmet"/>.</summary>
+	/// <summary>
+	/// Jaeger Greaves: <see cref="Defense"/> defense, a higher jump (<see cref="JumpSpeedBoost"/> jump speed, the
+	/// smaller of vanilla's jump-accessory steps; the Frog Leg gives 2.4, decompiled <c>Player.UpdateJumpHeight</c>)
+	/// and +<see cref="MeleeCrit"/>% melee critical strike chance. Set bonus: <see cref="JaegerHelmet"/>.
+	/// </summary>
 	[AutoloadEquip(EquipType.Legs)]
 	public class JaegerGreaves : CogpunkItem
 	{
 		public const int Defense = 8;
 		public const float JumpSpeedBoost = 1.6f;
-		public const int MeleeCrit = 3;                 // percent
+		public const int MeleeCrit = 3;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MeleeCrit);
 

@@ -10,21 +10,19 @@ using Terraria.ID;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Projectiles
 {
 	/// <summary>
-	/// The slam's shockwave: a rolling mound of dirt and scrap that runs along the ground away from Trash-Tr0m's fist
-	/// (hostile colours: ember sparks, steam dust). Its hitbox is the mound itself, measured from the sprite
-	/// (<see cref="HitboxWidth"/> x <see cref="HitboxHeight"/>: the 82 px wide dirt mound without the dust puffs above it),
-	/// so a jump at the right moment clears it: a vanilla jump keeps the feet above 40 px for ~25 ticks and the wave
-	/// passes under a 20 px player in (76 + 20) / <see cref="TrashTr0m.ShockwaveSpeed"/> = 8 ticks.
+	/// The slam's shockwave: a rolling mound of dirt and scrap that runs along the ground away from Trash-Tr0m's
+	/// fist (hostile colours: ember sparks, steam dust). Its hitbox is the mound itself, measured from the sprite
+	/// (<see cref="HitboxWidth"/> x <see cref="HitboxHeight"/>: the 82 px wide dirt mound without the dust puffs
+	/// above it), so a jump at the right moment clears it: a vanilla jump keeps the feet above 40 px for ~25 ticks
+	/// and the wave passes under a 20 px player in (76 + 20) / <see cref="TrashTr0m.ShockwaveSpeed"/> = 8 ticks.
 	/// <para>It follows the terrain: every tick it finds the surface under its leading edge, climbing steps of up to
-	/// <see cref="MaxStepUp"/> tiles and dropping up to <see cref="MaxDrop"/>; a taller wall or a deeper pit breaks it. The
-	/// surface is the nearest one: up through the solid column from the row it stands on until the air above it, or down to the
-	/// first solid tile (so a high step never lands it on a cave ceiling above an air gap). The search is deterministic on
-	/// synced tiles, so every side moves it the same way (D2); at most MaxStepUp + MaxDrop + 2 bounds-checked reads per tick
-	/// (D0).</para>
-	/// <para>0.2.2 (user, 2026-11-26: "increase how much blocks the slam wave attack from trashtr0m can climb so it does not
-	/// vanishes and actualy reaches a full screen of range (currently it is vanishing on big bumps)"): it climbs
-	/// <see cref="MaxStepUp"/> tiles (3 before) and drops <see cref="MaxDrop"/> (6 before), and runs <see cref="RangePx"/> px, a
-	/// 1080p screen's width (1008 before).</para>
+	/// <see cref="MaxStepUp"/> tiles and dropping up to <see cref="MaxDrop"/>; a taller wall or a deeper pit breaks
+	/// it. The surface is the nearest one: up through the solid column from the row it stands on until the air above
+	/// it, or down to the first solid tile (so a high step never lands it on a cave ceiling above an air gap). The
+	/// search is deterministic on synced tiles, so every side moves it the same way; at most MaxStepUp + MaxDrop + 2
+	/// bounds-checked reads per tick.</para>
+	/// <para>0.2.2: it climbs <see cref="MaxStepUp"/> tiles (3 before) and drops <see cref="MaxDrop"/> (6 before),
+	/// and runs <see cref="RangePx"/> px, a 1080p screen's width (1008 before).</para>
 	/// </summary>
 	public class TrashTr0mShockwave : CogpunkProjectile
 	{

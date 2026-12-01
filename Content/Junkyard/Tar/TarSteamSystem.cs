@@ -10,13 +10,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Tar
 {
 	/// <summary>
-	/// Makes the Junkyard's tar steam "from time to time": every <see cref="SampleInterval"/> ticks a few random on-screen
-	/// columns inside the Junkyard are probed for a liquid surface (the tar pool and the puddles between the heaps), and a
-	/// hit lets off a wisp of <see cref="TarSteam"/>; now and then one becomes a plume with a bubble popping under it.
-	/// <para>Only while the local player is in the Junkyard, i.e. while <see cref="TarWaterStyle"/> is what the water looks
-	/// like. Client-only visuals (D1/D2): nothing runs on a dedicated server or while paused. Cost: at most
-	/// <see cref="SamplesPerInterval"/> x <see cref="ScanLimit"/> tile reads every <see cref="SampleInterval"/> ticks,
-	/// allocation-free. Particle count follows the Effect Density setting.</para>
+	/// Makes the Junkyard's tar steam "from time to time": every <see cref="SampleInterval"/> ticks a few random
+	/// on-screen columns inside the Junkyard are probed for a liquid surface (the tar pool and the puddles between
+	/// the heaps), and a hit lets off a wisp of <see cref="TarSteam"/>; now and then one becomes a plume with a
+	/// bubble popping under it.
 	/// </summary>
 	public sealed class TarSteamSystem : ModSystem
 	{

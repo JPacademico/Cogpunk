@@ -82,7 +82,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			Main.instance.CameraModifiers.Add(new PunchCameraModifier(at, Vector2.UnitY, strength, 6f, frames, 1000f, id));
 		}
 
-		// --- per-tick effects ---------------------------------------------------------------------------------------------
+		// per-tick effects
 
 		private void StateEffects() {
 			int t = (int)Timer;
@@ -273,7 +273,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		// --- drawing ------------------------------------------------------------------------------------------------------
+		// drawing
 
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
 			if (Shattered) {
@@ -325,8 +325,10 @@ namespace Cogpunk.Content.Bosses.Jadey
 			JadeyRopeDart.DrawBlade(blade, JadeyRopeDart.Heading(tangent), light);
 		}
 
-		/// <summary>The aim lines (my calls, the telegraphs): while she spins, a dotted jade line from her paw to where the dart
-		/// will fly; before each laser, from her gem to the point that shot locked on (blinking in its last ticks).</summary>
+		/// <summary>
+		/// The aim lines: while she spins, a dotted jade line from her paw to where the dart will fly; before each
+		/// laser, from her gem to the point that shot locked on (blinking in its last ticks).
+		/// </summary>
 		private void DrawAimLines() {
 			int t = (int)Timer;
 			Texture2D dot = TextureAssets.MagicPixel.Value;

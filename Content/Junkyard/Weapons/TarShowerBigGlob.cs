@@ -14,12 +14,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// The <see cref="TarShower"/>'s full-charge glob (user-set 2026-10-30: "a big tar projectile with gravity that pierces
-	/// enemy and leaves a big (6 tiles) tar stain on the ground"): x<see cref="TarShower.MaxChargeMultiplier"/> damage on a
-	/// gravity arc, through every enemy in its way (each once), plaguing them; where it comes down it leaves a
-	/// <see cref="TarStain"/> on the ground under the splash (searched at most <see cref="MaxDrop"/> tiles down, through
-	/// <see cref="TileSafety"/>: none over a pit). <see cref="Headings"/> pre-rendered headings, never rotated (D4).
-	/// <para>D2: the owner's projectile; the owner alone places the stain (its own projectile, synced by vanilla).</para>
+	/// The <see cref="TarShower"/>'s full-charge glob: x<see cref="TarShower.MaxChargeMultiplier"/> damage on a
+	/// gravity arc, through every enemy in its way (each once), plaguing them; where it comes down it leaves a <see
+	/// cref="TarStain"/> on the ground under the splash (searched at most <see cref="MaxDrop"/> tiles down, through
+	/// <see cref="TileSafety"/>: none over a pit). <see cref="Headings"/> pre-rendered headings, never rotated.
 	/// </summary>
 	public class TarShowerBigGlob : CogpunkProjectile
 	{
@@ -71,8 +69,10 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			return true;
 		}
 
-		/// <summary>The top of the first floor (a solid tile or a platform, with open space above it) under a point, at most
-		/// <see cref="MaxDrop"/> tiles down; bounds-checked through <see cref="TileSafety"/> (D0).</summary>
+		/// <summary>
+		/// The top of the first floor (a solid tile or a platform, with open space above it) under a point, at most
+		/// <see cref="MaxDrop"/> tiles down; bounds-checked through <see cref="TileSafety"/>.
+		/// </summary>
 		public static bool FindGround(Vector2 at, out Vector2 ground) {
 			ground = at;
 			int x = (int)(at.X / 16f);

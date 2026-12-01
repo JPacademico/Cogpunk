@@ -10,17 +10,13 @@ using Terraria.UI;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// The steam gauge (user-set 2026-10-27): a brass-caged glass boiler tank just left of the life hearts. The steam level
-	/// rises and falls inside it; hovering it shows the amount (like vanilla's life and mana hovers, decompiled
-	/// <c>CommonResourceBarMethods.DrawLifeMouseOver</c>). While overheated the steam turns ember-hot and the tank rattles.
+	/// The steam gauge. The steam level rises and falls inside it; hovering it shows the amount (like vanilla's life
+	/// and mana hovers, decompiled <c>CommonResourceBarMethods.DrawLifeMouseOver</c>). While overheated the steam
+	/// turns ember-hot and the tank rattles.
 	/// <para>Placement: vanilla draws the hearts from <c>Main.screenWidth - 300</c> (decompiled
 	/// <c>ClassicPlayerResourcesDisplaySet</c> 500 + screenWidth - 800, <c>FancyClassicPlayerResourcesDisplaySet</c>
-	/// screenWidth - 296), so the tank's right edge sits <see cref="GapToHearts"/> px left of that, in the UI-scaled layer.</para>
-	/// <para>Art (art/mechanist/make_mechanist_art.py, SteamGauge.png, 2x): <see cref="Frames"/> frames of
-	/// <see cref="Width"/>x<see cref="Height"/> on a <see cref="Stride"/> px stride: the tank behind the glass, the steam,
-	/// the overheated steam, the front (cage bars, glint, valve), the valve turned. Client only; it draws only while
-	/// <see cref="SteamPlayer.ShowGauge"/>. D1: one cached layer object, cached hover text rebuilt only when the numbers
-	/// change, no allocation per frame.</para>
+	/// screenWidth - 296), so the tank's right edge sits <see cref="GapToHearts"/> px left of that, in the UI-scaled
+	/// layer.</para>
 	/// </summary>
 	[Autoload(Side = ModSide.Client)]
 	public sealed class SteamGaugeSystem : ModSystem
@@ -38,7 +34,7 @@ namespace Cogpunk.Content.Mechanist
 
 		public override void Load() {
 			const string path = "Cogpunk/Content/Mechanist/SteamGauge";
-			texture = ModContent.HasAsset(path) ? ModContent.Request<Texture2D>(path) : null;   // missing art never blocks loading (D0)
+			texture = ModContent.HasAsset(path) ? ModContent.Request<Texture2D>(path) : null;   // missing art never blocks loading
 			layer = new LegacyGameInterfaceLayer("Cogpunk: Steam Gauge", DrawGauge, InterfaceScaleType.UI);
 			hoverFormat = Mod.GetLocalization("Mechanist.SteamHover");
 		}

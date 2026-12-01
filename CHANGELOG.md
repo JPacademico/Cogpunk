@@ -4,6 +4,28 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.6.4 (2026-11-30)
+
+Codebase-wide AI comment cleanup, WoW Pandaren Spirit redesign and full animation remake for the Jade Spirit pet, and removal of the custom main menu logo in favor of the default logo.
+
+### Changed
+- **Jade Spirit pet redesign & remade animations (`JadeFoxPet`, `JadeFoxBuff`, `JadeToken`, `art/coghaven/make_jade_fox_art.py`)**: redesigned the Coghaven Jade Token pet from a four-legged fox into a **WoW Pandaren Elemental Spirit** (three-crested carved lotus/cat mask head with forehead jade crescent and glowing cyan-jade third-eye gem, large luminous cyan-jade almond spirit eyes, `:3` smile, swirling jade-mist upper torso with elemental waist flame, dangling spirit arms, and a churning bronze-stone & emerald-jade cloud-vortex base), with all 24 frames (`Idle`, `Glide`, `Spirit Float`, `Settle`, `Sleep`, `Wake`, `Jump`) plus `JadeFoxBuff.png` and `JadeToken.png` remade from scratch and display names updated to **Jade Spirit** (*Espírito de Jade* in `pt-BR`).
+- **Main menu logo (`CogpunkMenu`)**: removed the custom `CogpunkLogo` override and textures so the main menu uses the default Terraria/tModLoader logo cleanly lit (`drawColor = Color.White`) over the Fundamental Ruins sanctum shader background.
+- **Codebase comment cleanup (`Core/`, `Content/`)**: removed over 2,100 lines of unnecessary AI-generated comments (quoted user prompts, session dates, `my call` / `user-set` / `D0..D5` meta-commentary, balance-sheet/script echoes, ASCII banners, and obvious restatements) across 500+ C# files while preserving genuine engine-quirk, multiplayer-sync, and architectural documentation.
+
+## 0.6.3 (2026-11-30)
+
+Upgraded Fundamental Ruins main menu screen with HLSL shadow-glow & dynamic 3D cursor illumination, seamless `fundamental_echos` and `o_bezorro` soundtracks, and 1-second slow motion on every boss lethal hit.
+
+### Added
+- **Music soundtracks (`Assets/Music/fundamental_echos.ogg`, `Assets/Music/o_bezorro.ogg`, `tools/make_music_loops.py`)**:
+  - **`fundamental_echos`**: set as the soundtrack for both the **Cogpunk Main Menu** (`CogpunkMenu.Music`) and the **Fundamental Ruins** (`FundamentalRuinsBiome.Music`), using beat-locked second-pass remainder-tail wrapping + Vorbis `LOOPSTART` for gapless, click-free looping in `OGGAudioTrack` (replacing the old procedural `CogpunkTheme.wav`).
+  - **`o_bezorro`**: autoloaded and exposed via `FundamentalRuinsBiome.OBezorroMusicPath` / `OBezorroMusicSlot` for the upcoming Fundamental Ruins boss *O Bezorro*, bar-locked across 48 measures at `100.0 BPM` with seamless crash-tail wraparound and Vorbis `LOOPSTART`.
+- **1-second slow motion on boss lethal hits (`BossKillSlowMotion`, `BossNPC.CheckDead`, `SlowMotion.ForceZone`)**: landing the killing blow on any boss triggers a guaranteed 1-second (`60`-tick) smooth `SlowMotion` zone around the fight — firing at the exact lethal hit on Cogpunk `BossNPC`s (as the death cinematic begins), Moon Lord Core, Eater of Worlds' final segment, and all other bosses, synced server-to-clients via `BossKillSlowMotionPacket`.
+
+### Changed
+- **Main menu screen rework (`CogpunkMenu`, `Assets/Effects/MenuRuinsLighting.fxc`, `art/effects/MenuRuinsLighting.fx`, `art/ui/make_menu_art.py`)**: removed the old custom skyline menu background and built a dedicated multi-plane **Fundamental Ruins Sanctum** scene (abyssal cavern & sunken Ghedalari ziggurat with broken celestial ring-gate and twin glowing waterfalls; vaulted fluted colonnade with rune friezes, coral, kelp, and bronze aether-braziers; flanking Fundamental Stone monoliths and reflective subterranean mirror-water pool), lit per-pixel by `MenuRuinsLighting.fxc` (`ps_2_0`) with strong shadow-amplified multi-scale rune glow/illuminance and real-time 3D normal-mapped cursor lantern illumination.
+
 ## 0.6.2 (2026-11-29)
 
 Balance and naming update across Mechanist, melee, and magic weapons and Coghaven common enemies.

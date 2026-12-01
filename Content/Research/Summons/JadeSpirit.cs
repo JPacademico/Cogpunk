@@ -19,48 +19,33 @@ using Golem = Cogpunk.Content.Coghaven.NPCs.JadeGolemRigData;
 namespace Cogpunk.Content.Research.Summons
 {
 	/// <summary>
-	/// A jade spirit of the <see cref="JadeCoin"/>: the visible minion (no slot of its own, as vanilla's Abigail), whose form
-	/// grows with its owner's <see cref="JadeCoinCounter"/>s: spirit <c>ai[0]</c> = k shows counters 4k+1 .. 4k+4 as
-	/// <list type="number">
-	/// <item><b>a jade bat</b> (Jadey's, <c>JadeBat.png</c>): flits beside its target and darts through it, a bite a pass;</item>
-	/// <item><b>a jade beetle</b> (Jadey's, the Rhino Beetle's rig in jade, its flight frames): backs off on the target's side
-	/// and rams straight through it, wings buzzing;</item>
-	/// <item><b>a jade golem's arm</b> (Coghaven's golem's own arm sheet; user, 2026-11-26: "instead off a full jade golem the
-	/// jade coin should summon a jade golem arm that floats next to the player and shoots jade bolts"; the whole golem until
-	/// then): it floats beside its owner on the target's side, hanging when idle, raised and following the target with a
-	/// target (the arm sheet's frames, 5 degrees apart: never rotated), and shoots a jade bolt from its palm
-	/// (<see cref="JadeSpiritBolt"/>);</item>
-	/// <item><b>a jade loong</b> (new art, art/research/make_jade_coin_art.py: user, "like default terraria cloud hard mode loong,
-	/// but smaller and jade colored"): a serpent of <see cref="LoongSegments"/> segments that weaves through its target and
-	/// coils over its owner when idle; head and body both bite (one projectile, so one local cooldown per enemy).</item>
-	/// </list>
-	/// <para>Between fights each spirit is a <b>jade coin</b> (user, 2026-11-26: "the jade coin summons should be a floaty jade coin
-	/// above the player while theres no enemies to target, and transform (smooth quick tranform animation) when theres enemies in
-	/// range"): the coins float in a row over their owner's head, turning slowly. When a spirit has a target, its coin spins up
-	/// and bursts into its creature (<see cref="TransformTicks"/>: a jade burst covers the change, <c>JadeSpirit_Burst.png</c>);
-	/// <see cref="CoinGrace"/> ticks after its last target is gone it bursts back into its coin and floats home. Only a whole
-	/// creature attacks.</para>
-	/// Each form is stronger than the one before (per hit, and worth its slots: <see cref="FormDamage"/> x the coin's damage,
-	/// one hit per <see cref="FormCooldown"/> ticks), and changing form plays a burst of jade and a chime on every client.
-	/// <para>Targeting as ExampleMod 1.4.4's <c>ExampleSimpleMinion</c>: the owner's whip or right-click target first, else the
-	/// closest chaseable enemy within <see cref="TargetRange"/> of the owner (the golem needs a clear shot), re-chosen every
-	/// <see cref="RetargetInterval"/> ticks.</para>
-	/// <para>D2: <c>ai[0]</c> its number, <c>ai[1]</c> its target (+1), <c>ai[2]</c> the attack cycle's tick, set by the owner
-	/// (synced on a change and as each dash starts); the form is derived on every client from the owner's counters
-	/// (<c>ownedProjectileCounts</c>, kept by vanilla for every player). The golem's bolts are the owner's. D0: NaN guarded, a
-	/// teleport home past <see cref="TeleportDistance"/>, a spirit whose number is taken twice keeps only the older, every
-	/// sheet and frame checked before drawing (missing art draws nothing). D1: the loong's segments are one array per spirit
-	/// (made once); textures cached on clients; one pass over the NPCs when retargeting.</para>
+	/// A jade spirit of the <see cref="JadeCoin"/>: the visible minion (no slot of its own, as vanilla's Abigail),
+	/// whose form grows with its owner's <see cref="JadeCoinCounter"/>s: spirit <c>ai[0]</c> = k shows counters
+	/// 4k+1. 4k+4 as
+	/// <para>Between fights each spirit is a <b>jade coin</b>: the coins float in a row over their owner's head,
+	/// turning slowly. When a spirit has a target, its coin spins up and bursts into its creature (<see
+	/// cref="TransformTicks"/>.png</c>); <see cref="CoinGrace"/> ticks after its last target is gone it bursts back
+	/// into its coin and floats home. Only a whole creature attacks.</para>
+	/// Each form is stronger than the one before (per hit, and worth its slots: <see cref="FormDamage"/> x the
+	/// coin's damage, one hit per <see cref="FormCooldown"/> ticks), and changing form plays a burst of jade and a
+	/// chime on every client.
+	/// <para>Targeting as ExampleMod 1.4.4's <c>ExampleSimpleMinion</c>: the owner's whip or right-click target
+	/// first, else the closest chaseable enemy within <see cref="TargetRange"/> of the owner (the golem needs a
+	/// clear shot), re-chosen every <see cref="RetargetInterval"/> ticks.</para>
+	/// <para><c>ai[0]</c> its number, <c>ai[1]</c> its target (+1), <c>ai[2]</c> the attack cycle's tick, set by the
+	/// owner (synced on a change and as each dash starts); the form is derived on every client from the owner's
+	/// counters (<c>ownedProjectileCounts</c>, kept by vanilla for every player).</para>
 	/// </summary>
 	public class JadeSpirit : CogpunkProjectile
 	{
 		public enum Form { None = 0, Bat = 1, Beetle = 2, Golem = 3, Loong = 4 }
 
 		public const int StagesPerSpirit = 4, MaxSpirits = 10;
-		/// <summary>Per form (index = <see cref="Form"/>): hit damage over the coin's (18: 18, 26, 36, 41; 15, 22, 30, 34 until
-		/// 0.2.2's +20%, user 2026-11-26: "increase jade coin summons damage") and the ticks between hits on one enemy. The eff DPS
-		/// a slot: 28.1 (bat), 18.0 (beetle), 18.7 (the arm), 18.8 (the loong): 15-20% over the Imp Staff's 15.6 for the forms
-		/// that share their slots, each form still more in all than the one before.</summary>
+		/// <summary>
+		/// Per form (index = <see cref="Form"/>): hit damage over the coin's and the ticks between hits on one enemy.
+		/// The eff DPS a slot: 28.1 (bat), 18.0 (beetle), 18.7 (the arm), 18.8 (the loong): 15-20% over the Imp Staff's
+		/// 15.6 for the forms that share their slots, each form still more in all than the one before.
+		/// </summary>
 		public static readonly float[] FormDamage = { 0f, 1f, 22f / 15f, 30f / 15f, 34f / 15f };
 		public static readonly int[] FormCooldown = { 20, 40, 45, 40, 34 };
 		public static readonly int[] FormWidth = { 24, 28, 52, 32, 28 }, FormHeight = { 24, 24, 32, 32, 28 };   // the arm: its shoulder
@@ -84,9 +69,6 @@ namespace Cogpunk.Content.Research.Summons
 		public const int LoongHeadings = 32, LoongCell = 60, LoongStride = 62;
 		// idling round the owner
 		public const float IdleBack = 48f, IdleGap = 40f, IdleHeight = -56f;
-		/// <summary>The coin (2026-11-26): ticks from coin to creature (0.23 s: "smooth quick"; the creature shows from the middle,
-		/// under the burst), ticks without a target before it turns back, its spot over its owner's head (game px above the top of
-		/// the head, and between coins), its turn (ticks a frame of <see cref="CoinFrames"/>), the burst's length.</summary>
 		public const int TransformTicks = 14, CoinGrace = 45, CoinFrames = 8, CoinTurnTicks = 6, BurstTicks = 10, BurstFrames = 5;
 		public const float CoinHeight = 30f, CoinGap = 30f, CoinSpeed = 10f;
 		public const int CoinCell = 32, BurstCell = 48;
@@ -279,9 +261,12 @@ namespace Cogpunk.Content.Research.Summons
 			}
 		}
 
-		/// <summary>The coin (2026-11-26): <see cref="Morph"/> climbs while it has a target and falls <see cref="CoinGrace"/> ticks
-		/// after its last one; below the top it floats as a coin over its owner's head (spinning up as it changes) and doesn't
-		/// fight. True: a whole creature, which fights as before. The change's burst and chime play as the drawn half flips.</summary>
+		/// <summary>
+		/// The coin: <see cref="Morph"/> climbs while it has a target and falls <see cref="CoinGrace"/> ticks after its
+		/// last one; below the top it floats as a coin over its owner's head (spinning up as it changes) and doesn't
+		/// fight. True: a whole creature, which fights as before. The change's burst and chime play as the drawn half
+		/// flips.
+		/// </summary>
 		private bool UpdateCoin(Player owner, NPC target) {
 			Idle = target != null ? 0f : Math.Min(Idle + 1f, 10000f);
 			bool wanted = target != null || (Morph > 0f && Idle < CoinGrace);
@@ -367,7 +352,7 @@ namespace Cogpunk.Content.Research.Summons
 			}
 		}
 
-		// --- targeting ------------------------------------------------------------------------------------------------------
+		// targeting
 
 		private NPC AcquireTarget(Player owner, bool isOwner, Form form) {
 			int index = TargetIndex;
@@ -413,7 +398,7 @@ namespace Cogpunk.Content.Research.Summons
 			return best;
 		}
 
-		// --- movement -------------------------------------------------------------------------------------------------------
+		// movement
 
 		private void MoveTo(Vector2 spot, float maxSpeed, float inertia) {
 			Vector2 to = spot - Projectile.Center;
@@ -579,14 +564,14 @@ namespace Cogpunk.Content.Research.Summons
 			return false;
 		}
 
-		/// <summary>Summon damage skips vanilla's crit roll: rolled here on the owner's client (D3 rule 9), as the Mice-bot.</summary>
+		/// <summary>Summon damage skips vanilla's crit roll: rolled here on the owner's client, as the Mice-bot.</summary>
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			if (Main.rand.Next(100) < Projectile.CritChance) {
 				modifiers.SetCrit();
 			}
 		}
 
-		// --- drawing --------------------------------------------------------------------------------------------------------
+		// drawing
 
 		public override bool PreDraw(ref Color lightColor) {
 			if (burstLeft > 0) {
@@ -681,8 +666,10 @@ namespace Cogpunk.Content.Research.Summons
 			}
 		}
 
-		/// <summary>The golem's arm alone (2026-11-26): the arm sheet's frame nearest its aim (hanging when idle), its runes
-		/// glowing, and a soft jade light at the shoulder it floats from.</summary>
+		/// <summary>
+		/// The golem's arm alone: the arm sheet's frame nearest its aim (hanging when idle), its runes glowing, and a
+		/// soft jade light at the shoulder it floats from.
+		/// </summary>
 		private void DrawGolem(Color light) {
 			if (golemArm?.IsLoaded != true) {
 				return;
@@ -727,11 +714,7 @@ namespace Cogpunk.Content.Research.Summons
 		}
 	}
 
-	/// <summary>
-	/// The jade golem's bolt: a jade spark (the Jade Staff's own art) flying straight from its palm, through one enemy,
-	/// breaking on blocks; full-bright, lighting its way, a trail of jade dust (clients). Summon damage (it crits on its own
-	/// roll, D3 rule 9). D0: a finite life; D2: the owner's.
-	/// </summary>
+	/// <summary>The jade golem's bolt. Summon damage.</summary>
 	public class JadeSpiritBolt : CogpunkProjectile
 	{
 		public override string Texture => "Cogpunk/Content/Gems/Projectiles/JadeBolt";

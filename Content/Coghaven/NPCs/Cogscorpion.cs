@@ -18,23 +18,13 @@ using R = Cogpunk.Content.Coghaven.NPCs.CogscorpionRigData;
 namespace Cogpunk.Content.Coghaven.NPCs
 {
 	/// <summary>
-	/// Cogscorpion (Escorpião de Engrenagens), an uncommon Underground Desert enemy built like a palace guardian, with bronze
-	/// plates edged in red lacquer, a jade head plate and a jade
-	/// sting (art/coghaven/make_cogscorpion_art.py).
-	/// <para>It skitters at its target (<see cref="WalkSpeed"/>, root-motion frames, D4 rule 14) and hurts by touch alone
-	/// (user, 2026-11-24: "the cogscorpions should only deal contact damage so remove the tail attack"; its jade-cursing tail
-	/// strike of 2026-11-12 is gone, with its sting). Its sheet keeps the strike's frames, unused.</para>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; Coghaven is a T4 area): the Demon's numbers in the middle of the
-	/// island's two other kinds (terraria.wiki.gg: 120 life, 8 defense, 32 contact in Classic = 240 / 8 / 64 in Expert):
-	/// <see cref="Life"/> life, <see cref="Defense"/> defense (bronze), <see cref="ContactDamage"/> contact. Drops 1-2 Jade 1 time
-	/// in <see cref="JadeOdds"/> (the Golem's rate).</para>
-	/// <para>D2: vanilla's walker sync (ai[0]/ai[1], the template's state and timer). Effects client-side.</para>
+	/// Cogscorpion, an uncommon Underground Desert enemy built like a palace guardian, with bronze plates edged in
+	/// red lacquer, a jade head plate and a jade sting.
+	/// <para>It skitters at its target and hurts by touch alone. Its sheet keeps the strike's frames, unused.</para>
+	/// <para>Vanilla's walker sync (ai[0]/ai[1], the template's state and timer).</para>
 	/// </summary>
 	public class Cogscorpion : GridWalkerNPC
 	{
-		/// <summary>2026-11-26b (user: "decrease a bit the size and health of cogscorpions"): 320 life (380 before, my call:
-		/// -16%), drawn at 85% of its first size (art/coghaven/make_cogscorpion_art.py SIZE; the hitbox with it). 0.6.2 (2026-11-29,
-		/// user: "reduce armour for all coghaven common enemies"): Defense 16 -> 10.</summary>
 		public const int Life = 320, ContactDamage = 56, Defense = 10;
 		public const float WalkSpeed = 1.6f, WalkAccel = 0.08f, JumpSpeed = 6.5f;
 		public const int JadeOdds = 4, JadeMin = 1, JadeMax = 2;
@@ -73,9 +63,9 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
-			NPC.width = 52;                                  // the carapace and head (D4: matched hitbox; the tail is the sting's;
-			NPC.height = 26;                                 // 60 x 30 before the 85% redraw, 2026-11-26b)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
+			NPC.width = 52;
+			NPC.height = 26;
 			SetExpertStats(Life, ContactDamage, Defense);
 			NPC.knockBackResist = 0.5f;
 			NPC.HitSound = SoundID.NPCHit4;                  // metal

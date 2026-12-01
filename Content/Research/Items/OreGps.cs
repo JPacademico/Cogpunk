@@ -11,18 +11,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Items
 {
 	/// <summary>
-	/// Ore GPS (user-set 2026-11-27: "unlocked by 'x-ray' ... a utility item that on use prompts the player to chose a ore or
-	/// gem (pre-hardmode ores, and using icons for better visibility) then it points (the arrow pointing that the mysterious
-	/// map uses) to the nearest clump of the chosen ore or gem (minimum of 6 blocks of the chosen ore or gem to be considered a
-	/// clump to be targeted). it should be crafted using 4 rusted cogs and 2 copper bars"): a pocket brass radar dial.
-	/// <para>Using it toggles <see cref="OreGpsUISystem"/> (an icon grid of every pre-Hardmode ore and gem). While in the
-	/// player's inventory or hand, <see cref="OreGpsArrowLayer"/> draws the Mysterious Map's compass arrow pointing at the
-	/// nearest 6+ block vein (<see cref="OreGpsSystem"/>). Recipe unlocked by <see cref="ResearchNodes.XRay"/>.</para>
+	/// Ore GPS: a pocket brass radar dial.
+	/// <para>Using it toggles <see cref="OreGpsUISystem"/> (an icon grid of every pre-Hardmode ore and gem). While
+	/// in the player's inventory or hand, <see cref="OreGpsArrowLayer"/> draws the Mysterious Map's compass arrow
+	/// pointing at the nearest 6+ block vein (<see cref="OreGpsSystem"/>). Recipe unlocked by <see
+	/// cref="ResearchNodes.XRay"/>.</para>
 	/// </summary>
 	public class OreGps : CogpunkItem
 	{
-		public const int CogCost = 4, BarCost = 2;                // user-set: 4 rusted cogs and 2 copper bars
-		public const int MinClumpBlocks = 6;                      // user-set: minimum of 6 blocks
+		public const int CogCost = 4, BarCost = 2;
+		public const int MinClumpBlocks = 6;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MinClumpBlocks);
 

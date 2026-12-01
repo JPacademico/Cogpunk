@@ -10,15 +10,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The <see cref="Firesaw"/>'s fire, as a mark (2026-11-10): vanilla keeps the right click to the owner
+	/// The <see cref="Firesaw"/>'s fire, as a mark: vanilla keeps the right click to the owner
 	/// (<c>Player.altFunctionUse</c> is set only for the local player and never sent, decompiled
-	/// <c>ItemCheck_ManageRightClickFeatures</c>), so a fire swing spawns this harmless projectile on the owner; it reaches
-	/// every client with the projectile sync, and while it is out <see cref="FiresawLayer"/> draws the blade burning
-	/// (<see cref="Firesaw.Burning"/> reads the player's projectile count, which every client keeps for every player,
-	/// decompiled <c>Player.UpdateProjectileCaches</c>). It rides its owner's hand, lights the blade and throws embers off it
-	/// through the slash, and ends with the swing (or when the next swing starts: a fire swing brings its own).
-	/// <para>D0: no damage, no tile collision, a short life it renews only while its swing runs (ai[0] carries the swing's
-	/// length). D1: a few lights and at most a couple of dust a tick, on clients.</para>
+	/// <c>ItemCheck_ManageRightClickFeatures</c>), so a fire swing spawns this harmless projectile on the owner; it
+	/// reaches every client with the projectile sync, and while it is out <see cref="FiresawLayer"/> draws the blade
+	/// burning (<see cref="Firesaw.Burning"/> reads the player's projectile count, which every client keeps for
+	/// every player, decompiled <c>Player.UpdateProjectileCaches</c>). It rides its owner's hand, lights the blade
+	/// and throws embers off it through the slash, and ends with the swing (or when the next swing starts: a fire
+	/// swing brings its own).
+	/// <para>No damage, no tile collision, a short life it renews only while its swing runs (ai[0] carries the
+	/// swing's length).</para>
 	/// </summary>
 	public class FiresawFlame : CogpunkProjectile
 	{

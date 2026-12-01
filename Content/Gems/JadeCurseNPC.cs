@@ -14,41 +14,20 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Gems
 {
 	/// <summary>
-	/// The jade curse (user-set 2026-11-09, the <see cref="Items.JadeStaff"/>'s: "jade curse decreases attack speed by 5% and
-	/// stacks; on 3 stacks it should petrify the enemy in jade for 2.5 seconds (turning them jade green for the duration);
-	/// while petrified they can still take damage and die, but the curse can't apply again on the same enemy for 10 seconds;
-	/// it should apply to bosses and mini bosses but with double the stacks needed for petrification").
-	/// <list type="bullet">
-	/// <item>Every bolt that hits adds a stack (<see cref="JadeCurse"/>, refreshed for <see cref="CurseTicks"/> ticks a hit;
-	/// the stacks go when it runs out). Each stack slows the enemy's attacks by <see cref="SlowPerStack"/>: enemies have no
-	/// attack-speed stat, so its AI is skipped that share of its ticks (it keeps moving on its momentum; its timers, and so
-	/// its attacks, run slower).</item>
-	/// <item>At <see cref="Stacks"/> (<see cref="BossStacks"/> for bosses and mini-bosses,
-	/// <see cref="CogpunkSets.IsBossOrMiniboss"/>) it turns to jade (<see cref="JadePetrified"/>, <see cref="PetrifyTicks"/>
-	/// ticks): its AI stops (it falls if it walks, hangs if it flies), its animation stops, it can't touch anyone, it is drawn
-	/// jade green, and it still takes damage and dies. From then on it can't be cursed for <see cref="WardTicks"/> ticks
-	/// (<see cref="JadeWard"/>; my call: counted from the petrification).</item>
-	/// <item>A boss or worm in parts (<c>realLife</c>) is cursed as one: the stacks are the root's, and the whole body turns
-	/// to jade together (a frozen head would otherwise drag a moving tail).</item>
-	/// <item>A boss or mini-boss can be turned to jade <see cref="BossPetrifyLimit"/> times (user, 2026-11-10: "the jade
-	/// curse can only apply 3 times on bosses, then they become immune for the rest of the fight"); after the third it takes
-	/// no more stacks, so no slow either, for as long as it lives (a fight is one NPC's life; a boss that despawns and is
-	/// summoned again starts fresh). My call: mini-bosses count, as they did for the doubled stacks.</item>
-	/// </list>
-	/// <para>D2: the hit is the bolt's owner's; the server (or singleplayer) counts the stacks (<see cref="JadeCursePacket"/>
-	/// from a client), adds the buffs (vanilla syncs NPC buffs from the server, decompiled <c>NPC.AddBuff</c>/<c>DelBuff</c>:
-	/// message 54) and sends the stack count to the clients, so every side skips the same share of ticks and freezes the
-	/// same NPCs. D0: every index checked; a client's request must name an active NPC near its own player; NPCs immune to the
-	/// curse are left alone. D1: three fields per NPC, no allocation; the skip is one add a tick.</para>
+	/// The jade curse.
+	/// <para>The hit is the bolt's owner's; the server (or singleplayer) counts the stacks (<see
+	/// cref="JadeCursePacket"/> from a client), adds the buffs (vanilla syncs NPC buffs from the server, decompiled
+	/// <c>NPC.AddBuff</c>/<c>DelBuff</c>: message 54) and sends the stack count to the clients, so every side skips
+	/// the same share of ticks and freezes the same NPCs.</para>
 	/// </summary>
 	public sealed class JadeCurseNPC : GlobalNPC
 	{
-		public const int CurseTicks = 300;             // my call: a stack lasts 5 s unless another hit refreshes it
-		public const int Stacks = 3, BossStacks = 6;   // user-set
-		public const int PetrifyTicks = 150;           // user-set: 2.5 s
-		public const int WardTicks = 600;              // user-set: no curse again for 10 s
-		public const int BossPetrifyLimit = 3;         // user-set 2026-11-10: three times a fight, then immune
-		public const float SlowPerStack = 0.05f;      // user-set: 5% slower attacks a stack
+		public const int CurseTicks = 300;
+		public const int Stacks = 3, BossStacks = 6;
+		public const int PetrifyTicks = 150;
+		public const int WardTicks = 600;
+		public const int BossPetrifyLimit = 3;
+		public const float SlowPerStack = 0.05f;
 		public const float RequestRange = 3000f;      // a client may curse only NPCs this near its own player
 		public static readonly Color Jade = new(96, 214, 150);
 
@@ -100,7 +79,7 @@ namespace Cogpunk.Content.Gems
 			}
 			bool boss = CogpunkSets.IsBossOrMiniboss(root);
 			if (boss && jade.Petrifications >= BossPetrifyLimit) {
-				return;                                          // spent: immune for the rest of the fight (user, 2026-11-10)
+				return;
 			}
 			int need = boss ? BossStacks : Stacks;
 			jade.JadeStacks = (byte)Math.Min(byte.MaxValue, jade.JadeStacks + 1);
@@ -215,8 +194,7 @@ namespace Cogpunk.Content.Gems
 		}
 	}
 
-	/// <summary>The jade curse's network messages: client -> server, "my bolt hit NPC n" (a short; the server checks it is
-	/// an active NPC near the sender's player); server -> clients, "NPC n has s stacks" (a short and a byte).</summary>
+	/// <summary>The jade curse's network messages: client -> server, (a short and a byte).</summary>
 	public sealed class JadeCursePacket : CogpunkPacket
 	{
 		private const byte Hit = 0, Stacks = 1;

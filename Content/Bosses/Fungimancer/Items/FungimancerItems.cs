@@ -11,8 +11,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Fungimancer.Items
 {
 	/// <summary>
-	/// The Fungimancer's treasure bag (Expert and Master only, D3 rule 0: <c>ItemDropRule.BossBag</c>). Its contents (my calls,
-	/// a placeholder until the user designs the Fungimancer's loot): glowing mushrooms, mushroom grass seeds and its coins; the
+	/// The Fungimancer's treasure bag. Its contents: glowing mushrooms, mushroom grass seeds and its coins; the
 	/// Fungi Manual comes apart from it (<see cref="Manuals.ManualDrop"/>, one per player on the first defeat).
 	/// </summary>
 	public class FungimancerBag : CogpunkItem
@@ -53,9 +52,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Items
 	}
 
 	/// <summary>
-	/// Rainbow Mushroom (Cogumelo Arco-íris), the Fungimancer's summon (the boss rule, user 2026-11-17: the Friendo-bot sells
-	/// every boss's summon once it has been defeated): eaten in the glowing mushroom biome, it calls the Fungimancer (vanilla's
-	/// boss call: <c>NPC.SpawnOnPlayer</c>, or the server's license message from a client). Used up. Never dropped by the tile.
+	/// Rainbow Mushroom, the Fungimancer's summon: eaten in the glowing mushroom biome, it calls the Fungimancer
+	/// (vanilla's boss call: <c>NPC.SpawnOnPlayer</c>, or the server's license message from a client). Used up.
+	/// Never dropped by the tile.
 	/// </summary>
 	public class RainbowMushroom : CogpunkItem
 	{

@@ -16,15 +16,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Items
 {
 	/// <summary>
-	/// Driller Extractor (user-set 2026-11-27: "unlocked by 'pre-hardmode drill?!' ... it should be the fastest pre hardmode
-	/// mining tool (but with platinum level pickaxe power). it should be crafted using 4 platinum/gold bars and 6 rusted cogs.
-	/// it should automatically extract when mining silt or scrap blocks or other extractable blocks (like the extractinator
-	/// does)"): a handheld brass-and-steel rotary drill salvaged from a Driller's nose cone with an inline sifter chute.
-	/// <para>D3: 59% pickaxe power (the Platinum Pickaxe's exact value, decompiled <c>Item.SetDefaults</c> 3485) and
-	/// <see cref="UseTime"/> = 8 (27% faster than vanilla's fastest pre-Hardmode pickaxe, the Bone Pickaxe's 11, and just over
-	/// the Hardmode Cobalt Drill's 7). D0/D2: auto-extraction runs in <see cref="DrillerExtractorGlobalTile.CanDrop"/> on the
-	/// server or singleplayer, replacing the raw Silt/Slush/Desert Fossil/Rusted Scrap drop so blocks can never be placed back
-	/// down and infinitely farmed.</para>
+	/// Driller Extractor: a handheld brass-and-steel rotary drill salvaged from a Driller's nose cone with an inline
+	/// sifter chute.
+	/// <para>59% pickaxe power (the Platinum Pickaxe's exact value, decompiled <c>Item.SetDefaults</c> 3485) and
+	/// <see cref="UseTime"/> = 8 (27% faster than vanilla's fastest pre-Hardmode pickaxe, the Bone Pickaxe's 11, and
+	/// just over the Hardmode Cobalt Drill's 7).</para>
 	/// </summary>
 	public class DrillerExtractor : CogpunkItem
 	{
@@ -34,7 +30,7 @@ namespace Cogpunk.Content.Research.Items
 		public const int AnimationTicks = 15;
 		public const float Knockback = 1.5f;
 		public const float ShootSpeed = 28f;
-		public const int BarCost = 4, CogCost = 6;                // user-set: 4 platinum/gold bars and 6 rusted cogs
+		public const int BarCost = 4, CogCost = 6;
 
 		public override void SetStaticDefaults() {
 			ItemID.Sets.IsDrill[Type] = true;
@@ -72,9 +68,9 @@ namespace Cogpunk.Content.Research.Items
 	}
 
 	/// <summary>
-	/// Held rotary drill projectile for <see cref="DrillerExtractor"/>: uses vanilla's drill AI (<c>ProjAIStyleID.Drill</c>) for
-	/// channelled aiming, sound and dust, and draws from a <see cref="Headings"/> x <see cref="Spins"/> sculpted sheet so the
-	/// sprite is never rotated at runtime (D4 rule 14).
+	/// Held rotary drill projectile for <see cref="DrillerExtractor"/>: uses vanilla's drill AI
+	/// (<c>ProjAIStyleID.Drill</c>) for channelled aiming, sound and dust, and draws from a <see cref="Headings"/> x
+	/// <see cref="Spins"/> sculpted sheet so the sprite is never rotated at runtime.
 	/// </summary>
 	public class DrillerExtractorProjectile : CogpunkProjectile
 	{

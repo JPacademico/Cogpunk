@@ -17,37 +17,18 @@ using R = Cogpunk.Content.OldBrassTown.NPCs.SheriffRigData;
 namespace Cogpunk.Content.OldBrassTown.Projectiles
 {
 	/// <summary>
-	/// One of the <see cref="Sheriff"/>'s three sheriff stars. Reworked 2026-11-06 (user: "his stars should have higher range
-	/// to hit players but should attack more slowly and different: one star every 2 seconds; stars that don't hit a player
-	/// should cling to the terrain where they landed and come back to the sheriff dealing damage, after the third shot, to the
-	/// players on the way back"). It floats in its place over his hat, spinning, and goes through five modes:
-	/// <list type="bullet">
-	/// <item><b>Home</b>: floating; for <see cref="Sheriff.StarTelegraph"/> ticks before its throw (<see cref="Sheriff.LaunchTick"/>
-	/// of its slot) its rim flashes and it chimes, if the Sheriff has a target in range.</item>
-	/// <item><b>Out</b>: thrown at where the target was, <see cref="OutSpeed"/> for at most <see cref="OutTicks"/> ticks (36
-	/// tiles; it reached 13.5 before). It hurts.</item>
-	/// <item><b>Back</b>: it touched a player, so it flies home (<see cref="BackSpeed"/>, harmless: it has done its job).</item>
-	/// <item><b>Stuck</b>: it missed and bit into the first block it met (<see cref="EmbedDepth"/> px in), or hangs in the air
-	/// where its reach ran out. Harmless. From <see cref="Sheriff.RecallTelegraphTick"/> it rattles and a dotted line of embers
-	/// marks its way home.</item>
-	/// <item><b>Recall</b>: at <see cref="Sheriff.RecallTick"/>, after the third throw, it tears loose and flies straight
-	/// home through everything (<see cref="RecallSpeed"/>), hurting every player on the line.</item>
-	/// </list>
-	/// <para>D2: spawned by the server with <c>ai[0]</c> = the Sheriff, <c>ai[1]</c> = its slot; <c>ai[2]</c> is the mode,
-	/// changed by the server (throw, touch, end of reach, recall) and sent with <c>netUpdate</c>, so every client flies the
-	/// same path from the same start. Tile collision is deterministic, so every side sticks a star in the same block (the
-	/// server's update confirms it); the recall also follows the synced clock on every side. Hostile hits are decided by the
-	/// hit player's own client as usual; the server only decides that a star touched someone (its hitbox over a living
-	/// player's), which turns it home. D0: a missing, dead or changed Sheriff ends it within <see cref="KeepAliveTicks"/>
-	/// ticks (its timeLeft is only refreshed while he lives); the dotted line is capped at <see cref="MaxDots"/>. D1: no
-	/// allocation; sparks, sounds and the line on clients only.</para>
+	/// One of the <see cref="Sheriff"/>'s three sheriff stars. It floats in its place over his hat, spinning, and
+	/// goes through five modes:
+	/// <para>Spawned by the server with <c>ai[0]</c> = the Sheriff, <c>ai[1]</c> = its slot; <c>ai[2]</c> is the
+	/// mode, changed by the server (throw, touch, end of reach, recall) and sent with <c>netUpdate</c>, so every
+	/// client flies the same path from the same start.</para>
 	/// </summary>
 	public class SheriffStar : CogpunkProjectile
 	{
 		public enum StarMode { Home, Out, Stuck, Recall, Back }
 
 		public const float OutSpeed = 12f;
-		public const int OutTicks = 48;                     // 576 px: 36 tiles of reach (user: "higher range")
+		public const int OutTicks = 48;
 		public const float RecallSpeed = 12f;
 		public const float BackSpeed = 13f;
 		public const float HomeSnap = 12f;
@@ -60,7 +41,7 @@ namespace Cogpunk.Content.OldBrassTown.Projectiles
 		private const int Size = 26;
 
 		private static Asset<Texture2D> glow;
-		private static readonly Color DotDim = new(163, 48, 26), DotLit = new(255, 199, 90);   // Ember 1 and 3: hostile (D3)
+		private static readonly Color DotDim = new(163, 48, 26), DotLit = new(255, 199, 90);   // Ember 1 and 3: hostile
 
 		private int Slot => Math.Clamp((int)Projectile.ai[1], 0, Sheriff.StarCount - 1);
 

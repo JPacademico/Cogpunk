@@ -11,14 +11,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// An old, sharpened screwdriver used like a spear: a <see cref="ScrewdriverProjectile"/> thrusts out to 6.5 tiles and
-	/// back once per use, hitting on the way out and again on the way back, and deals <see cref="MechanicalBonus"/>% more
-	/// damage to NPCs in <see cref="CogpunkSets.Mechanical"/>. Balance: docs/balance/weapons.csv (anchor: Platinum
-	/// Broadsword; flagged over budget, numbers set by the user).
+	/// An old, sharpened screwdriver used like a spear: a <see cref="ScrewdriverProjectile"/> thrusts out to 6.5
+	/// tiles and back once per use, hitting on the way out and again on the way back, and deals <see
+	/// cref="MechanicalBonus"/>% more damage to NPCs in <see cref="CogpunkSets.Mechanical"/>.
 	/// </summary>
 	public class Screwdriver : CogpunkItem
 	{
-		public const int MechanicalBonus = 50;          // percent
+		public const int MechanicalBonus = 50;
 		public const int UseTime = 31;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MechanicalBonus);
@@ -52,7 +51,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 			return player.ownedProjectileCounts[Item.shoot] < 1;
 		}
 
-		// Spawn through SafeSpawn instead of letting vanilla call Projectile.NewProjectile (D0).
+		// Spawn through SafeSpawn instead of letting vanilla call Projectile.NewProjectile.
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			SafeSpawn.TryNewProjectile(source, position, velocity, type, damage, knockback, out _, player.whoAmI);
 			return false;

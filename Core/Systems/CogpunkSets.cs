@@ -38,9 +38,8 @@ namespace Cogpunk.Core.Systems
 			.RegisterBoolSet(false);
 
 		/// <summary>
-		/// Items no thief takes (the Delivery Drone, <c>DeliveryDroneSystem.CanSteal</c>): what drops only once and would lock its
-		/// owner out of content if lost (user, 2026-11-26: "drones should not be able to steal the manuals never. since they only
-		/// drop once and it would lock the player out of content"): every manual, and the other once-a-world drops (the Lost Key,
+		/// Items no thief takes (the Delivery Drone, <c>DeliveryDroneSystem.CanSteal</c>): what drops only once and
+		/// would lock its owner out of content if lost: every manual, and the other once-a-world drops (the Lost Key,
 		/// the Combinator's two halves and its Blueprint). Set in the item's <c>SetStaticDefaults</c>:
 		/// <c>CogpunkSets.NeverStolen[Type] = true;</c>
 		/// </summary>
@@ -49,8 +48,8 @@ namespace Cogpunk.Core.Systems
 			.RegisterBoolSet(false);
 
 		/// <summary>
-		/// Artifacts (user, 2026-11-26): once-per-world rare drops and secrets with the artifact tag (<c>Content/Artifacts</c>):
-		/// never combined, never stolen, one artifact accessory worn at a time. Set in the item's <c>SetStaticDefaults</c>
+		/// Artifacts: once-per-world rare drops and secrets with the artifact tag (<c>Content/Artifacts</c>): never
+		/// combined, never stolen, one artifact accessory worn at a time. Set in the item's <c>SetStaticDefaults</c>
 		/// (and list its name in <c>ArtifactSystem.Names</c>): <c>CogpunkSets.Artifact[Type] = true;</c>
 		/// </summary>
 		public static bool[] Artifact = ItemID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Artifact))
@@ -58,9 +57,8 @@ namespace Cogpunk.Core.Systems
 			.RegisterBoolSet(false);
 
 		/// <summary>
-		/// NPCs whose own AI applies <see cref="NPCHaste.FactorOf"/> (top speed, acceleration, animation rate: the haste and,
-		/// since 2026-10-30, the Tar Plague's slow), so <see cref="NPCHaste"/> skips its generic extra step for them. Set it in
-		/// <c>SetStaticDefaults</c> only if the AI really reads the factor.
+		/// NPCs whose own AI applies <see cref="NPCHaste.FactorOf"/>, so <see cref="NPCHaste"/> skips its generic extra
+		/// step for them. Set it in <c>SetStaticDefaults</c> only if the AI really reads the factor.
 		/// </summary>
 		public static bool[] SelfHasting = NPCID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(SelfHasting))
 			.Description("NPCs that apply Cogpunk's haste and slow (the Annoy-o-tron's alarm, the Tar Plague) in their own AI instead of the generic step.")
@@ -98,19 +96,21 @@ namespace Cogpunk.Core.Systems
 			.Description("Summon projectiles that already roll Projectile.CritChance themselves; effects that make minions crit skip them.")
 			.RegisterBoolSet(false);
 
-		/// <summary>Bounds-checked lookup (D0) of <see cref="RollsOwnCrit"/>.</summary>
+		/// <summary>Bounds-checked lookup of <see cref="RollsOwnCrit"/>.</summary>
 		public static bool RollsOwnCritType(int type) {
 			return type > ProjectileID.None && type < RollsOwnCrit.Length && RollsOwnCrit[type];
 		}
 
-		/// <summary>Bounds-checked lookup (D0): unknown or out-of-range types are simply not mechanical.</summary>
+		/// <summary>Bounds-checked lookup: unknown or out-of-range types are simply not mechanical.</summary>
 		public static bool IsMechanical(NPC npc) {
 			int type = npc.type;
 			return type > NPCID.None && type < Mechanical.Length && Mechanical[type];
 		}
 
-		/// <summary>A boss (or a part of one: a worm segment or a part sharing its life, or a type vanilla counts as a boss) or
-		/// a <see cref="Miniboss"/>. Bounds-checked (D0).</summary>
+		/// <summary>
+		/// A boss (or a part of one: a worm segment or a part sharing its life, or a type vanilla counts as a boss) or
+		/// a <see cref="Miniboss"/>. Bounds-checked.
+		/// </summary>
 		public static bool IsBossOrMiniboss(NPC npc) {
 			if (npc.boss) {
 				return true;
@@ -126,12 +126,12 @@ namespace Cogpunk.Core.Systems
 			return head >= 0 && head < Main.maxNPCs && head != npc.whoAmI && Main.npc[head].active && Main.npc[head].boss;
 		}
 
-		/// <summary>Bounds-checked lookup (D0) of <see cref="Artifact"/>.</summary>
+		/// <summary>Bounds-checked lookup of <see cref="Artifact"/>.</summary>
 		public static bool IsArtifactType(int type) {
 			return type > ItemID.None && type < Artifact.Length && Artifact[type];
 		}
 
-		/// <summary>Bounds-checked lookup (D0) of <see cref="IgnoresSlowMotion"/>.</summary>
+		/// <summary>Bounds-checked lookup of <see cref="IgnoresSlowMotion"/>.</summary>
 		public static bool IgnoresSlowMotionType(int type) {
 			return type > ProjectileID.None && type < IgnoresSlowMotion.Length && IgnoresSlowMotion[type];
 		}

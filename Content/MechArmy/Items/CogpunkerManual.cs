@@ -11,13 +11,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.MechArmy.Items
 {
 	/// <summary>
-	/// Cogpunker Manual (user-set 2026-10-28), dropped by the Jaeger 1 time in 4: a consumable read once per character
-	/// (<see cref="SteamDashPlayer.HasManual"/>, saved with the player). It permanently adds
-	/// <see cref="SteamDashPlayer.ManualSteamMax"/> steam capacity and teaches the steam dash (<see cref="SteamDashPlayer"/>:
-	/// <see cref="SteamDashPlayer.SteamCost"/> steam, a 4 s cooldown, projectiles pass through). Used like vanilla's
-	/// permanent upgrades (ExampleMod 1.4.4 <c>ExampleLifeFruit</c>): <see cref="CanUseItem"/> refuses a second reading, and
-	/// the effect is applied in <see cref="UseItem"/> on the reading player's client. Balance: docs/balance/accessories.csv.
-	/// Art: art/mecharmy/make_jaeger_armor.py.
+	/// Cogpunker Manual, dropped by the Jaeger 1 time in 4: a consumable read once per character (<see
+	/// cref="SteamDashPlayer.HasManual"/>, saved with the player). It permanently adds <see
+	/// cref="SteamDashPlayer.ManualSteamMax"/> steam capacity and teaches the steam dash (<see
+	/// cref="SteamDashPlayer"/>: <see cref="SteamDashPlayer.SteamCost"/> steam, a 4 s cooldown, projectiles pass
+	/// through). Used like vanilla's permanent upgrades (ExampleMod 1.4.4 <c>ExampleLifeFruit</c>): <see
+	/// cref="CanUseItem"/> refuses a second reading, and the effect is applied in <see cref="UseItem"/> on the
+	/// reading player's client.
 	/// </summary>
 	public class CogpunkerManual : CogpunkItem
 	{
@@ -27,7 +27,7 @@ namespace Cogpunk.Content.MechArmy.Items
 			SteamDashPlayer.CooldownTicks / 60);
 
 		public override void SetStaticDefaults() {
-			Cogpunk.Core.Systems.CogpunkSets.NeverStolen[Type] = true;        // a once-only drop: no thief takes it (2026-11-26)
+			Cogpunk.Core.Systems.CogpunkSets.NeverStolen[Type] = true;
 			Item.ResearchUnlockCount = 1;
 			readText = this.GetLocalization("Learned");
 			alreadyReadText = this.GetLocalization("AlreadyRead");

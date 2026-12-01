@@ -13,24 +13,19 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// The <see cref="TarWhip"/>'s lash (ExampleMod 1.4.4 <c>ExampleWhipProjectile</c>): vanilla's whip AI and collision
-	/// (<c>DefaultToWhip</c>, aiStyle 165), <see cref="Segments"/> segments at range x<see cref="RangeMultiplier"/> (the
-	/// Spinal Tap's is x0.95, decompiled <c>Projectile.VanillaWhipSettings</c>, case 952). Every enemy it hits is tagged
-	/// (<see cref="TarWhipDebuff"/>, the minions' target too) and coated in the Tar Plague for <see cref="PlagueTicks"/>
-	/// ticks; each further enemy in one lash takes <see cref="MultihitFactor"/> of the last one's damage (the Spinal Tap's
-	/// -10%, decompiled <c>Projectile.Damage</c>).
-	/// <para>Art (TarWhipProjectile.png, 14 px wide, segments facing down, the joint at <see cref="JointX"/>,
-	/// <see cref="JointY"/> of each): the bone handle wrapped in tar, three vertebrae (tar-stained, a drip each), the
-	/// tyrant's fang at the tip; a cord of tar is drawn under them so the gaps between vertebrae never show. A whip's
-	/// segments turn with the lash every frame, as every vanilla whip's do.</para>
-	/// <para>D1: one reusable list for the control points (no allocation per frame), dust on clients only, a few a lash.
-	/// D2: the owner's projectile; vanilla syncs it, the hit and the buffs.</para>
+	/// The <see cref="TarWhip"/>'s lash (ExampleMod 1.4.4 <c>ExampleWhipProjectile</c>): vanilla's whip AI and
+	/// collision (<c>DefaultToWhip</c>, aiStyle 165), <see cref="Segments"/> segments at range x<see
+	/// cref="RangeMultiplier"/> (the Spinal Tap's is x0.95, decompiled <c>Projectile.VanillaWhipSettings</c>, case
+	/// 952). Every enemy it hits is tagged (<see cref="TarWhipDebuff"/>, the minions' target too) and coated in the
+	/// Tar Plague for <see cref="PlagueTicks"/> ticks; each further enemy in one lash takes <see
+	/// cref="MultihitFactor"/> of the last one's damage (the Spinal Tap's -10%, decompiled
+	/// <c>Projectile.Damage</c>).
 	/// </summary>
 	public class TarWhipProjectile : CogpunkProjectile
 	{
 		public const int Segments = 20;
 		public const float RangeMultiplier = 1f;
-		public const int PlagueTicks = 120;               // 2 s a lash (+1.5 s with the Tyrant set)
+		public const int PlagueTicks = 120;
 		public const float MultihitFactor = 0.9f;
 		public const int JointX = 7, JointY = 8;
 		private const int FrameWidth = 14;

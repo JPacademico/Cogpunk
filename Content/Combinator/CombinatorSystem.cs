@@ -17,21 +17,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Combinator
 {
 	/// <summary>
-	/// Where the Combinator's three parts come from (user-set 2026-11-12), once per world each:
-	/// <list type="bullet">
-	/// <item><see cref="TheFirstHalf"/>: Trash-Tr0m's chest, the Scrappy Trunk cache under the Junkyard's central heap (locked
-	/// until his Lost Key opens it).</item>
-	/// <item><see cref="TheSecondHalf"/>: Westworld's bank vault, the Brass Strongbox the Sheriff's Key opens (or, in a town
-	/// built without the vault, the buried cache that holds its loot).</item>
-	/// <item>The <see cref="CombinatorBlueprint"/>: the Wall of Flesh, on its first defeat only (<see cref="BlueprintDrop"/>).</item>
-	/// </list>
-	/// The halves are put in their chests by this system, so the Junkyard and Westworld code needn't know about them: at the
-	/// end of world generation (<see cref="PostWorldGen"/>) for new worlds, and on the first load for worlds made before
-	/// (<see cref="PostWorldLoad"/>: a locked cache or strongbox simply gets it; an opened one too, at the central heap / in
-	/// the town). Each is placed once (the world flags <see cref="FirstHalfFlag"/>, <see cref="SecondHalfFlag"/>, saved by
-	/// name): taking it out, moving it or crafting with it never brings another.
-	/// <para>D2: chests and loot are the server's (or singleplayer's); the flags go out with the world data. D0: one bounded
-	/// pass over <c>Main.chest</c>; a full chest is retried on a later load (logged once).</para>
+	/// Where the Combinator's three parts come from, once per world each: The halves are put in their chests by this
+	/// system, so the Junkyard and Westworld code needn't know about them: at the end of world generation (<see
+	/// cref="PostWorldGen"/>) for new worlds, and on the first load for worlds made before (<see
+	/// cref="PostWorldLoad"/>: a locked cache or strongbox simply gets it; an opened one too, at the central heap /
+	/// in the town). Each is placed once (the world flags <see cref="FirstHalfFlag"/>, <see cref="SecondHalfFlag"/>,
+	/// saved by name): taking it out, moving it or crafting with it never brings another.
 	/// </summary>
 	public sealed class CombinatorSystem : ModSystem
 	{
@@ -155,10 +146,10 @@ namespace Cogpunk.Content.Combinator
 	}
 
 	/// <summary>
-	/// The Wall of Flesh's <see cref="CombinatorBlueprint"/>: one per world, on its first defeat (user-set 2026-11-12: "only on
-	/// the first kill"). A world flag (<see cref="CombinatorSystem.BlueprintFlag"/>) marks it dropped, set on the server the
-	/// moment it drops and sent with the world data, as the Alarm Head's odds are (<c>AlarmHeadDrop</c>). A world that was
-	/// already in Hardmode before Cogpunk came gets it from its next Wall of Flesh. Not in the treasure bag: it drops loose, in
+	/// The Wall of Flesh's <see cref="CombinatorBlueprint"/>: one per world, on its first defeat. A world flag (<see
+	/// cref="CombinatorSystem.BlueprintFlag"/>) marks it dropped, set on the server the moment it drops and sent
+	/// with the world data, as the Alarm Head's odds are (<c>AlarmHeadDrop</c>). A world that was already in
+	/// Hardmode before Cogpunk came gets it from its next Wall of Flesh. Not in the treasure bag: it drops loose, in
 	/// every mode, for whoever is there.
 	/// </summary>
 	public sealed class BlueprintDrop : ItemDropWithConditionRule

@@ -8,13 +8,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TarTyrant
 {
 	/// <summary>
-	/// Tar Tyrant's loot (user-set 2026-10-29), shared by the boss (<see cref="TarTyrant.ModifyNPCLoot"/>) and its
-	/// <see cref="TarTyrantBag"/> (Expert and Master only, one per player, D3 rule 0): <see cref="MinBones"/>-
-	/// <see cref="MaxBones"/> Bones, <see cref="MinTar"/>-<see cref="MaxTar"/> Tar Drops and at least one piece of the
-	/// Tyrant armor (user: "at least one piece"; my call: 1 in <see cref="SecondPieceOdds"/> it is two different pieces,
-	/// so a full set takes about four kills, not five and a half); the bag always holds the <see cref="SereneTear"/> (its
-	/// Expert item) and the coins of the boss's value, as vanilla bags do. Lesser loot goes through
-	/// <see cref="TarTyrant.BossLoot"/> (Healing Potions, Deerclops').
+	/// Tar Tyrant's loot, shared by the boss (<see cref="TarTyrant.ModifyNPCLoot"/>) and its <see
+	/// cref="TarTyrantBag"/>: <see cref="MinBones"/>- <see cref="MaxBones"/> Bones, <see cref="MinTar"/>-<see
+	/// cref="MaxTar"/> Tar Drops and at least one piece of the Tyrant armor; the bag always holds the <see
+	/// cref="SereneTear"/> (its Expert item) and the coins of the boss's value, as vanilla bags do. Lesser loot goes
+	/// through <see cref="TarTyrant.BossLoot"/> (Healing Potions, Deerclops').
 	/// </summary>
 	public static class TarTyrantLoot
 	{

@@ -13,16 +13,13 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Scrap.Armor
 {
-	/// <summary>
-	/// Spare Boots (user-set 2026-11-27: "spare boots crafted using wood greaves + 3 rusted cogs. it should give 12% move
-	/// speed"): Wooden Greaves fitted with cog-jointed ankle plates.
-	/// </summary>
+	/// <summary>Spare Boots: Wooden Greaves fitted with cog-jointed ankle plates.</summary>
 	[AutoloadEquip(EquipType.Legs)]
 	public class SpareBoots : CogpunkItem
 	{
 		public const int Defense = 3;
-		public const int MoveSpeedBonus = 12;         // user-set: +12% movement speed
-		public const int CogCost = 3;                 // user-set
+		public const int MoveSpeedBonus = 12;
+		public const int CogCost = 3;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MoveSpeedBonus);
 
@@ -56,9 +53,9 @@ namespace Cogpunk.Content.Scrap.Armor
 	}
 
 	/// <summary>
-	/// Spare armor's set bonus (user-set 2026-11-27: "the full set bonus should be that when taking damage it releases damaging
-	/// spark"): on taking damage, the hurt player's client fans <see cref="SparkCount"/> Wand of Sparking sparks upward and
-	/// outward at <see cref="SparkDamage"/> generic damage. Guarded by a short cooldown (D0) and owner-only projectile spawning (D2).
+	/// Spare armor's set bonus: on taking damage, the hurt player's client fans <see cref="SparkCount"/> Wand of
+	/// Sparking sparks upward and outward at <see cref="SparkDamage"/> generic damage. Guarded by a short cooldown
+	/// and owner-only projectile spawning.
 	/// </summary>
 	public sealed class SpareArmorPlayer : ModPlayer
 	{

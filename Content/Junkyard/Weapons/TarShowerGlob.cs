@@ -14,9 +14,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// The <see cref="TarShower"/>'s part-charged glob: thrown on a gravity arc with the charge's share of the damage
-	/// (<see cref="TarShowerCharge"/>), it splats on the first enemy or tile and plagues what it hits. No stain: that takes a
-	/// full charge (<see cref="TarShowerBigGlob"/>). <see cref="Headings"/> pre-rendered headings, never rotated (D4).
+	/// The <see cref="TarShower"/>'s part-charged glob: thrown on a gravity arc with the charge's share of the
+	/// damage (<see cref="TarShowerCharge"/>), it splats on the first enemy or tile and plagues what it hits. No
+	/// stain: that takes a full charge (<see cref="TarShowerBigGlob"/>). <see cref="Headings"/> pre-rendered
+	/// headings, never rotated.
 	/// </summary>
 	public class TarShowerGlob : CogpunkProjectile
 	{

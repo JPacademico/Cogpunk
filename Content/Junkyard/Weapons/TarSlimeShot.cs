@@ -15,11 +15,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// A glob of tar spat by a <see cref="TarSlimeMinion"/>: it flies straight like a hornet's stinger, bursts on the first
-	/// enemy or tile, and coats what it hits in the Tar Plague for <see cref="PlagueTicks"/> ticks (the enemy version: 10
-	/// every half second and half speed, <see cref="TarPlagueNPC"/>). Minion damage skips vanilla's crit roll, so it rolls
-	/// its own crit (D3 rule 9; tModLoader passes the minion's crit chance on to what it spawns).
-	/// <para>Art: <see cref="Headings"/> pre-rendered headings (0 = flying right, clockwise), never rotated at runtime (D4).</para>
+	/// A glob of tar spat by a <see cref="TarSlimeMinion"/>: it flies straight like a hornet's stinger, bursts on
+	/// the first enemy or tile, and coats what it hits in the Tar Plague for <see cref="PlagueTicks"/> ticks (the
+	/// enemy version: 10 every half second and half speed, <see cref="TarPlagueNPC"/>). Minion damage skips
+	/// vanilla's crit roll, so it rolls its own crit.
 	/// </summary>
 	public class TarSlimeShot : CogpunkProjectile
 	{

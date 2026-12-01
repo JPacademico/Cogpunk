@@ -6,12 +6,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Mounts
 {
 	/// <summary>
-	/// Missing Bones (Ossos Perdidos), the item that calls the mount of the same name (user, 2026-11-24: "reconstructed ...
-	/// unlocks the crafting recipe for a new mount called "missing bones" a raptor skeleton that is fast and make the player imune
-	/// to tar poisoning (a way to reach the fundamental stone under the pool)"): a raptor's skull strung on a tarred cord. Its
-	/// recipe (my call: the bones and the tar of the Tar Tyrant, whose manual teaches it) is locked until the node "Reconstructed"
-	/// (<see cref="ResearchNodes.Reconstructed"/>, <see cref="ResearchRecipes"/>). See <see cref="MissingBonesMount"/>.
-	/// Art: art/research/make_missing_bones_art.py.
+	/// Missing Bones (Ossos Perdidos), the item that calls the mount of the same name: a raptor's skull strung on a
+	/// tarred cord. Its recipe is locked until the node "Reconstructed" (<see cref="ResearchNodes.Reconstructed"/>,
+	/// <see cref="ResearchRecipes"/>). See <see cref="MissingBonesMount"/>.
 	/// </summary>
 	public class MissingBones : CogpunkItem
 	{
@@ -43,10 +40,12 @@ namespace Cogpunk.Content.Research.Mounts
 		}
 	}
 
-	/// <summary>Riding Missing Bones: the mount stays while it lasts, and the rider can't catch the tar's plague
-	/// (<see cref="Junkyard.Tar.TarPlague"/>: its own doc foresaw this, "a later item lets players dive by granting immunity the
-	/// vanilla way"; vanilla clears the buff's immunities just before the buffs update, decompiled 1.4.4 <c>Player.Update</c>,
-	/// and refuses an immune buff in <c>AddBuff</c>, so the pool's check that follows can't give it).</summary>
+	/// <summary>
+	/// Riding Missing Bones: the mount stays while it lasts, and the rider can't catch the tar's plague (<see
+	/// cref="Junkyard.Tar.TarPlague"/>: its own doc foresaw this,; vanilla clears the buff's immunities just before
+	/// the buffs update, decompiled 1.4.4 <c>Player.Update</c>, and refuses an immune buff in <c>AddBuff</c>, so the
+	/// pool's check that follows can't give it).
+	/// </summary>
 	public class MissingBonesBuff : CogpunkBuff
 	{
 		public override void SetStaticDefaults() {

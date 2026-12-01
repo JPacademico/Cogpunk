@@ -33,19 +33,18 @@ namespace Cogpunk.Content.Bosses.Jadey.Items
 	}
 
 	/// <summary>
-	/// Jadey's loot (user-set 2026-11-17): one of her weapons (<see cref="WeaponPool"/>: the Jade-shaper Whip, the Firework
-	/// Cannon and, since 2026-11-18, the Incense Mace; the Jade Cursed Glaives until 2026-11-26), <see cref="MinJade"/>-<see cref="MaxJade"/> Jade ("1-10 jades and not 15-25") and a
-	/// Large Jade; the bag adds her Expert item, the <see cref="JadeShaperPendant"/> ("Jadey should give from her bag the
-	/// Jade-shaper pendant"), and her coins. Her Jade-shaper Manual drops beside the bag, one per player, on her first defeat
-	/// (<see cref="Manuals.ManualDrop"/>).
+	/// Jadey's loot: one of her weapons, <see cref="MinJade"/>-<see cref="MaxJade"/> Jade and a Large Jade; the bag
+	/// adds her Expert item, the <see cref="JadeShaperPendant"/>, and her coins. Her Jade-shaper Manual drops beside
+	/// the bag, one per player, on her first defeat (<see cref="Manuals.ManualDrop"/>).
 	/// </summary>
 	public static class JadeyLoot
 	{
-		public const int MinJade = 1, MaxJade = 10;        // user-set 2026-11-17
+		public const int MinJade = 1, MaxJade = 10;
 
-		/// <summary>One of her three weapons (summoner, mage and, since 2026-11-18, mechanist: user, "add a new weapon to Jadey weapon
-		/// pool called Incense mace"). The Jade Cursed Glaives left the pool on 2026-11-26 (user: "it does not drop from jadey
-		/// anymore"): an artifact now, from enemies turned to jade (<see cref="Artifacts.ArtifactGlobalNPC"/>).</summary>
+		/// <summary>
+		/// One of her three weapons. The Jade Cursed Glaives left the pool: an artifact now, from enemies turned to
+		/// jade (<see cref="Artifacts.ArtifactGlobalNPC"/>).
+		/// </summary>
 		public static int[] WeaponPool() => new[] {
 			ModContent.ItemType<Weapons.JadeShaperWhip>(),
 			ModContent.ItemType<Weapons.FireworkCannon>(),

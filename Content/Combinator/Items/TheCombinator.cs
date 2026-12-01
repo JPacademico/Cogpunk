@@ -7,10 +7,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Combinator.Items
 {
 	/// <summary>
-	/// The Combinator (O Combinador), Cogpunk's Hardmode progression station (user-set 2026-11-12): places a
-	/// <see cref="CombinatorTile"/>. Crafted at a Mythril (or Orichalcum) Anvil from <see cref="TheFirstHalf"/>,
-	/// <see cref="TheSecondHalf"/> and the <see cref="CombinatorBlueprint"/>, each found once per world: Trash-Tr0m's cache,
-	/// Westworld's bank vault and the Wall of Flesh's first defeat. No shimmer decraft (the parts are one of a kind).
+	/// The Combinator (O Combinador), Cogpunk's Hardmode progression station: places a <see cref="CombinatorTile"/>.
+	/// Crafted at a Mythril (or Orichalcum) Anvil from <see cref="TheFirstHalf"/>, <see cref="TheSecondHalf"/> and
+	/// the <see cref="CombinatorBlueprint"/>, each found once per world: Trash-Tr0m's cache, Westworld's bank vault
+	/// and the Wall of Flesh's first defeat. No shimmer decraft (the parts are one of a kind).
 	/// </summary>
 	public class TheCombinator : CogpunkItem
 	{

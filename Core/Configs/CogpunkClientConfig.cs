@@ -4,10 +4,10 @@ using Terraria.ModLoader.Config;
 
 namespace Cogpunk.Core.Configs
 {
-	/// <summary>Per-player visual and accessibility settings. Never affects gameplay (that would desync, D2).</summary>
+	/// <summary>Per-player visual and accessibility settings. Never affects gameplay.</summary>
 	public sealed class CogpunkClientConfig : ModConfig
 	{
-		/// <summary>Cached instance (D1: no lookups in hot paths). Null until loaded and after unload.</summary>
+		/// <summary>Cached instance. Null until loaded and after unload.</summary>
 		public static CogpunkClientConfig Instance { get; internal set; }
 
 		public override ConfigScope Mode => ConfigScope.ClientSide;

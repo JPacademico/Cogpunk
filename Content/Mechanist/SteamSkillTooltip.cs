@@ -23,7 +23,7 @@ namespace Cogpunk.Content.Mechanist
 				OverrideColor = new Color(190, 70, 50)
 			};
 			if (index >= 0) {
-				tooltips.Insert(index + 1, noTank);         // under the item's own lines, where the skill is described
+				tooltips.Insert(index + 1, noTank);
 			}
 			else {
 				tooltips.Add(noTank);

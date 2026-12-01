@@ -5,10 +5,9 @@ using Terraria.ID;
 namespace Cogpunk.Content.Bosses.Jadey.Buffs
 {
 	/// <summary>
-	/// A jade statue (the <see cref="Items.JadeShaperPendant"/>'s save, 2026-11-17): for its
-	/// <see cref="Items.JadeShaperPendant.StatueTicks"/> the player can't move or act, takes no damage, and is still knocked back
-	/// (<see cref="JadeShaperPlayer"/>). A debuff the player can't cancel and the Nurse can't take off; not saved. D2: added on the
-	/// saved player's own client; vanilla syncs buffs, so every client draws the statue.
+	/// A jade statue: for its <see cref="Items.JadeShaperPendant.StatueTicks"/> the player can't move or act, takes
+	/// no damage, and is still knocked back (<see cref="JadeShaperPlayer"/>). A debuff the player can't cancel and
+	/// the Nurse can't take off; not saved.
 	/// </summary>
 	public class JadeStatue : CogpunkBuff
 	{

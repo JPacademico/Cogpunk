@@ -15,12 +15,12 @@ namespace Cogpunk.Content.Bosses.Jadey
 	// clocks and plays the frames from the synced state).
 	public partial class Jadey
 	{
-		// --- the points her art gives (game px from the origin, facing left; mirrored when she faces right) ------------------
+		// the points her art gives (game px from the origin, facing left; mirrored when she faces right)
 
 		/// <summary>The origin in the world: the middle under her cushion, with the float's whole-pixel bob.</summary>
 		public Vector2 Origin => NPC.Bottom - new Vector2(0f, Bob);
 
-		/// <summary>The float's bob: 0 or 2 px (D4 rule 17: whole pixels), drawing and spawn points alike.</summary>
+		/// <summary>The float's bob: 0 or 2 px, drawing and spawn points alike.</summary>
 		public float Bob => CurrentPhase == Phase.Dying ? 0f : (Main.GameUpdateCount / 20 + (uint)NPC.whoAmI) % 2 * 2f;
 
 		private Vector2 RigPoint(int x, int y) => Origin + new Vector2(NPC.spriteDirection == 1 ? -x : x, y);
@@ -44,7 +44,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 		/// <summary>Her brow gem (her lasers leave it).</summary>
 		public Vector2 GemWorld => RigPoint(R.GemX, R.GemY);
 
-		// --- the cadence ----------------------------------------------------------------------------------------------------
+		// the cadence
 
 		/// <summary>Server: one of her attacks (never the last one again when another is possible); the channel only with three of
 		/// her minions up and its cooldown spent. Retargets first (the shared rule picks).</summary>
@@ -77,7 +77,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			NPC.netUpdate = true;
 		}
 
-		// --- the statue (user-set 2026-11-17), every 20% of her life -----------------------------------------------------------
+		// the statue, every 20% of her life
 
 		/// <summary>Server: has another <see cref="StatueStep"/> of her life gone since her last statue?</summary>
 		private bool StatueDue() {
@@ -141,7 +141,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		// --- the coin, every 4 s ---------------------------------------------------------------------------------------------
+		// the coin, every 4 s
 
 		/// <summary>Every side counts; the server flicks a coin every <see cref="CoinInterval"/> ticks (rolling what it hatches),
 		/// unless she already has <see cref="MaxMinions"/> minions (then it waits). The flick is drawn from the synced
@@ -153,7 +153,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 			if (coinClock == CoinInterval) {
 				if (JadeyMinion.Count(NPC.whoAmI) >= MaxMinions) {
-					coinClock = 0;                                 // at her cap: this coin is skipped (my call)
+					coinClock = 0;
 					return;
 				}
 				flickTick = 0;                                     // the flick starts; the coin leaves at its top
@@ -172,7 +172,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		// --- 1: the rope dart ------------------------------------------------------------------------------------------------
+		// 1: the rope dart
 
 		/// <summary>The spin (the telegraph, <see cref="SpinTicks"/>), then the throw at where the target will be; the cord is held
 		/// while the dart flies and comes home.</summary>
@@ -216,7 +216,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			return MathSafety.IsFinite(to) ? to : target.Center;
 		}
 
-		// --- 2: the petrify zone ---------------------------------------------------------------------------------------------
+		// 2: the petrify zone
 
 		/// <summary>The band is laid under the target as her arms rise; it snaps on its own clock; she slams her paws down with it.</summary>
 		private void DoZone() {
@@ -251,7 +251,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			return false;
 		}
 
-		// --- 3: the channel ---------------------------------------------------------------------------------------------------
+		// 3: the channel
 
 		/// <summary>1.2 s with her eyes aglow, then her minions are drawn into her and she heals (none left: nothing).</summary>
 		private void DoChannel() {
@@ -278,7 +278,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		// --- 4: the lasers ----------------------------------------------------------------------------------------------------
+		// 4: the lasers
 
 		/// <summary>The tick of laser <paramref name="k"/> (0-based) within the attack.</summary>
 		public static int LaserTick(int k) => LaserAim + k * LaserGap;
@@ -306,7 +306,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		// --- frames (shared by drawing and the spawn points: a pure function of the synced state) -----------------------------
+		// frames (shared by drawing and the spawn points: a pure function of the synced state)
 
 		/// <summary>The body frame now (the middle and near planes, the glow).</summary>
 		public int BodyFrame() {

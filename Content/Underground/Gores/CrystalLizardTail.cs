@@ -10,17 +10,13 @@ using R = Cogpunk.Content.Underground.NPCs.CrystalLizardRigData;
 namespace Cogpunk.Content.Underground.Gores
 {
 	/// <summary>
-	/// A Crystal Lizard's dropped tail (user, 2026-11-26: "a small chance to let go of his tail which keeps twitching on the ground
-	/// for some seconds while he scapes (just for cool detail animation)"): it falls and lies where it lands, its tip flicking up
-	/// (the sheet's four curls, never rotated: D4) in jerks that come slower and weaker, with a little hop on the strongest, for
-	/// <see cref="TwitchTicks"/>; then it lies still and fades away over <see cref="FadeTicks"/>.
-	/// <para>A gore: clients only, nothing synced (each client drops its own when the synced lizard lets go,
-	/// <see cref="NPCs.CrystalLizard"/>). Its own update replaces vanilla's (no spin, no bounce): gravity, the tiles' collision
-	/// (vanilla's <c>Collision.TileCollision</c>), friction on the ground. D0: a finite life; slow motion holds it like any gore.</para>
+	/// A Crystal Lizard's dropped tail: it falls and lies where it lands, its tip flicking up in jerks that come
+	/// slower and weaker, with a little hop on the strongest, for <see cref="TwitchTicks"/>; then it lies still and
+	/// fades away over <see cref="FadeTicks"/>.
 	/// </summary>
 	public class CrystalLizard_Tail : ModGore
 	{
-		public const int TwitchTicks = 4 * 60;                  // "keeps twitching on the ground for some seconds" (my call: 4 s)
+		public const int TwitchTicks = 4 * 60;
 		public const int FadeTicks = 40;
 		private const float Gravity = 0.25f, MaxFall = 9f;
 
@@ -61,8 +57,8 @@ namespace Cogpunk.Content.Underground.Gores
 
 			byte curl = 0;
 			if (age < TwitchTicks) {
-				int period = 9 + age / 6;                          // the jerks come slower ...
-				int strength = age < 90 ? 3 : age < 170 ? 2 : 1;   // ... and weaker
+				int period = 9 + age / 6;
+				int strength = age < 90 ? 3 : age < 170 ? 2 : 1;
 				int phase = age % period;
 				curl = (byte)(phase < strength ? phase + 1 : Math.Max(0, 2 * strength - phase - 1));
 				if (phase == 0 && strength == 3 && grounded && Main.rand.NextBool(2)) {

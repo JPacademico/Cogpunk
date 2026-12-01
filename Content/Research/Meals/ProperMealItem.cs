@@ -8,16 +8,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Meals
 {
 	/// <summary>
-	/// The four meals of the "Proper Meal" research node (user, 2026-11-24: "unlocks crafting recipes for 4 new meals"), each a
-	/// class's meal: eaten like vanilla food, cooked at a Cooking Pot, its buff lasting <see cref="BuffTicks"/> (20 minutes,
-	/// user-set). One at a time (my call, as vanilla's fed states and flasks replace each other): eating one takes the others'
-	/// buffs away. The recipes are locked until the node is researched (<see cref="ResearchRecipes"/>). Art:
-	/// art/research/make_meals_art.py.
-	/// <para>D2: the buff is added on the eater's client and synced by vanilla; the stats come from the buff on every side.</para>
+	/// The four meals of the "Proper Meal" research node, each a class's meal: eaten like vanilla food, cooked at a
+	/// Cooking Pot, its buff lasting <see cref="BuffTicks"/>. One at a time: eating one takes the others' buffs
+	/// away. The recipes are locked until the node is researched (<see cref="ResearchRecipes"/>).
 	/// </summary>
 	public abstract class ProperMealItem : CogpunkItem
 	{
-		public const int BuffTicks = 20 * 60 * 60;            // user-set: "for 20 minutes"
+		public const int BuffTicks = 20 * 60 * 60;
 
 		protected abstract int MealBuff { get; }
 
@@ -54,12 +51,13 @@ namespace Cogpunk.Content.Research.Meals
 		}
 	}
 
-	/// <summary>A proper meal's buff (<see cref="ProperMealItem"/>): +3% of the class's stats and +20 of a resource
-	/// (user-set for the mage and melee meals, "follow the same logic" for the other two).</summary>
+	/// <summary>
+	/// A proper meal's buff (<see cref="ProperMealItem"/>): +3% of the class's stats and +20 of a resource.
+	/// </summary>
 	public abstract class ProperMealBuff : CogpunkBuff
 	{
-		public const float Bonus = 0.03f;                      // user-set: 3%
-		public const int Pool = 20;                            // user-set: +20 max mana (mage) / max health (melee)
+		public const float Bonus = 0.03f;
+		public const int Pool = 20;
 		/// <summary>The four buffs' types (filled as they load; one meal at a time).</summary>
 		public static readonly List<int> All = new();
 

@@ -10,11 +10,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
-	/// The arena's rune bricks (2026-11-11): the Rune Brick's look and glow, lining the arena's vault and its dais.
-	/// <para>Unbreakable (user-set 2026-11-11: "the blocks of the main arena should be unbreakable"): no pickaxe, no
-	/// explosion, no hammer, no actuator (vanilla's actuators ask <c>WorldGen.CanKillTile</c>, decompiled
-	/// <c>Wiring.DeActive</c>), nothing placed over it, and world generation can't clear it; it drops nothing. Merges with the
-	/// ruins' other blocks (<see cref="RuinBlocks.Merge"/>).</para>
+	/// The arena's rune bricks: the Rune Brick's look and glow, lining the arena's vault and its dais.
+	/// <para>Unbreakable: no pickaxe, no explosion, no hammer, no actuator (vanilla's actuators ask
+	/// <c>WorldGen.CanKillTile</c>, decompiled <c>Wiring.DeActive</c>), nothing placed over it, and world generation
+	/// can't clear it; it drops nothing. Merges with the ruins' other blocks (<see
+	/// cref="RuinBlocks.Merge"/>).</para>
 	/// </summary>
 	public class FundamentalArenaRuneTile : CogpunkTile
 	{

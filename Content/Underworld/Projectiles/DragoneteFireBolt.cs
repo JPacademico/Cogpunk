@@ -14,24 +14,24 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Underworld.Projectiles
 {
 	/// <summary>
-	/// The Dragonete Miúdo's fire bolt (user-set 2026-11-11b: "spits fire bolts at a distance and if it misses it comes
-	/// flying trying to bite the player"): a little fireball flying straight at where its target stood, flickering, burning
-	/// out after <see cref="Lifetime"/> ticks or on the first wall. A hit may set the player on fire (<see cref="BurnChance"/>,
-	/// <see cref="BurnTicks"/>: vanilla's On Fire!, doubled in Expert by vanilla, decompiled <c>Player.AddBuff</c>).
+	/// The Dragonete Miúdo's fire bolt: a little fireball flying straight at where its target stood, flickering,
+	/// burning out after <see cref="Lifetime"/> ticks or on the first wall. A hit may set the player on fire (<see
+	/// cref="BurnChance"/>, <see cref="BurnTicks"/>: vanilla's On Fire!, doubled in Expert by vanilla, decompiled
+	/// <c>Player.AddBuff</c>).
 	/// <para>The miss: vanilla hurts a player with a hostile projectile on that player's own client (decompiled
-	/// <c>Projectile.Damage</c>), and the projectile's hit hook runs there only (<c>PlayerLoader.OnHurt</c>: the local
-	/// player), so the server judges it by its own overlap with any living player (<see cref="Touched"/>; the bolt goes out a
-	/// tick later, so the player's client sees the hit first); in singleplayer the hit hook marks it. A bolt that dies
-	/// untouched tells its dragonet (<c>ai[0]</c>, checked to be one) it missed (<see cref="DragoneteMiudo.BoltMissed"/>),
-	/// on the server or in singleplayer only. The hit player's client puts its own copy out at once.</para>
-	/// <para>D0/D1: finite life; no allocation; light, dust and sound on clients.</para>
+	/// <c>Projectile.Damage</c>), and the projectile's hit hook runs there only (<c>PlayerLoader.OnHurt</c>: the
+	/// local player), so the server judges it by its own overlap with any living player (<see cref="Touched"/>; the
+	/// bolt goes out a tick later, so the player's client sees the hit first); in singleplayer the hit hook marks
+	/// it. A bolt that dies untouched tells its dragonet (<c>ai[0]</c>, checked to be one) it missed (<see
+	/// cref="DragoneteMiudo.BoltMissed"/>), on the server or in singleplayer only. The hit player's client puts its
+	/// own copy out at once.</para>
 	/// </summary>
 	public class DragoneteFireBolt : CogpunkProjectile
 	{
 		public const int Lifetime = 90;
 		public const int Frames = 4, FrameTicks = 4, FrameSize = 16, FrameStride = 18;
-		public const float BurnChance = 0.5f;                       // my call
-		public const int BurnTicks = 120;                           // 2 s in Classic, 4 s in Expert (vanilla's LongerExpertDebuff)
+		public const float BurnChance = 0.5f;
+		public const int BurnTicks = 120;
 
 		private bool touched;                                       // the server's or the hit client's: it reached a player
 		private int touchedAt = -1;

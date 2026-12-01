@@ -19,45 +19,21 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Weapons
 {
 	/// <summary>
-	/// The <see cref="JadeRefractor"/>'s beam (user, 2026-11-24: "a continuous thin jade colored laser that aply jade curse and deal
-	/// 50% more damage to jade petrified enemies"): one held projectile that lives while its owner keeps firing, with the refractor
-	/// in the owner's hand pointing it at the cursor.
-	/// <list type="bullet">
-	/// <item>The line: from the lens to the first solid block, at most <see cref="DiamondCutterBeam.Range"/>, cut inside the
-	/// <see cref="DiamondCutterBeam.MaxTargets"/>th enemy it crosses (<see cref="DiamondCutterBeam.Measure"/>, the cutter's own
-	/// measure, made every tick on every side for the drawing; the hits are the owner's, from the same line).</item>
-	/// <item>The hits: each enemy on the line every <see cref="HitInterval"/> ticks (vanilla's local hit cooldown), ignoring
-	/// <see cref="DiamondCutterBeam.ArmorIgnore"/> of its defense, x<see cref="JadeRefractor.PetrifiedBonus"/> on an enemy turned
-	/// to jade, a jade curse stack on its first hit and every <see cref="CurseEvery"/>rd after (<see cref="JadeCurseNPC.Hit"/>:
-	/// two stacks a second, an enemy turned to jade after about a second and a half of beam; my call).</item>
-	/// <item>Its life: refreshed every tick; the owner ends it when the button is let go, the refractor is put away, items are
-	/// locked (an overheat) or no use has run for <see cref="GraceTicks"/> ticks (the steam ran out: a use pays as it starts).</item>
-	/// <item>The looks: the refractor drawn at the hand at the beam's angle (vanilla's held-gun way: flipped vertically when
-	/// aiming left), the arm held out along it; the beam a thin jade line of <see cref="SegmentLength"/> px pieces, its frames
-	/// shimmering, a star at the lens and where it stops, all added onto the scene (alpha 0); light along it; a hum.</item>
-	/// <item>The wind-up (user, 2026-11-26, 0.2.2: "jade refractor is to instant, add a 1 second wind up animation before the laser
-	/// comes out (no steam cost for the wind up)"): its first <see cref="WindUpTicks"/> ticks the refractor charges, aimed and
-	/// held out but with no beam and no hits: jade motes drawn in to the lens from a ring that closes on it, the lens's star
-	/// growing in (the spark sheet, fuller and faster as it fills), the light rising and a whine rising in pitch; in its last
-	/// <see cref="PreFireTicks"/> ticks a faint flicker of the beam's line shows where it will cut; then a flash and the laser.
-	/// The uses that fall in it cost nothing (<see cref="JadeRefractor.SteamCostFor"/>, <see cref="WindingUp"/>), but the
-	/// first only starts when the tank could pay a shot (no tank: the hint; too little: the overheat, as before).</item>
-	/// </list>
-	/// <para>D2: the owner's projectile; its direction is the velocity (never moved: <see cref="ShouldUpdatePosition"/>), sent
-	/// when it turns, at most every <see cref="SyncTicks"/> ticks; the wind-up counts in <c>ai[0]</c> on every side (the owner's
-	/// count comes with each sync, and only the owner's hits count); other clients follow the owner and keep it until the
-	/// owner's kill reaches them. D0/D1: the wall walk and the enemy pass are the cutter's (capped, no allocation); the
-	/// per-enemy curse counter is one array a beam, made on its first hit; dust and light on clients only, capped; the motes
-	/// are drawn, not spawned (a fixed count, no dust).</para>
+	/// The <see cref="JadeRefractor"/>'s beam: one held projectile that lives while its owner keeps firing, with the
+	/// refractor in the owner's hand pointing it at the cursor.
+	/// <para>The owner's projectile; its direction is the velocity (never moved: <see
+	/// cref="ShouldUpdatePosition"/>), sent when it turns, at most every <see cref="SyncTicks"/> ticks; the wind-up
+	/// counts in <c>ai[0]</c> on every side (the owner's count comes with each sync, and only the owner's hits
+	/// count); other clients follow the owner and keep it until the owner's kill reaches them.</para>
 	/// </summary>
 	public class JadeRefractorBeam : CogpunkProjectile
 	{
-		public const int WindUpTicks = 60;                        // user-set (0.2.2): "a 1 second wind up"
+		public const int WindUpTicks = 60;
 		public const int PreFireTicks = 12;                       // the beam's line flickers faintly before it fires
 		public const int Motes = 8;                               // drawn in to the lens through the wind-up
 		public const float MoteRing = 46f;                        // px: where they start
-		public const int HitInterval = 10;                        // six hits a second (D3: 13 x 6 x 1.12 = 87.4 eff DPS)
-		public const int CurseEvery = 3;                          // a stack on the first hit and every 3rd (every 2nd before the 2026-11-24 nerf)
+		public const int HitInterval = 10;                        // six hits a second
+		public const int CurseEvery = 3;
 		public const int GraceTicks = 4;                          // between two uses of the held refractor
 		public const int SyncTicks = 3;
 		public const float SyncAngle = 0.02f;
@@ -79,7 +55,7 @@ namespace Cogpunk.Content.Research.Weapons
 		/// <summary>The wind-up is over: the laser is out.</summary>
 		public bool Firing => WindUp >= WindUpTicks;
 
-		/// <summary>0..1: how far the wind-up has run.</summary>
+		/// <summary>0.1: how far the wind-up has run.</summary>
 		private float Charge => MathHelper.Clamp(WindUp / WindUpTicks, 0f, 1f);
 
 		/// <summary>The owner: <paramref name="player"/>'s refractor is still winding up, or has no beam yet (its next use lights
@@ -267,7 +243,7 @@ namespace Cogpunk.Content.Research.Weapons
 			}
 		}
 
-		// --- looks -----------------------------------------------------------------------------------------------------------
+		// looks
 
 		public override bool PreDraw(ref Color lightColor) {
 			Player owner = Main.player[Projectile.owner];
@@ -282,10 +258,13 @@ namespace Cogpunk.Content.Research.Weapons
 			return false;
 		}
 
-		/// <summary>The wind-up: <see cref="Motes"/> jade motes (the spark sheet's last, smallest frame) on a ring round the lens that
-		/// closes in on it as it fills, each turning and falling in at its own phase; the lens's star (the spark sheet) fading in,
-		/// its frames running faster as it fills; in the last <see cref="PreFireTicks"/> ticks the beam's line flickering faintly
-		/// where it will cut. All added onto the scene, pixel-snapped; drawn, never spawned (D1).</summary>
+		/// <summary>
+		/// The wind-up: <see cref="Motes"/> jade motes (the spark sheet's last, smallest frame) on a ring round the
+		/// lens that closes in on it as it fills, each turning and falling in at its own phase; the lens's star (the
+		/// spark sheet) fading in, its frames running faster as it fills; in the last <see cref="PreFireTicks"/> ticks
+		/// the beam's line flickering faintly where it will cut. All added onto the scene, pixel-snapped; drawn, never
+		/// spawned.
+		/// </summary>
 		private void DrawCharge(Vector2 dir) {
 			float c = Charge;
 			Vector2 lens = Projectile.Center - Main.screenPosition;

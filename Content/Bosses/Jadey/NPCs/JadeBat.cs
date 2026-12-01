@@ -14,15 +14,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.NPCs
 {
 	/// <summary>
-	/// Jade Bat (Morcego de Jade), one of Jadey's coin minions (user, 2026-11-16: "or 2 jade bats"): a carved jade bat with
-	/// verdigris wings and a gilt collar (art/bosses/jadey/make_jadey_art.py). Vanilla's bat flight (<c>aiStyle</c> 14 as the
-	/// Cave Bat: <c>AIType</c>), its hit lays a stack of the jade curse (my call: all of Jadey's jade bites curse, as her
-	/// attacks do). Only ever made by her coins (no natural spawn), two at a time; no loot (<see cref="JadeyMinion"/>).
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; T4 like Coghaven): against the Giant Bat's pre-Hardmode cousins
-	/// (the Cave Bat, terraria.wiki.gg: 16 life, 2 defense, 13 contact in Classic; the Jungle Bat 34 / 4 / 20): <see cref="Life"/>
-	/// life, <see cref="Defense"/> defense, <see cref="ContactDamage"/> contact (halved again as her minion: <see cref="JadeyMinion.LifeScale"/>).</para>
-	/// <para>D2: vanilla's AI and its sync; the curse on the hit player's own client (<see cref="JadeCursePlayer"/>). D1: a frame
-	/// from the game clock; the eyes' glow drawn added, no allocation.</para>
+	/// Jade Bat, one of Jadey's coin minions. Vanilla's bat flight (<c>aiStyle</c> 14 as the Cave Bat:
+	/// <c>AIType</c>), its hit lays a stack of the jade curse. Only ever made by her coins (no natural spawn), two
+	/// at a time; no loot (<see cref="JadeyMinion"/>).
 	/// </summary>
 	public class JadeBat : CogpunkNPC
 	{
@@ -72,8 +66,7 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 			NPC.spriteDirection = NPC.velocity.X > 0f ? 1 : -1;      // the art faces left
 		}
 
-		/// <summary>Drawn here, the body and then its eyes' glow added on top with the same transform (vanilla's own NPC draw
-		/// offsets the frame from the hitbox; this keeps both on the 2 px grid, centred on the hitbox, never rotated: D4).</summary>
+		/// <summary>Drawn here, the body and then its eyes' glow added on top with the same transform.</summary>
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
 			Texture2D tex = TextureAssets.Npc[Type].Value;
 			Rectangle frame = NPC.frame;

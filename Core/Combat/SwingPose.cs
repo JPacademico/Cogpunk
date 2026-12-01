@@ -5,20 +5,21 @@ using Terraria;
 namespace Cogpunk.Core.Combat
 {
 	/// <summary>
-	/// Poses a swung melee item (vanilla's swing style) at any blade angle, for custom swing curves (the Metal Wrench's slam,
-	/// 2026-11-05b) and, later, directional melee (docs/design/melee-mechanics-study.md).
-	/// <para>Angles are in the <b>facing frame</b>: radians, 0 = straight ahead, positive = downwards (screen y), negative =
-	/// up; -pi/2 points straight up, -pi straight back. The world angle is the same facing right and mirrored facing left.</para>
-	/// <para>How vanilla draws and poses it (decompiled 1.4.4): the held item of a swing is drawn at <c>itemLocation</c> turned
-	/// by <c>itemRotation</c> about its bottom-left corner (bottom-right facing left, the sprite flipped), and the sprite
-	/// points to its top right, so its blade lies along <c>itemRotation - pi/4</c> facing right
-	/// (<c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: origin <c>(W/2 - W/2 * direction, H)</c>); a composite arm at rotation
-	/// <c>r</c> points along <c>r + pi/2</c> and <c>Player.GetFrontHandPosition</c> gives its hand; the composite arms are reset
-	/// every tick in <c>ItemCheck_Inner</c> just before the use style is applied (<c>ItemLoader.UseStyle</c> runs after
-	/// vanilla's), so setting them in <c>UseStyle</c> holds for that tick's drawing (vanilla's own useStyle 9 does the same);
-	/// under reversed gravity vanilla poses as if upright and mirrors <c>itemLocation</c> and <c>itemRotation</c> at the
-	/// end, and <c>SetCompositeArmFront</c> mirrors the arm itself.</para>
-	/// <para>D1: pure math on value types, no allocation. D0: no tile or array access; non-finite input is ignored.</para>
+	/// Poses a swung melee item (vanilla's swing style) at any blade angle, for custom swing curves and, later,
+	/// directional melee (docs/design/melee-mechanics-study.md).
+	/// <para>Angles are in the <b>facing frame</b>: radians, 0 = straight ahead, positive = downwards (screen y),
+	/// negative = up; -pi/2 points straight up, -pi straight back. The world angle is the same facing right and
+	/// mirrored facing left.</para>
+	/// <para>How vanilla draws and poses it (decompiled 1.4.4): the held item of a swing is drawn at
+	/// <c>itemLocation</c> turned by <c>itemRotation</c> about its bottom-left corner (bottom-right facing left, the
+	/// sprite flipped), and the sprite points to its top right, so its blade lies along <c>itemRotation - pi/4</c>
+	/// facing right (<c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: origin <c>(W/2 - W/2 * direction, H)</c>); a
+	/// composite arm at rotation <c>r</c> points along <c>r + pi/2</c> and <c>Player.GetFrontHandPosition</c> gives
+	/// its hand; the composite arms are reset every tick in <c>ItemCheck_Inner</c> just before the use style is
+	/// applied (<c>ItemLoader.UseStyle</c> runs after vanilla's), so setting them in <c>UseStyle</c> holds for that
+	/// tick's drawing (vanilla's own useStyle 9 does the same); under reversed gravity vanilla poses as if upright
+	/// and mirrors <c>itemLocation</c> and <c>itemRotation</c> at the end, and <c>SetCompositeArmFront</c> mirrors
+	/// the arm itself.</para>
 	/// </summary>
 	public static class SwingPose
 	{
@@ -95,11 +96,9 @@ namespace Cogpunk.Core.Combat
 			return hand + d * along + n * below;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Curves
-		// ------------------------------------------------------------------------------------------------------------
 
-		/// <summary>0..1 of <paramref name="t"/> between <paramref name="from"/> and <paramref name="to"/>, clamped.</summary>
+		/// <summary>0.1 of <paramref name="t"/> between <paramref name="from"/> and <paramref name="to"/>, clamped.</summary>
 		public static float Phase(float t, float from, float to) => to <= from ? (t >= to ? 1f : 0f) : MathHelper.Clamp((t - from) / (to - from), 0f, 1f);
 
 		public static float EaseInCubic(float t) => t * t * t;
@@ -109,9 +108,7 @@ namespace Cogpunk.Core.Combat
 			return 1f - u * u * u;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Collision
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>True if the capsule from <paramref name="a"/> to <paramref name="b"/> with <paramref name="radius"/>
 		/// touches <paramref name="rect"/>. Exact: in 2D a segment that misses a box is nearest to it at an end of one of

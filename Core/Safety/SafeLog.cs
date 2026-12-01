@@ -5,10 +5,8 @@ using log4net;
 namespace Cogpunk.Core.Safety
 {
 	/// <summary>
-	/// Rate-limited logging. A log call that fires every tick is a "console loop" (D0): it floods
-	/// client.log/server.log, costs frame time and hides the real error. Every key is reported at most
-	/// <see cref="MaxReportsPerKey"/> times per load, followed by a single "suppressed" line.
-	/// Thread-safe, because world generation runs off the main thread.
+	/// Rate-limited logging. A log call that fires every tick is a "console loopsuppressed" line. Thread-safe,
+	/// because world generation runs off the main thread.
 	/// </summary>
 	public static class SafeLog
 	{

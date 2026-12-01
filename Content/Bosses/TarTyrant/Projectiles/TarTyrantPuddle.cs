@@ -10,11 +10,9 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 {
 	/// <summary>
-	/// Tar left on the ground by a <see cref="TarTyrantGlob"/> (user-set 2026-10-29: 3 tiles, 3 seconds, 1 second of tar
-	/// poisoning): for <see cref="Lifetime"/> ticks a player standing in it gets the Tar Plague for
-	/// <see cref="TarTyrant.PlagueTicks"/>, refreshed while inside. It deals no damage of its own (it never "hits": the
-	/// debuff is applied by each player's own client, which owns its movement and buffs; vanilla syncs player buffs, D2).
-	/// At most <see cref="MaxAlive"/> at once (D0/D1: the glob checks <see cref="CanSpawnMore"/>).
+	/// Tar left on the ground by a <see cref="TarTyrantGlob"/>: for <see cref="Lifetime"/> ticks a player standing
+	/// in it gets the Tar Plague for <see cref="TarTyrant.PlagueTicks"/>, refreshed while inside. It deals no damage
+	/// of its own. At most <see cref="MaxAlive"/> at once.
 	/// </summary>
 	public class TarTyrantPuddle : CogpunkProjectile
 	{

@@ -17,28 +17,23 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Projectiles
 {
 	/// <summary>
-	/// Jadey's jade coin (user, 2026-11-16: "Jadey should quickly throw a jade coin every 4 seconds during the fight, this jade
-	/// coin should spawn at random a jade golem, or 2 jade bats or jade beetle (...) were it lands after 0.5 seconds"): flicked
-	/// from her far paw in a short arc, spinning; where it lands it stands glowing for <see cref="HatchTicks"/> ticks (0.5 s,
-	/// the telegraph: a jade light rising, its colour telling what comes: a tall pillar for the Golem, two motes for the bats,
-	/// a low glow for the beetle), then bursts into its minion(s), made hers (<see cref="JadeyMinion"/>). Harmless itself.
-	/// <para><c>ai[0]</c>: what it hatches (<see cref="Kind"/>, rolled by the server at the throw, so every side shows the same
-	/// telegraph); <c>ai[1]</c>: Jadey's index; <c>ai[2]</c>: ticks since it landed (0: still flying). D2: the server's; every
-	/// side runs the same arc and the same landing (vanilla tile collision), and the server kills it and makes the minions
-	/// (<see cref="SafeSpawn"/>, refused rather than overflow). D0: a finite life (<see cref="MaxTicks"/>); no master, no
-	/// minion. D1: no allocation; dust and sound on clients.</para>
+	/// Jadey's jade coin: flicked from her far paw in a short arc, spinning; where it lands it stands glowing for
+	/// <see cref="HatchTicks"/> ticks (0.5 s, the telegraph. Harmless itself.
+	/// <para><c>ai[0]</c>: what it hatches (<see cref="Kind"/>, rolled by the server at the throw, so every side
+	/// shows the same telegraph); <c>ai[1]</c>: Jadey's index; <c>ai[2]</c>: ticks since it landed (0: still
+	/// flying).</para>
 	/// </summary>
 	public class JadeCoin : CogpunkProjectile
 	{
 		public enum Kind { Golem, Bats, Beetle }
 
-		public const int HatchTicks = 30;                       // user-set: 0.5 s after it lands
+		public const int HatchTicks = 30;
 
-		/// <summary>A statue coin's <c>ai[2]</c> (user-set 2026-11-17: "3 jade coins that spawn 1-2 random jade minions each"):
-		/// 1 + (count - 1) + 2 * (first + 3 * second), 1..18; 0 is an ordinary coin (it hatches by <c>ai[0]</c>).</summary>
-		/// <summary>Server: what a coin hatches: the bats or the beetle 2 times in 5 each, the Golem 1 in 5 (user, 2026-11-26: "jadey
-		/// summoning a golem is too frequent make so the chance for a golem to be summoned is lower than the beetle and bats";
-		/// a third each before). The roll travels as the coin's <c>ai[0]</c> (or the statue code).</summary>
+		/// <summary>
+		/// A statue coin's <c>ai[2]</c>: 1 + (count - 1) + 2 * (first + 3 * second), 1.18; 0 is an ordinary coin (it
+		/// hatches by <c>ai[0]</c>).</summary> <summary>Server: what a coin hatches: the bats or the beetle 2 times in
+		/// 5 each, the Golem 1 in 5. The roll travels as the coin's <c>ai[0]</c> (or the statue code).
+		/// </summary>
 		public static int RollKind() {
 			int r = Main.rand.Next(5);
 			return r < 2 ? (int)Kind.Bats : r < 4 ? (int)Kind.Beetle : (int)Kind.Golem;

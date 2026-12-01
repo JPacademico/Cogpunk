@@ -20,35 +20,22 @@ using R = Cogpunk.Content.OldBrassTown.NPCs.SheriffRigData;
 namespace Cogpunk.Content.OldBrassTown.NPCs
 {
 	/// <summary>
-	/// Sheriff (user-set 2026-11-04: "a sheriff robot mini boss with three sheriff stars that float above him and attack the
-	/// player then come back to him (every 2 seconds); he also shoots at the player, 6 bullets then reload like the bandits;
-	/// hard to kill; a chance to drop the Sheriff Badge; a rare spawn"), Old Brass Town's lawman. He walks at the target
-	/// until he is within <see cref="KeepRange"/>; with the target in sight within <see cref="SightRange"/> he draws (the
-	/// telegraph, <see cref="AimTicks"/> ticks, the hammer cocked), fires <see cref="Shots"/> rounds one every
-	/// <see cref="ShotInterval"/> ticks at the target as it is then (within <see cref="MaxAimAngle"/> of level), then stands
-	/// his ground and reloads for <see cref="ReloadTicks"/> ticks (a lawman doesn't run: that is his opening).
-	/// <para>His three <see cref="SheriffStar"/>s float over his hat on their own clock (reworked 2026-11-06, user: "higher
-	/// range to hit players but attack more slowly and different: one star every 2 seconds; stars that don't hit a player
-	/// cling to the terrain where they landed and come back to the sheriff, dealing damage to the players on the way back,
-	/// after the third shot"). A volley of <see cref="StarCycle"/> ticks: star k flashes and chimes for
-	/// <see cref="StarTelegraph"/> ticks and flies at the target's spot at <see cref="LaunchTick"/>(k), one every
-	/// <see cref="StarShotInterval"/> ticks (2 s), with <see cref="SheriffStar.OutTicks"/> ticks of reach (36 tiles; it was
-	/// 13.5). A star that touches a player flies home; one that misses sticks in the first block it meets (or hangs where its
-	/// reach ends). After the third shot the stuck stars rattle for <see cref="RecallTelegraph"/> ticks, a dotted line marking
-	/// the way home, and at <see cref="RecallTick"/> they tear loose and fly back through everything, hurting every player on
-	/// the line.</para>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Dark Mage, the Old One's Army's pre-Hardmode
-	/// mini-boss, decompiled 1.4.4 NPC 564: 800 life, 18 defense, 40 contact in Classic = 1600 / 18 / 80 in Expert):
-	/// <see cref="Life"/> life, <see cref="Defense"/> defense, no knockback (the user's "hard to kill"),
-	/// <see cref="ContactDamage"/> contact, bullets <see cref="BulletDamage"/>, stars <see cref="StarDamage"/>. A rare spawn
-	/// in Old Brass Town (<see cref="SpawnWeight"/>, one at a time). A mini-boss (<see cref="CogpunkSets.Miniboss"/>: the Metal
-	/// Wrench's riposte clashes on him). Drops 1 in <see cref="BadgeOdds"/> the <see cref="SheriffBadge"/>, 4-8 Tarnished Brass
-	/// Bars and his coins.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shots fired, <c>ai[3]</c> the stars' clock
-	/// (every side counts it, whether or not he has a target, so stuck stars always come home; the server's value rides
-	/// each sync); the server targets, decides, fires, launches the stars and keeps them (a fixed scan every
-	/// <see cref="StarCheckInterval"/> ticks respawns a missing one through <see cref="SafeSpawn"/>). D1: no allocation;
-	/// sounds and dust on clients.</para>
+	/// Sheriff, Old Brass Town's lawman. He walks at the target until he is within <see cref="KeepRange"/>; with the
+	/// target in sight within <see cref="SightRange"/> he draws (the telegraph, <see cref="AimTicks"/> ticks, the
+	/// hammer cocked), fires <see cref="Shots"/> rounds one every <see cref="ShotInterval"/> ticks at the target as
+	/// it is then (within <see cref="MaxAimAngle"/> of level), then stands his ground and reloads for <see
+	/// cref="ReloadTicks"/> ticks (a lawman doesn't run: that is his opening).
+	/// <para>His three <see cref="SheriffStar"/>s float over his hat on their own clock. A volley of <see
+	/// cref="StarCycle"/> ticks: star k flashes and chimes for <see cref="StarTelegraph"/> ticks and flies at the
+	/// target's spot at <see cref="LaunchTick"/>(k), one every <see cref="StarShotInterval"/> ticks (2 s), with <see
+	/// cref="SheriffStar.OutTicks"/> ticks of reach. A star that touches a player flies home; one that misses sticks
+	/// in the first block it meets (or hangs where its reach ends). After the third shot the stuck stars rattle for
+	/// <see cref="RecallTelegraph"/> ticks, a dotted line marking the way home, and at <see cref="RecallTick"/> they
+	/// tear loose and fly back through everything, hurting every player on the line.</para>
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shots fired, <c>ai[3]</c> the stars' clock
+	/// (every side counts it, whether or not he has a target, so stuck stars always come home; the server's value
+	/// rides each sync); the server targets, decides, fires, launches the stars and keeps them (a fixed scan every
+	/// <see cref="StarCheckInterval"/> ticks respawns a missing one through <see cref="SafeSpawn"/>).</para>
 	/// </summary>
 	public class Sheriff : GridWalkerNPC
 	{
@@ -60,8 +47,8 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public const float WalkSpeed = 1.1f, WalkAccel = 0.06f, JumpSpeed = 7.5f;
 		public const float SightRange = 36f * 16f;
 		public const float KeepRange = 10f * 16f;
-		public const int AimTicks = 30;                                     // the telegraph (D3: >= 30 at T0-T4)
-		public const int Shots = 6;                                         // user-set
+		public const int AimTicks = 30;                                     // the telegraph
+		public const int Shots = 6;
 		public const int ShotInterval = 12;
 		public const int ShootTicks = Shots * ShotInterval;
 		public const int ReloadTicks = 120;
@@ -70,17 +57,17 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public const float MaxAimAngle = 0.7f;
 		public const float LevelBand = 0.22f;
 		public const int MuzzleFlashTicks = 5;
-		public const int StarCount = 3;                                     // user-set
-		public const int StarShotInterval = 120;                            // "one star every 2 seconds" (user-set 2026-11-06)
-		public const int StarTelegraph = 30;                                // each throw's flash (D3: >= 30 at T0-T4)
+		public const int StarCount = 3;
+		public const int StarShotInterval = 120;
+		public const int StarTelegraph = 30;                                // each throw's flash
 		public const int RecallTelegraph = 30;                              // the stuck stars rattle, their way home marked
 		public const int RecallTelegraphTick = StarTelegraph + (StarCount - 1) * StarShotInterval + SheriffStar.OutTicks;
-		public const int RecallTick = RecallTelegraphTick + RecallTelegraph;   // "after the third shot" (user-set)
+		public const int RecallTick = RecallTelegraphTick + RecallTelegraph;
 		public const int RecallWindow = 90;                                 // the way back: 36 tiles at 12 px/tick is 48 ticks
 		public const int StarCycle = RecallTick + RecallWindow;             // 438 ticks: 3 throws and the recall
 		public const float StarEngageRange = 40f * 16f;                     // a throw needs the target this close (its reach: 36 tiles)
 		public const int StarCheckInterval = 60;
-		public const float SpawnWeight = 0.04f;                             // "a rare spawn" (user-set)
+		public const float SpawnWeight = 0.04f;
 		public const int BadgeOdds = 3;
 		public const float WalkAnimDistance = R.WalkStep;
 
@@ -90,7 +77,9 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		private Phase CurrentPhase => (Phase)State;
 		private ref float ShotsFired => ref NPC.ai[2];
 
-		/// <summary>The stars' clock (0 .. <see cref="StarCycle"/> - 1): their telegraphs, throws and the recall follow it.</summary>
+		/// <summary>
+		/// The stars' clock (0. <see cref="StarCycle"/> - 1): their telegraphs, throws and the recall follow it.
+		/// </summary>
 		public ref float StarClock => ref NPC.ai[3];
 
 		/// <summary>The clock tick star <paramref name="slot"/> is thrown at: one every <see cref="StarShotInterval"/>
@@ -165,7 +154,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<SheriffBadge>(), BadgeOdds));
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Items.LawHat>(), Items.LawHat.DropOdds));   // user-set 2026-11-09: 20%
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Items.LawHat>(), Items.LawHat.DropOdds));
 		}
 
 		protected override void UpdateState() {

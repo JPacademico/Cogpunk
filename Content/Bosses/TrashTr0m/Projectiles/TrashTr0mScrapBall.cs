@@ -13,9 +13,9 @@ using Terraria.ID;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Projectiles
 {
 	/// <summary>
-	/// The big scrap ball Trash-Tr0m spits when its suction caught nothing: a lob aimed to land on the target
-	/// (<see cref="TrashTr0m.BallisticVelocity"/>) that shatters on the ground. Its spin is four pre-rendered frames, a
-	/// quarter turn apart (D4: no runtime rotation).
+	/// The big scrap ball Trash-Tr0m spits when its suction caught nothing: a lob aimed to land on the target (<see
+	/// cref="TrashTr0m.BallisticVelocity"/>) that shatters on the ground. Its spin is four pre-rendered frames, a
+	/// quarter turn apart.
 	/// </summary>
 	public class TrashTr0mScrapBall : CogpunkProjectile
 	{

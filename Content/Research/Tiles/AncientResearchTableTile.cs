@@ -13,12 +13,9 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Research.Tiles
 {
 	/// <summary>
-	/// The Ancient Research Table (user-set 2026-11-18: "this research table structure can be interacted with right click and it
-	/// should open a menu with nodes"): a 3x2 oak table with clay pots of ink and the ancient book open on it, glowing jade. Right
-	/// click opens the research window (<see cref="ResearchUISystem.Open"/>) with a smart-interact outline, as vanilla's stations;
-	/// it counts as a table for housing. A soft jade light.
-	/// <para>D2: the window is the clicking client's; each player's research is their own. D0: the top-left is found from the
-	/// frame, bounded by the 3x2 size.</para>
+	/// The Ancient Research Table: a 3x2 oak table with clay pots of ink and the ancient book open on it, glowing
+	/// jade. Right click opens the research window (<see cref="ResearchUISystem.Open"/>) with a smart-interact
+	/// outline, as vanilla's stations; it counts as a table for housing. A soft jade light.
 	/// </summary>
 	public class AncientResearchTableTile : CogpunkTile
 	{

@@ -8,15 +8,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Underground.Items
 {
 	/// <summary>
-	/// The Tearstone (user, 2026-11-25: "a small chance to drop a accessory called "tearstone" that gives 10 defense when the
-	/// player is at full hp"): a ring set with a tear of the Crystal Lizards' crystal; +<see cref="FullHealthDefense"/> defense
-	/// while its wearer's life is full. A pre-Hardmode trinket that isn't a boss drop, so Scrappy Trunks can hold it (D3 note in
-	/// the cogpunk-dev skill §3.3). Judged in <see cref="TearstonePlayer.PostUpdateEquips"/>, after every piece of gear has
-	/// added its life, so another accessory's +life can't make "full" wrong for a tick.
+	/// The Tearstone: a ring set with a tear of the Crystal Lizards' crystal; +<see cref="FullHealthDefense"/>
+	/// defense while its wearer's life is full. A pre-Hardmode trinket that isn't a boss drop, so Scrappy Trunks can
+	/// hold it. Judged in <see cref="TearstonePlayer.PostUpdateEquips"/>, after every piece of gear has added its
+	/// life, so another accessory's +life can't make "full" wrong for a tick.
 	/// </summary>
 	public class Tearstone : CogpunkItem
 	{
-		public const int FullHealthDefense = 10;                        // user-set
+		public const int FullHealthDefense = 10;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(FullHealthDefense);
 

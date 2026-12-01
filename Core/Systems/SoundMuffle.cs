@@ -6,13 +6,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Systems
 {
 	/// <summary>
-	/// Muffled hearing for a moment, with a ringing over it (first used by the Fungimancer's rainbow mushroom blast, user
-	/// 2026-11-25: "tinnitus rigging sound that briefly muflles the other game sounds"). <see cref="Muffle"/> on a client: for its
-	/// length every sound effect and ambient sound plays at <see cref="Floor"/> of its volume, easing back to full over the last
-	/// <see cref="EaseTicks"/>, and the music dips (vanilla's own track fade, <c>Main.musicFade</c>, which vanilla brings back up
-	/// by itself); the <see cref="Tinnitus"/> ring is never muffled. Nothing touches the player's saved volume settings.
-	/// <para>The volume itself is scaled by <see cref="Hooks.SoundMuffleHooks"/> (a detour: tModLoader has no hook on a playing
-	/// sound's volume). D1: nothing per tick but a countdown.</para>
+	/// Muffled hearing for a moment, with a ringing over it. <see cref="Muffle"/> on a client: for its length every
+	/// sound effect and ambient sound plays at <see cref="Floor"/> of its volume, easing back to full over the last
+	/// <see cref="EaseTicks"/>, and the music dips (vanilla's own track fade, <c>Main.musicFade</c>, which vanilla
+	/// brings back up by itself); the <see cref="Tinnitus"/> ring is never muffled. Nothing touches the player's
+	/// saved volume settings.
 	/// </summary>
 	public sealed class SoundMuffle : ModSystem
 	{

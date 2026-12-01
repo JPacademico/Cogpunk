@@ -13,25 +13,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The Cog-launcher (Mechanist; user-set 2026-11-05: "a mechanist class weapon that shoots a spinning cog, like the scrap
-	/// armor does but without the bullet drop gravity, consuming 7 steam per shot; the cog should pierce up to 2 times and
-	/// bounce up to 3 times on walls, dealing 31 damage with a fast 24 use time and 5% crit; subsequent hits from the same cog
-	/// on the same enemy deal 50% more damage; crafted from a musket + 8 brass bars + 4 polished metal + 23 rusted cogs at an
-	/// anvil"). Redrawn 2026-11-05b (user: "it should look like a brass gun with a clocked cog that is shot with a piston, and
-	/// not a classic gunpowder gun"): a brass steam piston gun, a Rusted Cog clocked into the cup at its front and a steel ram
-	/// behind it. It fires that Rusted Cog (<see cref="CogLauncherCog"/>, spinning like the Scrap armor's) straight ahead,
-	/// which passes through <see cref="CogLauncherCog.Pierce"/> enemies, rebounds off <see cref="CogLauncherCog.MaxBounces"/>
-	/// walls, and hits an enemy it already hit for <see cref="CogLauncherCog.RepeatBonus"/>x.
+	/// The Cog-launcher. Redrawn -05b. It fires that Rusted Cog (<see cref="CogLauncherCog"/>, spinning like the
+	/// Scrap armor's) straight ahead, which passes through <see cref="CogLauncherCog.Pierce"/> enemies, rebounds off
+	/// <see cref="CogLauncherCog.MaxBounces"/> walls, and hits an enemy it already hit for <see
+	/// cref="CogLauncherCog.RepeatBonus"/>x.
 	/// <para>While it fires the game draws <see cref="CogLauncherLayer"/>'s frames instead of the item sprite
-	/// (<c>noUseGraphic</c>): the ram punched forward through the empty cup, back with the next cog dropping in, loaded.</para>
-	/// <para><see cref="Cost"/> steam a shot (a Mechanist weapon: no tank, no shot; an empty tank overheats). Recipe: the
-	/// Musket, or The Undertaker in a Crimson world (my call: vanilla's twin of the Musket; a Crimson world has none).
-	/// D2: the owner shoots and pays; the cog is the owner's projectile. Balance: docs/balance/weapons.csv.</para>
+	/// (<c>noUseGraphic</c>): the ram punched forward through the empty cup, back with the next cog dropping in,
+	/// loaded.</para>
 	/// </summary>
 	public class CogLauncher : MechanistWeapon
 	{
-		public const int Cost = 4, Damage = 31, UseTime = 24;      // user-set; Cost 7 -> 4 (0.2.2, user 2026-11-26: "decrease steam cost for the cog launcher by 3")
-		public const int BrassBars = 8, PolishedMetals = 4, RustedCogs = 28;   // user-set; the cogs 23 -> 28, x1.2 rounded (user, 2026-11-26)
+		public const int Cost = 4, Damage = 31, UseTime = 24;
+		public const int BrassBars = 8, PolishedMetals = 4, RustedCogs = 28;
 		public const float ShotSpeed = 13f;
 		public const float MuzzleDistance = 34f;                   // the hand to the cog's hub in the cup
 
@@ -46,7 +39,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = 1;                                         // + the player's base 4% = 5% (user-set)
+			Item.crit = 1;
 			Item.knockBack = 4f;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.useStyle = ItemUseStyleID.Shoot;

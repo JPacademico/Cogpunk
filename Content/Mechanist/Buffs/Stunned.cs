@@ -12,9 +12,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Buffs
 {
 	/// <summary>
-	/// Stunned (the Barrel Gun's fish, user-set 2026-11-11b: "a chance to stun enemies (only stun basic enemies, not bosses or
-	/// mini bosses)"): the enemy stops acting while it lasts (<see cref="StunnedNPC"/>). Only <see cref="StunnedNPC.CanStun"/>
-	/// enemies take it.
+	/// Stunned: the enemy stops acting while it lasts (<see cref="StunnedNPC"/>). Only <see
+	/// cref="StunnedNPC.CanStun"/> enemies take it.
 	/// </summary>
 	public class Stunned : CogpunkBuff
 	{
@@ -25,15 +24,16 @@ namespace Cogpunk.Content.Mechanist.Buffs
 	}
 
 	/// <summary>
-	/// What <see cref="Stunned"/> does, on every side: its AI is skipped (vanilla's gravity, applied after the AI, still pulls
-	/// a walker down; a flyer hangs where it was), it slides to a stop, its animation holds, it can't touch anyone, and gold
-	/// stars circle its head. The jade curse's petrification works the same way (<c>JadeCurseNPC</c>).
-	/// <para>Who can be stunned (<see cref="CanStun"/>): basic enemies only. Not bosses or mini-bosses
-	/// (<see cref="CogpunkSets.IsBossOrMiniboss"/>), nor a part of a body (worms, linked parts: a frozen head would drag its
-	/// tail), nor critters, town NPCs, projectile NPCs or anything that can't be hurt.</para>
-	/// <para>D2: the buff is the sync: the hitting player's client adds it, vanilla sends it to the server and the server to
-	/// every client (decompiled <c>NPC.AddBuff</c>: message 53, then 54), so every side skips the same ticks. D1: one buff
-	/// check a tick per NPC; the stars on clients only, from a cached texture.</para>
+	/// What <see cref="Stunned"/> does, on every side: its AI is skipped (vanilla's gravity, applied after the AI,
+	/// still pulls a walker down; a flyer hangs where it was), it slides to a stop, its animation holds, it can't
+	/// touch anyone, and gold stars circle its head. The jade curse's petrification works the same way
+	/// (<c>JadeCurseNPC</c>).
+	/// <para>Who can be stunned (<see cref="CanStun"/>): basic enemies only. Not bosses or mini-bosses (<see
+	/// cref="CogpunkSets.IsBossOrMiniboss"/>), nor a part of a body (worms, linked parts: a frozen head would drag
+	/// its tail), nor critters, town NPCs, projectile NPCs or anything that can't be hurt.</para>
+	/// <para>The buff is the sync: the hitting player's client adds it, vanilla sends it to the server and the
+	/// server to every client (decompiled <c>NPC.AddBuff</c>: message 53, then 54), so every side skips the same
+	/// ticks.</para>
 	/// </summary>
 	public sealed class StunnedNPC : GlobalNPC
 	{

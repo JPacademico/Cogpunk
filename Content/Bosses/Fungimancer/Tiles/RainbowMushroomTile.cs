@@ -9,11 +9,10 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Bosses.Fungimancer.Tiles
 {
 	/// <summary>
-	/// The rainbow mushroom (user-set 2026-11-19): a glowing mushroom whose cap runs through the rainbow, grown very rarely in a
-	/// glowing mushroom's place (<see cref="RainbowMushroomGrowth"/>). It glows in turning colours and drops nothing ("does not
-	/// drop"); breaking it wakes the <see cref="Fungimancer"/> there (<see cref="FungimancerSystem.SpawnFrom"/>, the server's).
-	/// A swing cuts it, as it does the glowing mushroom it replaced. Art: art/bosses/fungimancer/make_fungimancer_art.py.
-	/// D1: the light is arithmetic (no allocation); sparkles only near, throttled. D2: the spawn is the server's.
+	/// The rainbow mushroom: a glowing mushroom whose cap runs through the rainbow, grown very rarely in a glowing
+	/// mushroom's place (<see cref="RainbowMushroomGrowth"/>). It glows in turning colours and drops nothing ("does
+	/// not drop"); breaking it wakes the <see cref="Fungimancer"/> there (<see cref="FungimancerSystem.SpawnFrom"/>,
+	/// the server's). A swing cuts it, as it does the glowing mushroom it replaced.
 	/// </summary>
 	public class RainbowMushroomTile : CogpunkTile
 	{

@@ -17,58 +17,53 @@ using L = Cogpunk.Content.Secrets.Generation.FundamentalRuinsLayout;
 namespace Cogpunk.Content.Secrets.Generation
 {
 	/// <summary>
-	/// Builds the Fundamental Ruins (user-set 2026-11-10b: "a new area called Fundamental Ruins; it should always generate
-	/// replacing a random spider nest area on the world ... and a Fundamental Stone in a special room arena in the middle ...
-	/// like ancient ruins"; 2026-11-11: an unbreakable arena only in the middle, darker blocks; 2026-11-11b: "increase the
-	/// size of the ruins and rework its level design, it should be based on hollow knight metroidvania areas and the door to
-	/// the arena is sealed shut until the player activates 3 rune glyphs on the area, placed on the dead ends"). Runs after
-	/// vanilla's "Final Cleanup", when the spider nests and everything round them exist.
+	/// Builds the Fundamental Ruins. Runs after vanilla's "Final Cleanup", when the spider nests and everything
+	/// round them exist.
 	/// <para>Steps:
 	/// <list type="number">
-	/// <item>The nests: vanilla's spider caves are cavern pockets walled with Spider Wall (decompiled <c>Spread.Spider</c>:
-	/// wall 62 over 500-3500 open tiles). Their walls are found (every <see cref="ScanStep"/>th tile), each nest flood-filled
-	/// once (at most <see cref="MaxNestCells"/> cells) and measured.</item>
-	/// <item>The site: the footprint is the map's size (<see cref="FundamentalRuinsLayout"/>: 224 x 120 tiles), centred on a
-	/// random nest, inside the caverns, clear of every protected structure and of their blocks; no nest fits: random spots in
-	/// the caverns, then a sweep over them (the ruins always generate when there is room anywhere).</item>
-	/// <item>The nest goes (its Spider Wall and cobwebs), and in the footprint every pot, pile, chest and liquid; then its
-	/// open spaces are filled with stone (ores and the rock stay), so the map's passages are the only ways through.</item>
-	/// <item>The map is carved (mirrored left to right half of the time): air with the ruins' brick wall (fluted columns in
-	/// the gallery and the sanctum), stone platforms, brick ledges, water, spikes, rubble. Rock that borders a passage
-	/// becomes the ruins' brick, coral on its outer layer where the noise says the sea reached it, a glowing rune brick in a
-	/// vault now and then; kelp hangs from the ceilings.</item>
+	/// <item>The nests: vanilla's spider caves are cavern pockets walled with Spider Wall (decompiled
+	/// <c>Spread.Spider</c>: wall 62 over 500-3500 open tiles). Their walls are found (every <see
+	/// cref="ScanStep"/>th tile), each nest flood-filled once (at most <see cref="MaxNestCells"/> cells) and
+	/// measured.</item>
+	/// <item>The site: the footprint is the map's size (<see cref="FundamentalRuinsLayout"/>: 224 x 120 tiles),
+	/// centred on a random nest, inside the caverns, clear of every protected structure and of their blocks; no nest
+	/// fits: random spots in the caverns, then a sweep over them (the ruins always generate when there is room
+	/// anywhere).</item>
+	/// <item>The nest goes (its Spider Wall and cobwebs), and in the footprint every pot, pile, chest and liquid;
+	/// then its open spaces are filled with stone (ores and the rock stay), so the map's passages are the only ways
+	/// through.</item>
+	/// <item>The map is carved (mirrored left to right half of the time): air with the ruins' brick wall (fluted
+	/// columns in the gallery and the sanctum), stone platforms, brick ledges, water, spikes, rubble. Rock that
+	/// borders a passage becomes the ruins' brick, coral on its outer layer where the noise says the sea reached it,
+	/// a glowing rune brick in a vault now and then; kelp hangs from the ceilings.</item>
 	/// <item><b>The arena</b>, in the middle under the gate hall: a domed hall of Ancient Brick that nothing breaks
-	/// (<see cref="FundamentalArenaBrickTile"/>, its inner face set with unbreakable rune bricks), fluted pillars, two puddles,
-	/// kelp, stone platforms to fight from and to climb back out, and on a rune-brick dais the third Fundamental Stone
-	/// (<see cref="FundamentalStones.Ruins"/>, sealed by its shield until the area's boss falls). Its only way in is
-	/// <b>the sealed gate</b> in its crown, the gate hall's floor (<see cref="FundamentalSealTile"/>): solid and unbreakable
-	/// until the three rune glyphs are lit (<see cref="FundamentalRuinsSystem.LightGlyph"/>), then gone for good.</item>
-	/// <item>The three rune glyphs (<see cref="FundamentalGlyphTile"/>) on the map's three dead ends, the chest (a Water Chest:
-	/// vanilla's underground loot for its depth, and Rune Bricks) in the treasury; tunnels out from both entrances to the
-	/// nearest caves (<see cref="TunnelMax"/> at most).</item>
-	/// <item>Framed; registered (<see cref="FundamentalRuinsSystem.SetArea"/>, the gate's spot, a protected structure); the
-	/// Mysterious Map points at the arena (<see cref="MapTargetSystem.SetTarget"/>).</item>
-	/// </list></para>
-	/// <para>D0: <see cref="SafeGenPass"/> catches any failure (world creation goes on without the ruins); every tile through
-	/// <see cref="TileSafety"/> with the world's edit margin; every loop bounded by the footprint (the scan by the world, a
-	/// flood fill by <see cref="MaxNestCells"/>, the sites by <see cref="Attempts"/> and the sweep's steps, a tunnel by
-	/// <see cref="TunnelMax"/>); multi-tiles written whole and cleared whole-cell (no <c>KillTile</c>: no drops, no chained
-	/// framing during generation); chests removed from <c>Main.chest</c> with their tiles; the chest placed by vanilla's own
-	/// <c>AddBuriedChest</c> (a refused spot is logged, once). D2: the boxes and the gate's spot go to the world data.</para>
+	/// (<see cref="FundamentalArenaBrickTile"/>, its inner face set with unbreakable rune bricks), fluted pillars,
+	/// two puddles, kelp, stone platforms to fight from and to climb back out, and on a rune-brick dais the third
+	/// Fundamental Stone (<see cref="FundamentalStones.Ruins"/>, sealed by its shield until the area's boss falls).
+	/// Its only way in is <b>the sealed gate</b> in its crown, the gate hall's floor (<see
+	/// cref="FundamentalSealTile"/>): solid and unbreakable until the three rune glyphs are lit (<see
+	/// cref="FundamentalRuinsSystem.LightGlyph"/>), then gone for good.</item>
+	/// <item>The three rune glyphs (<see cref="FundamentalGlyphTile"/>) on the map's three dead ends, the chest (a
+	/// Water Chest: vanilla's underground loot for its depth, and Rune Bricks) in the treasury; tunnels out from
+	/// both entrances to the nearest caves (<see cref="TunnelMax"/> at most).</item>
+	/// <item>Framed; registered (<see cref="FundamentalRuinsSystem.SetArea"/>, the gate's spot, a protected
+	/// structure); the Mysterious Map points at the arena (<see cref="MapTargetSystem.SetTarget"/>).</item>
+	/// </list>
+	/// </para>
 	/// </summary>
 	internal sealed class FundamentalRuinsPass : SafeGenPass
 	{
-		// --- the nests ---
+		// the nests
 		public const int ScanStep = 3;
 		public const int MinNestCells = 150;
 		public const int MaxNestCells = 40000;
 		public const int MaxNests = 96;
-		// --- the footprint: the map's size ---
+		// the footprint: the map's size
 		public const int AreaWidth = L.Width * L.Cell, AreaHeight = L.Height * L.Cell;   // 224 x 120
 		public const int EdgeMargin = 70, SurfaceGap = 30, HellGap = 30;
 		public const int Attempts = 200, SweepStepX = 40, SweepStepY = 30;
 		public const int ClearMargin = 4;
-		// --- the arena (under the gate hall; the map's A block) ---
+		// the arena (under the gate hall; the map's A block)
 		public const int ArenaFloorRow = 89;                 // the arena floor's top row, from the footprint's top
 		public const int ArenaHalf = 30;                     // interior half-width
 		public const int ArenaTop = 26;                      // interior rows over the floor at the crown
@@ -84,7 +79,7 @@ namespace Cogpunk.Content.Secrets.Generation
 		public const int LadderY2 = 25, LadderHalf2 = 2;
 		public const int StonePlatformStyle = 43;            // vanilla's Stone Platform (decompiled Item 4416: tile 19, style 43)
 		public static readonly int[] ColumnX = { 11, 22 };
-		// --- the passages ---
+		// the passages
 		public const int ShellDepth = 2;                     // rock within this many tiles of a passage turns to brick
 		public const int WaterChestStyle = 17;               // vanilla's Water Chest (decompiled Item 1298: tile 21, style 17)
 		public const int RuneBricksMin = 10, RuneBricksMax = 20;
@@ -177,7 +172,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			carved = null;
 		}
 
-		// --- the nests ---------------------------------------------------------------------------------------------------
+		// the nests
 
 		private static int Key(int x, int y) => x * Main.maxTilesY + y;
 
@@ -242,7 +237,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			queue.Clear();
 		}
 
-		// --- the site -------------------------------------------------------------------------------------------------------
+		// the site
 
 		/// <summary>A random nest first (Fisher-Yates with the world's seed); then random spots in the caverns; then a sweep
 		/// over them in <see cref="SweepStepX"/> x <see cref="SweepStepY"/> steps (bounded by the world).</summary>
@@ -332,7 +327,7 @@ namespace Cogpunk.Content.Secrets.Generation
 						continue;
 					}
 					if (t.HasTile && (Main.tileFrameImportant[t.TileType] || t.TileType == TileID.Cobweb)) {
-						t.HasTile = false;                            // whole cell: no KillTile, no drops (D0)
+						t.HasTile = false;                            // whole cell: no KillTile, no drops
 					}
 					if (area.Contains(i, j)) {
 						t.LiquidAmount = 0;
@@ -356,7 +351,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			}
 		}
 
-		// --- cells ----------------------------------------------------------------------------------------------------------
+		// cells
 
 		private static void Solid(int x, int y, ushort type) {
 			if (!TileSafety.TryGetTile(x, y, out Tile t, TileSafety.EditMargin)) {
@@ -409,7 +404,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			t.TileFrameY = (short)(StonePlatformStyle * 18);
 		}
 
-		/// <summary>Smooth noise in 0..1 from the world's seed (coral patches): a hash on a 4-tile lattice, blended.</summary>
+		/// <summary>Smooth noise in 0.1 from the world's seed (coral patches): a hash on a 4-tile lattice, blended.</summary>
 		private static double Noise(int x, int y) {
 			static double Hash(int a, int b) => (((a * 73856093) ^ (b * 19349663) ^ (WorldGen._genRandSeed * 83492791)) & 0x7FFFFFFF) % 1000 / 1000.0;
 			int gx = (int)Math.Floor(x / 4.0), gy = (int)Math.Floor(y / 4.0);
@@ -429,7 +424,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			return c < line.Length ? line[c] : '#';
 		}
 
-		// --- the map ----------------------------------------------------------------------------------------------------------
+		// the map
 
 		/// <summary>Every cell of the map into tiles (rock and the arena's block are left as they are).</summary>
 		private void CarveLayout() {
@@ -564,7 +559,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			}
 		}
 
-		// --- the arena ------------------------------------------------------------------------------------------------------
+		// the arena
 
 		/// <summary>The arena's interior height over its floor in column offset <paramref name="dx"/> (0 outside it).</summary>
 		private int Inside(int dx) {
@@ -675,7 +670,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			}
 		}
 
-		// --- the chest and the tunnels ---------------------------------------------------------------------------------------
+		// the chest and the tunnels
 
 		/// <summary>The treasury's Water Chest, its bottom-left tile at (<paramref name="x"/>, <paramref name="y"/>) on the floor
 		/// under it: vanilla's own underground loot for its depth (<c>WorldGen.AddBuriedChest</c>) and a stack of Rune

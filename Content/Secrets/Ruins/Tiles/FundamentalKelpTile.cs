@@ -8,12 +8,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
-	/// Kelp hanging from the Fundamental Ruins' vaults (2026-11-10b): a strand of 1x1 pieces, each hanging from a solid block
-	/// or the piece above. Three strands (frame x, from the column, so a strand keeps its look and neighbours differ) and two pieces (frame y: a
-	/// stalk, or the tip when nothing hangs under it). Cut by anything that swings or hits it, like vines; a piece left with
-	/// nothing to hang from falls (and so does all of the strand under it), as vanilla's vines do.
-	/// <para>D0: <see cref="TileFrame"/> reads its neighbours through <see cref="TileSafety"/>; a strand is at most as long as
-	/// world generation made it, so the fall is bounded. D1: O(1) per tile.</para>
+	/// Kelp hanging from the Fundamental Ruins' vaults: a strand of 1x1 pieces, each hanging from a solid block or
+	/// the piece above. Three strands (frame x, from the column, so a strand keeps its look and neighbours differ)
+	/// and two pieces (frame y: a stalk, or the tip when nothing hangs under it). Cut by anything that swings or
+	/// hits it, like vines; a piece left with nothing to hang from falls (and so does all of the strand under it),
+	/// as vanilla's vines do.
 	/// </summary>
 	public class FundamentalKelpTile : CogpunkTile
 	{

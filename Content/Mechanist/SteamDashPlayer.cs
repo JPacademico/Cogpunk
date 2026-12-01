@@ -11,32 +11,15 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// The steam dash, learnt from the <see cref="MechArmy.Items.CogpunkerManual"/> (user-set 2026-10-28; one manual per
-	/// character, saved with the player as <see cref="SaveKey"/>). Reading it also adds <see cref="ManualSteamMax"/> to the
-	/// steam tank for good (<see cref="SteamPlayer.SteamMaxInnate"/>).
-	/// <list type="bullet">
-	/// <item><b>Input:</b> the <see cref="SteamDashSystem.Keybind"/> (default F; towards the held direction, or the way the
-	/// player faces), or a double tap left/right like vanilla's dash accessories when no other dash is equipped
-	/// (ExampleMod 1.4.4 <c>ExampleDashPlayer</c>: <c>doubleTapCardinalTimer</c> read in <see cref="ResetEffects"/>, no dash
-	/// with a vanilla dash, the Solar set or a mount).</item>
-	/// <item><b>Cost:</b> <see cref="SteamCost"/> steam (flat: the Polished set's discount is for weapons), then
-	/// <see cref="CooldownTicks"/> (4 s) before the next. Not enough steam: no dash, a dry click; never an overheat.</item>
-	/// <item><b>The dash:</b> <see cref="DashSpeed"/> px/tick for <see cref="DashTicks"/> ticks, flat (gravity held off, so
-	/// it crosses a gap), then it slows to a run. Projectiles pass through the player for the dash and
-	/// <see cref="ProjectileGraceTicks"/> after it (<see cref="CanBeHitByProjectile"/>). Bodies don't: touching an enemy
-	/// still hurts and knocks the player back, and the hit ends the dash so the knockback lands (<see cref="OnHitByNPC"/>).</item>
-	/// <item><b>Looks:</b> a ring of steam and brass sparks where it starts, vanilla's afterimage trail
-	/// (<c>armorEffectDrawShadowEOCShield</c>, as ExampleDashPlayer does), steam puffs streaming behind, a hiss and a whoosh;
-	/// a small chime and puff when it is ready again.</item>
-	/// </list>
-	/// <para>D2: the owner decides and moves its own player; a <see cref="SteamDashPacket"/> (player, direction) tells
-	/// everyone else, who replay only the looks. Hostile projectiles are checked on the hit player's own client
-	/// (decompiled <c>Projectile.Damage</c>), so the i-frames need no sync. D1: counters only; effects client-side.</para>
+	/// The steam dash, learnt from the <see cref="MechArmy.Items.CogpunkerManual"/>. Reading it also adds <see
+	/// cref="ManualSteamMax"/> to the steam tank for good (<see cref="SteamPlayer.SteamMaxInnate"/>).
+	/// <para>Hostile projectiles are checked on the hit player's own client (decompiled <c>Projectile.Damage</c>),
+	/// so the i-frames need no sync.</para>
 	/// </summary>
 	public sealed class SteamDashPlayer : ModPlayer
 	{
 		public const string SaveKey = "CogpunkerManual";
-		public const int ManualSteamMax = 25;          // 20, +5 (user, 2026-11-26: "increase amount of max steam that all max steam increasing itens give in 5 points")
+		public const int ManualSteamMax = 25;
 		public const int SteamCost = 15;
 		public const int CooldownTicks = 240;
 		public const int DashTicks = 12;
@@ -190,9 +173,7 @@ namespace Cogpunk.Content.Mechanist
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Looks (clients)
-		// ------------------------------------------------------------------------------------------------------------
 
 		private static readonly Color SteamWhite = new(238, 241, 243);
 

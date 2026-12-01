@@ -36,7 +36,7 @@ namespace Cogpunk.Content.Scrap.Generation
 		private const int SpawnClearance = 40;
 		private const int DungeonClearance = 60;
 		private const int Headroom = 2;              // free tiles required above the heap
-		private const int MaxSitesPerBiome = 600;    // hard cap on site checks per biome (D0: bounded search)
+		private const int MaxSitesPerBiome = 600;    // hard cap on site checks per biome
 		private const int VanillaBeachWidth = 380;   // fallback if GenVars.leftBeachEnd is unset
 
 		private int left;

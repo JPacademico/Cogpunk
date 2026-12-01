@@ -7,13 +7,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Tiles
 {
 	/// <summary>
-	/// Vault Gearwork (2026-11-16): the Jade Vault's shell, Jadey's arena under the Main Hall (user: "the arena room should be
-	/// unbreakable"): the island's bronze gearwork a shade darker, its gear rack inlaid with jade teeth
-	/// (art/coghaven/make_coghaven_art.py), so the hardened shell reads apart from the breakable core round it.
-	/// <para>Unbreakable, as the Fundamental Ruins' arena (<see cref="Secrets.Ruins.Tiles.FundamentalArenaBrickTile"/>): no
-	/// pickaxe, no explosion, no actuator (vanilla's actuators ask <c>WorldGen.CanKillTile</c>, decompiled
-	/// <c>Wiring.DeActive</c>), no slope or hammer, nothing placed over it, and world generation can't clear it; it drops
-	/// nothing (no item). It merges with Bronze Gearwork both ways so the core and the shell meet as one clump.</para>
+	/// Vault Gearwork: the Jade Vault's shell, Jadey's arena under the Main Hall: the island's bronze gearwork a
+	/// shade darker, its gear rack inlaid with jade teeth, so the hardened shell reads apart from the breakable core
+	/// round it.
+	/// <para>Unbreakable, as the Fundamental Ruins' arena (<see
+	/// cref="Secrets.Ruins.Tiles.FundamentalArenaBrickTile"/>): no pickaxe, no explosion, no actuator (vanilla's
+	/// actuators ask <c>WorldGen.CanKillTile</c>, decompiled <c>Wiring.DeActive</c>), no slope or hammer, nothing
+	/// placed over it, and world generation can't clear it; it drops nothing (no item). It merges with Bronze
+	/// Gearwork both ways so the core and the shell meet as one clump.</para>
 	/// </summary>
 	public class VaultGearworkTile : CogpunkTile
 	{

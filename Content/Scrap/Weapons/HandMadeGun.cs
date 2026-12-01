@@ -15,25 +15,22 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// Hand-made Gun (user-set 2026-11-27; updated 2026-11-28: "'hand-made gun' projectile should become a spark when it
-	/// bounces"): a crude pipe pistol held together by a brass cog and wire. Fires <see cref="HandMadeBullet"/> straight along
-	/// the cursor line, turning into a live Wand of Sparking spark on its wall ricochet, except 1 shot in 10
-	/// (<see cref="WhiffChance"/>) misfires with a sputter and coughs out a short-lived spark right from the barrel instead.
-	/// <para>D2: the misfire roll runs on the owner's client in <see cref="Shoot"/> and syncs through the spawned projectile;
-	/// the ricochet spark is spawned by the bullet's owner in <see cref="HandMadeBullet.OnTileCollide"/>.
-	/// Balance: docs/balance/weapons.csv (anchor the Platinum Bow, +2.8%).</para>
+	/// Hand-made Gun: a crude pipe pistol held together by a brass cog and wire. Fires <see cref="HandMadeBullet"/>
+	/// straight along the cursor line, turning into a live Wand of Sparking spark on its wall ricochet, except 1
+	/// shot in 10 (<see cref="WhiffChance"/>) misfires with a sputter and coughs out a short-lived spark right from
+	/// the barrel instead.
 	/// </summary>
 	public class HandMadeGun : CogpunkItem
 	{
-		public const int Damage = 18;                             // user-set
+		public const int Damage = 18;
 		public const int UseTime = 32;
 		public const float Knockback = 3f;
 		public const float ShotSpeed = 14f;                       // x2 updates = 28 px/tick
-		public const float WhiffChance = 0.10f;                   // user-set: 10%
+		public const float WhiffChance = 0.10f;
 		public const float WhiffDamageMultiplier = 0.5f;
 		public const float WhiffSparkSpeed = 7f;
 		public const float MuzzleDistance = 26f;
-		public const int CogCost = 1, BarCost = 4;                // user-set
+		public const int CogCost = 1, BarCost = 4;
 
 		private static readonly SoundStyle WhiffSound = SoundID.Item11 with { Pitch = -0.55f, Volume = 0.75f };
 

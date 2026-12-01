@@ -11,12 +11,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Visuals
 {
 	/// <summary>
-	/// Client-side zero-allocation foliage sway solver (<c>docs/design/visual-techniques-study.md</c> §4):
-	/// combines ambient wind / cavern air currents with spring-damper impulse rustling whenever players, NPCs,
-	/// or projectiles pass through <see cref="CogpunkFoliageTile"/> plants.
-	/// <para>D0: fixed power-of-two masked tile hash table (<see cref="CellCount"/> entries) so any world coordinate maps
-	/// safely in O(1) without out-of-range indexing; static arrays cleared on unload. D1: compact active-cell list iterates
-	/// only currently rustling tiles (typically 0–24 per frame), zero heap allocations.</para>
+	/// Client-side zero-allocation foliage sway solver (<c>docs/design/visual-techniques-study.md</c> §4): combines
+	/// ambient wind / cavern air currents with spring-damper impulse rustling whenever players, NPCs, or projectiles
+	/// pass through <see cref="CogpunkFoliageTile"/> plants.
 	/// </summary>
 	public sealed class FoliageSwaySystem : ModSystem
 	{
@@ -101,8 +98,10 @@ namespace Cogpunk.Core.Visuals
 			}
 		}
 
-		/// <summary>Returns the quantized lean frame in <c>0..4</c> (<c>2</c> = upright rest) combining ambient wind/draft
-		/// and entity pass-through spring sway.</summary>
+		/// <summary>
+		/// Returns the quantized lean frame in <c>0.4</c> (<c>2</c> = upright rest) combining ambient wind/draft and
+		/// entity pass-through spring sway.
+		/// </summary>
 		public static int GetLeanFrame(int i, int j, int biomeStyle) {
 			float time = Main.GlobalTimeWrappedHourly;
 			float wind;

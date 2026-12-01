@@ -12,27 +12,23 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// Sparkler (Mechanist; user-set 2026-11-27, updated 2026-11-28: "redesign the 'sparkler' it should have a small hammer
-	/// that hits a smal metal piece o the tip (so it looks like thats how it generate the sparks it shoots). increase damage to
-	/// 14"): a clockwork brass-and-oak striker pistol with a hardened metal anvil at the tip and a pivoting mechanical hammer
-	/// (<see cref="SparklerLayer"/>) that slams down onto the metal tip to shower <see cref="SparkCount"/> Wand of Sparking
-	/// sparks (<c>ProjectileID.WandOfSparkingSpark</c>) across a <see cref="SpreadDegrees"/>-degree cone for <see cref="Cost"/> steam.
-	/// <para>D3: <c>Item.crit = -1</c> plus the player's base 4% gives the requested 3% base crit (rule 9); local NPC immunity
-	/// lets all four sparks register at close quarters (~11-tile spark range, close-quarter Mechanist rule 10; anchor the T0
-	/// Platinum Broadsword, docs/balance/weapons.csv). D2: only the owner spawns and configures the burst in <see cref="Shoot"/>.</para>
+	/// Sparkler: a clockwork brass-and-oak striker pistol with a hardened metal anvil at the tip and a pivoting
+	/// mechanical hammer (<see cref="SparklerLayer"/>) that slams down onto the metal tip to shower <see
+	/// cref="SparkCount"/> Wand of Sparking sparks (<c>ProjectileID.WandOfSparkingSpark</c>) across a <see
+	/// cref="SpreadDegrees"/>-degree cone for <see cref="Cost"/> steam.
 	/// </summary>
 	public class Sparkler : MechanistWeapon
 	{
-		public const int Cost = 2;                                // user-set: 2 steam per attack
-		public const int Damage = 16;                             // user-set 0.6.2 (2026-11-29): increased from 14 to 16
-		public const int CritOffset = -1;                         // user-set: 3% base crit (-1 + player's base 4%)
-		public const int SparkCount = 4;                          // user-set: burst of 4 sparks
-		public const int UseTime = 48;                            // 0.8 s shotgun cadence (+22.8% point blank vs T0 anchor)
+		public const int Cost = 2;
+		public const int Damage = 16;
+		public const int CritOffset = -1;
+		public const int SparkCount = 4;
+		public const int UseTime = 48;
 		public const float SpreadDegrees = 24f;
 		public const float ShotSpeed = 7.5f, Knockback = 2f;
 		public const float MuzzleDistance = 34f;                  // from grip to the struck metal anvil at the tip
 		public const int LocalImmunityTicks = 15;
-		public const int CogCost = 3, BarCost = 3;                // user-set
+		public const int CogCost = 3, BarCost = 3;
 
 		public static readonly Vector2 Holdout = new(-8f, 2f);
 

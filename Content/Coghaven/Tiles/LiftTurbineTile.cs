@@ -16,18 +16,14 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Coghaven.Tiles
 {
 	/// <summary>
-	/// Lift Turbine (2026-11-06, user: "a base of cloud and cogs with steam turbines that emit smoke, to look like it's what
-	/// keeps the island flying (no actual gravity)"): a 4x6 brass turbine that hangs from the ceiling (the underside of
-	/// Coghaven, where <see cref="Generation.CoghavenPass"/> bolts five of them), its rotor turning behind the intake window
-	/// over the fire inside, smoke pouring down out of its nozzle. Purely a look: nothing lifts anything.
-	/// <para>Animated like ExampleMod 1.4.4's animated tiles: <see cref="Frames"/> frames on a <see cref="FrameHeight"/> px
-	/// stride, <see cref="TicksPerFrame"/> ticks each (a multiple of 4: tiles are redrawn every 4 updates), shared by every
-	/// turbine (O(1) in <see cref="AnimateTile"/>). The fire and the nozzle glow through <c>_Glow</c> at full brightness
-	/// (ExampleMod's animated glowmask tile), the nozzle lights its surroundings.</para>
-	/// <para>The smoke: <see cref="TurbineSmoke"/> puffs from the nozzle's middle cell, in <see cref="EmitParticles"/> (only
-	/// on clients, only for drawn tiles, at the frequency vanilla allows for the lighting mode), one roll in
-	/// <see cref="SmokeOneIn"/> and the effects setting (D1). The glow texture is cached once on clients (D1, D0: never
-	/// touched on a dedicated server).</para>
+	/// Lift Turbine: a 4x6 brass turbine that hangs from the ceiling (the underside of Coghaven, where <see
+	/// cref="Generation.CoghavenPass"/> bolts five of them), its rotor turning behind the intake window over the
+	/// fire inside, smoke pouring down out of its nozzle. Purely a look: nothing lifts anything.
+	/// <para>Animated like ExampleMod 1.4.4's animated tiles: <see cref="Frames"/> frames on a <see
+	/// cref="FrameHeight"/> px stride, <see cref="TicksPerFrame"/> ticks each (a multiple of 4: tiles are redrawn
+	/// every 4 updates), shared by every turbine (O(1) in <see cref="AnimateTile"/>). The fire and the nozzle glow
+	/// through <c>_Glow</c> at full brightness (ExampleMod's animated glowmask tile), the nozzle lights its
+	/// surroundings.</para>
 	/// </summary>
 	public class LiftTurbineTile : CogpunkTile
 	{

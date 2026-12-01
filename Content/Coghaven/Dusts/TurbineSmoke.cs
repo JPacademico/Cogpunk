@@ -5,12 +5,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Dusts
 {
 	/// <summary>
-	/// The smoke a <see cref="Tiles.LiftTurbineTile"/> pours down under Coghaven: pixel-art puffs (four sizes, 10x10 art each,
-	/// art/coghaven/make_coghaven_art.py) that billow as they sink, spread, slow down and fade. The puff grows by changing
-	/// frame, never by scaling (no mixels, D4); the fade is done in code (<see cref="GetAlpha"/>), the sheet is opaque.
-	/// <para>The age rides in <c>dust.fadeIn</c> (vanilla's dust field, unused while <see cref="Update"/> returns false), the
-	/// lifetime is <see cref="Lifetime"/> ticks. D1: no allocation, a few float operations a tick; spawned on clients only by
-	/// the turbine, through <c>SafeSpawn</c>.</para>
+	/// The smoke a <see cref="Tiles.LiftTurbineTile"/> pours down under Coghaven: pixel-art puffs that billow as
+	/// they sink, spread, slow down and fade. The puff grows by changing frame, never by scaling; the fade is done
+	/// in code (<see cref="GetAlpha"/>), the sheet is opaque.
 	/// </summary>
 	public class TurbineSmoke : ModDust
 	{

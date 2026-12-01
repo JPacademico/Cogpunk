@@ -16,25 +16,14 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Junkyard.Generation
 {
 	/// <summary>
-	/// Replaces the vanilla left beach and ocean with the Junkyard. Runs late (after "Micro Biomes" and the Rusted Scrap
-	/// heaps, like Calamity's Sulphurous Sea) and rebuilds the strip from the world edge to <c>GenVars.leftBeachEnd</c>
-	/// (300-380 tiles on every world size, the vanilla left beach), so nothing vanilla puts on the beach later survives in it.
-	/// <para>Sections, from the land towards the world edge:
-	/// <list type="number">
-	/// <item>Beach, 18-22 tiles: sand sloping gently down, palm trees, a few buried Rusted Scrap clumps and loose blocks.</item>
-	/// <item>Junkyard, 100-123 tiles: Rusted Scrap heaps half-buried in sand with water puddles between them, and a larger
-	/// central heap holding a buried Scrappy Trunk cache.</item>
-	/// <item>Deep pool, the rest: a sheer drop into water walled with Polished Metal, reaching halfway from the surface to
-	/// the underworld. Inside the Junkyard all water is drawn as steaming tar and burns (<see cref="Tar.TarWaterStyle"/>,
-	/// <see cref="Tar.TarPlayer"/>), so the whole pool is a tar pit.</item>
-	/// </list></para>
-	/// <para>Vanilla's big structures are kept away beforehand: the Dungeon is moved to the right
-	/// (<see cref="JunkyardLayoutPass"/>), the footprint is claimed in the structure map (<see cref="JunkyardReservePass"/>)
-	/// and the Shimmer is placed past it (<see cref="ShimmerPlacementPass"/>).</para>
-	/// <para>D0: every loop is bounded by the strip's size; tiles are written only inside <see cref="EdgeMargin"/>; vanilla
-	/// chests and signs inside the strip are unregistered before their tiles are cleared; as a last safety net the pool
-	/// floor is raised above anything it would still cut into (dungeon or temple brick and walls, the Shimmer), found in
-	/// one bounded scan. A failure is caught by <see cref="SafeGenPass"/> and world creation continues.</para>
+	/// Replaces the vanilla left beach and ocean with the Junkyard. Runs late (after "Micro Biomes" and the Rusted
+	/// Scrap heaps, like Calamity's Sulphurous Sea) and rebuilds the strip from the world edge to
+	/// <c>GenVars.leftBeachEnd</c> (300-380 tiles on every world size, the vanilla left beach), so nothing vanilla
+	/// puts on the beach later survives in it.
+	/// <para>Sections, from the land towards the world edge:</para>
+	/// <para>Vanilla's big structures are kept away beforehand: the Dungeon is moved to the right (<see
+	/// cref="JunkyardLayoutPass"/>), the footprint is claimed in the structure map (<see
+	/// cref="JunkyardReservePass"/>) and the Shimmer is placed past it (<see cref="ShimmerPlacementPass"/>).</para>
 	/// </summary>
 	internal sealed class JunkyardPass : SafeGenPass
 	{
@@ -57,7 +46,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 		private const int MinPoolInterior = 40;
 		private const int ConflictClearance = 4;      // rows kept between the pool floor and whatever it must not cut into
 		private const int ShimmerRadius = 125;        // WorldGen.ShimmerMakeBiome works within +-genRand.Next(105, 125)
-		private const int CacheFloorAboveGround = 0;  // 2026-11-28: the Scrappy Trunk cache always sits right on ground level
+		private const int CacheFloorAboveGround = 0;
 
 		private static readonly int[] CacheOres = {
 			ItemID.CopperOre, ItemID.TinOre, ItemID.IronOre, ItemID.LeadOre,
@@ -79,7 +68,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			scrap = (ushort)ModContent.TileType<RustedScrapTile>();
 			metal = (ushort)ModContent.TileType<PolishedMetalTile>();
 
-			// --- layout ---------------------------------------------------------------------------------------------
+			// layout
 			int right = ChooseStripRight();
 			int beachWidth = WorldGen.genRand.Next(BeachMinWidth, BeachMaxWidth + 1);
 			int yardWidth = WorldGen.genRand.Next(YardMinWidth, YardMaxWidth + 1);
@@ -105,7 +94,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			int seamWaterline = FindSeamWaterline(right, top, yardGround);
 			progress.Set(0.1);
 
-			// --- clear what vanilla left in the strip -----------------------------------------------------------------
+			// clear what vanilla left in the strip
 			Rectangle strip = new(EdgeMargin, top, right - EdgeMargin, poolBottom + FloorThickness - top);
 			// The sand fill under the old ocean can reach deeper than the pool floor on shallow worlds; chests there are
 			// non-solid tiles the fill would erase, so unregister everything down to the fill limit too.
@@ -113,7 +102,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			RemoveChestsAndSigns(new Rectangle(strip.X, strip.Y, strip.Width, Math.Max(strip.Bottom, fillLimit) - strip.Y));
 			DrainFormerCoast(right, Math.Max(strip.Bottom, fillLimit));
 
-			// --- pool and its walls -----------------------------------------------------------------------------------
+			// pool and its walls
 			for (int x = EdgeMargin; x < yardLeft; x++) {
 				bool wall = x <= leftWallEnd || x >= poolRight;
 				for (int y = top; y < poolBottom + FloorThickness; y++) {
@@ -138,7 +127,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			}
 			progress.Set(0.45);
 
-			// --- beach and yard ground ------------------------------------------------------------------------------
+			// beach and yard ground
 			surface = new int[right - yardLeft];
 			for (int x = yardLeft; x < right; x++) {
 				int s = x >= beachLeft
@@ -152,7 +141,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			}
 			progress.Set(0.6);
 
-			// --- main heap (where Trash-Tr0m spawns), side tar puddles, ground-level cache ---------------------------
+			// main heap (where Trash-Tr0m spawns), side tar puddles, ground-level cache
 			int centre = yardLeft + yardWidth / 2;
 			int centreHalf = WorldGen.genRand.Next(11, 15);
 			BuildHeap(centre, centreHalf, WorldGen.genRand.Next(10, 13), WorldGen.genRand.Next(4, 7));
@@ -161,7 +150,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			PlaceCache(centre, yardGround - CacheFloorAboveGround);
 			progress.Set(0.75);
 
-			// --- beach dressing ---------------------------------------------------------------------------------------
+			// beach dressing
 			for (int i = 0; i < Math.Max(2, beachWidth / 4); i++) {
 				int x = WorldGen.genRand.Next(beachLeft + 1, right - 1);
 				int y = surface[x - yardLeft] + WorldGen.genRand.Next(2, 7);
@@ -182,12 +171,12 @@ namespace Cogpunk.Content.Junkyard.Generation
 			}
 			progress.Set(0.9);
 
-			// --- record --------------------------------------------------------------------------------------------
+			// record
 			Rectangle surfaceArea = new(EdgeMargin, top, right - EdgeMargin, yardGround + 25 - top);
 			Rectangle poolArea = new(poolLeft, poolTop, poolRight - poolLeft, poolBottom - poolTop);
 			JunkyardSystem.SetBounds(surfaceArea, poolArea);
 			Foliage.CogpunkFoliageTile.SeedArea(surfaceArea, Foliage.CogpunkFoliageTile.BiomeJunkyard, chanceDenominator: 4);
-			// the tar pit's Fundamental Stone (user, 2026-11-10): on the pool's floor, in its middle, under the tar
+			// the tar pit's Fundamental Stone: on the pool's floor, in its middle, under the tar
 			int stoneLeft = poolLeft + (poolRight - poolLeft) / 2 - Secrets.FundamentalStoneTile.Width / 2;
 			if (!Secrets.FundamentalStones.TryPlace(Secrets.FundamentalStones.TarPit, stoneLeft, poolBottom)) {
 				SafeLog.Warn("Junkyard.NoStone", "Junkyard: the tar pit's Fundamental Stone didn't fit on the pool floor at x={0}.", stoneLeft);
@@ -195,8 +184,6 @@ namespace Cogpunk.Content.Junkyard.Generation
 			GenVars.structures?.AddProtectedStructure(strip);
 			surface = null;
 		}
-
-		// ------------------------------------------------------------------------------------------------------------
 
 		private static void Place(Tile tile, ushort type) {
 			tile.HasTile = true;
@@ -396,8 +383,7 @@ namespace Cogpunk.Content.Junkyard.Generation
 			}
 		}
 
-		/// <summary>2026-11-28 (user: "reduce the ammount of scrap mounts on the junkyard area leaving only the main one (where
-		/// trashtr0m spawns)"): places only spaced tar puddles along the flat flanks, with no secondary scrap mounds.</summary>
+		/// <summary>places only spaced tar puddles along the flat flanks, with no secondary scrap mounds.</summary>
 		private void BuildSidePuddles(int from, int to) {
 			int x = from + WorldGen.genRand.Next(4, 10);
 			for (int guard = 0; guard < 16 && x + 5 <= to; guard++) {

@@ -10,23 +10,19 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The Diamond Cutter (Mechanist; user-set 2026-11-11b: "add a new mechanist weapon called diamond cutter, it should be
-	/// crafted using a diamond and some platinum/gold bars. it should fire a precise instantaneous thin laser that can pierce
-	/// up to 3 enemies with 12% crit chance but 19 damage and 30 use time (8 steam per attack), it should not consume ammo
-	/// and should ignore 20% of enemy defense"). A jeweller's steam cutter with a cut diamond for a lens. Each use fires one
-	/// <see cref="DiamondCutterBeam"/>: a hitscan line from the diamond's point to the first wall (at most
-	/// <see cref="DiamondCutterBeam.Range"/>) that strikes the first <see cref="DiamondCutterBeam.MaxTargets"/> enemies along
-	/// it in the tick it is fired, ignoring <see cref="DiamondCutterBeam.ArmorIgnore"/> of their defense. No ammo: steam only.
-	/// <para>Recipe (my calls for the counts): <see cref="Diamonds"/> Diamond and <see cref="Bars"/> Gold or Platinum Bars at
-	/// an anvil (vanilla's Diamond Staff takes 8 Diamonds and Platinum). D2: the owner aims, pays and fires (vanilla runs
-	/// <c>Shoot</c> on the owner's client); the beam's length rides <c>ai[0]</c>, so every client draws the same line.
-	/// Balance: docs/balance/weapons.csv.</para>
+	/// The Diamond Cutter. A jeweller's steam cutter with a cut diamond for a lens. Each use fires one <see
+	/// cref="DiamondCutterBeam"/>: a hitscan line from the diamond's point to the first wall (at most <see
+	/// cref="DiamondCutterBeam.Range"/>) that strikes the first <see cref="DiamondCutterBeam.MaxTargets"/> enemies
+	/// along it in the tick it is fired, ignoring <see cref="DiamondCutterBeam.ArmorIgnore"/> of their defense. No
+	/// ammo: steam only.
+	/// <para>The owner aims, pays and fires (vanilla runs <c>Shoot</c> on the owner's client); the beam's length
+	/// rides <c>ai[0]</c>, so every client draws the same line.</para>
 	/// </summary>
 	public class DiamondCutter : MechanistWeapon
 	{
 		public const int Cost = 3, Damage = 27, UseTime = 30;      // 21 x 1.30, rounded to whole damage
 		public const int CritBonus = 12;                           // + the player's base 4% = 16%
-		public const int Diamonds = 1, Bars = 10;                  // "a diamond and some platinum/gold bars"
+		public const int Diamonds = 1, Bars = 10;
 		public const float Knockback = 2f;
 		/// <summary>The hand (the gun's grip) to the diamond's point along the barrel, game px.</summary>
 		public const float MuzzleDistance = 44f;

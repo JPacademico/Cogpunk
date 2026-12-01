@@ -11,13 +11,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// The Metal Wrench on guard (the parry window, <see cref="WrenchParry.ParryTicks"/>): the wrench swings up from the hip
-	/// in <see cref="RaiseTicks"/> ticks and is held up across the body, head high, in the front hand (vanilla's composite
-	/// arm, posed the way its own swings pose it: decompiled <c>Player.ItemCheck_ApplyUseStyle_Inner</c>,
-	/// <c>SetCompositeArmFront</c> + <c>GetFrontHandPosition</c>). Purely visual: the window itself is
-	/// <see cref="MetalWrenchPlayer"/>'s, which kills this when the guard ends early (a parry).
-	/// <para>D2: the owner spawns it, so every client sees the guard; it only reads its owner. D1: no allocation. Drawn by the
-	/// player as their held projectile with the item's own sprite, rotated to the pose like any swung weapon.</para>
+	/// The Metal Wrench on guard (the parry window, <see cref="WrenchParry.ParryTicks"/>): the wrench swings up from
+	/// the hip in <see cref="RaiseTicks"/> ticks and is held up across the body, head high, in the front hand
+	/// (vanilla's composite arm, posed the way its own swings pose it: decompiled
+	/// <c>Player.ItemCheck_ApplyUseStyle_Inner</c>, <c>SetCompositeArmFront</c> + <c>GetFrontHandPosition</c>).
+	/// Purely visual: the window itself is <see cref="MetalWrenchPlayer"/>'s, which kills this when the guard ends
+	/// early (a parry).
 	/// </summary>
 	public class MetalWrenchGuard : CogpunkProjectile
 	{
@@ -41,9 +40,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			Projectile.hide = true;                        // drawn by the player as heldProj
 			Projectile.timeLeft = WrenchParry.ParryTicks + 2;
 			Projectile.aiStyle = -1;
-			// 0.2.3: it never moves, and vanilla turns a projectile by its velocity after its AI (decompiled Projectile.Update,
-			// AutomaticallyChangesDirection): without this a guard held facing left was drawn facing right (the Jade Cursed
-			// Glaives' bug)
+			// It never moves, and vanilla turns a projectile by its velocity after its AI (decompiled Projectile.Update, AutomaticallyChangesDirection): without this a guard held facing left was drawn facing right (the Jade Cursed Glaives' bug)
 			Projectile.manualDirectionChange = true;
 		}
 

@@ -11,22 +11,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research
 {
 	/// <summary>
-	/// The 0.4.0 secret spark research chain (user-set 2026-11-27: "add a new secret node chain that reveals after the player
-	/// kills something with a spark projectile: 1 - 'sparkling!' that increases chance for sparks to set the enemy on fire. 2 -
-	/// 'better sparks' that increase spark lifetime/range (so it takes 1 more seconds to vanish). 3 - 'induced combustion' that
-	/// makes so enemies burst sparks when killed (2-4 sparks arround it at random). Each node should cost a reseach point"):
+	/// The 0.4.0 secret spark research chain:
 	/// <list type="bullet">
 	/// <item><see cref="IsSpark"/> covers vanilla's spark projectiles (<c>WandOfSparkingSpark</c>, <c>Spark</c>,
 	/// <c>WandOfFrostingFrost</c>) and Cogpunk's <see cref="ScrappyWandBolt"/>.</item>
-	/// <item><b>Better Sparks</b>: decompiled 1.4.4 <c>Projectile.AI</c> ignores <c>timeLeft</c> on vanilla sparks and kills them
-	/// at <c>ai[0] &gt;= 60f</c> (invisible while <c>ai[0] &lt;= 3f</c>). Once <c>ai[0] &gt;= 4f</c>, holding <c>ai[0]</c> back 30
-	/// ticks in straight flight and 30 ticks across the arc adds an exact +60 ticks (+1.0 s) of lifetime and extends forward
-	/// reach without losing dust visibility.</item>
-	/// <item><b>Induced Combustion</b>: updated 2026-11-28 (user: "the induced combustion node effect should chain trigger if an
-	/// enemy dies to another killed enemy spark"): enemies killed by an Induced Combustion spark also burst into 2-4 sparks,
-	/// carrying a generation counter (<see cref="ChainTagBase"/> + depth in <c>ai[2]</c>, unused by vanilla
+	/// <item><b>Better Sparks</b>: decompiled 1.4.4 <c>Projectile.AI</c> ignores <c>timeLeft</c> on vanilla sparks
+	/// and kills them at <c>ai[0] &gt;= 60f</c> (invisible while <c>ai[0] &lt;= 3f</c>). Once <c>ai[0] &gt;= 4f</c>,
+	/// holding <c>ai[0]</c> back 30 ticks in straight flight and 30 ticks across the arc adds an exact +60 ticks
+	/// (+1.0 s) of lifetime and extends forward reach without losing dust visibility.</item>
+	/// <item><b>Induced Combustion</b>: updated enemies killed by an Induced Combustion spark also burst into 2-4
+	/// sparks, carrying a generation counter (<see cref="ChainTagBase"/> + depth in <c>ai[2]</c>, unused by vanilla
 	/// <c>WandOfSparkingSpark</c>) capped at <see cref="MaxChainDepth"/> plus per-tick root-NPC deduplication and
-	/// <see cref="SafeSpawn"/>'s projectile reserve budget (D0 rule 4: chain reactions across enemy packs with guaranteed termination).</item>
+	/// <see cref="SafeSpawn"/>'s projectile reserve budget.</item>
 	/// </list>
 	/// </summary>
 	public static class ResearchSparks
@@ -67,7 +63,7 @@ namespace Cogpunk.Content.Research
 				&& killingProj.ai[2] >= ChainTagBase + 0.5f && killingProj.ai[2] < ChainTagBase + 200f) {
 				nextDepth = (int)MathF.Round(killingProj.ai[2] - ChainTagBase) + 1;
 				if (nextDepth > MaxChainDepth) {
-					return;                                          // D0 rule 4: bounded chain depth
+					return;                                          // rule 4: bounded chain depth
 				}
 			}
 			NPC root = target.realLife >= 0 && target.realLife < Main.maxNPCs && Main.npc[target.realLife].active
@@ -78,7 +74,7 @@ namespace Cogpunk.Content.Research
 				return;
 			}
 			if (lastBurstTick == Main.GameUpdateCount && lastBurstNpc == root.whoAmI) {
-				return;                                              // D0: never burst the same dying NPC twice on one tick
+				return;                                              // never burst the same dying NPC twice on one tick
 			}
 			lastBurstTick = Main.GameUpdateCount;
 			lastBurstNpc = root.whoAmI;
@@ -111,8 +107,10 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>Narrow <see cref="GlobalProjectile"/> applied strictly to spark projectiles (<see cref="ResearchSparks.IsSpark"/>)
-	/// for <b>Sparkling!</b> and <b>Better Sparks</b> (D1: zero overhead on all other projectiles).</summary>
+	/// <summary>
+	/// Narrow <see cref="GlobalProjectile"/> applied strictly to spark projectiles (<see
+	/// cref="ResearchSparks.IsSpark"/>) for <b>Sparkling!</b> and <b>Better Sparks</b>.
+	/// </summary>
 	public sealed class ResearchSparkGlobalProjectile : GlobalProjectile
 	{
 		private byte extraTicks;

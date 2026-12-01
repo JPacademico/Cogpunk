@@ -10,40 +10,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Altar
 {
 	/// <summary>
-	/// The quality-of-life recipes of the alpha (user, 2026-11-25: "add the quality of life crafting recipes from calamity for our
-	/// mod to ensure better player experience ... This quality of life crafts can only be crafting with a demon altar (or the new
-	/// demon table)"). Every one is made only at a Demon or Crimson Altar (vanilla's tile 26, both styles), which the
-	/// <see cref="DemonTableTile"/> counts as, and only once its research node is unlocked:
-	/// <list type="bullet">
-	/// <item><b>Lace Up</b> (<see cref="ResearchNodes.LaceUp"/>): Calamity's own two recipes (calamitymod.wiki.gg, "Vanilla item
-	/// recipes", read 2026-11-25): the Aglet from any Copper Bar x5 (copper or tin), the Anklet of the Wind from Jungle Spores x15,
-	/// Cloud x5 and Pink Gel x5. Added beside any other recipe for them (another mod's Aglet at an anvil stays as it is).</item>
-	/// <item><b>Bad Luck Protection</b> (<see cref="ResearchNodes.BadLuckProtection"/>; user, 2026-11-25: "unlocks the crafting
-	/// recipes from banners like calamity mod also has (craft a item that is a rare drop from a enemy using one or two bannner of
-	/// that enemy as recipe on the demon altar/table) ... banner shoud maintain the default terraria banner rules"): read from
-	/// vanilla's own drop database (every mod's loot included: tModLoader fills it with every <c>ModifyNPCLoot</c> before recipes
-	/// are added, decompiled <c>ItemDropDatabase.Populate</c>), every banner gets a recipe for each rare drop of the enemies it
-	/// counts (a chance of <see cref="RareChance"/> or less): one banner, or two for the rarest (rarer than 1 in
-	/// <see cref="TwoBannerOdds"/>). Banners themselves are vanilla's, untouched (50 kills each). A drop's game-mode, Hardmode,
-	/// mechanical-boss, Plantera and world-evil conditions become the recipe's; a drop tied to anything else (events, seeds, the
-	/// Blood Moon, a statue) is left out.</item>
-	/// <item><b>Crate Expectations</b> (<see cref="ResearchNodes.CrateExpectations"/>; "craft a fishing box item using 5 of the
-	/// same fishing box that the item can come from"): every fishing crate (<c>ItemID.Sets.IsFishingCrate</c>, any mod's) gets a
-	/// recipe for each piece of equipment it can hold (an item that doesn't stack: accessories, weapons, tools, mounts; ores,
-	/// potions and coins aren't "the item"), from <see cref="CratesPerItem"/> of that crate, with the drop's conditions as above.</item>
-	/// </list>
-	/// <para>D0: the generated recipes are read from foreign data at load time, so each generator is a boundary in a try/catch
-	/// (a failure logs once and leaves those recipes out); every type is range-checked. D1: load time only.</para>
+	/// The quality-of-life recipes of the alpha. Every one is made only at a Demon or Crimson Altar (vanilla's tile
+	/// 26, both styles), which the <see cref="DemonTableTile"/> counts as, and only once its research node is
+	/// unlocked:
 	/// </summary>
 	public sealed class AltarRecipes : ModSystem
 	{
 		public const string AnyCopperBar = "Cogpunk:AnyCopperBar", EvilBar = "Cogpunk:EvilBar", EvilStone = "Cogpunk:EvilStone",
 			EvilChunk = "Cogpunk:EvilChunk";
-		/// <summary>"A rare drop": a 5% chance or less (my call).</summary>
 		public const float RareChance = 0.05f;
-		/// <summary>A drop rarer than 1 in this many takes two banners, else one (user: "one or two bannner"; the line is my call).</summary>
 		public const int TwoBannerOdds = 50;
-		/// <summary>User-set: "using 5 of the same fishing box".</summary>
 		public const int CratesPerItem = 5;
 		/// <summary>Calamity's Aglet and Anklet of the Wind (calamitymod.wiki.gg).</summary>
 		public const int AgletCopper = 5, AnkletSpores = 15, AnkletClouds = 5, AnkletPinkGel = 5;

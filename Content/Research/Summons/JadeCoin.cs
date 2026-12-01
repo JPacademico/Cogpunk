@@ -11,30 +11,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Summons
 {
 	/// <summary>
-	/// The Jade Coin (user, 2026-11-24: "a new summon weapon called "jade coin" using a platinum coin + 8 jades. it should
-	/// summon a jade bat and if used again instead off summoning another bat it should evolve the bat into a jade beetle and
-	/// then into a jade golem and then into a jade loong (like defalult terraria cloud hard mode loong, but smaller and jade
-	/// colored), each version stronger than the previous (like default terraria ghost abigail flower summon does). since the
-	/// loong is the final form after that any more uses (if teh player still has summon slots) summons another bat that can
-	/// be evolved just like the other one"), crafted once the research node Jade Menagerie is unlocked (Jadey's manual).
-	/// <para>Built as vanilla's Abigail's Flower (decompiled 1.4.4: every use makes an invisible counter, projectile 970, that
-	/// takes the minion slot, and one visible Abigail, 963, with no slot of her own, grows with the counters): every use makes
-	/// a <see cref="JadeCoinCounter"/> (one slot); the visible <see cref="JadeSpirit"/>s take none, and spirit k shows
-	/// counters 4k+1 .. 4k+4 as a bat, a beetle, a golem's arm, a loong (<see cref="JadeSpirit.FormOf"/>): the fifth use starts a
-	/// second bat. Freeing a slot (vanilla sacrifices the oldest counter when another minion needs it) takes the youngest
-	/// spirit a form back.</para>
-	/// <para>Balance (D3, docs/balance/weapons.csv; anchor the Imp Staff, T4: Jadey's tier): every form is worth its slots
-	/// (<see cref="JadeSpirit.FormDamage"/>, <see cref="JadeSpirit.FormCooldown"/>), so N slots match N imps whatever the
-	/// mix, and each form hits harder than the one before. Summon crits are rolled by the spirits (D3 rule 9), and the crit
-	/// line is added back here.</para>
-	/// <para>D2: the owner's client uses it and spawns (owner-only player projectiles); every client derives the forms from
-	/// the owner's counters. D0: spawns through SafeSpawn; spirits capped at <see cref="JadeSpirit.MaxSpirits"/>.</para>
+	/// The Jade Coin, crafted once the research node Jade Menagerie is unlocked (Jadey's manual).
+	/// <para>Built as vanilla's Abigail's Flower (decompiled 1.4.4: every use makes an invisible counter, projectile
+	/// 970, that takes the minion slot, and one visible Abigail, 963, with no slot of her own, grows with the
+	/// counters): every use makes a <see cref="JadeCoinCounter"/> (one slot); the visible <see cref="JadeSpirit"/>s
+	/// take none, and spirit k shows counters 4k+1. 4k+4 as a bat, a beetle, a golem's arm, a loong (<see
+	/// cref="JadeSpirit.FormOf"/>): the fifth use starts a second bat. Freeing a slot (vanilla sacrifices the oldest
+	/// counter when another minion needs it) takes the youngest spirit a form back.</para>
 	/// </summary>
 	public class JadeCoin : CogpunkItem
 	{
-		/// <summary>The bat's bite (user, 2026-11-26: "jade coin base bat summon should be stronger as 10 damage is too low": 10
-		/// until then, then 15; 0.2.2, the same day: "increase jade coin summons damage", 18, +20% on every form, my call on the
-		/// amount); the other forms scale with it through <see cref="JadeSpirit.FormDamage"/> (18, 26, 36, 41).</summary>
 		public const int Damage = 18, UseTime = 36, ManaCost = 10;
 
 		public override void SetStaticDefaults() {

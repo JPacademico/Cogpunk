@@ -10,16 +10,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m
 {
 	/// <summary>
-	/// Trash-Tr0m's loot (user-set 2026-10-26), shared by the boss (<see cref="TrashTr0m.ModifyNPCLoot"/>) and its
-	/// <see cref="TrashTr0mBag"/>:
-	/// <list type="bullet">
-	/// <item>the <see cref="LostKey"/>, on the <b>first</b> kill in a world only (<see cref="FirstKillCondition"/>);</item>
-	/// <item>Expert and Master: a <see cref="TrashTr0mBag"/> per player (vanilla <c>ItemDropRule.BossBag</c>) holding
-	/// <see cref="MinScrap"/>-<see cref="MaxScrap"/> Rusted Scrap, <see cref="MinGold"/>-<see cref="MaxGold"/> Gold Coins and
-	/// one weapon from <see cref="WeaponPool"/>;</item>
-	/// <item>Classic: the same scrap and weapon dropped directly (the coins come from <c>NPC.value</c>, as for every
-	/// vanilla boss).</item>
-	/// </list>
+	/// Trash-Tr0m's loot, shared by the boss (<see cref="TrashTr0m.ModifyNPCLoot"/>) and its <see
+	/// cref="TrashTr0mBag"/>:
 	/// </summary>
 	public static class TrashTr0mLoot
 	{

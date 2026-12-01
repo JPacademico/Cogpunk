@@ -16,14 +16,14 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant.NPCs
 {
 	/// <summary>
-	/// A condensed tar bubble burped up by Tar Tyrant (user, 2026-10-29): it drifts slowly after its target, swelling over
-	/// <see cref="GrowTicks"/> (3 s); popped before then it is simply gone, otherwise it bursts into
-	/// <see cref="SlimesPerBurst"/> Living Tar. An NPC, so players can pop it (like vanilla's Detonating Bubble in Duke
-	/// Fishron's fight), with <see cref="Life"/> life; touching it does <see cref="ContactDamage"/> and gives the Tar Plague.
-	/// <para>D2: the server decides the burst and spawns the slimes; the drift is the same math on every side from the
-	/// synced position, velocity, target and age (<c>ai[0]</c>), resynced every <see cref="ResyncInterval"/> ticks. Seven
-	/// sizes drawn by the generator (never scaled at runtime), two wobble frames each; the hitbox grows with the drawing.
-	/// D0: it never spawns bubbles itself, and its slimes don't either.</para>
+	/// A condensed tar bubble burped up by Tar Tyrant: it drifts slowly after its target, swelling over <see
+	/// cref="GrowTicks"/> (3 s); popped before then it is simply gone, otherwise it bursts into <see
+	/// cref="SlimesPerBurst"/> Living Tar. An NPC, so players can pop it (like vanilla's Detonating Bubble in Duke
+	/// Fishron's fight), with <see cref="Life"/> life; touching it does <see cref="ContactDamage"/> and gives the
+	/// Tar Plague.
+	/// <para>The server decides the burst and spawns the slimes; the drift is the same math on every side from the
+	/// synced position, velocity, target and age (<c>ai[0]</c>), resynced every <see cref="ResyncInterval"/>
+	/// ticks.</para>
 	/// </summary>
 	public class TarTyrantBubble : CogpunkNPC
 	{

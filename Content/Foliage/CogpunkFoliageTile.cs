@@ -18,16 +18,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Foliage
 {
 	/// <summary>
-	/// Thematic small ambient foliage across Cogpunk's four biomes (0.6.0 visual quality update):
-	/// <list type="bullet">
-	/// <item><see cref="BiomeJunkyard"/> (0): Coppercoil Sprout (oxidized verdigris &amp; coiled copper wire)</item>
-	/// <item><see cref="BiomeCoghaven"/> (1): Jade-Blossom Sprig (sakura-jade blossoms, softly glowing in the dark)</item>
-	/// <item><see cref="BiomeWestworld"/> (2): Brass-Thorn Scrub (arid sage &amp; tarnished brass spines)</item>
-	/// <item><see cref="BiomeRuins"/> (3): Aether-Rune Frond (sunken sea-fern with bioluminescent spore pearls)</item>
-	/// </list>
-	/// Three growth stages (<c>0..2</c>, two silhouettes each) that naturally mature via <see cref="RandomUpdate"/>,
-	/// rendered at 60 FPS via <see cref="SpecialDraw"/> using 5 pre-baked pixel-art lean frames driven by
-	/// <see cref="FoliageSwaySystem"/> (wind + entity pass-through sway, zero mixels).
+	/// Thematic small ambient foliage across Cogpunk's four biomes: Three growth stages (<c>0.2</c>, two silhouettes
+	/// each) that naturally mature via <see cref="RandomUpdate"/>, rendered at 60 FPS via <see cref="SpecialDraw"/>
+	/// using 5 pre-baked pixel-art lean frames driven by <see cref="FoliageSwaySystem"/> (wind + entity pass-through
+	/// sway, zero mixels).
 	/// </summary>
 	public sealed class CogpunkFoliageTile : CogpunkTile
 	{
@@ -188,7 +182,7 @@ namespace Cogpunk.Content.Foliage
 			}
 		}
 
-		// --- Worldgen & Retrofit placement helpers -------------------------------------------------------------------
+		// Worldgen & Retrofit placement helpers
 
 		public static bool CanPlaceFoliageAt(int x, int y, int biome) {
 			if (!TileSafety.TryGetTile(x, y, out Tile cell, TileSafety.EditMargin) || cell.HasTile || cell.LiquidAmount > 0) {
@@ -233,7 +227,9 @@ namespace Cogpunk.Content.Foliage
 			cell.IsActuated = false;
 		}
 
-		/// <summary>Seeds varied growth stages (<c>0..2</c>) across a biome rectangle during worldgen or one-time retrofit.</summary>
+		/// <summary>
+		/// Seeds varied growth stages (<c>0.2</c>) across a biome rectangle during worldgen or one-time retrofit.
+		/// </summary>
 		public static int SeedArea(Rectangle bounds, int biome, int chanceDenominator) {
 			int placed = 0;
 			int x0 = Math.Max(TileSafety.EditMargin, bounds.Left);

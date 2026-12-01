@@ -7,9 +7,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Tar
 {
 	/// <summary>
-	/// A puff of steam rising off the tar (<see cref="TarSteamSystem"/>). It grows by switching between three hand-drawn
-	/// sizes instead of being scaled (no mixels, D4 rule 1) and fades in code (D4 rule 9). Sheet: 2 variants (columns) x
-	/// 3 growth stages (rows), 32x32 cells on a 34 px stride. Client only, like all dust.
+	/// A puff of steam rising off the tar (<see cref="TarSteamSystem"/>). It grows by switching between three
+	/// hand-drawn sizes instead of being scaled and fades in code. Sheet: 2 variants (columns) x 3 growth stages
+	/// (rows), 32x32 cells on a 34 px stride. Client only, like all dust.
 	/// </summary>
 	public class TarSteam : ModDust
 	{

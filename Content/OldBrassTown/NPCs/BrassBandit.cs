@@ -17,22 +17,16 @@ using R = Cogpunk.Content.OldBrassTown.NPCs.BrassBanditRigData;
 namespace Cogpunk.Content.OldBrassTown.NPCs
 {
 	/// <summary>
-	/// Brass Bandit (user-set 2026-11-04: "a bandit robot that shoots the player on sight with a rusty revolver: six bullets,
-	/// then it runs from the player to reload"), an outlaw of Old Brass Town. It ambles towards its target; the moment the
-	/// target is in sight within <see cref="SightRange"/> it draws and aims (the telegraph, <see cref="AimTicks"/> ticks: the
-	/// gun held on the target, the hammer clicking back), then fans all <see cref="Shots"/> chambers, one every
-	/// <see cref="ShotInterval"/> ticks, each aimed at the target as it is then (within <see cref="MaxAimAngle"/> of level:
-	/// straight above or below it, a player can't be hit), and turns tail to reload, running away from the target for
-	/// <see cref="ReloadTicks"/> ticks with the cylinder swung out, before it comes back for more.
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Antlion Charger, the underground desert's T2 fighter,
-	/// decompiled 1.4.4 NPC 508: 110 life, 16 defense, 38 contact in Classic = 220 / 16 / 76 in Expert, value 175):
-	/// <see cref="Life"/> life, <see cref="Defense"/> defense, <see cref="ContactDamage"/> contact (it fights at range),
-	/// bullets <see cref="BulletDamage"/>. Spawns only in Old Brass Town (<see cref="SpawnWeight"/>, the town's commonest).
-	/// Drops the anchor's coins and 1-3 Rusted Cogs.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shot count, <c>ai[3]</c> the direction it flees
-	/// (synced with the state change); the server targets, decides and fires (bullets through <see cref="SafeSpawn"/>, damage
-	/// through <see cref="ExpertStats.HostileProjectile"/>); every side runs the movement from the synced state. D1: no
-	/// allocation; sounds and dust on clients.</para>
+	/// Brass Bandit, an outlaw of Old Brass Town. It ambles towards its target; the moment the target is in sight
+	/// within <see cref="SightRange"/> it draws and aims (the telegraph, <see cref="AimTicks"/> ticks: the gun held
+	/// on the target, the hammer clicking back), then fans all <see cref="Shots"/> chambers, one every <see
+	/// cref="ShotInterval"/> ticks, each aimed at the target as it is then (within <see cref="MaxAimAngle"/> of
+	/// level: straight above or below it, a player can't be hit), and turns tail to reload, running away from the
+	/// target for <see cref="ReloadTicks"/> ticks with the cylinder swung out, before it comes back for more.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shot count, <c>ai[3]</c> the direction it
+	/// flees (synced with the state change); the server targets, decides and fires (bullets through <see
+	/// cref="SafeSpawn"/>, damage through <see cref="ExpertStats.HostileProjectile"/>); every side runs the movement
+	/// from the synced state.</para>
 	/// </summary>
 	public class BrassBandit : GridWalkerNPC
 	{
@@ -44,13 +38,13 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public const float KnockbackResist = 0.5f;
 		public const float WalkSpeed = 1.4f, WalkAccel = 0.08f, JumpSpeed = 7f;
 		public const float RunSpeed = 3.4f, RunAccel = 0.25f;
-		public const float SightRange = 30f * 16f;                         // "shoots on sight"
+		public const float SightRange = 30f * 16f;
 		public const float KeepRange = 7f * 16f;                           // it stops closing in here
-		public const int AimTicks = 30;                                     // the telegraph (D3: >= 30 at T0-T4)
-		public const int Shots = 6;                                         // a six-shooter (user-set)
+		public const int AimTicks = 30;                                     // the telegraph
+		public const int Shots = 6;
 		public const int ShotInterval = 14;
 		public const int ShootTicks = Shots * ShotInterval;
-		public const int ReloadTicks = 150;                                 // running away while it reloads (user-set)
+		public const int ReloadTicks = 150;
 		public const float BulletSpeed = 7f;                                // px per update: 14 px/tick (RustyBullet updates twice a tick)
 		public const float ShotSpread = 0.04f;                              // radians each way
 		public const float MaxAimAngle = 0.7f;                              // radians from level (40 degrees)
@@ -96,7 +90,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, ContactDamage, Defense);

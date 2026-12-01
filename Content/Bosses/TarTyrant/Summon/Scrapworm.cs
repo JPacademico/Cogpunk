@@ -6,10 +6,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TarTyrant.Summon
 {
 	/// <summary>
-	/// Scrapworm bait (user-set 2026-10-28): the caught <see cref="ScrapwormCritter"/> (vanilla's captured-critter setup:
-	/// release it by using it). On a hook in the Junkyard's tar it calls Tar Tyrant instead of a fish, the way the Truffle
-	/// Worm calls Duke Fishron in the ocean (<see cref="ScrapwormFishing"/>); anywhere else nothing bites it, so it is never
-	/// a super bait. Consumed when the boss is pulled out.
+	/// Scrapworm bait: the caught <see cref="ScrapwormCritter"/> (vanilla's captured-critter setup: release it by
+	/// using it). On a hook in the Junkyard's tar it calls Tar Tyrant instead of a fish, the way the Truffle Worm
+	/// calls Duke Fishron in the ocean (<see cref="ScrapwormFishing"/>); anywhere else nothing bites it, so it is
+	/// never a super bait. Consumed when the boss is pulled out.
 	/// </summary>
 	public class Scrapworm : CogpunkItem
 	{

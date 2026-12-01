@@ -6,19 +6,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Gems.Items
 {
-	/// <summary>
-	/// Jade Claws (Garras de Jade), a claw that digs and fights (user, 2026-11-24: "a new weapon/mining tool called "jade claws"
-	/// that can be found on hardmode fishing boxes, it has to be weaker than shroomite diggin claw but a powerfull pre-plantera
-	/// claw melee weapon/digging tool", with a design image: a gauntlet of plum lacquer and gold scrollwork, leather straps, and
-	/// four long jade crystal claws). Swung fast like the Shroomite Digging Claw.
-	/// <para>Balance (D3; docs/balance/weapons.csv; T5, Hardmode crates are open from the Wall of Flesh on): just under the
-	/// Shroomite Digging Claw (decompiled 1.4.4 <c>Item.SetDefaults</c> 2176: 45 damage, 12 animation / 4 use, 200% pick, 125% axe,
-	/// knockback 6): <see cref="Damage"/> every <see cref="SwingTicks"/> ticks (208 eff DPS against its 234, -11%),
-	/// <see cref="Pick"/>% pick (the Titanium Pickaxe's: everything before Chlorophyte), <see cref="Axe"/> x5 = 110% axe (the
-	/// Pickaxe Axe's), a swing every <see cref="UseTime"/> ticks when digging (between the Shroomite Claw's 4 and the pickaxes'
-	/// 7). Found in every Hardmode crate, 1 in <see cref="CrateOdds"/> (<see cref="JadeClawsCrates"/>; the rate is my call).
-	/// It lends nothing to the Combinator (a tool: <c>CombinatorTraits.NoPassives</c>). Art: art/gems/make_jade_claws_art.py.</para>
-	/// </summary>
+	/// <summary>Jade Claws, a claw that digs and fights. Swung fast like the Shroomite Digging Claw.</summary>
 	public class JadeClaws : CogpunkItem
 	{
 		public const int Damage = 40, SwingTicks = 12, UseTime = 5, Pick = 190, Axe = 22;

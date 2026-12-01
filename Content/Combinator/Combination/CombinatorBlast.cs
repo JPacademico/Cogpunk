@@ -12,13 +12,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Combinator.Combination
 {
 	/// <summary>
-	/// The area-burst trait's blast (<see cref="TraitKind.AreaBurst"/>, from bases whose own shots burst: the Scrap Launcher,
-	/// the Tar Bone Staff): an invisible owner projectile, a circle of <c>ai[0]</c> px that hurts every enemy in it once in its
-	/// first update, except the one the hit already struck (<c>ai[1]</c>), for the share of that hit's damage it was spawned
-	/// with (already the full hit's numbers: no class bonus or crit on top). A steam and brass puff shows it.
-	/// <para>D0: no loop: it is spawned from <c>EntitySource_Misc</c>, so <see cref="CombinedProjectile"/> gives it no traits,
-	/// and a player bursts at most once every <see cref="CooldownTicks"/> ticks; through <see cref="SafeSpawn"/> (refused when
-	/// the projectile array is near full). D2: spawned on the owner's client, synced by vanilla like any player projectile.</para>
+	/// The area-burst trait's blast (<see cref="TraitKind.AreaBurst"/>, from bases whose own shots burst: the Scrap
+	/// Launcher, the Tar Bone Staff): an invisible owner projectile, a circle of <c>ai[0]</c> px that hurts every
+	/// enemy in it once in its first update, except the one the hit already struck (<c>ai[1]</c>), for the share of
+	/// that hit's damage it was spawned with (already the full hit's numbers: no class bonus or crit on top). A
+	/// steam and brass puff shows it.
 	/// </summary>
 	public class CombinatorBlast : CogpunkProjectile
 	{

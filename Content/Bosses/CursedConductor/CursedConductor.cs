@@ -20,97 +20,54 @@ using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
 namespace Cogpunk.Content.Bosses.CursedConductor
 {
 	/// <summary>
-	/// The Cursed Conductor, Old Brass Town's boss (user-set 2026-11-04: "a train conductor robot that calls a spirit of a
-	/// big flying ghost train to attack the player in different patterns", T5 "same tier as the Wall of Flesh"), called with
-	/// the <see cref="CursedWhistle"/> inside the town. A robot conductor who floats on a turbine pumping smoke (user,
-	/// 2026-11-05b: "a turbine that pumps smoke on the bottom instead of the ghost floaty bottom"; it was a tail of ghost mist);
-	/// he never fights hand to hand (no contact damage, user 2026-11-05). The fight (user-set 2026-11-05):
-	/// <list type="bullet">
-	/// <item><b>Passive trains</b>: every <see cref="PassiveInterval"/> ticks (3 s; <see cref="EnragedPassiveInterval"/> below
-	/// half his life), with no gesture of his, a ghost train runs across the screen of the fighter farthest from him, after a
-	/// <see cref="PassiveTelegraph"/>-tick warning (1 s; 0.7 s below half): an <b>Express</b> along the player's row, coming in
-	/// from the screen edge away from him and vanishing at the edge towards him, a <b>Dive</b> down (or up: 50%) the
-	/// player's column, from one screen edge to the other (vanilla's 1920x1080 screen, <see cref="ScreenHalfWidth"/>), or
-	/// (user, 2026-11-09: "a new attack for the train where he can come diagonally, like a dive attack but diagonal, to add
-	/// more variance") a <b>Diagonal</b> dive at 45 degrees through the player, from the top or the bottom of the screen and
-	/// running towards his side; a third of the time each.</item>
-	/// <item><b>Lantern</b> (his main attack): every <see cref="LanternInterval"/> ticks (1.5 s) his lantern flares
-	/// (<see cref="ThrowWindup"/> ticks of warning: a halo of ghost light swells round its glass; since 2026-11-09 his arms
-	/// stay in their hold, user: "remove the arm animation from the lantern attack so it stays on this idle position, now
-	/// the visual cue for the attack is just a glow on the lantern") and it flings a fan of <see cref="Bolts"/>
-	/// (<see cref="EnragedBolts"/> below half) straight cursed bolts, <see cref="BoltSpread"/> apart, from the glass at his
-	/// target (the closest other fighter when the loop has trapped the target). A bolt
-	/// that hits curses for 6 s (<see cref="Buffs.ConductorCurse"/>: +25% from the train and the ghosts); the first of a fan's
-	/// bolts to strike a block opens a rift and a ghost rises from it <see cref="RiftDelay"/> ticks later
-	/// (<see cref="ConductorGhost"/>; one ghost a lantern attack, user 2026-11-10, <see cref="ClaimVolleyGhost"/>; at most
-	/// <see cref="MaxGhosts"/>).</item>
-	/// <item><b>Loop</b> (rare: every <see cref="LoopIntervalMin"/>-<see cref="LoopIntervalMax"/> ticks): a random fighter is
-	/// circled by the train for 3 laps (<see cref="GhostTrain.LoopLaps"/>) after a ring of ghost lights; two ghosts rise on
-	/// opposite sides inside the ring on its first lap only (user, 2026-11-10: "2 ghosts max while spinning";
-	/// <see cref="LoopGhostLaps"/>; it was two every lap); no passive train runs and the lantern never aims at the trapped
-	/// player meanwhile.</item>
-	/// <item><b>Whistle</b>: at 70%, 40% and 10% of his life he stops, blows his whistle and can't be hurt for
-	/// <see cref="WhistleTicks"/> ticks (7 s): the train runs a wave across the screen, left to right and then right to left
-	/// (6.5 s for the two), while ghosts rise out of the ground near the fighters, one a second.</item>
-	/// </list>
-	/// <b>Fury</b> (user, 2026-11-05: "enrage outside of the brass town area so players do not run from him"): while no
-	/// fighter is inside Old Brass Town his attacks hit <see cref="FuryDamage"/>x, the passive train comes every
-	/// <see cref="FuryPassiveInterval"/> ticks after <see cref="FuryPassiveTelegraph"/> of warning and he throws every
-	/// <see cref="FuryLanternInterval"/>. He leaves only when no living player is within <see cref="DespawnRange"/>.
-	/// Every telegraph is 30 ticks or more (D3, the Wall of Flesh's tier).
-	/// <para>Fighters (<see cref="IsFighter"/>): alive for <see cref="RespawnGraceTicks"/>, within <see cref="FightRange"/> of
-	/// him (a player elsewhere or just respawned is left alone). His target follows every boss's rule (<see cref="BossNPC"/>,
-	/// user 2026-11-09): the fighter doing the most damage, a different one every 5 s (with no damage yet, the closest, those
-	/// in the town first). He is a floaty boss (<see cref="Floaty"/>): while his target holds a melee weapon or wears melee
-	/// armor (<see cref="Core.Combat.MeleeFocus"/>) he floats in close, his near edge <see cref="MeleeGap"/> px from theirs and
-	/// his turbine just over their feet, well inside the Blade of Grass's reach (user: "the boss should maintain a melee
-	/// distance from this player while targeting it, within grass sword range"), following faster, and changes sides when
-	/// they pass him rather than flying back across.</para>
-	/// <para>Boss-fight rules (user, 2026-10-26): he materializes and tips his cap under a camera lock with a title card;
-	/// dies in a camera-locked cinematic (he slumps, his lantern and eyes go out, and the last ghost train comes for him and
-	/// blows him to bits: user 2026-11-05, "explode in tiny bits when hit by the train") with the "Defeated" card
-	/// (<see cref="BossNPC"/>); no natural spawns around him; his hitbox is his coat, head and cap from the art, and since
-	/// 2026-11-05b the turbine under them (solid machinery, down to <see cref="CursedConductorRigData.BodyBottom"/>).</para>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/bosses.csv; anchor the Wall of Flesh, terraria.wiki.gg Expert: 11200
-	/// life, 12 defense, 150 contact, eye lasers 44-60, the Hungry 60-120): <see cref="ExpertLife"/> life (+35% per extra
-	/// player), <see cref="BaseDefense"/> defense, no contact; the train <see cref="TrainDamage"/> head on (half from a wagon),
-	/// a bolt <see cref="BoltDamage"/>, a ghost <see cref="ConductorGhost.ExpertDamage"/>. Loot (<see cref="CursedConductorLoot"/>).</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the side he floats on, <c>ai[3]</c> flags (enraged,
-	/// furious, the whistles blown, the melee hover); the passive train's and the lantern's progress, the loop's centre and
-	/// target and the wave's point and phase in <see cref="SendExtraAI"/>. The server decides, targets and spawns; the float, the frames and the
-	/// telegraphs follow the synced state on every side. D1: no allocation per tick (fighters are counted in place).</para>
+	/// The Cursed Conductor, Old Brass Town's boss, called with the <see cref="CursedWhistle"/> inside the town. A
+	/// robot conductor who floats on a turbine pumping smoke; he never fights hand to hand. The fight: <b>Fury</b>:
+	/// while no fighter is inside Old Brass Town his attacks hit <see cref="FuryDamage"/>x, the passive train comes
+	/// every <see cref="FuryPassiveInterval"/> ticks after <see cref="FuryPassiveTelegraph"/> of warning and he
+	/// throws every <see cref="FuryLanternInterval"/>. He leaves only when no living player is within <see
+	/// cref="DespawnRange"/>. Every telegraph is 30 ticks or more.
+	/// <para>Fighters (<see cref="IsFighter"/>): alive for <see cref="RespawnGraceTicks"/>, within <see
+	/// cref="FightRange"/> of him (a player elsewhere or just respawned is left alone). His target follows every
+	/// boss's rule: the fighter doing the most damage, a different one every 5 s (with no damage yet, the closest,
+	/// those in the town first). He is a floaty boss (<see cref="Floaty"/>): while his target holds a melee weapon
+	/// or wears melee armor (<see cref="Core.Combat.MeleeFocus"/>) he floats in close, his near edge <see
+	/// cref="MeleeGap"/> px from theirs and his turbine just over their feet, well inside the Blade of Grass's
+	/// reach, following faster, and changes sides when they pass him rather than flying back across.</para>
+	/// <para>Boss-fight rules: he materializes and tips his cap under a camera lock with a title card; dies in a
+	/// camera-locked cinematic with the "Defeated" card (<see cref="BossNPC"/>); no natural spawns around him; his
+	/// hitbox is his coat, head and cap from the art, and b the turbine under them (solid machinery, down to <see
+	/// cref="CursedConductorRigData.BodyBottom"/>).</para>
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the side he floats on, <c>ai[3]</c> flags
+	/// (enraged, furious, the whistles blown, the melee hover); the passive train's and the lantern's progress, the
+	/// loop's centre and target and the wave's point and phase in <see cref="SendExtraAI"/>.</para>
 	/// </summary>
 	[AutoloadBossHead]
 	public partial class CursedConductor : BossNPC
 	{
 		public enum Phase { Intro, Hover, Loop, Whistle, Dying, Leaving, PhaseShift }
 
-		// --- stats (Expert, docs/balance/bosses.csv) -------------------------------------------------------------------
-		// 2026-11-18 (user: every boss 10-35% over its tier's vanilla boss, by difficulty): the Wall of Flesh's 11200 + 35%, the most
-		// mechanics of the four (it was 11000)
 		public const int ExpertLife = 15100;
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 14;
 		public const int TrainDamage = 150, BoltDamage = 60;        // the train head on; a wagon GhostTrain.CarDamageScale
 		public const float EnrageLifeFraction = 0.5f;
 		public const float FuryDamage = 1.5f;
-		public const float Whistle1 = 0.7f, Whistle2 = 0.4f, Whistle3 = 0.1f;   // user-set: every 30% of his life gone
+		public const float Whistle1 = 0.7f, Whistle2 = 0.4f, Whistle3 = 0.1f;
 
-		// --- the float and the fight ------------------------------------------------------------------------------------
+		// the float and the fight
 		public const int HitboxWidth = R.BodyRight - R.BodyLeft;
 		public const int HitboxHeight = R.BodyBottom - R.BodyTop;      // the coat, head and cap, and the turbine under them
 		public const int RigShiftX = (R.BodyLeft + R.BodyRight) / 2;   // the hitbox's middle from the rig origin (facing left)
 		public const float HoverOffsetX = 24f * 16f, HoverOffsetY = -10f * 16f;
 		public const float HoverSpeed = 7f, EnragedHoverSpeed = 9f, AttackDrift = 2.5f;
 		public const float HoverAccel = 0.08f, HoverApproach = 0.06f;
-		// the melee hover (user, 2026-11-09): his near edge MeleeGap px from his target's (the Blade of Grass reaches about
-		// 40 px past its wielder, MeleeGear.BladeOfGrassReach), his turbine's bell MeleeLift px over their feet; he follows
-		// faster and firmer, and takes the other side when they pass him by more than MeleeSideSwitch
+		// the melee hover: his near edge MeleeGap px from his target's (the Blade of Grass reaches about 40 px past its
+		// wielder, MeleeGear.BladeOfGrassReach), his turbine's bell MeleeLift px over their feet; he follows faster and
+		// firmer, and takes the other side when they pass him by more than MeleeSideSwitch
 		public const float MeleeGap = 16f, MeleeLift = 4f;
-		// the drift (BossNPC's floaty rule, user 2026-11-17): px either way of his hover spot, at range and in his melee hover
+		// the drift: px either way of his hover spot, at range and in his melee hover
 		public const float SwayX = 4f * 16f, BobY = 24f, MeleeSwayX = 12f, MeleeBobY = 8f;
-		// he eases into the melee hover over BossNPC.MeleeBlendTicks and tracks at BossNPC.MeleeTrackSpeed (user, 2026-11-25:
-		// "too abrupt ... slowly float into melee range"; he flew in at 12 px/tick with a 0.16 turn before)
+		// he eases into the melee hover over BossNPC.MeleeBlendTicks and tracks at BossNPC.MeleeTrackSpeed
 		public const float MeleeSideSwitch = 24f;
 		public const float FightRange = 125f * 16f;
 		public const int RespawnGraceTicks = 90;
@@ -119,51 +76,49 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		public const int LeaveGraceTicks = 180;
 		public const int CheckInterval = 10;
 
-		// --- the passive trains ----------------------------------------------------------------------------------------
-		public const int PassiveInterval = 180, EnragedPassiveInterval = 120, FuryPassiveInterval = 90;   // user-set: 3 s, 2 s
-		public const int PassiveTelegraph = 60, EnragedPassiveTelegraph = 42, FuryPassiveTelegraph = 36;   // user-set: 1 s, 0.7 s
+		// the passive trains
+		public const int PassiveInterval = 180, EnragedPassiveInterval = 120, FuryPassiveInterval = 90;
+		public const int PassiveTelegraph = 60, EnragedPassiveTelegraph = 42, FuryPassiveTelegraph = 36;
 		public const float PassiveSpeed = 24f;
 		public const float ScreenHalfWidth = 960f, ScreenHalfHeight = 540f;   // vanilla's 1920x1080 (NPC.sWidth, NPC.sHeight)
-		public const byte KindExpress = 0, KindDive = 1, KindDiagonal = 2;    // 2026-11-09: the diagonal dive (user-set)
+		public const byte KindExpress = 0, KindDive = 1, KindDiagonal = 2;
 		public static readonly float Diagonal = MathF.Sqrt(0.5f);
 
-		// --- the lantern (since 2026-11-09 no swing: its glass flares over ThrowWindup, the bolts fly, the halo fades) --------
-		public const int LanternInterval = 90, FuryLanternInterval = 60;     // user-set: every 1.5 s
+		public const int LanternInterval = 90, FuryLanternInterval = 60;
 		public const int ThrowWindup = 30, ThrowRelease = 10, ThrowRecover = 10;
 		public const int ThrowTicks = ThrowWindup + ThrowRelease + ThrowRecover;
 		public const int Bolts = 3, EnragedBolts = 5;
-		public const float BoltSpread = 0.38f, BoltSpeed = 8.5f;               // 22 degrees apart (it was 11: "too tight")
+		public const float BoltSpread = 0.38f, BoltSpeed = 8.5f;
 
-		// --- the loop --------------------------------------------------------------------------------------------------
+		// the loop
 		public const int LoopFirstTicks = 600, LoopIntervalMin = 1080, LoopIntervalMax = 1440;
 		public const int LoopTelegraph = 60;
-		public const float LoopRadius = 22f * 16f, LoopSpeed = 21f, LoopApproach = 60f * 16f;   // 21: "a bit faster" (was 18)
+		public const float LoopRadius = 22f * 16f, LoopSpeed = 21f, LoopApproach = 60f * 16f;
 		public const int LoopEnter = (int)(LoopApproach / LoopSpeed);
 		public const int LapTicks = (int)(MathHelper.TwoPi * LoopRadius / LoopSpeed);
 		public const int LoopRun = (int)(GhostTrain.LoopLaps * LapTicks);
 		public const int LoopTicks = LoopTelegraph + LoopEnter + LoopRun + (int)(GhostTrain.Length / LoopSpeed) + 10;
 		public const float LoopGhostRadius = LoopRadius * 0.6f;
 		public const int LoopGhostDelay = 40;
-		public const int LoopGhostLaps = 1;                                  // user, 2026-11-10: "2 ghosts max while spinning" (a pair, first lap only)
+		public const int LoopGhostLaps = 1;
 
-		// --- the whistle -----------------------------------------------------------------------------------------------
-		public const int WhistleTicks = 420;                                 // user-set: immune for 7 s
-		public const int WavePass1 = 30, WavePass2 = 225, WaveTelegraph = 45;  // the two waves fill 6.5 s (user-set)
+		// the whistle
+		public const int WhistleTicks = 420;
+		public const int WavePass1 = 30, WavePass2 = 225, WaveTelegraph = 45;
 		public const float WaveSpeed = 17f;
-		public const int GroundGhostInterval = 60, GroundGhostDelay = 45;      // user-set: a ghost a second
+		public const int GroundGhostInterval = 60, GroundGhostDelay = 45;
 		public const float GroundGhostReach = 25f * 16f;
 
-		// --- the ghosts ------------------------------------------------------------------------------------------------
+		// the ghosts
 		public const int MaxGhosts = 8;
-		public const int RiftDelay = 90;                                     // user-set: 1.5 s after a bolt lands
+		public const int RiftDelay = 90;
 		private const int VolleySerialWrap = 1_000_000;                      // the volley tokens stay exact as floats
 
-		// --- phase-shift (0.6.0, user: every 12 s quickly fades out & fades in targeting a different player, invincible) -----
-		public const int PhaseShiftInterval = 720;                           // 12 seconds
-		public const int PhaseShiftFade = 18;                                // 0.3 s fade-out + 0.3 s fade-in
+		public const int PhaseShiftInterval = 720;
+		public const int PhaseShiftFade = 18;
 		public const int PhaseShiftTicks = PhaseShiftFade * 2;               // 36 ticks total (0.6 s)
 
-		// --- intro, leaving, death ------------------------------------------------------------------------------------
+		// intro, leaving, death
 		public const int IntroTicks = 180, FadeTicks = 60;
 		public const int TitleTick = 70, TitleHoldTicks = IntroTicks - TitleTick + 45;
 		public const int TipStart = 72, TipRaise = 90, TipBow = 118, TipEnd = 146;
@@ -261,7 +216,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			NPC.height = HitboxHeight;
 			NPC.lifeMax = ExpertStats.Base(ExpertLife);
 			NPC.defense = BaseDefense;
-			NPC.damage = 0;                                   // no contact damage (user-set 2026-11-05)
+			NPC.damage = 0;
 			NPC.knockBackResist = 0f;
 			NPC.HitSound = SoundID.NPCHit4;
 			NPC.DeathSound = SoundID.NPCDeath6;
@@ -273,7 +228,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			NPC.value = Item.buyPrice(gold: 8);               // the Wall of Flesh's 8 gold (terraria.wiki.gg)
 			NPC.SpawnWithHigherTime(30);
 			if (!Main.dedServ) {
-				Music = MusicID.Boss5;                       // vanilla's "Boss 5" until his own track (user, 2026-11-26)
+				Music = MusicID.Boss5;
 			}
 		}
 
@@ -364,7 +319,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 				passiveDirY = 1;
 			}
 			if (passiveKind > KindDiagonal) {
-				passiveKind = KindExpress;                    // a kind from a newer version (D0)
+				passiveKind = KindExpress;                    // a kind from a newer version
 			}
 		}
 
@@ -379,7 +334,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		/// (<see cref="CursedConductorLoot"/>).</summary>
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<CursedConductorBag>()));
-			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.SheriffsLawBook>());   // 2026-11-17: one per player, first defeat
+			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.SheriffsLawBook>());
 			LeadingConditionRule classic = new(new Conditions.NotExpert());
 			CursedConductorLoot.AddClassic(classic);
 			npcLoot.Add(classic);
@@ -389,7 +344,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			potionType = ItemID.HealingPotion;             // the Wall of Flesh's tier
 		}
 
-		/// <summary>He never touches anyone (user-set 2026-11-05: "should not cause contact damage").</summary>
+		/// <summary>He never touches anyone.</summary>
 		public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
 
 		public override void OnKill() {
@@ -402,11 +357,9 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// State machine (every side; only the server changes state)
-		// ------------------------------------------------------------------------------------------------------------
 
-		/// <summary>Can't be hurt: materializing, blowing the whistle (user-set: immune 7 s), phase-shifting, fading away, dying.</summary>
+		/// <summary>Can't be hurt: materializing, blowing the whistle, phase-shifting, fading away, dying.</summary>
 		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.Whistle || CurrentPhase == Phase.PhaseShift
 			|| CurrentPhase == Phase.Leaving || CurrentPhase == Phase.Dying;
 
@@ -462,7 +415,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 					UpdateDeath();
 					break;
 				default:
-					StartHover();                              // an unknown state from a newer version (D0)
+					StartHover();                              // an unknown state from a newer version
 					break;
 			}
 			if (CurrentPhase == Phase.Hover || CurrentPhase == Phase.Loop) {
@@ -567,9 +520,11 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>Where he floats: beside and above his target, or (the melee hover) in close at their side, his turbine just
-		/// over their feet; round a point that follows his target with a lag, swaying side to side and up and down (BossNPC's
-		/// drift, user rule 2026-11-17), a little in his melee hover so he stays in a blade's reach.</summary>
+		/// <summary>
+		/// Where he floats: beside and above his target, or (the melee hover) in close at their side, his turbine just
+		/// over their feet; round a point that follows his target with a lag, swaying side to side and up and down, a
+		/// little in his melee hover so he stays in a blade's reach.
+		/// </summary>
 		private Vector2 HoverSpot(Player target) {
 			float side = Side == 0f ? 1f : Side;
 			Vector2 focus = FloatFocus(target);
@@ -579,8 +534,10 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return Vector2.Lerp(far, near, MeleeAmount);
 		}
 
-		/// <summary>Every side: he floats to his hover spot; into and out of the melee hover he slides over 1.5 s and tracks
-		/// slowly (BossNPC's melee approach, user 2026-11-25).</summary>
+		/// <summary>
+		/// Every side: he floats to his hover spot; into and out of the melee hover he slides over 1.5 s and tracks
+		/// slowly.
+		/// </summary>
 		private void Drift(float speed) {
 			Player target = TargetPlayer;
 			FaceTarget();
@@ -594,7 +551,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		// --- the lantern: his main attack, every 1.5 s (a sub-action: it runs over the hover and the loop) ------------------
+		// the lantern: his main attack, every 1.5 s (a sub-action: it runs over the hover and the loop)
 
 		private void UpdateThrow() {
 			if (throwTick < 0) {
@@ -661,10 +618,11 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>Server: <paramref name="bolt"/> landed; true if its volley may still raise its one ghost (user, 2026-11-10:
-		/// "only 1 ghost per lantern attack"). The first bolt of a volley to land claims the volley's token: every bolt of
-		/// that volley loses it (server-side state only; clients never open rifts), so the rest just burst. One pass over the
-		/// projectiles, no allocation.</summary>
+		/// <summary>
+		/// Server: <paramref name="bolt"/> landed; true if its volley may still raise its one ghost. The first bolt of
+		/// a volley to land claims the volley's token: every bolt of that volley loses it (server-side state only;
+		/// clients never open rifts), so the rest just burst. One pass over the projectiles, no allocation.
+		/// </summary>
 		public static bool ClaimVolleyGhost(Projectile bolt) {
 			float token = bolt.ai[1];
 			if (token <= 0f) {
@@ -679,7 +637,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return true;
 		}
 
-		// --- the passive trains: every 3 s at the farthest fighter, with no gesture ---------------------------------------
+		// the passive trains: every 3 s at the farthest fighter, with no gesture
 
 		private void UpdatePassive() {
 			if (passiveTick < 0) {
@@ -772,7 +730,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return strength > 0f;
 		}
 
-		// --- the loop: a random fighter circled for 3 laps, two ghosts a lap ---------------------------------------------
+		// the loop: a random fighter circled for 3 laps, two ghosts a lap
 
 		private void StartLoop() {
 			Player target = RandomFighter();
@@ -819,7 +777,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		// --- the whistle: at 70%, 40% and 10% of his life, immune for 7 s, two waves, ghosts out of the ground --------------
+		// the whistle: at 70%, 40% and 10% of his life, immune for 7 s, two waves, ghosts out of the ground
 
 		private bool WhistleDue() {
 			float life = NPC.life / (float)Math.Max(1, NPC.lifeMax);
@@ -867,7 +825,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 				}
 			}
 			if ((t == WavePass1 + WaveTelegraph || t == WavePass2 + WaveTelegraph) && locked != Vector2.Zero) {
-				float dir = t < WavePass2 ? 1f : -1f;          // left to right, then right to left (user-set)
+				float dir = t < WavePass2 ? 1f : -1f;
 				Vector2 from = new(locked.X - dir * ScreenHalfWidth, locked.Y + GhostTrain.WaveAmplitude * MathF.Sin(wavePhase));
 				SendTrain(from, new Vector2(dir * WaveSpeed, 0f), GhostTrain.Route.Wave, 2f * ScreenHalfWidth, new Vector2(0f, wavePhase));
 			}
@@ -883,8 +841,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>Server: a rift on the ground near a random fighter (the surface found by a bounded scan down from above
-		/// them, D0: <see cref="TileSafety"/>).</summary>
+		/// <summary>Server: a rift on the ground near a random fighter.</summary>
 		private void GroundGhost() {
 			Player target = RandomFighter();
 			if (target == null) {
@@ -904,10 +861,9 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			OpenRift(NPC.GetSource_FromAI(), at, GroundGhostDelay, Furious);
 		}
 
-		// --- trains, rifts and ghosts -------------------------------------------------------------------------------------
+		// trains, rifts and ghosts
 
-		/// <summary>Server: one ghost train (D0: through <see cref="SafeSpawn"/>, refused rather than overwriting).
-		/// <paramref name="extra"/>: the loop's centre, or (0, phase) for a wave.</summary>
+		/// <summary>Server: one ghost train. <paramref name="extra"/>: the loop's centre, or (0, phase) for a wave.</summary>
 		private void SendTrain(Vector2 from, Vector2 velocity, GhostTrain.Route route, float distance, Vector2 extra = default) {
 			int damage = route == GhostTrain.Route.Farewell ? 0 : ExpertStats.HostileProjectile(NPC, TrainDamage * DamageScale);
 			float ai1 = route == GhostTrain.Route.Loop ? extra.X : distance;
@@ -945,7 +901,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return MaxGhosts - count;
 		}
 
-		// --- the death: the last train comes for him ------------------------------------------------------------------
+		// the death: the last train comes for him
 
 		protected override void OnDeathStarted() {
 			locked = Vector2.Zero;
@@ -964,7 +920,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 				FarewellReach);
 		}
 
-		// --- fighters and targeting -----------------------------------------------------------------------------------
+		// fighters and targeting
 
 		private Player TargetPlayer => NPC.target >= 0 && NPC.target < Main.maxPlayers && Main.player[NPC.target].active && !Main.player[NPC.target].dead
 			? Main.player[NPC.target] : null;
@@ -1037,8 +993,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return !OldBrassTownSystem.Exists || OldBrassTownSystem.Contains(player.Center) ? d : d * 4f;
 		}
 
-		/// <summary>Server: keeps a target to float beside (since 2026-11-09 the shared rule picks it: the top damage dealer, a
-		/// different one every 5 s). False when there is none.</summary>
+		/// <summary>Server: keeps a target to float beside. False when there is none.</summary>
 		private bool Retarget() {
 			return EnsureTarget();
 		}
@@ -1050,9 +1005,11 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>Server, every <see cref="CheckInterval"/> ticks: the fury (no fighter inside Old Brass Town: user-set, so
-		/// running away doesn't cheese him), and leaving (no living player within <see cref="DespawnRange"/> for
-		/// <see cref="LeaveGraceTicks"/>). A world without the town (an old world) never makes him furious.</summary>
+		/// <summary>
+		/// Server, every <see cref="CheckInterval"/> ticks: the fury, and leaving (no living player within <see
+		/// cref="DespawnRange"/> for <see cref="LeaveGraceTicks"/>). A world without the town (an old world) never
+		/// makes him furious.
+		/// </summary>
 		private void CheckFight() {
 			if (!IsAuthority || (int)Timer % CheckInterval != 0) {
 				return;

@@ -7,9 +7,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
-	/// Rune Brick: deep blue stone carved with runes that still glow (2026-11-10b), lining the ruins' arena (<c>_Glow</c>: the runes' light, breathing slowly).
-	/// <para>Merges with the ruins' other blocks (<see cref="RuinBlocks.Merge"/>: one clump, no seam between them, D4). Not a
-	/// general placement tile: later world generation keeps off the ruins. Art: art/secrets/make_fundamental_ruins_art.py.</para>
+	/// Rune Brick: deep blue stone carved with runes that still glow, lining the ruins' arena (<c>_Glow</c>: the
+	/// runes' light, breathing slowly).
+	/// <para>Merges with the ruins' other blocks. Not a general placement tile: later world generation keeps off the
+	/// ruins. </para>
 	/// </summary>
 	public class FundamentalRuneTile : CogpunkTile
 	{

@@ -13,14 +13,12 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Combinator.Tiles
 {
 	/// <summary>
-	/// The Combinator (user-set 2026-11-12: "a new hardmode crafting station called The Combinator; a new interactable core
-	/// hard mode progression mechanic"): a 4x3 steam press of brass and iron, a hopper on each side (the base's and the
-	/// augment's), a turning cog and a gauge over the press, a furnace window glowing under it and the output tray in front.
-	/// Right click opens its window (<see cref="CombinatorUISystem.Toggle"/>), as vanilla's stations open on a right click with
-	/// a smart-interact outline; it is also a crafting station for recipes that will name it. Animated like the Rust Polisher
-	/// (<see cref="Frames"/> frames on a <see cref="FrameHeight"/> px stride, advanced in <see cref="AnimateTile"/>: O(1),
-	/// shared by every Combinator).
-	/// <para>D2: the window is the clicking client's. D0: the top-left is found from the frame, bounded by the 4x3 size.</para>
+	/// The Combinator: a 4x3 steam press of brass and iron, a hopper on each side (the base's and the augment's), a
+	/// turning cog and a gauge over the press, a furnace window glowing under it and the output tray in front. Right
+	/// click opens its window (<see cref="CombinatorUISystem.Toggle"/>), as vanilla's stations open on a right click
+	/// with a smart-interact outline; it is also a crafting station for recipes that will name it. Animated like the
+	/// Rust Polisher (<see cref="Frames"/> frames on a <see cref="FrameHeight"/> px stride, advanced in <see
+	/// cref="AnimateTile"/>: O(1), shared by every Combinator).
 	/// </summary>
 	public class CombinatorTile : CogpunkTile
 	{

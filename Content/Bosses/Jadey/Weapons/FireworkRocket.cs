@@ -15,29 +15,24 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Weapons
 {
 	/// <summary>
-	/// The <see cref="FireworkCannon"/>'s firework (2026-11-17): a little cinnabar rocket with a gilt cone, trailing sparks, that
-	/// flies straight and fast and bursts (state <see cref="Bursting"/>) when it strikes an enemy, hits a wall or has flown
-	/// <see cref="RangeTiles"/> tiles. The strike deals <see cref="ContactShare"/> of its damage; the burst deals all of it to every
-	/// enemy within <see cref="BurstRadius"/> px of its centre, the one it struck included, and stuns each basic enemy 1 time in
-	/// <see cref="StunOneIn"/> for <see cref="StunTicks"/> ticks (<see cref="StunnedNPC.TryStun"/>, the Barrel Gun's stun).
-	/// <para>D2: a player's projectile: the owner judges its hits (vanilla runs <c>Projectile.Damage</c> on the owner's client),
-	/// so the owner decides when it bursts (<c>ai[0]</c>, synced with <c>netUpdate</c>); every client plays the burst from the
-	/// synced state (<c>localAI[1]</c> remembers what it last saw). The burst hurts only in its first <see cref="HurtTicks"/>
-	/// ticks (<see cref="CanDamage"/>), as a circle (<see cref="Colliding"/>), each enemy once (local immunity, cleared as it
-	/// starts so the struck enemy is caught too). D0: finite <c>timeLeft</c>; no feedback (the burst spawns nothing that can
-	/// burst again); NaN-safe headings. D1: no allocation; sparks on clients only, throttled.</para>
-	/// <para>Art (art/bosses/jadey/make_jadey_loot_art.py): the rocket rendered at <see cref="Headings"/> headings (never turned
-	/// at runtime), <see cref="Cell"/> px cells; the burst <see cref="BurstFrames"/> frames of <see cref="BurstCell"/> px (gilt,
-	/// jade and aether stars: friendly Brass and Aether, D3 colour rule), drawn added onto the scene.</para>
+	/// The <see cref="FireworkCannon"/>'s firework: a little cinnabar rocket with a gilt cone, trailing sparks, that
+	/// flies straight and fast and bursts (state <see cref="Bursting"/>) when it strikes an enemy, hits a wall or
+	/// has flown <see cref="RangeTiles"/> tiles. The strike deals <see cref="ContactShare"/> of its damage; the
+	/// burst deals all of it to every enemy within <see cref="BurstRadius"/> px of its centre, the one it struck
+	/// included, and stuns each basic enemy 1 time in <see cref="StunOneIn"/> for <see cref="StunTicks"/> ticks
+	/// (<see cref="StunnedNPC.TryStun"/>, the Barrel Gun's stun).
+	/// <para>A player's projectile: the owner judges its hits (vanilla runs <c>Projectile.Damage</c> on the owner's
+	/// client), so the owner decides when it bursts (<c>ai[0]</c>, synced with <c>netUpdate</c>); every client plays
+	/// the burst from the synced state (<c>localAI[1]</c> remembers what it last saw).</para>
 	/// </summary>
 	public class FireworkRocket : CogpunkProjectile
 	{
-		public const int RangeTiles = 22;                  // user-set
+		public const int RangeTiles = 22;
 		public const float RangePx = RangeTiles * 16f;
-		public const float ContactShare = 0.3f;            // "small contact damage"
+		public const float ContactShare = 0.3f;
 		public const float BurstRadius = 44f;              // a burst about 5.5 tiles across
-		public const int StunOneIn = 4;                    // my call: 25%
-		public const int StunTicks = 60;                   // my call: 1 s, the Barrel Gun's
+		public const int StunOneIn = 4;
+		public const int StunTicks = 60;
 		public const int HurtTicks = 2;
 		public const int Headings = 16, Cell = 36, Gap = 2;
 		public const int BurstFrames = 6, BurstFrameTicks = 3, BurstCell = 96;

@@ -12,13 +12,9 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Underground.Generation
 {
 	/// <summary>
-	/// Puts a <see cref="RustedNail"/> in <see cref="RustedNail.ChestChance"/> in 100 of the world's ordinary underground
-	/// chests (user-set 2026-11-03: "a chance to spawn on random underground chests"; <see cref="UndergroundChests.IsCandidate"/>:
-	/// Wooden and Gold Chests between the surface and the Underworld, no wire), in the first empty slot (a full chest is
-	/// skipped). Runs after vanilla's last pass, so every chest exists (the Glass Container pass's pattern).
-	/// <para>New worlds only (it's world generation). D0: one bounded loop over <c>Main.maxChests</c>, coordinates checked
-	/// by <see cref="UndergroundChests.IsCandidate"/>, failures caught by <see cref="SafeGenPass"/>; only
-	/// <c>WorldGen.genRand</c>.</para>
+	/// Puts a <see cref="RustedNail"/> in <see cref="RustedNail.ChestChance"/> in 100 of the world's ordinary
+	/// underground chests, in the first empty slot (a full chest is skipped). Runs after vanilla's last pass, so
+	/// every chest exists (the Glass Container pass's pattern).
 	/// </summary>
 	internal sealed class RustedNailPass : SafeGenPass
 	{

@@ -6,8 +6,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.OldBrassTown.Walls
 {
-	/// <summary>Brass Sandstone Wall (2026-11-03): the darker strata behind Old Brass Town's cavern, and a placeable wall
-	/// (vanilla's wall frame layout, art/oldbrasstown/make_oldbrasstown_art.py).</summary>
+	/// <summary>Brass Sandstone Wall: the darker strata behind Old Brass Town's cavern, and a placeable wall.</summary>
 	public class BrassSandstoneWallTile : CogpunkWall
 	{
 		public override void SetStaticDefaults() {

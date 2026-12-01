@@ -16,31 +16,25 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Core.Events
 {
 	/// <summary>
-	/// Base for Cogpunk invasions: events that follow vanilla's goblin army rules exactly, re-implemented because vanilla's
-	/// own invasion fields only know vanilla's four invasions (decompiled <c>Main.StartInvasion</c>,
-	/// <c>Main.UpdateInvasion_Inner</c>, <c>Main.InvasionWarning</c>, <c>NPC.SpawnNPC</c>, <c>NPC.NPCLoot</c>'s invasion
-	/// count, <c>Main.DrawInvasionProgress</c>, tModLoader v2026.08.3.0). One subclass per invasion; the rules live here,
-	/// the roster and the start condition in the subclass. <see cref="InvasionDirector"/> runs them.
+	/// Base for Cogpunk invasions: events that follow vanilla's goblin army rules exactly, re-implemented because
+	/// vanilla's own invasion fields only know vanilla's four invasions (decompiled <c>Main.StartInvasion</c>,
+	/// <c>Main.UpdateInvasion_Inner</c>, <c>Main.InvasionWarning</c>, <c>NPC.SpawnNPC</c>, <c>NPC.NPCLoot</c>'s
+	/// invasion count, <c>Main.DrawInvasionProgress</c>, tModLoader v2026.08.3.0). One subclass per invasion; the
+	/// rules live here, the roster and the start condition in the subclass. <see cref="InvasionDirector"/> runs
+	/// them.
 	/// <list type="bullet">
-	/// <item><b>Size</b> (<see cref="TryStart"/>): <see cref="BaseSize"/> + <see cref="SizePerPlayer"/> x the players with at
-	/// least 5 Life Crystals (vanilla: 80 + 40n, <c>ConsumedLifeCrystals &gt;= 5</c>); no such player, no invasion.</item>
+	/// <item><b>Size</b> (<see cref="TryStart"/>): <see cref="BaseSize"/> + <see cref="SizePerPlayer"/> x the
+	/// players with at least 5 Life Crystals (vanilla: 80 + 40n, <c>ConsumedLifeCrystals &gt;= 5</c>); no such
+	/// player, no invasion.</item>
 	/// <item><b>Approach</b> (<see cref="UpdateServer"/>): starts at a random world edge and moves
-	/// <c>Main.desiredWorldEventsUpdateRate</c> tiles a tick towards the spawn point, warning "approaching from the
-	/// west / east" at once and every 3600 ticks, then "has arrived".</item>
-	/// <item><b>Spawns</b> (<see cref="InvasionRules"/>): players on the surface within 3000 px of it, or anywhere near a
-	/// town NPC 2 times in 3 once it sits in the middle of the world, get only its roster, at vanilla's invasion rate
-	/// (spawnRate 20, maxSpawns x(2 + 0.3 x players)).</item>
-	/// <item><b>Progress</b>: each kill of a roster NPC takes <see cref="KillValue"/> off <see cref="Size"/> (vanilla's
-	/// <c>NPCID.Sets.InvasionSlotCount</c>: 1, the Goblin Summoner 10); at 0 it is defeated: "has been defeated", the
-	/// downed flag (<see cref="FlagName"/>, saved and synced by <see cref="WorldFlagSystem"/>), then it ends.</item>
-	/// <item><b>One invasion at a time</b>, vanilla's or ours: it doesn't start while one runs, vanilla's invasion items are
-	/// refused while it runs (<see cref="InvasionRules"/>), and a vanilla invasion that starts anyway (the dawn roll, a
-	/// Martian Probe) is cancelled the same tick, before vanilla's first warning (<see cref="InvasionDirector"/>).</item>
+	/// <c>Main.desiredWorldEventsUpdateRate</c> tiles a tick towards the spawn point, warning at once and every 3600
+	/// ticks, then, the downed flag (<see cref="FlagName"/>, saved and synced by <see cref="WorldFlagSystem"/>),
+	/// then it ends.</item>
+	/// <item><b>One invasion at a time</b>, vanilla's or ours: it doesn't start while one runs, vanilla's invasion
+	/// items are refused while it runs (<see cref="InvasionRules"/>), and a vanilla invasion that starts anyway (the
+	/// dawn roll, a Martian Probe) is cancelled the same tick, before vanilla's first warning (<see
+	/// cref="InvasionDirector"/>).</item>
 	/// </list>
-	/// <para>D2: the server owns the state (<see cref="Active"/>, <see cref="Size"/>, <see cref="X"/>) and saves it with
-	/// the world, like vanilla's <c>invasionSize/X/Type</c>. Clients get <see cref="Active"/>, <see cref="Size"/> and
-	/// <see cref="SizeStart"/> with the world data (joining players) and through <see cref="InvasionStatePacket"/> when they
-	/// change (start, every kill, the end): the progress bar is all they need. D0: saved values are clamped on load.</para>
 	/// </summary>
 	public abstract class CogpunkInvasion : ModSystem
 	{
@@ -81,7 +75,7 @@ namespace Cogpunk.Core.Events
 		internal float Alpha;
 		internal bool Near;
 
-		/// <summary>Fraction of the invasion done, 0..1.</summary>
+		/// <summary>Fraction of the invasion done, 0.1.</summary>
 		public float Progress => SizeStart > 0 ? MathHelper.Clamp((SizeStart - Size) / (float)SizeStart, 0f, 1f) : 0f;
 
 		public bool Downed => WorldFlagSystem.Get(flagId);
@@ -151,9 +145,7 @@ namespace Cogpunk.Core.Events
 			Near = false;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Queries
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>Any Cogpunk invasion running.</summary>
 		public static bool AnyActive {
@@ -196,9 +188,7 @@ namespace Cogpunk.Core.Events
 			return false;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Server: start, update, kills, end
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>
 		/// Server or singleplayer. Starts it (vanilla <c>StartInvasion</c>) unless an invasion of any kind is running or the
@@ -328,9 +318,7 @@ namespace Cogpunk.Core.Events
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
-		// Save and sync (by name, D0: every key optional and clamped)
-		// ------------------------------------------------------------------------------------------------------------
+		// Save and sync
 
 		public override void SaveWorldData(TagCompound tag) {
 			if (!Active) {

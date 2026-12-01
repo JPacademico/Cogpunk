@@ -11,20 +11,11 @@ using B = Cogpunk.Content.Coghaven.Generation.CoghavenBlueprints;
 namespace Cogpunk.Content.Coghaven.Generation
 {
 	/// <summary>
-	/// Opens the two arches of a Coghaven built before 2026-11-26 (user: "the two archs at the right and left of coghaven have
-	/// solid wall instead of background walls so the payer needs to break or go up arround it"): new worlds get the gate's and
-	/// the pavilion's posts as background where people walk (the blueprints: air on the Cinnabar Panel Wall), and an older world
-	/// gets the same, once, on its first world tick.
-	/// <list type="number">
-	/// <item>The island's surface row is found from the gate's first post: in that column of the island, the lowest Cinnabar
-	/// Lacquer block standing on the post's Palace Flagstone plinth and the terrace under it, with the three other posts' lacquer
-	/// on the same row (the old layout; anything else, and nothing changes).</item>
-	/// <item>Every cell the blueprints now leave open on the panel wall ('.') in the gate and the pavilion loses its block if,
-	/// and only if, that block is Cinnabar Lacquer (a player's own building there is left alone), and gets the panel wall.</item>
-	/// </list>
-	/// A world flag remembers it ran (matched or not), and a new world sets it as it is generated, so it never looks again.
-	/// <para>D0: bounded loops (the island's rows, the two blueprints' cells), every tile through <see cref="TileSafety"/>,
-	/// framed afterwards. D2: the server (or a single player) edits and sends the changed area to clients
+	/// Opens the two arches of a Coghaven built: new worlds get the gate's and the pavilion's posts as background
+	/// where people walk (the blueprints: air on the Cinnabar Panel Wall), and an older world gets the same, once,
+	/// on its first world tick. A world flag remembers it ran (matched or not), and a new world sets it as it is
+	/// generated, so it never looks again.
+	/// <para>The server (or a single player) edits and sends the changed area to clients
 	/// (<c>NetMessage.SendTileSquare</c>); clients joining later get it with the world.</para>
 	/// </summary>
 	public sealed class CoghavenArchRetrofit : ModSystem

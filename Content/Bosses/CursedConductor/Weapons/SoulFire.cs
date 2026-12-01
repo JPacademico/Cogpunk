@@ -16,27 +16,22 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 {
 	/// <summary>
-	/// A lost soul let go by the <see cref="CursedLantern"/>: a slow violet wisp (D3: friendly effects are Aether). While an
-	/// enemy is within <see cref="HomingRange"/> of it (10 tiles, user-set) it bends towards the closest one at
-	/// <see cref="ChaseSpeed"/>; with none that close it coasts on (about 14 tiles, <see cref="Slow"/>), slows to a drift
-	/// (<see cref="DriftSpeed"/>) and floats there, bobbing,
-	/// until one comes or its <see cref="Lifetime"/> runs out. It bursts on the first enemy it touches or on a wall.
-	/// <para>D2: the owner's projectile; every side runs the same steering from synced positions, and the owner sends an
-	/// update when its target changes. D0: finite lifetime; at most <see cref="MaxSouls"/> per player (user-set 2026-11-10b:
-	/// "only 4 projectiles from it can exist at the same time (the oldest one fades out if it exceeds)": a new soul over the
-	/// limit sets the oldest fading, <see cref="Fading"/>, synced in ai[1]: it stops seeking, deals no damage and fades over
-	/// <see cref="FadeTicks"/> on every side); the target index is bounds-checked. D1: one pass over the active NPCs every <see cref="SeekInterval"/> ticks
-	/// (or when its target is lost), no allocation; light and sparks on clients only.</para>
+	/// A lost soul let go by the <see cref="CursedLantern"/>: a slow violet wisp. While an enemy is within <see
+	/// cref="HomingRange"/> of it it bends towards the closest one at <see cref="ChaseSpeed"/>; with none that close
+	/// it coasts on (about 14 tiles, <see cref="Slow"/>), slows to a drift (<see cref="DriftSpeed"/>) and floats
+	/// there, bobbing, until one comes or its <see cref="Lifetime"/> runs out. It bursts on the first enemy it
+	/// touches or on a wall.
+	/// <para>Finite lifetime; at most <see cref="MaxSouls"/> per player; the target index is bounds-checked.</para>
 	/// </summary>
 	public class SoulFire : CogpunkProjectile
 	{
-		public const float HomingRange = 10f * 16f;          // user-set: 10 tiles round the soul
+		public const float HomingRange = 10f * 16f;
 		public const float ChaseSpeed = 3.5f;
 		public const float DriftSpeed = 0.35f;
 		public const float Turn = 0.08f;                     // how fast it bends towards its target (a lerp a tick)
 		public const float Slow = 0.985f;                    // its speed's decay a tick with no enemy near: it coasts ~14 tiles, then floats
-		public const int Lifetime = 300;                     // 5 s
-		public const int MaxSouls = 4;                       // user-set 2026-11-10b (10 before)
+		public const int Lifetime = 300;
+		public const int MaxSouls = 4;
 		public const int FadeTicks = 30;                     // the oldest soul's fade when a new one goes over the limit
 		public const int SeekInterval = 6;
 		public const int Frames = 4, FrameTicks = 5;
@@ -147,7 +142,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 				if (next != Target) {
 					Target = next;
 					if (Projectile.owner == Main.myPlayer) {
-						Projectile.netUpdate = true;        // only when it changes (D1, D2)
+						Projectile.netUpdate = true;        // only when it changes
 					}
 				}
 			}

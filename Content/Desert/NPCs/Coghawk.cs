@@ -18,29 +18,24 @@ using R = Cogpunk.Content.Desert.NPCs.CoghawkRigData;
 namespace Cogpunk.Content.Desert.NPCs
 {
 	/// <summary>
-	/// Coghawk (user-set 2026-11-03: "a new enemy for the desert that attacks with a quick swoop that can be dodged by
-	/// jumping, a bit stronger than the vulture"): a hawk of brass and iron built round a cog. It circles above its target,
-	/// <see cref="HoverHeight"/> up and <see cref="HoverSide"/> to the side; every <see cref="SwoopCooldown"/> ticks, with the
-	/// target in sight and in <see cref="SwoopRange"/>, it screeches and flares its wings (the telegraph,
-	/// <see cref="WindupTicks"/> ticks, flying to the top of its arc), then swoops: a parabola <see cref="SwoopTicks"/> ticks
-	/// long, <see cref="SwoopHalfWidth"/> to each side of its lowest point, which is locked on the target's feet as the
-	/// windup ends. At the bottom it skims <see cref="SkimHeight"/> px over the ground with its talons out, so a jump clears
-	/// it (its hitbox is <see cref="Height"/> px tall; a jump lifts the feet ~6 tiles). Then it climbs away and circles again.
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Vulture, decompiled 1.4.4 NPC 61: 40 life, 4
-	/// defense, 15 contact in Classic = 80 / 4 / 30 in Expert): <see cref="Life"/> life, <see cref="Defense"/> defense,
-	/// <see cref="ContactDamage"/> contact. Spawns on the desert's surface (<see cref="SpawnWeight"/>), day and night. Drops
-	/// the Vulture's coins, 1-3 Rusted Cogs and, 1 in <see cref="HawkEyeOdds"/> (user-set 10%, 2026-11-04), the
-	/// <see cref="HawkEye"/>.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer; the server targets and decides; during the windup <c>ai[2]</c> is
-	/// the swoop's side, during the swoop <c>ai[2]</c> = side x the low point's x and <c>ai[3]</c> its y (locked by the server,
-	/// synced with the state change); every side steers along the same arc from them. D0: the ground search is bounded and
-	/// goes through <see cref="TileSafety"/>; a blocked swoop gives up. D1: no allocation; sounds and dust on clients.</para>
+	/// Coghawk: a hawk of brass and iron built round a cog. It circles above its target, <see cref="HoverHeight"/>
+	/// up and <see cref="HoverSide"/> to the side; every <see cref="SwoopCooldown"/> ticks, with the target in sight
+	/// and in <see cref="SwoopRange"/>, it screeches and flares its wings (the telegraph, <see cref="WindupTicks"/>
+	/// ticks, flying to the top of its arc), then swoops: a parabola <see cref="SwoopTicks"/> ticks long, <see
+	/// cref="SwoopHalfWidth"/> to each side of its lowest point, which is locked on the target's feet as the windup
+	/// ends. At the bottom it skims <see cref="SkimHeight"/> px over the ground with its talons out, so a jump
+	/// clears it (its hitbox is <see cref="Height"/> px tall; a jump lifts the feet ~6 tiles). Then it climbs away
+	/// and circles again.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer; the server targets and decides; during the windup
+	/// <c>ai[2]</c> is the swoop's side, during the swoop <c>ai[2]</c> = side x the low point's x and <c>ai[3]</c>
+	/// its y (locked by the server, synced with the state change); every side steers along the same arc from
+	/// them.</para>
 	/// </summary>
 	public class Coghawk : GridWalkerNPC
 	{
 		private enum Phase { Hover, Windup, Swoop, Recover }
 
-		public const int Life = 80, ContactDamage = 36, Defense = 6;    // Expert; 0.2.5 (user, 2026-11-27: reduce health slightly): 100 -> 80
+		public const int Life = 80, ContactDamage = 36, Defense = 6;
 		public const int Width = 36, Height = 26;
 		public const float KnockbackResist = 0.7f;
 		public const float HoverHeight = 10f * 16f, HoverSide = 8f * 16f;
@@ -55,8 +50,8 @@ namespace Cogpunk.Content.Desert.NPCs
 		public const int RecoverTicks = 40;
 		public const int GroundSearchTiles = 8;
 		public const int FlapTicks = 5, ScreechTicks = 4;
-		public const float SpawnWeight = 0.12f;                         // 0.2.5 (user, 2026-11-27: reduce spawn chance slightly): 0.15 -> 0.12
-		public const int HawkEyeOdds = 10;                 // 10% (user-set 2026-11-04)
+		public const float SpawnWeight = 0.12f;
+		public const int HawkEyeOdds = 10;
 
 		private static Asset<Texture2D> far, near, glow;
 		private static readonly string[] GoreNames = { "Coghawk_GoreHead", "Coghawk_GoreWing", "Coghawk_GoreCog" };
@@ -90,7 +85,7 @@ namespace Cogpunk.Content.Desert.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, ContactDamage, Defense);

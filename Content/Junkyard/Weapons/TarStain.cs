@@ -11,20 +11,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// The stain a full-charge <see cref="TarShowerBigGlob"/> leaves (user-set 2026-10-30: "a big (6 tiles) tar stain on the
-	/// ground that apply tar poisoning to enemies that touch it"): <see cref="WidthTiles"/> tiles of glossy tar on the
-	/// ground for <see cref="Lifetime"/> ticks. Every enemy touching it gets the Tar Plague (10 every half second and half
-	/// speed, <see cref="TarPlagueNPC"/>), topped up while it stands in it. It deals no damage of its own.
-	/// <para>D2/D1: the owner's projectile; the owner's client applies the buff (vanilla syncs NPC buffs from <c>AddBuff</c>),
-	/// checking every <see cref="CheckInterval"/> ticks and only when an enemy has less than <see cref="RefreshBelow"/> ticks
-	/// of it left, so an enemy standing in it costs one buff packet a second at most. D0: at most
-	/// <see cref="MaxPerPlayer"/> per player (the oldest gives way).</para>
+	/// The stain a full-charge <see cref="TarShowerBigGlob"/> leaves: <see cref="WidthTiles"/> tiles of glossy tar
+	/// on the ground for <see cref="Lifetime"/> ticks. Every enemy touching it gets the Tar Plague (10 every half
+	/// second and half speed, <see cref="TarPlagueNPC"/>), topped up while it stands in it. It deals no damage of
+	/// its own.
 	/// </summary>
 	public class TarStain : CogpunkProjectile
 	{
 		public const int WidthTiles = 6;
 		public const int HitboxWidth = WidthTiles * 16, HitboxHeight = 12;
-		public const int Lifetime = 300;                    // 5 s (user-set 2026-11-04; it already was)
+		public const int Lifetime = 300;
 		public const int FadeTicks = 30;
 		public const int PlagueTicks = 120;
 		public const int CheckInterval = 10;

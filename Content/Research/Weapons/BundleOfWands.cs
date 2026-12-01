@@ -12,25 +12,19 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Research.Weapons
 {
 	/// <summary>
-	/// Bundle of Wands (Feixe de Varinhas), the seven pre-Hardmode gem staffs bound together (user-set 2026-11-18: "a new mage
-	/// weapon called "bundle of wands" ... it should fire a shotgun burst of 5 randon gem staff projectiles at the same time
-	/// (each with their propperty) consuming 28 mana with boomstick use time speed it should be slightly better than other
-	/// pre-hardmode mage weapons"). Its recipe is locked until the "Bundle Up!" research node (<see cref="ResearchNodes"/>).
-	/// <para>Each use fires five of the seven gem bolts at once (never the same gem twice in a burst), each the staff's own: its
-	/// projectile, its speed, its share of the damage and its knockback (decompiled 1.4.4 <c>Item.SetDefaults</c> 739-744 and
-	/// 3377: Amethyst 15 / 6 / 3.25, Topaz 16 / 6.5 / 3.5, Sapphire 18 / 7.5 / 4, Emerald 19 / 8 / 4.25, Ruby 21 / 9 / 4.75,
-	/// Diamond 23 / 9.5 / 5.5, Amber 21 / 9 / 4.75: damage / speed / knockback), spread over +-<see cref="SpreadDegrees"/>.
-	/// A bolt deals <see cref="Item.damage"/> x its staff's damage / 19 (the seven's average), so the tooltip's damage is the
-	/// average bolt and damage bonuses reach every bolt. The Boomstick's use time (decompiled 964: 40), 25 mana (28 until 0.2.1).</para>
-	/// <para>Balance (docs/balance/weapons.csv): user-set 2026-11-19, "should be stronger when all five projectiles hit with
-	/// at least 112 dps": 15 a bolt on average, 5 bolts every 40 ticks = 118.1 eff DPS when all hit (+69% on the Water Bolt,
-	/// 69.7); paid for with 25 mana a shot (37.5 a second against the Water Bolt's 35) and the spread (bolts miss at range).</para>
-	/// <para>D2: the random gems and spread are rolled on the owner's client (<c>Shoot</c> runs there), the bolts are vanilla
-	/// projectiles synced as usual. D1: the gem order is shuffled in a reused array.</para>
+	/// Bundle of Wands, the seven pre-Hardmode gem staffs bound together. Its recipe is locked until the "Bundle
+	/// Up!" research node (<see cref="ResearchNodes"/>).
+	/// <para>Each use fires five of the seven gem bolts at once (never the same gem twice in a burst), each the
+	/// staff's own: its projectile, its speed, its share of the damage and its knockback (decompiled 1.4.4
+	/// <c>Item.SetDefaults</c> 739-744 and 3377: Amethyst 15 / 6 / 3.25, Topaz 16 / 6.5 / 3.5, Sapphire 18 / 7.5 /
+	/// 4, Emerald 19 / 8 / 4.25, Ruby 21 / 9 / 4.75, Diamond 23 / 9.5 / 5.5, Amber 21 / 9 / 4.75: damage / speed /
+	/// knockback), spread over +-<see cref="SpreadDegrees"/>. A bolt deals <see cref="Item.damage"/> x its staff's
+	/// damage / 19 (the seven's average), so the tooltip's damage is the average bolt and damage bonuses reach every
+	/// bolt. The Boomstick's use time (decompiled 964: 40), 25 mana.</para>
 	/// </summary>
 	public class BundleOfWands : CogpunkItem
 	{
-		public const int Damage = 17, UseTime = 40, Mana = 25, Bolts = 5, RopeCost = 10;   // 15: user-set "at least 112 dps" (2026-11-19); +12% (16.8) 2026-11-26; mana 28 -> 25 user-set 2026-11-26 (0.2.1)
+		public const int Damage = 17, UseTime = 40, Mana = 25, Bolts = 5, RopeCost = 10;
 		public const float Knockback = 4.5f, SpreadDegrees = 9f, AverageStaffDamage = 19f, MuzzleOffset = 48f;
 
 		/// <summary>The seven pre-Hardmode gem staffs (the recipe, and what <see cref="ResearchPlayer"/> watches for).</summary>
@@ -66,8 +60,7 @@ namespace Cogpunk.Content.Research.Weapons
 			Item.rare = ItemRarityID.Green;
 		}
 
-		/// <summary>The hand on the pistol grip under the stock (the 2026-11-23 redraw: the user's layout, the stock under the
-		/// bundle's left end): the sprite back 10 px and up 4.</summary>
+		/// <summary>The hand on the pistol grip under the stock: the sprite back 10 px and up 4.</summary>
 		public override Vector2? HoldoutOffset() => new Vector2(-10f, -4f);
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {

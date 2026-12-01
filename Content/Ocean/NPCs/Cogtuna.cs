@@ -20,26 +20,18 @@ using R = Cogpunk.Content.Ocean.NPCs.CogtunaRigData;
 namespace Cogpunk.Content.Ocean.NPCs
 {
 	/// <summary>
-	/// Cogtuna (named Cogshark until 2026-11-05, when the user renamed it; user-set 2026-11-04: "a new enemy for the default ocean, a steampunk shark with high armor and damage that
-	/// only spawns in the water; 10% to drop the Shark Eye"): a riveted iron shark with a brass belly. In water it cruises
-	/// back and forth until a player is in the water within <see cref="DetectRange"/> and in sight, then stalks them, and
-	/// every <see cref="LungeCooldown"/> ticks, closer than <see cref="LungeRange"/>, it pulls back and gapes (the
-	/// telegraph, <see cref="WindupTicks"/> ticks, its throat's furnace glowing), then lunges along the locked line at
-	/// <see cref="LungeSpeed"/> for <see cref="LungeTicks"/> ticks with its jaws snapping, and coasts to a stop. It never
-	/// leaves the water on its own: it stays under the surface (a player out of the water is only stalked from below); thrown
-	/// out, it flops and falls until it is wet again.
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor the Shark, decompiled 1.4.4 NPC 65: 300 life, 2 defense,
-	/// 40 contact in Classic = 600 / 2 / 80 in Expert, value 400): <see cref="Life"/> life, <see cref="Defense"/> defense (the
-	/// user's "high armor"), <see cref="ContactDamage"/> contact (the user's "high damage"). Spawns in the water of the
-	/// vanilla ocean only (the Junkyard replaces the left one; <see cref="SpawnWeight"/>). Drops the Shark's coins, 1 in
-	/// <see cref="SharkEyeOdds"/> the <see cref="SharkEye"/> (user-set 10%), a Shark Fin 1 in <see cref="FinOdds"/> and 1-3
-	/// Rusted Cogs.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the lunge's heading (radians, locked by the server
-	/// with the state change), <c>ai[3]</c> the lunge cooldown (every side counts it); the server targets and decides; every
-	/// side steers from the synced state and the target's synced position. D0: the surface test goes through
-	/// <see cref="TileSafety"/>; no spawns. D1: no allocation; bubbles and sounds on clients, throttled.</para>
+	/// Cogtuna: a riveted iron shark with a brass belly. In water it cruises back and forth until a player is in the
+	/// water within <see cref="DetectRange"/> and in sight, then stalks them, and every <see cref="LungeCooldown"/>
+	/// ticks, closer than <see cref="LungeRange"/>, it pulls back and gapes (the telegraph, <see
+	/// cref="WindupTicks"/> ticks, its throat's furnace glowing), then lunges along the locked line at <see
+	/// cref="LungeSpeed"/> for <see cref="LungeTicks"/> ticks with its jaws snapping, and coasts to a stop. It never
+	/// leaves the water on its own: it stays under the surface (a player out of the water is only stalked from
+	/// below); thrown out, it flops and falls until it is wet again.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the lunge's heading (radians, locked by the
+	/// server with the state change), <c>ai[3]</c> the lunge cooldown (every side counts it); the server targets and
+	/// decides; every side steers from the synced state and the target's synced position.</para>
 	/// </summary>
-	[LegacyName("Cogshark")]                           // renamed 2026-11-05 (user): old worlds keep its banner and kills
+	[LegacyName("Cogshark")]
 	public class Cogtuna : GridWalkerNPC
 	{
 		private enum Phase { Cruise, Stalk, Windup, Lunge, Recover, Beached }
@@ -50,7 +42,7 @@ namespace Cogpunk.Content.Ocean.NPCs
 		public const float CruiseSpeed = 1.6f, StalkSpeed = 4.2f, Accel = 0.12f;
 		public const float DetectRange = 40f * 16f;
 		public const float LungeRange = 14f * 16f;
-		public const int WindupTicks = 30;                                  // D3: >= 30 at T0-T4
+		public const int WindupTicks = 30;                                  // >= 30 at T0-T4
 		public const int LungeTicks = 26;
 		public const float LungeSpeed = 11f;
 		public const float PullBack = 1.2f;                                 // px/tick it backs off while gaping
@@ -63,7 +55,7 @@ namespace Cogpunk.Content.Ocean.NPCs
 		public const float SwimAnimDistance = 6f;                           // px of travel per swim frame
 		public const float TiltSpeed = 1.6f;                                // |vy| past this shows a tilted frame
 		public const float SpawnWeight = 0.1f;
-		public const int SharkEyeOdds = 10;                                 // 10% (user-set)
+		public const int SharkEyeOdds = 10;
 		public const int FinOdds = 2;
 
 		private static Asset<Texture2D> far, near, glow;
@@ -107,7 +99,7 @@ namespace Cogpunk.Content.Ocean.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, ContactDamage, Defense);
@@ -272,8 +264,7 @@ namespace Cogpunk.Content.Ocean.NPCs
 			NPC.velocity = Vector2.Lerp(NPC.velocity, want, accel);
 		}
 
-		/// <summary>Never breaks the surface: with open air at the top of its hitbox it can't rise (D0: the tile through
-		/// <see cref="TileSafety"/>).</summary>
+		/// <summary>Never breaks the surface: with open air at the top of its hitbox it can't rise.</summary>
 		private void StayUnder() {
 			int x = (int)(NPC.Center.X / 16f);
 			int y = (int)((NPC.position.Y - 2f) / 16f);
@@ -319,7 +310,7 @@ namespace Cogpunk.Content.Ocean.NPCs
 				swimCounter -= SwimAnimDistance * R.SwimFrames;
 			}
 			int beat = (int)(swimCounter / SwimAnimDistance);
-			// the art is turned, never the sprite (D4): nose up when rising, down when diving (vy and the facing both count)
+			// the art is turned, never the sprite: nose up when rising, down when diving (vy and the facing both count)
 			if (NPC.velocity.Y < -TiltSpeed) {
 				return R.Rise + beat % R.RiseFrames;
 			}

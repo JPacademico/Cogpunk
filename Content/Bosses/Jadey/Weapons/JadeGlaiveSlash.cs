@@ -18,44 +18,39 @@ using R = Cogpunk.Content.Bosses.Jadey.Weapons.JadeGlaiveRigData;
 namespace Cogpunk.Content.Bosses.Jadey.Weapons
 {
 	/// <summary>
-	/// One slash of the <see cref="JadeCursedGlaives"/> (2026-11-17): a glaive swept along a diagonal arc in perspective. Kind 0
-	/// (<c>ai[0]</c>) is the front hand's "\" (down and across), kind 1 the back hand's "/" (up and across); two in a row cross
-	/// in an X in front of the wielder.
-	/// <para>The look is pre-rendered (art/bosses/jadey/make_jadey_loot_art.py; D4 rule 14: never turned at runtime): the swing is a
-	/// circle in a plane tilted towards the viewer, so it projects to a thin ellipse along its diagonal; the glaive is rendered
-	/// in 3D at each of <see cref="R.FramesPerSlash"/> frames (foreshortened as it turns, a step bigger and brighter as it
-	/// comes near, a step smaller and darker behind the wielder) with ONE slash along the arc (<c>_Trail</c>, drawn added: light,
-	/// never a dark smear; 2026-11-18, user: "one bigger slash effect", it was the blade's trail plus a separate wave). The glaive
-	/// is the user's own art since 2026-11-18. Frames that pass behind the body are drawn behind the player, the rest over them
-	/// (<see cref="DrawBehind"/>, from the generated <see cref="R.Near"/>). The glaive's hub sits in the hand: the hand is
-	/// vanilla's (<c>GetFrontHandPosition</c> / <c>GetBackHandPosition</c> on the composite arm aimed at the rendered hub), and the
-	/// frame is drawn so its hub lands there.</para>
-	/// <para>Hits: the blade from hub to tip at the swing's current point, swept from the last tick's (<see cref="R.SamplesPerSlash"/>
-	/// generated samples, interpolated by the swing's progress), a capsule <see cref="BladeRadius"/> px thick
-	/// (<see cref="SwingPose.CapsuleHitsRect"/>); each enemy once a slash (local immunity); not through walls
-	/// (<c>ownerHitCheck</c>); every hit adds a jade curse stack (<see cref="JadeCurseNPC.Hit"/>).</para>
-	/// <para><b>Aimed</b> (user, 2026-11-26: "jade cursed glaives only attacks to the right and isnt follow the cursor on the basic
-	/// attacks ... make the basic atack acrtualy directional so it follows the player cursor (dont change design)"): the
-	/// slash is the same pre-rendered sweep, turned as a whole towards the cursor: <c>ai[2]</c> carries the side and the tilt
-	/// (<see cref="PackAim"/>), and the arm, the blade's hits and the drawn frame all turn by the tilt about the hand. Turning the
-	/// frame is the one runtime rotation of a pre-rendered sprite here, asked for by the user (vanilla turns every swung
-	/// weapon the same way).</para>
-	/// <para><b>Tracks the cursor through the swing</b> (user, 2026-11-26, 0.2.2: "the jade cursed glaive attacks are still not
-	/// full dinamic tracking the player cursor (for example its never properly attacking for the left)"): the aim was taken once,
-	/// as the slash was spawned, and the wielder kept facing wherever it last walked, so a slash to its back swung out of the
-	/// wrong shoulder with the X drawn behind the body. Now the owner turns the slash towards the cursor every tick
-	/// (<see cref="AimFollow"/> of the way to its tilt, the side at once) and every side turns the wielder to the slash's side
+	/// One slash of the <see cref="JadeCursedGlaives"/>: a glaive swept along a diagonal arc in perspective. Kind 0
+	/// (<c>ai[0]</c>) is the front hand's "\/" (up and across); two in a row cross in an X in front of the wielder.
+	/// <para>The look is pre-rendered: the swing is a circle in a plane tilted towards the viewer, so it projects to
+	/// a thin ellipse along its diagonal; the glaive is rendered in 3D at each of <see cref="R.FramesPerSlash"/>
+	/// frames (foreshortened as it turns, a step bigger and brighter as it comes near, a step smaller and darker
+	/// behind the wielder) with ONE slash along the arc. The glaive is the user's own art. Frames that pass behind
+	/// the body are drawn behind the player, the rest over them (<see cref="DrawBehind"/>, from the generated <see
+	/// cref="R.Near"/>). The glaive's hub sits in the hand: the hand is vanilla's (<c>GetFrontHandPosition</c> /
+	/// <c>GetBackHandPosition</c> on the composite arm aimed at the rendered hub), and the frame is drawn so its hub
+	/// lands there.</para>
+	/// <para>Hits: the blade from hub to tip at the swing's current point, swept from the last tick's (<see
+	/// cref="R.SamplesPerSlash"/> generated samples, interpolated by the swing's progress), a capsule <see
+	/// cref="BladeRadius"/> px thick (<see cref="SwingPose.CapsuleHitsRect"/>); each enemy once a slash (local
+	/// immunity); not through walls (<c>ownerHitCheck</c>); every hit adds a jade curse stack (<see
+	/// cref="JadeCurseNPC.Hit"/>).</para>
+	/// <para><b>Aimed</b>: the slash is the same pre-rendered sweep, turned as a whole towards the cursor:
+	/// <c>ai[2]</c> carries the side and the tilt (<see cref="PackAim"/>), and the arm, the blade's hits and the
+	/// drawn frame all turn by the tilt about the hand. Turning the frame is the one runtime rotation of a
+	/// pre-rendered sprite here, asked for by the user (vanilla turns every swung weapon the same way).</para>
+	/// <para><b>Tracks the cursor through the swing</b>: the aim was taken once, as the slash was spawned, and the
+	/// wielder kept facing wherever it last walked, so a slash to its back swung out of the wrong shoulder with the
+	/// X drawn behind the body. Now the owner turns the slash towards the cursor every tick (<see cref="AimFollow"/>
+	/// of the way to its tilt, the side at once) and every side turns the wielder to the slash's side
 	/// (<c>ChangeDir</c>, from the synced aim), as vanilla's held projectiles do.</para>
-	/// <para>D2: the owner's projectile; its kind, length (<c>ai[1]</c>: the use's <c>itemAnimationMax</c>) and aim (<c>ai[2]</c>,
-	/// sent at once when it changes side, else at most every <see cref="AimSyncTicks"/> ticks when it turned more than
-	/// <see cref="AimSyncTilt"/>) are synced, its age counts on every side, and it follows its owner's synced position. D0: it
-	/// dies with its owner, its use, or its length; every table read is clamped; a non-finite cursor is ignored. D1: no
-	/// allocation; textures cached on clients.</para>
+	/// <para>The owner's projectile; its kind, length (<c>ai[1]</c>: the use's <c>itemAnimationMax</c>) and aim
+	/// (<c>ai[2]</c>, sent at once when it changes side, else at most every <see cref="AimSyncTicks"/> ticks when it
+	/// turned more than <see cref="AimSyncTilt"/>) are synced, its age counts on every side, and it follows its
+	/// owner's synced position.</para>
 	/// </summary>
 	public class JadeGlaiveSlash : CogpunkProjectile
 	{
 		public const float BladeRadius = 10f;
-		public const float AimFollow = 0.5f;               // of the way to the cursor's tilt a tick (2026-11-26, 0.2.2)
+		public const float AimFollow = 0.5f;
 		public const int AimSyncTicks = 3;
 		public const float AimSyncTilt = 0.04f;            // radians
 		private static Asset<Texture2D> trail;
@@ -89,16 +84,15 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			Projectile.localNPCHitCooldown = -1;
 			Projectile.timeLeft = 120;
 			Projectile.hide = true;
-			// 0.2.3: vanilla sets a projectile's direction from its velocity after its AI every tick (decompiled
-			// Projectile.Update: `if (AutomaticallyChangesDirection()) direction = velocity.X < 0f ? -1 : 1`), and this one
-			// never moves (velocity zero), so it was forced back to the right after the AI turned it left: the slash was drawn
-			// facing right, whatever the aim. The flag turns that off; the drawing and the hits read the aim itself (Aim) too.
+			// Vanilla sets a projectile's direction from its velocity after its AI every tick (decompiled Projectile.Update: `if (AutomaticallyChangesDirection()) direction = velocity.X < 0f ? -1 : 1`), and this one never moves (velocity zero), so it was forced back to the right after the AI turned it left: the slash was drawn facing right, whatever the aim. The flag turns that off; the drawing and the hits read the aim itself (Aim) too.
 			Projectile.manualDirectionChange = true;
 		}
 
-		/// <summary>The aim in one float for <c>ai[2]</c>: its sign is the side the cursor is on, its size 2 + the tilt
-		/// (-pi/2 straight up .. pi/2 straight down; 2 keeps it clear of 0); 0 means "not aimed" (the wielder's facing, level),
-		/// so a slash from an older version still swings.</summary>
+		/// <summary>
+		/// The aim in one float for <c>ai[2]</c>: its sign is the side the cursor is on, its size 2 + the tilt (-pi/2
+		/// straight up. pi/2 straight down; 2 keeps it clear of 0); 0 means "not aimed" (the wielder's facing, level),
+		/// so a slash from an older version still swings.
+		/// </summary>
 		public static float PackAim(Vector2 toCursor) {
 			if (!MathSafety.IsFinite(toCursor) || toCursor == Vector2.Zero) {
 				return 0f;
@@ -218,8 +212,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			return false;
 		}
 
-		/// <summary>x<see cref="JadeCursedGlaives.PetrifiedBonus"/> on an enemy turned to jade (user, 2026-11-17: "the 50% should work for
-		/// the basic glaive slashes as well").</summary>
+		/// <summary>x<see cref="JadeCursedGlaives.PetrifiedBonus"/> on an enemy turned to jade.</summary>
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			Aim(Main.player[Projectile.owner], out int dir, out _);
 			modifiers.HitDirectionOverride = dir;
@@ -257,7 +250,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			int f = Frame;
 			int s = Math.Clamp(Kind * R.SamplesPerSlash + f % R.FramesPerSlash * 2, 0, R.HubX.Length - 1);
 			Aim(Main.player[Projectile.owner], out int dir, out float tilt);
-			bool left = dir == -1;                                  // the aim's side (0.2.3: never Projectile.direction, see SetDefaults)
+			bool left = dir == -1;                                  // the aim's side
 			float rotation = left ? -tilt : tilt;                    // the mirrored sweep turns the other way to tilt down
 			// the cell's origin is the wielder's centre; the hub (in the hand) is HubX/HubY from it
 			Vector2 origin = new(left ? R.CellWidth - (R.OriginX + R.HubX[s]) : R.OriginX + R.HubX[s], R.OriginY + R.HubY[s]);

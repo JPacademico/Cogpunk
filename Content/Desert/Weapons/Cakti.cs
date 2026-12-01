@@ -9,18 +9,19 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Desert.Weapons
 {
 	/// <summary>
-	/// Cak-ti (2026-11-17; reworked 0.6.1, 2026-11-28): a rapid-fire cactus gun on an oak stock with a rusted cog joint,
-	/// unlocked via the <c>Mandacaru</c> research node (revealed upon obtaining a Cactus block).
-	/// Fires dead-straight <see cref="CaktiSpike"/>s that stay embedded in the struck enemy without expiring after 5 seconds:
-	/// reaching <see cref="CaktiSpike.BurstCount"/> (7) spikes on the same enemy causes all stuck spikes to burst outward in
-	/// every direction even while the enemy lives, and killing an enemy before 7 stacks still bursts all embedded spikes out.
+	/// Cak-ti: a rapid-fire cactus gun on an oak stock with a rusted cog joint, unlocked via the <c>Mandacaru</c>
+	/// research node (revealed upon obtaining a Cactus block). Fires dead-straight <see cref="CaktiSpike"/>s that
+	/// stay embedded in the struck enemy without expiring after 5 seconds: reaching <see
+	/// cref="CaktiSpike.BurstCount"/> (7) spikes on the same enemy causes all stuck spikes to burst outward in every
+	/// direction even while the enemy lives, and killing an enemy before 7 stacks still bursts all embedded spikes
+	/// out.
 	/// </summary>
 	public class Cakti : CogpunkItem
 	{
 		public const int Damage = 10;
 		public const int UseTime = 11;
-		public const int CritBonus = 1;                     // 5% with the player's base 4%
-		public const float AmmoSaveChance = 0.33f;          // 33% chance not to consume ammo
+		public const int CritBonus = 1;
+		public const float AmmoSaveChance = 0.33f;
 		public const float ShootSpeed = 11f;
 		public const float Knockback = 1f;
 		public const float MuzzleDistance = 30f;

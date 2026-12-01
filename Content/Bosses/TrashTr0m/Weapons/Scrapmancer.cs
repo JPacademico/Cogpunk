@@ -9,14 +9,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// Scrapmancer (Trash-Tr0m drop, magic): a small open palm of rusted metal plates and riveted finger joints, an aether
-	/// stone set in it (user-set 2026-10-27: a hand, not a staff). Each swing slams the palm down and sends Trash-Tr0m's junk shockwave (<see cref="ScrapmancerWave"/>) rolling along the ground towards
-	/// the cursor's side: it follows the terrain, pierces every enemy (each once), knocks them flying and runs a whole screen
-	/// (<see cref="ScrapmancerWave.Lifetime"/> x <see cref="WaveSpeed"/> = 1920 px) unless a wall or a pit breaks it.
-	/// <para>It needs ground within <see cref="MaxGroundDrop"/> tiles below the player: without it <see cref="CanUseItem"/>
-	/// refuses, so no mana is spent on a wave that couldn't exist. Only the owner spawns (D2).
-	/// Balance: docs/balance/weapons.csv (anchor: Vilethorn).</para>
-	/// </summary>
+	/// Scrapmancer (Trash-Tr0m drop, magic). Each swing slams the palm down and sends Trash-Tr0m's junk shockwave
+	/// (<see cref="ScrapmancerWave"/>) rolling along the ground towards the cursor's side: it follows the terrain,
+	/// pierces every enemy (each once), knocks them flying and runs a whole screen (<see
+	/// cref="ScrapmancerWave.Lifetime"/> x <see cref="WaveSpeed"/> = 1920 px) unless a wall or a pit breaks it.
+	/// <para>It needs ground within <see cref="MaxGroundDrop"/> tiles below the player: without it <see
+	/// cref="CanUseItem"/> refuses, so no mana is spent on a wave that couldn't exist. Only the owner spawns.
 	public class Scrapmancer : CogpunkItem
 	{
 		public const int UseTime = 30;
@@ -32,7 +30,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 		public override void SetDefaults() {
 			Item.damage = 33;
 			Item.crit = 0;                               // + the player's base 4% = 4%
-			Item.knockBack = 9f;                         // "very strong"
+			Item.knockBack = 9f;
 			Item.DamageType = DamageClass.Magic;
 			Item.mana = ManaCost;
 			Item.useStyle = ItemUseStyleID.Swing;        // raised and slammed down
@@ -71,8 +69,10 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			return Main.MouseWorld.X >= player.Center.X ? 1 : -1;
 		}
 
-		/// <summary>The ground point the wave starts from: the first surface under a point just ahead of the player, from a
-		/// tile above the feet down to <see cref="MaxGroundDrop"/> tiles. At most MaxGroundDrop + 2 bounds-checked reads (D0).</summary>
+		/// <summary>
+		/// The ground point the wave starts from: the first surface under a point just ahead of the player, from a tile
+		/// above the feet down to <see cref="MaxGroundDrop"/> tiles. At most MaxGroundDrop + 2 bounds-checked reads.
+		/// </summary>
 		public static bool FindStart(Player player, int dir, out Vector2 bottom) {
 			int x = (int)((player.Center.X + dir * StartAhead) / 16f);
 			int feet = (int)(player.Bottom.Y / 16f);

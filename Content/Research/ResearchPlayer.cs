@@ -14,29 +14,24 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Research
 {
 	/// <summary>
-	/// A character's research (user, 2026-11-18: "our big craft unlocking mechanic"): their unspent knowledge points
-	/// (<see cref="Knowledge"/>), the knowledge tasks they have done (each once: <see cref="KnowledgeTasks"/>), the nodes they
-	/// have unlocked ("the unlocks are individual (each player should have his menu)") and the secret nodes they have seen, and
-	/// what some nodes ask of them: which base ore tiers they have collected (<see cref="AllOreTiers"/>) and which edges of the
-	/// world they have reached (<see cref="ReachedBothEdges"/>). Every character starts with an <see cref="AncientResearchBook"/>
-	/// ("every player should start with a Ancient research book"); a character made before this update gets one the first time
-	/// it enters a world.
-	/// <para>The owner's client watches for the individual tasks (biomes, chests, coins, angler quests, pickups, purchases) a
-	/// few times a second; the server tells it about the world's (first boss kills, events: <see cref="ResearchWorld"/>) and
-	/// about its kills of rare creatures (<see cref="ResearchGlobalNPC"/>).</para>
-	/// <para>D2: the character's own data, saved with it by name (D0 rule 9); the unlocked nodes are synced to the server and
-	/// the other clients (<see cref="ResearchSyncPacket"/>, the ModPlayer sync pattern), since their bonuses act on every side
-	/// (move speed) and on the server (the double ore). D1: the task checks run every <see cref="CheckInterval"/> ticks on the
-	/// owner's client only, without allocating.</para>
+	/// A character's research: their unspent knowledge points (<see cref="Knowledge"/>), the knowledge tasks they
+	/// have done (each once: <see cref="KnowledgeTasks"/>), the nodes they have unlocked and the secret nodes they
+	/// have seen, and what some nodes ask of them: which base ore tiers they have collected (<see
+	/// cref="AllOreTiers"/>) and which edges of the world they have reached (<see cref="ReachedBothEdges"/>). Every
+	/// character starts with an <see cref="AncientResearchBook"/>; a character made before this update gets one the
+	/// first time it enters a world.
+	/// <para>The owner's client watches for the individual tasks (biomes, chests, coins, angler quests, pickups,
+	/// purchases) a few times a second; the server tells it about the world's (first boss kills, events: <see
+	/// cref="ResearchWorld"/>) and about its kills of rare creatures (<see cref="ResearchGlobalNPC"/>).</para>
 	/// </summary>
 	public sealed class ResearchPlayer : ModPlayer
 	{
 		public const int CheckInterval = 30;
 		private const string RetiredHeatManagement = "HeatManagement";
-		private const int MaxSaved = 512;                        // D0: a cap on what a save can make us hold
-		public const long PlatinumTarget = 10L * 1000000L;       // user-set: 10 platinum coins, in copper
-		public const int AnglerTarget = 5;                       // user-set: 5 fisherman quests
-		public const int TownTarget = 10;                        // user-set: 10 housed NPCs
+		private const int MaxSaved = 512;                        // a cap on what a save can make us hold
+		public const long PlatinumTarget = 10L * 1000000L;
+		public const int AnglerTarget = 5;
+		public const int TownTarget = 10;
 
 		/// <summary>Unspent knowledge points.</summary>
 		public int Knowledge;
@@ -48,22 +43,23 @@ namespace Cogpunk.Content.Research
 		private byte oreTiers;                                   // bit k: base tier k collected
 		private byte edges;                                      // bit 0: the ocean, bit 1: the Junkyard
 		private byte gemStaffs;                                  // bit k: Weapons.BundleOfWands.StaffItems[k] had at some point
-		private byte found;                                      // FoundAlchemy | FoundCooking | FoundStone (2026-11-24), saved
+		private byte found;
 		private const byte FoundAlchemy = 1, FoundCooking = 2, FoundStone = 4, FoundRobe = 8, FoundCrate = 16;
-		private byte found2;                                     // FoundPiggy | FoundReforge | FoundLizard (2026-11-26) | FoundBench (0.2.2) | FoundSparkKill (0.4.0) | FoundCactus (0.6.1), saved
+		private byte found2;
 		private const byte FoundPiggy = 1, FoundReforge = 2, FoundLizard = 4, FoundBench = 8, FoundSparkKill = 16, FoundCactus = 32;
-		private byte mechKills;                                  // 0.4.0: mechanical enemies defeated (CanOpener reveals at 10), saved
+		private byte mechKills;
 		private uint consumerismSeen;                            // 0.4.0: Consumerism accessories obtained by this character (saved by name)
 		private uint reportedConsumerism;                        // this session: bits already reported to ResearchWorld
 		private int incomeTicks;                                 // Passive Income: ticks towards the next copper coin (owner)
 		private bool artifactFound;                              // a record of the Artifacts tab is filled (or its task earned)
-		/// <summary>Enemies this character has killed (counted on its own client, saved; 2026-11-25: Bad Luck Protection's
-		/// "?" until 300): kills vanilla counts for banners (<c>NPC.ExcludedFromDeathTally</c> false), not critters, dummies,
-		/// statue spawns or friendly NPCs; the hit that took the enemy's last life.</summary>
+		/// <summary>
+		/// Enemies this character has killed: kills vanilla counts for banners (<c>NPC.ExcludedFromDeathTally</c>
+		/// false), not critters, dummies, statue spawns or friendly NPCs; the hit that took the enemy's last life.
+		/// </summary>
 		public int Kills;
-		private const int MaxKills = 1_000_000_000;              // D0: never overflows
+		private const int MaxKills = 1_000_000_000;              // never overflows
 		private bool reportedStaffs;                             // this session: the world was told (Bundle Up!)
-		private bool reportedBench;                              // this session: the world was told (The Basics, 0.2.2)
+		private bool reportedBench;                              // this session: the world was told
 		private int quietTicks;                                  // a manual's own chat line covers the reveals it causes
 		private bool announceReveal;                             // a reveal was kept since the last "Knowledge expanded!"
 		private int missStacks;                                  // Trigger Finger: ranged shots missed since the last hit (owner)
@@ -79,66 +75,75 @@ namespace Cogpunk.Content.Research
 
 		public bool AllOreTiers => (oreTiers & 0xF) == 0xF;
 
-		/// <summary>Has had a crafting table (any Work Bench, <see cref="ResearchItems.IsWorkBench"/>) in the inventory or on the
-		/// cursor: The Basics' step since 0.2.2 (user, 2026-11-26: "the player has to just to obtain a crafting table, and make it
-		/// global": the world is told too, <see cref="ResearchWorld.WorkBench"/>); saved.</summary>
+		/// <summary>
+		/// Has had a crafting table (any Work Bench, <see cref="ResearchItems.IsWorkBench"/>) in the inventory or on
+		/// the cursor: The Basics' step since 0.2.2; saved.
+		/// </summary>
 		public bool HasWorkBench => (found2 & FoundBench) != 0;
 		public bool ReachedBothEdges => (edges & 3) == 3;
 		/// <summary>Has had every pre-Hardmode gem staff (at some point: <see cref="Weapons.BundleOfWands.StaffItems"/>).</summary>
 		public bool AllGemStaffs => (gemStaffs & 0x7F) == 0x7F;
 		public bool Earned(string key) => earned != null && key != null && earned.Contains(key);
 
-		/// <summary>Has found an Alchemy Table: stood within its crafting range or held one (user, 2026-11-24: "finds a alchemy
-		/// table (gets within crafting range, or gets one in the inventory)"); Fulfilling Concoction's reveal.</summary>
+		/// <summary>
+		/// Has found an Alchemy Table: stood within its crafting range or held one; Fulfilling Concoction's reveal.
+		/// </summary>
 		public bool FoundAlchemyTable => (found & FoundAlchemy) != 0;
 
-		/// <summary>Has found a Cooking Pot (or a Cauldron, its other style): within its use range or held ("finds a cooking pot
-		/// (gets into use range or gets one on the inventory)"); Seasoning's and Proper Meal's reveal.</summary>
+		/// <summary>
+		/// Has found a Cooking Pot (or a Cauldron, its other style): within its use range or held; Seasoning's and
+		/// Proper Meal's reveal.
+		/// </summary>
 		public bool FoundCookingPot => (found & FoundCooking) != 0;
 
 		/// <summary>Has touched a Fundamental Stone (right-clicked one, sealed or not; saved).</summary>
 		public bool TouchedStone => (found & FoundStone) != 0;
 
-		/// <summary>The window's Mystery of the Past tab shows (user, 2026-11-24: "a new tab that appears once the player has
-		/// interacted with a fundamental stone"): this character touched one, or (2026-11-25) anyone in this world has, since
-		/// "Who is he?" is revealed for the whole world (<see cref="ResearchWorld.StoneTouched"/>) and sits in that tab.</summary>
+		/// <summary>
+		/// The window's Mystery of the Past tab shows: this character touched one, or anyone in this world has, since
+		/// "Who is he?" is revealed for the whole world (<see cref="ResearchWorld.StoneTouched"/>) and sits in that
+		/// tab.
+		/// </summary>
 		public bool MysteryTab => TouchedStone || ResearchWorld.StoneTouched;
 
-		/// <summary>Has fished up a crate (any of vanilla's or another mod's, <c>ItemID.Sets.IsFishingCrate</c>; saved):
-		/// Crate Expectations' reveal (user, 2026-11-25: "reveals after fishing a crate for the first time").</summary>
+		/// <summary>
+		/// Has fished up a crate (any of vanilla's or another mod's, <c>ItemID.Sets.IsFishingCrate</c>; saved): Crate
+		/// Expectations' reveal.
+		/// </summary>
 		public bool FishedCrate => (found & FoundCrate) != 0;
 
-		/// <summary>Has opened a piggy bank (or a Money Trough: the same bank, <c>Player.chest</c> -2): Passive Income's reveal (user,
-		/// 2026-11-26: "a "?" until the uses a piggy bank"); saved.</summary>
+		/// <summary>
+		/// Has opened a piggy bank (or a Money Trough: the same bank, <c>Player.chest</c> -2): Passive Income's reveal;
+		/// saved.
+		/// </summary>
 		public bool UsedPiggyBank => (found2 & FoundPiggy) != 0;
 
-		/// <summary>Has reforged an item at the Goblin Tinkerer: You broke it!'s reveal (user, 2026-11-26: "a "?" until the player
-		/// reforges an item"; <see cref="ResearchReforge"/>); saved.</summary>
+		/// <summary>Has reforged an item at the Goblin Tinkerer: You broke it!'s reveal; saved.</summary>
 		public bool Reforged => (found2 & FoundReforge) != 0;
 
-		/// <summary>Has killed a Crystal Lizard (the hit that took its last life was theirs): Twinkling's reveal (user, 2026-11-26: "an
-		/// "?" until a player kills a cristal lizard"); saved.</summary>
+		/// <summary>
+		/// Has killed a Crystal Lizard (the hit that took its last life was theirs): Twinkling's reveal; saved.
+		/// </summary>
 		public bool KilledCrystalLizard => (found2 & FoundLizard) != 0;
 
-		/// <summary>Has killed an enemy with a spark projectile (0.4.0, user 2026-11-27: reveals Sparkling! -> Better Sparks ->
-		/// Induced Combustion); saved.</summary>
+		/// <summary>Has killed an enemy with a spark projectile; saved.</summary>
 		public bool KilledWithSpark => (found2 & FoundSparkKill) != 0;
 
-		/// <summary>Has obtained a Cactus block (0.6.1, user 2026-11-28: reveals Mandacaru / Cak-ti); saved.</summary>
+		/// <summary>Has obtained a Cactus block; saved.</summary>
 		public bool FoundCactusBlock => (found2 & FoundCactus) != 0;
 
-		/// <summary>Mechanical enemies defeated by this character (0.4.0, user 2026-11-27: Can Opener reveals at 10); saved.</summary>
+		/// <summary>Mechanical enemies defeated by this character; saved.</summary>
 		public int MechKills => mechKills;
 
-		/// <summary>Bitmask of <see cref="ResearchConsumerism.StockItems"/> obtained by this character (0.4.0).</summary>
+		/// <summary>Bitmask of <see cref="ResearchConsumerism.StockItems"/> obtained by this character.</summary>
 		public uint ConsumerismSeen => consumerismSeen;
 
-		/// <summary>The window's Artifacts tab shows (user, 2026-11-26: "Picking an artifact for the first time ... unlocks a new tab
-		/// on the ancient research table called "Artifacts""): this character has found an artifact.</summary>
+		/// <summary>The window's Artifacts tab shows: this character has found an artifact.</summary>
 		public bool ArtifactsTab => artifactFound;
 
-		/// <summary>Has had a gem robe (any of vanilla's seven or the Jade Robe) in the inventory or worn: RGBT's reveal (user,
-		/// 2026-11-24: "show only an "?" until the player has obtained at leat one gem robe (any)"); saved.</summary>
+		/// <summary>
+		/// Has had a gem robe (any of vanilla's seven or the Jade Robe) in the inventory or worn: RGBT's reveal; saved.
+		/// </summary>
 		public bool FoundGemRobe => (found & FoundRobe) != 0;
 
 		/// <summary>The local player right-clicked a Fundamental Stone (<see cref="Secrets.FundamentalStoneTile"/>): saved on the
@@ -189,17 +194,18 @@ namespace Cogpunk.Content.Research
 			restoreBook = false;
 		}
 
-		// --- nodes ------------------------------------------------------------------------------------------------------------
+		// nodes
 
 		public bool Has(ResearchNode node) => node != null && node.Index < unlockedBits.Length && unlockedBits[node.Index];
 
 		public bool Has(string name) => Has(ResearchNodes.Get(name));
 
-		/// <summary>A node that isn't secret, a secret node the player has seen or unlocked, or one whose reveal holds now. Once
-		/// seen a node is kept for good (user, 2026-11-24: "when a "?" is revealed or unlocked it should never return to "?" again
-		/// and instead stay revealed/unlocked so theres no confusion to the player"): the moment its reveal holds or it is
-		/// unlocked it goes into the saved set (<see cref="Remember"/>), whatever later happens to the world or the step that
-		/// revealed it (a stone deactivated, another world without the boss).</summary>
+		/// <summary>
+		/// A node that isn't secret, a secret node the player has seen or unlocked, or one whose reveal holds now. Once
+		/// seen a node is kept for good: the moment its reveal holds or it is unlocked it goes into the saved set (<see
+		/// cref="Remember"/>), whatever later happens to the world or the step that revealed it (a stone deactivated,
+		/// another world without the boss).
+		/// </summary>
 		public bool Visible(ResearchNode node) {
 			if (node.Reveal == null) {
 				return true;
@@ -242,8 +248,10 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>The owner's client, every <see cref="CheckInterval"/> ticks: secret nodes whose reveal now holds are kept for
-		/// good, with "Knowledge expanded!" in chat (user, 2026-11-18) unless a manual just said it (<see cref="QuietReveals"/>).</summary>
+		/// <summary>
+		/// The owner's client, every <see cref="CheckInterval"/> ticks: secret nodes whose reveal now holds are kept
+		/// for good, with "Knowledge expanded!" in chat unless a manual just said it (<see cref="QuietReveals"/>).
+		/// </summary>
 		private void CheckReveals() {
 			var nodes = ResearchNodes.All;
 			for (int k = 0; k < nodes.Count; k++) {
@@ -350,7 +358,7 @@ namespace Cogpunk.Content.Research
 			return n;
 		}
 
-		/// <summary>A kind already counted in an earlier slot (a Distinct cost; 50 slots at most: no allocation, D1).</summary>
+		/// <summary>A kind already counted in an earlier slot.</summary>
 		private bool SeenBefore(int type, int slot) {
 			for (int j = 0; j < slot; j++) {
 				Item other = Player.inventory[j];
@@ -370,7 +378,7 @@ namespace Cogpunk.Content.Research
 			if (node.Coins > 0 && !Player.BuyItem(node.Coins)) {
 				return false;                                    // paid first, as a purchase: nothing else is taken if it fails
 			}
-			Span<int> taken = stackalloc int[MaxDistinctKinds];          // a Distinct cost's kinds so far (no allocation, D1)
+			Span<int> taken = stackalloc int[MaxDistinctKinds];          // a Distinct cost's kinds so far
 			foreach (ResearchItemCost cost in node.Items) {
 				int left = cost.Count;
 				int kinds = 0;
@@ -417,17 +425,16 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>"Hit the Joints" (user-set 2026-11-18: "+10% damage against mech enemies permanently"): every hit, any class,
-		/// on a machine (<see cref="Core.Systems.CogpunkSets.Mechanical"/>).</summary>
+		/// <summary>
+		/// "Hit the Joints": every hit, any class, on a machine (<see cref="Core.Systems.CogpunkSets.Mechanical"/>).
+		/// </summary>
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			if (Has(ResearchNodes.HitTheJoints) && Core.Systems.CogpunkSets.IsMechanical(target)) {
 				modifiers.SourceDamage *= 1f + ResearchNodes.HitTheJointsBonus;
 			}
 		}
 
-		/// <summary>"Just the Tip" (user-set 2026-11-18: "make so spear weapons deal 25% more damage when hiting enemies on the max
-		/// range (ending frames of the thrust or initial frame of the return motion)"). Runs where the hit is decided: the
-		/// spear's owner (D2).</summary>
+		/// <summary>"Just the Tip". Runs where the hit is decided: the spear's owner.</summary>
 		public override void ModifyHitNPCWithProj(Projectile proj, NPC target, ref NPC.HitModifiers modifiers) {
 			if (Has(ResearchNodes.JustTheTip) && AtTheTip(proj, Player)) {
 				modifiers.SourceDamage *= 1f + ResearchNodes.JustTheTipBonus;
@@ -491,14 +498,15 @@ namespace Cogpunk.Content.Research
 				}
 			}
 			if (root.type == ModContent.NPCType<Underground.NPCs.CrystalLizard>() && (found2 & FoundLizard) == 0) {
-				found2 |= FoundLizard;                           // Twinkling's "?" (2026-11-26)
+				found2 |= FoundLizard;
 				MarkDirty();
 			}
 		}
 
-		/// <summary>"Killing another player for the first time (individual)" (user, 2026-11-25): vanilla runs a dead player's
-		/// <c>Kill</c> on every client (decompiled <c>Player.KillMe</c>, then message 118 relayed by the server), so the
-		/// killer's own client sees its PvP kill here and pays itself.</summary>
+		/// <summary>
+		/// : vanilla runs a dead player's <c>Kill</c> on every client (decompiled <c>Player.KillMe</c>, then message
+		/// 118 relayed by the server), so the killer's own client sees its PvP kill here and pays itself.
+		/// </summary>
 		public override void Kill(double damage, int hitDirection, bool pvp, Terraria.DataStructures.PlayerDeathReason damageSource) {
 			if (!pvp || damageSource == null || Player.whoAmI == Main.myPlayer || damageSource.SourcePlayerIndex != Main.myPlayer
 				|| Main.myPlayer < 0 || Main.myPlayer >= Main.maxPlayers) {
@@ -507,10 +515,12 @@ namespace Cogpunk.Content.Research
 			Main.LocalPlayer.GetModPlayer<ResearchPlayer>().Grant(KnowledgeTasks.PlayerKill);
 		}
 
-		/// <summary>"Green = Good" (user-set 2026-11-24: "heal when killing a jade petrified enemy (20 health)"): the hit that killed
-		/// an enemy turned to jade (<see cref="Gems.JadeCurseNPC.Petrified"/>; its life gone on the hitting client) heals its
-		/// player <see cref="ResearchNodes.GreenIsGoodHeal"/> (vanilla's <c>Player.Heal</c>: the number shows, message 35 tells
-		/// the others). Not for statue spawns, critters or dummies.</summary>
+		/// <summary>
+		/// "Green = Good": the hit that killed an enemy turned to jade (<see cref="Gems.JadeCurseNPC.Petrified"/>; its
+		/// life gone on the hitting client) heals its player <see cref="ResearchNodes.GreenIsGoodHeal"/> (vanilla's
+		/// <c>Player.Heal</c>: the number shows, message 35 tells the others). Not for statue spawns, critters or
+		/// dummies.
+		/// </summary>
 		private void GreenIsGoodKill(NPC target) {
 			if (Player.whoAmI != Main.myPlayer || target == null || target.life > 0 || target.SpawnedFromStatue || target.friendly
 				|| target.lifeMax <= 5 || target.CountsAsACritter || target.immortal || !Has(ResearchNodes.GreenIsGood)
@@ -520,19 +530,20 @@ namespace Cogpunk.Content.Research
 			Player.Heal(ResearchNodes.GreenIsGoodHeal);
 		}
 
-		/// <summary>"Trigger Finger" (user-set 2026-11-19: "affter missing a shot with a ranged weapon (not causing damage with
-		/// the attack) it gives the next successfull hit +25% bonus damage (stacking up to 4 times)"): a shot of the owner's
-		/// ranged weapon died without hitting anything (<see cref="TriggerFingerShot"/>).</summary>
+		/// <summary>
+		/// "Trigger Finger": a shot of the owner's ranged weapon died without hitting anything (<see
+		/// cref="TriggerFingerShot"/>).
+		/// </summary>
 		public void ShotMissed() {
 			if (Player.whoAmI == Main.myPlayer && Has(ResearchNodes.TriggerFinger)) {
 				missStacks = Math.Min(ResearchNodes.TriggerFingerStacks, missStacks + 1);
 			}
 		}
 
-		/// <summary>"Calcified" (user-set 2026-11-19: "every enemy killed launches a small bone fliyng that deals 40 damage if it
-		/// hits another enemy"): the hit that killed <paramref name="target"/> (its life gone on the hitting client, which owns
-		/// the bone: D2) throws a <see cref="CalcifiedBone"/> up out of it. Never from a bone's own kill (no chain, D0 rule
-		/// 4), nor from statue spawns, critters or dummies.</summary>
+		/// <summary>
+		/// "Calcified": the hit that killed <paramref name="target"/> throws a <see cref="CalcifiedBone"/> up out of
+		/// it. Never from a bone's own kill, nor from statue spawns, critters or dummies.
+		/// </summary>
 		private void Calcify(NPC target, int projType) {
 			if (Player.whoAmI != Main.myPlayer || target == null || target.life > 0 || !Has(ResearchNodes.Calcified)
 				|| projType == ModContent.ProjectileType<CalcifiedBone>() || target.SpawnedFromStatue || target.friendly
@@ -544,8 +555,10 @@ namespace Cogpunk.Content.Research
 				ResearchNodes.CalcifiedDamage, 2f, out _, Player.whoAmI);
 		}
 
-		/// <summary>"Slimed!" (user-set 2026-11-19: "makes so the player aply slimed effect to enemy upon contact"): an enemy that
-		/// touches the player is slimed (<see cref="ResearchSlimed"/>; synced by vanilla's NPC buff message).</summary>
+		/// <summary>
+		/// "Slimed!": an enemy that touches the player is slimed (<see cref="ResearchSlimed"/>; synced by vanilla's NPC
+		/// buff message).
+		/// </summary>
 		public override void OnHitByNPC(NPC npc, Player.HurtInfo hurtInfo) {
 			if (Has(ResearchNodes.Slimed) && npc != null && npc.active && !npc.friendly) {
 				npc.AddBuff(ModContent.BuffType<ResearchSlimed>(), ResearchNodes.SlimedTicks);
@@ -584,7 +597,7 @@ namespace Cogpunk.Content.Research
 			return false;
 		}
 
-		// --- knowledge --------------------------------------------------------------------------------------------------------
+		// knowledge
 
 		/// <summary>The owner's client: <paramref name="points"/> for the task <paramref name="key"/> the first time it is done
 		/// (each task once per character), with a line in chat, a chime and a "+1" over the head.</summary>
@@ -602,15 +615,15 @@ namespace Cogpunk.Content.Research
 			if (Main.dedServ) {
 				return;
 			}
-			// user, 2026-11-18: "chat should notify individualy with a message when a player gains a research point "gained
-			// knowledge!"" (this client's own chat: only this player sees it)
 			Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.Gained", points, reason), new Color(140, 201, 176));
 			CombatText.NewText(Player.getRect(), new Color(140, 228, 88), Language.GetTextValue("Mods.Cogpunk.Research.GainedShort", points));
 			SoundEngine.PlaySound(SoundID.ResearchComplete with { Volume = 0.6f }, Player.Center);
 		}
 
-		/// <summary>The owner's client: a task named by its static key (Mods.Cogpunk.Research.Tasks.&lt;key&gt; is the reason). A
-		/// task already done returns before the reason is built (the periodic checks call this every half second: D1).</summary>
+		/// <summary>
+		/// The owner's client: a task named by its static key (Mods.Cogpunk.Research.Tasks.&lt;key&gt; is the reason).
+		/// A task already done returns before the reason is built.
+		/// </summary>
 		public void Grant(string key) {
 			if (Earned(key)) {
 				return;
@@ -661,7 +674,7 @@ namespace Cogpunk.Content.Research
 				Collected(Main.mouseItem.type);                      // items crafted or bought onto the cursor (bench, Dynasty Wood, etc.)
 			}
 			if (HasWorkBench && !reportedBench && !ResearchWorld.WorkBench) {
-				reportedBench = true;                                // once a session: the server sets it for the world (0.2.2)
+				reportedBench = true;                                // once a session: the server sets it for the world
 				ResearchWorld.ReportWorkBench();
 			}
 			if (Player.ZoneMarble) {
@@ -685,8 +698,6 @@ namespace Cogpunk.Content.Research
 			if (KnowledgeTasks.HousedTownNPCs() >= TownTarget) {
 				Grant(KnowledgeTasks.Town10);
 			}
-			// user, 2026-11-25: "putting coins on the piggy bank for the first time (individualy)" (the piggy bank and the Money
-			// Trough are the same bank, Player.bank)
 			if (!Earned(KnowledgeTasks.PiggyBank) && Utils.CoinsCount(out _, Player.bank.item, noSlots) > 0) {
 				Grant(KnowledgeTasks.PiggyBank);
 			}
@@ -726,10 +737,10 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>The owner's client, every <see cref="CheckInterval"/> ticks until both are found: an Alchemy Table or a Cooking
-		/// Pot within vanilla's crafting reach (decompiled 1.4.4 <c>Player.AdjTiles</c>: 4 tiles either side of the player's middle,
-		/// 3 above its feet to 2 below; vanilla only runs it with the inventory open, so the scan is ours: 54 tiles, bounds
-		/// checked, D0), or held in the inventory (the Cauldron is a Cooking Pot style).</summary>
+		/// <summary>
+		/// The owner's client, every <see cref="CheckInterval"/> ticks until both are found: an Alchemy Table or a
+		/// Cooking Pot within vanilla's crafting reach, or held in the inventory (the Cauldron is a Cooking Pot style).
+		/// </summary>
 		private void FindStations() {
 			byte before = found;
 			if (Player.alchemyTable) {
@@ -766,22 +777,23 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>A crafting table had (<see cref="ResearchNodes.TheBasics"/>, 0.2.2), a base ore tier collected (its step until
-		/// then, kept in saves), a gem staff had (Bundle Up!), or a Diamond (user, 2026-11-25: "after geting a diamond for the
-		/// first time").</summary>
+		/// <summary>
+		/// A crafting table had, a base ore tier collected (its step until then, kept in saves), a gem staff had
+		/// (Bundle Up!), or a Diamond.
+		/// </summary>
 		private void Collected(int type) {
 			if ((found2 & FoundBench) == 0 && ResearchItems.IsWorkBench(type)) {
-				found2 |= FoundBench;                                // The Basics' step (0.2.2)
+				found2 |= FoundBench;                                // The Basics' step
 				MarkDirty();
 			}
 			if (type == ItemID.Diamond) {
 				Grant(KnowledgeTasks.Diamond);                   // once per character (Grant keeps the task)
 			}
 			if (type == ItemID.LifeCrystal) {
-				Grant(KnowledgeTasks.LifeCrystal);               // 0.4.0: first Heart Crystal obtained
+				Grant(KnowledgeTasks.LifeCrystal);
 			}
 			if (type == ItemID.Cactus && (found2 & FoundCactus) == 0) {
-				found2 |= FoundCactus;                           // 0.6.1: reveals Mandacaru (Cak-ti)
+				found2 |= FoundCactus;
 				MarkDirty();
 				CheckRevealsNow();
 			}
@@ -791,7 +803,7 @@ namespace Cogpunk.Content.Research
 			}
 			NoteConsumerism(type);
 			if ((found & FoundRobe) == 0 && ResearchRecipes.IsGemRobe(type)) {
-				found |= FoundRobe;                                  // RGBT's reveal (2026-11-24)
+				found |= FoundRobe;
 				MarkDirty();
 			}
 			int tier = ResearchItems.BaseTier(type);
@@ -844,8 +856,7 @@ namespace Cogpunk.Content.Research
 			return total;
 		}
 
-		/// <summary>A chest just opened: an ocean's Water Chest or a Reef Chest is the "coral chest" (my reading: vanilla 1.4.4 has
-		/// no natural coral chest; the Reef Chest is its Coral furniture's chest, ItemID.CoralChest).</summary>
+		/// <summary>A chest just opened: an ocean's Water Chest or a Reef Chest is the "coral chest".</summary>
 		private void CheckChest() {
 			int c = Player.chest;
 			if (c == lastChest) {
@@ -882,12 +893,12 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		// --- 2026-11-26: Passive Income, the reforge, the artifacts ------------------------------------------------------------
-
-		/// <summary>"Passive Income" (user-set 2026-11-26: "the player piggy bank generates a copper coin inside it per second on its
-		/// own"): the owner's client, every <see cref="ResearchNodes.PassiveIncomeTicks"/> ticks in a world, one Copper Coin into the
-		/// piggy bank (<c>Player.bank</c>, which the Money Trough opens too), coins stacked up as vanilla counts them (100 of a coin
-		/// make one of the next); nothing when the bank has no room. The bank is the character's own data, saved with it (D2).</summary>
+		/// <summary>
+		/// "Passive Income": the owner's client, every <see cref="ResearchNodes.PassiveIncomeTicks"/> ticks in a world,
+		/// one Copper Coin into the piggy bank (<c>Player.bank</c>, which the Money Trough opens too), coins stacked up
+		/// as vanilla counts them (100 of a coin make one of the next); nothing when the bank has no room. The bank is
+		/// the character's own data, saved with it.
+		/// </summary>
 		private void NoteConsumerism(int itemType) {
 			uint bits = ResearchConsumerism.BitsForItem(itemType);
 			if ((bits & ~consumerismSeen) != 0u) {
@@ -928,9 +939,10 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>The owner's client acquired an artifact: the first of each kind
-		/// pays one knowledge point (user, 2026-11-26: "Picking an artifact for the first time rewards a knowledge point") and fills
-		/// its record in the Artifacts tab (researched without a click), which shows from then on.</summary>
+		/// <summary>
+		/// The owner's client acquired an artifact: the first of each kind pays one knowledge point and fills its
+		/// record in the Artifacts tab (researched without a click), which shows from then on.
+		/// </summary>
 		public void FoundArtifact(int type) {
 			if (Player.whoAmI != Main.myPlayer) {
 				return;
@@ -969,7 +981,7 @@ namespace Cogpunk.Content.Research
 			return false;
 		}
 
-		// --- the book ---------------------------------------------------------------------------------------------------------
+		// the book
 
 		public override IEnumerable<Item> AddStartingItems(bool mediumCoreDeath) {
 			return new[] { AncientResearchBook.CreateBook() };
@@ -1004,7 +1016,7 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		// --- saving and sync --------------------------------------------------------------------------------------------------
+		// saving and sync
 
 		public override void SaveData(TagCompound tag) {
 			lock (sync) {
@@ -1074,8 +1086,10 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>The unlocked nodes as bits (byte k holds nodes 8k..8k+7), from this side's copy (on the server and other
-		/// clients the bits are all there is: the names live on the owner's client).</summary>
+		/// <summary>
+		/// The unlocked nodes as bits (byte k holds nodes 8k.8k+7), from this side's copy (on the server and other
+		/// clients the bits are all there is: the names live on the owner's client).
+		/// </summary>
 		public byte[] Mask() {
 			byte[] mask = new byte[(unlockedBits.Length + 7) / 8];
 			for (int k = 0; k < unlockedBits.Length; k++) {
@@ -1104,7 +1118,7 @@ namespace Cogpunk.Content.Research
 		public override void CopyClientState(ModPlayer targetCopy) {
 			ResearchPlayer copy = (ResearchPlayer)targetCopy;
 			if (copy.unlockedBits.Length != unlockedBits.Length) {
-				copy.unlockedBits = new bool[unlockedBits.Length];        // only when the node count changes (D1)
+				copy.unlockedBits = new bool[unlockedBits.Length];        // only when the node count changes
 			}
 			Array.Copy(unlockedBits, copy.unlockedBits, unlockedBits.Length);
 		}
@@ -1123,7 +1137,7 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		// --- the tooltips' progress lines -------------------------------------------------------------------------------------
+		// the tooltips' progress lines
 
 		public static string OreTiersText(Player p) {
 			ResearchPlayer r = p.GetModPlayer<ResearchPlayer>();
@@ -1131,7 +1145,7 @@ namespace Cogpunk.Content.Research
 				Mark((r.oreTiers & 4) != 0), Mark((r.oreTiers & 8) != 0));
 		}
 
-		/// <summary>The Basics' step (0.2.2): a crafting table, yours or anyone's in this world.</summary>
+		/// <summary>The Basics' step: a crafting table, yours or anyone's in this world.</summary>
 		public static string WorkBenchText(Player p) {
 			bool done = p.GetModPlayer<ResearchPlayer>().HasWorkBench || ResearchWorld.WorkBench;
 			return Language.GetTextValue("Mods.Cogpunk.Research.Conditions.WorkBench", Mark(done));

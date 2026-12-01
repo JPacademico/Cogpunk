@@ -13,13 +13,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// The Scrapmancer's junk shockwave: Trash-Tr0m's slam wave (<see cref="Projectiles.TrashTr0mShockwave"/>: same size,
-	/// hitbox and terrain following) in friendly colours, a rolling mound of scrap with brass sparks and aether crackle.
-	/// It climbs steps of up to <see cref="MaxStepUp"/> tiles and drops up to <see cref="MaxDrop"/>; a taller wall or a deeper
-	/// pit breaks it. It pierces every enemy, each once (<c>localNPCHitCooldown = -1</c>), and knocks them away along its
-	/// path.
-	/// <para>D2: the path is deterministic on synced tiles, so every side moves it the same way; hits are the owner's. D0: at
-	/// most MaxStepUp + MaxDrop + 1 bounds-checked reads per tick.</para>
+	/// The Scrapmancer's junk shockwave: Trash-Tr0m's slam wave (<see cref="Projectiles.TrashTr0mShockwave"/>: same
+	/// size, hitbox and terrain following) in friendly colours, a rolling mound of scrap with brass sparks and
+	/// aether crackle. It climbs steps of up to <see cref="MaxStepUp"/> tiles and drops up to <see cref="MaxDrop"/>;
+	/// a taller wall or a deeper pit breaks it. It pierces every enemy, each once (<c>localNPCHitCooldown = -1</c>),
+	/// and knocks them away along its path.
+	/// <para>At most MaxStepUp + MaxDrop + 1 bounds-checked reads per tick.</para>
 	/// </summary>
 	public class ScrapmancerWave : CogpunkProjectile
 	{

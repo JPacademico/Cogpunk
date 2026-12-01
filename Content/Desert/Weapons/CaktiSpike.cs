@@ -12,23 +12,11 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Desert.Weapons
 {
-	/// <summary>
-	/// The <see cref="Cakti"/>'s cactus needle (reworked 0.6.1, 2026-11-28, user:
-	/// "the spikes dont vanish after 5 seconds but after 7 spikes on the same enemy they burst out even when the enemy isnt
-	/// killed. they should keep bursting out if the enemy is killed before 7 stacks still"):
-	/// <list type="bullet">
-	/// <item>Flies straight and embeds (<see cref="Stuck"/>) in the first enemy hit, refreshing <c>timeLeft</c> every tick while
-	/// the host lives so embedded spikes never time out after 5 seconds.</item>
-	/// <item>Once <see cref="BurstCount"/> (7) spikes accumulate on the same enemy (counting multi-segment worms/bosses via
-	/// <c>realLife</c>), all stuck spikes on that enemy immediately erupt outward in a radial burst (<see cref="Flung"/>) while
-	/// keeping local immunity against the host segment so they visibly burst out into surrounding targets.</item>
-	/// <item>If the enemy dies with fewer than 7 spikes, all embedded spikes still burst outward on death.</item>
-	/// </list>
-	/// </summary>
+	/// <summary>The <see cref="Cakti"/>'s cactus needle:</summary>
 	public class CaktiSpike : CogpunkProjectile
 	{
 		public const float Flying = 0f, Stuck = 1f, Flung = 2f;
-		public const int BurstCount = 7;                     // user-set 0.6.1: burst out at 7 spikes on the same enemy
+		public const int BurstCount = 7;
 		public const int StuckRefreshTicks = 3600;           // refreshed every tick while host lives (never vanishes after 5s)
 		public const float FlingSpeed = 9.5f;
 		public const int FlingTicks = 50;

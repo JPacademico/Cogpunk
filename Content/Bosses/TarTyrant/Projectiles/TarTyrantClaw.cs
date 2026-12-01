@@ -17,13 +17,10 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 {
 	/// <summary>
-	/// Tar Tyrant's enrage attack (user-set 2026-10-29): while it is under the tar, a claw of tar and bone comes up out of
-	/// the ground under its target, 8 tiles wide (<see cref="HitboxWidth"/>), every 2 s, five times. For
-	/// <see cref="WarnTicks"/> (1.5 s, the user's time to dodge) a "!" hangs over the spot and the tar boils across the
-	/// whole width; then the claw bursts up, snaps shut and sinks. <see cref="TarTyrant.ClawDamage"/> in Expert (125, the
-	/// user's number; hostile hits are x2, so it lands as 126), and the Tar Plague.
-	/// <para>D2: spawned by the server on the target's ground, standing still; everything follows from its age. The hitbox
-	/// grows with the drawn claw.</para>
+	/// Tar Tyrant's enrage attack: while it is under the tar, a claw of tar and bone comes up out of the ground
+	/// under its target, 8 tiles wide (<see cref="HitboxWidth"/>), every 2 s, five times. For <see
+	/// cref="WarnTicks"/> a "!" hangs over the spot and the tar boils across the whole width; then the claw bursts
+	/// up, snaps shut and sinks. <see cref="TarTyrant.ClawDamage"/> in Expert, and the Tar Plague.
 	/// </summary>
 	public class TarTyrantClaw : CogpunkProjectile
 	{

@@ -12,14 +12,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// Tr0mhead (Trash-Tr0m drop, summon; class name kept from the "Tr0mhead Staff" so saved items still load): the item is
-	/// only the little Tr0m head, held up to place it (user-set 2026-10-27: not a staff). It places a
-	/// <see cref="Tr0mheadSentry"/>, a small copy of Trash-Tr0m's head on a scrap tripod, on the ground under the cursor (vanilla's sentry placement: <c>Player.FindSentryRestingSpot</c>,
-	/// ExampleMod 1.4.4 <c>ExampleSentryItem</c>). It takes a sentry slot and lasts the vanilla 10 minutes.
-	/// <para>Like the <c>Mice-bot</c>, it crits at the usual 4% (summon damage skips vanilla's crit roll, so the sentry
-	/// rolls it, D3 rule 9), and <see cref="ModifyTooltips"/> shows the crit line. Balance: docs/balance/weapons.csv
-	/// (anchor: Lightning Aura Rod).</para>
-	/// </summary>
+	/// Tr0mhead (Trash-Tr0m drop, summon; class name kept from the "Tr0mhead Staff" so saved items still load): the
+	/// item is only the little Tr0m head, held up to place it. It places a <see cref="Tr0mheadSentry"/>, a small
+	/// copy of Trash-Tr0m's head on a scrap tripod, on the ground under the cursor (vanilla's sentry placement:
+	/// <c>Player.FindSentryRestingSpot</c>, ExampleMod 1.4.4 <c>ExampleSentryItem</c>). It takes a sentry slot and
+	/// lasts the vanilla 10 minutes.
+	/// <para>Like the <c>Mice-bot</c>, it crits at the usual 4%, and <see cref="ModifyTooltips"/> shows the crit
+	/// line.
 	public class Tr0mheadStaff : CogpunkItem
 	{
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(Tr0mheadSentry.SuckTicks / 60, Tr0mheadSentry.RestTicks / 60f);

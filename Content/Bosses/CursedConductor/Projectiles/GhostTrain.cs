@@ -17,41 +17,38 @@ using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
 namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 {
 	/// <summary>
-	/// The Cursed Conductor's ghost train (user-set 2026-11-04: "a spirit of a big flying ghost train"; 2026-11-05: "way
-	/// longer, add 4 more wagons", "massive damage if it hits the player head on, the first wagon, but only half with the
-	/// other wagons"): one projectile is the whole train, an engine and <see cref="Cars"/> passenger cars. The engine flies
-	/// the route; every car follows the engine's own trail (a ring buffer of its last positions, walked by arc length) one
-	/// spacing behind the one before, so the cars bend round the loop and the wave as a real train would. It flies through
-	/// anything (a ghost); each segment is a thick line along its own heading (vanilla <c>Collision.CheckAABBvLineCollision</c>):
-	/// the engine hits for the full damage, a car for <see cref="CarDamageScale"/>, and a cursed player takes
-	/// <see cref="ConductorCurse.DamageTaken"/>x more. Drawn translucent with its windows and headlamp solid (the glow sheets).
-	/// <para>Routes (<c>ai[0]</c>, <see cref="Route"/>): <b>Express</b>, <b>Dive</b> and <b>Diagonal</b> (2026-11-09: at 45
-	/// degrees, the heading's own pre-drawn frame) run straight across a player's screen:
-	/// each segment materializes as it crosses the entry line (the engine's start) and vanishes over <see cref="FadeOut"/> px
-	/// before the exit line <c>ai[1]</c> px on (harmless while faded: user, 2026-11-05: "come from the screen limit ... and
-	/// quickly fade out on the other screen limit"); <b>Wave</b> does the same along a sine of <see cref="WaveAmplitude"/> and
-	/// <see cref="WaveLength"/> (its phase in <c>ai[2]</c>; the whistle's express); <b>Loop</b> runs in along a tangent of the
-	/// circle round (<c>ai[1]</c>, <c>ai[2]</c>), round it for <see cref="LoopLaps"/> laps and out along the tangent;
-	/// <b>Farewell</b> (the death: harmless) flies <c>ai[1]</c> px to the Conductor and then climbs away into the sky, fading.</para>
-	/// <para>D2: a server (or singleplayer) projectile whose whole path follows from what vanilla syncs when it is made (its
-	/// position, velocity and <c>ai[]</c>): every side flies the same route from its own first tick, so nothing is sent
-	/// afterwards; a client's player is hit (or not) by the train it sees, and which segment hit it is that client's
-	/// (<see cref="Colliding"/> then <see cref="ModifyHitPlayer"/>, decompiled <c>Projectile.Damage</c>). D0/D1: a fixed trail
-	/// buffer made once per train, a finite <see cref="Projectile.timeLeft"/> from the route, at most a few trains alive. D4:
-	/// 9 pre-drawn headings per segment, mirrored for the left half (never rotated), drawn at whole pixels; fades are opacity.</para>
+	/// The Cursed Conductor's ghost train: one projectile is the whole train, an engine and <see cref="Cars"/>
+	/// passenger cars. The engine flies the route; every car follows the engine's own trail (a ring buffer of its
+	/// last positions, walked by arc length) one spacing behind the one before, so the cars bend round the loop and
+	/// the wave as a real train would. It flies through anything (a ghost); each segment is a thick line along its
+	/// own heading (vanilla <c>Collision.CheckAABBvLineCollision</c>): the engine hits for the full damage, a car
+	/// for <see cref="CarDamageScale"/>, and a cursed player takes <see cref="ConductorCurse.DamageTaken"/>x more.
+	/// Drawn translucent with its windows and headlamp solid (the glow sheets).
+	/// <para>Routes (<c>ai[0]</c>, <see cref="Route"/>): <b>Express</b>, <b>Dive</b> and <b>Diagonal</b> run
+	/// straight across a player's screen: each segment materializes as it crosses the entry line (the engine's
+	/// start) and vanishes over <see cref="FadeOut"/> px before the exit line <c>ai[1]</c> px on; <b>Wave</b> does
+	/// the same along a sine of <see cref="WaveAmplitude"/> and <see cref="WaveLength"/> (its phase in <c>ai[2]</c>;
+	/// the whistle's express); <b>Loop</b> runs in along a tangent of the circle round (<c>ai[1]</c>, <c>ai[2]</c>),
+	/// round it for <see cref="LoopLaps"/> laps and out along the tangent; <b>Farewell</b> (the death: harmless)
+	/// flies <c>ai[1]</c> px to the Conductor and then climbs away into the sky, fading.</para>
+	/// <para>A server (or singleplayer) projectile whose whole path follows from what vanilla syncs when it is made
+	/// (its position, velocity and <c>ai[]</c>): every side flies the same route from its own first tick, so nothing
+	/// is sent afterwards; a client's player is hit (or not) by the train it sees, and which segment hit it is that
+	/// client's (<see cref="Colliding"/> then <see cref="ModifyHitPlayer"/>, decompiled
+	/// <c>Projectile.Damage</c>).</para>
 	/// </summary>
 	public class GhostTrain : CogpunkProjectile
 	{
 		public enum Route { Express = 0, Dive = 1, Loop = 2, Farewell = 3, Wave = 4, Diagonal = 5 }
 
-		public const int Cars = 7;                          // 3 + 4 more wagons (user-set 2026-11-05)
+		public const int Cars = 7;
 		public const float EngineLength = 88f, CarLength = 74f, Gap = 6f;
 		public const float EngineThickness = 40f, CarThickness = 34f;
 		/// <summary>Trail distance between the middles of the engine and the first car, and of two cars.</summary>
 		public const float FirstSpacing = EngineLength * 0.5f + Gap + CarLength * 0.5f, Spacing = CarLength + Gap;
 		public const float Length = EngineLength + Cars * (CarLength + Gap);
-		public const float LoopLaps = 3f;                   // user-set 2026-11-05: "lasting 3 circles"
-		public const float CarDamageScale = 0.5f;           // user-set 2026-11-05: half from the wagons
+		public const float LoopLaps = 3f;
+		public const float CarDamageScale = 0.5f;
 		public const int TrailLength = 160;                 // ticks of the engine's path kept (the whole train at 5+ px/tick)
 		public const float Opacity = 0.82f;
 		public const float FadeIn = 40f, FadeOut = 64f;     // px over which a segment appears past the entry / vanishes before the exit
@@ -63,7 +60,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 
 		private static Asset<Texture2D> engineGlow, car, carGlow;
 
-		private Vector2[] trail;                             // made per train in SetDefaults (D1: never per tick)
+		private Vector2[] trail;                             // made per train in SetDefaults
 		private int head;                                    // index of the newest point
 		private int filled;
 		private bool started;
@@ -257,8 +254,10 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 			heading = (ahead - behind).SafeNormalize(direction == Vector2.Zero ? Vector2.UnitX : direction);
 		}
 
-		/// <summary>0..1: how much of a segment at <paramref name="at"/> is there (an Express, a Dive or a Wave appears past
-		/// its entry line and vanishes before its exit line); 1 for the other routes.</summary>
+		/// <summary>
+		/// 0.1: how much of a segment at <paramref name="at"/> is there (an Express, a Dive or a Wave appears past its
+		/// entry line and vanishes before its exit line); 1 for the other routes.
+		/// </summary>
 		private float Visibility(Vector2 at) {
 			if (!Spans) {
 				return 1f;
@@ -287,7 +286,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 			return false;
 		}
 
-		/// <summary>Head on (the engine) the full damage, a car half (user-set); +25% on a cursed player.</summary>
+		/// <summary>Head on (the engine) the full damage, a car half; +25% on a cursed player.</summary>
 		public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers) {
 			if (hitSegment > 0) {
 				modifiers.SourceDamage *= CarDamageScale;

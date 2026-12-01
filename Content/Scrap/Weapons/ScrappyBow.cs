@@ -11,11 +11,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// A bow welded from rusted plate and strung with cobweb. Each use looses <see cref="MinArrows"/>-<see cref="MaxArrows"/>
-	/// arrows at once (rolled by the owner, uniform) and consumes one arrow; the first flies true, the rest stray up to
-	/// <see cref="SpreadDegrees"/> degrees and lose a little speed. Every arrow is the ammo's own projectile, with its
-	/// damage and effects. Balance: docs/balance/weapons.csv (anchor: Platinum Bow; flagged over budget, numbers set by
-	/// the user).
+	/// A bow welded from rusted plate and strung with cobweb. Each use looses <see cref="MinArrows"/>-<see
+	/// cref="MaxArrows"/> arrows at once (rolled by the owner, uniform) and consumes one arrow; the first flies
+	/// true, the rest stray up to <see cref="SpreadDegrees"/> degrees and lose a little speed. Every arrow is the
+	/// ammo's own projectile, with its damage and effects.
 	/// </summary>
 	public class ScrappyBow : CogpunkItem
 	{
@@ -42,7 +41,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 			Item.rare = ItemRarityID.Blue;
 		}
 
-		// One volley per use, spawned through SafeSpawn (D0); vanilla already took one arrow from the ammo slots.
+		// One volley per use, spawned through SafeSpawn; vanilla already took one arrow from the ammo slots.
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			int arrows = Main.rand.NextFloat() < FourArrowChance ? MaxArrows : Main.rand.Next(MinArrows, MaxArrows);
 			for (int i = 0; i < arrows; i++) {
@@ -65,7 +64,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 			CreateRecipe()
 				.AddIngredient(ItemID.Cobweb, 10)
 				.AddIngredient<RustedCog>(2)
-				.AddIngredient<RustedMetal>(6)                         // 5 -> 6, x1.2 (user, 2026-11-26; the 2 cogs stay: 2.4 rounds to 2)
+				.AddIngredient<RustedMetal>(6)
 				.AddTile(TileID.Anvils)
 				.Register();
 		}

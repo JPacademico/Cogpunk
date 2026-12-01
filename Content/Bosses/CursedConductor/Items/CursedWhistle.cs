@@ -9,17 +9,15 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.CursedConductor.Items
 {
 	/// <summary>
-	/// The Cursed Whistle (user-set 2026-11-04: "a Broken Whistle along with 10 brass bars on a demonic altar crafts a cursed
-	/// whistle that can be used in the Old Brass Town biome to summon the Cursed Conductor"): blown inside the town, it calls
-	/// him (ExampleMod 1.4.4's <c>MinionBossSummonItem</c>: <c>NPC.SpawnOnPlayer</c> in singleplayer, a
-	/// <c>SpawnBossUseLicenseStartEvent</c> message from a multiplayer client, which the server answers with the same call).
-	/// Used up, like vanilla's summons; once he is beaten the Friendo-bot sells it (every boss's summon is in his shop), so the fight
-	/// can be had again. Recipe: a Demon or a Crimson Altar (vanilla's one tile, 26).
-	/// Art: art/oldbrasstown/make_revolver_art.py.
+	/// The Cursed Whistle: blown inside the town, it calls him (ExampleMod 1.4.4's <c>MinionBossSummonItem</c>:
+	/// <c>NPC.SpawnOnPlayer</c> in singleplayer, a <c>SpawnBossUseLicenseStartEvent</c> message from a multiplayer
+	/// client, which the server answers with the same call). Used up, like vanilla's summons; once he is beaten the
+	/// Friendo-bot sells it (every boss's summon is in his shop), so the fight can be had again. Recipe: a Demon or
+	/// a Crimson Altar (vanilla's one tile, 26).
 	/// </summary>
 	public class CursedWhistle : CogpunkItem
 	{
-		public const int BrassBars = 10;                    // user-set
+		public const int BrassBars = 10;
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 3;

@@ -14,26 +14,23 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey
 {
 	/// <summary>
-	/// The <see cref="JadeShaperPendant"/>'s save (user-set 2026-11-17). A hit that would kill the wearer turns them into a jade
-	/// statue instead (<see cref="JadeStatue"/>, <see cref="JadeShaperPendant.StatueTicks"/> ticks) and starts the
-	/// <see cref="JadeShaperPendant.CooldownTicks"/> recharge (<see cref="JadeShaperRest"/>). The statue can't move, jump, hook,
-	/// mount or use anything (its controls are cleared like the jade curse's petrification, <see cref="JadeCursePlayer"/>), takes
-	/// no damage, but is still knocked back ("to ensure that fights like the wall of flesh still works").
+	/// The <see cref="JadeShaperPendant"/>'s save. A hit that would kill the wearer turns them into a jade statue
+	/// instead (<see cref="JadeStatue"/>, <see cref="JadeShaperPendant.StatueTicks"/> ticks) and starts the <see
+	/// cref="JadeShaperPendant.CooldownTicks"/> recharge (<see cref="JadeShaperRest"/>). The statue can't move,
+	/// jump, hook, mount or use anything (its controls are cleared like the jade curse's petrification, <see
+	/// cref="JadeCursePlayer"/>), takes no damage, but is still knocked back.
 	/// <list type="bullet">
-	/// <item>Lethal, dodgeable hits: <see cref="ConsumableDodge"/> (decompiled <c>Player.Hurt</c>: asked on the hurt player's own
-	/// client after vanilla's Black Belt, Brain of Confusion and Shadow Dodge, with the final damage), so another dodge that would
-	/// have saved the player doesn't spend the pendant.</item>
-	/// <item>Every other death (undodgeable hits, drowning, the Wall's tongue: vanilla's <c>Player.KillMe</c>):
-	/// <see cref="PreKill"/>, which refuses the death and leaves 1 life.</item>
-	/// <item>While a statue, dodgeable hits do no damage but push (<see cref="FreeDodge"/> + <see cref="Push"/>: vanilla's knockback,
-	/// decompiled <c>Player.Hurt</c>: velocity = knockback x direction sideways and knockback x 7/9 up, not on a minecart; at most
-	/// once every <see cref="PushGateTicks"/> ticks, vanilla's immunity after a 1-damage hit, since a dodged hit gives no immunity
-	/// and contact would push every tick);
-	/// undodgeable ones do nothing (<see cref="ImmuneTo"/>); and the statue can't die (<see cref="PreKill"/>).</item>
+	/// <item>Lethal, dodgeable hits: <see cref="ConsumableDodge"/> (decompiled <c>Player.Hurt</c>: asked on the hurt
+	/// player's own client after vanilla's Black Belt, Brain of Confusion and Shadow Dodge, with the final damage),
+	/// so another dodge that would have saved the player doesn't spend the pendant.</item>
+	/// <item>Every other death (undodgeable hits, drowning, the Wall's tongue: vanilla's <c>Player.KillMe</c>): <see
+	/// cref="PreKill"/>, which refuses the death and leaves 1 life.</item>
+	/// <item>While a statue, dodgeable hits do no damage but push (<see cref="FreeDodge"/> + <see cref="Push"/>:
+	/// vanilla's knockback, decompiled <c>Player.Hurt</c>: velocity = knockback x direction sideways and knockback x
+	/// 7/9 up, not on a minecart; at most once every <see cref="PushGateTicks"/> ticks, vanilla's immunity after a
+	/// 1-damage hit, since a dodged hit gives no immunity and contact would push every tick); undodgeable ones do
+	/// nothing (<see cref="ImmuneTo"/>); and the statue can't die (<see cref="PreKill"/>).</item>
 	/// </list>
-	/// <para>D2: all of it runs on the wearer's own client (vanilla asks only there); the buffs it adds reach everyone through
-	/// vanilla's buff sync, so every client draws the statue and plays its crack; the push is sent like vanilla's knockback
-	/// (message 13), the restored life like a hurt's (message 16). D0/D1: no allocation; dust through <see cref="SafeSpawn"/>.</para>
 	/// </summary>
 	public sealed class JadeShaperPlayer : ModPlayer
 	{

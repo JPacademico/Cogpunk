@@ -4,9 +4,9 @@ using Terraria;
 namespace Cogpunk.Core.Combat
 {
 	/// <summary>
-	/// Which weapon's right click a held item has. Plain items answer for themselves; a Combinator product (2026-11-12)
-	/// answers with its base's type when the base has a right click, else its own. Content/Combinator installs the resolver at
-	/// load, so a skill like the Metal Wrench's parry asks here without depending on that slice. D1: one delegate call.
+	/// Which weapon's right click a held item has. Plain items answer for themselves; a Combinator product answers
+	/// with its base's type when the base has a right click, else its own. Content/Combinator installs the resolver
+	/// at load, so a skill like the Metal Wrench's parry asks here without depending on that slice.
 	/// </summary>
 	public static class RightClickOwner
 	{

@@ -12,42 +12,21 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Combat
 {
 	/// <summary>
-	/// A crit kill slows time around it (user, 2026-11-25: "when a player kills an enemy with a critical hit it should do 0.33
-	/// seconds of slow motion (our slow motion effect) for everything arround in a 1.5x screen size area (so it does not affect
-	/// entities or players that are too far away). make sure that it does not cause desync errors or bugs and ensure
-	/// multiplayer compatibility (it should be a global setting so the owner of the world should control if it enables or
-	/// disables) and make it so it has a 12 seconds cooldown before being able to activate again").
-	/// <list type="bullet">
-	/// <item>What: <see cref="Ticks"/> real ticks (0.7 s since 2026-11-26) of <see cref="SlowMotion"/>'s zone (eased down to
-	/// 80% slower, the Metal Wrench's speed, and smoothly back up) over a rectangle 1.5 times vanilla's largest view (<c>Main.maxScreenW</c> x <c>Main.maxScreenH</c>, 1920 x 1200:
-	/// <see cref="ZoneHalf"/>), centred on the enemy; everything whose centre is outside runs on.</item>
-	/// <item>Which kills: a hit flagged critical that takes an enemy's life to 0 (any weapon, projectile or minion), where the
-	/// enemy is one vanilla counts as a kill (<c>NPC.ExcludedFromDeathTally</c> false: no projectile-like or temporary NPCs),
-	/// not friendly, not a critter, not a dummy, not from a statue; a worm counts once, when its head's life is gone.</item>
-	/// <item>Cooldown: <see cref="CooldownTicks"/> (12 s) for the whole world (user, 2026-11-25: "its supposed to be
-	/// worldwide"): after any crit kill's slow motion, no other starts anywhere for 12 s.</item>
-	/// <item>Setting: <see cref="CogpunkServerConfig.CritKillSlowMotion"/> (the world's host, default on).</item>
-	/// </list>
-	/// <para>D2, decided by the server alone: every client's strike reaches the server with its crit flag (decompiled
-	/// <c>MessageBuffer</c> case 28 reads <c>HitInfo.Crit</c> and calls <c>StrikeNPC(hit, fromNet: true)</c>, which runs
-	/// <c>HitEffect(hit)</c> and then <c>checkDead</c>), so the server marks the crit kill in <see cref="CritKillNPC.HitEffect"/>,
-	/// confirms it in <c>OnKill</c> (the NPC really died: a boss that refuses its death never counts), checks the setting and
-	/// the world's cooldown, starts its own zone and sends one <see cref="CritSlowMotionPacket"/> (the spot) to every client,
-	/// which starts the same zone. The server and the clients hold back the same entities for the same number of ticks, a few
-	/// ticks apart (the packet's trip), so positions converge as soon as it ends; nothing else is changed.
-	/// D0: the packet's spot is checked (finite, inside the world); the zone array is fixed and capped (<see cref="SlowMotion"/>).
-	/// D1: two flags per NPC; nothing per tick but a cooldown countdown on the server.</para>
+	/// A crit kill slows time around it.
+	/// <para>Decided by the server alone: every client's strike reaches the server with its crit flag
+	/// (decompiled <c>MessageBuffer</c> case 28 reads <c>HitInfo.Crit</c> and calls <c>StrikeNPC(hit, fromNet:
+	/// true)</c>, which runs <c>HitEffect(hit)</c> and then <c>checkDead</c>), so the server marks the crit kill in
+	/// <see cref="CritKillNPC.HitEffect"/>, confirms it in <c>OnKill</c> (the NPC really died: a boss that refuses
+	/// its death never counts), checks the setting and the world's cooldown, starts its own zone and sends one <see
+	/// cref="CritSlowMotionPacket"/> (the spot) to every client, which starts the same zone.</para>
 	/// </summary>
 	public sealed class CritKillSlowMotion : ModSystem
 	{
-		/// <summary>0.7 s (user-set 2026-11-26: "they should last 0.7 seconds now"; 0.33 s before), eased in and out by
-		/// <see cref="SlowMotion.Speed"/>.</summary>
 		public const int Ticks = 42;
 
-		/// <summary>12 s (user-set).</summary>
 		public const int CooldownTicks = 12 * 60;
 
-		/// <summary>Half of 1.5 x (1920 x 1200), world px (user-set "1.5x screen size area").</summary>
+		/// <summary>Half of 1.5 x (1920 x 1200), world px.</summary>
 		public static readonly Vector2 ZoneHalf = new(1920f * 1.5f / 2f, 1200f * 1.5f / 2f);
 
 		private static int cooldown;                                    // the server's: ticks until the next may start
@@ -129,8 +108,10 @@ namespace Cogpunk.Core.Combat
 		}
 	}
 
-	/// <summary>A crit kill's slow motion (server -> every client): the spot, two floats. Checked: finite, inside the world
-	/// (D0 rule 7); only the server sends it.</summary>
+	/// <summary>
+	/// A crit kill's slow motion (server -> every client): the spot, two floats. Checked: finite, inside the world;
+	/// only the server sends it.
+	/// </summary>
 	public sealed class CritSlowMotionPacket : CogpunkPacket
 	{
 		public void Send(Vector2 at) {

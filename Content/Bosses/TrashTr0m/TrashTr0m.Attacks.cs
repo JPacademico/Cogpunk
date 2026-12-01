@@ -11,27 +11,25 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 {
 	public partial class TrashTr0m
 	{
-		// --- slam ----------------------------------------------------------------------------------------------------------
-		public const int SlamWindupTicks = 45;             // telegraph >= 30 ticks at T0 (D3)
+		// slam
+		public const int SlamWindupTicks = 45;
 		// The wind-up's poses (ResolvePose): the fist leaves the ground (to SlamLiftTicks), rises (to SlamRiseTicks), goes
 		// up (to SlamRaiseTicks), holds high, cocks back (from SlamCockTick) and swings through for the last StrikeTicks.
 		public const int SlamLiftTicks = 5;
 		public const int SlamRiseTicks = 11;
 		public const int SlamRaiseTicks = 18;              // the fist goes up, then cocks back high
 		public const int SlamCockTick = 36;
-		public const int StrikeTicks = 3;                  // the swing-through frame before the impact (a smear, D4 rule 10)
+		public const int StrikeTicks = 3;                  // the swing-through frame before the impact
 		public const int SecondSlamWindupTicks = 32;       // enraged: the far claw follows (still >= 30 ticks of telegraph)
 		public const int SecondSlamLiftTicks = 8;          // the near fist comes back up off the ground first
 		public const int SecondSlamPrepTicks = 13;         // then goes down while the claw comes up
 		public const int SecondSlamRaiseTicks = 20;
 		public const int SlamRecoverTicks = 40;
-		/// <summary>14 px/tick (was 9, user 2026-10-26: less time to react). The wave passes under a jumping player in
-		/// (76 + 20) / 14 = 7 ticks; a vanilla jump keeps the feet above its 40 px for ~25 ticks, so it is still fair.</summary>
 		public const float ShockwaveSpeed = 12f;
 
-		// --- suck ----------------------------------------------------------------------------------------------------------
+		// suck
 		public const int SuckWindupTicks = 45;             // the jaw opens: telegraph
-		public const int SuckTicks = 300;                  // 5 s of suction
+		public const int SuckTicks = 300;
 		public const int SuckRampTicks = 45;               // the pull builds up over the first 0.75 s
 		/// <summary>
 		/// The pull on a player, in px per tick, applied as a conveyor (added to the player's own movement and taken off
@@ -53,31 +51,30 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const float ProjectileSteer = 0.18f;
 		public const float EatRadius = 30f;
 
-		// --- swallow / spit ------------------------------------------------------------------------------------------------
+		// swallow / spit
 		public const int SwallowTicks = 50;
 		public const int SpitPlayerTicks = 60;
 		public const int SpitReleaseTick = 24;
-		/// <summary>The spat player is thrown <b>behind</b> the boss (user-set 2026-10-27: was forwards). Vanilla slows an
-		/// airborne player with no keys held by 0.1 px/tick per tick (decompiled Player.HorizontalMovement, runSlowdown / 2), so
-		/// 9.5 px/tick carries them 9.5^2 / 0.2 = 450 px back from the mouth: past the boss's back (the mouth is 174 px in
-		/// front of the rig origin, the back 190 px behind it) before they come down. They can still steer.</summary>
+		/// <summary>
+		/// The spat player is thrown <b>behind</b> the boss. Vanilla slows an airborne player with no keys held by 0.1
+		/// px/tick per tick (decompiled Player.HorizontalMovement, runSlowdown / 2), so 9.5 px/tick carries them 9.5^2
+		/// / 0.2 = 450 px back from the mouth: past the boss's back (the mouth is 174 px in front of the rig origin,
+		/// the back 190 px behind it) before they come down. They can still steer.
+		/// </summary>
 		public const float SpitSideSpeed = 9.5f;
 		public const int GulpTicks = 30;                   // the brief swallow before spitting back
-		public const int MaxSpitBack = 15;                 // D1: never more than 15 chunks from one suck
+		public const int MaxSpitBack = 15;                 // never more than 15 chunks from one suck
 		public const int SpitVolleyInterval = 12;
 		public const int SpitVolleySize = 3;
 		public const float ChewedScrapSpeed = 11f;
 		public const int SpitBallWindTicks = 24;
 		public const int SpitBallTicks = 54;
-		public const int DirectSpitBallWindTicks = 36;      // >= 30-tick telegraph at T0 when spitting without sucking first (D3)
+		public const int DirectSpitBallWindTicks = 36;      // >= 30-tick telegraph at T0 when spitting without sucking first
 		public const int DirectSpitBallTicks = 66;
 		public const float ScrapBallGravity = TrashTr0mScrapBall.Gravity;
 
-		// --- cog volley (automatic, all fight long) -------------------------------------------------------------------
-		/// <summary>A cog every 2.5 s, all fight long, enraged too (user nerf 2026-10-29; it was 1.5 s, and 0.75 s from half
-		/// life, since 2026-10-27).</summary>
+		// cog volley (automatic, all fight long)
 		public const int CogInterval = 150;
-		/// <summary>The stack rattles and puffs this long before each cog (telegraph >= 30 ticks at T0, D3).</summary>
 		public const int CogTelegraphTicks = 30;
 		/// <summary>The exhaust stacks on its back (rig px, left-facing): the cogs come out of their tops.</summary>
 		public const int CogStackX = 120, CogStackY = -318;
@@ -140,9 +137,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		public float CurrentSuckFullRange => SuckFullRange * (Enraged ? EnragedSuckScale : 1f);
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Rig points in the world (every side: they depend only on synced state)
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>A rig point (game px, left-facing, relative to the rig origin) in world space.</summary>
 		public Vector2 RigToWorld(int x, int y) {
@@ -165,9 +160,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		private int ProjectileDamage(float expert) => ExpertStats.HostileProjectile(NPC, expert);
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Slam
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>Which arm is slamming (Arg): 0 the near fist, 1 the far claw (the enraged second slam).</summary>
 		public bool FarArmSlam => (CurrentPhase == Phase.SlamWindup || CurrentPhase == Phase.SlamRecover) && Arg == 1f;
@@ -196,9 +189,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			Arg = far ? 1f : 0f;                           // the recover pose follows the arm that hit
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Suck
-		// ------------------------------------------------------------------------------------------------------------
 
 		private void DoSuckWindup() {
 			if (Timer >= SuckWindupTicks) {
@@ -207,7 +198,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
-		/// <summary>0..1: how hard it is sucking right now (ramps up, then holds).</summary>
+		/// <summary>0.1: how hard it is sucking right now (ramps up, then holds).</summary>
 		public float SuckStrength => IsSucking ? MathHelper.Clamp(Timer / SuckRampTicks, 0f, 1f) : 0f;
 
 		private void DoSuck() {
@@ -293,8 +284,10 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
-		/// <summary>Server: is any living player within suction range of the mouth (in the Junkyard or out of it, since it
-		/// follows its foes out: user, 2026-11-26)? The mouth is read from the jaw-open pose the suck would use.</summary>
+		/// <summary>
+		/// Server: is any living player within suction range of the mouth? The mouth is read from the jaw-open pose the
+		/// suck would use.
+		/// </summary>
 		private bool AnyPlayerInSuckRange() {
 			Vector2 mouth = RigToWorld(TrashTr0mRigData.Mouth[TrashTr0mRigData.BodySuck0 * 2], TrashTr0mRigData.Mouth[TrashTr0mRigData.BodySuck0 * 2 + 1]);
 			float range2 = CurrentSuckRange * CurrentSuckRange;
@@ -347,9 +340,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			return true;
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Swallow and spit a player
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>The player currently in its mouth (swallowed, or about to be spat), or -1.</summary>
 		public int HeldPlayer {
@@ -396,9 +387,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			return MathHelper.Clamp(v, 6f, 32f);
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Gulp, then spit back what it swallowed (or a scrap ball)
-		// ------------------------------------------------------------------------------------------------------------
 
 		private void DoGulp() {
 			if (Timer < GulpTicks || !IsAuthority) {

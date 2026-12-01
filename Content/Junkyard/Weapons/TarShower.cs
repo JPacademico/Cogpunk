@@ -14,32 +14,20 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// Tar-Shower (user-set 2026-10-30): a polished-metal tar sprayer, flamethrower-like. Gel is its ammo, one per use like
-	/// vanilla's flamethrowers (decompiled 1.4.4 <c>Item.SetDefaults</c> case 506: useAnimation 30, useTime 6,
-	/// <c>consumeAmmoOnFirstShotOnly</c>); its bursts are fewer and harder (<see cref="UseTime"/> 8, four a use), so the
-	/// charge's "up to 300% of the weapon damage" is worth having.
-	/// <list type="bullet">
-	/// <item><b>Left click</b>: a mid-range spray of tar (<see cref="TarSpray"/>, four bursts a use, ~16 tiles) that coats
-	/// what it touches in the Tar Plague.</item>
-	/// <item><b>Right click, held</b>: for <see cref="ChargeSteamCost"/> steam (user, 2026-11-04; a steam skill,
-	/// <see cref="ISteamSkill"/>: paid when the charge starts, by a Mechanist weapon's rules, so it needs a steam tank and an
-	/// empty one overheats; the Spring Gloves count it), a ball of tar swells at the nozzle (<see cref="TarShowerCharge"/>),
-	/// up to x<see cref="MaxChargeMultiplier"/> damage at <see cref="MaxChargeTicks"/> ticks (2.5 s); let go and it flies. At
-	/// full charge it is the big glob (<see cref="TarShowerBigGlob"/>): it falls on an arc, goes through every enemy in its
-	/// way and leaves a <see cref="TarStain"/> 6 tiles wide for 5 s where it lands, plaguing every enemy that touches it; a
-	/// lesser charge throws a smaller glob (<see cref="TarShowerGlob"/>) for its share of the damage.</item>
-	/// </list>
-	/// Only the owner fires (D2). Balance: docs/balance/weapons.csv (anchor: Bee's Knees).
+	/// Tar-Shower: a polished-metal tar sprayer, flamethrower-like. Gel is its ammo, one per use like vanilla's
+	/// flamethrowers (decompiled 1.4.4 <c>Item.SetDefaults</c> case 506: useAnimation 30, useTime 6,
+	/// <c>consumeAmmoOnFirstShotOnly</c>); its bursts are fewer and harder (<see cref="UseTime"/> 8, four a use), so
+	/// the charge's is worth having. Only the owner fires.
 	/// </summary>
 	public class TarShower : CogpunkItem, ISteamSkill
 	{
 		public const int UseTime = 8, UseAnimationTicks = 32;
-		public const int MaxChargeTicks = 150;            // 2.5 s (user-set)
-		public const float MaxChargeMultiplier = 3f;      // "up to 300% of the weapon damage" (user-set)
-		public const float SpraySpeed = 9.3f;             // ~16 tiles over TarSpray.Lifetime at its drag (user, 2026-11-03: +4 tiles; 7 was ~12)
+		public const int MaxChargeTicks = 150;
+		public const float MaxChargeMultiplier = 3f;
+		public const float SpraySpeed = 9.3f;
 		public const float SpraySpread = 0.07f;           // radians each way
 		public const float MuzzleDistance = 36f;          // from the hand to the nozzle
-		public const int ChargeSteamCost = 10;            // user-set 2026-11-04
+		public const int ChargeSteamCost = 10;
 
 		public int SkillSteamCost => ChargeSteamCost;
 
@@ -76,8 +64,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 
 		public override bool AltFunctionUse(Player player) => true;
 
-		// One charge at a time; the alt use only spawns it (one shot a use, see UseTimeMultiplier) and the charge holds the gun.
-		// The owner decides whether the steam covers it (the hint or the overheat when it doesn't, D2: other clients follow).
+		// One charge at a time; the alt use only spawns it (one shot a use, see UseTimeMultiplier) and the charge holds
+		// the gun. The owner decides whether the steam covers it.
 		public override bool CanUseItem(Player player) {
 			if (player.altFunctionUse != 2) {
 				return true;
@@ -101,7 +89,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);
 			if (player.altFunctionUse == 2) {
-				// the steam is paid as the charge starts (CanUseItem checked it this tick); a refused spawn costs nothing (D0)
+				// the steam is paid as the charge starts (CanUseItem checked it this tick); a refused spawn costs nothing
 				if (SafeSpawn.TryNewProjectile(source, player.MountedCenter, direction, ModContent.ProjectileType<TarShowerCharge>(), damage, knockback,
 					out _, player.whoAmI)) {
 					player.GetModPlayer<SteamPlayer>().Spend(ChargeSteamCost);

@@ -23,8 +23,10 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			}
 		}
 
-		/// <summary>A tile's glow frame over it (the tile's own frame from <paramref name="glow"/>), in <paramref name="color"/>.
-		/// Nothing when the sheet is missing or the frame lies outside it (D0).</summary>
+		/// <summary>
+		/// A tile's glow frame over it (the tile's own frame from <paramref name="glow"/>), in <paramref
+		/// name="color"/>. Nothing when the sheet is missing or the frame lies outside it.
+		/// </summary>
 		public static void DrawGlow(Asset<Texture2D> glow, int i, int j, SpriteBatch spriteBatch, Color color) {
 			if (glow?.IsLoaded != true) {
 				return;

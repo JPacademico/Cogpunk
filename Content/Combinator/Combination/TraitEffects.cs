@@ -11,12 +11,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Combinator.Combination
 {
 	/// <summary>
-	/// What a base's <see cref="CombinatorTrait"/>s do to a hit, shared by the product's own swings
-	/// (<see cref="CombinedWeapon"/>) and its projectiles (<see cref="CombinedProjectile"/>). Every hook here runs where
-	/// vanilla works out a player's hit, the owner's client, and each effect syncs itself the way its own weapon does
-	/// (buffs through <c>NPC.AddBuff</c>, the jade curse and the Tar Plague through their own helpers, the burst as a synced
-	/// owner projectile). D0: no feedback loop (a burst's own hits carry no traits, and bursts are rate-limited per player,
-	/// <see cref="CombinatorBlast"/>); D1: a loop over a handful of traits, no allocation.
+	/// What a base's <see cref="CombinatorTrait"/>s do to a hit, shared by the product's own swings (<see
+	/// cref="CombinedWeapon"/>) and its projectiles (<see cref="CombinedProjectile"/>). Every hook here runs where
+	/// vanilla works out a player's hit, the owner's client, and each effect syncs itself the way its own weapon
+	/// does (buffs through <c>NPC.AddBuff</c>, the jade curse and the Tar Plague through their own helpers, the
+	/// burst as a synced owner projectile). No feedback loop (a burst's own hits carry no traits, and bursts are
+	/// rate-limited per player, <see cref="CombinatorBlast"/>); a loop over a handful of traits, no allocation.
 	/// </summary>
 	public static class TraitEffects
 	{

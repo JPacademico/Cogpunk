@@ -14,25 +14,15 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Minions
 {
 	/// <summary>
-	/// The Mice-bot: a small, very fast clockwork mouse on wheels that runs along the ground and bites what it touches
-	/// (contact damage, <see cref="HitCooldown"/> ticks of local immunity per enemy, no knockback). Half a minion slot.
-	/// <para>Targeting follows ExampleMod 1.4.4's <c>ExampleSimpleMinion</c>: the owner's whip/right-click target first, then
-	/// the nearest chaseable enemy that is in sight <b>or behind at most <see cref="MaxBurrowTiles"/> tiles of solid ground</b>
-	/// (measured along the straight line it would dig, so a diagonal through a thin floor counts its real length). The
-	/// choice is re-evaluated every <see cref="RetargetInterval"/> ticks (D1).</para>
-	/// <para>Modes (<c>ai[0]</c>, synced; changed by the owner's client only, every client runs the same movement, D2):
-	/// <list type="bullet">
-	/// <item><b>Run</b>: a ground runner like the Scrappybot pet: gravity, steps up one-tile ledges, jumps when blocked or when
-	/// the owner is above, pounces just high enough at a target above it.</item>
-	/// <item><b>Burrow</b>: digs straight through a wall or floor (no tile collision, hidden while underground, tile dust)
-	/// when the target is behind one at most <see cref="MaxBurrowTiles"/> tiles thick, and pops out on the far side.</item>
-	/// <item><b>Zip</b>: a spring-loaded dash back to the owner through walls, when it falls far behind or cannot make
-	/// progress while following, or stays underground too long.</item>
-	/// </list>
-	/// A no-progress detector (distance to the goal not shrinking for <see cref="NoProgressTicks"/> ticks) catches every
-	/// stuck case: it burrows if a thin wall is in the way, ignores a target it cannot reach for a few seconds (a flier out
-	/// of pounce range, a thick wall), and zips home when following. The burrow never changes tiles (D0, D2).
-	/// Constants are mirrored in tools/sim/scrap_arsenal_sim.py.</para>
+	/// The Mice-bot. Half a minion slot.
+	/// <para>Targeting follows ExampleMod 1.4.4's <c>ExampleSimpleMinion</c>: the owner's whip/right-click target
+	/// first, then the nearest chaseable enemy that is in sight <b>or behind at most <see cref="MaxBurrowTiles"/>
+	/// tiles of solid ground</b> (measured along the straight line it would dig, so a diagonal through a thin floor
+	/// counts its real length). The choice is re-evaluated every <see cref="RetargetInterval"/> ticks.</para>
+	/// <para>Modes: A no-progress detector (distance to the goal not shrinking for <see cref="NoProgressTicks"/>
+	/// ticks) catches every stuck case: it burrows if a thin wall is in the way, ignores a target it cannot reach
+	/// for a few seconds (a flier out of pounce range, a thick wall), and zips home when following. The burrow never
+	/// changes tiles. Constants are mirrored in </para>
 	/// </summary>
 	public class MiceBotMinion : CogpunkProjectile
 	{
@@ -47,13 +37,13 @@ namespace Cogpunk.Content.Scrap.Minions
 		private const int FootPadding = 2;
 
 		public const float MinionSlots = 0.5f;
-		public const int HitCooldown = 15;              // 0.25 s between bites on the same enemy
+		public const int HitCooldown = 15;
 		public const float RunSpeed = 9f;               // chasing (the player's base run speed is 3)
 		public const float FollowSpeed = 6f;
 		public const float CatchUpSpeed = 10f;
 		public const float Acceleration = 0.6f;
 		public const float JumpSpeed = 8f;              // about 5 tiles high
-		public const float JumpReach = JumpSpeed * JumpSpeed / (2f * Gravity);   // 80 px
+		public const float JumpReach = JumpSpeed * JumpSpeed / (2f * Gravity);
 		public const float Gravity = 0.4f;
 		public const float MaxFallSpeed = 10f;
 		public const float RunAnimDistance = 6f;        // pixels per run frame
@@ -180,7 +170,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			}
 			SpreadOut();
 
-			// D0: never let NaN movement through (it makes the minion vanish and breaks drawing).
+			// Never let NaN movement through (it makes the minion vanish and breaks drawing).
 			MathSafety.Sanitize(ref Projectile.velocity);
 			if (!MathSafety.IsFinite(Projectile.position)) {
 				Projectile.Center = owner.Center;
@@ -200,7 +190,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			return true;
 		}
 
-		// --- Run ------------------------------------------------------------------------------------------------------
+		// Run
 
 		private void UpdateRun(Player owner, bool isOwner, bool grounded, bool blocked, NPC target, float ownerDistanceSq) {
 			Projectile.tileCollide = true;
@@ -285,7 +275,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			return true;
 		}
 
-		// --- Burrow ---------------------------------------------------------------------------------------------------
+		// Burrow
 
 		private void UpdateBurrow(Player owner, bool isOwner, NPC target) {
 			Projectile.tileCollide = false;
@@ -323,7 +313,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			}
 		}
 
-		// --- Zip ------------------------------------------------------------------------------------------------------
+		// Zip
 
 		// Spring-loaded dash back to the owner, through walls.
 		private void UpdateZip(Player owner, bool isOwner) {
@@ -347,7 +337,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			}
 		}
 
-		/// <summary>Only the owner decides; the change reaches the server and other clients through ai[] (D2).</summary>
+		/// <summary>Only the owner decides; the change reaches the server and other clients through ai[].</summary>
 		private void ChangeState(Mode next, bool isOwner) {
 			if (!isOwner || State == next) {
 				return;
@@ -356,7 +346,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			Projectile.netUpdate = true;
 		}
 
-		// --- Stuck detection --------------------------------------------------------------------------------------------
+		// Stuck detection
 
 		/// <summary>True once the goal has not come <see cref="ProgressStep"/> px closer for <see cref="NoProgressTicks"/>
 		/// ticks while still farther than <see cref="ArrivedDistance"/>.</summary>
@@ -383,7 +373,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			ResetProgress();
 		}
 
-		// --- Targeting ------------------------------------------------------------------------------------------------
+		// Targeting
 
 		/// <summary>The cached target, re-chosen every <see cref="RetargetInterval"/> ticks or as soon as it stops being valid.</summary>
 		private NPC AcquireTarget(Player owner) {
@@ -438,10 +428,9 @@ namespace Cogpunk.Content.Scrap.Minions
 		}
 
 		/// <summary>
-		/// How many tiles of solid ground the straight line between two points crosses: the line is sampled every
-		/// <see cref="LineSampleStep"/> px (at most <see cref="MaxLineSamples"/> samples, D0) and each solid sample counts
-		/// for its share of a tile. Stops once past <see cref="BurrowLengthLimit"/>. Platforms and actuated blocks don't
-		/// count. Allocation-free.
+		/// How many tiles of solid ground the straight line between two points crosses: the line is sampled every <see
+		/// cref="LineSampleStep"/> px and each solid sample counts for its share of a tile. Stops once past <see
+		/// cref="BurrowLengthLimit"/>. Platforms and actuated blocks don't count. Allocation-free.
 		/// </summary>
 		public static float SolidLengthOnLine(Vector2 from, Vector2 to) {
 			Vector2 delta = to - from;
@@ -475,7 +464,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			}
 		}
 
-		// --- Visuals and hits -------------------------------------------------------------------------------------------
+		// Visuals and hits
 
 		private void UpdateFrame(bool grounded) {
 			if (BiteTicks > 0f) {
@@ -503,10 +492,10 @@ namespace Cogpunk.Content.Scrap.Minions
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			modifiers.DisableKnockback();               // the bites never push enemies, whatever knockback bonuses say
-			// Summon damage skips vanilla's crit roll (SummonDamageClass.UseStandardCritCalcs is false), but tModLoader still
-			// keeps CritChance current for minions: the player's 4% base plus summon/generic bonuses (decompiled
+			// Summon damage skips vanilla's crit roll (SummonDamageClass.UseStandardCritCalcs is false), but tModLoader
+			// still keeps CritChance current for minions: the player's 4% base plus summon/generic bonuses (decompiled
 			// Projectile.Update). Rolling it here gives the mouse the same crit odds as any other weapon. This runs on the
-			// client that deals the damage (the owner), so the roll is the owner's (D2).
+			// client that deals the damage (the owner), so the roll is the owner's.
 			if (Main.rand.Next(100) < Projectile.CritChance) {
 				modifiers.SetCrit();
 			}
@@ -527,7 +516,7 @@ namespace Cogpunk.Content.Scrap.Minions
 		}
 
 		// Drawn by hand: anchored to the hitbox bottom (wheels on the ground), flipped by direction, snapped to whole
-		// pixels and never rotated, so the pixel art stays crisp (D4). Hidden while it is inside the blocks it digs through.
+		// pixels and never rotated, so the pixel art stays crisp. Hidden while it is inside the blocks it digs through.
 		public override bool PreDraw(ref Color lightColor) {
 			if (State == Mode.Burrow && Collision.SolidCollision(Projectile.position, Projectile.width, Projectile.height)) {
 				return false;

@@ -8,21 +8,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Visuals
 {
 	/// <summary>
-	/// The drawn half of a smooth slow motion (user, 2026-11-26: "be more smooth so they dont feel like a shutter"). A held
-	/// entity only updates every few ticks (<see cref="SlowMotion"/>), so drawn as it is it stands still and then jumps a whole
-	/// step: a shutter. Here, just before each frame is drawn (vanilla's <c>Main.OnPreDraw</c>, which runs before the camera is
-	/// placed, decompiled <c>Main.DoDraw</c>), every held entity is moved on by the share of its last step that has passed since
-	/// it updated (<see cref="SlowMotion.HeldFraction"/>), so it glides at its slowed speed; the camera follows the gliding
-	/// player. Right after the frame (<c>Main.OnPostDraw</c>) each is put back exactly where it was, before anything updates or
-	/// is sent (and again at the start of the next update, should a frame ever end without it).
-	/// <para>The step: for players, NPCs and projectiles, how far the entity moved in its last update (noted by
-	/// <see cref="Hooks.SlowMotionHooks"/>, so a held weapon rides with its holder); for items, gore and dust, their velocity.
-	/// A step longer than <see cref="MaxStep"/> (a teleport) glides nowhere, and a step from an earlier slow motion is never
-	/// used. A player's held item moves with them.</para>
-	/// <para>D0: clients only (the server draws nothing); nothing but positions is touched, each put back to the exact value it
-	/// had (or, if something moved it while drawing, by the same amount); the buffers are fixed and allocated once (D1); the
-	/// handlers are removed on unload (D0 rule 12). D2: purely visual: no entity is ever updated, synced or tested where it
-	/// was drawn.</para>
+	/// The drawn half of a smooth slow motion. A held entity only updates every few ticks (<see
+	/// cref="SlowMotion"/>), so drawn as it is it stands still and then jumps a whole step: a shutter. Here, just
+	/// before each frame is drawn (vanilla's <c>Main.OnPreDraw</c>, which runs before the camera is placed,
+	/// decompiled <c>Main.DoDraw</c>), every held entity is moved on by the share of its last step that has passed
+	/// since it updated (<see cref="SlowMotion.HeldFraction"/>), so it glides at its slowed speed; the camera
+	/// follows the gliding player. Right after the frame (<c>Main.OnPostDraw</c>) each is put back exactly where it
+	/// was, before anything updates or is sent (and again at the start of the next update, should a frame ever end
+	/// without it).
+	/// <para>The step: for players, NPCs and projectiles, how far the entity moved in its last update (noted by <see
+	/// cref="Hooks.SlowMotionHooks"/>, so a held weapon rides with its holder); for items, gore and dust, their
+	/// velocity. A step longer than <see cref="MaxStep"/> (a teleport) glides nowhere, and a step from an earlier
+	/// slow motion is never used. A player's held item moves with them.</para>
 	/// </summary>
 	public sealed class SlowMotionSmoothing : ModSystem
 	{
@@ -88,7 +85,7 @@ namespace Cogpunk.Core.Visuals
 			count = 0;
 		}
 
-		// --- the steps (the hooks, on each update while a slow motion runs) ---------------------------------------------------
+		// the steps (the hooks, on each update while a slow motion runs)
 
 		public static void NotePlayer(int i, Vector2 step) => Note(playerStep, playerEpisode, i, step);
 
@@ -111,7 +108,7 @@ namespace Cogpunk.Core.Visuals
 			return steps[i];
 		}
 
-		// --- the glide ----------------------------------------------------------------------------------------------------------
+		// the glide
 
 		private static void Glide(GameTime _) {
 			if (count > 0) {

@@ -9,13 +9,14 @@ using Terraria.Graphics.Effects;
 namespace Cogpunk.Core.Hooks
 {
 	/// <summary>
-	/// Registers Cogpunk overlays in vanilla's <see cref="Overlays.Scene"/> and removes them again when the mod unloads.
-	/// <para>Why this lives in Core/Hooks: tModLoader doesn't clean up mod overlays (decompiled <c>ModContent</c> unload
-	/// code never touches <c>Overlays.Scene</c>), and <c>OverlayManager</c> has no public way to remove one. A mod type
-	/// left in it keeps the whole mod assembly loaded after a reload. <see cref="Unregister"/> therefore uses reflection on
-	/// one vanilla field, <c>EffectManager&lt;Overlay&gt;._effects</c> (a <c>protected internal</c> dictionary). If a
-	/// vanilla update renames it, the lookup fails, one warning is logged and the overlay simply stays registered but
-	/// inactive (a memory leak across reloads, never a crash) (D0 rule 14).</para>
+	/// Registers Cogpunk overlays in vanilla's <see cref="Overlays.Scene"/> and removes them again when the mod
+	/// unloads.
+	/// <para>Why this lives in Core/Hooks: tModLoader doesn't clean up mod overlays (decompiled <c>ModContent</c>
+	/// unload code never touches <c>Overlays.Scene</c>), and <c>OverlayManager</c> has no public way to remove one.
+	/// A mod type left in it keeps the whole mod assembly loaded after a reload. <see cref="Unregister"/> therefore
+	/// uses reflection on one vanilla field, <c>EffectManager&lt;Overlay&gt;._effects</c> (a <c>protected
+	/// internal</c> dictionary). If a vanilla update renames it, the lookup fails, one warning is logged and the
+	/// overlay simply stays registered but inactive (a memory leak across reloads, never a crash).</para>
 	/// Client only: overlays are visuals, and the dedicated server never draws.
 	/// </summary>
 	public static class SceneOverlayRegistry

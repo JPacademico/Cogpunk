@@ -22,67 +22,35 @@ using R = Cogpunk.Content.BloodMoon.NPCs.MechromancerRigData;
 namespace Cogpunk.Content.BloodMoon.NPCs
 {
 	/// <summary>
-	/// Mechromancer (Mecromante), a Blood Moon mini-boss (user-set 2026-11-12: "a robot with a brass skull soul flame head that
-	/// summon cogsqueletons and shoots soul fire cogs"; redrawn 2026-11-16 after the user's reference painting: "rework its
-	/// design based on the image example"): a robot necromancer in a deep oak hood with ivory ram horns, a brass skull for a
-	/// face with soul-fire eyes, a gilt-trimmed robe open over a crimson under-robe where soul runes burn, bell sleeves over
-	/// brass claws full of soul fire, and mechanical eyes floating round it (<see cref="EyeCount"/>, drawn orbiting its hood,
-	/// their pupils on its target); it floats (art/bloodmoon/make_mechromancer_art.py; v1 in art/bloodmoon/previous/).
-	/// <list type="number">
-	/// <item><b>Float</b>: it drifts (<see cref="FloatSpeed"/>, through walls) to a point beside its target, <see cref="KeepX"/>
-	/// to the side it is on and <see cref="KeepY"/> above, facing it, bobbing.</item>
-	/// <item><b>Cast</b> (every <see cref="CastCooldown"/> ticks of floating, the target within <see cref="SpellRange"/> and in
-	/// sight of its claw): the telegraph, <see cref="CastTelegraph"/> ticks (D3 T3: at least 30): its near claw rises and its
-	/// soul fire swells, its eyes blaze, its floating eyes flare, a rising chant; then it thrusts the claw at the target and a
-	/// volley of <see cref="Volley"/> <see cref="SoulFireCog"/>s leaves the fire at where the target is, <see cref="CogSpread"/>
-	/// apart, at <see cref="CogSpeed"/>.</item>
-	/// <item><b>Summon</b> (every <see cref="SummonCooldown"/> ticks, fewer than <see cref="MaxMinions"/> of its own risen
-	/// and rising): both arms rise, fire in both claws, its floating eyes whirl; at once <see cref="MinionsPerSummon"/>
-	/// soul-fire rings (<see cref="MechromancerGrave"/>) burn into the ground beside the target, the telegraph
-	/// (<see cref="SummonTelegraph"/> ticks); its arms sweep down and a zombie climbs out of each (user, 2026-11-16: "the
-	/// mechromancer should summon regular zombies instead of cogskeletons": vanilla's Zombie, its thrall through
-	/// <see cref="MechromancerThrall"/>; the Cogsqueleton is gone).</item>
-	/// <item><b>Leave</b> at dawn, or with no target for <see cref="LostTargetTicks"/> ticks: it rises and fades away, and its
-	/// zombies fall back into the dirt (they follow their master).</item>
-	/// </list>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; T3, after Skeletron): anchor the Dark Mage, the Old One's Army's
-	/// pre-Hardmode caster mini-boss (decompiled 1.4.4: 800 life, 18 defense, 40 contact in Classic = 1600 / 18 / 80 in
-	/// Expert) and the Blood Moon's own fished mini-boss, the Zombie Merman (400 / 20 / 40 Classic): <see cref="Life"/> life
-	/// (under the Dark Mage: its dead fight for it), <see cref="Defense"/> defense, knockback immune,
-	/// no contact damage (2026-11-18, the floaty rule; it was 50), cogs <see cref="CogDamage"/> each. Drops 6-12 Bone, its
-	/// coins and 1 time in <see cref="PossessedCogOdds"/> the <see cref="PossessedCog"/> (user, 2026-11-16: "a chance to drop
-	/// 'possessed cog'"; the odds are my call: twice the 1 in 8 of the fished Blood Moon mini-bosses' weapons, terraria.wiki.gg,
-	/// as it comes alone and rarely). A mini-boss (<see cref="CogpunkSets.Miniboss"/>) and a machine
-	/// (<see cref="CogpunkSets.Mechanical"/>).</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the ticks since its last cast, <c>ai[3]</c> since its last
-	/// summon (every side counts; the server's values ride each sync); the server targets, decides, fires and marks the
-	/// graves; the drift runs on every side from synced positions; the floating eyes are drawing only (their orbit from the
-	/// game clock, their gaze from the synced target). D0: spawns through <see cref="SafeSpawn"/>, the graves and zombies
-	/// capped (<see cref="MaxMinions"/>), the ground search bounded and bounds-checked (<see cref="TileSafety"/>). D1: no
-	/// allocation; sounds, light and dust on clients; the eyes are <see cref="EyeCount"/> unrotated draws a frame (D4).</para>
+	/// Mechromancer (Mecromante), a Blood Moon mini-boss.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the ticks since its last cast, <c>ai[3]</c>
+	/// since its last summon (every side counts; the server's values ride each sync); the server targets, decides,
+	/// fires and marks the graves; the drift runs on every side from synced positions; the floating eyes are drawing
+	/// only (their orbit from the game clock, their gaze from the synced target). Spawns through <see
+	/// cref="SafeSpawn"/>, the graves and zombies capped (<see cref="MaxMinions"/>), the ground search bounded and
+	/// bounds-checked (<see cref="TileSafety"/>).</para>
 	/// </summary>
 	public class Mechromancer : GridWalkerNPC
 	{
 		private enum Phase { Float, Cast, Summon, Leave }
 
-		public const int Life = 1500, ContactDamage = 0, Defense = 18;      // Expert; no touch damage since 2026-11-18 (the floaty rule)
+		public const int Life = 1500, ContactDamage = 0, Defense = 18;
 		public const int CogDamage = 44;                                   // Expert, each
 		public const int Volley = 3;
 		public const float CogSpeed = 7.5f, CogSpread = 0.17f;              // ~10 degrees between cogs
-		public const int CastTelegraph = 40;                                // D3: >= 30 at T0-T4
+		public const int CastTelegraph = 40;                                // >= 30 at T0-T4
 		public const int CastTicks = CastTelegraph + 30;
-		public const int CastCooldown = 150;                                // 2.5 s of floating between spells
+		public const int CastCooldown = 150;
 		public const int SummonTelegraph = 50;
 		public const int SummonTicks = SummonTelegraph + 30;
-		public const int SummonCooldown = 480;                              // 8 s
+		public const int SummonCooldown = 480;
 		public const int MinionsPerSummon = 2, MaxMinions = 4;
 		public const float FloatSpeed = 1.6f, FloatAccel = 0.05f;
 		public const float KeepX = 13f * 16f, KeepY = 5f * 16f;
-		// the floaty rule (user, 2026-11-18: "yes the mechromancer should follow the floaty rules"; BossNPC's numbers): a lagged
-		// follow, a slow sway and bob round its spot, and a close hover within a blade's reach of a melee fighter
+		// the floaty rule: a lagged follow, a slow sway and bob round its spot, and a close hover within a blade's
+		// reach of a melee fighter
 		public const float SwayX = 3f * 16f, BobY = 20f, MeleeSwayX = 12f, MeleeBobY = 8f;
-		// a melee fighter gets it close, eased in over BossNPC.MeleeBlendTicks and tracked at BossNPC.MeleeTrackSpeed (user,
-		// 2026-11-25: "too abrupt ... slowly float into melee range"; it rushed in at 6 px/tick before)
+		// a melee fighter gets it close, eased in over BossNPC.MeleeBlendTicks and tracked at BossNPC.MeleeTrackSpeed
 		public const float MeleeGap = 14f, MeleeLift = 6f;
 		public const float SpellRange = 40f * 16f;
 		public const int GraveOffsetTiles = 6, GraveJitterTiles = 2, GroundSearchTiles = 16;
@@ -90,7 +58,7 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 		public const int LeaveFadeTicks = 60;
 		public const float SpawnWeight = 0.04f;
 		public const int BoneMin = 6, BoneMax = 12;
-		public const int PossessedCogOdds = 4;                             // 25% (my call; see the summary)
+		public const int PossessedCogOdds = 4;
 		// the floating eyes (drawing only): how many, their orbit round the hood (game px), a lap's length, their bob
 		public const int EyeCount = 5;
 		public const float EyeOrbitX = 34f, EyeOrbitY = 10f;
@@ -118,7 +86,7 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 		protected override Asset<Texture2D> GlowSheet => glow;
 		protected override IBestiaryInfoElement BestiaryBiome => BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Events.BloodMoon;
 
-		/// <summary>The bob of the float (whole px: 0 or 2, D4 rule 17), drawing only.</summary>
+		/// <summary>The bob of the float, drawing only.</summary>
 		protected override Vector2 DrawAnchor {
 			get {
 				float bob = (Main.GameUpdateCount / 20 + NPC.whoAmI) % 2 * 2f;
@@ -157,7 +125,7 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 		}
 
 		public override void SetDefaults() {
-			NPC.width = 40;                                  // the robe, the hood and the skull (D4: matched to the 2026-11-16 art;
+			NPC.width = 40;
 			NPC.height = 92;                                 // the horns, the sleeves and the floating eyes are not body)
 			SetExpertStats(Life, ContactDamage, Defense);
 			NPC.knockBackResist = 0f;
@@ -187,7 +155,7 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 			}
 		}
 
-		/// <summary>The floaty rule (user, 2026-11-18): it never hurts by touch.</summary>
+		/// <summary>The floaty rule: it never hurts by touch.</summary>
 		public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
 
 		public override void SendExtraAI(System.IO.BinaryWriter writer) {
@@ -275,11 +243,13 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 			}
 		}
 
-		/// <summary>Every side: eases towards its spot beside the target (the side it is on), slowly, through walls. The floaty
-		/// rule (2026-11-18): the spot hangs round a point that follows the target with a lag (<see cref="BossNPC.FocusFollow"/>)
-		/// and sways and bobs (<see cref="BossNPC.DriftPeriodX"/>, <see cref="BossNPC.DriftPeriodY"/>; its clock synced in its
-		/// ExtraAI); a melee fighter (<see cref="MeleeFocus"/>) gets it close, within a blade's reach: it slides in over 1.5 s and
-		/// tracks slowly (BossNPC's melee approach, user 2026-11-25: "slowly float into melee range and keep traking slowly").</summary>
+		/// <summary>
+		/// Every side: eases towards its spot beside the target (the side it is on), slowly, through walls. The floaty
+		/// rule: the spot hangs round a point that follows the target with a lag (<see cref="BossNPC.FocusFollow"/>)
+		/// and sways and bobs (<see cref="BossNPC.DriftPeriodX"/>, <see cref="BossNPC.DriftPeriodY"/>; its clock synced
+		/// in its ExtraAI); a melee fighter (<see cref="MeleeFocus"/>) gets it close, within a blade's reach: it slides
+		/// in over 1.5 s and tracks slowly.
+		/// </summary>
 		private void Drift(Player target) {
 			driftClock = (driftClock + 1) % (BossNPC.DriftPeriodX * BossNPC.DriftPeriodY);
 			bool melee = target != null && MeleeFocus.Of(target);
@@ -474,7 +444,7 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 			}
 		}
 
-		// --- the floating eyes (drawing only) -------------------------------------------------------------------------------
+		// the floating eyes (drawing only)
 
 		/// <summary>The back half of the eyes' orbit, behind the robe; then the body (the base); the front half goes on top.</summary>
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
@@ -498,11 +468,10 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 		}
 
 		/// <summary>
-		/// The floating eyes on one half of their orbit round the hood (an ellipse, <see cref="EyeOrbitX"/> x
-		/// <see cref="EyeOrbitY"/> game px): those on its far side are drawn behind the body and a step darker, the rest in
-		/// front. Each bobs by whole pixels (0 or 2) on its own beat, sits on the 2 px grid, and looks at the target (the pupil
-		/// frame towards it, one of nine); their irises glow, brighter while it casts and summons. D1/D4: nothing allocated,
-		/// nothing rotated.
+		/// The floating eyes on one half of their orbit round the hood (an ellipse, <see cref="EyeOrbitX"/> x <see
+		/// cref="EyeOrbitY"/> game px): those on its far side are drawn behind the body and a step darker, the rest in
+		/// front. Each bobs by whole pixels (0 or 2) on its own beat, sits on the 2 px grid, and looks at the target
+		/// (the pupil frame towards it, one of nine); their irises glow, brighter while it casts and summons.
 		/// </summary>
 		private void DrawEyes(SpriteBatch spriteBatch, Vector2 screenPos, Color light, bool front) {
 			if (eye?.IsLoaded != true || eye.Value.Height < R.EyeFrames * R.EyeCell || NPC.Opacity <= 0f) {

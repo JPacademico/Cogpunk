@@ -15,7 +15,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 {
-	/// <summary>The fight's rainbow, in the palette (art/bosses/fungimancer/fungimancer_fight.py SPECTRUM), for drawn effects.</summary>
+	/// <summary>The fight's rainbow, in the palette, for drawn effects.</summary>
 	public static class Spectrum
 	{
 		public static readonly Color[] Colors = {
@@ -27,14 +27,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	}
 
 	/// <summary>
-	/// A rainbow spore, the Fungimancer's delayed spells (user, 2026-11-25): "creates 5 small rainbow spore projectiles that stay
-	/// in the air for 1.2 second then quickly fire in sequence at the targeted enemy dealing heavy damage and cause confusion"
-	/// and "a delayed spell that stays in the air for 1.5 seconds and after that fires a fan burst of 6 quick rainbow spore
-	/// projectiles". It hangs where it was conjured (harmless) until its age reaches <c>ai[0]</c>, then flies at its target
-	/// (<c>ai[1]</c>, a player) turned by <c>ai[2]</c> radians (0 for the aimed volley, the fan's spread for the fan) at
-	/// <see cref="Speed"/>; it hurts and confuses only in flight, and a block stops it.
-	/// <para>D2: the server spawns it; every side counts its age from its fixed lifetime and fires it on the same tick; the
-	/// server's velocity is sent as it fires (netUpdate). D0: the target index is range-checked; a lost target means straight on.</para>
+	/// A rainbow spore, the Fungimancer's delayed spells: and. It hangs where it was conjured (harmless) until its
+	/// age reaches <c>ai[0]</c>, then flies at its target (<c>ai[1]</c>, a player) turned by <c>ai[2]</c> radians (0
+	/// for the aimed volley, the fan's spread for the fan) at <see cref="Speed"/>; it hurts and confuses only in
+	/// flight, and a block stops it.
 	/// </summary>
 	public class RainbowSpore : CogpunkProjectile
 	{
@@ -120,11 +116,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	}
 
 	/// <summary>
-	/// The mushroom missile (user, 2026-11-25: "he shakes his hand does a delayed spell that stays in the air for 1.3 seconds and
-	/// the fire a quick mushroom missile that bounces up to 3 times and deals heavy damage"): it hangs at the hand turning to
-	/// follow its target (<c>ai[1]</c>: the telegraph of where it will go) until its age reaches <c>ai[0]</c>, then shoots at
-	/// <see cref="Speed"/>, bounces off blocks <see cref="MaxBounces"/> times (<c>ai[2]</c> counts them) and breaks on the next.
-	/// Drawn from 16 pre-rendered headings (never rotated at runtime, D4 rule 14).
+	/// The mushroom missile: it hangs at the hand turning to follow its target (<c>ai[1]</c>: the telegraph of where
+	/// it will go) until its age reaches <c>ai[0]</c>, then shoots at <see cref="Speed"/>, bounces off blocks <see
+	/// cref="MaxBounces"/> times (<c>ai[2]</c> counts them) and breaks on the next. Drawn from 16 pre-rendered
+	/// headings.
 	/// </summary>
 	public class MushroomMissile : CogpunkProjectile
 	{
@@ -235,11 +230,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	}
 
 	/// <summary>
-	/// The burp (user, 2026-11-25: "he quickly burps a pink accelerating homming (not heavy homing so its undodgeable, its
-	/// suposed to be hard to dodge only) projectile that polymorphs the player hit into a toadstool for 2.5 seconds"): it leaves
-	/// slowly (<see cref="StartSpeed"/>) and speeds up to <see cref="MaxSpeed"/>, turning towards its target (<c>ai[0]</c>) at
-	/// most <see cref="Turn"/> a tick (a dash or a sharp turn beats it), through blocks; its hit polymorphs
-	/// (<see cref="Polymorphed"/>, <see cref="PolymorphTicks"/>).
+	/// The burp: it leaves slowly (<see cref="StartSpeed"/>) and speeds up to <see cref="MaxSpeed"/>, turning
+	/// towards its target (<c>ai[0]</c>) at most <see cref="Turn"/> a tick (a dash or a sharp turn beats it),
+	/// through blocks; its hit polymorphs (<see cref="Polymorphed"/>, <see cref="PolymorphTicks"/>).
 	/// </summary>
 	public class PolymorphBolt : CogpunkProjectile
 	{
@@ -306,12 +299,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	}
 
 	/// <summary>
-	/// The rainbow laser (user, 2026-11-25: "he constantly fires a thin quick rainbow colored laser every 2 seconds (0.6 second
-	/// visual queue tell that it is coming) that comes diagonaly from anywhere, this happens idle as fight mechanic"): a line
-	/// through the spot its target stood on when it was cast (the projectile's position), at the angle in <c>ai[0]</c>
-	/// (diagonal), across the screen. For <see cref="Telegraph"/> ticks it is a thin dotted rainbow line growing brighter
-	/// (harmless; step off it), then a beam for <see cref="BeamTicks"/> that hurts whoever is on it (vanilla's line test,
-	/// <c>Collision.CheckAABBvLineCollision</c>, <see cref="Width"/> wide).
+	/// The rainbow laser: a line through the spot its target stood on when it was cast (the projectile's position),
+	/// at the angle in <c>ai[0]</c> (diagonal), across the screen. For <see cref="Telegraph"/> ticks it is a thin
+	/// dotted rainbow line growing brighter (harmless; step off it), then a beam for <see cref="BeamTicks"/> that
+	/// hurts whoever is on it (vanilla's line test, <c>Collision.CheckAABBvLineCollision</c>, <see cref="Width"/>
+	/// wide).
 	/// </summary>
 	public class RainbowLaser : CogpunkProjectile
 	{
@@ -397,11 +389,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	}
 
 	/// <summary>
-	/// The channel's blast (user, 2026-11-25: "if not destroyed it blows up dealing massive area damage to the whole screen (with
-	/// quick a white flash and tinnitus rigging sound that briefly muflles the other game sounds) and stunning the players for 1.5
-	/// seconds"): for its few ticks it hits every player within a screen of it (<see cref="HalfWidth"/> x <see cref="HalfHeight"/>,
-	/// vanilla's 1920 x 1200 largest view and a little more), Shell-Shocked for <see cref="StunTicks"/>. Each client near it
-	/// sees the white flash (<see cref="ScreenFlash"/>) and hears the ringing over muffled sound (<see cref="SoundMuffle"/>).
+	/// The channel's blast: for its few ticks it hits every player within a screen of it (<see cref="HalfWidth"/> x
+	/// <see cref="HalfHeight"/>, vanilla's 1920 x 1200 largest view and a little more), Shell-Shocked for <see
+	/// cref="StunTicks"/>. Each client near it sees the white flash (<see cref="ScreenFlash"/>) and hears the
+	/// ringing over muffled sound (<see cref="SoundMuffle"/>).
 	/// </summary>
 	public class ChannelBlast : CogpunkProjectile
 	{

@@ -7,20 +7,19 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.MechArmy.Armor
 {
 	/// <summary>
-	/// Jaeger Helmet (user-set 2026-10-28), one of the three pieces the Jaeger drops (1 in 4, one piece at a time):
-	/// <see cref="Defense"/> defense and +<see cref="MeleeDamage"/>% melee damage. Owns the set bonus
-	/// (<see cref="JaegerArmorPlayer"/>): knockback immunity, +<see cref="KnockbackBonus"/>% knockback, a ram that deals
-	/// <see cref="JaegerArmorPlayer.RamDamage"/> melee damage to every enemy the wearer touches, and
-	/// -<see cref="MoveSpeedPenalty"/>% movement speed. Balance: docs/balance/armor.csv (anchor: Molten armor, 8/9/8).
-	/// Art: art/mecharmy/make_jaeger_armor.py.
+	/// Jaeger Helmet, one of the three pieces the Jaeger drops (1 in 4, one piece at a time): <see cref="Defense"/>
+	/// defense and +<see cref="MeleeDamage"/>% melee damage. Owns the set bonus (<see cref="JaegerArmorPlayer"/>):
+	/// knockback immunity, +<see cref="KnockbackBonus"/>% knockback, a ram that deals <see
+	/// cref="JaegerArmorPlayer.RamDamage"/> melee damage to every enemy the wearer touches, and -<see
+	/// cref="MoveSpeedPenalty"/>% movement speed.
 	/// </summary>
 	[AutoloadEquip(EquipType.Head)]
 	public class JaegerHelmet : CogpunkItem
 	{
 		public const int Defense = 6;
-		public const int MeleeDamage = 10;              // percent
-		public const int KnockbackBonus = 50;           // percent, every class (my call: "increased knockback")
-		public const int MoveSpeedPenalty = 12;         // percent
+		public const int MeleeDamage = 10;
+		public const int KnockbackBonus = 50;
+		public const int MoveSpeedPenalty = 12;
 
 		public static LocalizedText SetBonusText { get; private set; }
 

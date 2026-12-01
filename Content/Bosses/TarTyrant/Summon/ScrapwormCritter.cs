@@ -7,12 +7,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TarTyrant.Summon
 {
 	/// <summary>
-	/// The Scrapworm (user-set 2026-10-28): a rare, harmless worm of rusted scrap rings that crawls the underground like
-	/// vanilla's Worm (its AI and animation, <c>aiStyle</c> 66, decompiled <c>NPC.SetDefaults</c> type 357). Caught with a
-	/// bug net it becomes the <see cref="Scrapworm"/> bait that calls Tar Tyrant out of the Junkyard's tar.
-	/// <para>Spawn: the dirt and cavern layers, outside the Dungeon and towns, weight <see cref="SpawnWeight"/> against
-	/// vanilla's whole pool (weight 1): about one natural underground spawn in 80. The Lifeform Analyzer calls it out
-	/// (rarity like the Truffle Worm's). Like the Truffle Worm, hostile things don't hurt it.</para>
+	/// The Scrapworm: a rare, harmless worm of rusted scrap rings that crawls the underground like vanilla's Worm
+	/// (its AI and animation, <c>aiStyle</c> 66, decompiled <c>NPC.SetDefaults</c> type 357). Caught with a bug net
+	/// it becomes the <see cref="Scrapworm"/> bait that calls Tar Tyrant out of the Junkyard's tar.
+	/// <para>Spawn: the dirt and cavern layers, outside the Dungeon and towns, weight <see cref="SpawnWeight"/>
+	/// against vanilla's whole pool (weight 1): about one natural underground spawn in 80. The Lifeform Analyzer
+	/// calls it out (rarity like the Truffle Worm's). Like the Truffle Worm, hostile things don't hurt it.</para>
 	/// </summary>
 	public class ScrapwormCritter : CogpunkNPC
 	{

@@ -12,22 +12,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.CursedConductor.NPCs
 {
 	/// <summary>
-	/// One of the Cursed Conductor's ghosts (user-set 2026-11-05: "spawn a ghost: default terraria cemetery ghost, slightly
-	/// more damage but less health and less movement speed; these ghosts should target the closest player"): vanilla's
-	/// graveyard Ghost (NPC 316: its sprite and its frames, <c>AnimationType</c>) with its own slower chase. Vanilla's
-	/// (decompiled <c>NPC.SetDefaults</c> 316 and <c>NPC.AI</c> style 22): 50 life, 15 contact, 4 defense in Classic (100 / 30 in
-	/// Expert), drifting at up to 2 px a tick sideways (+0.1 a tick) and 1.5 up and down (+0.04), through blocks. This one,
-	/// in Expert (D3 rule 0): <see cref="ExpertLife"/> life (less), <see cref="ExpertDamage"/> contact (slightly more),
-	/// <see cref="Defense"/> defense, and <see cref="MaxSpeedX"/> / <see cref="MaxSpeedY"/> px a tick (slower), after the closest
-	/// player (retargeted every <see cref="RetargetTicks"/>). A cursed player takes 25% more from it
-	/// (<see cref="ConductorCurse"/>); a furious ghost (<c>ai[0]</c> = 1, out of town) hits 1.5x.
-	/// <para>It fades in as it rises out of its rift and fades away when the Conductor is gone (no loot, no banner, not in
-	/// the bestiary: a boss's minion). D2: the server spawns it and retargets; the drift runs on every side from synced
-	/// state and is resynced every <see cref="ResyncTicks"/>. D1: no allocation.</para>
+	/// One of the Cursed Conductor's ghosts: vanilla's graveyard Ghost (NPC 316: its sprite and its frames,
+	/// <c>AnimationType</c>) with its own slower chase. Vanilla's (decompiled <c>NPC.SetDefaults</c> 316 and
+	/// <c>NPC.AI</c> style 22): 50 life, 15 contact, 4 defense in Classic (100 / 30 in Expert), drifting at up to 2
+	/// px a tick sideways (+0.1 a tick) and 1.5 up and down (+0.04), through blocks. This one, in Expert: <see
+	/// cref="ExpertLife"/> life (less), <see cref="ExpertDamage"/> contact (slightly more), <see cref="Defense"/>
+	/// defense, and <see cref="MaxSpeedX"/> / <see cref="MaxSpeedY"/> px a tick (slower), after the closest player
+	/// (retargeted every <see cref="RetargetTicks"/>). A cursed player takes 25% more from it (<see
+	/// cref="ConductorCurse"/>); a furious ghost (<c>ai[0]</c> = 1, out of town) hits 1.5x.
 	/// </summary>
 	public class ConductorGhost : CogpunkNPC
 	{
-		public const int ExpertLife = 60, ExpertDamage = 36, Defense = 4;   // vanilla's Expert 100 / 30 / 4 (my calls)
+		public const int ExpertLife = 60, ExpertDamage = 36, Defense = 4;
 		public const float MaxSpeedX = 1.5f, AccelX = 0.08f;               // vanilla's 2 / 0.1
 		public const float MaxSpeedY = 1.1f, AccelY = 0.035f;              // vanilla's 1.5 / 0.04
 		public const float FuryDamage = 1.5f;

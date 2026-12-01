@@ -11,49 +11,23 @@ using R = Cogpunk.Content.Bosses.TarTyrant.TarTyrantRigData;
 namespace Cogpunk.Content.Bosses.TarTyrant
 {
 	/// <summary>
-	/// Tar Tyrant's attacks (user-set 2026-10-29), server-side: the timings here also drive the pose
-	/// (<see cref="ResolveFrame"/>), so the wind-ups the players read are the same ticks the attacks fire on.
-	/// <list type="number">
-	/// <item><b>Burp</b>: it swells and rears back for <see cref="BurpTick"/> ticks, then heaves <see cref="Bubbles"/>
-	/// condensed tar bubbles out of its throat (<see cref="TarTyrantBubble"/>, NPCs: they drift, grow, and burst into two
-	/// Living Tar each after 3 s unless popped).</item>
-	/// <item><b>Spit</b>: it rears its head back for <see cref="SpitTick"/> ticks and spits a fan of <see cref="Globs"/>
-	/// globs at the target, <see cref="GlobSpread"/> apart (<see cref="TarTyrantGlob"/>); each leaves 3 tiles of tar on the
-	/// ground for 3 s (<see cref="TarTyrantPuddle"/>).</item>
-	/// <item><b>Melt</b> (only when the target is far or out of reach): it slumps into the ground, stays under
-	/// <see cref="MeltUnderTicks"/> (1 s) while the ground boils at the spot the target is walking into (its velocity
-	/// <see cref="MeltLeadTicks"/> ahead), and rises there.</item>
-	/// <item><b>Summon</b>: the claw goes up (the telegraph), and at <see cref="SummonFieldTick"/> tar boils up across the
-	/// whole screen every <see cref="SpikeSpacing"/> (a bone 1 tile wide, 5 tiles of room between); it plunges the claw
-	/// into the tar and the bones burst up, nearest first (<see cref="TarTyrantBoneSpike"/>).</item>
-	/// <item><b>Rage</b> (once, at a third of its life): growl, melt away, five claws (<see cref="TarTyrantClaw"/>, one
-	/// every <see cref="ClawEvery"/> ticks, each 1.5 s of warning), and it rises on the other side of its target.</item>
-	/// <item><b>Flung bones</b> (on its own, all fight long; user-set 2026-10-29 in place of the femur throw: "bones should
-	/// automatically fly out of his upper back every 2.5 seconds bouncing once and causing small damage"; every 3.5 s since
-	/// the user's nerf of 2026-10-30): every
-	/// <see cref="VentInterval"/> ticks the top of its hump heaves and boils for <see cref="VentTelegraphTicks"/> (the
-	/// ends of bones break the skin) and bursts: <see cref="VentBones"/> bones are lobbed at the target's feet,
-	/// <see cref="BoneSpread"/> apart (<see cref="TarTyrantBackBone"/>: they bounce once and shatter on the next
-	/// contact).</item>
-	/// </list>
-	/// D0: every spawn goes through SafeSpawn and is capped (bubbles <see cref="MaxBubbles"/>, spikes 2 x
-	/// <see cref="SpikeHalfCount"/> + 1, three bones a volley, one claw at a time); ground searches are bounded (TryGround).
+	/// Tar Tyrant's attacks, server-side: the timings here also drive the pose (<see cref="ResolveFrame"/>), so the
+	/// wind-ups the players read are the same ticks the attacks fire on.
 	/// </summary>
 	public partial class TarTyrant
 	{
-		// --- burp ----------------------------------------------------------------------------------------------------------
+		// burp
 		public const int BurpTick = 48, BurpTicks = 84;
 		public const int BurpFrame = 5;                    // the frame its jaws are widest
 		public const int Bubbles = 3, MaxBubbles = 9;
 
-		// --- spit ----------------------------------------------------------------------------------------------------------
+		// spit
 		public const int SpitTick = 36, SpitTicks = 66;
 		public const int SpitFrame = 3;
 		public const int Globs = 3;
 		public const float GlobFlightTicks = 40f;
 		public const float GlobSpread = 5f * 16f;
 
-		// --- melt (user: "after 1 second", "predicting its trajectory"; "a bit faster", 2026-10-29: 160 -> 124 ticks) ---------
 		public const int MeltFrameTicks = 3;
 		public const int MeltGoneTick = 18;                // from here it is under the tar
 		public const int MeltUnderTick = 24;               // fully under: the spot is picked
@@ -65,16 +39,14 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const int MeltRiseTick = MeltUnderTick + MeltUnderTicks;
 		public const int MeltTicks = MeltRiseTick + R.RiseFrames * RiseFrameTicks;
 
-		// --- summon --------------------------------------------------------------------------------------------------------
+		// summon
 		public const int SummonFieldTick = 30, SummonPlungeTick = 72, SummonEruptTick = 78, SummonTicks = 130;
 		public const int SpikeHalfCount = 11;              // 23 bones: 66 tiles each way covers the screen
 		public const float SpikeSpacing = 6f * 16f;
 		public const int SpikeStagger = 2;                 // ticks between a bone and the next one out
 
-		// --- flung bones (automatic, all fight long) ---------------------------------------------------------------------------
-		/// <summary>A volley every 3.5 s, enraged too (user-set 2026-10-29 at 2.5 s; the user's nerf of 2026-10-30).</summary>
+		// flung bones (automatic, all fight long)
 		public const int VentInterval = 210;
-		/// <summary>The hump heaves and boils this long before each volley (D3: a telegraph of 30 ticks or more at T0-T4).</summary>
 		public const int VentTelegraphTicks = 30;
 		/// <summary>The burst frames after the bones are out.</summary>
 		public const int VentBurstTicks = 12;
@@ -85,7 +57,6 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const float BoneFlightPerPx = 1f / 6f;
 		public const float BoneMinFlight = 36f, BoneMaxFlight = 64f;
 
-		// --- rage (user: growl, melt, a claw every 2 s x5 with 1.5 s to dodge, rise on the other side) -------------------------
 		public const int RageGrowlTicks = 60;
 		public const int RageClawStart = RageGrowlTicks + MeltUnderTick;
 		public const int RageClaws = 5, ClawEvery = 120;
@@ -128,7 +99,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			return count;
 		}
 
-		// --- burp ------------------------------------------------------------------------------------------------------------
+		// burp
 
 		private void DoBurp() {
 			if (Timer == BurpTick && IsAuthority) {
@@ -150,7 +121,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		// --- spit ------------------------------------------------------------------------------------------------------------
+		// spit
 
 		private void DoSpit() {
 			if (Timer == SpitTick && IsAuthority) {
@@ -171,7 +142,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		// --- melt ------------------------------------------------------------------------------------------------------------
+		// melt
 
 		private void DoMelt() {
 			int t = (int)Timer;
@@ -200,7 +171,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			return target.Bottom;
 		}
 
-		// --- summon ----------------------------------------------------------------------------------------------------------
+		// summon
 
 		private void DoSummon() {
 			if (Timer == SummonFieldTick && IsAuthority) {
@@ -233,7 +204,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		// --- flung bones ----------------------------------------------------------------------------------------------------
+		// flung bones
 
 		private int ventTimer;                             // every side counts it; the server's is sent in ExtraAI
 		private int ventBurst;                             // clients: ticks of the burst frames left
@@ -303,7 +274,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		// --- rage ------------------------------------------------------------------------------------------------------------
+		// rage
 
 		private void DoRage() {
 			int t = (int)Timer;

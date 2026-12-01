@@ -16,20 +16,14 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Jungle.NPCs
 {
 	/// <summary>
-	/// Trapper (user-set 2026-10-27): a jungle hunter, half goblin and half cyborg (a brass arm, a lens eye, a piston leg),
-	/// with a sack of spike balls. It keeps its distance: closer than <see cref="FleeRange"/> it turns and runs
-	/// (<see cref="Phase.Flee"/>) until it is <see cref="SafeRange"/> away; within <see cref="ThrowRange"/> and in sight it
-	/// stops, winds up for <see cref="ThrowReleaseTick"/> ticks (the telegraph: arm back, a rattle) and lobs a
-	/// <see cref="TrapperSpikeBall"/> that bounces and then lies on the ground for a while, like the Spiky Balls goblins
-	/// drop. Out of range it walks after its target.
-	/// <para>Stats (user-set 2026-10-27, Expert values like every Cogpunk number, see <see cref="ExpertStats"/>;
-	/// docs/balance/npcs.csv; anchor Man Eater): 250 life, 35 contact damage, spike balls 20. Drops 1-10
-	/// Spiky Balls, 1-2 Rusted Metal and, 5% of the time, the Mechanist's <see cref="TrapperChain"/>. Spawns in the jungle
-	/// (surface and underground), rarely, and with the Mech Army invasion (Content/MechArmy).</para>
-	/// <para>D2: <see cref="StateMachineNPC"/> state/timer in <c>ai[0]</c>/<c>ai[1]</c>, <c>ai[2]</c> the throw cooldown
-	/// (every side counts it), <c>ai[3]</c> the flee direction. The server picks the target, the state and throws; walking
-	/// runs on every side from the synced state (vanilla collision). D1: no allocation; at most <see cref="MaxBallsEach"/>
-	/// of its balls in the world (one pass over the projectiles per throw, every 2 s at most). Effects client-only.</para>
+	/// Trapper: a jungle hunter, half goblin and half cyborg (a brass arm, a lens eye, a piston leg), with a sack of
+	/// spike balls. It keeps its distance: closer than <see cref="FleeRange"/> it turns and runs (<see
+	/// cref="Phase.Flee"/>) until it is <see cref="SafeRange"/> away; within <see cref="ThrowRange"/> and in sight
+	/// it stops, winds up for <see cref="ThrowReleaseTick"/> ticks (the telegraph: arm back, a rattle) and lobs a
+	/// <see cref="TrapperSpikeBall"/> that bounces and then lies on the ground for a while, like the Spiky Balls
+	/// goblins drop. Out of range it walks after its target.
+	/// <para><see cref="StateMachineNPC"/> state/timer in <c>ai[0]</c>/<c>ai[1]</c>, <c>ai[2]</c> the throw cooldown
+	/// (every side counts it), <c>ai[3]</c> the flee direction.</para>
 	/// </summary>
 	public class Trapper : StateMachineNPC
 	{
@@ -42,7 +36,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 		public const float FleeSpeed = 2.9f;               // a walking player (3 px/tick) only just gains on it
 		public const float Accel = 0.12f;
 		public const float JumpSpeed = 7.5f;
-		public const int ThrowReleaseTick = 30;            // telegraph >= 30 ticks (D3)
+		public const int ThrowReleaseTick = 30;
 		public const int ThrowTicks = 48;
 		public const int ThrowCooldown = 120;
 		public const int MaxFleeTicks = 240;               // cornered or chased for 4 s: turn and throw anyway
@@ -50,8 +44,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 		public const int RetargetInterval = 30;
 		public const int FrameCount = 12;
 		public const int IdleFrame = 0, RunFrame = 2, RunFrames = 6, WindFrame = 8, ReleaseFrame = 10, FollowFrame = 11;
-		public const int Life = 250, ContactDamage = 35, Defense = 10;   // Expert (user-set; defense ours)
-		/// <summary>Spike ball damage in Expert (Classic half, Master 1.5x: <see cref="ExpertStats.HostileProjectile"/>).</summary>
+		public const int Life = 250, ContactDamage = 35, Defense = 10;
 		public const int BallDamage = 20;
 		public const float TrapperChainChance = 0.05f;
 
@@ -67,7 +60,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = 20;
 			NPC.height = 40;
 			SetExpertStats(Life, ContactDamage, Defense);

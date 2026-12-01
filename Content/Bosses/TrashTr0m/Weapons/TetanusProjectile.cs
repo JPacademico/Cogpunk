@@ -16,32 +16,17 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// The Tetanus lance, a held projectile (ExampleMod 1.4.4 <c>ExampleSpearProjectile</c>, like the Screwdriver's).
-	/// <list type="bullet">
-	/// <item><see cref="Quick"/>: over the use animation (melee speed applies) the tip punches out from
-	/// <see cref="ReachMin"/> to <see cref="ReachMax"/> (8.5 tiles) in the first <see cref="QuickOut"/> of it, holds, and
-	/// eases back. Local NPC immunity is cleared once at the turn, so every NPC is hit going out and again coming back.</item>
-	/// <item><see cref="Charging"/> (right button held): the lance is drawn back <see cref="DrawBack"/> px and aimed at the
-	/// cursor; every <see cref="Tetanus.ChargeStepTicks"/> ticks a step of charge is stored (a ping, a brass flash; rust
-	/// motes spiral into the needle), up to <see cref="Tetanus.MaxChargeSteps"/>. Releasing the button switches to
-	/// <see cref="Thrust"/>.</item>
-	/// <item><see cref="Thrust"/>: one fast lunge to <see cref="ReachMax"/> over <see cref="ThrustTicks"/> ticks that hits
-	/// every NPC on the line going out and again coming back (immunity cleared at the turn, as for the quick thrust; the
-	/// animation is unchanged) for +20% damage (and knockback) per stored step, with an after-image, a flash ring at the
-	/// tip and, at full charge, a camera punch.</item>
-	/// </list>
-	/// Every hit inflicts <see cref="TetanusDebuff"/>. In every mode the owner keeps the lance on the cursor (any
-	/// direction), synced only when the aim has moved more than <see cref="AimResync"/> radians.
-	/// <para>D2: <c>ai[0]</c> = mode, <c>ai[1]</c> = charge ticks, <c>ai[2]</c> = time in the current mode; every side counts
-	/// them, the owner decides the aim and the release and syncs only then (and when the aim moves). Damage is decided by the
-	/// owner's client. D1: no allocation; effects are client-only and throttled. The sprite points right and is rotated to
-	/// the aim like every vanilla spear; it is drawn by the player as their held projectile.</para>
+	/// The Tetanus lance, a held projectile (ExampleMod 1.4.4 <c>ExampleSpearProjectile</c>, like the
+	/// Screwdriver's). Every hit inflicts <see cref="TetanusDebuff"/>. In every mode the owner keeps the lance on
+	/// the cursor (any direction), synced only when the aim has moved more than <see cref="AimResync"/> radians.
+	/// <para><c>ai[0]</c> = mode, <c>ai[1]</c> = charge ticks, <c>ai[2]</c> = time in the current mode; every side
+	/// counts them, the owner decides the aim and the release and syncs only then (and when the aim moves).</para>
 	/// </summary>
 	public class TetanusProjectile : CogpunkProjectile
 	{
 		public const float Quick = 0f, Charging = 1f, Thrust = 2f;
 		public const float ReachMin = 72f;               // tip distance from the player's centre at rest (the hand on the grip)
-		public const float ReachMax = Tetanus.ReachTiles * 16f;   // 136 px
+		public const float ReachMax = Tetanus.ReachTiles * 16f;
 		public const float DrawBack = 14f;               // how far the charge pulls the lance back
 		public const float QuickOut = 0.38f;             // fraction of the use spent punching out
 		public const float QuickHold = 0.1f;
@@ -79,7 +64,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			}
 		}
 
-		/// <summary>Missing art never blocks loading (D0): the effect is simply not drawn.</summary>
+		/// <summary>Missing art never blocks loading: the effect is simply not drawn.</summary>
 		internal static Asset<Texture2D> TryRequest(string path) {
 			return ModContent.HasAsset(path) ? ModContent.Request<Texture2D>(path) : null;
 		}
@@ -247,9 +232,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// Effects (clients)
-		// ------------------------------------------------------------------------------------------------------------
 
 		private Vector2 TipWorld => Projectile.Center + Projectile.velocity * (Length * 0.5f);
 
@@ -308,11 +291,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
-		// Drawing: rotated to the aim like vanilla's spears; flipped vertically when pointing left so the lit edge stays on
-		// top. The glow (needle edge, rust cracks) brightens with the charge; the thrust leaves after-images and a flash
-		// ring at the tip. Fades happen in code (D4: no semi-transparent pixels in the art).
-		// ------------------------------------------------------------------------------------------------------------
+		// Drawing: rotated to the aim like vanilla's spears; flipped vertically when pointing left so the lit edge
+		// stays on top. The glow (needle edge, rust cracks) brightens with the charge; the thrust leaves after-images
+		// and a flash ring at the tip. Fades happen in code.
 
 		public override bool PreDraw(ref Color lightColor) {
 			Texture2D texture = TextureAssets.Projectile[Type].Value;

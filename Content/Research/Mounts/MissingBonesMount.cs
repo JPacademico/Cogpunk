@@ -9,21 +9,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Mounts
 {
 	/// <summary>
-	/// Missing Bones (Ossos Perdidos), a mount (user, 2026-11-24: "a raptor skeleton that is fast and make the player imune to tar
-	/// poisoning (a way to reach the fundamental stone under the pool)"): a raptor rebuilt from bones held together with the
-	/// Junkyard's tar, ridden on its hips. It runs fast (<see cref="RunSpeed"/> / <see cref="DashSpeed"/>: between the Bunny's
-	/// 4 / 7.8 and the Hardmode Unicorn's 4 / 12, decompiled 1.4.4 <c>Mount.SetupMounts</c>), leaps well, falls softly; its rider
-	/// can't catch the Tar Plague (<see cref="MissingBonesBuff"/>), and bones don't float: in a liquid it sinks to the bottom and
-	/// walks there, and it paddles up while jump is held (<see cref="MissingBonesPlayer"/>), so it can take its rider down the
-	/// tar pit to the Fundamental Stone on its floor and back up. Breath is the rider's own (a Gills Potion for the deep pits).
-	/// <para>Art (art/research/make_missing_bones_art.py): a side view facing right, <see cref="Frames"/> frames of
-	/// <see cref="FrameWidth"/> x <see cref="FrameHeight"/> game px stacked in <c>MissingBonesMount_Back.png</c>: 0 standing,
-	/// 1-8 the run, 9 in the air. Vanilla draws a mount frame with its middle at the hitbox's middle plus
-	/// (<see cref="Mount.MountData.xOffset"/> x the facing, <see cref="Mount.MountData.yOffset"/>), the hitbox grown up by
-	/// <see cref="HeightBoost"/>, and the rider <see cref="Mount.MountData.playerYOffsets"/> px up (decompiled <c>Mount.Draw</c>,
-	/// <c>PlayerDrawSet.HeightOffsetVisual</c>), so the frame's bottom row is the ground when its height is 42 + the boost.</para>
-	/// <para>D0: the sizes come from these constants, never from the texture (a missing sheet must not throw at load). D2: a
-	/// vanilla mount (its buff synced by vanilla); the liquid moves are computed from synced controls on every side.</para>
+	/// Missing Bones (Ossos Perdidos), a mount: a raptor rebuilt from bones held together with the Junkyard's tar,
+	/// ridden on its hips. It runs fast (<see cref="RunSpeed"/> / <see cref="DashSpeed"/>: between the Bunny's 4 /
+	/// 7.8 and the Hardmode Unicorn's 4 / 12, decompiled 1.4.4 <c>Mount.SetupMounts</c>), leaps well, falls softly;
+	/// its rider can't catch the Tar Plague (<see cref="MissingBonesBuff"/>), and bones don't float: in a liquid it
+	/// sinks to the bottom and walks there, and it paddles up while jump is held (<see cref="MissingBonesPlayer"/>),
+	/// so it can take its rider down the tar pit to the Fundamental Stone on its floor and back up. Breath is the
+	/// rider's own (a Gills Potion for the deep pits).
 	/// </summary>
 	public class MissingBonesMount : ModMount
 	{
@@ -101,13 +93,13 @@ namespace Cogpunk.Content.Research.Mounts
 	}
 
 	/// <summary>
-	/// Missing Bones in a liquid (2026-11-24, my call, so it is "a way to reach the fundamental stone under the pool"): a skeleton
-	/// doesn't float, so in water (the Junkyard's tar is water drawn as tar) it sinks at <see cref="SinkSpeed"/>
-	/// (<see cref="SinkFast"/> holding down) and paddles up at <see cref="RiseSpeed"/> while jump is held, instead of vanilla's
-	/// slow bob (a player in water falls at most 5 a tick and moves at half its velocity, decompiled <c>Player.Update</c> and
-	/// <c>WaterCollision</c>; these are velocities, so halved too: 4, 8 and 6 px a tick). Runs in <c>PreUpdateMovement</c>, after
-	/// vanilla's jump and gravity and before the collision (decompiled order), on every side from the synced controls (D2). Lava,
-	/// honey and shimmer are left to vanilla.
+	/// Missing Bones in a liquid: a skeleton doesn't float, so in water (the Junkyard's tar is water drawn as tar)
+	/// it sinks at <see cref="SinkSpeed"/> (<see cref="SinkFast"/> holding down) and paddles up at <see
+	/// cref="RiseSpeed"/> while jump is held, instead of vanilla's slow bob (a player in water falls at most 5 a
+	/// tick and moves at half its velocity, decompiled <c>Player.Update</c> and <c>WaterCollision</c>; these are
+	/// velocities, so halved too: 4, 8 and 6 px a tick). Runs in <c>PreUpdateMovement</c>, after vanilla's jump and
+	/// gravity and before the collision (decompiled order), on every side from the synced controls. Lava, honey and
+	/// shimmer are left to vanilla.
 	/// </summary>
 	public sealed class MissingBonesPlayer : ModPlayer
 	{

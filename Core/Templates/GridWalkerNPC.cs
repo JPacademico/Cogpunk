@@ -12,13 +12,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Core.Templates
 {
 	/// <summary>
-	/// Base for small layered ground enemies (the Mech Army's machines, the Puxa-frango; moved here from MechArmy/MechWalker
-	/// on 2026-10-28 so slices share it): a <see cref="StateMachineNPC"/> that runs on the ground like a fighter, retargets
-	/// on the server, and draws three planes from grid sheets with a horizontal parallax (<see cref="DepthLayers.DrawWalker"/>;
-	/// far <c>Name_Far</c>, middle = the NPC texture, near <c>Name_Near</c>, plus an optional <c>Name_Glow</c> at full
-	/// brightness). Cell sizes come from a generated <c>*RigData.cs</c>, so art and code agree.
-	/// <para>D2: movement runs on every side from synced state (vanilla collision, like a fighter); the server picks the
-	/// target and every decision. D1: no allocation; textures cached once per type on clients.</para>
+	/// Base for small layered ground enemies: a <see cref="StateMachineNPC"/> that runs on the ground like a
+	/// fighter, retargets on the server, and draws three planes from grid sheets with a horizontal parallax (<see
+	/// cref="DepthLayers.DrawWalker"/>; far <c>Name_Far</c>, middle = the NPC texture, near <c>Name_Near</c>, plus
+	/// an optional <c>Name_Glow</c> at full brightness). Cell sizes come from a generated <c>*RigData.cs</c>, so art
+	/// and code agree.
 	/// </summary>
 	public abstract class GridWalkerNPC : StateMachineNPC
 	{
@@ -26,9 +24,6 @@ namespace Cogpunk.Core.Templates
 		public const float MaxParallax = 2f;
 		public const int RetargetInterval = 20;
 
-		// --- the mirrored jump (user, 2026-11-10: "add the ability to jump when the player jumps to the imperial defender and
-		// beat boxer enemies"); my calls: the range, the cooldown and a jump about as high as a player's (8 px/tick: 6.7 tiles
-		// at vanilla's NPC gravity 0.3, against a plain player jump's ~6.6)
 		public const float MirrorJumpSpeed = 8f;
 		public const float MirrorJumpRangeX = 20f * 16f, MirrorJumpRangeY = 15f * 16f;
 		public const float MirrorJumpRise = -2f;                 // the target's upward speed (px/tick) that marks a jump
@@ -59,12 +54,15 @@ namespace Cogpunk.Core.Templates
 		/// <summary>The glow sheet's brightness this frame (0 hides it).</summary>
 		protected virtual float GlowStrength => 1f;
 
-		/// <summary>Game px cut off the bottom of the sprite this frame (0: none): sinking into the ground (the Crystal Lizard
-		/// digging away, 2026-11-25). Visual only.</summary>
+		/// <summary>
+		/// Game px cut off the bottom of the sprite this frame (0: none): sinking into the ground. Visual only.
+		/// </summary>
 		protected virtual int Buried => 0;
 
-		/// <summary>Where the cells' origin is drawn, in world space: the hitbox's bottom centre for a walker (its feet).
-		/// A swimmer with no feet (the Cogtuna, 2026-11-04) puts its origin under its centre instead.</summary>
+		/// <summary>
+		/// Where the cells' origin is drawn, in world space: the hitbox's bottom centre for a walker (its feet). A
+		/// swimmer with no feet puts its origin under its centre instead.
+		/// </summary>
 		protected virtual Vector2 DrawAnchor => NPC.Bottom;
 
 		protected bool Grounded => NPC.velocity.Y == 0f;
@@ -117,12 +115,12 @@ namespace Cogpunk.Core.Templates
 			}
 		}
 
-		/// <summary>Server: the moment <paramref name="target"/> starts a jump (its upward speed crosses
-		/// <see cref="MirrorJumpRise"/>: a ground jump, a double jump or a take-off) within <see cref="MirrorJumpRangeX"/> x
-		/// <see cref="MirrorJumpRangeY"/>, it jumps too at <paramref name="jumpSpeed"/>, if it stands on the ground and hasn't
-		/// jumped in the last <see cref="MirrorJumpCooldown"/> ticks. D2: decided where the AI is the authority (the server
-		/// sees the player's synced velocity); the jump reaches clients with the NPC's position and velocity
-		/// (<c>netUpdate</c>), and the same collision runs on every side after. Call it every tick of the walking state.</summary>
+		/// <summary>
+		/// Server: the moment <paramref name="target"/> starts a jump (its upward speed crosses <see
+		/// cref="MirrorJumpRise"/>: a ground jump, a double jump or a take-off) within <see cref="MirrorJumpRangeX"/> x
+		/// <see cref="MirrorJumpRangeY"/>, it jumps too at <paramref name="jumpSpeed"/>, if it stands on the ground and
+		/// hasn't jumped in the last <see cref="MirrorJumpCooldown"/> ticks. Call it every tick of the walking state.
+		/// </summary>
 		protected bool MirrorJump(Player target, float jumpSpeed = MirrorJumpSpeed) {
 			if (!IsAuthority) {
 				return false;

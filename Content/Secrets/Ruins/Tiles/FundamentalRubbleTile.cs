@@ -7,10 +7,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
-	/// Rubble: the collapses that close the Fundamental Ruins' tunnels (user-set 2026-11-11: "the left one leading to tunnels
-	/// with some blocked passages that have to be mined out to progress into the main arena chamber"). Broken stone with dark
-	/// gaps, ragged where it shows, so a collapse reads at a glance; any pickaxe clears it (a little slower than stone) and it
-	/// gives back Fundamental Bricks. Merges with the ruins' other blocks. Art: art/secrets/make_fundamental_ruins_art.py.
+	/// Rubble: the collapses that close the Fundamental Ruins' tunnels. Broken stone with dark gaps, ragged where it
+	/// shows, so a collapse reads at a glance; any pickaxe clears it (a little slower than stone) and it gives back
+	/// Fundamental Bricks. Merges with the ruins' other blocks.
 	/// </summary>
 	public class FundamentalRubbleTile : CogpunkTile
 	{

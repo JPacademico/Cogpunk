@@ -6,7 +6,10 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Coghaven.Walls
 {
-	/// <summary>Jade Brick Wall (2026-11-06): the jade bricks a shade darker: Coghaven's terraces and the pagoda. A placeable wall that makes valid housing.</summary>
+	/// <summary>
+	/// Jade Brick Wall: the jade bricks a shade darker: Coghaven's terraces and the pagoda. A placeable wall that
+	/// makes valid housing.
+	/// </summary>
 	public class JadeBrickWallTile : CogpunkWall
 	{
 		public override void SetStaticDefaults() {

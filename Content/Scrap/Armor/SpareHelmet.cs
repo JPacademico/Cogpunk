@@ -8,19 +8,14 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Scrap.Armor
 {
-	/// <summary>
-	/// Spare Helmet (user-set 2026-11-27: "spare helmet crafted using wood helmet + 2 rusted cog. it should give +3% damage and
-	/// crit ... as strong as iron armor ... the full set bonus should be that when taking damage it releases damaging spark"):
-	/// a Wooden Helmet reinforced with a spinning brass ear cog and leather brow strap.
-	/// <para>Balance: docs/balance/armor.csv (3/3/3 = 9 defense, matching Iron armor's 9 total).</para>
-	/// </summary>
+	/// <summary>Spare Helmet: a Wooden Helmet reinforced with a spinning brass ear cog and leather brow strap.</summary>
 	[AutoloadEquip(EquipType.Head)]
 	public class SpareHelmet : CogpunkItem
 	{
 		public const int Defense = 3;
-		public const int DamageBonus = 3;             // user-set: +3% damage
-		public const int CritBonus = 3;               // user-set: +3% crit
-		public const int CogCost = 2;                 // user-set
+		public const int DamageBonus = 3;
+		public const int CritBonus = 3;
+		public const int CogCost = 2;
 		public const int CogFrames = 4;
 		public const int CogTicksPerFrame = 8;
 

@@ -21,58 +21,22 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Mechanist.Weapons
 {
-	/// <summary>
-	/// Cogspring Sword (Espada Molamecânica), a Mechanist sabre (user-set 2026-11-19: "a sword mechanist weapon (under molten
-	/// sword, 12% less dps on basic attacks) that can charge attack at right mouse for up to 4x the damage (2 seconds of charge
-	/// and a faster slam attack motion for the charged attack, briefly slows down time if it kills an enemy with a fully
-	/// charged attack) ... crafts with brass + rusted cogs + chains"; the look is the user's image,
-	/// art/mechanist/reference/cogspring_sword_user_2026-11-19.png).
-	/// <list type="bullet">
-	/// <item><b>Left click</b>: vanilla's sword swing (user, 2026-11-26, 0.2.2: "Cogspring sword should have normal sword terraria
-	/// animations for its basic attack, and also a bit quicker use time for the basic attack. add a phantom slash trail for the
-	/// swings as it is a visual rule for our melee weapons"; the Firesaw's wind-up, slash and overshoot until then), turned to
-	/// the cursor (0.2.3, user: "the cogspring sword basic attack isnt changing direction and its only attacking to the side the
-	/// player is looking instead off tranking the cursor"; <see cref="DirectionalSwing"/>): vanilla's arc and timing plus the
-	/// aim, the wielder turned to the cursor's side as each swing starts, the arm along the blade and the grip in the hand;
-	/// the game draws the sprite, its lights over it and a green phantom slash under it (<see cref="CogspringLayer"/>,
-	/// <see cref="CogspringTrailLayer"/>). <see cref="Damage"/> a hit every <see cref="UseTime"/> ticks (34 before): 62.4
-	/// effective DPS, the Volcano's own (decompiled Item 121: 40 damage, use time 40); 55.1 before, 11.8% under it. The hits
-	/// follow the drawn blade (<see cref="DirectionalSwing.HeldBladeSweepHits"/>), swept from the last tick. <see cref="Steam"/>
-	/// steam a swing.</item>
-	/// <item><b>Right click, held</b>: the blade raised behind the head, its core lighting up as the charge builds over
-	/// <see cref="ChargeTicks"/> ticks; let go and it comes down in a fast slam (<see cref="CogspringSlam"/>), 1x to
-	/// <see cref="MaxMultiplier"/>x the sword's damage by the charge. <see cref="SlamSteam"/> steam, paid as the charge
-	/// starts. A fully charged slam that kills an enemy slows time for everyone (the Metal Wrench's slow motion, through
-	/// its <see cref="MetalClash"/>).</item>
-	/// </list>
-	/// <para>D2: the swing is vanilla's item use (every client swings it from the synced use; its aim comes with
-	/// <see cref="DirectionalAimPacket"/>, and <see cref="DirectionalSwing"/> keeps each player's last angles for the trail and the
-	/// hits); the charge is a player projectile whose ai carries the state,
-	/// the charge and the timer, so every client poses and draws it and the server sees the same slam. D1: arithmetic only,
-	/// a fixed ring of angles a player, textures cached on clients. D0: non-finite poses ignored (<see cref="SwingPose"/>),
-	/// spawns through <see cref="SafeSpawn"/>, the charge's life finite (a held charge lets go by itself after
-	/// <see cref="CogspringSlam.MaxHoldTicks"/>).</para>
-	/// <para>Balance: docs/balance/weapons.csv (anchor the Volcano). Art: art/mechanist/make_cogspring_art.py (the sword, its
-	/// lights and the phantom slash).</para>
-	/// </summary>
+	/// <summary>Cogspring Sword, a Mechanist sabre.</summary>
 	public class CogspringSword : MechanistWeapon
 	{
-		public const int Damage = 30;                             // my call: 62.4 effective DPS at use 30 (the Volcano's; 55.1 at 34)
-		public const int UseTime = 30;                            // user, 2026-11-26 (0.2.2): "a bit quicker" (34 before)
+		public const int Damage = 30;
+		public const int UseTime = 30;
 		public const float Knockback = 6f;                        // the Volcano's 6.5, a touch under
-		public const int Steam = 2;                               // my call: a swing (the Firesaw's)
-		public const int SlamSteam = 10;                          // my call: a charged slam
-		public const int ChargeTicks = 120;                       // user-set: "2 seconds of charge"
-		public const float MaxMultiplier = 4f;                    // user-set: "up to 4x the damage"
-		public const int BarCost = 12, CogCost = 18, ChainCost = 8;   // the cogs 15 -> 18, x1.2 (user, 2026-11-26);   // my call: the user named the parts, not the counts
+		public const int Steam = 2;
+		public const int SlamSteam = 10;
+		public const int ChargeTicks = 120;
+		public const float MaxMultiplier = 4f;
+		public const int BarCost = 12, CogCost = 18, ChainCost = 8;
 
-		// --- the sprite (CogspringSword.png, 80x80; the grip on the blade's axis) -------------------------------------------
+		// the sprite (CogspringSword.png, 80x80; the grip on the blade's axis)
 		public const int Size = 80, GripX = 12, GripY = 66;
 		// measured along the axis from the hand (game px at scale 1): the core from 18, the tip at 88, 8 px either side
 		public const float BladeStart = 18f, Reach = 88f, BladeRadius = 8f;
-		/// <summary>The game draws a swung sprite from its bottom-left corner, on the blade's axis 18 px behind the grip: the same
-		/// blade measured from there. The swing puts the grip in the hand (<see cref="DirectionalSwing.PoseHeld"/>), as the charged
-		/// slam does (<see cref="SwingPose"/>).</summary>
 		public const float CornerToGrip = 18f, HeldBladeStart = BladeStart + CornerToGrip, HeldReach = Reach + CornerToGrip;
 
 		private static readonly SoundStyle SwingSound = SoundID.Item1 with { Pitch = -0.2f, Volume = 0.85f, PitchVariance = 0.15f };
@@ -85,7 +49,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Item.damage = Damage;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.knockBack = Knockback;
-			Item.useStyle = ItemUseStyleID.Swing;                // vanilla's sword swing and its drawing (0.2.2)
+			Item.useStyle = ItemUseStyleID.Swing;
 			Item.useTime = UseTime;
 			Item.useAnimation = UseTime;
 			Item.autoReuse = true;
@@ -100,10 +64,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public int SlamCost() => ApplyPrefix(SlamSteam, PrefixSteamMultiplier);
 
 		protected override bool CanUseMechanist(Player player) => player.ownedProjectileCounts[ModContent.ProjectileType<CogspringSlam>()] <= 0;
-
-		// ------------------------------------------------------------------------------------------------------------
-		// The swing (vanilla's arc, 0.2.2; turned to the cursor, 0.2.3)
-		// ------------------------------------------------------------------------------------------------------------
 
 		/// <summary>Runs after vanilla has posed the swing this tick (decompiled <c>ItemCheck_ApplyUseStyle</c>, then
 		/// <c>ItemLoader.UseStyle</c>), on every side: vanilla's arc plus the aim (<see cref="DirectionalSwing"/>), the arm along
@@ -176,10 +136,9 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	}
 
 	/// <summary>
-	/// The Cogspring Sword's right click (the Bandit's Dream's pattern: caught before the item check, so it is no item use): on
-	/// a press it pays the slam's steam and raises the blade (<see cref="CogspringSlam"/>, which holds the charge while the button
-	/// is held). D2: the owner starts it; the projectile carries it to everyone. (The swing's angles live in
-	/// <see cref="DirectionalSwingPlayer"/> since 0.2.3.)
+	/// The Cogspring Sword's right click (the Bandit's Dream's pattern: caught before the item check, so it is no
+	/// item use): on a press it pays the slam's steam and raises the blade (<see cref="CogspringSlam"/>, which holds
+	/// the charge while the button is held).
 	/// </summary>
 	public sealed class CogspringPlayer : ModPlayer
 	{
@@ -256,7 +215,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Projectile.hide = true;                          // drawn once, by the owner's held-projectile layer
 		}
 
-		/// <summary>0..1: how full the charge is.</summary>
+		/// <summary>0.1: how full the charge is.</summary>
 		public float ChargeFraction => MathHelper.Clamp(Charge / CogspringSword.ChargeTicks, 0f, 1f);
 
 		private bool Full => Charge >= CogspringSword.ChargeTicks;
@@ -415,8 +374,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 				0, 0f, out _, Projectile.owner, MetalClash.BossMode);
 		}
 
-		// The sword in the hand at the charge's or the slam's angle, its lights by the charge; through the slam two fading
-		// copies a tick and two back (the smear, D4 rule 10).
+		// The sword in the hand at the charge's or the slam's angle, its lights by the charge; through the slam two
+		// fading copies a tick and two back.
 		public override bool PreDraw(ref Color lightColor) {
 			Player owner = Main.player[Projectile.owner];
 			Texture2D sword = TextureAssets.Projectile[Type].Value;
@@ -448,11 +407,10 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	}
 
 	/// <summary>
-	/// The Cogspring Sword's lights over the sword vanilla draws in a swing (0.2.2): the glow sheet posed exactly as vanilla
-	/// poses a swung item (decompiled <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: at <c>itemLocation</c>, turned by
-	/// <c>itemRotation</c> about the sprite's bottom corner on the near side, the item's scale, mirrored by <c>itemEffect</c>),
-	/// as vanilla draws a glowmask. Every client draws every player's from the synced use. D1: one draw, texture cached on
-	/// clients. D0: never touched on a server; a missing texture draws nothing.
+	/// The Cogspring Sword's lights over the sword vanilla draws in a swing: the glow sheet posed exactly as vanilla
+	/// poses a swung item (decompiled <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: at <c>itemLocation</c>, turned
+	/// by <c>itemRotation</c> about the sprite's bottom corner on the near side, the item's scale, mirrored by
+	/// <c>itemEffect</c>), as vanilla draws a glowmask. Every client draws every player's from the synced use.
 	/// </summary>
 	public sealed class CogspringLayer : PlayerDrawLayer
 	{
@@ -503,15 +461,12 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	}
 
 	/// <summary>
-	/// The Cogspring Sword's phantom slash (user, 2026-11-26, 0.2.2: "add a phantom slash trail for the swings as it is a visual
-	/// rule for our melee weapons"; the Firesaw's, 2026-11-10b): under the sword vanilla draws, a green crescent over the arc the
-	/// blade swept in the last <see cref="TrailTicks"/> ticks, pivoting where vanilla holds the sprite (its corner on the blade's
-	/// axis, <c>itemLocation</c>), its leading edge on the blade. <c>CogspringTrail.png</c> holds <see cref="TrailFrames"/>
-	/// crescents, each <see cref="TrailStep"/> longer (art/mechanist/make_cogspring_art.py); the one nearest the sweep is turned
-	/// onto the blade, mirrored for a counter-clockwise sweep (a swing facing left), and added onto what is behind it (alpha 0
-	/// under premultiplied blending: light, never a dark smear), fuller the faster the blade turns. D1: one draw; the angles come
-	/// from <see cref="DirectionalSwing"/>'s ring. D0: textures never touched on a server; a missing one or a non-finite sweep
-	/// draws nothing.
+	/// The Cogspring Sword's phantom slash: under the sword vanilla draws, a green crescent over the arc the blade
+	/// swept in the last <see cref="TrailTicks"/> ticks, pivoting where vanilla holds the sprite (its corner on the
+	/// blade's axis, <c>itemLocation</c>), its leading edge on the blade. <c>CogspringTrail.png</c> holds <see
+	/// cref="TrailFrames"/> crescents, each <see cref="TrailStep"/> longer; the one nearest the sweep is turned onto
+	/// the blade, mirrored for a counter-clockwise sweep (a swing facing left), and added onto what is behind it
+	/// (alpha 0 under premultiplied blending: light, never a dark smear), fuller the faster the blade turns.
 	/// </summary>
 	public sealed class CogspringTrailLayer : PlayerDrawLayer
 	{
@@ -522,7 +477,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public const float TrailFull = 0.9f;                         // radians: a sweep this long shows at full opacity
 		public const float TrailOpacity = 0.55f;
 		public const int Gap = 2;
-		// art/mechanist/make_cogspring_art.py prints these: a frame's size and the pivot (the sprite's corner) in it, game px
 		public const int TrailW = 128, TrailH = 116, TrailPivotX = 16, TrailPivotY = 112;
 
 		private static Asset<Texture2D> trail;

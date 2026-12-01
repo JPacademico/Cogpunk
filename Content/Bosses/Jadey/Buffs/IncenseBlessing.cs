@@ -10,9 +10,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Buffs
 {
 	/// <summary>
-	/// The <see cref="Weapons.IncenseMace"/>'s blessing (user-set 2026-11-18: "+10% damage and attackspeed for 35 seconds"):
-	/// <see cref="Weapons.IncenseMace.DamageBonus"/> damage and <see cref="Weapons.IncenseMace.SpeedBonus"/> attack speed, every
-	/// class. Set by each player's own client (<see cref="Weapons.IncenseAura"/>). A wisp of incense now and then (clients).
+	/// The <see cref="Weapons.IncenseMace"/>'s blessing: <see cref="Weapons.IncenseMace.DamageBonus"/> damage and
+	/// <see cref="Weapons.IncenseMace.SpeedBonus"/> attack speed, every class. Set by each player's own client (<see
+	/// cref="Weapons.IncenseAura"/>). A wisp of incense now and then (clients).
 	/// </summary>
 	public class IncenseBlessing : CogpunkBuff
 	{

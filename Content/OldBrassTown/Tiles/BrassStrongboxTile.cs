@@ -14,16 +14,14 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.OldBrassTown.Tiles
 {
 	/// <summary>
-	/// The Brass Strongbox (user-set 2026-11-04: "the chest inside the house on the town ... opened by the Sheriff's Key"):
-	/// the bank vault's chest in Old Brass Town, generated locked (style 1) and full of vanilla gold-chest loot plus the
-	/// Sheriff's Revolver and a Broken Whistle (<see cref="Generation.OldBrassTownChests"/>). The <see cref="SheriffsKey"/>
-	/// from the town's buried cache opens it and is used up, like a Golden Key on a locked Dungeon chest; once open it is an
-	/// ordinary chest (style 0) that can be picked up (<see cref="BrassStrongbox"/>) and can't be locked again (no second
-	/// key exists).
-	/// <para>Set up like ExampleMod 1.4.4's <c>ExampleChest</c> (its locked style, <c>RightClick</c>, <c>MouseOver</c>, the
-	/// chest list kept in <c>KillMultiTile</c>); vanilla unlocks a modded chest by moving its frame 36 px left (decompiled
-	/// <c>Chest.Unlock</c>: style 1 -> 0). D2: the unlock is the client's, sent as <c>MessageID.LockAndUnlock</c>; opening goes
-	/// through <c>MessageID.RequestChestOpen</c> as for vanilla chests.</para>
+	/// The Brass Strongbox: the bank vault's chest in Old Brass Town, generated locked (style 1) and full of vanilla
+	/// gold-chest loot plus the Sheriff's Revolver and a Broken Whistle (<see
+	/// cref="Generation.OldBrassTownChests"/>). The <see cref="SheriffsKey"/> from the town's buried cache opens it
+	/// and is used up, like a Golden Key on a locked Dungeon chest; once open it is an ordinary chest (style 0) that
+	/// can be picked up (<see cref="BrassStrongbox"/>) and can't be locked again (no second key exists).
+	/// <para>Set up like ExampleMod 1.4.4's <c>ExampleChest</c> (its locked style, <c>RightClick</c>,
+	/// <c>MouseOver</c>, the chest list kept in <c>KillMultiTile</c>); vanilla unlocks a modded chest by moving its
+	/// frame 36 px left (decompiled <c>Chest.Unlock</c>: style 1 -> 0).</para>
 	/// </summary>
 	public class BrassStrongboxTile : CogpunkTile
 	{

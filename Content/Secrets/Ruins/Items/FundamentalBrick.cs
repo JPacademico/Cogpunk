@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Secrets.Ruins.Items
 {
-	/// <summary>Fundamental Brick: mined from the Fundamental Ruins (2026-11-10b).</summary>
+	/// <summary>Fundamental Brick: mined from the Fundamental Ruins.</summary>
 	public class FundamentalBrick : CogpunkItem
 	{
 		public override void SetStaticDefaults() {

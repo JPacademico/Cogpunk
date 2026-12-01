@@ -13,29 +13,25 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// Macuahuitl, an obsidian-edged wooden war club (user-set 2026-11-11, with a reference image: "a new melee weapon crafted
-	/// using 20 wood + 8 obsidian + 3 condensed tar; it should cause 23 damage and deal double damage on the first hit against
-	/// an enemy (4x if it crits), same range as the metal wrench but attacks faster and 12% base crit chance; it should also be
-	/// a material for a future melee weapon"; the name is mine, the real weapon its picture shows). Swung like a sword:
-	/// <see cref="Damage"/> a hit, <see cref="UseTime"/> ticks a swing (the Metal Wrench's 30, faster), the Metal Wrench's
-	/// 68x68 sprite (a swing reaches as far as its sprite's frame, decompiled <c>Player.ItemCheck_GetMeleeHitbox</c>), crit
-	/// <see cref="CritBonus"/> over the player's base 4% (12%).
-	/// <para><b>The first cut</b>: the first time the wearer's club strikes an enemy it deals x<see cref="FirstHitMultiplier"/>
-	/// (a crit doubles that again: x4), with a crack of obsidian; every later hit on that enemy is plain. Kept per enemy
-	/// (the root of a worm's or a boss's linked parts) on the striker's own client (<see cref="MacuahuitlStruck"/>), which is
-	/// where vanilla works out a player's melee hits (D2). The future weapon it is a material for will list it in its recipe
-	/// (tModLoader marks recipe ingredients as materials itself).</para>
-	/// <para>Balance: docs/balance/weapons.csv (anchor the Blade of Grass). Recipe at an anvil (my call). Art:
-	/// art/junkyard/make_macuahuitl_art.py.</para>
+	/// Macuahuitl, an obsidian-edged wooden war club. Swung like a sword: <see cref="Damage"/> a hit, <see
+	/// cref="UseTime"/> ticks a swing (the Metal Wrench's 30, faster), the Metal Wrench's 68x68 sprite (a swing
+	/// reaches as far as its sprite's frame, decompiled <c>Player.ItemCheck_GetMeleeHitbox</c>), crit <see
+	/// cref="CritBonus"/> over the player's base 4% (12%).
+	/// <para><b>The first cut</b>: the first time the wearer's club strikes an enemy it deals x<see
+	/// cref="FirstHitMultiplier"/> (a crit doubles that again: x4), with a crack of obsidian; every later hit on
+	/// that enemy is plain. Kept per enemy (the root of a worm's or a boss's linked parts) on the striker's own
+	/// client (<see cref="MacuahuitlStruck"/>), which is where vanilla works out a player's melee hits. The future
+	/// weapon it is a material for will list it in its recipe (tModLoader marks recipe ingredients as materials
+	/// itself).</para>
 	/// </summary>
 	public class Macuahuitl : CogpunkItem
 	{
-		public const int Damage = 23;                            // user-set
-		public const int CritBonus = 8;                          // user-set: 12% with the player's own 4% (D3 rule 9)
-		public const int UseTime = 25;                           // my call: faster than the Metal Wrench's 30; 61.8 effective DPS, +10%
+		public const int Damage = 23;
+		public const int CritBonus = 8;
+		public const int UseTime = 25;
 		public const float Knockback = 5f;
-		public const float FirstHitMultiplier = 2f;              // user-set: x2 on the first hit (x4 with a crit)
-		public const int WoodCost = 20, ObsidianCost = 8, TarCost = 3;   // user-set
+		public const float FirstHitMultiplier = 2f;
+		public const int WoodCost = 20, ObsidianCost = 8, TarCost = 3;
 
 		private static readonly SoundStyle CrackSound = SoundID.Item70 with { Pitch = 0.4f, Volume = 0.6f, PitchVariance = 0.15f };
 
@@ -61,9 +57,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			Item.rare = ItemRarityID.Green;
 		}
 
-		// --- the swing (0.2.3: directional, user rule 2026-11-26: "our melee weapons for the mod must have directional swings that
-		// actualy track cursor position"; Core/Combat/DirectionalSwing). The sprite measured along its diagonal from the corner the
-		// game draws it from (game px at scale 1): the wrapped handle and its strap loop to 26, the paddle and its obsidian teeth from 26 to the tip at 91,
+		// the swing. The sprite measured along its diagonal from the corner the game draws it from (game px at scale
+		// 1): the wrapped handle and its strap loop to 26, the paddle and its obsidian teeth from 26 to the tip at 91,
 		// 15 px either side (Macuahuitl.png, 68 x 68)
 		public const float GripFromCorner = 12f, BladeFrom = 26f, BladeTo = 91f, BladeRadius = 15f;
 
@@ -125,12 +120,11 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	}
 
 	/// <summary>
-	/// Which enemies this client's player has already cut with the <see cref="Macuahuitl"/>: a flag per NPC (the root of
-	/// linked parts), only ever set by the local player's hits (vanilla works out a player's melee hits on that player's
-	/// client, so each client keeps its own player's: two club-wielders each get their own first cut). A new NPC in the slot
-	/// gets new globals (decompiled <c>NPCLoader.SetDefaults</c> re-creates them through
-	/// <c>GlobalLoaderUtils.SetDefaults</c>), so the flag never outlives its enemy. D1: one bool per hostile NPC; town NPCs
-	/// and other friendly NPCs (which a club can't hit) carry none, and an NPC without the flag gets no bonus.
+	/// Which enemies this client's player has already cut with the <see cref="Macuahuitl"/>: a flag per NPC (the
+	/// root of linked parts), only ever set by the local player's hits (vanilla works out a player's melee hits on
+	/// that player's client, so each client keeps its own player's: two club-wielders each get their own first cut).
+	/// A new NPC in the slot gets new globals (decompiled <c>NPCLoader.SetDefaults</c> re-creates them through
+	/// <c>GlobalLoaderUtils.SetDefaults</c>), so the flag never outlives its enemy.
 	/// </summary>
 	public sealed class MacuahuitlStruck : GlobalNPC
 	{

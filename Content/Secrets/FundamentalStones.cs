@@ -8,31 +8,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
-	/// The secret puzzle's five Fundamental Stones (user-set 2026-11-10: "add 5 Fundamental stones on the map ... a fixed
-	/// background interactable object that always generates on 5 fixed spots on the map. For now keep one on the bottom of
-	/// the tar pit and one on the westworld. These stones can be read with the right mouse click, saying random
-	/// glyphs/runes"). Every stone is a style of <see cref="FundamentalStoneTile"/> with its own sigil and its own words in
-	/// the Ghedalari script (2026-11-24: <see cref="GhedalariScript.Inscriptions"/>, translated by research; woken in order:
-	/// <see cref="FundamentalStoneAwakening"/>).
-	/// <list type="table">
-	/// <item><term>0, <see cref="TarPit"/></term><description>on the floor of the Junkyard's tar pit, in its middle
-	/// (<see cref="Junkyard.Generation.JunkyardPass"/>).</description></item>
-	/// <item><term>1, <see cref="Westworld"/></term><description>at the west end of Westworld's street, in a niche cut into
-	/// the cavern's rock (<see cref="OldBrassTown.Generation.OldBrassTownPass"/>).</description></item>
-	/// <item><term>2, <see cref="Ruins"/></term><description>on the dais in the Fundamental Ruins' arena, sealed in a forcefield
-	/// (2026-11-10b, <see cref="Generation.FundamentalRuinsPass"/>).</description></item>
-	/// <item><term>3-4</term><description>not placed yet: the user will name their spots (their art and runes exist).</description></item>
-	/// </list>
-	/// <para><b>Sealed</b> (user-set 2026-11-11: "add the force field to every fundamental stone; the shield disables
-	/// permanently (making the stone interactable) once the boss of the area has been killed on the world"): each stone
-	/// has a guardian (<see cref="GuardianDefeated"/>): the tar pit's is the Tar Tyrant (the boss fished out of that tar),
-	/// Westworld's the Cursed Conductor; the ruins' and the two stones still to be placed have none yet, so they stay
-	/// sealed. Until its guardian falls a stone wears a shield (drawn, not a wall: <see cref="FundamentalStoneTile"/>) and
-	/// can't be read. D2: the guardians' kills are world flags (saved by name, sent with the world data when the boss
-	/// dies), so every client opens the same stones at once and for good.</para>
-	/// <para>D0: world generation only; every tile bounds-checked; a spot that isn't clear is refused, never forced (a solid
-	/// block, a chest, any frame-important piece or the world's edge in the footprint), and only loose plants are
-	/// cleared.</para>
+	/// The secret puzzle's five Fundamental Stones. Every stone is a style of <see cref="FundamentalStoneTile"/>
+	/// with its own sigil and its own words in the Ghedalari script.
+	/// <para>The guardians' kills are world flags (saved by name, sent with the world data when the boss dies), so
+	/// every client opens the same stones at once and for good.</para>
+	/// <para>World generation only; every tile bounds-checked; a spot that isn't clear is refused, never forced (a
+	/// solid block, a chest, any frame-important piece or the world's edge in the footprint), and only loose plants
+	/// are cleared.</para>
 	/// </summary>
 	public static class FundamentalStones
 	{

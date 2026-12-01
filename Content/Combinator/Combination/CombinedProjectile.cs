@@ -11,30 +11,27 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Combinator.Combination
 {
 	/// <summary>
-	/// A combination's projectiles carry its base's traits (<see cref="CombinatorTraits"/>). They are told apart at spawn by
-	/// where they come from (tModLoader's entity sources): one fired by an item use whose item is a product, or (one level
-	/// down, <see cref="MaxGeneration"/>) one fired by such a projectile, for weapons that shoot through a held projectile
-	/// (bows like the Phantasm, channelled guns). Nothing else ever gets them, so a trait's own effects (the burst) never
-	/// carry traits again.
+	/// A combination's projectiles carry its base's traits (<see cref="CombinatorTraits"/>). They are told apart at
+	/// spawn by where they come from (tModLoader's entity sources): one fired by an item use whose item is a
+	/// product, or (one level down, <see cref="MaxGeneration"/>) one fired by such a projectile, for weapons that
+	/// shoot through a held projectile (bows like the Phantasm, channelled guns). Nothing else ever gets them, so a
+	/// trait's own effects (the burst) never carry traits again.
 	/// <list type="bullet">
-	/// <item><b>Homing</b> (<see cref="TraitKind.Homing"/>): a free-flying shot turns towards the closest enemy it may chase
-	/// within range (vanilla's <c>CanBeChasedBy</c>), re-picked every <see cref="RetargetTicks"/> ticks, at its own speed.
-	/// Projectiles that a weapon steers itself (held, spear, yoyo, flail, boomerang, drill, whip, sword-slash and minion
-	/// styles, and anything that hits only in reach of its owner) are left alone.</item>
-	/// <item><b>Pierce</b>: +N to the projectile's penetration at spawn (only ones that already die on a hit).</item>
-	/// <item><b>A yoyo's reach</b> (2026-11-16, user: "verify if the combinator properly works for yoyo weapons without bugs"):
-	/// vanilla reads a yoyo's string length from its projectile's type alone (decompiled <c>Projectile.AI_099_2</c>:
-	/// <c>ProjectileID.Sets.YoyosMaximumRange[type]</c>, then the Yoyo String and melee speed), so the base's range never
-	/// reached a yoyo product. A yoyo product whose base is a yoyo now flies on the base's string (<see cref="YoyoRange"/>): the
-	/// set's entry for the type vanilla reads is swapped in <see cref="PreAI"/> and put back in <see cref="PostAI"/>
-	/// (tModLoader runs <c>PostAI</c> after every <c>PreAI</c>, decompiled <c>ProjectileLoader.ProjectileAI</c>; projectiles
-	/// update one at a time, so no other yoyo of the type ever sees it).</item>
+	/// <item><b>Homing</b> (<see cref="TraitKind.Homing"/>): a free-flying shot turns towards the closest enemy it
+	/// may chase within range (vanilla's <c>CanBeChasedBy</c>), re-picked every <see cref="RetargetTicks"/> ticks,
+	/// at its own speed. Projectiles that a weapon steers itself (held, spear, yoyo, flail, boomerang, drill, whip,
+	/// sword-slash and minion styles, and anything that hits only in reach of its owner) are left alone.</item>
+	/// <item><b>Pierce</b>: +N to the projectile's penetration at spawn (only ones that already die on a
+	/// hit).</item>
+	/// <item><b>A yoyo's reach</b>: vanilla reads a yoyo's string length from its projectile's type alone
+	/// (decompiled <c>Projectile.AI_099_2</c>: <c>ProjectileID.Sets.YoyosMaximumRange[type]</c>, then the Yoyo
+	/// String and melee speed), so the base's range never reached a yoyo product. A yoyo product whose base is a
+	/// yoyo now flies on the base's string (<see cref="YoyoRange"/>): the set's entry for the type vanilla reads is
+	/// swapped in <see cref="PreAI"/> and put back in <see cref="PostAI"/> (tModLoader runs <c>PostAI</c> after
+	/// every <c>PreAI</c>, decompiled <c>ProjectileLoader.ProjectileAI</c>; projectiles update one at a time, so no
+	/// other yoyo of the type ever sees it).</item>
 	/// <item>The hit traits through <see cref="TraitEffects"/>.</item>
 	/// </list>
-	/// D2: the spawn source is known only where the projectile is made (the owner), so the base's type rides the projectile's
-	/// sync (<see cref="SendExtraAI"/>, part of vanilla's message 27) and every side runs the same homing from synced NPC
-	/// positions; the owner sends a <c>netUpdate</c> when its target changes. D1: the trait array is shared (one reference a
-	/// projectile); the target search is one pass over active NPCs every few ticks, no allocation.
 	/// </summary>
 	public sealed class CombinedProjectile : GlobalProjectile
 	{
@@ -109,8 +106,10 @@ namespace Cogpunk.Content.Combinator.Combination
 			return CombinationRules.YoyoRangeOf(baseType);
 		}
 
-		/// <summary>The type whose yoyo sets vanilla reads while this projectile's AI runs (a modded projectile may borrow a
-		/// vanilla type's AI, decompiled <c>ProjectileLoader.ProjectileAI</c>); -1 when out of the set's range (D0).</summary>
+		/// <summary>
+		/// The type whose yoyo sets vanilla reads while this projectile's AI runs (a modded projectile may borrow a
+		/// vanilla type's AI, decompiled <c>ProjectileLoader.ProjectileAI</c>); -1 when out of the set's range.
+		/// </summary>
 		private static int SetKey(Projectile projectile) {
 			int key = projectile.ModProjectile != null && projectile.ModProjectile.AIType > 0 ? projectile.ModProjectile.AIType : projectile.type;
 			return key > 0 && key < ProjectileID.Sets.YoyosMaximumRange.Length ? key : -1;

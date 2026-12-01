@@ -17,39 +17,33 @@ using Train = Cogpunk.Content.Bosses.CursedConductor.Projectiles.GhostTrain;
 namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 {
 	/// <summary>
-	/// The head of the <see cref="CursedTrainWhistle"/>'s ghost train (one minion slot): a little ghost engine, smaller than
-	/// the Conductor's and, since 2026-11-10, in his train's ghostly verdigris (user: "more ghostly blue, like the boss one";
-	/// it was aether-blue with brass fittings), only its lamp a warm brass light where his has an ember eye. It floats round
-	/// its owner (an ellipse over their head, <see cref="OrbitRadius"/>) and, with an enemy in
-	/// reach, attacks in runs (<see cref="Mode"/>): it charges from its owner at <see cref="ChargeSpeed"/> (turning at most
-	/// <see cref="ChargeTurn"/> radians a tick), holds its line once inside <see cref="PassThrough"/> px so it runs straight
-	/// through, keeps going until its last wagon is <see cref="PassExit"/> px past the enemy, then flies home and only
-	/// charges again once back within <see cref="HomeRadius"/> of its owner (user, 2026-11-09: "nerf the train summon so it
-	/// attacks a bit slower: it should go back to the player before attacking again"; it used to turn back and pass again).
-	/// It hurts only while charging, and within one run every segment that hits the same enemy deals
-	/// <see cref="FalloffPerHit"/> times the one before (user-set: "each subsequent hit from the wagons on the same enemy on
-	/// the same attack causes 12% less damage than the previous wagon": the engine 100%, the next 88%, then 77.4%...).
-	/// <para>The wagons (<see cref="GhostTrainWagon"/>, one per further blow of the whistle) are placed by the engine every
-	/// tick, in hitching order, along the path it has run (a ring of points <see cref="TrailStep"/> px apart, walked once by
-	/// arc length), so they follow its every turn as the Conductor's train does and never lag a tick behind it.</para>
+	/// The head of the <see cref="CursedTrainWhistle"/>'s ghost train (one minion slot): a little ghost engine,
+	/// smaller than the Conductor's and, in his train's ghostly verdigris, only its lamp a warm brass light where
+	/// his has an ember eye. It floats round its owner (an ellipse over their head, <see cref="OrbitRadius"/>) and,
+	/// with an enemy in reach, attacks in runs (<see cref="Mode"/>): it charges from its owner at <see
+	/// cref="ChargeSpeed"/> (turning at most <see cref="ChargeTurn"/> radians a tick), holds its line once inside
+	/// <see cref="PassThrough"/> px so it runs straight through, keeps going until its last wagon is <see
+	/// cref="PassExit"/> px past the enemy, then flies home and only charges again once back within <see
+	/// cref="HomeRadius"/> of its owner. It hurts only while charging, and within one run every segment that hits
+	/// the same enemy deals <see cref="FalloffPerHit"/> times the one before.
+	/// <para>The wagons (<see cref="GhostTrainWagon"/>, one per further blow of the whistle) are placed by the
+	/// engine every tick, in hitching order, along the path it has run (a ring of points <see cref="TrailStep"/> px
+	/// apart, walked once by arc length), so they follow its every turn as the Conductor's train does and never lag
+	/// a tick behind it.</para>
 	/// <para>Targeting as ExampleMod 1.4.4's <c>ExampleSimpleMinion</c> and vanilla's Stardust Dragon (decompiled
-	/// <c>AI_121</c>, 1000 px): the owner's whip or right-click target first, else the closest chaseable enemy within
-	/// <see cref="TargetRange"/> of the owner (a ghost: no line of sight needed), re-chosen every
-	/// <see cref="RetargetInterval"/> ticks.</para>
-	/// <para>D2: <c>ai[0]</c> the target (+1, 0 for none), <c>ai[1]</c> the next wagon's ticket and <c>ai[2]</c> the run's
-	/// <see cref="Mode"/>, set by the owner and synced on change, plus a sync every <see cref="SyncInterval"/> ticks (as
-	/// vanilla's dragon); every client steers the same way from them and lays its own path, so every client places the same
-	/// wagons. The damage falloff is the owner's (it deals the hits): a run number and, per enemy, the run it was last hit
-	/// in and how many segments hit it then (two arrays made per engine). Hits are the owner's (vanilla's friendly
-	/// projectile rule). D0: NaN guarded, a teleport home past <see cref="TeleportDistance"/> (the path is laid straight
-	/// behind it again), at most <see cref="MaxWagons"/> wagons (more are dismissed), every index checked. D1: the path and
-	/// the wagon list are fixed arrays made per engine in <see cref="SetDefaults"/>; one pass over the projectiles a tick.</para>
+	/// <c>AI_121</c>, 1000 px): the owner's whip or right-click target first, else the closest chaseable enemy
+	/// within <see cref="TargetRange"/> of the owner (a ghost: no line of sight needed), re-chosen every <see
+	/// cref="RetargetInterval"/> ticks.</para>
+	/// <para><c>ai[0]</c> the target (+1, 0 for none), <c>ai[1]</c> the next wagon's ticket and <c>ai[2]</c> the
+	/// run's <see cref="Mode"/>, set by the owner and synced on change, plus a sync every <see cref="SyncInterval"/>
+	/// ticks (as vanilla's dragon); every client steers the same way from them and lays its own path, so every
+	/// client places the same wagons.</para>
 	/// </summary>
 	public class GhostTrainEngine : CogpunkProjectile
 	{
 		public const float MinionSlots = 1f;
 		public const int MaxWagons = 24;
-		// shape, game px (art/bosses/cursedconductor/make_train_whistle_art.py): the engine and a car along their heading
+		// shape, game px: the engine and a car along their heading
 		public const float EngineLength = 56f, CarLength = 42f, Gap = 4f;
 		public const float FirstSpacing = EngineLength * 0.5f + Gap + CarLength * 0.5f, Spacing = CarLength + Gap;
 		public const float EngineRadius = 12f, CarRadius = 10f;      // the hit capsules' half thickness
@@ -61,15 +55,15 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 		public const float TargetRange = 1000f, TeleportDistance = 2000f;
 		public const int RetargetInterval = 10, SyncInterval = 120;
 		public const int HitCooldown = 20;
-		// the runs (2026-11-09 nerf): home within HomeRadius of the orbit's centre before each charge; out PassExit px past
-		// the enemy behind the last wagon; a charge that hasn't reached its enemy in ChargeTimeout ticks turns home
+		// the runs: home within HomeRadius of the orbit's centre before each charge; out PassExit px past the enemy
+		// behind the last wagon; a charge that hasn't reached its enemy in ChargeTimeout ticks turns home
 		public const float HomeRadius = 160f, PassExit = 96f, ReturnSpeed = 18f;
 		public const int ChargeTimeout = 150;
-		public const float FalloffPerHit = 0.88f;                 // user-set: 12% less than the segment before, same enemy, same run
-		public const int PassTicks = 62;                          // a run (engine alone) on a still 32x48 target 20 tiles out (the sim; was 40)
+		public const float FalloffPerHit = 0.88f;
+		public const int PassTicks = 62;
 		// the path
 		public const float TrailStep = 4f;
-		public const int TrailPoints = 400;                       // 1600 px: the longest train is 53 + 23 x 46 = 1111 px
+		public const int TrailPoints = 400;
 		public const float Opacity = 0.85f;
 
 		private static Asset<Texture2D> glow;
@@ -289,7 +283,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 						next = Mode.Charge;
 					}
 					else if (valid) {
-						next = Mode.Return;                       // too far out: home first
+						next = Mode.Return;
 					}
 					break;
 			}
@@ -456,15 +450,14 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 		}
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
-			// summon damage skips vanilla's crit roll; tModLoader keeps CritChance current for minions (the owner's roll, D2)
+			// summon damage skips vanilla's crit roll; tModLoader keeps CritChance current for minions
 			if (Main.rand.Next(100) < Projectile.CritChance) {
 				modifiers.SetCrit();
 			}
 			modifiers.SourceDamage *= NextHitScale(target.whoAmI);   // the first of the run to hit it: 100%
 		}
 
-		/// <summary>His train's ghost light and stack steam (since 2026-11-10 the summon wears the boss train's colours, user:
-		/// "more ghostly blue, like the boss one"; GhostTrain.Effects).</summary>
+		/// <summary>His train's ghost light and stack steam.</summary>
 		private void Effects() {
 			Lighting.AddLight(Projectile.Center, 0.2f, 0.55f, 0.45f);
 			if (!Main.rand.NextBool(4) || !CogpunkClientConfig.RollEffect()) {
@@ -485,8 +478,10 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 			return false;
 		}
 
-		/// <summary>A segment at its pre-drawn heading (mirrored for the left half, never rotated: D4), translucent, its lit
-		/// windows and lamp solid from the glow sheet, at whole pixels.</summary>
+		/// <summary>
+		/// A segment at its pre-drawn heading, translucent, its lit windows and lamp solid from the glow sheet, at
+		/// whole pixels.
+		/// </summary>
 		public static void DrawSegment(Texture2D sheet, Texture2D lit, int cell, Vector2 center, Vector2 heading) {
 			int frame = Train.HeadingFrame(heading.SafeNormalize(Vector2.UnitX), out bool flip);
 			Rectangle source = new(0, frame * (cell + 2), cell, cell);
@@ -503,7 +498,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 		}
 	}
 
-	/// <summary>The mini train's sheet cells (game px; art/bosses/cursedconductor/make_train_whistle_art.py).</summary>
+	/// <summary>The mini train's sheet cells.</summary>
 	public static class GhostTrainArt
 	{
 		public const int EngineCell = 68, CarCell = 56;

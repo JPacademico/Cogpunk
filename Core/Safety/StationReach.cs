@@ -4,13 +4,13 @@ using Terraria;
 namespace Cogpunk.Core.Safety
 {
 	/// <summary>
-	/// Is a modded multi-tile station within a player's reach? Vanilla's own test for an open chest (decompiled 1.4.4
-	/// <c>Player.IsInInteractionRangeToMultiTileHitbox</c>) builds its box only for vanilla's chests, dressers, piggy banks and two
-	/// more types: for any other tile the box stays empty, so it measures from the world's corner and says "out of reach" at
-	/// once. It closed the research window and the Combinator's the tick they opened (user, 2026-11-26: "the menu opens but
-	/// closes immediately"). This is the same test on the station's own box: the box's tile nearest the player's centre within
-	/// vanilla's reach (<see cref="Player.tileRangeX"/>, <see cref="Player.tileRangeY"/>, plus the tile vanilla adds).
-	/// <para>D0: pure arithmetic on the given rectangle, no tile access. D1: no allocation.</para>
+	/// Is a modded multi-tile station within a player's reach? Vanilla's own test for an open chest (decompiled
+	/// 1.4.4 <c>Player.IsInInteractionRangeToMultiTileHitbox</c>) builds its box only for vanilla's chests,
+	/// dressers, piggy banks and two more types: for any other tile the box stays empty, so it measures from the
+	/// world's corner and says "out of reach" at once. It closed the research window and the Combinator's the tick
+	/// they opened. This is the same test on the station's own box: the box's tile nearest the player's centre
+	/// within vanilla's reach (<see cref="Player.tileRangeX"/>, <see cref="Player.tileRangeY"/>, plus the tile
+	/// vanilla adds).
 	/// </summary>
 	public static class StationReach
 	{

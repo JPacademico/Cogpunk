@@ -13,17 +13,14 @@ using Terraria.UI;
 namespace Cogpunk.Content.Combinator.UI
 {
 	/// <summary>
-	/// Opens and closes the Combinator's window (user-set 2026-11-12: "it should open a stylized cogpunk menu when interacted
-	/// with (right mouse)") and puts it on screen as an interface layer right after vanilla's inventory, drawn and handled by
-	/// <see cref="CombinatorUI"/> in vanilla's own way (vanilla draws and handles its inventory, chests and reforge slot
-	/// together, in UI scale). It behaves like a chest: right click the station to open it (with the inventory; an open chest
-	/// closes first, as vanilla closes one, decompiled <c>Player.Update</c>: <c>chest = -1</c>, <c>Recipe.FindRecipes</c>), right
-	/// click it again, close the inventory, walk out of reach (vanilla's reach on the station's own box,
-	/// <see cref="StationReach"/>), open a chest or talk to someone, die, or lose the station, and it
-	/// closes, handing every slot's item back (<see cref="CombinatorPlayer.ReturnAll"/>).
-	/// <para>D2: client-local UI. D0: the tile is re-checked every tick (<see cref="TileSafety"/>); textures are cached on
-	/// clients at load (<see cref="CombinatorUI.Load"/>). Also installs the right-click resolver the Metal Wrench asks
-	/// (<see cref="RightClickOwner"/>).</para>
+	/// Opens and closes the Combinator's window and puts it on screen as an interface layer right after vanilla's
+	/// inventory, drawn and handled by <see cref="CombinatorUI"/> in vanilla's own way (vanilla draws and handles
+	/// its inventory, chests and reforge slot together, in UI scale). It behaves like a chest: right click the
+	/// station to open it (with the inventory; an open chest closes first, as vanilla closes one, decompiled
+	/// <c>Player.Update</c>: <c>chest = -1</c>, <c>Recipe.FindRecipes</c>), right click it again, close the
+	/// inventory, walk out of reach (vanilla's reach on the station's own box, <see cref="StationReach"/>), open a
+	/// chest or talk to someone, die, or lose the station, and it closes, handing every slot's item back (<see
+	/// cref="CombinatorPlayer.ReturnAll"/>).
 	/// </summary>
 	public sealed class CombinatorUISystem : ModSystem
 	{
@@ -56,7 +53,7 @@ namespace Cogpunk.Content.Combinator.UI
 			}
 			Player player = Main.LocalPlayer;
 			if (player.chest != -1) {
-				player.chest = -1;                            // vanilla's own way to close a chest
+				player.chest = -1;
 				Recipe.FindRecipes();
 			}
 			if (player.talkNPC != -1) {
@@ -97,7 +94,7 @@ namespace Cogpunk.Content.Combinator.UI
 			return TileSafety.TryGetTile(Station.X, Station.Y, out Tile tile) && tile.HasTile && tile.TileType == ModContent.TileType<CombinatorTile>();
 		}
 
-		private static GameInterfaceLayer layer;                 // made once (D1: no allocation a frame)
+		private static GameInterfaceLayer layer;                 // made once
 
 		public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers) {
 			int inventory = layers.FindIndex(static l => l.Name == "Vanilla: Inventory");

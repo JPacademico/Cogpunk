@@ -7,47 +7,37 @@ using Terraria.ID;
 namespace Cogpunk.Core.Templates
 {
 	/// <summary>
-	/// Base for Cogpunk bosses, which all get a themed death cinematic (art direction 2026-10-26): instead of vanishing on
-	/// the killing blow, the boss enters its <see cref="DyingState"/>, can no longer hurt or be hurt, plays its death for
-	/// <see cref="DeathAnimationTicks"/> (locking the camera with <c>Core/Visuals/CinematicCamera</c>) and only then dies
+	/// Base for Cogpunk bosses, which all get a themed death cinematic: instead of vanishing on the killing blow,
+	/// the boss enters its <see cref="DyingState"/>, can no longer hurt or be hurt, plays its death for <see
+	/// cref="DeathAnimationTicks"/> (locking the camera with <c>Core/Visuals/CinematicCamera</c>) and only then dies
 	/// for real, dropping its loot and running <c>OnKill</c>.
-	/// <para>How it works (decompiled <c>NPC.checkDead</c>: <c>NPCLoader.CheckDead</c> runs before the loot and before
-	/// <c>active = false</c>; Moon Lord's core uses the same trick): <see cref="CheckDead"/> refuses the death, puts life
-	/// back to 1 and switches to the dying state (server or singleplayer; the state is synced through <c>ai[0]</c>).
-	/// When the animation ends, <see cref="UpdateDeath"/> finishes it on the server with <c>NPC.StrikeInstantKill</c>
-	/// (sent to clients as a strike), and <see cref="CheckDead"/> lets that one through. A client whose copy is still a
-	/// few ticks behind accepts it too (<see cref="FinishGrace"/>), and the server follows the kill with a SyncNPC so no
-	/// client keeps a ghost (D2).</para>
-	/// <para><b>Defeat card</b> (user rule, 2026-10-26): every boss's death shows the same card, its name and "Defeated"
-	/// and nothing else (<see cref="BossTitleSystem.ShowDefeated"/>), at <see cref="DefeatCardTick"/> for players within
-	/// <see cref="DefeatCardRange"/>.</para>
-	/// <para><b>No natural spawns during a boss fight</b> (user rule, 2026-10-26): every living boss reports itself each
-	/// tick (<see cref="IsFightNear"/>), and <c>Core/Systems/BossFightSpawnRule</c> stops natural spawns for players
-	/// within <see cref="SpawnBlockRange"/> of it. Minions a boss spawns itself are not natural spawns and still appear.</para>
-	/// <para><b>Targeting</b> (user rule, 2026-11-09: "they should target the most damaging player (dps) and change target
-	/// every 5 seconds (can't choose the same target)"): the server credits every hit to the player who struck it
-	/// (<see cref="HitEffect"/>: vanilla sets <c>lastInteraction</c> to the attacker just before the strike, decompiled
-	/// <c>MessageBuffer</c> case 28 and <c>NPC.StrikeNPC</c>), lets the totals fade (<see cref="DamageDecay"/> every
-	/// <see cref="DamageDecayInterval"/> ticks: a running DPS that halves in about 3 s), and every
-	/// <see cref="TargetSwitchTicks"/> ticks switches to the top damage dealer among the <i>other</i> players a boss may target
-	/// (<see cref="CanTarget"/>; ties, as before anyone has hurt it, go to <see cref="TargetTieBreak"/>: the closest by
-	/// default). Alone, a player stays the target. A target that dies or leaves is replaced at once (the clock restarts).
-	/// Bosses never pick their own target any more: where they used to retarget they call <see cref="EnsureTarget"/>.
-	/// <b>Floaty bosses</b> (<see cref="Floaty"/>, the Cursed Conductor) keep within the Blade of Grass's reach of a target
-	/// that fights in melee (<see cref="Combat.MeleeFocus"/>, same rule).</para>
-	/// <para><b>Floaty bosses drift</b> (user rule, 2026-11-17: "they should not cause contact damage unless specified and should
-	/// move from left to right up and down slowly during the fight targeting the players to facilitate melee combat (and so
-	/// they feel more alive instead of a perfect lock on that follows the player instantaneously)"): a floaty boss never hurts by
-	/// touch unless it says so (<see cref="FloatyContactDamage"/>, checked in <see cref="CanHitPlayer"/>), hovers round a point
-	/// that follows its target with a lag (<see cref="FloatFocus"/>: <see cref="FocusFollow"/> of the way a tick, so a running
-	/// player gets ahead of it) and sways round its hover spot on a slow figure of eight (<see cref="DriftSway"/>,
-	/// <see cref="DriftBob"/>: side to side over <see cref="DriftPeriodX"/> ticks, up and down over <see cref="DriftPeriodY"/>),
-	/// the amplitudes the boss's own (small in its melee hover, so a melee fighter keeps it in reach). D2: the clock that drives
-	/// the sway (<see cref="DriftClock"/>) counts on every side and rides the boss's own ExtraAI (<see cref="WriteDrift"/>,
-	/// <see cref="ReadDrift"/>), so every side sways the same; the focus follows the synced players.</para>
-	/// <para>D0: nothing here loops past a fixed bound or spawns; a boss that is already dying ignores further lethal hits.
-	/// D2: the server decides the target and syncs <c>NPC.target</c> (vanilla's SyncNPC) only when it changes. D1: the damage
-	/// table is one array per boss, made on its first hit (a ModNPC clone shares fields set on its template).</para>
+	/// <para>How it works (decompiled <c>NPC.checkDead</c>: <c>NPCLoader.CheckDead</c> runs before the loot and
+	/// before <c>active = false</c>; Moon Lord's core uses the same trick): <see cref="CheckDead"/> refuses the
+	/// death, puts life back to 1 and switches to the dying state (server or singleplayer; the state is synced
+	/// through <c>ai[0]</c>). When the animation ends, <see cref="UpdateDeath"/> finishes it on the server with
+	/// <c>NPC.StrikeInstantKill</c> (sent to clients as a strike), and <see cref="CheckDead"/> lets that one
+	/// through. A client whose copy is still a few ticks behind accepts it too (<see cref="FinishGrace"/>), and the
+	/// server follows the kill with a SyncNPC so no client keeps a ghost.</para>
+	/// <para><b>Defeat card</b>: every boss's death shows the same card, its name and "Defeated" and nothing else
+	/// (<see cref="BossTitleSystem.ShowDefeated"/>), at <see cref="DefeatCardTick"/> for players within <see
+	/// cref="DefeatCardRange"/>.</para>
+	/// <para><b>No natural spawns during a boss fight</b>: every living boss reports itself each tick (<see
+	/// cref="IsFightNear"/>), and <c>Core/Systems/BossFightSpawnRule</c> stops natural spawns for players within
+	/// <see cref="SpawnBlockRange"/> of it. Minions a boss spawns itself are not natural spawns and still
+	/// appear.</para>
+	/// <para><b>Targeting</b>: the server credits every hit to the player who struck it (<see cref="HitEffect"/>:
+	/// vanilla sets <c>lastInteraction</c> to the attacker just before the strike, decompiled <c>MessageBuffer</c>
+	/// case 28 and <c>NPC.StrikeNPC</c>), lets the totals fade (<see cref="DamageDecay"/> every <see
+	/// cref="DamageDecayInterval"/> ticks: a running DPS that halves in about 3 s), and every <see
+	/// cref="TargetSwitchTicks"/> ticks switches to the top damage dealer among the <i>other</i> players a boss may
+	/// target (<see cref="CanTarget"/>; ties, as before anyone has hurt it, go to <see cref="TargetTieBreak"/>: the
+	/// closest by default). Alone, a player stays the target. A target that dies or leaves is replaced at once (the
+	/// clock restarts). Bosses never pick their own target any more: where they used to retarget they call <see
+	/// cref="EnsureTarget"/>. <b>Floaty bosses</b> (<see cref="Floaty"/>, the Cursed Conductor) keep within the
+	/// Blade of Grass's reach of a target that fights in melee (<see cref="Combat.MeleeFocus"/>, same rule).</para>
+	/// <para>The clock that drives the sway (<see cref="DriftClock"/>) counts on every side and rides the boss's own
+	/// ExtraAI (<see cref="WriteDrift"/>, <see cref="ReadDrift"/>), so every side sways the same; the focus follows
+	/// the synced players.</para>
 	/// </summary>
 	public abstract class BossNPC : StateMachineNPC
 	{
@@ -65,10 +55,8 @@ namespace Cogpunk.Core.Templates
 		private static readonly uint[] fightTick = new uint[MaxTrackedFights];
 		private static readonly int[] fightNpc = { -1, -1, -1, -1 };
 
-		/// <summary>Ticks between target switches (user-set 2026-11-09: every 5 s).</summary>
 		public const int TargetSwitchTicks = 300;
 
-		/// <summary>Recent damage fades by <see cref="DamageDecay"/> every this many ticks.</summary>
 		public const int DamageDecayInterval = 30;
 
 		/// <summary>0.891 every half second: recent damage halves in about 3 s (a running DPS).</summary>
@@ -93,24 +81,23 @@ namespace Cogpunk.Core.Templates
 		/// <summary>The boss's own per-tick logic (every side), called by the sealed <see cref="UpdateState"/>.</summary>
 		protected abstract void UpdateBoss();
 
-		/// <summary>A boss that floats at a distance from its target (the Cursed Conductor): it must come within the Blade of
-		/// Grass's reach of a target that fights in melee (user rule 2026-11-09; each floaty boss does it in its own
-		/// movement, with <see cref="Combat.MeleeFocus"/> and <see cref="Combat.MeleeGear.BladeOfGrassReach"/>).</summary>
+		/// <summary>
+		/// A boss that floats at a distance from its target (the Cursed Conductor): it must come within the Blade of
+		/// Grass's reach of a target that fights in melee.
+		/// </summary>
 		public virtual bool Floaty => false;
 
 		/// <summary>A floaty boss that the user said hurts by touch (none so far): only then does its body deal contact damage.</summary>
 		protected virtual bool FloatyContactDamage => false;
 
-		/// <summary>Floaty bosses don't hurt by touch unless <see cref="FloatyContactDamage"/> (user rule, 2026-11-17).</summary>
+		/// <summary>Floaty bosses don't hurt by touch unless <see cref="FloatyContactDamage"/>.</summary>
 		public override bool CanHitPlayer(Player target, ref int cooldownSlot) => !Floaty || FloatyContactDamage;
 
-		// --- the floaty bosses' drift (user rule, 2026-11-17) --------------------------------------------------------------
+		// the floaty bosses' drift
 
 		/// <summary>Ticks for one sway from side to side and back.</summary>
 		public const int DriftPeriodX = 420;
 
-		/// <summary>Ticks for one bob up and down (not a divisor of <see cref="DriftPeriodX"/>: the path is a slow figure of eight
-		/// that doesn't repeat every few seconds).</summary>
 		public const int DriftPeriodY = 270;
 
 		/// <summary>How much of the way to its target the ranged hover's focus moves each tick (about an 18-tick lag).</summary>
@@ -121,22 +108,19 @@ namespace Cogpunk.Core.Templates
 		private Vector2 focus;
 		private int focusTarget = -1;
 
-		// --- the floaty bosses' melee approach (user, 2026-11-25: "the floaty bosses melee tracking is too abrupt it should
-		// slowly float into melee range and keep traking slowly so it does not feed disruptive") ---------------------------
+		// the floaty bosses' melee approach
 
 		/// <summary>Ticks a floaty boss takes to come all the way into its melee hover, or back out of it (1.5 s): its hover spot,
 		/// speed and steering slide between the two, eased, instead of snapping when its target picks up or puts down a blade.</summary>
 		public const int MeleeBlendTicks = 90;
 
-		/// <summary>How much of the way to a melee target the hover's focus moves each tick (about a 25-tick lag, against
-		/// <see cref="FocusFollow"/>'s 18 at range): it keeps tracking, slowly.</summary>
 		public const float MeleeFocusFollow = 0.04f;
 
 		/// <summary>The melee hover's steering: top speed (px/tick, about a walking player's), the share of the distance it
 		/// wants to close a tick, and how much of the way its velocity turns towards that a tick (a slow float, never a dash).</summary>
 		public const float MeleeTrackSpeed = 4.5f, MeleeTrackApproach = 0.05f, MeleeTrackAccel = 0.045f;
 
-		/// <summary>0..1: how far into its melee hover a floaty boss is (every side; rides <see cref="WriteDrift"/>).</summary>
+		/// <summary>0.1: how far into its melee hover a floaty boss is (every side; rides <see cref="WriteDrift"/>).</summary>
 		protected float MeleeBlend;
 
 		/// <summary><see cref="MeleeBlend"/> eased in and out (smoothstep): 0 the ranged hover, 1 the melee hover.</summary>
@@ -164,10 +148,10 @@ namespace Cogpunk.Core.Templates
 			NPC.velocity += (want - NPC.velocity) * turn;
 		}
 
-		/// <summary>-1..1: where the boss is in its side-to-side sway.</summary>
+		/// <summary>-1.1: where the boss is in its side-to-side sway.</summary>
 		protected float DriftSway => MathF.Sin(DriftClock * MathHelper.TwoPi / DriftPeriodX);
 
-		/// <summary>-1..1: where the boss is in its bob (a quarter turn ahead of the sway).</summary>
+		/// <summary>-1.1: where the boss is in its bob (a quarter turn ahead of the sway).</summary>
 		protected float DriftBob => MathF.Sin(DriftClock * MathHelper.TwoPi / DriftPeriodY + MathHelper.PiOver2);
 
 		/// <summary>Every side, once a tick while the boss floats: the sway's clock.</summary>
@@ -215,7 +199,7 @@ namespace Cogpunk.Core.Templates
 		protected virtual void BossHitEffect(NPC.HitInfo hit) {
 		}
 
-		// --- targeting: the top damage dealer, a different one every TargetSwitchTicks ------------------------------------
+		// targeting: the top damage dealer, a different one every TargetSwitchTicks
 
 		/// <summary>Server: may <paramref name="player"/> be the target? By default: alive and within <see cref="TargetRange"/>.</summary>
 		protected virtual bool CanTarget(Player player) {
@@ -344,7 +328,7 @@ namespace Cogpunk.Core.Templates
 			if (++targetTicks < TargetSwitchTicks) {
 				return;
 			}
-			int next = BestTarget(NPC.target);                   // "can't choose the same target"
+			int next = BestTarget(NPC.target);
 			if (next >= 0) {
 				SetTarget(next);
 			}
@@ -361,6 +345,7 @@ namespace Cogpunk.Core.Templates
 			NPC.dontTakeDamage = true;
 			if (!IsDying && IsAuthority) {
 				ChangeState(DyingState);
+				Combat.BossKillSlowMotion.OnBossLethalHit(NPC.Center);
 				OnDeathStarted();
 			}
 			return false;
@@ -391,7 +376,7 @@ namespace Cogpunk.Core.Templates
 			}
 		}
 
-		// --- fight registry (no allocation, fixed slots, D1) --------------------------------------------------------------
+		// fight registry
 
 		private void ReportFight() {
 			uint now = Main.GameUpdateCount;

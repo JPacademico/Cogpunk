@@ -21,22 +21,20 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
-	/// Where the Fundamental Ruins are, and their gate. <see cref="FundamentalRuinsPass"/> runs after vanilla's "Final Cleanup"
-	/// (the spider nests and everything round them exist, nothing vanilla runs after it to fill, smooth or plant the ruins).
-	/// Saved by name with defaults (older worlds have no ruins and keep the Mysterious Map's placeholder) and sent with the
-	/// world data (D2): <see cref="Area"/> (the ruins' box, the biome and the spawn rule's), <see cref="Arena"/> (its arena's
-	/// box, kept for the boss to come) and <see cref="Gate"/> (the sealed gate's top-left tile). The stone's seal is its
-	/// guardian's (<see cref="FundamentalStones.Sealed"/>).
-	/// <para><b>The rune glyphs and the gate</b> (user-set 2026-11-11b: "the door to the arena is sealed shut until the player
-	/// activates 3 rune glyphs on the area, placed on the dead ends"): <see cref="GlyphCount"/> glyphs, each a world flag
-	/// (<c>RuinsGlyph1</c>-<c>3</c>, saved by name, sent with the world data). A click on a dark glyph asks the server
-	/// (<see cref="RequestLight"/>: directly in singleplayer, else <see cref="RuinsGlyphPacket"/>, which the server checks: a
-	/// glyph of that number at that spot, the sender's living player within reach); <see cref="LightGlyph"/> lights it and,
-	/// with the third, opens the gate for good (<c>RuinsGateOpen</c>): the slab's tiles go (sent as a tile square), every
-	/// player reads that the gate opened, and a client that saw it shut plays its opening (stone grinding, dust, a shake of
-	/// the camera when near, <see cref="PostUpdateEverything"/>).</para>
-	/// <para>D0: every index and spot checked; the slab's removal bounded by its size; missing save data means "no ruins".
-	/// D1: the client's check is one bool a tick.</para>
+	/// Where the Fundamental Ruins are, and their gate. <see cref="FundamentalRuinsPass"/> runs after vanilla's
+	/// "Final Cleanup" (the spider nests and everything round them exist, nothing vanilla runs after it to fill,
+	/// smooth or plant the ruins). Saved by name with defaults (older worlds have no ruins and keep the Mysterious
+	/// Map's placeholder) and sent with the world data: <see cref="Area"/> (the ruins' box, the biome and the spawn
+	/// rule's), <see cref="Arena"/> (its arena's box, kept for the boss to come) and <see cref="Gate"/> (the sealed
+	/// gate's top-left tile). The stone's seal is its guardian's (<see cref="FundamentalStones.Sealed"/>).
+	/// <para><b>The rune glyphs and the gate</b>: <see cref="GlyphCount"/> glyphs, each a world flag
+	/// (<c>RuinsGlyph1</c>-<c>3</c>, saved by name, sent with the world data). A click on a dark glyph asks the
+	/// server (<see cref="RequestLight"/>: directly in singleplayer, else <see cref="RuinsGlyphPacket"/>, which the
+	/// server checks: a glyph of that number at that spot, the sender's living player within reach); <see
+	/// cref="LightGlyph"/> lights it and, with the third, opens the gate for good (<c>RuinsGateOpen</c>): the slab's
+	/// tiles go (sent as a tile square), every player reads that the gate opened, and a client that saw it shut
+	/// plays its opening (stone grinding, dust, a shake of the camera when near, <see
+	/// cref="PostUpdateEverything"/>).</para>
 	/// </summary>
 	public sealed class FundamentalRuinsSystem : ModSystem
 	{
@@ -69,7 +67,7 @@ namespace Cogpunk.Content.Secrets
 		/// <summary>The tile lies in the ruins' box (O(1)).</summary>
 		public static bool ContainsTile(Point tile) => Exists && Area.Contains(tile);
 
-		// --- the glyphs and the gate ------------------------------------------------------------------------------------------
+		// the glyphs and the gate
 
 		public override void Load() {
 			for (int k = 0; k < GlyphCount; k++) {
@@ -183,7 +181,7 @@ namespace Cogpunk.Content.Secrets
 			}
 		}
 
-		// --- the world ----------------------------------------------------------------------------------------------------------
+		// the world
 
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {
 			GenPassUtils.InsertAfter(tasks, AfterEverything, new FundamentalRuinsPass(), ref totalWeight);

@@ -3,8 +3,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets.Backgrounds
 {
 	/// <summary>
-	/// Underground temple strata for the Fundamental Ruins (0.6.0 visual quality update),
-	/// paired with <see cref="Core.Visuals.UndergroundVistaSystem"/> for multi-plane sunken colonnade &amp; glowing obelisk parallax.
+	/// Underground temple strata for the Fundamental Ruins, paired with <see
+	/// cref="Core.Visuals.UndergroundVistaSystem"/> for multi-plane sunken colonnade &amp; glowing obelisk parallax.
 	/// </summary>
 	public sealed class FundamentalRuinsBackgroundStyle : ModUndergroundBackgroundStyle
 	{

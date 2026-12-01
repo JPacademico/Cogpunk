@@ -7,8 +7,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Tiles
 {
 	/// <summary>
-	/// Weathered Planks (2026-11-03): the sun-bleached boards Old Brass Town is built of. A building block, crafted from wood
-	/// at a Sawmill.
+	/// Weathered Planks: the sun-bleached boards Old Brass Town is built of. A building block, crafted from wood at
+	/// a Sawmill.
 	/// </summary>
 	public class WeatheredPlankTile : CogpunkTile
 	{

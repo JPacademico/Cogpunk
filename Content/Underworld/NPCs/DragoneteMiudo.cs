@@ -17,26 +17,20 @@ using R = Cogpunk.Content.Underworld.NPCs.DragoneteMiudoRigData;
 namespace Cogpunk.Content.Underworld.NPCs
 {
 	/// <summary>
-	/// Dragonete Miúdo, a baby dragon of the Underworld (user-set 2026-11-11b: "add a new enemy to the hell biome called
-	/// Dragonete miudo it should be a baby dragon that spits fire bolts at a distance and if it misses it comes flying trying
-	/// to bite the player"; the numbers and the timing are my calls). It keeps its distance, hovering
-	/// <see cref="HoverDistance"/> to one side of its target and <see cref="HoverHeight"/> above; every
-	/// <see cref="SpitCooldown"/> ticks, with the target in sight within <see cref="SpitRange"/>, it inhales (the telegraph,
-	/// <see cref="InhaleTicks"/> ticks: its head rears, its chest swells, its throat glows) and spits a fire bolt
-	/// (<see cref="DragoneteFireBolt"/>) at where the target stands. If the bolt misses (it burns out or hits a wall without
-	/// touching anyone) the dragonet screeches and rears (<see cref="RearTicks"/>, the second telegraph) and swoops at the
-	/// target with its jaws open, steering after it (<see cref="SwoopSpeed"/>, <see cref="SwoopSteer"/>, up to
-	/// <see cref="SwoopMaxTicks"/>); reaching the target it snaps its jaws (the bite: x<see cref="BiteMultiplier"/> contact),
-	/// then flies back up and away (<see cref="RetreatTicks"/>) to spit again.
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchors the Demon, terraria.wiki.gg: 120 life, 8 defense, 32
-	/// contact, 42 Demon Sickle in Classic = 240 / 8 / 64 / 84 in Expert, and the Fire Imp: 70 life, 16 defense, 30 contact
-	/// = 140 / 16 / 60): <see cref="Life"/> life, <see cref="Defense"/> defense, <see cref="ContactDamage"/> contact (84
-	/// biting), a <see cref="BoltDamage"/> bolt that may set the target on fire. Immune to lava and fire. Spawns anywhere in
-	/// the Underworld (<see cref="SpawnWeight"/>), before and after Hardmode. Drops the Demon's coins.</para>
-	/// <para>D2: <c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the side it hovers on; the server targets, spits and
-	/// decides every change, and learns of a miss from its own bolt (<see cref="BoltMissed"/>: the bolt's hit hook runs only
-	/// on the hit player's client, decompiled <c>PlayerLoader.OnHurt</c>, so the bolt judges a hit on the server by its own
-	/// overlap); every side flies from the synced state. D1: no allocation; sounds, dust and light on clients.</para>
+	/// Dragonete Miúdo, a baby dragon of the Underworld. It keeps its distance, hovering <see cref="HoverDistance"/>
+	/// to one side of its target and <see cref="HoverHeight"/> above; every <see cref="SpitCooldown"/> ticks, with
+	/// the target in sight within <see cref="SpitRange"/>, it inhales (the telegraph, <see cref="InhaleTicks"/>
+	/// ticks: its head rears, its chest swells, its throat glows) and spits a fire bolt (<see
+	/// cref="DragoneteFireBolt"/>) at where the target stands. If the bolt misses (it burns out or hits a wall
+	/// without touching anyone) the dragonet screeches and rears (<see cref="RearTicks"/>, the second telegraph) and
+	/// swoops at the target with its jaws open, steering after it (<see cref="SwoopSpeed"/>, <see
+	/// cref="SwoopSteer"/>, up to <see cref="SwoopMaxTicks"/>); reaching the target it snaps its jaws (the bite:
+	/// x<see cref="BiteMultiplier"/> contact), then flies back up and away (<see cref="RetreatTicks"/>) to spit
+	/// again.
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the side it hovers on; the server targets,
+	/// spits and decides every change, and learns of a miss from its own bolt (<see cref="BoltMissed"/>: the bolt's
+	/// hit hook runs only on the hit player's client, decompiled <c>PlayerLoader.OnHurt</c>, so the bolt judges a
+	/// hit on the server by its own overlap); every side flies from the synced state.</para>
 	/// </summary>
 	public class DragoneteMiudo : GridWalkerNPC
 	{
@@ -51,7 +45,7 @@ namespace Cogpunk.Content.Underworld.NPCs
 		public const float HoverSpeed = 3.6f, HoverAccel = 0.1f;
 		public const int SpitCooldown = 110;
 		public const float SpitRange = 34f * 16f;
-		public const int InhaleTicks = 36;                                    // the telegraph (D3: >= 30 at T0-T4)
+		public const int InhaleTicks = 36;                                    // the telegraph
 		public const int SpitTicks = 18;
 		public const float BoltSpeed = 7.5f;
 		public const int RearTicks = 30;                                      // the bite's telegraph
@@ -60,7 +54,7 @@ namespace Cogpunk.Content.Underworld.NPCs
 		public const int BiteTicks = 15;
 		public const int RetreatTicks = 45;
 		public const float RetreatSpeed = 5f;
-		public const int FlapTicks = 3;                     // 2026-11-19: ten drawn in-betweens a beat (was six of 4 ticks): 30 ticks a beat
+		public const int FlapTicks = 3;
 		public const float SpawnWeight = 0.12f;
 		/// <summary>The sprite's mass (head and body) sits this far ahead of its origin, game px: the hitbox is centred on it.</summary>
 		public const float AnchorShift = 7f;
@@ -118,7 +112,7 @@ namespace Cogpunk.Content.Underworld.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, ContactDamage, Defense);

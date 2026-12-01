@@ -15,27 +15,22 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.NPCs
 {
 	/// <summary>
-	/// Living Tar: a slime of the Junkyard's steaming tar, commonest on the tar pool's side of the yard. It hops at its
-	/// target exactly like a vanilla slime (<c>aiStyle = 1</c>, <c>AIType</c> Blue Slime: same jump timing) and every time
-	/// it lands from a jump it flings a glob of tar (<see cref="TarGlob"/>) in an arc at its target, if it is within
-	/// <see cref="ShootRange"/>. Its touch and its globs barely hurt, but they coat the player in tar:
+	/// Living Tar: a slime of the Junkyard's steaming tar, commonest on the tar pool's side of the yard. It hops at
+	/// its target exactly like a vanilla slime (<c>aiStyle = 1</c>, <c>AIType</c> Blue Slime: same jump timing) and
+	/// every time it lands from a jump it flings a glob of tar (<see cref="TarGlob"/>) in an arc at its target, if
+	/// it is within <see cref="ShootRange"/>. Its touch and its globs barely hurt, but they coat the player in tar:
 	/// <see cref="TarPlague"/> for <see cref="TarTicks"/> ticks.
-	/// <para>Stats (user-set 2026-10-26, Expert values like every Cogpunk number, see <see cref="ExpertStats"/>;
-	/// docs/balance/npcs.csv; anchor Lava Slime): 60 life, 2 defense, 5 contact damage, globs 4.
-	/// Drops 1-5 Gel and 1-5 <see cref="TarDrop"/>.</para>
-	/// <para>D2: vanilla's slime AI runs on every side from the synced <c>ai[]</c>; only the server (or singleplayer)
-	/// notices the landing and throws the glob. The landing flag and the throw cooldown live in <c>localAI[2]</c> and
-	/// <c>localAI[3]</c>, which the slime AI never touches for a Blue Slime.</para>
-	/// <para>Tar Tyrant sheds them (every 2% of its life, and two from every bubble that bursts, 2026-10-29): those are
-	/// <see cref="FromBoss"/> and drop nothing (<see cref="PreKill"/>), or one fight would rain Gel and Tar Drops.</para>
+	/// <para>The landing flag and the throw cooldown live in <c>localAI[2]</c> and <c>localAI[3]</c>, which the
+	/// slime AI never touches for a Blue Slime.</para>
+	/// <para>Tar Tyrant sheds them: those are <see cref="FromBoss"/> and drop nothing (<see cref="PreKill"/>), or
+	/// one fight would rain Gel and Tar Drops.</para>
 	/// </summary>
 	public class LivingTar : CogpunkNPC
 	{
-		public const int TarTicks = 120;                 // 2 s of Tar Plague per hit (user-set)
-		public const float ShootRange = 28f * 16f;       // "medium range"
+		public const int TarTicks = 120;
+		public const float ShootRange = 28f * 16f;
 		public const int ShootCooldown = 30;
-		public const int Life = 60, ContactDamage = 5, Defense = 2;      // Expert (user-set)
-		/// <summary>Glob damage in Expert (Classic half, Master 1.5x: <see cref="ExpertStats.HostileProjectile"/>).</summary>
+		public const int Life = 60, ContactDamage = 5, Defense = 2;
 		public const int GlobDamage = 4;
 
 		/// <summary>Server: shed by Tar Tyrant (set right after its spawn; loot runs on the server only).</summary>
@@ -50,7 +45,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = 24;                                // vanilla slime size
 			NPC.height = 18;
 			NPC.aiStyle = NPCAIStyleID.Slime;
@@ -85,10 +80,9 @@ namespace Cogpunk.Content.Junkyard.NPCs
 
 		// After vanilla's slime AI (aiStyle 1) has moved it this tick.
 		public override void PostAI() {
-			// It faces its target (user, 2026-11-26: "the tar slimes are allways looking left make them look right when the
-			// player in right to them"): vanilla's slime AI never sets the sprite's direction (its slimes look the same both
-			// ways), and vanilla draws a sheet that faces left flipped only for spriteDirection 1. Every side, from the synced
-			// target: visual only.
+			// It faces its target: vanilla's slime AI never sets the sprite's direction (its slimes look the same both
+			// ways), and vanilla draws a sheet that faces left flipped only for spriteDirection 1. Every side, from the
+			// synced target: visual only.
 			if (NPC.HasValidTarget) {
 				NPC.spriteDirection = Main.player[NPC.target].Center.X >= NPC.Center.X ? 1 : -1;
 			}

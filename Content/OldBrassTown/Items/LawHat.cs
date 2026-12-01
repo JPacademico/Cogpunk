@@ -7,17 +7,15 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Items
 {
 	/// <summary>
-	/// Law Hat (Chapéu da Lei), an accessory the <see cref="NPCs.Sheriff"/> drops 1 time in <see cref="DropOdds"/> (user-set
-	/// 2026-11-09: "a new accessory that can be dropped by the sheriff mini boss (20% chance) called law hat; it should give
-	/// +10% ranged crit to weapons that consume bullets"): +<see cref="BulletCrit"/>% critical strike chance for every weapon
-	/// that uses bullets as ammo (<c>useAmmo == AmmoID.Bullet</c>: the guns; bows, launchers and the Sheriff's own Revolver,
-	/// which loads no ammo, are not). Not a Scrappy Trunk trinket (its own drop, SKILL 3.3). Worn as an accessory, it doesn't
-	/// show on the player. Balance: docs/balance/accessories.csv. Art: art/oldbrasstown/make_law_hat_art.py.
+	/// Law Hat, an accessory the <see cref="NPCs.Sheriff"/> drops 1 time in <see cref="DropOdds"/>: +<see
+	/// cref="BulletCrit"/>% critical strike chance for every weapon that uses bullets as ammo (<c>useAmmo ==
+	/// AmmoID.Bullet</c>: the guns; bows, launchers and the Sheriff's own Revolver, which loads no ammo, are not).
+	/// Not a Scrappy Trunk trinket. Worn as an accessory, it doesn't show on the player.
 	/// </summary>
 	public class LawHat : CogpunkItem
 	{
-		public const int BulletCrit = 10;               // user-set
-		public const int DropOdds = 5;                  // user-set: 20%
+		public const int BulletCrit = 10;
+		public const int DropOdds = 5;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(BulletCrit);
 

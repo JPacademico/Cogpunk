@@ -12,13 +12,11 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Mechanist.Generation
 {
 	/// <summary>
-	/// Puts a <see cref="GlassContainer"/> in <see cref="GlassContainer.ChestChance"/> in 100 of the world's plain Wooden
-	/// Chests (user-set 2026-10-27; <see cref="WoodenChests.IsPlain"/>: surface and underground, style 0, no wire), in the
-	/// first empty slot (a full chest is skipped). Runs after vanilla's last pass, so every chest exists. The Scrappy Trunk
-	/// pass, anchored to the same pass, refills the chests it turns into trunks, so whichever runs first, a chest ends up
-	/// as a trunk (20%) or as a Wooden Chest with a 10% roll: the two never stack.
-	/// <para>New worlds only (it's world generation). D0: one bounded loop over <c>Main.maxChests</c>, coordinates checked
-	/// by <see cref="WoodenChests.IsPlain"/>, failures caught by <see cref="SafeGenPass"/>; only <c>WorldGen.genRand</c>.</para>
+	/// Puts a <see cref="GlassContainer"/> in <see cref="GlassContainer.ChestChance"/> in 100 of the world's plain
+	/// Wooden Chests, in the first empty slot (a full chest is skipped). Runs after vanilla's last pass, so every
+	/// chest exists. The Scrappy Trunk pass, anchored to the same pass, refills the chests it turns into trunks, so
+	/// whichever runs first, a chest ends up as a trunk (20%) or as a Wooden Chest with a 10% roll: the two never
+	/// stack.
 	/// </summary>
 	internal sealed class GlassContainerPass : SafeGenPass
 	{

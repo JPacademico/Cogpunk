@@ -9,23 +9,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// Scrap Launcher (Trash-Tr0m drop): Trash-Tr0m's own jaw and grinder turned into a hand cannon, a Mechanist weapon since
-	/// 2026-11-17 (user: "make the scrap launcher a mechanist class weapon now instead of ranged class"; it ate bullets as a
-	/// ranged gun before): it burns steam like every Mechanist weapon (<see cref="MechanistWeapon"/>: <see cref="ChunkSteam"/> a
-	/// chunk, <see cref="BallSteam"/> a ball; my calls, the Barrel Gun's 4 for a shot of its size) and fires what the boss spits
-	/// (user-set 2026-10-27):
-	/// <list type="bullet">
-	/// <item><b>Left click</b>: a lump of chewed scrap (<see cref="ScrapLauncherChunk"/>, the item's damage) that flies
-	/// dead straight, no gravity, across a whole screen.</item>
-	/// <item><b>Right click</b>: the big scrap ball (<see cref="ScrapLauncherBall"/>, x<see cref="BigShotMultiplier"/>
-	/// damage and x<see cref="BigShotKnockback"/> knockback) on a gravity arc, every <see cref="BigShotUseTime"/> ticks.</item>
-	/// </list>
-	/// Both burst on impact (<see cref="ScrapImpact"/>). Only the owner fires (D2).
-	/// Balance: docs/balance/weapons.csv (anchor: The Undertaker / Musket; Mechanist since 2026-11-17).
+	/// Scrap Launcher (Trash-Tr0m drop): Trash-Tr0m's own jaw and grinder turned into a hand cannon, a Mechanist
+	/// weapon: it burns steam like every Mechanist weapon and fires what the boss spits: Both burst on impact (<see
+	/// cref="ScrapImpact"/>). Only the owner fires.
 	/// </summary>
 	public class ScrapLauncher : MechanistWeapon
 	{
-		public const int ChunkSteam = 3, BallSteam = 8;  // my calls (2026-11-17: 4 and 9); 1 less each (user, 2026-11-26)
+		public const int ChunkSteam = 3, BallSteam = 8;
 
 		public const int UseTime = 20;
 		public const int BigShotUseTime = 31;
@@ -59,16 +49,18 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 
 		public override bool AltFunctionUse(Player player) => true;
 
-		// Right click: the slower big shot. A multiplier, not a change to Item.useTime (D2 rule 8).
+		// Right click: the slower big shot. A multiplier, not a change to Item.useTime.
 		public override float UseTimeMultiplier(Player player) => player.altFunctionUse == 2 ? BigShotUseTime / (float)UseTime : 1f;
 
 		public override float UseAnimationMultiplier(Player player) => UseTimeMultiplier(player);
 
-		/// <summary>Vanilla draws a gun with its sprite's vertical centre on the player's MountedCenter and the point
+		/// <summary>
+		/// Vanilla draws a gun with its sprite's vertical centre on the player's MountedCenter and the point
 		/// HoldoutOffset.X px from its left end on the hand (decompiled Player.ItemCheck_ApplyUseStyle_Inner and
-		/// PlayerDrawLayers useStyle 5; X replaces the default 10, Y is added). The old 72x40 sprite had the gun body in
-		/// its top half, so it was drawn up over the head (user, 2026-10-27). The 52x24 sprite runs the barrel along its
-		/// centre line with the grip hanging below, and the hand sits 6 px from the butt, on the grip.</summary>
+		/// PlayerDrawLayers useStyle 5; X replaces the default 10, Y is added). The old 72x40 sprite had the gun body
+		/// in its top half, so it was drawn up over the head. The 52x24 sprite runs the barrel along its centre line
+		/// with the grip hanging below, and the hand sits 6 px from the butt, on the grip.
+		/// </summary>
 		public override Vector2? HoldoutOffset() => new Vector2(-6f, 0f);
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {

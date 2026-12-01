@@ -17,13 +17,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>
-	/// Flintsword (user-set 2026-11-27: "a melee weapon that creates spark projectiles when hitting enemies. it should be as
-	/// strong as a platinum sword. crafted using 2 rusted cogs and 4 iron/lead bars"): an iron broadsword fitted with a
-	/// cog-driven flint striker at the guard. Every enemy hit scrapes a live spark (<c>ProjectileID.WandOfSparkingSpark</c>)
-	/// off the edge.
-	/// <para>Follows Cogpunk's directional melee rule (<see cref="DirectionalSwing"/>) and phantom slash trail rule
-	/// (<see cref="FlintswordTrailLayer"/>). D3: 14 blade + 5 spark every 20 ticks = 59.3 eff DPS against the Platinum
-	/// Broadsword's 58.7 (+1.0%; docs/balance/weapons.csv). D2: the striker's own client spawns the spark on hit.</para>
+	/// Flintsword: an iron broadsword fitted with a cog-driven flint striker at the guard. Every enemy hit scrapes a
+	/// live spark (<c>ProjectileID.WandOfSparkingSpark</c>) off the edge.
 	/// </summary>
 	public class Flintsword : CogpunkItem
 	{
@@ -31,7 +26,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 		public const int UseTime = 20;
 		public const float Knockback = 5.5f;
 		public const float SparkDamageShare = 0.36f;              // 14 x 0.36 = 5 base spark damage, scaling with melee bonuses
-		public const int CogCost = 2, BarCost = 4;                // user-set
+		public const int CogCost = 2, BarCost = 4;
 
 		// Measured along the 52x52 sprite's diagonal from its bottom-left corner (game px at scale 1):
 		public const float GripFromCorner = 10f, BladeFrom = 18f, BladeTo = 70f, BladeRadius = 8f;
@@ -118,8 +113,8 @@ namespace Cogpunk.Content.Scrap.Weapons
 	}
 
 	/// <summary>
-	/// Flintsword's warm flint-spark phantom slash crescent (user rule, 0.2.2: every melee swing gets a phantom slash trail),
-	/// pivoting at <c>itemLocation</c> along the directional swing's recent <c>itemRotation</c> history.
+	/// Flintsword's warm flint-spark phantom slash crescent, pivoting at <c>itemLocation</c> along the directional
+	/// swing's recent <c>itemRotation</c> history.
 	/// </summary>
 	public sealed class FlintswordTrailLayer : PlayerDrawLayer
 	{

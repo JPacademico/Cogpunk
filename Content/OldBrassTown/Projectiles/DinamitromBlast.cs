@@ -15,13 +15,10 @@ using R = Cogpunk.Content.OldBrassTown.NPCs.DinamitromRigData;
 namespace Cogpunk.Content.OldBrassTown.Projectiles
 {
 	/// <summary>
-	/// The Dinamitrom's detonation: a hostile blast of <see cref="Radius"/> px (4 tiles) that hurts every player it reaches in
-	/// its first <see cref="HurtTicks"/> ticks (a circle, <see cref="Colliding"/>) and throws them away from its centre, then
-	/// <see cref="R.BlastFrames"/> frames of fireball, splinters of stave and hoop, and smoke, faded in code (D4 rule 9).
-	/// Hostile effects in the Ember and Steam ramps (D3). Built like the Boombot's blast.
-	/// <para>D2: spawned by the server and synced like any hostile projectile; each client checks its own player (vanilla
-	/// <c>Projectile.Damage</c>); the effects run once per client on its first tick. D1: no allocation; finite
-	/// <see cref="LifeTicks"/>. It never touches tiles.</para>
+	/// The Dinamitrom's detonation: a hostile blast of <see cref="Radius"/> px (4 tiles) that hurts every player it
+	/// reaches in its first <see cref="HurtTicks"/> ticks (a circle, <see cref="Colliding"/>) and throws them away
+	/// from its centre, then <see cref="R.BlastFrames"/> frames of fireball, splinters of stave and hoop, and smoke,
+	/// faded in code. Hostile effects in the Ember and Steam ramps. Built like the Boombot's blast.
 	/// </summary>
 	public class DinamitromBlast : CogpunkProjectile
 	{
@@ -29,7 +26,7 @@ namespace Cogpunk.Content.OldBrassTown.Projectiles
 		public const int HurtTicks = 3;
 		public const int TicksPerFrame = 4;
 		public const int LifeTicks = R.BlastFrames * TicksPerFrame;
-		public const float VanillaKnockback = 4.5f;        // hostile hits on players push 4.5 whatever the projectile's own (SKILL 3.9)
+		public const float VanillaKnockback = 4.5f;        // hostile hits on players push 4.5 whatever the projectile's own
 		private static readonly string[] GoreNames = { "Dinamitrom_GoreStave", "Dinamitrom_GoreHoop", "Dinamitrom_GoreStick" };
 
 		public override void SetStaticDefaults() {

@@ -6,7 +6,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Secrets.Ruins.Walls
 {
-	/// <summary>Fluted column drums (2026-11-10b): the ruins' pillars, two tiles wide, behind everything. Art: art/secrets/make_fundamental_ruins_art.py.</summary>
+	/// <summary>Fluted column drums: the ruins' pillars, two tiles wide, behind everything.</summary>
 	public class FundamentalColumnWallTile : CogpunkWall
 	{
 		public override void SetStaticDefaults() {

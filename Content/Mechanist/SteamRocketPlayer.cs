@@ -8,28 +8,26 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// Rocket Boots run on steam (user, 2026-11-12: "rework the terraria rocket boots so on our mod it uses steam (2 steam
-	/// every 0.1 seconds)"). Only vanilla's Rocket Boots item (<see cref="ItemID.RocketBoots"/>, the only accessory that sets
-	/// <c>Player.rocketBoots = 1</c>, decompiled <c>Player.ApplyEquipFunctional</c>); its upgrades (Spectre, Fairy,
-	/// Lightning, Frostspark, Terraspark Boots, Hellfire Treads: 2-5) fly as in vanilla. Vanilla's last-equipped rocket boots
-	/// win, so a pair of upgrades worn after them takes over.
-	/// <para>The tank is the fuel and the limit: vanilla's rocket timer (<c>rocketTime</c>, 7 bursts of 10 ticks, about
-	/// 1.2 s; decompiled <c>Player.Update</c>) is kept full while the tank can pay the next <see cref="WindowTicks"/>, and
-	/// emptied when it can't, so the boots fly exactly as long as the steam lasts. Every <see cref="WindowTicks"/> ticks of
-	/// thrust (0.1 s) cost <see cref="SteamPerWindow"/> steam (<see cref="SteamPlayer.TrySpendFlat"/>: not a weapon, so no
-	/// cost multiplier; like an attack it holds the refill, so the tank refills only after landing). An empty tank (or none:
-	/// a player's base capacity is 0) means no rocket, with the "No steam tank!" hint when there is no tank at all.</para>
-	/// <para>With wings, vanilla adds the boots' remaining bursts to the wings' time once in the air (6 ticks a burst, above
-	/// <c>wingTimeMax</c>). That extra flight is the boots' too: while the wings fly on it, the same
+	/// Rocket Boots run on steam. Only vanilla's Rocket Boots item (<see cref="ItemID.RocketBoots"/>, the only
+	/// accessory that sets <c>Player.rocketBoots = 1</c>, decompiled <c>Player.ApplyEquipFunctional</c>); its
+	/// upgrades (Spectre, Fairy, Lightning, Frostspark, Terraspark Boots, Hellfire Treads: 2-5) fly as in vanilla.
+	/// Vanilla's last-equipped rocket boots win, so a pair of upgrades worn after them takes over.
+	/// <para>The tank is the fuel and the limit: vanilla's rocket timer (<c>rocketTime</c>, 7 bursts of 10 ticks,
+	/// about 1.2 s; decompiled <c>Player.Update</c>) is kept full while the tank can pay the next <see
+	/// cref="WindowTicks"/>, and emptied when it can't, so the boots fly exactly as long as the steam lasts. Every
+	/// <see cref="WindowTicks"/> ticks of thrust (0.1 s) cost <see cref="SteamPerWindow"/> steam (<see
+	/// cref="SteamPlayer.TrySpendFlat"/>: not a weapon, so no cost multiplier; like an attack it holds the refill,
+	/// so the tank refills only after landing). An empty tank (or none: a player's base capacity is 0) means no
+	/// rocket, with the "No steam tank!" hint when there is no tank at all.</para>
+	/// <para>With wings, vanilla adds the boots' remaining bursts to the wings' time once in the air (6 ticks a
+	/// burst, above <c>wingTimeMax</c>). That extra flight is the boots' too: while the wings fly on it, the same
 	/// <see cref="SteamPerWindow"/> a <see cref="WindowTicks"/>, and it is cut off when the tank runs dry.</para>
-	/// <para>Order (decompiled <c>Player.Update</c>): <see cref="PostUpdateRunSpeeds"/> runs just before vanilla's jump,
-	/// wing and rocket code, <see cref="PreUpdateMovement"/> just after it. D2: the owner's tank and controls; other clients
-	/// see the flight through the synced position, and vanilla's rocket visuals follow <c>rocketFrame</c> as before. D1: a
-	/// few field reads a tick. D0: no spawns, no loops.</para>
+	/// <para>Order (decompiled <c>Player.Update</c>): <see cref="PostUpdateRunSpeeds"/> runs just before vanilla's
+	/// jump, wing and rocket code, <see cref="PreUpdateMovement"/> just after it.</para>
 	/// </summary>
 	public sealed class SteamRocketPlayer : ModPlayer
 	{
-		public const int SteamPerWindow = 2;               // user-set: 2 steam...
+		public const int SteamPerWindow = 2;
 		public const int WindowTicks = 6;                  // ...every 0.1 s of thrust
 		private const int SteamRocketBoots = 1;            // Player.rocketBoots for the Rocket Boots item (vanilla)
 

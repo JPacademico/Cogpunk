@@ -8,12 +8,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.MechArmy.Minions
 {
 	/// <summary>
-	/// The Annoy-o-tron's <see cref="AlarmHead"/> (user-set 2026-10-28): 1 in <see cref="FirstOdds"/>, dropping to 1 in
-	/// <see cref="LaterOdds"/> once one has dropped in this world (<see cref="AlarmHead.DroppedFlag"/>, a
-	/// <see cref="WorldFlagSystem"/> flag: saved by name with the world, synced to clients).
-	/// <para>D2: loot rules run on the server (or in singleplayer, decompiled <c>NPC.NPCLoot</c>); the flag is set there
-	/// and sent with the world data. Luck applies as in vanilla's <see cref="CommonDrop"/>. D0: the flag id is checked by
-	/// <see cref="WorldFlagSystem"/> (an unregistered id is ignored, never thrown).</para>
+	/// The Annoy-o-tron's <see cref="AlarmHead"/>: 1 in <see cref="FirstOdds"/>, dropping to 1 in <see
+	/// cref="LaterOdds"/> once one has dropped in this world (<see cref="AlarmHead.DroppedFlag"/>, a <see
+	/// cref="WorldFlagSystem"/> flag: saved by name with the world, synced to clients).
+	/// <para>Loot rules run on the server (or in singleplayer, decompiled <c>NPC.NPCLoot</c>); the flag is set there
+	/// and sent with the world data.</para>
 	/// </summary>
 	public sealed class AlarmHeadDrop : CommonDrop
 	{

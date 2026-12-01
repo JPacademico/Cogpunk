@@ -9,14 +9,13 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// The Metal Wrench slam's smear (2026-11-05b; D4 rule 10: smears for swings): while the wrench comes down
-	/// (<see cref="MetalWrench.HangEnd"/> to <see cref="MetalWrench.ImpactAt"/>, and a tick past the strike) the wrench is drawn
-	/// again where it was <see cref="Ghosts"/> ticks ago, fainter each tick back, under the real one.
+	/// The Metal Wrench slam's smear: while the wrench comes down (<see cref="MetalWrench.HangEnd"/> to <see
+	/// cref="MetalWrench.ImpactAt"/>, and a tick past the strike) the wrench is drawn again where it was <see
+	/// cref="Ghosts"/> ticks ago, fainter each tick back, under the real one.
 	/// <para>Each ghost is the item sprite posed exactly as vanilla poses the held swing (decompiled
-	/// <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: at <c>itemLocation</c>, origin at the handle corner, the item's scale and
-	/// flip) at the slam's angle for that tick (<see cref="MetalWrench.SlamAngle(Player, int)"/>), so it needs no stored
-	/// state: every client draws every player's from the synced use. D1: at most <see cref="Ghosts"/> draws, no allocation.
-	/// D4: the sprite is the item's own; the fade is opacity only.</para>
+	/// <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>: at <c>itemLocation</c>, origin at the handle corner, the
+	/// item's scale and flip) at the slam's angle for that tick (<see cref="MetalWrench.SlamAngle(Player, int)"/>),
+	/// so it needs no stored state: every client draws every player's from the synced use.</para>
 	/// </summary>
 	public sealed class MetalWrenchSmearLayer : PlayerDrawLayer
 	{

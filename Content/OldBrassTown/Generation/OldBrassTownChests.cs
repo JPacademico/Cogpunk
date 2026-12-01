@@ -8,17 +8,11 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.OldBrassTown.Generation
 {
 	/// <summary>
-	/// Old Brass Town's two special chests (user-set 2026-11-04), both holding "normal gold underground chest loot":
-	/// <list type="bullet">
-	/// <item>the buried cache (a Gold Chest sealed in the rock under the street) with the <see cref="Items.SheriffsKey"/>;</item>
-	/// <item>the bank vault's <see cref="BrassStrongboxTile"/>, locked, with the Sheriff's Revolver and a Broken Whistle.</item>
-	/// </list>
-	/// The loot is vanilla's own: <c>WorldGen.AddBuriedChest</c> fills the chest. Inside the underground desert vanilla would
-	/// make a Sandstone Chest with desert loot of any chest with no preset item (decompiled: <c>contain == 0 &amp;&amp;
-	/// IsUndergroundDesert</c>), so the primary item is picked here from vanilla's own Gold Chest lists for the depth
-	/// (<see cref="PickPrimary"/>, decompiled) and passed in; the rest (bars, potions, torches, coins...) is vanilla's.
-	/// <para>D0: world generation only, bounded, through <see cref="TileSafety"/>; a chest that can't be placed is logged
-	/// once and skipped.</para>
+	/// Old Brass Town's two special chests, both holding: The loot is vanilla's own: <c>WorldGen.AddBuriedChest</c>
+	/// fills the chest. Inside the underground desert vanilla would make a Sandstone Chest with desert loot of any
+	/// chest with no preset item (decompiled: <c>contain == 0 &amp;&amp; IsUndergroundDesert</c>), so the primary
+	/// item is picked here from vanilla's own Gold Chest lists for the depth (<see cref="PickPrimary"/>, decompiled)
+	/// and passed in; the rest (bars, potions, torches, coins.) is vanilla's.
 	/// </summary>
 	internal static class OldBrassTownChests
 	{

@@ -14,14 +14,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey.Weapons
 {
 	/// <summary>
-	/// The <see cref="IncenseMace"/>'s censer on its chain: vanilla's flail AI (<c>ProjAIStyleID.Flail</c>, ExampleMod 1.4.4's
-	/// <c>ExampleFlailProjectile</c>) under its own type, so none of vanilla's per-flail dust or sounds apply, with the Sunfury's
-	/// throw and retract speeds (<see cref="FlailStats"/>, decompiled 1.4.4 <c>Projectile.AI_015_Flails</c>, case 35). It
-	/// trails incense smoke (a puff every <see cref="SmokeOneIn"/> ticks, fewer while it spins).
-	/// <para>Drawn by hand: the gilt chain from the wielder's hand to the censer, a link every <see cref="LinkLength"/> px
-	/// (at most <see cref="MaxLinks"/>, D0), turned along the chain as vanilla's flail chains are; the censer always upright
-	/// (it hangs: it is never turned), on whole pixels.</para>
-	/// <para>D2: vanilla's flail sync (the owner's input drives the AI's state in <c>ai[0]</c>); visuals on clients only.</para>
+	/// The <see cref="IncenseMace"/>'s censer on its chain: vanilla's flail AI (<c>ProjAIStyleID.Flail</c>,
+	/// ExampleMod 1.4.4's <c>ExampleFlailProjectile</c>) under its own type, so none of vanilla's per-flail dust or
+	/// sounds apply, with the Sunfury's throw and retract speeds (<see cref="FlailStats"/>, decompiled 1.4.4
+	/// <c>Projectile.AI_015_Flails</c>, case 35). It trails incense smoke (a puff every <see cref="SmokeOneIn"/>
+	/// ticks, fewer while it spins).
+	/// <para>Drawn by hand: the gilt chain from the wielder's hand to the censer, a link every <see
+	/// cref="LinkLength"/> px, turned along the chain as vanilla's flail chains are; the censer always upright (it
+	/// hangs: it is never turned), on whole pixels.</para>
+	/// <para>Vanilla's flail sync (the owner's input drives the AI's state in <c>ai[0]</c>); visuals on clients
+	/// only.</para>
 	/// </summary>
 	public class IncenseMaceHead : CogpunkProjectile
 	{

@@ -6,8 +6,10 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Coghaven.Walls
 {
-	/// <summary>Palace Flagstone Wall (2026-11-06): the pavers a shade darker, behind the pagoda's rooms, the shrine and the
-	/// terraces of Coghaven. A placeable wall that makes valid housing.</summary>
+	/// <summary>
+	/// Palace Flagstone Wall: the pavers a shade darker, behind the pagoda's rooms, the shrine and the terraces of
+	/// Coghaven. A placeable wall that makes valid housing.
+	/// </summary>
 	public class PalaceFlagstoneWallTile : CogpunkWall
 	{
 		public override void SetStaticDefaults() {

@@ -11,11 +11,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// Tarmancer (user-set 2026-10-30): a claw of tar that summons <see cref="TarSlimeMinion"/>s, one minion slot each, which
-	/// hop after the summoner and spit globs of tar (<see cref="TarSlimeShot"/>, the item's damage, low knockback) at enemies
-	/// as often as the Hornet Staff's hornets sting; every glob coats its target in the Tar Plague. Crafted from a Slime Staff
-	/// and Condensed Tar. Set up like <c>MiceBot</c> (ExampleMod 1.4.4 <c>ExampleSimpleMinionItem</c>, spawned through SafeSpawn,
-	/// <c>originalDamage</c> set here, the crit line added back). Balance: docs/balance/weapons.csv (anchor: Hornet Staff).
+	/// Tarmancer: a claw of tar that summons <see cref="TarSlimeMinion"/>s, one minion slot each, which hop after
+	/// the summoner and spit globs of tar (<see cref="TarSlimeShot"/>, the item's damage, low knockback) at enemies
+	/// as often as the Hornet Staff's hornets sting; every glob coats its target in the Tar Plague. Crafted from a
+	/// Slime Staff and Condensed Tar.MiceBot</c> (ExampleMod 1.4.4 <c>ExampleSimpleMinionItem</c>, spawned through
+	/// SafeSpawn, <c>originalDamage</c> set here, the crit line added back).
 	/// </summary>
 	public class Tarmancer : CogpunkItem
 	{
@@ -27,7 +27,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 11;                              // user-set
+			Item.damage = 11;
 			Item.knockBack = 2f;                           // low (the Hornet Staff's)
 			Item.mana = 10;
 			Item.DamageType = DamageClass.Summon;

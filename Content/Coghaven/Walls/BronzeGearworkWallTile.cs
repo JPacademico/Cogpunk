@@ -6,7 +6,10 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Coghaven.Walls
 {
-	/// <summary>Bronze Gearwork Wall (2026-11-06): dark bronze machinery: the engine deck inside Coghaven's island, and the walls the big cogs turn on. A placeable wall that makes valid housing.</summary>
+	/// <summary>
+	/// Bronze Gearwork Wall: dark bronze machinery: the engine deck inside Coghaven's island, and the walls the big
+	/// cogs turn on. A placeable wall that makes valid housing.
+	/// </summary>
 	public class BronzeGearworkWallTile : CogpunkWall
 	{
 		public override void SetStaticDefaults() {

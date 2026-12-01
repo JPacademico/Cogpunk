@@ -20,43 +20,23 @@ using R = Cogpunk.Content.Underground.NPCs.DrillerRigData;
 namespace Cogpunk.Content.Underground.NPCs
 {
 	/// <summary>
-	/// The Driller (user, 2026-11-25: "a new enemy that can spawn on the underground called "driller" a drill bot that can drill
-	/// (phase through blocks like a worm) if it gets stuck while chasing the player, behaving like a worm enemy while driling but
-	/// a normal chasing enemy while not driling"): a brass mining bot on a tread with a cone drill.
-	/// <list type="bullet">
-	/// <item><b>Rolling</b>: it chases like a fighter (vanilla collision, gravity, a hop at walls).</item>
-	/// <item><b>Stuck</b> (the server judges): no headway for <see cref="StuckTicks"/> while it wants to move (SKILL §3.4: ticks
-	/// of almost no speed, not wall touches), or its target <see cref="FarRows"/> tiles above or below with no line to them for
-	/// <see cref="StrandedTicks"/> → it <b>bores in</b> (<see cref="BoreTicks"/>: the drill revs, a shriek, it tips nose
-	/// down).</item>
-	/// <item><b>Drilling</b>: a worm's head: no gravity, no tile collision, steering towards its target at most
-	/// <see cref="DrillTurn"/> radians a tick at <see cref="DrillSpeed"/> (vanilla's worms turn and accelerate the same way), dirt
-	/// and grinding while inside rock. It surfaces only where its whole hitbox is in open air (never inside a block), after at
-	/// least <see cref="MinDrillTicks"/>, once near its target or in sight of it, or after <see cref="MaxDrillTicks"/> in any
-	/// open air; then it falls and rolls again. Nothing is dug out of the world: it phases through.</item>
-	/// <item>Mechanical (Hit the Joints, the Screwdriver); immune to poison.</item>
-	/// </list>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv): between the cavern's Undead Miner (terraria.wiki.gg 1.4.4 Expert
-	/// pre-Hardmode: 140 life, 9 defense, 44 contact) and Hardmode's Digger (400 / 10-30 / 56-90): a pre-Hardmode cavern
-	/// machine. Drops 3-6 of one base ore it bored through (copper, tin, iron or lead) and 1-3 Rusted Cogs.</para>
-	/// <para>D2: the server decides when it bores in and surfaces (state in <c>ai[0]</c>, the switches synced); while drilling it
-	/// syncs its position and velocity every <see cref="DrillSyncTicks"/> ticks (worms do it often too); every side steers the
-	/// same way between syncs. D0: the open-air test is vanilla's bounded <c>Collision.SolidCollision</c> over its hitbox; every
-	/// timer capped; never stuck in a block (it can't surface inside one, and drilling has no limit while buried). D1: no
-	/// allocation per tick.</para>
+	/// The Driller.
+	/// <para>The server decides when it bores in and surfaces (state in <c>ai[0]</c>, the switches synced); while
+	/// drilling it syncs its position and velocity every <see cref="DrillSyncTicks"/> ticks (worms do it often too);
+	/// every side steers the same way between syncs.</para>
 	/// </summary>
 	public class Driller : GridWalkerNPC
 	{
 		private enum Phase { Roll, Bore, Drill }
 
-		public const int Life = 96, ContactDamage = 19, Defense = 8;    // 0.2.4: Life 240 -> 96, ContactDamage 48 -> 19; 0.2.5 (user, 2026-11-27: reduce armor): Defense 14 -> 8
+		public const int Life = 96, ContactDamage = 19, Defense = 8;
 		public const float KnockbackResist = 0.5f;         // Terraria stores the fraction of incoming knockback applied
 		public const float RollSpeed = 2.4f, RollAccel = 0.08f, JumpSpeed = 6.5f;
 		public const int StuckTicks = 90, StrandedTicks = 150, FarRows = 8;
 		public const int BoreTicks = 24, MinDrillTicks = 40, MaxDrillTicks = 6 * 60, DrillSyncTicks = 12;
 		public const float DrillSpeed = 5f, DrillAccel = 0.12f, DrillTurn = 0.06f;
 		public const float SurfaceRange = 6f * 16f, SightRange = 18f * 16f;
-		public const float SpawnWeight = 0.08f;                  // 0.2.4 (user: "too common to spawn underground ... reduce his spawn chance a bit"): 0.12 -> 0.08
+		public const float SpawnWeight = 0.08f;
 
 		private static Asset<Texture2D> glow, drillSheet, drillGlow;
 
@@ -97,7 +77,7 @@ namespace Cogpunk.Content.Underground.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = R.BodyRight - R.BodyLeft;
 			NPC.height = -R.BodyTop;
 			SetExpertStats(Life, ContactDamage, Defense);
@@ -121,7 +101,6 @@ namespace Cogpunk.Content.Underground.NPCs
 				ItemDropRule.Common(ItemID.IronOre, 1, 3, 6), ItemDropRule.Common(ItemID.LeadOre, 1, 3, 6)));
 			npcLoot.Add(basicOres);
 
-			// 0.3.0 (user, 2026-11-27: "driller+ ... make so drillers drop better ores and has chance to drop gems now")
 			LeadingConditionRule upgraded = new(new DrillerPlusCondition());
 			upgraded.OnSuccess(new OneFromRulesRule(1, ItemDropRule.Common(ItemID.SilverOre, 1, 4, 7), ItemDropRule.Common(ItemID.TungstenOre, 1, 4, 7),
 				ItemDropRule.Common(ItemID.GoldOre, 1, 4, 7), ItemDropRule.Common(ItemID.PlatinumOre, 1, 4, 7)));

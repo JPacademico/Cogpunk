@@ -14,14 +14,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 {
 	/// <summary>
-	/// A wagon of the <see cref="CursedTrainWhistle"/>'s ghost train (one minion slot, one per blow after the first): a little
-	/// ghost passenger car hitched behind the <see cref="GhostTrainEngine"/>, which places it on its path every tick (its
-	/// <c>ai[1]</c> names the engine, <c>ai[0]</c> is its ticket: its place in the train). It hits whatever it passes
-	/// through, once a run (<see cref="GhostTrainEngine.HitCooldown"/>-tick immunity of its own: user, 2026-11-09, "dealing
-	/// damage for every wagon that hits"), only while the engine is charging, each hit on an enemy <see cref="GhostTrainEngine.FalloffPerHit"/>
-	/// times the segment's before it on that enemy that run (<see cref="GhostTrainEngine.NextHitScale"/>). Without its engine
-	/// it lets go (the owner removes it).
-	/// <para>D2: placed on every client by every client's engine; hits are the owner's. D1: no allocation.</para>
+	/// A wagon of the <see cref="CursedTrainWhistle"/>'s ghost train (one minion slot, one per blow after the
+	/// first): a little ghost passenger car hitched behind the <see cref="GhostTrainEngine"/>, which places it on
+	/// its path every tick (its <c>ai[1]</c> names the engine, <c>ai[0]</c> is its ticket: its place in the train).
+	/// It hits whatever it passes through, once a run, only while the engine is charging, each hit on an enemy <see
+	/// cref="GhostTrainEngine.FalloffPerHit"/> times the segment's before it on that enemy that run (<see
+	/// cref="GhostTrainEngine.NextHitScale"/>). Without its engine it lets go (the owner removes it).
 	/// </summary>
 	public class GhostTrainWagon : CogpunkProjectile
 	{
@@ -104,7 +102,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 				modifiers.SetCrit();                              // summon damage skips vanilla's crit roll (the owner's roll)
 			}
 			if (Engine != null) {
-				modifiers.SourceDamage *= Engine.NextHitScale(target.whoAmI);   // 12% less than the segment before, same run
+				modifiers.SourceDamage *= Engine.NextHitScale(target.whoAmI);
 			}
 		}
 

@@ -12,14 +12,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 {
 	/// <summary>
-	/// A cloud of the glowing mushrooms' spores: 4 x 4 tiles for 1.5 s that hurts and confuses the players inside it (user,
-	/// 2026-11-25, the Fungimancer's falling mushrooms: "if destroyed or when it lands on the ground it should burst a 4x4 spore
-	/// cloud that lasts 1.5 seconds and damage and aply confusion to players who touch it"; the Toadstools "burst into a spore
-	/// cloud when killed", the same cloud). Vanilla's Confused (<see cref="ConfusionTicks"/>, the same 2 s as the mushrooms'
-	/// touch). Hostile, spawned by the server; the damage is the spawner's (<c>ExpertStats.HostileProjectile</c>). It hurts only
-	/// while it is thick (not in its last <see cref="ThinTicks"/>); a player's hurt immunity keeps it to one hit at a time.
-	/// <para>Art: art/bosses/fungimancer/make_toadstool_art.py (6 frames: billowing, then thinning; faded in code at the end).
-	/// D1: a little light and at most one dust a tick, clients only.</para>
+	/// A cloud of the glowing mushrooms' spores: 4 x 4 tiles for 1.5 s that hurts and confuses the players inside
+	/// it. Vanilla's Confused (<see cref="ConfusionTicks"/>, the same 2 s as the mushrooms' touch). Hostile, spawned
+	/// by the server; the damage is the spawner's (<c>ExpertStats.HostileProjectile</c>). It hurts only while it is
+	/// thick (not in its last <see cref="ThinTicks"/>); a player's hurt immunity keeps it to one hit at a time.
 	/// </summary>
 	public class SporeCloud : CogpunkProjectile
 	{
@@ -60,8 +56,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 
 		public override bool CanHitPlayer(Player target) => Projectile.timeLeft > ThinTicks;
 
-		/// <summary>Each frame's cloud, game px (SporeCloud.png's opaque bounds, 2026-11-25): it hurts only as far as it is drawn,
-		/// the whole 4 x 4 tiles once it has billowed out (tools/check_hitboxes.py).</summary>
+		/// <summary>
+		/// Each frame's cloud, game px: it hurts only as far as it is drawn, the whole 4 x 4 tiles once it has billowed
+		/// out.
+		/// </summary>
 		private static readonly Point[] FrameSize = { new(38, 38), new(54, 56), new(60, 62), new(58, 60), new(52, 52), new(48, 46) };
 
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {

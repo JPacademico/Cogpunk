@@ -9,15 +9,16 @@ namespace Cogpunk.Content.Scrap.Armor
 	/// <summary>
 	/// Scrap armor effects that need per-player state: the leggings' softer landings and the set bonus cog volley.
 	/// <para>Cog volley: while the player moves, a timer fills; every <see cref="CogInterval"/> ticks of movement a
-	/// <see cref="ScrapCogProjectile"/> is lobbed. With an enemy in line of sight within <see cref="CogRange"/> it is aimed
-	/// at that enemy: the launch angle is the low arc that lands on it under the cog's gravity (<see cref="AimLob"/>).
-	/// With none near it is thrown from the player's back, up and behind them. Gravity pulls it into an arc and it bounces
-	/// along the ground. Runs on the owning client only; the projectile syncs itself (D2).</para>
+	/// <see cref="ScrapCogProjectile"/> is lobbed. With an enemy in line of sight within <see cref="CogRange"/> it
+	/// is aimed at that enemy: the launch angle is the low arc that lands on it under the cog's gravity (<see
+	/// cref="AimLob"/>). With none near it is thrown from the player's back, up and behind them. Gravity pulls it
+	/// into an arc and it bounces along the ground. Runs on the owning client only; the projectile syncs
+	/// itself.</para>
 	/// </summary>
 	public sealed class ScrapArmorPlayer : ModPlayer
 	{
-		public const int CogInterval = 45;                  // 0.75 s
-		public const int CogDamage = 40;                  // 70 -> 40 (user nerf, 2026-10-28)
+		public const int CogInterval = 45;
+		public const int CogDamage = 40;
 		public const float CogKnockback = 2f;
 		public const float CogSpeed = 10f;
 		public const float CogRange = 25 * 16f;             // the arc reaches about 21 tiles on flat ground, bounces carry it on
@@ -76,10 +77,10 @@ namespace Cogpunk.Content.Scrap.Armor
 		}
 
 		/// <summary>
-		/// Launch velocity of length <see cref="CogSpeed"/> whose arc under <see cref="ScrapCogProjectile.Gravity"/> passes
-		/// through <paramref name="offset"/>: the low solution of tan(a) = (v² - sqrt(v⁴ - g(g·x² + 2·y·v²))) / (g·x), with y
-		/// measured upward. Out of reach (negative root), the 45-degree throw goes as far as it can toward the target.
-		/// Pure math, no allocation; the result is always finite (D0).
+		/// Launch velocity of length <see cref="CogSpeed"/> whose arc under <see cref="ScrapCogProjectile.Gravity"/>
+		/// passes through <paramref name="offset"/>: the low solution of tan(a) = (v² - sqrt(v⁴ - g(g·x² + 2·y·v²))) /
+		/// (g·x), with y measured upward. Out of reach (negative root), the 45-degree throw goes as far as it can
+		/// toward the target. Pure math, no allocation; the result is always finite.
 		/// </summary>
 		public static Vector2 AimLob(Vector2 offset) {
 			const float g = ScrapCogProjectile.Gravity;

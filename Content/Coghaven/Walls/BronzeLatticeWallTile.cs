@@ -6,7 +6,10 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Coghaven.Walls
 {
-	/// <summary>Bronze Lattice Wall (2026-11-06): a see-through bronze fret lattice (the square 'hui' pattern): the palace's windows. A placeable wall that makes valid housing.</summary>
+	/// <summary>
+	/// Bronze Lattice Wall: a see-through bronze fret lattice (the square 'hui' pattern): the palace's windows. A
+	/// placeable wall that makes valid housing.
+	/// </summary>
 	public class BronzeLatticeWallTile : CogpunkWall
 	{
 		public override void SetStaticDefaults() {

@@ -14,12 +14,10 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Bosses.Fungimancer
 {
 	/// <summary>
-	/// The Fungimancer's world state: its defeat (a world flag, synced with the world data), the living boss (tracked each
-	/// tick), and the rainbow mushrooms standing (user-set 2026-11-19: "only one rainbow mushroom at a time per biome"): the
-	/// server keeps their tiles in a list saved with the world (no world scan), checked and pruned whenever a new one may
-	/// grow (<see cref="RainbowMushroomGrowth"/>); breaking one wakes the boss there (<see cref="SpawnFrom"/>).
-	/// D0: the list is capped at <see cref="MaxMushrooms"/>; every saved point is checked against the world and the tile
-	/// before use; loops bounded. D2: growth and spawning are the server's; the tile change is sent as a tile square.
+	/// The Fungimancer's world state: its defeat (a world flag, synced with the world data), the living boss
+	/// (tracked each tick), and the rainbow mushrooms standing: the server keeps their tiles in a list saved with
+	/// the world (no world scan), checked and pruned whenever a new one may grow (<see
+	/// cref="RainbowMushroomGrowth"/>); breaking one wakes the boss there (<see cref="SpawnFrom"/>).
 	/// </summary>
 	public sealed class FungimancerSystem : ModSystem
 	{
@@ -142,11 +140,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 	}
 
 	/// <summary>
-	/// The rainbow mushroom's growth (user-set 2026-11-19: "a very rare chance for a rainbow mushroom (like a normal blue mushroom
-	/// but rainbow colored on the cap) to spawn in the place of a blue mushroom on this biome (only one rainbow mushroom at a time
-	/// per biome)"): each random tile update of a glowing mushroom (vanilla's <c>TileID.MushroomPlants</c>) turns it into one in
-	/// <see cref="OneIn"/> (my call; a biome of ~200 mushrooms sees one about every hour of play), unless one already stands
-	/// within <see cref="BiomeRange"/> tiles (one biome). Server only (vanilla runs random updates there).
+	/// The rainbow mushroom's growth: each random tile update of a glowing mushroom (vanilla's
+	/// <c>TileID.MushroomPlants</c>) turns it into one in <see cref="OneIn"/>, unless one already stands within <see
+	/// cref="BiomeRange"/> tiles (one biome). Server only (vanilla runs random updates there).
 	/// </summary>
 	public sealed class RainbowMushroomGrowth : GlobalTile
 	{

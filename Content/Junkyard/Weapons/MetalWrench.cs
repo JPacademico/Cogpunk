@@ -20,44 +20,23 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// Metal Wrench (user-set 2026-10-30): a big, slow wrench of polished metal swung like a sword (<see cref="UseTime"/>
-	/// ticks a swing). Redrawn 2026-11-03 (user: "a big thick metal wrench the size of a sword like the Blade of Grass"):
-	/// a 68x68 pipe wrench drawn from the user's reference image (a long silver handle with a hanging hole, the knurled
-	/// nut, the heel and hook jaws), the Blade of Grass's 1.4.4 sprite size (a swing's hitbox is the sprite's frame, decompiled
-	/// <c>Player.ItemCheck_GetMeleeHitbox</c>; the item's own 40x40 is only its hitbox on the ground, as the Blade of
-	/// Grass's) that deals +<see cref="MechanicalBonus"/>% to mechanical enemies
-	/// (<see cref="CogpunkSets.Mechanical"/>, like the Screwdriver).
-	/// <para>It swings towards the cursor: each swing, auto-swing included, turns the player to the cursor's side as it starts
-	/// (user, 2026-11-26: it kept the first click's side "until the player lets go and clicks again"; vanilla only turns a
-	/// player for items that shoot, decompiled <c>Player.ItemCheck_Shoot</c>). Its right-click parry was taken off on
-	/// 2026-11-26 (user: "remove the parry passive as we will use in another weapon on the future"): the parry and riposte
-	/// live on in <see cref="MetalWrenchPlayer"/> for a weapon that declares <see cref="IParryWeapon"/>.</para>
-	/// Balance: docs/balance/weapons.csv (anchor: Blade of Grass).
-	/// <para><b>The slam</b> (user, 2026-11-05b: "change the attack animation for the metal wrench to look like a faster (in
-	/// animation, not in use time) slam that stops on the ground/player foot line, like the updated terraria chlorophyte
-	/// claymore does"; 1.4.5.7 reworked the Claymore into a ground slam, terraria.wiki.gg): the same <see cref="UseTime"/>,
-	/// a new curve over it (fractions of the use, so attack speed scales it). It heaves the wrench up from the ground and
-	/// back over the head (to <see cref="LiftEnd"/>), hangs there (<see cref="HangEnd"/>), slams it down through
-	/// <see cref="RaisedAngle"/> to the ground in a sixth of the use, accelerating (<see cref="ImpactAt"/>: the jaws strike
-	/// the player's foot line, <see cref="GroundAngle"/>, never below it), recoils off it (<see cref="BounceEnd"/>) and rests
-	/// there to the end. It hits only while it comes down and recoils (vanilla's one hit per enemy a swing), along the head
-	/// and the shaft as drawn (<see cref="CanMeleeAttackCollideWithNPC"/>, swept over the last tick). The strike throws the
-	/// ground's own dust and sparks with a heavy thud and shakes the swinger's screen a little; in the air it whiffs.
-	/// The arm turns with it (composite arms, <see cref="SwingPose"/>); <see cref="MetalWrenchSmearLayer"/> trails the fast
-	/// part. D2: everything follows the synced use (itemAnimation, direction) on every client; only the hits are the
-	/// owner's, as vanilla's. D1: arithmetic only.</para>
+	/// Metal Wrench: a big, slow wrench of polished metal swung like a sword (<see cref="UseTime"/> ticks a swing).
+	/// Redrawn a 68x68 pipe wrench drawn from the user's reference image (a long silver handle with a hanging hole,
+	/// the knurled nut, the heel and hook jaws), the Blade of Grass's 1.4.4 sprite size (a swing's hitbox is the
+	/// sprite's frame, decompiled <c>Player.ItemCheck_GetMeleeHitbox</c>; the item's own 40x40 is only its hitbox on
+	/// the ground, as the Blade of Grass's) that deals +<see cref="MechanicalBonus"/>% to mechanical enemies (<see
+	/// cref="CogpunkSets.Mechanical"/>, like the Screwdriver).
+	/// <para>It swings towards the cursor: each swing, auto-swing included, turns the player to the cursor's side as
+	/// it starts. Its right-click parry was taken off: the parry and riposte live on in <see
+	/// cref="MetalWrenchPlayer"/> for a weapon that declares <see cref="IParryWeapon"/>.</para>
 	/// </summary>
 	public class MetalWrench : CogpunkItem
 	{
-		/// <summary>32 (user-set 2026-10-30), +20% (user, 2026-11-05: "increase the damage of the metal wrench in 20% since
-		/// it does not shoot projectiles"): 38.4, rounded to 38; 4 less (user, 2026-11-26: "nerf metal wrench damage by 4
-		/// points"): 34.</summary>
 		public const int Damage = 34;
 		public const int UseTime = 30;
-		public const int MechanicalBonus = 50;            // percent
+		public const int MechanicalBonus = 50;
 
-
-		// --- the slam (2026-11-05b): fractions of the use; angles in the facing frame (radians, 0 ahead, + down) -------
+		// the slam: fractions of the use; angles in the facing frame (radians, 0 ahead, + down)
 		public const float LiftEnd = 0.2f, HangEnd = 0.26f, ImpactAt = 0.42f, BounceEnd = 0.54f;
 		public const float RaisedAngle = -2.7f;           // up and behind the head
 		public const float HangDrift = 0.06f;             // the wind-up's last inch further back
@@ -78,7 +57,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = 2;                                 // + the player's base 4% = 6% (user-set)
+			Item.crit = 2;
 			Item.knockBack = 6.5f;
 			Item.DamageType = DamageClass.Melee;
 			Item.useStyle = ItemUseStyleID.Swing;
@@ -108,11 +87,9 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			}
 		}
 
-		// ------------------------------------------------------------------------------------------------------------
 		// The slam
-		// ------------------------------------------------------------------------------------------------------------
 
-		/// <summary>0..1: how far <paramref name="player"/>'s swing has run (every side counts the same synced ticks).</summary>
+		/// <summary>0.1: how far <paramref name="player"/>'s swing has run (every side counts the same synced ticks).</summary>
 		public static float Done(Player player, int ticksBack = 0) {
 			int max = Math.Max(1, player.itemAnimationMax);
 			return 1f - (player.itemAnimation + ticksBack) / (float)max;
@@ -247,7 +224,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			CreateRecipe()
 				.AddIngredient<PolishedMetal>(22)
 				.AddIngredient<CondensedTar>(4)
-				.AddIngredient<RustedCog>(19)                          // 16 -> 19, x1.2 rounded (user, 2026-11-26)
+				.AddIngredient<RustedCog>(19)
 				.AddTile(TileID.Anvils)
 				.Register();
 		}

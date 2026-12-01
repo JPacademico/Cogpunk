@@ -7,24 +7,26 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// The Mechanist's reforges (user, 2026-11-12: "add new balanced cohesive reforge tiers to the mechanist weapons class;
-	/// verify the already existing tiers for the default terraria class weapons (like mythical or legendary) for reference").
-	/// <para>Built on vanilla's own class sets (decompiled <c>Item.TryGetPrefixStatMultipliersForItem</c>, 1.4.4): every
-	/// class has a set where one stat is its own (mana for magic: Mystic, Adept, Masterful, Inept, Ignorant, Deranged,
-	/// Intense, Taboo, Celestial, Furious, Manic, and Mythical at the top; size for melee, velocity for ranged), and the
-	/// universal weapon prefixes on top. The Mechanist's own stat is the steam a use costs, so these twelve are the magic
-	/// set line for line with steam in mana's place: the same damage, speed, crit and knockback numbers and the same steam
-	/// steps as vanilla's mana ones. The best, <see cref="Overclocked"/>, is Mythical's twin (+15% damage, +10% speed,
-	/// +5% crit, +15% knockback, -10% steam), matching Legendary and Unreal in strength and value.</para>
-	/// <para>How they roll (decompiled <c>PrefixLoader.Roll</c>): a Mechanist weapon's damage class isn't melee, ranged or
-	/// magic, so vanilla gives it the universal weapon category (<c>ModItem.WeaponPrefix</c>); these sit in that category
-	/// and <see cref="CanRoll"/> only for Mechanist weapons, so a Mechanist weapon rolls from the universal set plus these
-	/// twelve, each weighted 1 like a vanilla prefix, exactly as a magic weapon rolls from the universal and magic sets.</para>
-	/// <para>Steam: <see cref="Apply"/> puts the multiplier on the item (<see cref="MechanistWeapon.PrefixSteamMultiplier"/>,
-	/// rounded like vanilla's mana); a prefix whose steam step wouldn't change the cost is refused, as vanilla refuses a
-	/// mana prefix that rounds to nothing (<see cref="AllStatChangesHaveEffectOn"/>), so a 2-steam weapon simply rolls
-	/// another. Value: vanilla's formula plus the steam term the way it has the mana one (<c>(2 - mult)</c>), so rarity
-	/// moves the same way (decompiled <c>Item.Prefix</c>). Localization: <c>Mods.Cogpunk.Prefixes.&lt;Name&gt;.DisplayName</c>.</para>
+	/// The Mechanist's reforges.
+	/// <para>Built on vanilla's own class sets (decompiled <c>Item.TryGetPrefixStatMultipliersForItem</c>, 1.4.4):
+	/// every class has a set where one stat is its own (mana for magic: Mystic, Adept, Masterful, Inept, Ignorant,
+	/// Deranged, Intense, Taboo, Celestial, Furious, Manic, and Mythical at the top; size for melee, velocity for
+	/// ranged), and the universal weapon prefixes on top. The Mechanist's own stat is the steam a use costs, so
+	/// these twelve are the magic set line for line with steam in mana's place: the same damage, speed, crit and
+	/// knockback numbers and the same steam steps as vanilla's mana ones. The best, <see cref="Overclocked"/>, is
+	/// Mythical's twin (+15% damage, +10% speed, +5% crit, +15% knockback, -10% steam), matching Legendary and
+	/// Unreal in strength and value.</para>
+	/// <para>How they roll (decompiled <c>PrefixLoader.Roll</c>): a Mechanist weapon's damage class isn't melee,
+	/// ranged or magic, so vanilla gives it the universal weapon category (<c>ModItem.WeaponPrefix</c>); these sit
+	/// in that category and <see cref="CanRoll"/> only for Mechanist weapons, so a Mechanist weapon rolls from the
+	/// universal set plus these twelve, each weighted 1 like a vanilla prefix, exactly as a magic weapon rolls from
+	/// the universal and magic sets.</para>
+	/// <para>Steam: <see cref="Apply"/> puts the multiplier on the item (<see
+	/// cref="MechanistWeapon.PrefixSteamMultiplier"/>, rounded like vanilla's mana); a prefix whose steam step
+	/// wouldn't change the cost is refused, as vanilla refuses a mana prefix that rounds to nothing (<see
+	/// cref="AllStatChangesHaveEffectOn"/>), so a 2-steam weapon simply rolls another. Value: vanilla's formula plus
+	/// the steam term the way it has the mana one (<c>(2 - mult)</c>), so rarity moves the same way (decompiled
+	/// <c>Item.Prefix</c>). Localization: <c>Mods.Cogpunk.Prefixes.&lt;Name&gt;.DisplayName</c>.</para>
 	/// </summary>
 	public abstract class MechanistPrefix : ModPrefix
 	{

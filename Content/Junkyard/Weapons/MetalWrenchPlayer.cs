@@ -11,26 +11,26 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// A weapon whose right click is the parry below (<see cref="MetalWrenchPlayer"/>). None has it since 2026-11-26: the Metal
-	/// Wrench lost it (user: "remove the parry passive as we will use in another weapon on the future"); the weapon that gets it
-	/// declares this, calls <see cref="MetalWrenchPlayer.BeginSwing"/> from its <c>UseItem</c>,
-	/// <see cref="WrenchParry.ApplyRiposte"/> from its <c>ModifyHitNPC</c> and <see cref="MetalWrenchPlayer.OnSwingHit"/> from
-	/// its <c>OnHitNPC</c>, and pays <see cref="WrenchParry.ParrySteamCost"/> as an <see cref="ISteamSkill"/>.
+	/// A weapon whose right click is the parry below (<see cref="MetalWrenchPlayer"/>). None has it: the Metal
+	/// Wrench lost it; the weapon that gets it declares this, calls <see cref="MetalWrenchPlayer.BeginSwing"/> from
+	/// its <c>UseItem</c>, <see cref="WrenchParry.ApplyRiposte"/> from its <c>ModifyHitNPC</c> and <see
+	/// cref="MetalWrenchPlayer.OnSwingHit"/> from its <c>OnHitNPC</c>, and pays <see
+	/// cref="WrenchParry.ParrySteamCost"/> as an <see cref="ISteamSkill"/>.
 	/// </summary>
 	public interface IParryWeapon : IRightClickSkill
 	{
 	}
 
-	/// <summary>The parry's numbers (user-set 2026-10-30 / 2026-11-04 on the Metal Wrench) and who wields it.</summary>
+	/// <summary>The parry's numbers and who wields it.</summary>
 	public static class WrenchParry
 	{
-		public const int ParryTicks = 60;                 // a 1 s window (user-set)
-		public const int CooldownTicks = 180;             // 3 s (user-set), from the end of the guard
-		public const float RiposteMultiplier = 2.5f;      // user-set
+		public const int ParryTicks = 60;
+		public const int CooldownTicks = 180;
+		public const float RiposteMultiplier = 2.5f;
 		public const int RiposteBuffTicks = 18000;        // it waits for the next swing (5 min, then it fades)
-		public const int SlowMotionTicks = 42;            // 0.7 s (user, 2026-11-26: every slow motion "should last 0.7 seconds now")
-		public const float SlowMotionSpeed = 0.2f;        // "slows 80%" (user-set)
-		public const int ParrySteamCost = 10;             // user-set 2026-11-04
+		public const int SlowMotionTicks = 42;
+		public const float SlowMotionSpeed = 0.2f;
+		public const int ParrySteamCost = 10;
 
 		/// <summary>The held item parries: an <see cref="IParryWeapon"/>, or a Combinator product whose right click is one's
 		/// (<see cref="RightClickOwner"/>).</summary>
@@ -49,7 +49,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 				return;
 			}
 			modifiers.SourceDamage *= RiposteMultiplier;
-			float gloves = SpringGlovesPlayer.BonusFor(player, wrench.RiposteSteam);   // the parry's steam (user, 2026-11-04)
+			float gloves = SpringGlovesPlayer.BonusFor(player, wrench.RiposteSteam);
 			if (gloves > 0f) {
 				modifiers.SourceDamage += gloves;
 				modifiers.Knockback += gloves;
@@ -58,28 +58,9 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	}
 
 	/// <summary>
-	/// The parry and riposte (user-set 2026-10-30 on the Metal Wrench, kept for a future <see cref="IParryWeapon"/>), on the
-	/// owning client.
-	/// <list type="bullet">
-	/// <item><b>Guard</b>: a right click with the wrench in hand, idle, under the same conditions vanilla checks before a
-	/// right-click feature (decompiled <c>Player.ItemCheck_ManageRightClickFeatures</c>: not over the UI, no tile or NPC
-	/// interaction this tick, a fresh press), and not cooling down; it costs <see cref="WrenchParry.ParrySteamCost"/> steam
-	/// (user, 2026-11-04: <see cref="SteamPlayer.TryPayAttack"/>, a Mechanist weapon's rules: no tank, no parry and a hint;
-	/// too little steam, an overheat after the guard), and the click is used up either way so a refusal can't repeat every tick. It lasts
-	/// <see cref="WrenchParry.ParryTicks"/>; a <see cref="MetalWrenchGuard"/> shows it to everyone.</item>
-	/// <item><b>Parry</b>: vanilla asks the hit player's own client before every dodgeable hit (decompiled
-	/// <c>Player.Hurt</c>: <c>PlayerLoader.FreeDodge</c> only when <c>whoAmI == Main.myPlayer</c>), which is where contact
-	/// and hostile projectile hits on a player are decided. A hit from an NPC or a hostile projectile during the guard is
-	/// refused: a <see cref="MetalClash"/> where it struck, the riposte buff, the cooldown, and vanilla's usual hurt
-	/// immunity (40 ticks, 80 with a Cross Necklace) so the same enemy can't land a second later.</item>
-	/// <item><b>Riposte</b>: the next swing (the weapon's <c>UseItem</c>) carries it to its end, whether it lands or
-	/// not; every NPC it hits takes x<see cref="WrenchParry.RiposteMultiplier"/>, plus the Spring Gloves' bonus for the steam
-	/// the parry took (<see cref="RiposteSteam"/>); the first boss or mini-boss it hits sets off a boss clash
-	/// (<see cref="MetalClash"/> mode 1: every side slows down when it arrives).</item>
-	/// </list>
-	/// D2: the state is the owner's; others see the guard projectile, the clash projectile and the two buffs (vanilla
-	/// sends the local player's buff list whenever it changes, decompiled <c>Main</c>: <c>NetMessage.SendData(50)</c>).
-	/// D1: a few ints and bools; nothing allocates.
+	/// The parry and riposte, on the owning client. The state is the owner's; others see the guard projectile, the
+	/// clash projectile and the two buffs (vanilla sends the local player's buff list whenever it changes,
+	/// decompiled <c>Main</c>: <c>NetMessage.SendData(50)</c>).
 	/// </summary>
 	public sealed class MetalWrenchPlayer : ModPlayer
 	{
@@ -207,7 +188,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			return true;
 		}
 
-		/// <summary>An NPC's touch or a hostile projectile; out: where it came from. Indices validated (D0).</summary>
+		/// <summary>An NPC's touch or a hostile projectile; out: where it came from. Indices validated.</summary>
 		private static bool FromEnemy(PlayerDeathReason source, out Vector2 at) {
 			at = Vector2.Zero;
 			if (source == null) {

@@ -11,13 +11,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Scrap.Weapons
 {
-	/// <summary>
-	/// The Scrappy Wand's bolt: a small, fast yellow bolt (two updates per tick, so it moves 26 px/tick without skipping
-	/// thin targets) that breaks on its first hit or tile, and after <see cref="SparkAfterBlocks"/> blocks (240 px) traveled
-	/// turns into a normal Terraria spark (<c>ProjectileID.WandOfSparkingSpark</c>; user, 2026-11-28: "'scrappy wand'
-	/// projectiles should become normal terraria sparks after 15 blocks traveled"). Drawn at full brightness; friendly colours
-	/// come from the Brass ramp (D3 colour code).
-	/// </summary>
+	/// <summary>The Scrappy Wand's bolt. Drawn at full brightness; friendly colours come from the Brass ramp.</summary>
 	public class ScrappyWandBolt : CogpunkProjectile
 	{
 		public const float SparkAfterBlocks = 15f;

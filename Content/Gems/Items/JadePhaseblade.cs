@@ -8,13 +8,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Gems.Items
 {
 	/// <summary>
-	/// Jade Phaseblade (Lâmina de Fase de Jade), the phaseblade of the default gem crafts (user, 2026-11-09: "phase saber";
-	/// vanilla's gems make a Phaseblade, upgraded to a Phasesaber in Hardmode, so jade makes both: <see cref="JadePhasesaber"/>).
-	/// 15 Meteorite Bars and 10 <see cref="Jade"/> at an anvil, with vanilla's numbers (decompiled 1.4.4 <c>Recipe</c>: item
-	/// 117 x15 + 10 gems, tile 16; <c>Item.SetDefaults</c> 198-203: 26 damage, use time 18, knockback 3, 40x40, the beam's
-	/// hum, Blue rarity, value 27000). Drawn at full brightness and lighting its swing, as vanilla's are
-	/// (<c>Item.GetAlpha</c> returns white for them; <c>Player.ItemCheck</c> lights the item: a jade green here).
-	/// Balance: docs/balance/weapons.csv. Art: art/gems/make_jade_art.py.
+	/// Jade Phaseblade, the phaseblade of the default gem crafts. 15 Meteorite Bars and 10 <see cref="Jade"/> at an
+	/// anvil, with vanilla's numbers (decompiled 1.4.4 <c>Recipe</c>: item 117 x15 + 10 gems, tile 16;
+	/// <c>Item.SetDefaults</c> 198-203: 26 damage, use time 18, knockback 3, 40x40, the beam's hum, Blue rarity,
+	/// value 27000). Drawn at full brightness and lighting its swing, as vanilla's are (<c>Item.GetAlpha</c> returns
+	/// white for them; <c>Player.ItemCheck</c> lights the item.
 	/// </summary>
 	public class JadePhaseblade : CogpunkItem
 	{
@@ -40,10 +38,9 @@ namespace Cogpunk.Content.Gems.Items
 			Item.value = 27000;
 		}
 
-		// --- the swing (0.2.3: directional, user rule 2026-11-26: "our melee weapons for the mod must have directional swings that
-		// actualy track cursor position"; Core/Combat/DirectionalSwing). The sprite measured along its diagonal from the corner the
-		// game draws it from (game px at scale 1): the hilt to 16, the jade blade from 16 to the tip at 52, 4 px either side (JadePhaseblade.png, 40 x 40;
-		// a little wider to hit, as vanilla's phaseblades)
+		// the swing. The sprite measured along its diagonal from the corner the game draws it from (game px at scale
+		// 1): the hilt to 16, the jade blade from 16 to the tip at 52, 4 px either side (JadePhaseblade.png, 40 x 40; a
+		// little wider to hit, as vanilla's phaseblades)
 		public const float GripFromCorner = 6f, BladeFrom = 16f, BladeTo = 52f, BladeRadius = 8f;
 
 		/// <summary>Vanilla's arc turned to the cursor (<see cref="DirectionalSwing"/>): the wielder turned to the cursor's side as

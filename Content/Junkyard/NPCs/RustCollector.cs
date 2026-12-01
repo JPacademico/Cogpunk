@@ -15,22 +15,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.NPCs
 {
 	/// <summary>
-	/// Rust Collector: a headless, boxy scrap bin on two rollers (0.8x a player's height, user-set 2026-10-27), the
-	/// Junkyard's common enemy. It
-	/// rolls at its target and keeps accelerating the longer it rolls the same way (<see cref="BaseAccel"/> ramping to
-	/// <see cref="MaxAccel"/> over <see cref="RampTicks"/>, up to <see cref="MaxSpeed"/>), so it overshoots, skids, turns and
-	/// comes back faster. Slamming into a wall at speed stuns it for <see cref="StunTicks"/> ticks; met at a crawl, a wall or a
-	/// ledge it can't roll up is jumped (user, 2026-11-26: "make so the rust collector can jump (it is getting stuck on
-	/// terrain every time)"; it only rolled over one-tile steps): the server reads the wall's height in front of it and
-	/// hops just over it (<see cref="TryJump"/>). Its ram throws players hard, the harder the faster it was rolling
-	/// (user-set 2026-10-27): knockback <see cref="BaseKnockback"/> + <see cref="KnockbackPerSpeed"/> per px/tick of speed
-	/// (vanilla's contact knockback is 4.5; 12 at full speed), thrown the way it was rolling.
-	/// <para>Stats (user-set 2026-10-26, Expert values like every Cogpunk number, see <see cref="ExpertStats"/>;
-	/// docs/balance/npcs.csv; anchor Antlion Charger): 100 life, 8 defense, 25 contact damage. Drops 1-3 Rusted Cogs and 1-5 Rusted Metal. Spawns on the Junkyard's surface
-	/// (<see cref="JunkyardSpawnRules"/>), off-screen like every natural spawn.</para>
-	/// <para>D2: <see cref="StateMachineNPC"/> keeps the state (roll / stunned) and timer in <c>ai[0]</c>/<c>ai[1]</c>;
-	/// <c>ai[2]</c> is the acceleration ramp. The server picks the target and stuns it; the rolling itself runs on every side
-	/// from the synced state (vanilla movement, like a fighter's). D1: no allocation, effects client-only.</para>
+	/// Rust Collector: a headless, boxy scrap bin on two rollers, the Junkyard's common enemy. It rolls at its
+	/// target and keeps accelerating the longer it rolls the same way (<see cref="BaseAccel"/> ramping to <see
+	/// cref="MaxAccel"/> over <see cref="RampTicks"/>, up to <see cref="MaxSpeed"/>), so it overshoots, skids, turns
+	/// and comes back faster. Slamming into a wall at speed stuns it for <see cref="StunTicks"/> ticks; met at a
+	/// crawl, a wall or a ledge it can't roll up is jumped: the server reads the wall's height in front of it and
+	/// hops just over it (<see cref="TryJump"/>). Its ram throws players hard, the harder the faster it was rolling:
+	/// knockback <see cref="BaseKnockback"/> + <see cref="KnockbackPerSpeed"/> per px/tick of speed (vanilla's
+	/// contact knockback is 4.5; 12 at full speed), thrown the way it was rolling.
+	/// <para><see cref="StateMachineNPC"/> keeps the state (roll / stunned) and timer in <c>ai[0]</c>/<c>ai[1]</c>;
+	/// <c>ai[2]</c> is the acceleration ramp.</para>
 	/// </summary>
 	public class RustCollector : StateMachineNPC
 	{
@@ -50,7 +44,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 		public const float BaseKnockback = 4.5f;           // vanilla contact knockback (decompiled Player.Hurt default)
 		public const float KnockbackPerSpeed = 1f;         // + 7.5 at MaxSpeed: 12 (velocity 12 sideways, 9.3 up)
 		public const float RamSpeed = 1.5f;                // slower than this, it pushes like any enemy
-		public const int Life = 100, ContactDamage = 25, Defense = 8;    // Expert (user-set)
+		public const int Life = 100, ContactDamage = 25, Defense = 8;
 		public const int JumpCooldownTicks = 40;           // a jump that fails (a ceiling) isn't tried again every tick
 		public const int MaxWallTiles = 6;                 // the tallest wall it reads (and so the highest jump)
 		public const float JumpBase = 5.5f, JumpPerTile = 1.25f, JumpMin = 6.5f, JumpMax = 10.5f;   // px/tick (NPC gravity 0.3)
@@ -70,7 +64,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = 34;                                // 0.8 x the player's 42 px
 			NPC.height = 34;
 			SetExpertStats(Life, ContactDamage, Defense);
@@ -212,7 +206,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 		public bool Skidding => CurrentPhase == Phase.Roll && NPC.HasValidTarget && NPC.velocity.X != 0f
 			&& Math.Sign(NPC.velocity.X) != (Main.player[NPC.target].Center.X >= NPC.Center.X ? 1 : -1);
 
-		// --- effects (clients) -----------------------------------------------------------------------------------------
+		// effects (clients)
 
 		private void BonkEffects() {
 			SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.3f }, NPC.Center);
@@ -252,7 +246,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 
 		private static readonly string[] GoreNames = { "RustCollector_GoreWheel", "RustCollector_GoreWheel", "RustCollector_GorePanel" };
 
-		// --- frames (visual only) ----------------------------------------------------------------------------------------
+		// frames (visual only)
 
 		public override void FindFrame(int frameHeight) {
 			int frame;

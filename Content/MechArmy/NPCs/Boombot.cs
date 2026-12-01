@@ -19,30 +19,19 @@ using R = Cogpunk.Content.MechArmy.MechArmyRigData;
 namespace Cogpunk.Content.MechArmy.NPCs
 {
 	/// <summary>
-	/// Boombot (user-set 2026-10-27: "fast but has low health and explodes on contact dealing high damage"): a walking bomb,
-	/// redrawn 2026-10-28 as a black, rusted bomb with a lit fuse on short, quick legs. It sprints at its target and hops
-	/// walls; the moment it touches a player it detonates (<see cref="BoombotBlast"/>, <see cref="BlastDamage"/> in Expert
-	/// to everyone within <see cref="BoombotBlast.Radius"/> px) and is gone. Its warning: a beep and a flare of its fuse that
-	/// speed up as it closes in (every <see cref="BeepSlowest"/> ticks at <see cref="BeepRange"/>, every
-	/// <see cref="BeepFastest"/> at point blank). Killed first, it only pops: no blast, no damage, and it drops its loot.
-	/// <para><b>Tripping</b> (user-set 2026-10-28: "a 2% chance of tripping while running and falling, rolling, then
-	/// exploding, not necessarily on the player"): every <see cref="TripCheckInterval"/> ticks it spends sprinting on the
-	/// ground it has a <see cref="TripChance"/> chance to catch a foot. It stumbles (<see cref="TripTicks"/>), pitches over
-	/// face first with a little hop, lands and rolls on with its momentum (friction <see cref="RollFriction"/>, bouncing off
-	/// walls), and when it stops (or after <see cref="RollMaxTicks"/>) its fuse flares and fizzes for
-	/// <see cref="FizzTicks"/> ticks (the telegraph, beeping at <see cref="BeepFastest"/>) before it blows up where it lies.
-	/// It still detonates at once if it rolls into a player. A detonation or a trip blast counts towards the invasion like a
-	/// kill (it was spent) but drops nothing.</para>
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor Goblin Thief, 160 life / 40 contact / 6 defense in
-	/// Expert, value 200, the goblin army's fast fighter): <see cref="Life"/> life, <see cref="Defense"/> defense, no
-	/// contact damage of its own (the blast is the damage), knockback resistance <see cref="KnockbackResist"/>. Drops (user,
-	/// 2026-10-28): the Goblin Thief's coins, 1-2 Rusted Metal and 1-2 Scrap Bombs (pipe bombs).</para>
-	/// <para>D2: the server sees the touch (player hitboxes as the server has them, plus <see cref="TouchMargin"/> px of
-	/// slack for latency), rolls the trip, decides when the roll ends, spawns the synced hostile blast and removes the
-	/// Boombot (SyncNPC); the trip's launch velocity is synced with the state change, and the roll (friction, wall bounce)
-	/// runs the same on every side. While rolling its hitbox is the ball (<see cref="RollHeight"/>), from the synced state
-	/// on every side. D0: the blast goes through <see cref="SafeSpawn"/>; if it is refused the Boombot keeps going and tries
-	/// again next tick. D1: one pass over the players per tick on the server only; beeps and sparks are client-side.</para>
+	/// Boombot: a walking bomb, redrawn as a black, rusted bomb with a lit fuse on short, quick legs. It sprints at
+	/// its target and hops walls; the moment it touches a player it detonates (<see cref="BoombotBlast"/>, <see
+	/// cref="BlastDamage"/> in Expert to everyone within <see cref="BoombotBlast.Radius"/> px) and is gone. Its
+	/// warning: a beep and a flare of its fuse that speed up as it closes in (every <see cref="BeepSlowest"/> ticks
+	/// at <see cref="BeepRange"/>, every <see cref="BeepFastest"/> at point blank). Killed first, it only pops: no
+	/// blast, no damage, and it drops its loot.
+	/// <para><b>Tripping</b>: every <see cref="TripCheckInterval"/> ticks it spends sprinting on the ground it has a
+	/// <see cref="TripChance"/> chance to catch a foot. It stumbles (<see cref="TripTicks"/>), pitches over face
+	/// first with a little hop, lands and rolls on with its momentum (friction <see cref="RollFriction"/>, bouncing
+	/// off walls), and when it stops (or after <see cref="RollMaxTicks"/>) its fuse flares and fizzes for <see
+	/// cref="FizzTicks"/> ticks (the telegraph, beeping at <see cref="BeepFastest"/>) before it blows up where it
+	/// lies. It still detonates at once if it rolls into a player. A detonation or a trip blast counts towards the
+	/// invasion like a kill (it was spent) but drops nothing.</para>
 	/// </summary>
 	public class Boombot : MechWalker
 	{
@@ -50,7 +39,6 @@ namespace Cogpunk.Content.MechArmy.NPCs
 
 		public const int Life = 40, Defense = 4;
 		public const float KnockbackResist = 0.6f;
-		/// <summary>Blast damage in Expert (Classic half, Master 1.5x: <see cref="ExpertStats.HostileProjectile"/>).</summary>
 		public const int BlastDamage = 70;
 		public const float BlastKnockback = 7f;
 		public const float RunSpeed = 5f;
@@ -66,7 +54,6 @@ namespace Cogpunk.Content.MechArmy.NPCs
 		public const int RollHeight = R.BoombotRadius * 2;
 		public const int TripCheckInterval = 60;
 		public const float TripChance = 0.02f;
-		/// <summary>It only trips at a sprint (more than this fraction of <see cref="RunSpeed"/>).</summary>
 		public const float TripMinSpeed = 0.6f;
 		public const int TripTicks = 15;
 		public const float FallHop = 3.5f;
@@ -77,7 +64,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 		public const float RollStopSpeed = 0.6f;
 		public const float WallBounce = 0.5f;
 		public const int RollMaxTicks = 150;
-		public const int FizzTicks = 36;                   // the blast's telegraph (D3: >= 30 ticks at T0-T4)
+		public const int FizzTicks = 36;                   // the blast's telegraph
 		/// <summary>Game px rolled per roll frame (an eighth of the ball's circumference: the art turns 45 degrees a frame).</summary>
 		public const float RollAnimDistance = MathHelper.TwoPi * R.BoombotRadius / R.BoombotRollFrames;
 
@@ -113,7 +100,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = Width;
 			NPC.height = Height;
 			SetExpertStats(Life, 0, Defense);

@@ -17,10 +17,10 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Junkyard
 {
 	/// <summary>
-	/// Where the Junkyard is. World generation (<see cref="JunkyardPass"/>) records two tile rectangles: the surface strip
-	/// (beach + junkyard + the air over the pool) and the pool. <see cref="JunkyardBiome"/> tests the player against them,
-	/// an O(1) check instead of a tile count. Saved by name with defaults (older worlds simply have no Junkyard) and sent
-	/// with the world data, so clients know the bounds too (D2).
+	/// Where the Junkyard is. World generation (<see cref="JunkyardPass"/>) records two tile rectangles: the surface
+	/// strip (beach + junkyard + the air over the pool) and the pool. <see cref="JunkyardBiome"/> tests the player
+	/// against them, an O(1) check instead of a tile count. Saved by name with defaults (older worlds simply have no
+	/// Junkyard) and sent with the world data, so clients know the bounds too.
 	/// </summary>
 	public sealed class JunkyardSystem : ModSystem
 	{
@@ -77,10 +77,10 @@ namespace Cogpunk.Content.Junkyard
 		}
 
 		/// <summary>
-		/// Worlds made before 2026-10-23 capped the pool with 8 rows of Petroleum tiles; the pool is all tar (water) now,
-		/// and tModLoader keeps the removed tiles as <see cref="UnloadedNonSolidTile"/> placeholders. Turns those back into
-		/// pool water. Runs where the world is loaded (server or singleplayer; clients get the tiles afterwards), once per
-		/// load, over at most the pool's width x <see cref="LegacyPetroleumRows"/> bounds-checked tiles (D0).
+		/// Worlds made capped the pool with 8 rows of Petroleum tiles; the pool is all tar (water) now, and tModLoader
+		/// keeps the removed tiles as <see cref="UnloadedNonSolidTile"/> placeholders. Turns those back into pool
+		/// water. Runs where the world is loaded (server or singleplayer; clients get the tiles afterwards), once per
+		/// load, over at most the pool's width x <see cref="LegacyPetroleumRows"/> bounds-checked tiles.
 		/// </summary>
 		public override void PostWorldLoad() {
 			if (Main.netMode == NetmodeID.MultiplayerClient || !Exists) {
@@ -105,15 +105,14 @@ namespace Cogpunk.Content.Junkyard
 			}
 		}
 
-		/// <summary>What the Junkyard Cache holds besides materials (user-set 2026-10-26): the Polisher Schematic and the
-		/// Mysterious Map.</summary>
+		/// <summary>What the Junkyard Cache holds besides materials: the Polisher Schematic and the Mysterious Map.</summary>
 		public static int[] CacheQuestItems() => new[] { ModContent.ItemType<PolisherSchematic>(), ModContent.ItemType<MysteriousMap>() };
 
 		/// <summary>
 		/// Worlds generated before the cache held the Polisher Schematic and the Mysterious Map: a cache that is still
-		/// locked (never opened, so its loot is untouched) gets whichever is missing, in its first empty slots. Idempotent
-		/// (an item already inside is never added twice), so it simply runs on every load: one pass over
-		/// <c>Main.maxChests</c> chest slots with an O(1) rectangle test each (D0, D1). Server or singleplayer; chest items
+		/// locked (never opened, so its loot is untouched) gets whichever is missing, in its first empty slots.
+		/// Idempotent (an item already inside is never added twice), so it simply runs on every load: one pass over
+		/// <c>Main.maxChests</c> chest slots with an O(1) rectangle test each. Server or singleplayer; chest items
 		/// reach clients when they open the chest.
 		/// </summary>
 		private static void AddMissingCacheItems() {

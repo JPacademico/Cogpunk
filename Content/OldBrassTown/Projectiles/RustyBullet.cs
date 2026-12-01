@@ -13,12 +13,9 @@ using Terraria.ID;
 namespace Cogpunk.Content.OldBrassTown.Projectiles
 {
 	/// <summary>
-	/// A rusty slug from an Old Brass Town six-shooter (the Brass Bandit's and the Sheriff's): straight, fast, stopped by
-	/// walls, a thin smoke trail behind it that fades in half a second (<see cref="SmokeTrails"/>, user 2026-11-05: "to add
-	/// more impact to the shots"). <see cref="Headings"/> pre-rendered headings (D4: never rotated). Hostile
-	/// (Ember and Steam colours, D3). The shooter passes its damage through <c>ExpertStats.HostileProjectile</c>.
-	/// <para>D2: spawned by the server, synced like any hostile projectile; each client checks its own player. D1: finite
-	/// <see cref="Lifetime"/>, smoke client-side and throttled.</para>
+	/// A rusty slug from an Old Brass Town six-shooter (the Brass Bandit's and the Sheriff's): straight, fast,
+	/// stopped by walls, a thin smoke trail behind it that fades in half a second. <see cref="Headings"/>
+	/// pre-rendered headings. Hostile. The shooter passes its damage through <c>ExpertStats.HostileProjectile</c>.
 	/// </summary>
 	public class RustyBullet : CogpunkProjectile
 	{

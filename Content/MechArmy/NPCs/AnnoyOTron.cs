@@ -17,35 +17,26 @@ using R = Cogpunk.Content.MechArmy.MechArmyRigData;
 namespace Cogpunk.Content.MechArmy.NPCs
 {
 	/// <summary>
-	/// Annoy-o-tron ("Alarmobô" in Portuguese; user-set 2026-10-27): a little alarm box on treads whose head is a red
-	/// emergency beacon, spinning, with a siren that never stops (<see cref="MechArmySounds.Alarm"/>, every
-	/// <see cref="SirenInterval"/> ticks). It never attacks and has no contact damage: it follows another enemy around
-	/// (<see cref="PickLeader"/>: the closest hostile within <see cref="LeaderRange"/>, matching its pace up to
-	/// <see cref="MaxFollowSpeed"/> so a hasted pack doesn't outrun the alarm) and keeps every enemy within
-	/// <see cref="AlarmRange"/> (15 tiles: 10 user-set on 2026-10-27, +50% on 2026-10-28) hasted: +50% speed
-	/// (<see cref="NPCHaste"/>; hasted enemies pulse red).
-	/// With no one to follow it hangs back from the players, between <see cref="ShyMin"/> and <see cref="ShyMax"/> away.
-	/// <para>Stats (Expert, D3 rule 0; docs/balance/npcs.csv; anchor Goblin Sorcerer, the goblin army's support caster, 80
-	/// life / 2 defense in Expert): <see cref="Life"/> life, <see cref="Defense"/> defense, no damage. At most two at once
-	/// (<see cref="MechArmyInvasion.MaxAnnoyOTrons"/>), so the sirens stay bearable. Drops (user, 2026-10-28): the Goblin
-	/// Sorcerer's coins (value 200), 1-2 Rusted Metal and the <see cref="AlarmHead"/> (<see cref="AlarmHeadDrop"/>: 1 in
-	/// 10, 1 in 100 once one has dropped in the world).</para>
-	/// <para>D2: the server picks the target and the leader (<c>ai[2]</c> = leader index + 1, synced on change); following
-	/// runs on every side. The haste is applied on every side from the synced positions every <see cref="AlarmRefresh"/>
-	/// ticks (no packets; the server's positions win). D1: one pass over the NPCs every <see cref="AlarmRefresh"/> ticks and
-	/// every <see cref="LeaderInterval"/> ticks; light, sound and the beacon are client-side.</para>
+	/// Annoy-o-tron: a little alarm box on treads whose head is a red emergency beacon, spinning, with a siren that
+	/// never stops (<see cref="MechArmySounds.Alarm"/>, every <see cref="SirenInterval"/> ticks). It never attacks
+	/// and has no contact damage: it follows another enemy around (<see cref="PickLeader"/>: the closest hostile
+	/// within <see cref="LeaderRange"/>, matching its pace up to <see cref="MaxFollowSpeed"/> so a hasted pack
+	/// doesn't outrun the alarm) and keeps every enemy within <see cref="AlarmRange"/> hasted: +50% speed (<see
+	/// cref="NPCHaste"/>; hasted enemies pulse red). With no one to follow it hangs back from the players, between
+	/// <see cref="ShyMin"/> and <see cref="ShyMax"/> away.
+	/// <para>The server picks the target and the leader (<c>ai[2]</c> = leader index + 1, synced on change);
+	/// following runs on every side.</para>
 	/// </summary>
 	public class AnnoyOTron : MechWalker
 	{
 		public const int Life = 100, Defense = 6;
 		public const float KnockbackResist = 0.5f;
-		public const float AlarmRange = 15f * 16f;          // 10 tiles + 50% (user, 2026-10-28); the Alarm Head's minion uses it too
+		public const float AlarmRange = 15f * 16f;
 		public const int AlarmRefresh = 10;
 		public const int HasteTicks = AlarmRefresh * 2;
 		public const float LeaderRange = 50f * 16f;
 		public const int LeaderInterval = 30;
 		public const float FollowSpeed = 3.2f;
-		/// <summary>It keeps pace with a faster leader (its speed + <see cref="PaceMargin"/>), up to this.</summary>
 		public const float MaxFollowSpeed = 7f;
 		public const float PaceMargin = 0.5f;
 		public const float Accel = 0.18f;
@@ -82,7 +73,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 		}
 
 		public override void SetDefaults() {
-			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);         // its banner (2026-11-25)
+			Cogpunk.Content.Banners.EnemyBanners.SetBanner(this);
 			NPC.width = 24;
 			NPC.height = 30;
 			SetExpertStats(Life, 0, Defense);

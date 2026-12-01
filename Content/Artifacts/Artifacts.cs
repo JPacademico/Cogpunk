@@ -20,22 +20,6 @@ using Terraria.ModLoader.IO;
 
 namespace Cogpunk.Content.Artifacts
 {
-	/// <summary>
-	/// Artifacts (2026-11-26; hardened 0.6.1, 2026-11-28):
-	/// <list type="bullet">
-	/// <item>Rare/secret items flagged in <see cref="CogpunkSets.Artifact"/> with <see cref="ArtifactRarity"/>, obtainable only
-	/// once per world, never combined, never stolen, never duplicated via Journey research, and limited to one artifact accessory
-	/// equipped at a time.</item>
-	/// <item><b>0.6.1 Anti-Duplication Guard</b> (user, 2026-11-28: "Only one of each artifact item can exist on the world so if
-	/// another one of the same comes (a player figuring out a way to duplicate it, like bringing from another world) the oldest
-	/// existing one stays and the new copy vanishes upon entering the world"):
-	/// each artifact <see cref="Item"/> carries a persistent 64-bit <c>InstanceId</c>, and each world persists the canonical
-	/// <c>ownerIds</c> of the oldest artifact of each kind in that world. Upon world load, player world entry
-	/// (<see cref="ArtifactPlayer.OnEnterWorld"/>), and periodic 1-second audits across ground items, chests, item frames, weapon
-	/// racks, mannequins, hat racks, inventories, equipment, cursor, trash, and all four personal banks, the oldest canonical
-	/// instance stays and any newer or foreign-world duplicate immediately vanishes.</item>
-	/// </list>
-	/// </summary>
 	public sealed class ArtifactSystem : ModSystem
 	{
 		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one).</summary>
@@ -308,8 +292,6 @@ namespace Cogpunk.Content.Artifacts
 				return true;
 			}
 
-			// If the world flag says an artifact was already obtained in this world while ownerIds[k] was 0 (legacy world save),
-			// claim the first existing copy seen in this world as its canonical owner; any subsequent copy will fail above!
 			if (ownerIds[k] == 0UL) {
 				ClaimCanonicalOwner(k, item.type, id);
 			}
@@ -860,7 +842,7 @@ namespace Cogpunk.Content.Artifacts
 
 	public sealed class ArtifactGlobalNPC : GlobalNPC
 	{
-		public const int GlaiveOdds = 100;                  // user-set: 1%
+		public const int GlaiveOdds = 100;
 
 		public override void ModifyGlobalLoot(GlobalLoot globalLoot) {
 			int glaive = ModContent.ItemType<Bosses.Jadey.Weapons.JadeCursedGlaives>();

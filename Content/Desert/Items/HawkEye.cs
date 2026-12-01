@@ -7,14 +7,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Desert.Items
 {
 	/// <summary>
-	/// Hawk Eye (user-set 2026-11-04): the <see cref="NPCs.Coghawk"/>'s brass lens worn as an accessory (1 in 10 from it):
-	/// +<see cref="RangedCrit"/>% ranged critical strike chance. Not a Scrappy Trunk trinket: it has its own user-set drop
-	/// (SKILL 3.3). Balance: docs/balance/accessories.csv (anchor: the Chicken Snapper's +5% melee crit, which also gives +5%
-	/// melee speed).
+	/// Hawk Eye: accessory dropped by <see cref="NPCs.Coghawk"/> (+<see cref="RangedCrit"/>% ranged critical strike chance).
 	/// </summary>
 	public class HawkEye : CogpunkItem
 	{
-		public const int RangedCrit = 5;                 // user-set
+		public const int RangedCrit = 5;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(RangedCrit);
 

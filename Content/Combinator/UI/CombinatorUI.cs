@@ -17,25 +17,12 @@ using Terraria.UI.Chat;
 namespace Cogpunk.Content.Combinator.UI
 {
 	/// <summary>
-	/// The Combinator's window (user-set 2026-11-12): two slots, "base" and "augment", a "product" slot under them, a name box
-	/// and a "?" in the corner that explains it all. Drawn and handled the way vanilla does its inventory and reforge slot (in
-	/// the inventory layer, in UI scale; clicks read from <c>Main.mouseLeft</c>/<c>mouseLeftRelease</c>; hover tooltips through
-	/// <c>ItemSlot.MouseHover</c>; item icons through <c>ItemSlot.DrawItemIcon</c>, which runs the combined look's draw hook).
-	/// <list type="bullet">
-	/// <item>A slot swaps with the mouse item when the mouse item is a weapon it takes (<see cref="CombinationRules.Check"/>;
-	/// the product slot takes only combinations, to rename or take apart), or is empty (take it out). Shift-click sends a slot's
-	/// item to the inventory. Nothing moves while the player is using an item (vanilla's own rule for slots).</item>
-	/// <item><b>Combine</b> (both inputs, of one class, an empty product slot): the two weapons go in, the product comes out in
-	/// the product slot. Until then the product slot shows a faint preview and the line under it the result's damage and use
-	/// time, or what is wrong.</item>
-	/// <item><b>Take apart</b> (a combination in the product slot, both inputs empty): the two weapons, as they went in, come back
-	/// to their slots.</item>
-	/// <item>The <b>name box</b> names the combination in the product slot (Enter or a click elsewhere keeps it, Escape drops
-	/// it), vanilla's text input (<c>Main.GetInputText</c>, <c>PlayerInput.WritingText</c>, as its search bars do).</item>
-	/// </list>
-	/// Looks: the window, slots and buttons are pixel art in the Cogpunk palette (art/combinator/make_combinator_art.py); the
-	/// pipes between the slots are palette-coloured rectangles on the 2 px grid. D1: the preview item is made only when the
-	/// inputs change; text is measured, not allocated, except for the strings vanilla's font API needs.
+	/// The Combinator's window: two slots, "base" and "augment", a "product?" in the corner that explains it all.
+	/// Drawn and handled the way vanilla does its inventory and reforge slot (in the inventory layer, in UI scale;
+	/// clicks read from <c>Main.mouseLeft</c>/<c>mouseLeftRelease</c>; hover tooltips through
+	/// <c>ItemSlot.MouseHover</c>; item icons through <c>ItemSlot.DrawItemIcon</c>, which runs the combined look's
+	/// draw hook). Looks: the window, slots and buttons are pixel art in the Cogpunk palette; the pipes between the
+	/// slots are palette-coloured rectangles on the 2 px grid.
 	/// </summary>
 	public static class CombinatorUI
 	{
@@ -89,7 +76,7 @@ namespace Cogpunk.Content.Combinator.UI
 
 		public static Vector2 Origin => new(73f, Main.instance.invBottom + 10f);
 
-		// --- drawing and input, once a frame in UI scale ----------------------------------------------------------------------
+		// drawing and input, once a frame in UI scale
 
 		public static void Draw(SpriteBatch sb) {
 			Player player = Main.LocalPlayer;
@@ -350,8 +337,8 @@ namespace Cogpunk.Content.Combinator.UI
 			slots.AugmentSlot = new Item();
 			slots.ProductSlot = product;
 			previewBase = previewAugment = -1;
-			SoundEngine.PlaySound(SoundID.Item37);                 // vanilla's reforge chime
-			Main.LocalPlayer.GetModPlayer<Research.ResearchPlayer>().Grant(Research.KnowledgeTasks.Combinator);   // research (2026-11-18)
+			SoundEngine.PlaySound(SoundID.Item37);
+			Main.LocalPlayer.GetModPlayer<Research.ResearchPlayer>().Grant(Research.KnowledgeTasks.Combinator);
 			SoundEngine.PlaySound(SoundID.Item13 with { Pitch = -0.3f, Volume = 0.7f });   // a hiss of steam
 		}
 
@@ -368,7 +355,7 @@ namespace Cogpunk.Content.Combinator.UI
 			SoundEngine.PlaySound(SoundID.Item53 with { Pitch = -0.2f });
 		}
 
-		// --- small drawing helpers --------------------------------------------------------------------------------------------
+		// small drawing helpers
 
 		/// <summary>The brass pipes from both inputs into the product (2 px steps, palette colours, a dark rim).</summary>
 		private static void Pipes(SpriteBatch sb, Rectangle a, Rectangle b, Rectangle p) {
@@ -413,7 +400,7 @@ namespace Cogpunk.Content.Combinator.UI
 		/// their length, so stretching makes no smears).</summary>
 		private static void NineSliceFrom(SpriteBatch sb, Texture2D t, Rectangle src, Rectangle dest, int c, Color colour) {
 			int sw = src.Width, sh = src.Height;
-			Span<int> sx = stackalloc int[] { src.X, src.X + c, src.X + sw - c, src.X + sw };   // no heap allocation (D1)
+			Span<int> sx = stackalloc int[] { src.X, src.X + c, src.X + sw - c, src.X + sw };   // no heap allocation
 			Span<int> sy = stackalloc int[] { src.Y, src.Y + c, src.Y + sh - c, src.Y + sh };
 			Span<int> dx = stackalloc int[] { dest.X, dest.X + c, dest.Right - c, dest.Right };
 			Span<int> dy = stackalloc int[] { dest.Y, dest.Y + c, dest.Bottom - c, dest.Bottom };

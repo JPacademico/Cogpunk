@@ -18,29 +18,12 @@ namespace Cogpunk.Content.Combinator.Combination
 		Summon,
 		AlreadyCombined,
 		DifferentClass,
-		Artifact,                                  // 2026-11-26: "artifact weapons cant be combined on the combinator"
+		Artifact,
 	}
 
 	/// <summary>
-	/// The Combinator's rules (user-set 2026-11-12):
-	/// <list type="bullet">
-	/// <item>two weapons of the same class (melee, ranged, magic, Mechanist, throwing or another mod's class); never summon
-	/// weapons; never a weapon that is already a combination (<see cref="Check"/>, <see cref="CanCombine"/>);</item>
-	/// <item>the product's damage is half the sum of the two, and the same for the use time, the mana and the steam
-	/// (<see cref="ApplyStats"/>), from each weapon's own stats: a reforge on either is ignored (the stats come from
-	/// <c>ContentSamples.ItemsByType</c>, the item as <c>SetDefaults</c> makes it);</item>
-	/// <item>the augment defines the attack: the product is an item of the augment's own type (so its projectile, animation
-	/// and every special code vanilla or a mod keys on that type still run), the base lends its passives
-	/// (<see cref="CombinatorTraits"/>), its crit, armor penetration and auto swing, and its range;</item>
-	/// <item>the product reforges like any weapon of its class (its type's prefix categories); <see cref="CombinedWeapon"/>
-	/// rebuilds the stats from scratch and re-applies the prefix whenever tModLoader rebuilds the item;</item>
-	/// <item>the right click is the base's when the base has one (<see cref="CombinedAltPlayer"/>), the augment's otherwise.</item>
-	/// </list>
-	/// My calls: the use time keeps the augment's shots per use (its useTime : useAnimation ratio, so a burst gun stays a
-	/// burst) with the averaged animation (equal to plain averaging for ordinary weapons); knockback is the attack's (the
-	/// augment's); crit, armor penetration and auto swing come from the base, as "bonus" stats; projectile range is the
-	/// augment's shot speed times the base's over the augment's, clamped to x0.75-x1.33; a swung blade reaches as far as its
-	/// combined sprite (<see cref="CombinedWeapon.UseItemHitbox"/>); value is the sum, rarity the higher one.
+	/// The Combinator's rules.75-x1.33; a swung blade reaches as far as its combined sprite (<see
+	/// cref="CombinedWeapon.UseItemHitbox"/>); value is the sum, rarity the higher one.
 	/// </summary>
 	public static class CombinationRules
 	{
@@ -64,7 +47,7 @@ namespace Cogpunk.Content.Combinator.Combination
 				return CombinationRefusal.AlreadyCombined;
 			}
 			if (Core.Systems.CogpunkSets.IsArtifactType(item.type)) {
-				return CombinationRefusal.Artifact;          // user, 2026-11-26: "artifact weapons cant be combined on the combinator"
+				return CombinationRefusal.Artifact;
 			}
 			if (!IsWeapon(item)) {
 				return CombinationRefusal.NotAWeapon;
@@ -121,10 +104,12 @@ namespace Cogpunk.Content.Combinator.Combination
 		/// <summary>Half the sum, rounded half up.</summary>
 		public static int Half(int a, int b) => (Math.Max(0, a) + Math.Max(0, b) + 1) / 2;
 
-		/// <summary>The base's range over the augment's: their shot speeds, clamped. A yoyo's shot speed is only its throw (its
-		/// reach is its projectile's own, decompiled <c>Projectile.AI_099_2</c>: <c>ProjectileID.Sets.YoyosMaximumRange[type]</c>),
-		/// so a yoyo on either side keeps the shot speed (2026-11-16, the yoyo check): a yoyo's range comes from a yoyo base
-		/// only (<see cref="YoyoRangeOf"/>, applied by <see cref="CombinedProjectile"/>).</summary>
+		/// <summary>
+		/// The base's range over the augment's: their shot speeds, clamped. A yoyo's shot speed is only its throw (its
+		/// reach is its projectile's own, decompiled <c>Projectile.AI_099_2</c>:
+		/// <c>ProjectileID.Sets.YoyosMaximumRange[type]</c>), so a yoyo on either side keeps the shot speed: a yoyo's
+		/// range comes from a yoyo base only (<see cref="YoyoRangeOf"/>, applied by <see cref="CombinedProjectile"/>).
+		/// </summary>
 		public static float RangeRatio(Item augment, Item baseItem) {
 			if (augment == null || baseItem == null || augment.shootSpeed <= 0f || baseItem.shootSpeed <= 0f) {
 				return 1f;
@@ -138,8 +123,10 @@ namespace Cogpunk.Content.Combinator.Combination
 		/// <summary>A yoyo (vanilla's own set, which ExampleMod's yoyo fills for modded ones too).</summary>
 		public static bool IsYoyo(Item item) => item != null && item.type > ItemID.None && item.type < ItemLoader.ItemCount && ItemID.Sets.Yoyo[item.type];
 
-		/// <summary>The string reach (px) a yoyo base of <paramref name="baseType"/> lends a yoyo product: its own yoyo's
-		/// <c>YoyosMaximumRange</c> (the base defines the range, user-set 2026-11-12); 0 when the base is no yoyo.</summary>
+		/// <summary>
+		/// The string reach (px) a yoyo base of <paramref name="baseType"/> lends a yoyo product: its own yoyo's
+		/// <c>YoyosMaximumRange</c>; 0 when the base is no yoyo.
+		/// </summary>
 		public static float YoyoRangeOf(int baseType) {
 			Item b = Sample(baseType);
 			if (!IsYoyo(b) || b.shoot <= ProjectileID.None || b.shoot >= ProjectileLoader.ProjectileCount) {
@@ -184,11 +171,11 @@ namespace Cogpunk.Content.Combinator.Combination
 		}
 
 		/// <summary>
-		/// The product of <paramref name="baseItem"/> and <paramref name="augment"/>, or null when the rules refuse. Both go
-		/// inside it whole (prefixes and all) for <see cref="Separate"/>. The product is the augment itself, rebuilt
-		/// (<see cref="Rebuild"/>) without its prefix: whatever a weapon keeps in its own <c>ModItem</c> or in another mod's
-		/// global (a future weapon's charge or level, an enchantment) stays with the attack it belongs to (2026-11-12, "all
-		/// future weapons"); a fresh item of its type when the augment can't be rebuilt.
+		/// The product of <paramref name="baseItem"/> and <paramref name="augment"/>, or null when the rules refuse.
+		/// Both go inside it whole (prefixes and all) for <see cref="Separate"/>. The product is the augment itself,
+		/// rebuilt (<see cref="Rebuild"/>) without its prefix: whatever a weapon keeps in its own <c>ModItem</c> or in
+		/// another mod's global (a future weapon's charge or level, an enchantment) stays with the attack it belongs
+		/// to; a fresh item of its type when the augment can't be rebuilt.
 		/// </summary>
 		public static Item Combine(Item baseItem, Item augment) {
 			if (CanCombine(baseItem, augment) != CombinationRefusal.None) {
@@ -200,7 +187,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			}
 			data.SetParts(baseItem.Clone(), augment.Clone(), "");
 			data.Recompute(product);
-			product.NetStateChanged();                        // D2: a new item even where the slot held one of its type
+			product.NetStateChanged();                        // a new item even where the slot held one of its type
 			return product;
 		}
 
@@ -245,9 +232,10 @@ namespace Cogpunk.Content.Combinator.Combination
 			}
 		}
 
-		/// <summary>The product's name until the player gives it one: "first half of the augment, second half of the base",
-		/// like its sprite. One-word names meet in the middle ("Mega" + "shark"); otherwise the augment's first word and the
-		/// base's last ("Night's" + "Grass").</summary>
+		/// <summary>
+		/// The product's name until the player gives it one, like its sprite. One-word names meet in the middle ("Mega"
+		/// + "sharkNight's" + "Grass").
+		/// </summary>
 		public static string DefaultName(int augmentType, int baseType) {
 			string a = Lang.GetItemNameValue(augmentType) ?? "", b = Lang.GetItemNameValue(baseType) ?? "";
 			if (a.Length == 0 || b.Length == 0) {

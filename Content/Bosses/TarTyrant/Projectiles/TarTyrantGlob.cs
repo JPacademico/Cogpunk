@@ -14,12 +14,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 {
 	/// <summary>
-	/// A glob of tar from Tar Tyrant's spit (a fan of three, user-set 2026-10-29): a lob under <see cref="Gravity"/> that
-	/// lands on its spot (<see cref="LobVelocity"/>), splats on the first tile and leaves 3 tiles of tar there for 3 s
-	/// (<see cref="TarTyrantPuddle"/>). <see cref="TarTyrant.GlobDamage"/> in Expert, and the Tar Plague for
-	/// <see cref="TarTyrant.PlagueTicks"/> on a hit.
-	/// <para>D2: spawned by the server; the puddle is spawned where it lands by the server too (synced). D0: the puddle
-	/// goes through SafeSpawn, and only if fewer than <see cref="TarTyrantPuddle.MaxAlive"/> are out.</para>
+	/// A glob of tar from Tar Tyrant's spit: a lob under <see cref="Gravity"/> that lands on its spot (<see
+	/// cref="LobVelocity"/>), splats on the first tile and leaves 3 tiles of tar there for 3 s (<see
+	/// cref="TarTyrantPuddle"/>). <see cref="TarTyrant.GlobDamage"/> in Expert, and the Tar Plague for <see
+	/// cref="TarTyrant.PlagueTicks"/> on a hit.
 	/// </summary>
 	public class TarTyrantGlob : CogpunkProjectile
 	{
@@ -46,8 +44,10 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 			CooldownSlot = ImmunityCooldownID.Bosses;
 		}
 
-		/// <summary>The launch velocity that lands on <paramref name="to"/> after about <paramref name="ticks"/> under
-		/// <see cref="Gravity"/> (x straight, y solved for the flight time). Always finite (D0).</summary>
+		/// <summary>
+		/// The launch velocity that lands on <paramref name="to"/> after about <paramref name="ticks"/> under <see
+		/// cref="Gravity"/> (x straight, y solved for the flight time). Always finite.
+		/// </summary>
 		public static Vector2 LobVelocity(Vector2 from, Vector2 to, float ticks) {
 			ticks = Math.Max(10f, ticks);
 			float vx = (to.X - from.X) / ticks;

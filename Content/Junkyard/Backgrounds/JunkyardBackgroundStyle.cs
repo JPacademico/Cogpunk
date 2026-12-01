@@ -10,10 +10,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Backgrounds
 {
 	/// <summary>
-	/// Ocean-biome-styled parallax surface background for the Junkyard (0.6.1 update):
-	/// open coastal sky above a calm distant ocean horizon dotted with separated islands of scrap, static floating salvage,
-	/// and dynamic scraps that periodically emerge, bob on the swell, and submerge back into the sea (D1: fixed struct pool,
-	/// zero per-frame allocations).
+	/// Ocean-biome-styled parallax surface background for the Junkyard: open coastal sky above a calm distant ocean
+	/// horizon dotted with separated islands of scrap, static floating salvage, and dynamic scraps that periodically
+	/// emerge, bob on the swell, and submerge back into the sea.
 	/// </summary>
 	public sealed class JunkyardBackgroundStyle : ModSurfaceBackgroundStyle
 	{
