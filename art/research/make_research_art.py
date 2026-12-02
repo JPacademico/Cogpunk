@@ -16,7 +16,8 @@ Drawn by hand at 1x in the Cogpunk palette (pixel maps: these are small enough t
     each with the reference's deep violet field, 1 px apart.
   * UI/ResearchKnowledge.png (2026-11-18): the knowledge point's sign, the book's jade eye in a gilt diamond (the window's
     header shows it with the number instead of the words).
-  * Content/Bosses/TrashTr0m/Items/TetanusShot.png (2026-11-18): the Tetanus Shot, a glass syringe of green serum.
+  * The Tetanus Shot's first sprite (2026-11-18, shot(), kept as the previous design but no longer exported): its
+    vaccine syringe is drawn by art/bosses/trashtr0m/make_tetanus_shot_art.py since 2026-12-01.
   * Weapons/BundleOfWands.png (2026-11-18): the Bundle of Wands, after the user's design (see BUNDLE).
   * Weapons/BanditsDream.png, CalcifiedBone.png, ResearchSlimed.png (2026-11-19): the gunblade after the user's photo,
     Calcified's spinning bone, the Slimed! debuff icon (see bandits_dream, calcified_bone, slimed_icon).
@@ -236,7 +237,7 @@ SHOT_LEGEND = {"o": ST[0], "S": ST[6], "B": G[6], "W": IV[5], "f": RAMP["fel"][4
 
 
 def shot():
-    """The Tetanus Shot: a glass syringe of green serum, a gilt hub and plunger, its steel needle up to the right."""
+    """The Tetanus Shot's first sprite (previous design, not exported: see art/bosses/trashtr0m/make_tetanus_shot_art.py)."""
     return pixmap(SHOT, SHOT_LEGEND)
 
 
@@ -480,7 +481,6 @@ def outputs():
         OUT + "UI/ResearchNode.png": nodes,
         OUT + "UI/ResearchKnowledge.png": image(knowledge(), 14, 13),
         OUT + "UI/ResearchQuestion.png": image(question_mark(), 12, 16),
-        "Content/Bosses/TrashTr0m/Items/TetanusShot.png": image(shot(), 12, 12),
         OUT + "Weapons/BundleOfWands.png": image(bundle(), BUNDLE_W, BUNDLE_H),
         OUT + "Weapons/BanditsDream.png": image(bandits_dream(), 40, 15),
         OUT + "CalcifiedBone.png": calcified_bone(),

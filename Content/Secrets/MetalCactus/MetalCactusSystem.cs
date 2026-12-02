@@ -31,9 +31,15 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		}
 
 		public override void PostWorldLoad() {
-			if (Main.netMode != NetmodeID.MultiplayerClient && location == Point.Zero) {
+			if (Main.netMode == NetmodeID.MultiplayerClient) {
+				return;
+			}
+			if (location == Point.Zero) {
 				// GenVars describes a generation session, so identify dunes from the loaded tiles instead.
 				PlaceOnce(Rectangle.Empty, new UnifiedRandom(Main.worldID));
+			}
+			else {
+				UpgradeExistingShapeIfNeeded();
 			}
 		}
 
@@ -81,13 +87,25 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 				return;
 			}
 			location = site;
+			StampPlantTiles(site);
+		}
+
+		private static void StampPlantTiles(Point site) {
 			ushort type = (ushort)ModContent.TileType<MetalCactusTile>();
-			for (int row = 0; row < MetalCactusTile.Size; row++) {
-				for (int column = 0; column < MetalCactusTile.Size; column++) {
-					if (!MetalCactusTile.Occupies(column, row)) {
+			int topOffset = -(MetalCactusTile.Rows - 1);
+			for (int row = 0; row < MetalCactusTile.Rows; row++) {
+				for (int column = 0; column < MetalCactusTile.Columns; column++) {
+					int tx = site.X + column - 1;
+					int ty = site.Y + topOffset + row;
+					if (!TileSafety.TryGetTile(tx, ty, out Tile tile)) {
 						continue;
 					}
-					Tile tile = Main.tile[site.X + column - 1, site.Y + row - 2];
+					if (!MetalCactusTile.Occupies(column, row)) {
+						if (tile.HasTile && tile.TileType == type) {
+							tile.HasTile = false;
+						}
+						continue;
+					}
 					tile.ResetToType(type);
 					tile.TileFrameX = (short)(column * MetalCactusTile.FrameStride);
 					tile.TileFrameY = (short)(row * MetalCactusTile.FrameStride);
@@ -95,12 +113,40 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			}
 		}
 
+		private void UpgradeExistingShapeIfNeeded() {
+			ushort type = (ushort)ModContent.TileType<MetalCactusTile>();
+			// Only retrofit if the saved base trunk tile still holds the intact MetalCactusTile
+			if (!TileSafety.TryGetTile(location.X, location.Y, out Tile baseTile)
+				|| !baseTile.HasTile || baseTile.TileType != type) {
+				return;
+			}
+			int topY = location.Y - (MetalCactusTile.Rows - 1);
+			if (TileSafety.TryGetTile(location.X, topY, out Tile crownTile)
+				&& crownTile.HasTile && crownTile.TileType == type && crownTile.TileFrameY == 0) {
+				return; // already 5-tile tall layout
+			}
+			// Check that new upper cells don't overwrite unrelated solid/chest structures
+			for (int row = 0; row < MetalCactusTile.Rows; row++) {
+				for (int column = 0; column < MetalCactusTile.Columns; column++) {
+					if (!MetalCactusTile.Occupies(column, row)) {
+						continue;
+					}
+					int tx = location.X + column - 1;
+					int ty = topY + row;
+					if (!TileSafety.TryGetTile(tx, ty, out Tile t) || (t.HasTile && t.TileType != type)) {
+						return;
+					}
+				}
+			}
+			StampPlantTiles(location);
+		}
+
 		private static Point FindSite(int left, int right, UnifiedRandom random, bool knownDesert) {
 			Point selected = Point.Zero;
 			int sites = 0;
 			int surface = Math.Min((int)Main.worldSurface, Main.maxTilesY - TileSafety.EditMargin - 8);
 			for (int x = left; x < right; x++) {
-				for (int y = TileSafety.EditMargin + MetalCactusTile.Size; y <= surface; y++) {
+				for (int y = TileSafety.EditMargin + MetalCactusTile.Rows; y <= surface; y++) {
 					Tile ground = Main.tile[x, y];
 					if (!ground.HasUnactuatedTile || !Main.tileSolid[ground.TileType] || Main.tileSolidTop[ground.TileType]) {
 						continue;
@@ -118,12 +164,13 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		}
 
 		private static bool HasRoom(Point baseTile) {
-			for (int row = 0; row < MetalCactusTile.Size; row++) {
-				for (int column = 0; column < MetalCactusTile.Size; column++) {
+			int topOffset = -(MetalCactusTile.Rows - 1);
+			for (int row = 0; row < MetalCactusTile.Rows; row++) {
+				for (int column = 0; column < MetalCactusTile.Columns; column++) {
 					if (!MetalCactusTile.Occupies(column, row)) {
 						continue;
 					}
-					Point part = new(baseTile.X + column - 1, baseTile.Y + row - 2);
+					Point part = new(baseTile.X + column - 1, baseTile.Y + topOffset + row);
 					Tile tile = Main.tile[part.X, part.Y];
 					if (tile.HasTile || tile.WallType != WallID.None || tile.LiquidAmount != 0 || tile.HasActuator
 						|| tile.RedWire || tile.BlueWire || tile.GreenWire || tile.YellowWire || InModBiome(part)) {

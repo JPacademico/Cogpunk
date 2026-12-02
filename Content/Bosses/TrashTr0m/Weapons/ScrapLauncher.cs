@@ -15,11 +15,12 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 	/// </summary>
 	public class ScrapLauncher : MechanistWeapon
 	{
-		public const int ChunkSteam = 3, BallSteam = 8;
+		public const int ChunkSteam = 3, BallSteam = 10;
 
-		public const int UseTime = 20;
+		public const int Damage = 26;
+		public const int UseTime = 18;
 		public const int BigShotUseTime = 31;
-		public const float BigShotMultiplier = 2.5f;
+		public const float BigShotMultiplier = 3.5f;
 		public const float BigShotKnockback = 1.6f;
 		public const float ChunkSpeed = 14f;
 		public const float BallSpeed = 11f;
@@ -30,7 +31,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 		public override int SteamCostFor(Player player) => player.altFunctionUse == 2 ? BallSteam : ChunkSteam;
 
 		public override void SetDefaults() {
-			Item.damage = 20;
+			Item.damage = Damage;
 			Item.crit = 0;                               // + the player's base 4% = 4%
 			Item.knockBack = 6.5f;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();

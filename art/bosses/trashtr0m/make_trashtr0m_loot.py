@@ -13,7 +13,7 @@ ramp 0 of its own material (the lit edge of a rod one step lighter, D4 rule 3's 
 Friendly effects use Brass and Aether (D3 colour coding): the boss's hostile Ember never appears on the player's side
 except as the boss's own eyes on its treasure bag. Outputs (Content/Bosses/TrashTr0m/):
 
-    Items/TrashTr0mBag.png                     36x36   treasure bag: a riveted scrap sack with the boss's brow and eyes
+    Items/TrashTr0mBag.png                     32x32   treasure bag: the shared vanilla-pattern bag (art/bosses/make_boss_bags.py)
     Weapons/Tetanus.png                        84x84   item: the lance, point to the top right
     Weapons/TetanusProjectile.png              112x18  held lance, point to the right (rotated to the aim in code)
     Weapons/TetanusProjectile_Glow.png         112x120 6 frames (stride 20): a glint running up the needle, glowing rust
@@ -910,7 +910,7 @@ def tetanus_debuff_icon():
 # ================================================================================================
 
 def export_all():
-    export(treasure_bag(), "Items/TrashTr0mBag.png")
+    export(_shared_bag("TrashTr0m"), "Items/TrashTr0mBag.png")         # 0.7.0: the shared vanilla-pattern bag
     export(tetanus_item(), "Weapons/Tetanus.png")
     export(tetanus_projectile(), "Weapons/TetanusProjectile.png")
     export(vertical(tetanus_glow_frames()), "Weapons/TetanusProjectile_Glow.png")
@@ -932,6 +932,17 @@ def export_all():
     mx, my = mouth
     print("Tr0mheadSentry.MouthOffset = (%.0f, %.0f)" % (2 * mx - SENTRY_W, 2 * my - 36))
 
+
+
+def _shared_bag(name):
+    """The boss's treasure bag from art/bosses/make_boss_bags.py (0.7.0: every Cogpunk bag on vanilla 1.4's pattern; this
+    file's own old bag is kept above for reference only)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "make_boss_bags.py")
+    spec = importlib.util.spec_from_file_location("make_boss_bags", path)
+    bags = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bags)
+    return bags.bag(name)
 
 if __name__ == "__main__":
     export_all()

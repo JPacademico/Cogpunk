@@ -2010,7 +2010,7 @@ Research: {
 	Unlocked: Pesquisado: {0}
 	Researched: Pesquisado
 	Discovered: Descoberto
-	SecretDiscovered: "Segredo descoberto: {0}"
+	SecretDiscovered: Segredo descoberto: {0}
 	Cost: Custa {0} ponto(s) de conhecimento (você tem {1})
 	Requires: Pesquise {0} antes
 	RequiresEither: Pesquise {0} ou {1} antes
@@ -2473,6 +2473,7 @@ Research: {
 Artifacts: {
 	Tag: Artefato: um por mundo
 	OneAccessory: Só um acessório artefato pode ser usado por vez
+	CantDrop: Artefatos não podem ser largados, jogados no lixo nem vendidos: use um baú para passá-los adiante
 	Found: Encontrado
 	DuplicateVanished: "{0} se desfez em pó — este mundo já possui um exemplar."
 	Lore.ArtifactJadeCursedGlaives:

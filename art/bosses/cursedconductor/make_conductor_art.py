@@ -72,7 +72,7 @@ Outputs (2x):
     Content/Bosses/CursedConductor/Projectiles/ConductorFlame.png     4 frames of cursed ghost fire (his lantern's bolt)
     Content/Bosses/CursedConductor/Projectiles/GhostRift.png          4 frames: a ghost rift opening (where a ghost rises)
     Content/Bosses/CursedConductor/Buffs/ConductorCurse.png           32x32 the curse's icon: a punched ghost ticket
-    Content/Bosses/CursedConductor/Items/CursedConductorBag.png       36x36 the treasure bag
+    Content/Bosses/CursedConductor/Items/CursedConductorBag.png       32x32 the treasure bag (shared: art/bosses/make_boss_bags.py)
     Content/Bosses/CursedConductor/Gores/CursedConductor_GoreCap.png, _GoreHead.png, _GoreLantern.png, _GoreCoat.png,
                                                                         _GoreTurbine.png
     Content/Bosses/CursedConductor/Gores/CursedConductor_Bit0.png .. _Bit5.png   tiny pieces: his death's explosion
@@ -1101,7 +1101,7 @@ def export_all():
     export(rails(), OUT + "Projectiles/GhostTrain_Rail.png")
     export(rail_diagonal(), OUT + "Projectiles/GhostTrain_RailDiagonal.png")
     export(vertical([flame(k) for k in range(FLAME_FRAMES)]), OUT + "Projectiles/ConductorFlame.png")
-    export(treasure_bag(), OUT + "Items/CursedConductorBag.png")
+    export(_shared_bag("CursedConductor"), OUT + "Items/CursedConductorBag.png")   # 0.7.0: the shared vanilla-pattern bag
     export(vertical([rift(k) for k in range(RIFT_FRAMES)]), OUT + "Projectiles/GhostRift.png")
     export(curse_icon(), OUT + "Buffs/ConductorCurse.png")
     for k, im in enumerate(bits()):
@@ -1149,6 +1149,17 @@ def preview(path):
     sheet.resize((sheet.width * 3, sheet.height * 3), Image.NEAREST).save(path)
     print("preview", path, cell)
 
+
+
+def _shared_bag(name):
+    """The boss's treasure bag from art/bosses/make_boss_bags.py (0.7.0: every Cogpunk bag on vanilla 1.4's pattern; this
+    file's own old bag is kept above for reference only)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "make_boss_bags.py")
+    spec = importlib.util.spec_from_file_location("make_boss_bags", path)
+    bags = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bags)
+    return bags.bag(name)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

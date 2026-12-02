@@ -11,7 +11,8 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 {
 	public sealed class MetalCactusTile : CogpunkTile
 	{
-		internal const int Size = 3;
+		internal const int Columns = 3;
+		internal const int Rows = 5;
 		internal const int FrameStride = 18;
 
 		public override void Load() {
@@ -31,10 +32,10 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			TileID.Sets.PreventsTileReplaceIfOnTopOfIt[Type] = true;
 			TileID.Sets.PreventsTileHammeringIfOnTopOfIt[Type] = true;
 
-			TileObjectData.newTile.Width = Size;
-			TileObjectData.newTile.Height = Size;
-			TileObjectData.newTile.Origin = new Point16(1, 2);
-			TileObjectData.newTile.CoordinateHeights = new[] { 16, 16, 16 };
+			TileObjectData.newTile.Width = Columns;
+			TileObjectData.newTile.Height = Rows;
+			TileObjectData.newTile.Origin = new Point16(1, Rows - 1);
+			TileObjectData.newTile.CoordinateHeights = new[] { 16, 16, 16, 16, 16 };
 			TileObjectData.newTile.CoordinateWidth = 16;
 			TileObjectData.newTile.CoordinatePadding = 2;
 			TileObjectData.newTile.AnchorBottom = AnchorData.Empty;
@@ -42,10 +43,11 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			TileObjectData.newTile.WaterDeath = false;
 			TileObjectData.addTile(Type);
 
-			AddMapEntry(new Color(142, 93, 132), CreateMapEntryName());
+			AddMapEntry(new Color(140, 148, 162), CreateMapEntryName());
 		}
 
-		internal static bool Occupies(int column, int row) => column == 1 || row == 1;
+		internal static bool Occupies(int column, int row) =>
+			column == 1 || (column == 0 && row is 2 or 3) || (column == 2 && row is 1 or 2 or 3);
 
 		// Preserve the worldgen frames and prevent indirect removal before the guardian encounter exists.
 		public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak) => false;

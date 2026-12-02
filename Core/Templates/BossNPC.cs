@@ -345,7 +345,6 @@ namespace Cogpunk.Core.Templates
 			NPC.dontTakeDamage = true;
 			if (!IsDying && IsAuthority) {
 				ChangeState(DyingState);
-				Combat.BossKillSlowMotion.OnBossLethalHit(NPC.Center);
 				OnDeathStarted();
 			}
 			return false;

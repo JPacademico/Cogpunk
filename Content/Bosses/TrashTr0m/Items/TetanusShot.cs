@@ -8,8 +8,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Items
 {
 	/// <summary>
-	/// Tetanus Shot: an accessory, a glass syringe of green serum with a brass plunger; it makes its wearer immune
-	/// to <see cref="TetanusDebuff"/>. Recipe: <see cref="GlassCost"/> Glass and <see cref="MetalCost"/> Rusted
+	/// Tetanus Shot: an accessory, a glass vaccine syringe (steel plunger and flanges, brass hub); it makes its wearer
+	/// immune to <see cref="TetanusDebuff"/>. Recipe: <see cref="GlassCost"/> Glass and <see cref="MetalCost"/> Rusted
 	/// Metal at a Work Bench, locked until the research node "Causes Autism" (<see
 	/// cref="Research.ResearchNodes.CausesAutism"/>, <see cref="Research.ResearchRecipes"/>).
 	/// </summary>
@@ -22,8 +22,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Items
 		}
 
 		public override void SetDefaults() {
-			Item.width = 24;
-			Item.height = 24;
+			Item.width = 32;
+			Item.height = 32;
 			Item.accessory = true;
 			Item.rare = ItemRarityID.Blue;
 			Item.value = Item.sellPrice(silver: 40);

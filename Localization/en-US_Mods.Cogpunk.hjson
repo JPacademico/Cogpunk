@@ -2010,7 +2010,7 @@ Research: {
 	Unlocked: Researched: {0}
 	Researched: Researched
 	Discovered: Discovered
-	SecretDiscovered: "Secret discovered: {0}"
+	SecretDiscovered: Secret discovered: {0}
 	Cost: Costs {0} knowledge point(s) (you have {1})
 	Requires: Research {0} first
 	RequiresEither: Research either {0} or {1} first
@@ -2473,6 +2473,7 @@ Research: {
 Artifacts: {
 	Tag: Artifact: one per world
 	OneAccessory: Only one artifact accessory can be worn at a time
+	CantDrop: Artifacts can't be dropped, trashed or sold: use a chest to pass one on
 	Found: Found
 	DuplicateVanished: "{0} dissolved into dust — this world already holds one."
 	Lore.ArtifactJadeCursedGlaives:

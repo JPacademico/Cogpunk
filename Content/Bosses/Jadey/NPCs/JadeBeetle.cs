@@ -19,7 +19,7 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 	/// </summary>
 	public class JadeBeetle : RhinoBeetle
 	{
-		public const int JadeLife = 340, JadeContact = 60, JadeDefense = 18;
+		public const int JadeLife = 238, JadeContact = 60, JadeDefense = 18;
 		public const float JadeRam = 1.5f, JadeTouch = 1.2f, JadeToss = 7f, JadeResist = 0.4f;
 		public const float CoghavenSpawnWeight = 1f;
 		private static readonly string[] JadeGores = { "JadeBeetle_GoreHorn", "JadeBeetle_GoreShell", "JadeBeetle_GoreLeg" };

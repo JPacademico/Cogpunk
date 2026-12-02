@@ -1,9 +1,13 @@
-// MenuRuinsLighting.fx — Cogpunk 0.6.3 Fundamental Ruins Main Menu Shader (ps_2_0, <= 60 ALU slots)
+// MenuRuinsLighting.fx — Cogpunk 0.6.3 Fundamental Ruins Main Menu Shader (ps_3_0 since 0.7.0: the sharp sampling below
+// pushed it past ps_2_0's 64 slots)
 // Combines:
 //   1. Strong abyssal shadows & cavity occlusion on 2x pixel-art stonework (s0 = Albedo)
 //   2. Analytic 3D unit surface normals + subterranean water flag (s1 = Normal+Water map)
 //   3. Multi-scale rune/coral illuminance & bloom halo boosted on strong shadows (s2 = Light/Bloom, s3 = Crisp _Glow)
 //   4. Dynamic 3D cursor point-light illumination + animated water ripple reflections.
+//   5. (0.7.0) "Sharp bilinear" sampling: the planes scroll at sub-pixel positions (the samplers are linear), each texel
+//      crisp, blended only over the one screen pixel where a texel edge falls inside it, so a slow scroll glides instead of
+//      stepping a whole pixel every few frames. The soft light field (s2) keeps plain linear sampling.
 
 sampler2D uAlbedo : register(s0);
 sampler2D uNormal : register(s1);
@@ -16,15 +20,29 @@ float4 uLightParams;    // x = 1.0 / (cursorRadiusPx^2), y = cursorZHeightPx, z 
 float4 uGlowParams;     // x = glowStrength, y = shadowGlowBoost, z = cursorSpecBoost, w = layerOpacity
 float3 uAmbientTint;    // pre-scaled deep shadow ambient tint (cool abyssal blue-teal * ambientStrength)
 float3 uCursorColor;    // warm lantern-brass / pale aether-gold cursor light colour
+float2 uTexSize;        // the plane texture's size in texels
+float uTexelPx;         // screen pixels per texel (the menu's integer art scale)
+
+// RetroArch's sharp-bilinear-simple: inside a texel (|centre distance| <= 0.5 - 0.5 / scale) sample its centre; at its
+// edges move the sample towards the neighbour by the share of the screen pixel past the edge.
+float2 SharpUV(float2 uv)
+{
+    float2 t = uv * uTexSize;
+    float2 centre = frac(t) - 0.5;
+    float range = 0.5 - 0.5 / uTexelPx;
+    float2 f = (centre - clamp(centre, -range, range)) * uTexelPx + 0.5;
+    return (floor(t) + f) / uTexSize;
+}
 
 float4 MainPS(float4 sampleColor : COLOR0, float2 coords : TEXCOORD0) : COLOR0
 {
-    float4 baseCol = tex2D(uAlbedo, coords);
+    float2 sharp = SharpUV(coords);
+    float4 baseCol = tex2D(uAlbedo, sharp);
     clip(baseCol.a - 0.5);
 
-    float4 normData = tex2D(uNormal, coords);
+    float4 normData = tex2D(uNormal, sharp);
     float3 lightField = tex2D(uLight, coords).rgb;
-    float4 glowCore = tex2D(uGlow, coords);
+    float4 glowCore = tex2D(uGlow, sharp);
 
     float2 screenPx = uLayerRect.xy + coords * uLayerRect.zw;
 
@@ -70,6 +88,6 @@ technique Technique1
 {
     pass Pass1
     {
-        PixelShader = compile ps_2_0 MainPS();
+        PixelShader = compile ps_3_0 MainPS();
     }
 }

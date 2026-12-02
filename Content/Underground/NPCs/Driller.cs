@@ -24,6 +24,10 @@ namespace Cogpunk.Content.Underground.NPCs
 	/// <para>The server decides when it bores in and surfaces (state in <c>ai[0]</c>, the switches synced); while
 	/// drilling it syncs its position and velocity every <see cref="DrillSyncTicks"/> ticks (worms do it often too);
 	/// every side steers the same way between syncs.</para>
+	/// <para>Underground: while drilling it is drawn behind the tiles (<c>NPC.behindTiles</c>, as vanilla's worms), so
+	/// the rock hides what is buried, and its body isn't drawn at all once it is fully inside blocks (<see cref="FullyBuried"/>,
+	/// a few tile reads a tick on clients). Only its drill glow shows through the rock, drawn after the tiles
+	/// (<see cref="DrillerGlowSystem"/>), dimmer and flickering while it is buried; its ember light lights the rock round it.</para>
 	/// </summary>
 	public class Driller : GridWalkerNPC
 	{
@@ -41,6 +45,10 @@ namespace Cogpunk.Content.Underground.NPCs
 		private static Asset<Texture2D> glow, drillSheet, drillGlow;
 
 		private Phase CurrentPhase => (Phase)State;
+		private bool buried;                                            // clients: fully inside solid blocks this tick
+
+		/// <summary>Drilling (synced state): drawn behind the tiles, its glow over them.</summary>
+		public bool Drilling => CurrentPhase == Phase.Drill;
 		private ref float Stuck => ref NPC.ai[2];                      // server: ticks without headway (or stranded)
 		private ref float Stranded => ref NPC.ai[3];
 
@@ -156,7 +164,12 @@ namespace Cogpunk.Content.Underground.NPCs
 					break;
 			}
 			NPC.noGravity = NPC.noTileCollide = CurrentPhase == Phase.Drill;
+			NPC.behindTiles = CurrentPhase == Phase.Drill;
 			if (!Main.dedServ) {
+				buried = CurrentPhase == Phase.Drill && FullyBuried();
+				if (CurrentPhase == Phase.Drill) {
+					DrillerGlowSystem.NoteDrilling();
+				}
 				Effects();
 			}
 		}
@@ -235,6 +248,23 @@ namespace Cogpunk.Content.Underground.NPCs
 			Lighting.AddLight(NPC.Center, 0.18f, 0.07f, 0.02f);                // its ember eye
 		}
 
+		/// <summary>Every tile under its body is solid (at most 5 x 3 reads, bounds-checked).</summary>
+		private bool FullyBuried() {
+			int x0 = (int)(NPC.position.X / 16f), x1 = (int)((NPC.position.X + NPC.width - 1f) / 16f);
+			int y0 = (int)(NPC.position.Y / 16f), y1 = (int)((NPC.position.Y + NPC.height - 1f) / 16f);
+			if (x1 - x0 > 5 || y1 - y0 > 5) {
+				return false;
+			}
+			for (int x = x0; x <= x1; x++) {
+				for (int y = y0; y <= y1; y++) {
+					if (!TileSafety.TryGetTile(x, y, out Tile t) || !t.HasTile || t.IsActuated || !Main.tileSolid[t.TileType] || Main.tileSolidTop[t.TileType]) {
+						return false;
+					}
+				}
+			}
+			return true;
+		}
+
 		protected override int PickFrame() {
 			int step = CurrentPhase == Phase.Bore ? 3 : Math.Abs(NPC.velocity.X) > 0.2f ? 6 : 14;
 			return (int)(Main.GameUpdateCount / (uint)step % (uint)R.Frames);
@@ -244,18 +274,41 @@ namespace Cogpunk.Content.Underground.NPCs
 			if (CurrentPhase != Phase.Drill || NPC.IsABestiaryIconDummy || drillSheet?.IsLoaded != true) {
 				return base.PreDraw(spriteBatch, screenPos, drawColor);
 			}
+			if (buried) {
+				return false;                                              // fully in the rock: only its glow shows (DrillerGlowSystem)
+			}
+			DrillFrame(screenPos, out Vector2 at, out Rectangle source);
+			spriteBatch.Draw(drillSheet.Value, at, source, NPC.GetAlpha(drawColor));   // behind the tiles while drilling
+			return false;
+		}
+
+		/// <summary>The drill sheet's cell for its heading and spin, and where it is drawn (on the 2 px grid).</summary>
+		private void DrillFrame(Vector2 screenPos, out Vector2 at, out Rectangle source) {
 			float angle = NPC.velocity.LengthSquared() > 0.01f ? NPC.velocity.ToRotation() : (NPC.direction == 1 ? 0f : MathHelper.Pi);
 			int heading = (int)MathF.Round(angle / MathHelper.TwoPi * R.Headings);
 			heading = ((heading % R.Headings) + R.Headings) % R.Headings;
 			int spin = (int)(Main.GameUpdateCount / 3u % (uint)R.Spins);
-			Rectangle source = new(heading * R.DrillStride, spin * R.DrillStride, R.DrillCell, R.DrillCell);
-			Vector2 at = NPC.Center - screenPos - new Vector2(R.DrillCell * 0.5f);
+			source = new Rectangle(heading * R.DrillStride, spin * R.DrillStride, R.DrillCell, R.DrillCell);
+			at = NPC.Center - screenPos - new Vector2(R.DrillCell * 0.5f);
 			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);
-			spriteBatch.Draw(drillSheet.Value, at, source, NPC.GetAlpha(drawColor));
-			if (drillGlow?.IsLoaded == true) {
-				spriteBatch.Draw(drillGlow.Value, at, source, Color.White * NPC.Opacity);
+		}
+
+		/// <summary>Clients, after the tiles (<see cref="DrillerGlowSystem"/>): the drill's glow over the rock, full while it shows,
+		/// dimmer and flickering while it is fully buried.</summary>
+		internal void DrawDrillGlow(SpriteBatch spriteBatch) {
+			if (!Drilling || drillGlow?.IsLoaded != true || NPC.IsABestiaryIconDummy) {
+				return;
 			}
-			return false;
+			DrillFrame(Main.screenPosition, out Vector2 at, out Rectangle source);
+			if (source.Right > drillGlow.Value.Width || source.Bottom > drillGlow.Value.Height) {
+				return;
+			}
+			float strength = 1f;
+			if (buried) {
+				float flicker = MathF.Sin(Main.GlobalTimeWrappedHourly * 9f + NPC.whoAmI) * 0.5f + 0.5f;
+				strength = 0.55f + 0.3f * flicker;
+			}
+			spriteBatch.Draw(drillGlow.Value, at, source, Color.White * (NPC.Opacity * strength));
 		}
 
 		public override void HitEffect(NPC.HitInfo hit) {
@@ -265,6 +318,45 @@ namespace Cogpunk.Content.Underground.NPCs
 			int count = NPC.life > 0 ? 3 : 14;
 			for (int i = 0; i < count; i++) {
 				SafeSpawn.TryNewDust(NPC.position, NPC.width, NPC.height, i % 2 == 0 ? DustID.Iron : DustID.GoldCoin, out _);
+			}
+		}
+	}
+}
+
+namespace Cogpunk.Content.Underground.NPCs
+{
+	/// <summary>
+	/// The drilling Drillers' glow, drawn after the tiles (vanilla's <c>Main.DoDraw</c> calls <c>SystemLoader.PostDrawTiles</c>
+	/// right after the tiles and the NPCs in front of them, with the sprite batch ended, decompiled), so it shows through the
+	/// rock that hides their bodies (<see cref="Driller"/>). Nothing runs unless a Driller drilled this tick or the last
+	/// (<see cref="NoteDrilling"/>); one pass over the active NPCs, the texture cached by the NPC; Begin and End always
+	/// paired (finally); never on a server.
+	/// </summary>
+	public sealed class DrillerGlowSystem : ModSystem
+	{
+		private static uint lastDrilling = uint.MaxValue;
+
+		/// <summary>Clients: a Driller is drilling this tick.</summary>
+		public static void NoteDrilling() => lastDrilling = Main.GameUpdateCount;
+
+		public override void ClearWorld() => lastDrilling = uint.MaxValue;
+
+		public override void PostDrawTiles() {
+			if (Main.dedServ || lastDrilling == uint.MaxValue || Main.GameUpdateCount - lastDrilling > 1u) {
+				return;
+			}
+			SpriteBatch batch = Main.spriteBatch;
+			batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null,
+				Main.GameViewMatrix.TransformationMatrix);
+			try {
+				foreach (NPC npc in Main.ActiveNPCs) {
+					if (npc.ModNPC is Driller driller) {
+						driller.DrawDrillGlow(batch);
+					}
+				}
+			}
+			finally {
+				batch.End();
 			}
 		}
 	}

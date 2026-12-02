@@ -20,7 +20,7 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 	/// </summary>
 	public class JadeBat : CogpunkNPC
 	{
-		public const int Life = 80, ContactDamage = 36, Defense = 6;
+		public const int Life = 56, ContactDamage = 36, Defense = 6;
 		public const int FrameTicks = 4;
 
 		private static Asset<Texture2D> glow;

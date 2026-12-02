@@ -1,5 +1,6 @@
 using System;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -13,10 +14,22 @@ namespace Cogpunk.Core.Visuals
 	/// <c>Main.screenPosition</c> towards it with a smoothstep, rounded to whole pixels. A request lives for one
 	/// update, so a boss that dies, despawns or stops asking releases the camera on its own. While the game is
 	/// paused the last request holds.</para>
+	/// <para>Slow motion: a boss asks from its AI, and an active slow motion skips a held NPC's whole update on most ticks
+	/// (four in five at <see cref="SlowMotion.ZoneSpeed"/>: <c>Hooks.SlowMotionHooks</c>). While a slow motion runs a request
+	/// lasts <see cref="HeldGrace"/> ticks, and the focus, which only moves on the held boss's updates, is glided between them
+	/// (<see cref="SlowFocusFollow"/> a frame).</para>
 	/// </summary>
 	public sealed class CinematicCamera : ModSystem
 	{
+		/// <summary>Ticks a request lasts while a slow motion runs: longer than any held gap (one update in five at the
+		/// slowest, 0.2; up to one in ten for a world-wide one).</summary>
+		public const int HeldGrace = 12;
+		/// <summary>Of the way to the focus a frame while a slow motion runs (the focus steps every few ticks).</summary>
+		public const float SlowFocusFollow = 0.25f;
+
 		private static Vector2 focus;
+		private static Vector2 smoothFocus;
+		private static bool smoothSet;
 		private static float strength;
 		private static uint requestTick = uint.MaxValue;
 
@@ -49,22 +62,33 @@ namespace Cogpunk.Core.Visuals
 
 		public override void Unload() {
 			requestTick = uint.MaxValue;
+			smoothSet = false;
 		}
 
 		public override void OnWorldUnload() {
 			requestTick = uint.MaxValue;
+			smoothSet = false;
 		}
 
 		public override void ModifyScreenPosition() {
 			if (Main.dedServ || Main.gameMenu || requestTick == uint.MaxValue) {
+				smoothSet = false;
 				return;
 			}
-			if (!Main.gamePaused && Main.GameUpdateCount - requestTick > 1) {
-				requestTick = uint.MaxValue;               // nobody asked last update: release
+			bool slowed = SlowMotion.AnyActive;
+			uint grace = slowed ? (uint)HeldGrace : 1u;
+			if (!Main.gamePaused && Main.GameUpdateCount - requestTick > grace) {
+				requestTick = uint.MaxValue;               // nobody asked lately: release
+				smoothSet = false;
 				return;
 			}
+			if (!smoothSet || !MathSafety.IsFinite(smoothFocus)) {
+				smoothFocus = focus;
+				smoothSet = true;
+			}
+			smoothFocus = slowed ? Vector2.Lerp(smoothFocus, focus, SlowFocusFollow) : focus;
 			float eased = strength * strength * (3f - 2f * strength);   // smoothstep
-			Vector2 target = focus - new Vector2(Main.screenWidth, Main.screenHeight) * 0.5f;
+			Vector2 target = smoothFocus - new Vector2(Main.screenWidth, Main.screenHeight) * 0.5f;
 			Main.screenPosition = Vector2.Lerp(Main.screenPosition, target, eased);
 			Main.screenPosition = new Vector2(MathF.Round(Main.screenPosition.X), MathF.Round(Main.screenPosition.Y));
 		}

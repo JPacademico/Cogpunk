@@ -284,7 +284,6 @@ namespace Cogpunk.Content.Research.UI
 	{
 		public const int NodeSize = 56;
 		public const float SpacingX = 132f, SpacingY = 116f, BottomMargin = 64f;
-		private const int BranchPadding = 8, BranchHeaderHeight = 22;
 		public const int Stars = 260;
 		private const int StarField = 2048;
 		public const float DragThreshold = 6f, PanMargin = 24f;
@@ -304,16 +303,6 @@ namespace Cogpunk.Content.Research.UI
 		private bool pressing, moved;
 		private Vector2 pressAt, pressPan;
 		private Rectangle[] rects = Array.Empty<Rectangle>();
-		private readonly Rectangle[] branchBounds = new Rectangle[Enum.GetValues<ResearchBranch>().Length];
-		private static readonly (ResearchBranch Branch, string Label, Color Accent)[] MainBranches = {
-			(ResearchBranch.Cactus, "Mods.Cogpunk.Research.Branches.Cactus", new Color(166, 195, 113)),
-			(ResearchBranch.Gems, "Mods.Cogpunk.Research.Branches.Gems", new Color(151, 204, 187)),
-			(ResearchBranch.Economics, "Mods.Cogpunk.Research.Branches.Economics", new Color(229, 197, 120)),
-			(ResearchBranch.Sparks, "Mods.Cogpunk.Research.Branches.Sparks", new Color(235, 165, 113)),
-			(ResearchBranch.Exploration, "Mods.Cogpunk.Research.Branches.Exploration", new Color(144, 187, 221)),
-			(ResearchBranch.Combat, "Mods.Cogpunk.Research.Branches.Combat", new Color(226, 149, 149)),
-			(ResearchBranch.Utility, "Mods.Cogpunk.Research.Branches.Utility", new Color(193, 177, 223)),
-		};
 		private Item[] icons = Array.Empty<Item>();
 		private int hovered = -1, tipFor = -2, tipStamp = -1;
 		private string tip = "";
@@ -391,16 +380,11 @@ namespace Cogpunk.Content.Research.UI
 			float cx = d.X + d.Width / 2f + pan.X;
 			float originY = d.Y + RowOrigin(d.Height) + pan.Y;
 			float columnStep = ColumnStep(d.Width), rowStep = RowStep(d.Height);
-			Array.Clear(branchBounds);
 			for (int k = 0; k < nodes.Count; k++) {
 				ResearchNode node = nodes[k];
 				int x = (int)MathF.Round(cx + node.Column * columnStep - NodeSize / 2f);
 				int y = (int)MathF.Round(originY - node.Row * rowStep - NodeSize / 2f);
 				rects[k] = new Rectangle(x, y, NodeSize, NodeSize);
-				if (IsMainTab && node.Tab == ResearchNodes.MainTab && node.Branch != ResearchBranch.None) {
-					ref Rectangle bounds = ref branchBounds[(int)node.Branch];
-					bounds = bounds.IsEmpty ? rects[k] : Rectangle.Union(bounds, rects[k]);
-				}
 			}
 		}
 
@@ -443,7 +427,7 @@ namespace Cogpunk.Content.Research.UI
 				maxR = Math.Max(maxR, nodes[k].Row);
 			}
 			CalculatedStyle d = GetDimensions();
-			float half = NodeSize / 2f + (IsMainTab ? BranchPadding : 0);
+			float half = NodeSize / 2f;
 			float columnStep = ColumnStep(d.Width), rowStep = RowStep(d.Height);
 			float x0 = minC * columnStep - half, x1 = maxC * columnStep + half;
 			float yTop = RowOrigin(d.Height) - maxR * rowStep - half;
@@ -501,9 +485,6 @@ namespace Cogpunk.Content.Research.UI
 				return;
 			}
 			Layout();
-			if (IsMainTab) {
-				DrawMainBranches(sb, px, area);
-			}
 			Player player = Main.LocalPlayer;
 			ResearchPlayer research = player.GetModPlayer<ResearchPlayer>();
 			var nodes = ResearchNodes.All;
@@ -582,36 +563,6 @@ namespace Cogpunk.Content.Research.UI
 				new Color(138, 144, 150), 0.8f);
 			if (hovered >= 0 && !moved) {
 				Main.instance.MouseText(Tooltip(nodes[hovered], research));
-			}
-		}
-
-		private void DrawMainBranches(SpriteBatch sb, Texture2D pixel, Rectangle view) {
-			foreach ((ResearchBranch branch, string labelKey, Color accent) in MainBranches) {
-				Rectangle panel = branchBounds[(int)branch];
-				if (panel.IsEmpty) {
-					continue;
-				}
-				panel.Inflate(BranchPadding, BranchPadding);
-				bool headerAtBottom = branch is ResearchBranch.Gems or ResearchBranch.Economics or ResearchBranch.Utility;
-				if (!headerAtBottom) {
-					panel.Y -= BranchHeaderHeight;
-				}
-				panel.Height += BranchHeaderHeight;
-				if (!view.Intersects(panel)) {
-					continue;
-				}
-				int headerY = headerAtBottom ? panel.Bottom - BranchHeaderHeight : panel.Y;
-				sb.Draw(pixel, panel, new Color(24, 23, 38));
-				sb.Draw(pixel, new Rectangle(panel.X, headerY, panel.Width, BranchHeaderHeight), new Color(31, 29, 46));
-				sb.Draw(pixel, new Rectangle(panel.X, headerY, panel.Width, 2), accent * 0.7f);
-				// Align the title towards The Basics so it stays in view even when the rest of the branch needs panning.
-				float anchor = branch switch {
-					ResearchBranch.Cactus or ResearchBranch.Gems or ResearchBranch.Exploration => 1f,
-					ResearchBranch.Economics or ResearchBranch.Sparks or ResearchBranch.Combat => 0f,
-					_ => 0.5f,
-				};
-				float titleX = MathHelper.Lerp(panel.Left + BranchPadding, panel.Right - BranchPadding, anchor);
-				Utils.DrawBorderString(sb, Language.GetTextValue(labelKey), new Vector2(titleX, headerY + 12f), accent, 0.8f, anchor, 0.5f);
 			}
 		}
 

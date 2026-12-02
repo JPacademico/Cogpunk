@@ -1621,7 +1621,7 @@ def export_all():
     for name, im in gore_images().items():
         export(im, OUT + "Gores/" + name + ".png")
     export(head_icon(), OUT + "TarTyrant_Head_Boss.png")
-    export(treasure_bag(), OUT + "Items/TarTyrantBag.png")
+    export(_shared_bag("TarTyrant"), OUT + "Items/TarTyrantBag.png")   # 0.7.0: the shared vanilla-pattern bag
     export(serene_tear(), OUT + "Items/SereneTear.png")
     export(vertical([worm_frame(k) for k in range(2)]), OUT + "Summon/ScrapwormCritter.png")
     export(worm_item(), OUT + "Summon/Scrapworm.png")
@@ -1648,6 +1648,17 @@ def preview(path, names=None, cols=8, bg=(36, 40, 48)):
     out.save(path)
     print("preview", path, out.size)
 
+
+
+def _shared_bag(name):
+    """The boss's treasure bag from art/bosses/make_boss_bags.py (0.7.0: every Cogpunk bag on vanilla 1.4's pattern; this
+    file's own old bag is kept above for reference only)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "make_boss_bags.py")
+    spec = importlib.util.spec_from_file_location("make_boss_bags", path)
+    bags = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bags)
+    return bags.bag(name)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

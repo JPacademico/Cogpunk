@@ -796,7 +796,7 @@ def export_all():
         for (x, y), c in puff_cell(k).items():
             puff.putpixel((x, k * (PUFF_H + 1) + y), tuple(c) + (255,))
     export(puff, OUT + "Fungimancer_Puff.png")
-    export(things.bag(), OUT + "Items/FungimancerBag.png")
+    export(_shared_bag("Fungimancer"), OUT + "Items/FungimancerBag.png")   # 0.7.0: the shared vanilla-pattern bag
     export(things.summon_item(), OUT + "Items/RainbowMushroom.png")
     export(things.tile_sheet(), OUT + "Tiles/RainbowMushroomTile.png")
     fight.export_fight(OUT)
@@ -853,6 +853,17 @@ def main():
         planes_preview(frames[0], args.planes)
     print("cell %d x %d (1x), %d frames, model %d x %d" % (W, H, len(FRAMES), W0, H0))
 
+
+
+def _shared_bag(name):
+    """The boss's treasure bag from art/bosses/make_boss_bags.py (0.7.0: every Cogpunk bag on vanilla 1.4's pattern; this
+    file's own old bag is kept above for reference only)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "make_boss_bags.py")
+    spec = importlib.util.spec_from_file_location("make_boss_bags", path)
+    bags = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bags)
+    return bags.bag(name)
 
 if __name__ == "__main__":
     main()

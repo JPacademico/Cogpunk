@@ -34,7 +34,7 @@ Outputs (1x art, exported 2x nearest-neighbour):
     Content/Bosses/Jadey/Projectiles/JadeCoin.png                    the coin spinning, 6 frames, and its _Glow
     Content/Bosses/Jadey/Projectiles/JadeCursedGround.png            the curse on three tiles, 4 flickers (and _Glow)
     Content/Bosses/Jadey/Projectiles/JadePetrifyZone.png             the zone's glyph ring piece, 4 flickers (and _Glow)
-    Content/Bosses/Jadey/Items/JadeyBag.png                          her treasure bag
+    Content/Bosses/Jadey/Items/JadeyBag.png                          her treasure bag (shared: art/bosses/make_boss_bags.py)
     Content/Bosses/Jadey/Gores/Jadey_Gore*.png                       jade shards of her statue
 """
 import argparse
@@ -732,7 +732,7 @@ def export_all():
     zones = [zone_piece(k) for k in range(ZONE_FRAMES)]
     export(vertical([z[0] for z in zones], 8, 4), OUT + "Projectiles/JadePetrifyZone.png")
     b = bag()
-    export(to_image(b.px, 0, 0, 16, 16), OUT + "Items/JadeyBag.png")
+    export(_shared_bag("Jadey"), OUT + "Items/JadeyBag.png")          # 0.7.0: the shared vanilla-pattern bag
     bats = [bat(k) for k in range(BAT_FRAMES)]
     export(vertical([bb[0] for bb in bats], BAT_W, BAT_H, trailing=True), OUT + "NPCs/JadeBat.png")
     export(vertical([bb[1] for bb in bats], BAT_W, BAT_H, glow=True, trailing=True), OUT + "NPCs/JadeBat_Glow.png")
@@ -756,6 +756,17 @@ def preview(path, scale=4, names=None, bg=(36, 30, 40)):
     sheet.resize((sheet.width * scale, sheet.height * scale), Image.NEAREST).save(path)
     print("preview", path)
 
+
+
+def _shared_bag(name):
+    """The boss's treasure bag from art/bosses/make_boss_bags.py (0.7.0: every Cogpunk bag on vanilla 1.4's pattern; this
+    file's own old bag is kept above for reference only)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "make_boss_bags.py")
+    spec = importlib.util.spec_from_file_location("make_boss_bags", path)
+    bags = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bags)
+    return bags.bag(name)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

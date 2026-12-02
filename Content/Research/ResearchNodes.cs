@@ -224,7 +224,7 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				Name = GemPower, Branch = ResearchBranch.Gems, Column = -3, Row = 2, Cost = 0, IconItem = ItemID.Diamond,
-				Requires = new[] { TheBasics }, Links = new[] { TheBasics },
+				Requires = new[] { TheBasics },
 				Items = GemCosts(),
 				Passive = static p => {
 					if (ResearchRecipes.IsGemWeapon(p.HeldItem)) {
@@ -252,7 +252,7 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				Name = Mandacaru, Branch = ResearchBranch.Cactus, Column = -3, Row = 0, Cost = 1, IconItem = ModContent.ItemType<Desert.Weapons.Cakti>(),
-				Requires = new[] { TheBasics }, Links = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
+				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
 				Recipes = new[] { ModContent.ItemType<Desert.Weapons.Cakti>() },
 			});
 			// Appended (a node's index is its sync bit)
@@ -449,7 +449,7 @@ namespace Cogpunk.Content.Research
 				// "a new node called "passive income" that is a "?" until the uses a piggy bank. it should cost 1 knowledge point and
 				// makes so the player piggy bank generates a copper coin inside it per second on its own" (ResearchPlayer.PassiveIncome)
 				Name = PassiveIncome, Branch = ResearchBranch.Economics, Column = 3, Row = 2, Cost = 1, IconItem = ItemID.PiggyBank, Teaser = true, TeaserHint = "PiggyBank",
-				Requires = new[] { TheBasics }, Links = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank,
+				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank,
 			});
 			Add(new ResearchNode {
 				// "a new node that is an "?" until a player kills a cristal lizard. it should be called "twinkling" and increase chance
@@ -510,7 +510,7 @@ namespace Cogpunk.Content.Research
 			Add(new ResearchNode {
 				// Spark chain 1/3: "sparkling! that increases chance for sparks to set the enemy on fire"
 				Name = Sparkling, Branch = ResearchBranch.Sparks, Column = 3, Row = 0, Cost = 1, IconItem = ItemID.WandofSparking,
-				Requires = new[] { TheBasics }, Links = new[] { TheBasics },
+				Requires = new[] { TheBasics },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledWithSpark,
 			});
 			Add(new ResearchNode {

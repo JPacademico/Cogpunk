@@ -68,6 +68,11 @@ namespace Cogpunk.Content.Menu
 
 		private static readonly MenuMote[] motes = new MenuMote[MaxMotes];
 		private static uint menuTick;
+		/// <summary>The planes' scroll runs on real time, read every drawn frame: the game's own clocks only move on its
+		/// 60 updates a second, so on a faster screen a frame often repeated the last position, and the slow planes stepped a
+		/// whole pixel at uneven intervals. Their speeds (px a second) are the old per-tick ones x 60.</summary>
+		private static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+		public const double FarSpeed = 3.0, MidSpeed = 6.0, CloseSpeed = 9.0, WaveSpeed = 0.51;
 		private static Vector2 smoothParallax;
 		private static Vector2 smoothCursorPx;
 		private static bool cursorInitialized;
@@ -219,7 +224,8 @@ namespace Cogpunk.Content.Menu
 			// Integer pixel-art scale that covers the entire backbuffer height cleanly (960x540 * 2 = 1920x1080)
 			int artScale = Math.Max(1, (int)MathF.Ceiling(bh / 540f));
 			float scaleRatio = artScale / 2f; // 1.0 at 1080p, 1.5 at 1440p, 2.0 at 4K
-			float waveTime = (menuTick * 0.0085f) % 100f;
+			double seconds = clock.Elapsed.TotalSeconds;
+			float waveTime = (float)(seconds * WaveSpeed % 100.0);
 
 			Effect fx = lightingShader != null && lightingShader.IsLoaded ? lightingShader.Value : null;
 
@@ -233,7 +239,7 @@ namespace Cogpunk.Content.Menu
 
 					DrawLitPlane(spriteBatch, gd, fx, farTex, farNormTex, farLightTex, farGlowTex,
 						bw, bh, artScale,
-						scrollX: menuTick * 0.05f + smoothParallax.X * 14f * scaleRatio,
+						scrollX: Scroll(seconds, FarSpeed) + smoothParallax.X * 14f * scaleRatio,
 						offsetY: smoothParallax.Y * 6f * scaleRatio,
 						ambientTint: new Vector3(0.14f, 0.19f, 0.29f),
 						cursorRadiusPx: 540f * scaleRatio,
@@ -246,7 +252,7 @@ namespace Cogpunk.Content.Menu
 
 					DrawLitPlane(spriteBatch, gd, fx, midTex, midNormTex, midLightTex, midGlowTex,
 						bw, bh, artScale,
-						scrollX: menuTick * 0.10f + smoothParallax.X * 28f * scaleRatio,
+						scrollX: Scroll(seconds, MidSpeed) + smoothParallax.X * 28f * scaleRatio,
 						offsetY: smoothParallax.Y * 11f * scaleRatio,
 						ambientTint: new Vector3(0.10f, 0.14f, 0.22f),
 						cursorRadiusPx: 440f * scaleRatio,
@@ -266,7 +272,7 @@ namespace Cogpunk.Content.Menu
 
 					DrawLitPlane(spriteBatch, gd, fx, closeTex, closeNormTex, closeLightTex, closeGlowTex,
 						bw, bh, artScale,
-						scrollX: menuTick * 0.15f + smoothParallax.X * 44f * scaleRatio,
+						scrollX: Scroll(seconds, CloseSpeed) + smoothParallax.X * 44f * scaleRatio,
 						offsetY: smoothParallax.Y * 16f * scaleRatio,
 						ambientTint: new Vector3(0.08f, 0.11f, 0.18f),
 						cursorRadiusPx: 390f * scaleRatio,
@@ -282,10 +288,10 @@ namespace Cogpunk.Content.Menu
 					spriteBatch.End();
 					spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
 						DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
-					DrawFallbackPlane(spriteBatch, farTex, farGlowTex, bw, bh, artScale, menuTick * 0.05f, new Color(45, 58, 82), pulse);
-					DrawFallbackPlane(spriteBatch, midTex, midGlowTex, bw, bh, artScale, menuTick * 0.10f, new Color(34, 46, 68), brazierFlicker);
+					DrawFallbackPlane(spriteBatch, farTex, farGlowTex, bw, bh, artScale, Scroll(seconds, FarSpeed), new Color(45, 58, 82), pulse);
+					DrawFallbackPlane(spriteBatch, midTex, midGlowTex, bw, bh, artScale, Scroll(seconds, MidSpeed), new Color(34, 46, 68), brazierFlicker);
 					DrawMotes(spriteBatch, layerFilter: 0, bw, bh, artScale, smoothCursorPx, 360f * scaleRatio);
-					DrawFallbackPlane(spriteBatch, closeTex, closeGlowTex, bw, bh, artScale, menuTick * 0.15f, new Color(26, 36, 56), pulse);
+					DrawFallbackPlane(spriteBatch, closeTex, closeGlowTex, bw, bh, artScale, Scroll(seconds, CloseSpeed), new Color(26, 36, 56), pulse);
 				}
 
 				spriteBatch.End();
@@ -321,6 +327,10 @@ namespace Cogpunk.Content.Menu
 			return true;
 		}
 
+		/// <summary>How far (px) a plane moving <paramref name="speed"/> px a second has scrolled; kept small (the planes wrap at
+		/// their width, far under this) so the float keeps its sub-pixel precision.</summary>
+		private static float Scroll(double seconds, double speed) => (float)(seconds * speed % 61440.0);
+
 		private static void ClearAuxTextureSlots(GraphicsDevice gd) {
 			gd.Textures[1] = null;
 			gd.Textures[2] = null;
@@ -342,8 +352,12 @@ namespace Cogpunk.Content.Menu
 				return;
 			}
 
-			int wrap = ((int)MathF.Floor(scrollX) % tileW + tileW) % tileW;
-			int startX = -wrap;
+			// sub-pixel: the shader samples the plane sharp-bilinear, so a fractional position glides
+			float wrap = float.IsFinite(scrollX) ? scrollX % tileW : 0f;
+			if (wrap < 0f) {
+				wrap += tileW;
+			}
+			float startX = -wrap;
 			// Anchor plane bottom to the bottom of the screen (with subtle vertical parallax margin)
 			int drawY = (int)MathF.Round((bh - tileH) * 0.5f + offsetY);
 			drawY = Math.Clamp(drawY, bh - tileH, 0);
@@ -352,25 +366,28 @@ namespace Cogpunk.Content.Menu
 			fx.Parameters["uAmbientTint"]?.SetValue(ambientTint);
 			fx.Parameters["uLightParams"]?.SetValue(new Vector4(invRadSq, cursorZPx, cursorIntensity, waveTime));
 			fx.Parameters["uGlowParams"]?.SetValue(new Vector4(glowStrength, shadowGlowBoost, waterSpecBoost, 1f));
+			fx.Parameters["uTexSize"]?.SetValue(new Vector2(tex.Width, tex.Height));
+			fx.Parameters["uTexelPx"]?.SetValue((float)scale);
 
+			// linear samplers: the shader keeps the texels crisp itself (SharpUV), blending only across a texel edge
 			sb.End();
-			sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp,
+			sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp,
 				DepthStencilState.None, RasterizerState.CullNone, fx, Matrix.Identity);
 
 			gd.Textures[1] = normalAsset.Value;
 			gd.Textures[2] = lightAsset.Value;
 			gd.Textures[3] = glowAsset != null && glowAsset.IsLoaded ? glowAsset.Value : null;
-			gd.SamplerStates[1] = SamplerState.PointClamp;
+			gd.SamplerStates[1] = SamplerState.LinearClamp;
 			gd.SamplerStates[2] = SamplerState.LinearClamp;
-			gd.SamplerStates[3] = SamplerState.PointClamp;
+			gd.SamplerStates[3] = SamplerState.LinearClamp;
 
-			for (int x = startX; x < bw + tileW; x += tileW) {
-				if (x + tileW <= 0 || x >= bw) {
+			for (float x = startX; x < bw + tileW; x += tileW) {
+				if (x + tileW <= 0f || x >= bw) {
 					continue;
 				}
 				fx.Parameters["uLayerRect"]?.SetValue(new Vector4(x, drawY, tileW, tileH));
 				fx.CurrentTechnique.Passes[0].Apply();
-				sb.Draw(tex, new Rectangle(x, drawY, tileW, tileH), Color.White);
+				sb.Draw(tex, new Vector2(x, drawY), null, Color.White, 0f, Vector2.Zero, (float)scale, SpriteEffects.None, 0f);
 			}
 		}
 
