@@ -105,7 +105,7 @@ namespace Cogpunk.Content.Research
 			: Language.GetText("Mods.Cogpunk.Research.Nodes." + Name + ".Description");
 	}
 
-	public enum ResearchBranch { None, Cactus, Gems, Economics, Sparks, Exploration, Combat, Utility }
+	public enum ResearchBranch { None, Cactus, Gems, Economics, Sparks, Exploration, Combat, Utility, Alchemy, Skill }
 
 	/// <summary>
 	/// The research tree's nodes, registered in a fixed order: a node's index is its sync bit, so the order must be
@@ -118,7 +118,7 @@ namespace Cogpunk.Content.Research
 			CausesAutism = "CausesAutism", Squire = "Squire", JustTheTip = "JustTheTip", BundleUp = "BundleUp",
 			BringAKnife = "BringAKnife", TriggerFinger = "TriggerFinger", DilatedPupils = "DilatedPupils",
 			Slimed = "Slimed", Calcified = "Calcified",
-			AlchemyInitiate = "AlchemyInitiate", FulfillingConcoction = "FulfillingConcoction", EfficientFuel = "EfficientFuel",
+			Transmute = "Transmute", AlchemyInitiate = "AlchemyInitiate", FulfillingConcoction = "FulfillingConcoction", EfficientFuel = "EfficientFuel",
 			Reconstructed = "Reconstructed", Seasoning = "Seasoning", ProperMeal = "ProperMeal", GreenIsGood = "GreenIsGood",
 			GreenDiamond = "GreenDiamond", MadScience = "MadScience",
 			SigilFleur = "SigilFleur", SigilSun = "SigilSun", SigilMountain = "SigilMountain", SigilCross = "SigilCross", SigilWave = "SigilWave",
@@ -132,6 +132,8 @@ namespace Cogpunk.Content.Research
 			Consumerism = "Consumerism", RealEstateSpeculation = "RealEstateSpeculation", FreeMarket = "FreeMarket",
 			RestInPeace = "RestInPeace", ThatsPunk = "ThatsPunk";
 		public const string Superhot = "Superhot", Frontliner = "Frontliner", Backliner = "Backliner", LooseWires = "LooseWires";
+		public const string SteamDash = "SteamDash";
+		public const string StopRightThere = "StopRightThere";
 		public const int RestInPeaceGraves = 5;
 		public const int CanOpenerKills = 10;
 		public const int CanOpenerArmorPen = 3;
@@ -204,8 +206,8 @@ namespace Cogpunk.Content.Research
 				Passive = static p => p.pickSpeed -= BasicsMiningSpeed,
 			});
 			Add(new ResearchNode {
-				Name = MineAndCraft, Branch = ResearchBranch.Exploration, Column = -2, Row = -3, Cost = 1, IconItem = ItemID.IronOre,
-				Requires = new[] { TheBasics },
+				Name = MineAndCraft, Branch = ResearchBranch.Alchemy, Column = 0, Row = -2, Cost = 1, IconItem = ItemID.IronOre,
+				Requires = new[] { TheBasics }, Links = new[] { TheBasics },
 				Items = new[] { new ResearchItemCost(static item => ResearchItems.IsOre(item), MineAndCraftOres, "AnyOre") },
 			});
 			Add(new ResearchNode {
@@ -306,8 +308,8 @@ namespace Cogpunk.Content.Research
 			Add(new ResearchNode {
 				// "requires 5 daybloom and 5 mushroom and makes so the player has 10% chance to double the potion when crafting"
 				// (ResearchCrafting.OnCreated)
-				Name = AlchemyInitiate, Branch = ResearchBranch.Utility, Column = 0, Row = 2, Cost = 0, IconItem = ItemID.LesserHealingPotion,
-				Requires = new[] { TheBasics },
+				Name = AlchemyInitiate, Branch = ResearchBranch.Alchemy, Column = 0, Row = -4, Cost = 0, IconItem = ItemID.LesserHealingPotion,
+				Requires = new[] { Transmute }, Links = new[] { Transmute },
 				Items = new[] {
 					new ResearchItemCost(static item => item.type == ItemID.Daybloom, AlchemyDaybloom, "Daybloom"),
 					new ResearchItemCost(static item => item.type == ItemID.Mushroom, AlchemyMushrooms, "Mushroom"),
@@ -317,7 +319,7 @@ namespace Cogpunk.Content.Research
 				// "connected to this ... an interrogation ... reveals only when the player finds a alchemy table (gets within crafting
 				// range, or gets one in the inventory), its called "fulfilling concoction" and makes so after drinking a potion the
 				// player gets the well fed buff for 5 minutes, and costs 5 diferent potions" (ResearchCrafting.OnConsumeItem)
-				Name = FulfillingConcoction, Branch = ResearchBranch.Utility, Column = 0, Row = 3, Cost = 0, IconItem = ItemID.AlchemyTable, Teaser = true,
+				Name = FulfillingConcoction, Branch = ResearchBranch.Alchemy, Column = 0, Row = -5, Cost = 0, IconItem = ItemID.AlchemyTable, Teaser = true,
 				TeaserHint = "AlchemyTable", Requires = new[] { AlchemyInitiate }, Links = new[] { AlchemyInitiate },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundAlchemyTable,
 				Items = new[] { new ResearchItemCost(static item => ResearchCrafting.IsPotion(item), ConcoctionPotions, "Potions", distinct: true) },
@@ -573,6 +575,22 @@ namespace Cogpunk.Content.Research
 					return research.Has(Frontliner) || research.Has(Backliner);
 				},
 				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(Frontliner).DisplayName.Value, Get(Backliner).DisplayName.Value),
+			});
+			Add(new ResearchNode {
+				Name = Transmute, Branch = ResearchBranch.Alchemy, Column = 0, Row = -3, Cost = 1, IconItem = ItemID.PlatinumOre,
+				Requires = new[] { MineAndCraft }, Links = new[] { MineAndCraft },
+			});
+			Add(new ResearchNode {
+				Name = SteamDash, Branch = ResearchBranch.Skill, Column = 1, Row = -1,
+				IconTexture = "Cogpunk/Content/MechArmy/Items/CogpunkerManual", Reveal = static _ => false,
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedCog>(), 20, "RustedCogs"),
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedMetal>(), 5, "RustedMetal"),
+				},
+				Passive = static p => p.GetModPlayer<Mechanist.SteamPlayer>().SteamMaxInnate += Mechanist.SteamDashPlayer.SkillSteamMax,
+			});
+			Add(new ResearchNode {
+				Name = StopRightThere, Branch = ResearchBranch.Utility, Column = 1, Row = 4, IconItem = ItemID.Sunflower,
 			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();

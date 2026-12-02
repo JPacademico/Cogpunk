@@ -46,7 +46,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 	{
 		public enum Phase { Intro, Hover, Loop, Whistle, Dying, Leaving, PhaseShift }
 
-		public const int ExpertLife = 15100;
+		public const int ExpertLife = 9700;
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 14;
 		public const int TrainDamage = 150, BoltDamage = 60;        // the train head on; a wagon GhostTrain.CarDamageScale

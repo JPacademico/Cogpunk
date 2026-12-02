@@ -175,6 +175,7 @@ namespace Cogpunk.Content.Research
 		}
 
 		public override void Initialize() {
+			SlowEvilSpread = true;
 			earned = new HashSet<string>();
 			unlocked = new HashSet<string>();
 			revealed = new HashSet<string>();
@@ -198,7 +199,18 @@ namespace Cogpunk.Content.Research
 
 		// nodes
 
-		public bool Has(ResearchNode node) => node != null && node.Index < unlockedBits.Length && unlockedBits[node.Index];
+		public bool Has(ResearchNode node) => node != null && (node.Name == ResearchNodes.StopRightThere
+			|| (node.Index < unlockedBits.Length && unlockedBits[node.Index]));
+
+		internal bool SlowEvilSpread { get; private set; } = true;
+
+		internal void ToggleEvilSpread() {
+			if (Player.whoAmI == Main.myPlayer) {
+				SlowEvilSpread = !SlowEvilSpread;
+				SyncPlayer(-1, Main.myPlayer, false);
+				MarkDirty();
+			}
+		}
 
 		public bool Has(string name) => Has(ResearchNodes.Get(name));
 
@@ -681,8 +693,8 @@ namespace Cogpunk.Content.Research
 				FindStations();
 			}
 			ResearchNode secret = ResearchNodes.Get(ResearchNodes.ThatsPunk);
-			if (!Has(secret) && ModContent.GetInstance<MetalCactusSystem>().CanDiscover(Player) && UnlockRecord(secret)) {
-				Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.SecretDiscovered", secret.DisplayName.Value), new Color(223, 185, 78));
+			if (!Has(secret) && ModContent.GetInstance<MetalCactusSystem>().CanDiscover(Player)) {
+				DiscoverSecret(secret);
 			}
 			CheckReveals();
 			if (AllGemStaffs && !reportedStaffs && !ResearchWorld.AllGemStaffs) {
@@ -978,16 +990,37 @@ namespace Cogpunk.Content.Research
 			artifactFound = true;
 		}
 
-		private bool UnlockRecord(ResearchNode record) {
-			if (record?.Record != true || Has(record)) {
+		private void DiscoverSecret(ResearchNode node) {
+			if (Player.whoAmI == Main.myPlayer && UnlockRecord(node)) {
+				Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.SecretDiscovered", node.DisplayName.Value), new Color(223, 185, 78));
+			}
+		}
+
+		internal void RevealSteamDash() {
+			ResearchNode node = ResearchNodes.Get(ResearchNodes.SteamDash);
+			if (node != null && !Has(node)) {
+				Remember(node, announce: true);
+			}
+		}
+
+		internal void RestoreLegacySteamDash() {
+			if (Player.whoAmI == Main.myPlayer) {
+				UnlockWithoutPayment(ResearchNodes.Get(ResearchNodes.SteamDash));
+			}
+		}
+
+		private bool UnlockRecord(ResearchNode record) => record?.Record == true && UnlockWithoutPayment(record);
+
+		private bool UnlockWithoutPayment(ResearchNode node) {
+			if (node == null || Has(node)) {
 				return false;
 			}
 			lock (sync) {
-				if (!unlocked.Add(record.Name)) {
+				if (!unlocked.Add(node.Name)) {
 					return false;
 				}
 				if (revealed.Count < MaxSaved) {
-					revealed.Add(record.Name);
+					revealed.Add(node.Name);
 				}
 			}
 			RebuildBits();
@@ -1046,6 +1079,9 @@ namespace Cogpunk.Content.Research
 
 		public override void SaveData(TagCompound tag) {
 			lock (sync) {
+				if (!SlowEvilSpread) {
+					tag["EvilSpreadOptOut"] = true;
+				}
 				tag["Knowledge"] = Knowledge;
 				tag["Earned"] = new List<string>(earned);
 				tag["Unlocked"] = new List<string>(unlocked);
@@ -1068,6 +1104,7 @@ namespace Cogpunk.Content.Research
 
 		public override void LoadData(TagCompound tag) {
 			lock (sync) {
+				SlowEvilSpread = !tag.GetBool("EvilSpreadOptOut");
 				Knowledge = Math.Max(0, tag.GetInt("Knowledge"));
 				Fill(earned, tag, "Earned");
 				Fill(unlocked, tag, "Unlocked");
@@ -1127,7 +1164,8 @@ namespace Cogpunk.Content.Research
 		}
 
 		/// <summary>Another side's copy of this player's unlocked nodes (from <see cref="ResearchSyncPacket"/>).</summary>
-		public void ApplyMask(byte[] mask) {
+		public void ApplyMask(byte[] mask, bool slowEvilSpread) {
+			SlowEvilSpread = slowEvilSpread;
 			int n = ResearchNodes.All.Count;
 			if (unlockedBits.Length != n) {
 				unlockedBits = new bool[n];
@@ -1138,7 +1176,7 @@ namespace Cogpunk.Content.Research
 		}
 
 		public override void SyncPlayer(int toWho, int fromWho, bool newPlayer) {
-			ModContent.GetInstance<ResearchSyncPacket>().Send(Player.whoAmI, Mask(), toWho, fromWho);
+			ModContent.GetInstance<ResearchSyncPacket>().Send(Player.whoAmI, Mask(), SlowEvilSpread, toWho, fromWho);
 		}
 
 		public override void CopyClientState(ModPlayer targetCopy) {

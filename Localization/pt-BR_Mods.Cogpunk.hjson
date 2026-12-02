@@ -288,20 +288,6 @@ Items: {
 			'''
 	}
 
-	CogpunkerManual: {
-		DisplayName: Manual do Cogpunker
-		Tooltip:
-			'''
-			Aumenta o vapor máximo em {0} permanentemente e ensina a investida a vapor
-			Toque duas vezes para a esquerda ou direita, ou use a tecla abaixo
-			Só pode ser lido uma vez por personagem
-			'''
-		Learned: Investida a vapor aprendida!
-		AlreadyRead: Você já leu este manual
-		DashKey: Tecla da investida a vapor: {0}
-		DashKeyUnbound: sem tecla (defina em Controles)
-	}
-
 	JaegerHelmet: {
 		DisplayName: Capacete de Jaeger
 		Tooltip: "{0}% de dano corpo a corpo"
@@ -2014,6 +2000,9 @@ Research: {
 	Cost: Custa {0} ponto(s) de conhecimento (você tem {1})
 	Requires: Pesquise {0} antes
 	RequiresEither: Pesquise {0} ou {1} antes
+	EvilSpreadOn: Sua opção está ativada
+	EvilSpreadOff: Sua opção está desativada
+	EvilSpreadToggle: Clique para alternar. A propagação continua mais lenta enquanto algum jogador mantiver esta opção ativada.
 	Takes: Consome {0} (você tem {1})
 	ClickToResearch: Clique para pesquisar
 	NotYet: Ainda fora do seu alcance
@@ -2065,6 +2054,21 @@ Research: {
 		MineAndCraft: {
 			DisplayName: Minerar e Forjar
 			Description: Minerar tem uma pequena chance de render minério extra
+		}
+
+		Transmute: {
+			DisplayName: Transmutação
+			Description: Libera receitas que transformam minérios e gemas em materiais do nível seguinte
+		}
+
+		SteamDash: {
+			DisplayName: Investida a Vapor
+			Description: Aumenta levemente o vapor máximo e libera uma investida que atravessa projéteis. Use a tecla da Investida a Vapor ou toque duas vezes na direção desejada.
+		}
+
+		StopRightThere: {
+			DisplayName: Pare Aí Mesmo!
+			Description: Reduz bastante a propagação natural da Corrupção e do Carmim
 		}
 
 		Jogger: {
@@ -2432,16 +2436,6 @@ Research: {
 
 	NoArtifactInInventory: Leve um artefato para ver sua pesquisa.
 	NoSecretQuests: Nenhuma missão secreta descoberta ainda.
-
-	Branches: {
-		Cactus: Cactos
-		Gems: Gemas
-		Economics: Economia
-		Sparks: Faíscas
-		Exploration: Exploração
-		Combat: Combate
-		Utility: Utilidades
-	}
 
 	Hints: {
 		AlchemyTable: Um segredo ainda por revelar: uma mesa de alquimista guarda a chave

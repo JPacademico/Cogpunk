@@ -1,11 +1,11 @@
-"""D5 proof for the Cogpunker Manual's steam dash (Content/Mechanist/SteamDashPlayer.cs, 2026-10-28), replaying the
+"""Offline proof for the Steam Dash research skill, replaying the
 dash tick by tick with the constants parsed out of the C# file and the player wearing the real Jaeger armor sheets.
 
     python -P tools/sim/steam_dash_sim.py --out docs/media/2026-10-28_mechanist-steam-dash.gif
 
-Shows: a dash (DashSpeed px/tick for DashTicks ticks, flat, then it slows to a run) through a volley of hostile bolts,
+Shows a dash (DashDistance pixels over DashTicks ticks, then it slows to a run) through a volley of hostile bolts,
 which pass through the player during the dash and its grace ticks; the steam it costs and the refill (SteamPlayer:
-1.5 s delay, then 10 every 0.5 s) on a 20-steam tank (the manual's own +20); the 4 s cooldown bar; a dash refused
+1.5 s delay, then 10 every 0.5 s) on the skill's own steam capacity; the 4 s cooldown bar; a dash refused
 while it cools down; then a dash into an enemy: the contact hit lands, knocks the player back and ends the
 dash. Leaves out: lighting, tile collision (flat floor), vanilla's real afterimage draw (three faded copies here),
 dust physics (simple puffs), network latency.
@@ -43,12 +43,13 @@ def main():
     bg = backdrop(W, H, G)
     me = jaeger_player()
     me_l = me.transpose(Image.FLIP_LEFT_RIGHT)
-    tank = KD["ManualSteamMax"]
-    steam, since, regen_t = tank, KS["RegenDelayTicks"], 0
+    tank = KD["SkillSteamMax"]
+    dash_speed = KD["DashDistance"] / KD["DashTicks"]
+    steam, since, regen_carry = tank, KS["RegenDelayTicks"], 0.0
     x, vx, facing = 120.0, 0.0, 1
     dash, grace, cooldown, hurt = 0, 0, 0, 0
     trail, puffs, bolts, notes = [], [], [], []
-    enemy_x = 760.0
+    enemy_x = 730.0
     script = {128: "dash", 180: "dash", 400: "dash"}   # the second is refused (cooldown); the third runs into the enemy
     dodged = 0
     for tick in range(1, 9 * 60):
@@ -62,14 +63,14 @@ def main():
                 notes.append([x, "click: %d steam < %d" % (steam, KD["SteamCost"]), 60])
             else:
                 steam -= KD["SteamCost"]
-                since, regen_t = 0, 0
+                since, regen_carry = 0, 0.0
                 dash, grace, cooldown = KD["DashTicks"], KD["DashTicks"] + KD["ProjectileGraceTicks"], KD["CooldownTicks"]
                 facing = 1
                 for k in range(14):
                     puffs.append([x, G - 22, k, 0])
         # movement
         if dash > 0:
-            vx = facing * KD["DashSpeed"]
+            vx = facing * dash_speed
         elif hurt > 0:
             vx *= 0.92
         else:
@@ -118,10 +119,12 @@ def main():
         if since < KS["RegenDelayTicks"]:
             since += 1
         elif steam < tank:
-            regen_t += 1
-            if regen_t >= KS["RegenIntervalTicks"]:
-                regen_t = 0
-                steam = min(tank, steam + KS["BaseRegenAmount"])
+            regen_carry += KS["BaseRegenAmount"] / KS["RegenIntervalTicks"]
+            whole = int(regen_carry)
+            regen_carry -= whole
+            steam = min(tank, steam + whole)
+        else:
+            regen_carry = 0.0
         puffs = [[px - 0.6 * (1 if k < 0 else 0) + (0 if k < 0 else (k % 7 - 3) * 0.5), py - 0.4, k, age + 1] for px, py, k, age in puffs if age < 24]
         notes = [[nx, s, t - 1] for nx, s, t in notes if t > 0]
         if tick % TPF:
@@ -156,8 +159,8 @@ def main():
         dd.rectangle([12, 78, 212, 86], outline=(21, 22, 28, 255), fill=(46, 50, 59, 255))
         dd.rectangle([12, 78, 12 + 200 * (1 - cooldown / KD["CooldownTicks"]), 86], fill=(184, 138, 51, 255))
         gif.text(img, (220, 74), "ready" if cooldown == 0 else "cooldown %.1f s" % (cooldown / 60))
-        gif.text(img, (12, 8), "Steam dash (Cogpunker Manual): %d px/tick for %d ticks, %d steam, %d s cooldown; +%d max steam" % (
-            KD["DashSpeed"], KD["DashTicks"], KD["SteamCost"], KD["CooldownTicks"] // 60, KD["ManualSteamMax"]))
+        gif.text(img, (12, 8), "Steam Dash skill | %d px | %d steam | %d s cooldown | +%d max steam" % (
+            KD["DashDistance"], KD["SteamCost"], KD["CooldownTicks"] // 60, KD["SkillSteamMax"]))
         gif.text(img, (12, 28), "projectiles pass through for the dash + %d ticks; enemies you dash into still hit you" % KD["ProjectileGraceTicks"])
         gif.push(img)
     gif.save(args.out)

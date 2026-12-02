@@ -459,6 +459,12 @@ namespace Cogpunk.Content.Research.UI
 				return;
 			}
 			ResearchPlayer r = Main.LocalPlayer.GetModPlayer<ResearchPlayer>();
+			if (node.Name == ResearchNodes.StopRightThere) {
+				r.ToggleEvilSpread();
+				SoundEngine.PlaySound(SoundID.MenuTick);
+				tipFor = -2;
+				return;
+			}
 			if (r.TryUnlock(node)) {
 				SoundEngine.PlaySound(SoundID.ResearchComplete);
 				Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.Unlocked", node.DisplayName.Value), new Color(223, 185, 78));
@@ -537,6 +543,9 @@ namespace Cogpunk.Content.Research.UI
 				}
 				ResearchPlayer.Blocker why = research.Check(node);
 				int state = why == ResearchPlayer.Blocker.Unlocked ? 2 : why == ResearchPlayer.Blocker.None ? 1 : 0;
+				if (node.Name == ResearchNodes.StopRightThere && !research.SlowEvilSpread) {
+					state = 0;
+				}
 				bool over = IsMouseHovering && r.Contains(mouse);
 				if (over) {
 					hovered = k;
@@ -783,6 +792,11 @@ namespace Cogpunk.Content.Research.UI
 			}
 			builder.Append("[c/DFB94E:").Append(node.DisplayName.Value).Append(']').Append('\n');
 			builder.Append(node.Description.Value).Append('\n');
+			if (node.Name == ResearchNodes.StopRightThere) {
+				AddLine(Language.GetTextValue(r.SlowEvilSpread ? "Mods.Cogpunk.Research.EvilSpreadOn" : "Mods.Cogpunk.Research.EvilSpreadOff"), r.SlowEvilSpread);
+				builder.Append(Language.GetTextValue("Mods.Cogpunk.Research.EvilSpreadToggle"));
+				return tip = builder.ToString();
+			}
 			if (node.Name == ResearchNodes.TheBasics && !r.Has(node)) {
 				builder.Append("[c/EED26E:").Append(Language.GetTextValue("Mods.Cogpunk.Research.BasicsNotice")).Append(']').Append('\n');
 			}

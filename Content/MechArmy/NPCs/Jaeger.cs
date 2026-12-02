@@ -1,6 +1,5 @@
 using System;
 using Cogpunk.Content.MechArmy.Armor;
-using Cogpunk.Content.MechArmy.Items;
 using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
@@ -50,7 +49,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 		public const float MaxParallax = 4f;
 		public const int Width = 136, Height = -R.JaegerTop;
 		public const int SpawnSearchColumns = 16, SpawnSearchRows = 8;
-		public const int ArmorPieceOdds = 4, ManualOdds = 4;
+		public const int ArmorPieceOdds = 4;
 
 		private static Asset<Texture2D>[] bodyPages, glowPages, nearPages, farPages;
 
@@ -104,7 +103,6 @@ namespace Cogpunk.Content.MechArmy.NPCs
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedMetal>(), 1, 1, 2));
 			npcLoot.Add(ItemDropRule.OneFromOptions(ArmorPieceOdds, ModContent.ItemType<JaegerHelmet>(),
 				ModContent.ItemType<JaegerChestplate>(), ModContent.ItemType<JaegerGreaves>()));
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<CogpunkerManual>(), ManualOdds));
 		}
 
 		public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry) {

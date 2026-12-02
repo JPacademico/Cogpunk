@@ -4,6 +4,20 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.9.0 (2026-12-02)
+
+- **Cursed Conductor** has 9,700 base Expert health. Existing multiplayer scaling still applies.
+- **Stop Right There!** starts unlocked and enabled. This Utility node reduces natural Corruption and Crimson spread by 80% until all connected players turn it off.
+
+## 0.8.1 (2026-12-02)
+
+- **Steam Dash research** costs 20 Rusted Cogs and 5 Rusted Metal. Participating in a Jaeger kill reveals the node for purchase. Characters who already learned the skill keep it.
+
+## 0.8.0 (2026-12-02)
+
+- **Steam Dash** is a hidden Skill node in the main research tree and uses the former Cogpunker Manual icon. Participating in a Jaeger kill discovers it. Characters who read the manual receive the node on load. It grants 5 maximum steam, and the dash now costs 5 steam and covers 164 pixels in open space, one tile less than before. The Jaeger no longer drops the manual.
+- **Alchemy research** now runs from Mine and Craft through Transmute, Alchemy Initiate, and Fulfilling Concoction. Transmute costs 1 Knowledge Point and unlocks ore and gem upgrades from the tier below. Research categories are kept in code.
+
 ## 0.7.1 (2026-12-01)
 
 Coghaven enemy health reduction (-30%), removal of boss-kill slow motion, reworked Jade Spirit Asian cat mask & 36-frame S-curving gaseous body, dynamic arterial blood gush with floor/wall/ceiling splatter painting on slow-motion kills, tall vanilla-style Metal Cactus redesign, and Research UI cleanup.

@@ -288,20 +288,6 @@ Items: {
 			'''
 	}
 
-	CogpunkerManual: {
-		DisplayName: Cogpunker Manual
-		Tooltip:
-			'''
-			Permanently increases maximum steam by {0} and teaches the steam dash
-			Double tap left or right, or press the key below
-			Can only be read once per character
-			'''
-		Learned: Steam dash learned!
-		AlreadyRead: You have already read this manual
-		DashKey: Steam dash key: {0}
-		DashKeyUnbound: unbound (set it in Controls)
-	}
-
 	JaegerHelmet: {
 		DisplayName: Jaeger Helmet
 		Tooltip: "{0}% increased melee damage"
@@ -2014,6 +2000,9 @@ Research: {
 	Cost: Costs {0} knowledge point(s) (you have {1})
 	Requires: Research {0} first
 	RequiresEither: Research either {0} or {1} first
+	EvilSpreadOn: Your setting is on
+	EvilSpreadOff: Your setting is off
+	EvilSpreadToggle: Click to toggle. Spread stays slower while any player has this on.
 	Takes: Takes {0} (you have {1})
 	ClickToResearch: Click to research
 	NotYet: Not within your reach yet
@@ -2065,6 +2054,21 @@ Research: {
 		MineAndCraft: {
 			DisplayName: Mine and Craft
 			Description: Mining ore has a small chance to yield extra ore
+		}
+
+		Transmute: {
+			DisplayName: Transmute
+			Description: Unlocks recipes that turn lower-tier ores and gems into higher-tier ones
+		}
+
+		SteamDash: {
+			DisplayName: Steam Dash
+			Description: Slightly increases maximum steam and unlocks a dash through projectiles. Use the Steam Dash key or double-tap a direction.
+		}
+
+		StopRightThere: {
+			DisplayName: Stop Right There!
+			Description: Greatly slows the natural spread of Corruption and Crimson
 		}
 
 		Jogger: {
@@ -2432,16 +2436,6 @@ Research: {
 
 	NoArtifactInInventory: Carry an artifact to view its research.
 	NoSecretQuests: No secret quests discovered yet.
-
-	Branches: {
-		Cactus: Cactus
-		Gems: Gems
-		Economics: Economics
-		Sparks: Sparks
-		Exploration: Exploration
-		Combat: Combat
-		Utility: Utility
-	}
 
 	Hints: {
 		AlchemyTable: A secret yet to be revealed: an alchemist's table holds the key

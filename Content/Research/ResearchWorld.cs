@@ -451,7 +451,7 @@ namespace Cogpunk.Content.Research
 	/// </summary>
 	public sealed class ResearchGrantPacket : CogpunkPacket
 	{
-		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk }
+		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk, SteamDash }
 
 		/// <summary>The server (or singleplayer): every player in the world.</summary>
 		public static void ToAll(Kind kind, int arg) {
@@ -542,6 +542,9 @@ namespace Cogpunk.Content.Research
 				case Kind.Coghawk:
 					r.Grant(KnowledgeTasks.Coghawk);
 					break;
+				case Kind.SteamDash:
+					r.RevealSteamDash();
+					break;
 			}
 		}
 	}
@@ -611,25 +614,30 @@ namespace Cogpunk.Content.Research
 
 	/// <summary>
 	/// A player's unlocked research nodes (client -> server for its own player; server -> the other clients), as
-	/// bits: a count byte and that many bytes (at most <see cref="ResearchNodes.MaxNodes"/> / 8). Validated.
+	/// bits: a count byte and that many bytes (at most <see cref="ResearchNodes.MaxNodes"/> / 8).
+	/// The high bit of the count carries the player's evil spread opt-out.
 	/// </summary>
 	public sealed class ResearchSyncPacket : CogpunkPacket
 	{
-		public void Send(int player, byte[] mask, int toClient = -1, int ignoreClient = -1) {
+		private const int SpreadOptOut = 0x80;
+
+		public void Send(int player, byte[] mask, bool slowEvilSpread, int toClient = -1, int ignoreClient = -1) {
 			if (Main.netMode == NetmodeID.SinglePlayer) {
 				return;
 			}
 			int n = Math.Min(mask.Length, ResearchNodes.MaxNodes / 8);
 			ModPacket packet = Begin();
 			packet.Write((byte)player);
-			packet.Write((byte)n);
+			packet.Write((byte)(n | (slowEvilSpread ? 0 : SpreadOptOut)));
 			packet.Write(mask, 0, n);
 			packet.Send(toClient, ignoreClient);
 		}
 
 		public override void Receive(BinaryReader reader, int sender) {
 			int player = reader.ReadByte();
-			int n = reader.ReadByte();
+			int header = reader.ReadByte();
+			int n = header & ~SpreadOptOut;
+			bool slowEvilSpread = (header & SpreadOptOut) == 0;
 			byte[] mask = reader.ReadBytes(n);
 			if (player < 0 || player >= Main.maxPlayers || mask.Length != n || n > ResearchNodes.MaxNodes / 8) {
 				return;
@@ -641,9 +649,9 @@ namespace Cogpunk.Content.Research
 			if (p == null || (Main.netMode == NetmodeID.Server && !p.active)) {
 				return;
 			}
-			p.GetModPlayer<ResearchPlayer>().ApplyMask(mask);
+			p.GetModPlayer<ResearchPlayer>().ApplyMask(mask, slowEvilSpread);
 			if (Main.netMode == NetmodeID.Server) {
-				Send(player, mask, -1, sender);                  // tell everyone else
+				Send(player, mask, slowEvilSpread, -1, sender);   // tell everyone else
 			}
 		}
 	}
@@ -688,6 +696,14 @@ namespace Cogpunk.Content.Research
 			}
 			else if (!npc.SpawnedFromStatue && npc.type == ModContent.NPCType<Desert.NPCs.Coghawk>()) {
 				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.Coghawk);
+			}
+			else if (npc.ModNPC is MechArmy.NPCs.Jaeger && !npc.SpawnedFromStatue) {
+				int slots = Math.Min(Main.maxPlayers, npc.playerInteraction.Length);
+				for (int i = 0; i < slots; i++) {
+					if (npc.playerInteraction[i] || npc.lastInteraction == i) {
+						ResearchGrantPacket.ToPlayer(i, ResearchGrantPacket.Kind.SteamDash);
+					}
+				}
 			}
 		}
 	}

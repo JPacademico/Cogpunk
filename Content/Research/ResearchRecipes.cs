@@ -48,6 +48,27 @@ namespace Cogpunk.Content.Research
 		}
 
 		public const string GemRobes = "Cogpunk:GemRobes";
+		private static readonly int[][] PreHardmodeOreTiers = {
+			new int[] { ItemID.CopperOre, ItemID.TinOre },
+			new int[] { ItemID.IronOre, ItemID.LeadOre },
+			new int[] { ItemID.SilverOre, ItemID.TungstenOre },
+			new int[] { ItemID.GoldOre, ItemID.PlatinumOre },
+		};
+		private static readonly int[][] HardmodeOreTiers = {
+			new int[] { ItemID.CobaltOre, ItemID.PalladiumOre },
+			new int[] { ItemID.MythrilOre, ItemID.OrichalcumOre },
+			new int[] { ItemID.AdamantiteOre, ItemID.TitaniumOre },
+		};
+
+		// Jade shares Emerald's value and rarity. Amber shares Ruby's staff tier.
+		private static int[][] GemTiers() => new[] {
+			new int[] { ItemID.Amethyst },
+			new int[] { ItemID.Topaz },
+			new int[] { ItemID.Sapphire },
+			new int[] { ItemID.Emerald, ModContent.ItemType<Gems.Items.Jade>() },
+			new int[] { ItemID.Ruby, ItemID.Amber },
+			new int[] { ItemID.Diamond },
+		};
 
 		public static readonly int[] VanillaGemRobes = { ItemID.AmethystRobe, ItemID.TopazRobe, ItemID.SapphireRobe, ItemID.EmeraldRobe,
 			ItemID.RubyRobe, ItemID.DiamondRobe, ItemID.AmberRobe };
@@ -71,6 +92,45 @@ namespace Cogpunk.Content.Research
 			robes[^1] = ModContent.ItemType<Gems.Items.JadeRobe>();
 			RecipeGroup.RegisterGroup(GemRobes, new RecipeGroup(
 				() => Language.GetTextValue("Mods.Cogpunk.Research.GemRobeGroup"), robes));
+			RegisterTransmutationGroups(PreHardmodeOreTiers);
+			RegisterTransmutationGroups(HardmodeOreTiers);
+			RegisterTransmutationGroups(GemTiers());
+		}
+
+		public override void AddRecipes() {
+			Condition unlock = NodeCondition(ResearchNodes.Transmute);
+			AddTransmutationRecipes(PreHardmodeOreTiers, 4, 2, unlock);
+			AddTransmutationRecipes(HardmodeOreTiers, 4, 2, unlock);
+			AddTransmutationRecipes(GemTiers(), 2, 1, unlock);
+		}
+
+		private static string TransmutationGroup(int item) => "Cogpunk:Transmute:" + item;
+
+		private static void RegisterTransmutationGroups(int[][] tiers) {
+			for (int i = 0; i < tiers.Length - 1; i++) {
+				int[] materials = tiers[i];
+				if (materials.Length == 2) {
+					RecipeGroup.RegisterGroup(TransmutationGroup(materials[0]), new RecipeGroup(
+						() => Language.GetTextValue("Mods.Cogpunk.Research.Groups.Either",
+							Lang.GetItemNameValue(materials[0]), Lang.GetItemNameValue(materials[1])), materials));
+				}
+			}
+		}
+
+		private static void AddTransmutationRecipes(int[][] tiers, int inputStack, int outputStack, Condition unlock) {
+			for (int i = 1; i < tiers.Length; i++) {
+				int[] materials = tiers[i - 1];
+				foreach (int result in tiers[i]) {
+					Recipe recipe = Recipe.Create(result, outputStack);
+					if (materials.Length == 1) {
+						recipe.AddIngredient(materials[0], inputStack);
+					}
+					else {
+						recipe.AddRecipeGroup(TransmutationGroup(materials[0]), inputStack);
+					}
+					recipe.AddCondition(unlock).DisableDecraft().Register();
+				}
+			}
 		}
 
 		private static void FindGemWeapons() {

@@ -1,3 +1,4 @@
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
@@ -11,26 +12,25 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// The steam dash, learnt from the <see cref="MechArmy.Items.CogpunkerManual"/>. Reading it also adds <see
-	/// cref="ManualSteamMax"/> to the steam tank for good (<see cref="SteamPlayer.SteamMaxInnate"/>).
+	/// Steam dash learned through the <see cref="ResearchNodes.SteamDash"/> skill.
 	/// <para>Hostile projectiles are checked on the hit player's own client (decompiled <c>Projectile.Damage</c>),
 	/// so the i-frames need no sync.</para>
 	/// </summary>
 	public sealed class SteamDashPlayer : ModPlayer
 	{
-		public const string SaveKey = "CogpunkerManual";
-		public const int ManualSteamMax = 25;
-		public const int SteamCost = 15;
+		private const string LegacyManualKey = "CogpunkerManual";
+		public const int SkillSteamMax = 5;
+		public const int SteamCost = 5;
 		public const int CooldownTicks = 240;
 		public const int DashTicks = 12;
-		public const float DashSpeed = 15f;               // vanilla: Tabi 16.9, Shield of Cthulhu 14.5 (decompiled Player.DashMovement)
+		public const int DashDistance = 164;              // 12 ticks at the old 15 px/tick, minus one 16 px tile
+		public const float DashSpeed = DashDistance / (float)DashTicks;
 		public const float EndSpeedFactor = 0.55f;        // the speed it keeps when the burst ends
 		public const int ProjectileGraceTicks = 6;
 		public const int DoubleTapWindow = 15;            // ticks (ExampleDashPlayer)
 		private const int TapRight = 2, TapLeft = 3;      // doubleTapCardinalTimer indices
 
-		/// <summary>This character has read a Cogpunker Manual (one per character).</summary>
-		public bool HasManual;
+		private bool HasSteamDash => Player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.SteamDash);
 
 		/// <summary>Ticks left in the dash (every client: drives the looks; the owner also moves).</summary>
 		public int DashTimer { get; private set; }
@@ -41,15 +41,22 @@ namespace Cogpunk.Content.Mechanist
 		private int clickTimer;
 		private int tapDirection;
 		private bool keyPressed;
+		private bool legacyManualRead;
 
 		public override void SaveData(TagCompound tag) {
-			if (HasManual) {
-				tag[SaveKey] = true;
+			if (legacyManualRead) {
+				tag[LegacyManualKey] = true;
 			}
 		}
 
 		public override void LoadData(TagCompound tag) {
-			HasManual = tag.GetBool(SaveKey);
+			legacyManualRead = tag.GetBool(LegacyManualKey);
+		}
+
+		public override void OnEnterWorld() {
+			if (legacyManualRead && Player.whoAmI == Main.myPlayer && !HasSteamDash) {
+				Player.GetModPlayer<ResearchPlayer>().RestoreLegacySteamDash();
+			}
 		}
 
 		public override void ResetEffects() {
@@ -71,12 +78,6 @@ namespace Cogpunk.Content.Mechanist
 			}
 		}
 
-		public override void PostUpdateEquips() {
-			if (HasManual) {
-				Player.GetModPlayer<SteamPlayer>().SteamMaxInnate += ManualSteamMax;
-			}
-		}
-
 		public override void PreUpdateMovement() {
 			if (Player.whoAmI != Main.myPlayer) {
 				return;
@@ -92,7 +93,7 @@ namespace Cogpunk.Content.Mechanist
 			if (clickTimer > 0) {
 				clickTimer--;
 			}
-			if (!HasManual || Cooldown > 0 || clickTimer > 0 || Player.dead || Player.CCed || Player.mount.Active || Player.pulley || Player.grappling[0] >= 0) {
+			if (!HasSteamDash || Cooldown > 0 || clickTimer > 0 || Player.dead || Player.CCed || Player.mount.Active || Player.pulley || Player.grappling[0] >= 0) {
 				return;
 			}
 			int dir = 0;
@@ -148,7 +149,7 @@ namespace Cogpunk.Content.Mechanist
 			}
 			if (Cooldown > 0) {
 				Cooldown--;
-				if (Cooldown == 0 && HasManual && Player.whoAmI == Main.myPlayer && !Main.dedServ && !Player.dead) {
+				if (Cooldown == 0 && Player.whoAmI == Main.myPlayer && !Main.dedServ && !Player.dead && HasSteamDash) {
 					ReadyEffects();
 				}
 			}
