@@ -1644,6 +1644,11 @@ NPCs: {
 		Bestiary: Um robô minerador que nunca parou de cavar. Rola atrás de tudo que se move, e quando uma parede ou um degrau atrapalha, simplesmente atravessa.
 	}
 
+	Boombat: {
+		DisplayName: Morcego-Bomba
+		Bestiary: Um morcego de corda feito de ferro enferrujado, com o pavio aceso e a barriga cheia de pólvora. Esvoaça como qualquer morcego das cavernas, tiquetaqueia mais rápido quanto mais perto chega, e explode no instante em que encosta em você. Se for abatido antes, só faz um estalo.
+	}
+
 	FloatyMushroom.DisplayName: Cogumelo Flutuante
 	OrbitMushroom.DisplayName: Ovo de Sapo-Cogumelo
 	ChannelMushroom.DisplayName: Cogumelo Arco-Íris
@@ -1652,6 +1657,12 @@ NPCs: {
 Junkyard.TarDeath: "{0} afundou no piche."
 
 Projectiles: {
+	EliteDeathBlast.DisplayName: Explosão de Elite
+	EliteBouncingCog.DisplayName: Engrenagem Saltitante de Elite
+	EliteImp.DisplayName: Diabrete de Elite
+	EliteImpFireball.DisplayName: Bola de Fogo do Diabrete de Elite
+	EliteSpark.DisplayName: Faísca de Elite
+	EliteSoul.DisplayName: Alma Absorvida
 	SoulFire.DisplayName: Alma Perdida
 	JadeRay.DisplayName: Raio de Jade
 	ScrappybotPet.DisplayName: Scrappybot
@@ -1673,6 +1684,7 @@ Projectiles: {
 	TrapperSpikeBall.DisplayName: Bola de Espinhos
 	TrapperChainProjectile.DisplayName: Corrente do Caçador
 	BoombotBlast.DisplayName: Explosão do Bombobô
+	BoombatBlast.DisplayName: Explosão do Morcego-Bomba
 	AlarmoboMinion.DisplayName: Alarmobô
 	TarTyrantGlob.DisplayName: Bolha de Piche
 	TarTyrantPuddle.DisplayName: Poça de Piche
@@ -2411,6 +2423,10 @@ Research: {
 		Artifact: Encontrou um artefato: {0}
 		Driller: Derrotou um Perfurador
 		Coghawk: Derrotou um Falcão-Engrenagem
+		EliteBronze: Derrotou um Elite de Bronze
+		EliteSilver: Derrotou um Elite de Prata
+		EliteGold: Derrotou um Elite de Ouro
+		EliteInfernal: Derrotou um Elite Infernal
 		LifeCrystal: Obteve um Cristal de Vida
 		Wood: Obteve um novo tipo de madeira: {0}
 	}

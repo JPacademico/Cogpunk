@@ -15,8 +15,7 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 {
 	/// <summary>
 	/// Jade Bat, one of Jadey's coin minions. Vanilla's bat flight (<c>aiStyle</c> 14 as the Cave Bat:
-	/// <c>AIType</c>), its hit lays a stack of the jade curse. Only ever made by her coins (no natural spawn), two
-	/// at a time; no loot (<see cref="JadeyMinion"/>).
+	/// <c>AIType</c>), its hit lays a stack of the jade curse. Summoned by Jadey's coins and by Silver or Infernal elites.
 	/// </summary>
 	public class JadeBat : CogpunkNPC
 	{

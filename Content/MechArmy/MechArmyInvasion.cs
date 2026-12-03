@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Cogpunk.Content.Bosses.TrashTr0m;
 using Cogpunk.Content.Jungle.NPCs;
 using Cogpunk.Content.MechArmy.NPCs;
+using Cogpunk.Content.Underground.NPCs;
 using Cogpunk.Core.Events;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -17,7 +18,7 @@ namespace Cogpunk.Content.MechArmy
 	/// </summary>
 	public sealed class MechArmyInvasion : CogpunkInvasion
 	{
-		public const float MiceWeight = 0.40f, TrapperWeight = 0.25f, BoombotWeight = 0.22f, AnnoyWeight = 0.13f;
+		public const float MiceWeight = 0.40f, TrapperWeight = 0.25f, BoombotWeight = 0.22f, AnnoyWeight = 0.13f, BoombatWeight = 0.15f;
 		public const int MaxAnnoyOTrons = 2;
 		public const float JaegerFrom = 0.5f;
 		public const int JaegerOdds = 30;
@@ -39,14 +40,15 @@ namespace Cogpunk.Content.MechArmy
 				return JaegerKillValue;
 			}
 			return type == ModContent.NPCType<RogueMiceBot>() || type == ModContent.NPCType<Boombot>()
-				|| type == ModContent.NPCType<AnnoyOTron>() || type == ModContent.NPCType<Trapper>() ? 1 : 0;
+				|| type == ModContent.NPCType<AnnoyOTron>() || type == ModContent.NPCType<Trapper>() || type == ModContent.NPCType<Boombat>() ? 1 : 0;
 		}
 
 		public override void FillPool(IDictionary<int, float> pool, NPCSpawnInfo spawnInfo) {
 			pool[ModContent.NPCType<RogueMiceBot>()] = MiceWeight;
 			pool[ModContent.NPCType<Trapper>()] = TrapperWeight;
 			pool[ModContent.NPCType<Boombot>()] = BoombotWeight;
-			float total = MiceWeight + TrapperWeight + BoombotWeight;
+			pool[ModContent.NPCType<Boombat>()] = BoombatWeight;
+			float total = MiceWeight + TrapperWeight + BoombotWeight + BoombatWeight;
 			int annoy = ModContent.NPCType<AnnoyOTron>();
 			if (NPC.CountNPCS(annoy) < MaxAnnoyOTrons) {
 				pool[annoy] = AnnoyWeight;

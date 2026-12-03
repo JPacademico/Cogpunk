@@ -635,21 +635,21 @@ def items_png(out, font):
             (load(gems + "Items/JadeRobe.png"), "Jade Robe"), (load("Content/OldBrassTown/Items/LawHat.png"), "Law Hat"),
             (load("Content/Mechanist/Armor/BrassHelmet.png"), "Brass Helmet"), (load("Content/Mechanist/Armor/BrassChestplate.png"), "Brass Chestplate"),
             (load("Content/Mechanist/Armor/BrassGreaves.png"), "Brass Greaves"), (load(WEP + "CursedTrainWhistle.png"), "Cursed Train Whistle"),
-            (load(WEP + "GhostTrainBuff.png"), "its buff"), (load(WEP + "CursedLantern.png"), "Cursed Lantern (smaller)")]
+            (load(WEP + "GhostTrainBuff.png"), "Ghost Train Buff"), (load(WEP + "CursedLantern.png"), "Cursed Lantern")]
     frames = terrain.load_frames("art/templates/terrain_exposure.json")
     sheet = load(gems + "Tiles/JadeTile.png")
     cluster = terrain.render(["..##....", ".####...", "######..", ".#####.#", "..###.##", "...#####"], {"#": sheet}, frames,
                              background=(70, 76, 90))
-    col_w = 120
+    col_w, row_h = 120, 114
     W = col_w * 6
-    out_im = Image.new("RGBA", (W, 2 * 92 + cluster.height + 40), (36, 40, 48, 255))
+    out_im = Image.new("RGBA", (W, 2 * row_h + cluster.height + 40), (36, 40, 48, 255))
     d = ImageDraw.Draw(out_im)
     for i, (im, name) in enumerate(pics):
-        x, y = (i % 6) * col_w, (i // 6) * 92
+        x, y = (i % 6) * col_w, (i // 6) * row_h
         big = im.resize((im.width * 2, im.height * 2), Image.NEAREST) if im.width <= 40 else im
-        out_im.alpha_composite(big, (x + (col_w - big.width) // 2, y + 8 + max(0, (60 - big.height) // 2)))
-        d.text((x + 6, y + 74), name, fill=(238, 241, 243, 255))
-    yc = 2 * 92
+        out_im.alpha_composite(big, (x + (col_w - big.width) // 2, y + 8 + max(0, (80 - big.height) // 2)))
+        d.text((x + 6, y + 96), name, fill=(238, 241, 243, 255))
+    yc = 2 * row_h
     out_im.alpha_composite(cluster, (8, yc + 8))
     d.text((cluster.width + 20, yc + 16), "Jade in the rock (JadeTile, framed by terrain.py).", fill=(238, 241, 243, 255))
     d.text((cluster.width + 20, yc + 34), "In game it frames as stone (Main.tileStone): set in", fill=(238, 241, 243, 255))

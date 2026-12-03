@@ -1,0 +1,22 @@
+entry,type,availability,life_and_damage,eligible_loot,powers,effect,anchor,verification
+Bronze,Tier,1 in 50,+25%,+50%,2,1 knowledge point on the first credited kill per character,Same enemy's base stats and loot,Offline
+Silver,Tier,1 in 100 after Skeletron,+50%,+100%,3,1 knowledge point on the first credited kill per character,Same enemy's base stats and loot,Offline
+Gold,Tier,1 in 200 in Hardmode,+75%,+150%,4,1 knowledge point on the first credited kill per character,Same enemy's base stats and loot,Offline
+Infernal,Tier,Secret quest only,+100%,+200%,5,1 knowledge point on the first credited kill per character,Same enemy's base stats and loot,Offline
+Bubble shield,Power,Any elite,-,-,-,Absorbs 1 hit per rank before breaking,-,Offline
+Knockback immunity,Power,Any elite,-,-,-,Prevents knockback,-,Offline
+Debuff immunity,Power,Any elite,-,-,-,Blocks debuffs,-,Offline
+Haste,Power,Any elite,-,-,-,+50% movement speed,Existing NPC haste,Offline
+Sparks,Power,Any elite,-,-,-,One hostile spark per second at approximately 40% contact damage,Same enemy's contact damage,Offline
+Guard aura,Power,Any elite,-,-,-,Other nearby enemies take 50% less damage,-,Offline
+Slow aura,Power,Any elite,-,-,-,Nearby players move and attack 20% slower,-,Offline
+Soul aura,Power,Any elite,-,-,-,Each nearby enemy death adds 5% max life and damage and heals 15% of max life,-,Offline
+Damage resistance,Power,Any elite,-,-,-,Takes 25% less hit damage and combines multiplicatively with Guard Aura,Same enemy's incoming hit damage,Offline
+Split,Power,Any elite,-,-,-,Two copies one rank lower on death (ordinary copies for Bronze),Same NPC variant,Offline
+Regeneration,Power,Any elite,-,-,-,Heals 5% max life every second,Same enemy's current elite max life,Offline
+Death blast,Power,Any elite,-,-,-,Block-safe 6-tile-radius blast at roughly twice contact damage,Boombat explosion,Offline
+Lifesteal,Power,Any elite,-,-,-,Heals half the damage dealt with contact or projectiles,Actual hit damage,Offline
+Dodge,Power,Any elite,-,-,-,30% chance to ignore a strike after the shield is depleted,-,Offline
+Bat summons,Power,Any elite,-,-,-,"Every 7 seconds spawns a Cave Bat at Bronze, Jade Bat at Silver, Boombat at Gold, or all three at Infernal",Existing bat NPCs,Offline
+Imps,Power,Any elite,-,-,-,One shooting imp per rank up to three,Vanilla Imp Staff summon,Offline
+Bouncing cogs,Power,Any elite,-,-,-,Lobs a spinning bouncing cog in a random direction every 2.5 seconds,Scrap armor projectile,Offline

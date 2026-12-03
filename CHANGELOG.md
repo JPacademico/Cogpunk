@@ -4,6 +4,59 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.14.1 (2026-12-03)
+
+- Renamed the Cogbat to **Boombat** across the Underground, the Mech Army, elite bat summons, and its bestiary, banner and blast. The previous internal names resolve to the renamed content and placed banners keep their tile style.
+- Re-rendered the Boombat animation and sprite sheet under their new names. Refreshed the Junkyard title animation with the current backdrop and the jade item sheet with the current Law Hat and other item sprites.
+- Removed 21 superseded files from `docs/media`.
+  - Junkyard liquid and terrain — `2026-10-22_junkyard-petroleum-overview.png`, `2026-10-22_junkyard-petroleum-surface.png`, `2026-10-22_junkyard-petroleum.gif`, `2026-10-22_junkyard-sludge.gif`, `2026-10-23_junkyard-tar-overview.png`, `2026-10-23_junkyard-tar-surface.png`.
+  - Scrap and Rust Polisher previews — `2026-10-21_scrap-tile-recolor.png`, `2026-10-22_scrap-screwdriver.gif`, `2026-10-26_junkyard-creatures.png`, `2026-10-26_junkyard-rust-collector.gif`, `2026-10-26_junkyard-rust-polisher.gif`, `2026-10-26_weapon-scrap-launcher.gif`, `2026-10-26_weapon-tr0mhead.gif`.
+  - Westworld and research — `2026-11-05_weapon-sheriffs-revolver.gif`, `2026-11-05_weapons-cog-launcher-magnum.png`, `2026-11-24_research-tabs.png`, `2026-11-26_research-nodes-artifacts.png`, `2026-11-28_westworld-revolvers-anim.gif`, `2026-11-28_westworld-revolvers-redesign.png`.
+  - Former bat proofs — `2026-12-03_underground-cogbat.gif`, `2026-12-03_underground-cogbat.png`.
+
+## 0.14.0 (2026-12-03)
+
+- Bosses and minibosses are excluded from natural elite rolls. Bronze is available from the start, Silver unlocks after Skeletron, Gold unlocks in Hardmode, and Infernal remains quest-only.
+- Bronze, Silver, Gold and Infernal roll 2, 3, 4 and 5 distinct powers respectively. The Bubble Shield replaces the Golden Shield and absorbs one hit per rank.
+- Added eight elite powers covering splitting into two enemies one rank lower, 5% max-life regeneration per second, a block-safe death blast, 50% lifesteal, 30% dodge, tier-specific bats every 7 seconds, up to three flying imps, and a bouncing cog every 2.5 seconds.
+- Each character earns one knowledge point for their first credited kill of each rank.
+
+## 0.13.0 (2026-12-03)
+
+A content batch (minor number): a new enemy, the Boombat, and the elite ranks' fourth crown remade as the Infernal crown, with every crown's hover smoothed.
+
+- **Boombat (`Content/Underground/NPCs/Boombat`, `BoombatBlast`, `art/underground/make_boombat_art.py`)**: a rusted clockwork bat that explodes when it touches a player and never breaks blocks (user: "add a new enemy that spaws on the underground and on the mech army invasion. It should be a new bat type called "cogbat" (analyze base terraria bats for reference on design), a rusted colored bat that explodes in contact with the player (dont break blocks)").
+  - **Design, from vanilla's bats** (Cave, Jungle, Giant and Ice Bat sheets and the decompiled code): a round body with two big eyes and pointed ears, turned a little towards the viewer, so the near wing is bigger and folds over the body on the downstroke. The wings are membrane between finger bones with a scalloped edge, and they beat on vanilla's 24-tick cycle: 6 frames of 4 ticks (up, half down, edge-on, down, wrapped, rising).
+  - **Look**: a riveted sphere of rusted iron with an iron visor, two ember lenses for eyes, a grille mouth with steel fangs, sheet-metal ears and a lit fuse between them. The wings are rust-dark sheet on iron bones with a brass knuckle at each wrist.
+  - **Flight**: it flies exactly like the Cave Bat (decompiled AI 14 for type 49). It steers twice a tick, accelerating 0.1 px/tick² sideways up to 4 px/tick and 0.04 vertically up to 1.5, and brakes at half rate when it turns, so it swoops past and loops back. It bounces off walls at half speed, rises out of water, and wanders in vanilla's loop after 200 ticks without a clear line to its target.
+  - **Warning**: its fuse flares with a tick every 42 ticks at 24 tiles, speeding up to every 6 ticks at point blank.
+  - **Detonation**: on touching a player it deals 44 (Expert) to every player within 2 tiles, knockback 6, during its first 3 ticks only. It then counts towards the Mech Army like a kill and drops nothing. Shot down first, it only pops into its three gores and drops 1-2 Rusted Cogs (50%).
+  - **Stats**: 36 life, 4 defense, no contact damage. Anchors are the Cave Bat (32 life, 26 contact in Expert) and the Boombot (row in `docs/balance/npcs.csv`).
+  - **Spawning**: it spawns in the underground and cavern layers (weight 0.08, the Driller's) and joins the Mech Army's roster (weight 0.15, about 13% of its spawns; the Jaeger's 1 in 30 kept). It is a machine, so the Annoy-o-tron's alarm speeds it up.
+  - **Banner**: it has its own banner (50 kills). Regenerating the banners also updated the **Brass Bandit's banner** to match its 0.11.0 redesign.
+- **Infernal elite rank (`EliteNPC`, `EliteVisuals`, `art/elites/make_elite_art.py`)**: the quest-only fourth rank, Eldritch, is now **Infernal** (same value; `EliteNPC.TryMakeInfernal`), and its crown is redrawn (user: "i did not liked the eldritch tier crown. Rename this tier to "infernal" and redesign the crown so it looks like a small infernall crown and has some fire effect animation").
+  - **The crown**: a small crown of blackened iron with two devil horns hooked outwards and up, a low middle point, a molten seam round the band and an ember eye. Red-hot metal shows wherever it faces the fire.
+  - **The fire**: it burns inside the crown in an 8-frame loop at 4 ticks a frame (`EliteCrownInfernal.png`). Three tongues lick up and sway out of step, from a white-hot core through the ember ramp to a dark crimson rim. The crown also sheds embers and a little light.
+  - The previous generator is kept in `art/elites/previous/make_elite_art_2026-12-03.py`. Bronze, Silver and Gold are unchanged (`EliteCrowns.png` now holds those three rows).
+- **Smoother crown hover, every rank** (user: "improve smoothness for the hover animation of every crown"):
+  - **Before**: the crown moved in 2-pixel steps on the 60 Hz tick and held still between steps, up to 25 ticks at the top of each bob.
+  - **Now**: it bobs on a sine of real time (3 px, 2 s, paused with the game), read on every drawn frame and drawn at sub-pixel positions, so it glides a screen pixel at a time.
+  - **Following the enemy**: its height eases after the head (35% a tick, never more than 8 px behind), which smooths hops, flaps and steps.
+  - **Alignment**: all crowns sit on one baseline, 12 px above the hitbox.
+- **Proofs** (offline simulations with the real sheets and constants, in `docs/media/`):
+  - `2026-12-03_underground-boombat.gif` (`tools/sim/boombat_sim.py`): it closes in, ticking, and detonates; another is shot down and pops.
+  - `2026-12-03_underground-boombat.png`: frames, glow, blast, gores and banner.
+  - `2026-12-03_enemies-elite-indicators.gif` (`tools/sim/elite_visuals.py`): re-rendered with the Infernal crown and the 0.12 vs 0.13 hover over a hopping enemy. This replaces the version that showed the Eldritch crown.
+
+## 0.12.1 (2026-12-03)
+
+- Added **Damage Resistance** to the elite power pool. It reduces incoming hit damage by 25% and combines multiplicatively with Guard Aura.
+
+## 0.12.0 (2026-12-03)
+
+- **Elite enemies** can spawn as Bronze (1 in 50), Silver (1 in 100), or Gold (1 in 200). Each rank adds 25% health and damage, 50% more eligible loot, and one distinct power. Floating crowns indicate rank.
+- Elite powers include hit-absorbing shields, knockback or debuff immunity, faster movement, sparks, and three auras that protect allies, slow players, or absorb enemy souls. Eldritch uses a fourth rank reserved for future secret quests.
+
 ## 0.11.0 (2026-12-03)
 
 A minor content and visual overhaul batch: the Old West **Law** ranged armor set and **"A Man of Principles"** secret node, seamless gun recoil motion, player-sized **Brass Bandit** and **Sheriff** redesigns, batched **DeepIlluminance** shader lighting across Coghaven, Westworld, Fundamental Ruins, and the Fundamental Stones, unbreakable Fundamental Ruins blocks with the fixed sequential 3-rune rubble puzzle and immune gate cutscene, and seamless **Junkyard** and **Trash-Tr0m** music tracks.

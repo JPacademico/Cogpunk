@@ -32,7 +32,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--text", default="The Junkyard")
-    ap.add_argument("--backdrop", default="docs/media/2026-10-22_junkyard-surface.png")
+    ap.add_argument("--backdrop", default="docs/media/2026-11-28_junkyard-surface.png")
     ap.add_argument("--font", default="C:/Windows/Fonts/arialbd.ttf")
     a = ap.parse_args()
 

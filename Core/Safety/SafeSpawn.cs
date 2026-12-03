@@ -29,7 +29,8 @@ namespace Cogpunk.Core.Safety
 
 		/// <summary>
 		/// Spawns an NPC. <b>Server or singleplayer only</b>; syncs it to clients on the server. <paramref name="x"/>
-		/// is the horizontal center and <paramref name="y"/> the bottom, as in <c>NPC.NewNPC</c>. Use <paramref
+		/// is the horizontal center and <paramref name="y"/> the bottom, as in <c>NPC.NewNPC</c>. Negative vanilla IDs
+		/// preserve enemy variants. Use <paramref
 		/// name="critical"/> only for spawns that must happen (a boss itself), never for minion waves.
 		/// </summary>
 		public static bool TryNewNPC(IEntitySource source, int x, int y, int type, out NPC npc, int start = 0,
@@ -39,7 +40,7 @@ namespace Cogpunk.Core.Safety
 				SafeLog.Warn("Spawn.NPC.OnClient", "Refused an NPC spawn on a multiplayer client; NPCs must be spawned by the server.");
 				return false;
 			}
-			if (type <= NPCID.None || type >= NPCLoader.NPCCount) {
+			if (type <= NPCID.NegativeIDCount || type == NPCID.None || type >= NPCLoader.NPCCount) {
 				SafeLog.Warn("Spawn.NPC.BadType", "Refused NPC spawn with invalid type {0}.", type);
 				return false;
 			}

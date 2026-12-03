@@ -1644,6 +1644,11 @@ NPCs: {
 		Bestiary: A mining bot that never stopped digging. It rolls after anything that moves, and when a wall or a ledge is in the way it simply goes through.
 	}
 
+	Boombat: {
+		DisplayName: Boombat
+		Bestiary: A clockwork bat of rusted iron with a lit fuse and a belly full of blasting powder. It flits like any cave bat, ticks faster the closer it gets, and goes off the moment it touches you. Shot down first, it only pops.
+	}
+
 	FloatyMushroom.DisplayName: Drifting Mushroom
 	OrbitMushroom.DisplayName: Toadstool Egg
 	ChannelMushroom.DisplayName: Rainbow Mushroom
@@ -1652,6 +1657,12 @@ NPCs: {
 Junkyard.TarDeath: "{0} sank into the tar."
 
 Projectiles: {
+	EliteDeathBlast.DisplayName: Elite Death Blast
+	EliteBouncingCog.DisplayName: Elite Bouncing Cog
+	EliteImp.DisplayName: Elite Imp
+	EliteImpFireball.DisplayName: Elite Imp Fireball
+	EliteSpark.DisplayName: Elite Spark
+	EliteSoul.DisplayName: Absorbed Soul
 	SoulFire.DisplayName: Lost Soul
 	JadeRay.DisplayName: Jade Ray
 	ScrappybotPet.DisplayName: Scrappybot
@@ -1673,6 +1684,7 @@ Projectiles: {
 	TrapperSpikeBall.DisplayName: Spike Ball
 	TrapperChainProjectile.DisplayName: Trapper Chain
 	BoombotBlast.DisplayName: Boombot Blast
+	BoombatBlast.DisplayName: Boombat Blast
 	AlarmoboMinion.DisplayName: Alarmobô
 	TarTyrantGlob.DisplayName: Tar Glob
 	TarTyrantPuddle.DisplayName: Tar Puddle
@@ -2411,6 +2423,10 @@ Research: {
 		Artifact: Found an artifact: {0}
 		Driller: Defeated a Driller
 		Coghawk: Defeated a Coghawk
+		EliteBronze: Defeated a Bronze Elite
+		EliteSilver: Defeated a Silver Elite
+		EliteGold: Defeated a Gold Elite
+		EliteInfernal: Defeated an Infernal Elite
 		LifeCrystal: Obtained a Crystal Heart
 		Wood: Obtained a new kind of wood: {0}
 	}

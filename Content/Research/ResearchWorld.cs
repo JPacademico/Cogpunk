@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Cogpunk.Content.Elites;
 using Cogpunk.Core.Events;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
@@ -451,7 +452,7 @@ namespace Cogpunk.Content.Research
 	/// </summary>
 	public sealed class ResearchGrantPacket : CogpunkPacket
 	{
-		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk, SteamDash }
+		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk, SteamDash, Elite }
 
 		/// <summary>The server (or singleplayer): every player in the world.</summary>
 		public static void ToAll(Kind kind, int arg) {
@@ -465,18 +466,18 @@ namespace Cogpunk.Content.Research
 		}
 
 		/// <summary>The server (or singleplayer): one player (a kill of theirs).</summary>
-		public static void ToPlayer(int player, Kind kind) {
+		public static void ToPlayer(int player, Kind kind, int arg = 0) {
 			if (player < 0 || player >= Main.maxPlayers || !Main.player[player].active) {
 				return;
 			}
 			if (Main.netMode == NetmodeID.SinglePlayer) {
 				if (player == Main.myPlayer) {
-					Apply(kind, 0);
+					Apply(kind, arg);
 				}
 				return;
 			}
 			if (Main.netMode == NetmodeID.Server) {
-				ModContent.GetInstance<ResearchGrantPacket>().Send(kind, 0, player);
+				ModContent.GetInstance<ResearchGrantPacket>().Send(kind, arg, player);
 			}
 		}
 
@@ -544,6 +545,11 @@ namespace Cogpunk.Content.Research
 					break;
 				case Kind.SteamDash:
 					r.RevealSteamDash();
+					break;
+				case Kind.Elite:
+					if (arg is >= (int)EliteTier.Bronze and <= (int)EliteTier.Infernal) {
+						r.Grant(KnowledgeTasks.Elite((EliteTier)arg));
+					}
 					break;
 			}
 		}

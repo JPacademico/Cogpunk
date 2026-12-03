@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Cogpunk.Content.Underground.NPCs;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.Enums;
@@ -26,7 +27,7 @@ namespace Cogpunk.Content.Banners
 		public static readonly string[] Enemies = {
 			"Toadstool", "Cogscorpion", "FlyingBuddhaHead", "JadeGolem", "Coghawk", "BeatBoxer", "RhinoBeetle", "Trapper", "LivingTar",
 			"RustCollector", "AnnoyOTron", "Boombot", "RogueMiceBot", "Cogtuna", "BrassBandit", "Dinamitrom", "MechanicalBull",
-			"Splasher", "DeliveryDrone", "CrystalLizard", "Driller", "PuxaFrango", "DragoneteMiudo",
+			"Splasher", "DeliveryDrone", "CrystalLizard", "Driller", "PuxaFrango", "DragoneteMiudo", "Boombat",
 		};
 
 		/// <summary>Rare enemies: their banner drops every 10 kills (vanilla's rare enemies, decompiled <c>KillsToBanner</c>).</summary>
@@ -37,7 +38,11 @@ namespace Cogpunk.Content.Banners
 
 		public void Load(Mod mod) {
 			for (int k = 0; k < Enemies.Length; k++) {
-				mod.AddContent(new EnemyBannerItem(Enemies[k], k));
+				EnemyBannerItem banner = new(Enemies[k], k);
+				mod.AddContent(banner);
+				if (Enemies[k] == nameof(Boombat)) {
+					ModTypeLookup<ModItem>.RegisterLegacyNames(banner, "CogbatBanner");
+				}
 			}
 		}
 

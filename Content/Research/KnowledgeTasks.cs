@@ -1,3 +1,4 @@
+using Cogpunk.Content.Elites;
 using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
@@ -42,6 +43,14 @@ namespace Cogpunk.Content.Research
 		public const string PiggyBank = "PiggyBank";
 
 		public const string Driller = "Driller", Coghawk = "Coghawk";
+
+		public static string Elite(EliteTier tier) => tier switch {
+			EliteTier.Bronze => "EliteBronze",
+			EliteTier.Silver => "EliteSilver",
+			EliteTier.Gold => "EliteGold",
+			EliteTier.Infernal => "EliteInfernal",
+			_ => null,
+		};
 
 		public const string LifeCrystal = "LifeCrystal";
 
