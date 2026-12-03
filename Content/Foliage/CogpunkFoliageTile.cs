@@ -139,14 +139,14 @@ namespace Cogpunk.Content.Foliage
 			float s = stageMult * pulse;
 
 			if (biome == BiomeCoghaven) {
-				r = Math.Max(r, 0.16f * s);
-				g = Math.Max(g, 0.25f * s);
-				b = Math.Max(b, 0.19f * s);
+				r = Math.Max(r, 0.20f * s);
+				g = Math.Max(g, 0.36f * s);
+				b = Math.Max(g * 0.72f, 0.26f * s);
 			}
 			else {
-				r = Math.Max(r, 0.13f * s);
-				g = Math.Max(g, 0.21f * s);
-				b = Math.Max(b, 0.30f * s);
+				r = Math.Max(r, 0.16f * s);
+				g = Math.Max(g, 0.34f * s);
+				b = Math.Max(b, 0.48f * s);
 			}
 		}
 

@@ -178,7 +178,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			NPC.value = Item.buyPrice(gold: 3);
 			NPC.SpawnWithHigherTime(30);
 			if (!Main.dedServ) {
-				Music = MusicID.Boss1;
+				Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/lixotr0m");
 			}
 		}
 

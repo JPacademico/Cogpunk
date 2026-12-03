@@ -16,14 +16,16 @@ namespace Cogpunk.Content.Bosses.CursedConductor.NPCs
 	/// <c>AnimationType</c>) with its own slower chase. Vanilla's (decompiled <c>NPC.SetDefaults</c> 316 and
 	/// <c>NPC.AI</c> style 22): 50 life, 15 contact, 4 defense in Classic (100 / 30 in Expert), drifting at up to 2
 	/// px a tick sideways (+0.1 a tick) and 1.5 up and down (+0.04), through blocks. This one, in Expert: <see
-	/// cref="ExpertLife"/> life (less), <see cref="ExpertDamage"/> contact (slightly more), <see cref="Defense"/>
+	/// cref="ExpertLife"/> life (less), <see cref="ExpertDamage"/> contact (vanilla's own since 0.10.1), <see cref="Defense"/>
 	/// defense, and <see cref="MaxSpeedX"/> / <see cref="MaxSpeedY"/> px a tick (slower), after the closest player
 	/// (retargeted every <see cref="RetargetTicks"/>). A cursed player takes 25% more from it (<see
 	/// cref="ConductorCurse"/>); a furious ghost (<c>ai[0]</c> = 1, out of town) hits 1.5x.
 	/// </summary>
 	public class ConductorGhost : CogpunkNPC
 	{
-		public const int ExpertLife = 60, ExpertDamage = 36, Defense = 4;
+		// 0.10.1 (user, 2026-12-02: "reduce a bit the damage from the projectiles and ghost as the train has to be the main
+		// threat"): contact 36 -> 30
+		public const int ExpertLife = 60, ExpertDamage = 30, Defense = 4;
 		public const float MaxSpeedX = 1.5f, AccelX = 0.08f;               // vanilla's 2 / 0.1
 		public const float MaxSpeedY = 1.1f, AccelY = 0.035f;              // vanilla's 1.5 / 0.04
 		public const float FuryDamage = 1.5f;

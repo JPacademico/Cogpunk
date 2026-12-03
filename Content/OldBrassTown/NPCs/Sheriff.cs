@@ -43,7 +43,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 
 		public const int Life = 1600, ContactDamage = 40, Defense = 20;    // Expert
 		public const int BulletDamage = 34, StarDamage = 36;              // Expert, each
-		public const int Width = 26, Height = 52;
+		public const int Width = 20, Height = 44;
 		public const float WalkSpeed = 1.1f, WalkAccel = 0.06f, JumpSpeed = 7.5f;
 		public const float SightRange = 36f * 16f;
 		public const float KeepRange = 10f * 16f;
@@ -107,8 +107,8 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		/// <summary>Where star <paramref name="slot"/> floats over his hat (world space): a little arc, the middle one higher,
 		/// bobbing by whole pixels.</summary>
 		public Vector2 StarHome(int slot) {
-			float x = (slot - 1) * 24f;
-			float y = R.HatTopY - 16f - (slot == 1 ? 8f : 0f) - (Main.GameUpdateCount / 20 + slot) % 2 * 2f;
+			float x = (slot - 1) * 20f;
+			float y = R.HatTopY - 14f - (slot == 1 ? 6f : 0f) - (Main.GameUpdateCount / 20 + slot) % 2 * 2f;
 			return NPC.Bottom + new Vector2(x, y);
 		}
 
@@ -154,7 +154,6 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<SheriffBadge>(), BadgeOdds));
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Items.LawHat>(), Items.LawHat.DropOdds));
 		}
 
 		protected override void UpdateState() {

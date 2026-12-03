@@ -134,6 +134,7 @@ namespace Cogpunk.Content.Research
 		public const string Superhot = "Superhot", Frontliner = "Frontliner", Backliner = "Backliner", LooseWires = "LooseWires";
 		public const string SteamDash = "SteamDash";
 		public const string StopRightThere = "StopRightThere";
+		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const int RestInPeaceGraves = 5;
 		public const int CanOpenerKills = 10;
 		public const int CanOpenerArmorPen = 3;
@@ -591,6 +592,17 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				Name = StopRightThere, Branch = ResearchBranch.Utility, Column = 1, Row = 4, IconItem = ItemID.Sunflower,
+			});
+			Add(new ResearchNode {
+				Name = AManOfPrinciples, Branch = ResearchBranch.Combat, Column = 5, Row = -5, Cost = 1,
+				IconItem = ModContent.ItemType<OldBrassTown.Items.LawHat>(),
+				Requires = new[] { TheBasics },
+				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledSheriff,
+				Recipes = new[] {
+					ModContent.ItemType<OldBrassTown.Items.LawHat>(),
+					ModContent.ItemType<OldBrassTown.Items.LawVest>(),
+					ModContent.ItemType<OldBrassTown.Items.LawBoots>(),
+				},
 			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();

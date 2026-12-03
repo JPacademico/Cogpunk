@@ -5,8 +5,10 @@ using Cogpunk.Content.OldBrassTown.Weapons;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -23,19 +25,21 @@ namespace Cogpunk.Content.Research.Weapons
 	/// </summary>
 	public class BanditsDream : CogpunkItem, ISteamSkill
 	{
-		public const int Damage = 34, UseTime = 23;
+		public const int Damage = 30, UseTime = 23;               // 0.10.0: 34 -> 30 (user, 2026-12-02: "decrease the base damage ... by 4")
 		public const int SlashSteamCost = 10;
-		public const float SlashMultiplier = 6f;
+		public const float SlashMultiplier = 4.2f;                // 0.10.0: 6 -> 4.2 (user, 2026-12-02: the slash "by 30%")
 		public const float AimSpread = 1f, ShotSpeed = 16f, MuzzleDistance = 44f;   // the muzzle: 44 px from the hand (the sprite)
 		public const int TarCost = 8, BarCost = 10;
 
 		public int SkillSteamCost => SlashSteamCost;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(SheriffsRevolverPlayer.Chambers, SheriffsRevolverPlayer.ReloadTicks / 60f,
-			(int)SlashMultiplier, SlashSteamCost);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(GunCylinderPlayer.Chambers, GunCylinderPlayer.ReloadTicks / 60f,
+			SlashMultiplier, SlashSteamCost, GunCylinderPlayer.AutoReloadDelay / 60f);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
+			GunCylinderPlayer.Register(Type);                       // its own cylinder, not the revolver's (0.10.0)
+			GunRecoil.Register(Type, kickBackPx: 6.0f, kickUpRadians: 0.26f, durationTicks: 14);
 		}
 
 		public override void SetDefaults() {
@@ -59,15 +63,14 @@ namespace Cogpunk.Content.Research.Weapons
 		}
 
 		public override bool CanUseItem(Player player) {
-			SheriffsRevolverPlayer cylinder = player.GetModPlayer<SheriffsRevolverPlayer>();
-			return !cylinder.Reloading && cylinder.Rounds > 0 && player.GetModPlayer<BanditsDreamPlayer>().SlashTicks <= 0;
+			return player.GetModPlayer<GunCylinderPlayer>().CanFire(Type) && player.GetModPlayer<BanditsDreamPlayer>().SlashTicks <= 0;
 		}
 
 		public override Vector2? HoldoutOffset() => new Vector2(-4f, 0f);  // the hand on the frame over the grip
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			SheriffsRevolverPlayer cylinder = player.GetModPlayer<SheriffsRevolverPlayer>();
-			if (cylinder.Rounds <= 0) {
+			GunCylinderPlayer cylinder = player.GetModPlayer<GunCylinderPlayer>();
+			if (cylinder.Rounds(Type) <= 0) {
 				return false;
 			}
 			type = ModContent.ProjectileType<SheriffsBullet>();
@@ -78,15 +81,15 @@ namespace Cogpunk.Content.Research.Weapons
 			}
 			velocity = velocity.RotatedBy(Main.rand.NextFloat(-1f, 1f) * MathHelper.ToRadians(AimSpread));
 			SafeSpawn.TryNewProjectile(source, position, velocity, type, damage, knockback, out _, player.whoAmI);
-			cylinder.Fired();
+			cylinder.Fired(Type);
 			return false;
 		}
 
 		public override void ModifyTooltips(List<TooltipLine> tooltips) {
 			SteamSkillTooltip.AddNoTankLine(Mod, tooltips, SlashSteamCost);
-			SheriffsRevolverPlayer cylinder = Main.LocalPlayer.GetModPlayer<SheriffsRevolverPlayer>();
+			GunCylinderPlayer cylinder = Main.LocalPlayer.GetModPlayer<GunCylinderPlayer>();
 			int index = tooltips.FindIndex(static line => line.Mod == "Terraria" && line.Name == "Knockback");
-			TooltipLine rounds = new(Mod, "Rounds", Language.GetTextValue("Mods.Cogpunk.Items.SheriffsRevolver.Rounds", cylinder.Rounds, SheriffsRevolverPlayer.Chambers));
+			TooltipLine rounds = new(Mod, "Rounds", Language.GetTextValue("Mods.Cogpunk.Items.SheriffsRevolver.Rounds", cylinder.Rounds(Type), GunCylinderPlayer.Chambers));
 			if (index >= 0) {
 				tooltips.Insert(index + 1, rounds);
 			}
@@ -112,7 +115,7 @@ namespace Cogpunk.Content.Research.Weapons
 	{
 		/// <summary>Owner: ticks until the next slash may start (the slash and a short pause; no shots meanwhile).</summary>
 		public int SlashTicks;
-		public const int PauseTicks = 6;
+		public const int PauseTicks = 10;                         // 0.10.0: 6 -> 10, the faster sweep's 4 ticks: a slash every 18 still
 
 		public override void PostUpdate() {
 			if (SlashTicks > 0) {
@@ -148,23 +151,50 @@ namespace Cogpunk.Content.Research.Weapons
 
 	/// <summary>
 	/// The Bandit's Dream's slash: the whole weapon swept through <see cref="Arc"/> radians round the aim in <see
-	/// cref="Ticks"/> ticks (quick), blade first, out to <see cref="Reach"/> px (the Volcano's: its 54 px sprite
-	/// held at arm's length). Each enemy is hit once; every hostile projectile its blade crosses is destroyed (the
-	/// server's copy of this player projectile does it, authoritative in multiplayer; the owner's copy too, so it
-	/// shows at once).
+	/// cref="Ticks"/> ticks, blade first, out to <see cref="Reach"/> px (the Volcano's: its 54 px sprite held at arm's
+	/// length), eased in and out so it whips through the middle. Each enemy is hit once; every hostile projectile its
+	/// blade crosses is destroyed (the server's copy of this player projectile does it, authoritative in multiplayer; the
+	/// owner's copy too, so it shows at once). A phantom slash follows the blade (0.10.0): a gold crescent over the
+	/// sweep's last <see cref="TrailTicks"/> ticks, added (art/research/make_bandits_slash_art.py, the Cogspring
+	/// Sword's way).
+	/// <para>0.10.0 (user, 2026-12-02: "increase the speed (motion speed, not use time) of the bandit's dream weapon right
+	/// click slash and add a slash phanton trail effect to it"): <see cref="Ticks"/> 12 -> 8, the same arc half again as
+	/// fast; <see cref="BanditsDreamPlayer.PauseTicks"/> takes the 4 ticks, so a slash still comes every 18.</para>
 	/// </summary>
 	public class BanditsSlash : CogpunkProjectile
 	{
-		public const int Ticks = 12;
+		public const int Ticks = 8;
 		public const float Arc = 2.4f, Reach = 80f, BladeWidth = 16f;
 		/// <summary>The sprite's hand hold (2x px) and how far its blade's tip sits above the line from there (radians): the
 		/// drawing turns by it so the drawn tip lies on the cutting line.</summary>
 		public const float GripX = 8f, GripY = 17f, TipTilt = 0.22f;
+		/// <summary>The phantom slash's sheet (make_bandits_slash_art.py): frame k spans (k + 1) * <see cref="TrailStep"/>
+		/// behind a blade along +x from its pivot (the hand).</summary>
+		public const int TrailFrames = 8, TrailGap = 2, TrailW = 90, TrailH = 82, TrailPivotX = 12, TrailPivotY = 78;
+		public const float TrailStep = 12f * MathHelper.Pi / 180f;
+		public const int TrailTicks = 3;                          // the sweep it shows
+		public const float TrailMin = 0.1f, TrailFull = 0.9f, TrailOpacity = 0.7f;
+		public const int HitSamples = 4;                          // blade lines tested across a tick's sweep (0.15 rad apart at most)
+
+		private static Asset<Texture2D> trail;
 
 		private float Aim => Projectile.ai[0];
 		private int Side => Projectile.ai[1] < 0f ? -1 : 1;
+		/// <summary>Ticks of the sweep done (1 on its first, <see cref="Ticks"/> on its last); written by AI, read by the
+		/// hit test and the drawing, so all three use the same blade. Local, and worked out the same on every side.</summary>
+		private int Elapsed => (int)Projectile.localAI[0];
 
 		public override string Texture => "Cogpunk/Content/Research/Weapons/BanditsDream";
+
+		public override void SetStaticDefaults() {
+			if (!Main.dedServ) {
+				trail = DepthLayers.RequestOptional("Cogpunk/Content/Research/Weapons/BanditsSlashTrail");
+			}
+		}
+
+		public override void Unload() {
+			trail = null;
+		}
 
 		public override void SetDefaults() {
 			Projectile.width = 16;
@@ -182,10 +212,11 @@ namespace Cogpunk.Content.Research.Weapons
 			Projectile.hide = true;
 		}
 
-		/// <summary>The blade's angle now: from behind the aim to past it, over the facing side.</summary>
-		private float BladeAngle() {
-			float progress = 1f - Projectile.timeLeft / (float)Ticks;
-			return Aim - Side * Arc * 0.5f + Side * Arc * progress;
+		/// <summary>The blade's angle after <paramref name="elapsed"/> ticks of the sweep: from behind the aim to past it,
+		/// over the facing side, eased in and out (smoothstep).</summary>
+		private float AngleAt(int elapsed) {
+			float t = Math.Clamp(elapsed / (float)Ticks, 0f, 1f);
+			return Aim - Side * Arc * 0.5f + Side * Arc * (t * t * (3f - 2f * t));
 		}
 
 		public override void AI() {
@@ -193,13 +224,13 @@ namespace Cogpunk.Content.Research.Weapons
 				Projectile.Kill();
 				return;
 			}
+			Projectile.localAI[0] = Math.Clamp(Ticks - Projectile.timeLeft + 1, 1, Ticks);   // timeLeft drops after AI (Projectile.Update)
 			Player owner = Main.player[Projectile.owner];
 			Projectile.Center = owner.MountedCenter;
-			float angle = BladeAngle();
+			float angle = AngleAt(Elapsed);
 			Projectile.rotation = angle;
 			owner.heldProj = Projectile.whoAmI;
 			owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, angle - MathHelper.PiOver2);
-			Vector2 tip = Projectile.Center + angle.ToRotationVector2() * Reach;
 			if (Main.netMode != NetmodeID.MultiplayerClient || Projectile.owner == Main.myPlayer) {
 				foreach (Projectile p in Main.ActiveProjectiles) {
 					if (!p.hostile || p.friendly || p.damage <= 0) {
@@ -225,12 +256,13 @@ namespace Cogpunk.Content.Research.Weapons
 
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) => SweptBladeHits(targetHitbox);
 
+		/// <summary>The blade's lines over this tick's sweep (from the last tick's angle to this one's) against a box.</summary>
 		private bool SweptBladeHits(Rectangle target) {
-			float now = BladeAngle();
-			float before = Projectile.timeLeft >= Ticks ? now : now - Side * Arc / Ticks;
-			for (int step = 0; step <= 2; step++) {
+			float now = AngleAt(Elapsed);
+			float before = AngleAt(Elapsed - 1);
+			for (int step = 0; step < HitSamples; step++) {
 				float point = 0f;
-				Vector2 tip = Projectile.Center + MathHelper.Lerp(before, now, step * 0.5f).ToRotationVector2() * Reach;
+				Vector2 tip = Projectile.Center + MathHelper.Lerp(before, now, step / (float)(HitSamples - 1)).ToRotationVector2() * Reach;
 				if (Collision.CheckAABBvLineCollision(target.TopLeft(), target.Size(), Projectile.Center, tip, BladeWidth, ref point)) {
 					return true;
 				}
@@ -238,16 +270,32 @@ namespace Cogpunk.Content.Research.Weapons
 			return false;
 		}
 
-		// The weapon itself, turned along the blade (held items turn in vanilla), its grip at the hand. Drawn once, by the
-		// owner's held-projectile layer (heldProj; hide keeps vanilla's projectile pass from drawing it a second time).
+		// The phantom slash, then the weapon itself, turned along the blade (held items turn in vanilla), its grip at the
+		// hand. Drawn once, by the owner's held-projectile layer (heldProj; hide keeps vanilla's projectile pass from drawing
+		// it a second time).
 		public override bool PreDraw(ref Color lightColor) {
+			float angle = AngleAt(Elapsed);
+			Vector2 hand = Projectile.Center - Main.screenPosition + new Vector2(0f, Projectile.gfxOffY);
+			if (trail is { IsLoaded: true } && Elapsed > 0) {
+				float span = MathF.Abs(angle - AngleAt(Elapsed - TrailTicks));
+				if (span >= TrailMin) {
+					int frame = Math.Clamp((int)(span / TrailStep + 0.5f), 1, TrailFrames) - 1;
+					Rectangle source = new(0, frame * (TrailH + TrailGap), TrailW, TrailH);
+					if (source.Bottom <= trail.Value.Height) {
+						bool clockwise = Side > 0;                // the angle grows: clockwise on screen
+						Vector2 pivot = new(TrailPivotX, clockwise ? TrailPivotY : TrailH - TrailPivotY);
+						float opacity = TrailOpacity * MathHelper.Clamp(span / TrailFull, 0.35f, 1f);
+						Main.EntitySpriteDraw(trail.Value, hand, source, new Color(255, 255, 255, 0) * opacity, angle, pivot, 1f,
+							clockwise ? SpriteEffects.None : SpriteEffects.FlipVertically);   // alpha 0: added onto what is behind it
+					}
+				}
+			}
 			Texture2D texture = TextureAssets.Projectile[Type].Value;
-			float angle = BladeAngle();
 			bool left = Math.Cos(angle) < 0;
 			SpriteEffects fx = left ? SpriteEffects.FlipVertically : SpriteEffects.None;
 			Vector2 origin = new(GripX, left ? texture.Height - GripY : GripY);
 			float rotation = angle + (left ? -TipTilt : TipTilt);
-			Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition + new Vector2(0f, Projectile.gfxOffY), null, lightColor, rotation, origin, 1f, fx);
+			Main.EntitySpriteDraw(texture, hand, null, lightColor, rotation, origin, 1f, fx);
 			return false;
 		}
 	}

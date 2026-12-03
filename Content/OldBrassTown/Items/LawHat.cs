@@ -7,48 +7,89 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Items
 {
 	/// <summary>
-	/// Law Hat, an accessory the <see cref="NPCs.Sheriff"/> drops 1 time in <see cref="DropOdds"/>: +<see
-	/// cref="BulletCrit"/>% critical strike chance for every weapon that uses bullets as ammo (<c>useAmmo ==
-	/// AmmoID.Bullet</c>: the guns; bows, launchers and the Sheriff's own Revolver, which loads no ammo, are not).
-	/// Not a Scrappy Trunk trinket. Worn as an accessory, it doesn't show on the player.
+	/// Law Hat: head piece of the Old West ranged Law armor set. Grants +<see cref="RangedDamageBonus"/>% ranged
+	/// damage and +<see cref="RangedCritBonus"/>% ranged critical strike chance; full set bonus grants +<see
+	/// cref="SetBulletCrit"/>% critical strike chance to weapons that consume bullets. Crafted from Tarnished Brass,
+	/// Feather, and Silk after unlocking the <c>AManOfPrinciples</c> research node.
 	/// </summary>
+	[AutoloadEquip(EquipType.Head)]
 	public class LawHat : CogpunkItem
 	{
-		public const int BulletCrit = 10;
-		public const int DropOdds = 5;
+		public const int Defense = 4;
+		public const int RangedDamageBonus = 5;
+		public const int RangedCritBonus = 5;
+		public const int SetBulletCrit = 10;
+		public const int BarCost = 8, FeatherCost = 3, SilkCost = 5;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(BulletCrit);
+		public static LocalizedText SetBonusText { get; private set; }
+
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(RangedDamageBonus, RangedCritBonus);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
+			SetBonusText = this.GetLocalization("SetBonus").WithFormatArgs(SetBulletCrit);
+			if (Item.headSlot >= 0) {
+				ArmorIDs.Head.Sets.DrawHatHair[Item.headSlot] = true;
+			}
+		}
+
+		public override void Unload() {
+			SetBonusText = null;
 		}
 
 		public override void SetDefaults() {
-			Item.width = 36;
-			Item.height = 18;
-			Item.accessory = true;
-			Item.value = Item.sellPrice(gold: 1);
-			Item.rare = ItemRarityID.Orange;             // the Sheriff Badge's
+			Item.width = 34;
+			Item.height = 20;
+			Item.value = Item.sellPrice(silver: 60);
+			Item.rare = ItemRarityID.Orange;
+			Item.defense = Defense;
 		}
 
-		public override void UpdateAccessory(Player player, bool hideVisual) {
-			player.GetModPlayer<LawHatPlayer>().Worn = true;
+		public override void UpdateEquip(Player player) {
+			player.GetDamage(DamageClass.Ranged) += RangedDamageBonus / 100f;
+			player.GetCritChance(DamageClass.Ranged) += RangedCritBonus;
+		}
+
+		public override bool IsArmorSet(Item head, Item body, Item legs) {
+			return body.type == ModContent.ItemType<LawVest>() && legs.type == ModContent.ItemType<LawBoots>();
+		}
+
+		public override void UpdateArmorSet(Player player) {
+			player.setBonus = SetBonusText.Value;
+			player.GetModPlayer<LawArmorPlayer>().BulletCritSetBonus = true;
+		}
+
+		public override void AddRecipes() {
+			CreateRecipe()
+				.AddIngredient<TarnishedBrassBar>(BarCost)
+				.AddIngredient(ItemID.Feather, FeatherCost)
+				.AddIngredient(ItemID.Silk, SilkCost)
+				.AddTile(TileID.Anvils)
+				.Register();
 		}
 	}
 
-	/// <summary>The <see cref="LawHat"/>'s crit for bullet weapons (on whatever side computes the weapon's crit: the owner).</summary>
-	public sealed class LawHatPlayer : ModPlayer
+	public sealed class LawArmorPlayer : ModPlayer
 	{
-		public bool Worn;
+		public bool BulletCritSetBonus;
+		public bool AmmoSaveBonus;
 
 		public override void ResetEffects() {
-			Worn = false;
+			BulletCritSetBonus = false;
+			AmmoSaveBonus = false;
 		}
 
 		public override void ModifyWeaponCrit(Item item, ref float crit) {
-			if (Worn && item.useAmmo == AmmoID.Bullet) {
-				crit += LawHat.BulletCrit;
+			if (BulletCritSetBonus && item != null && item.useAmmo == AmmoID.Bullet) {
+				crit += LawHat.SetBulletCrit;
 			}
+		}
+
+		public override bool CanConsumeAmmo(Item weapon, Item ammo) {
+			if (AmmoSaveBonus && Main.rand.NextFloat() < LawBoots.AmmoSavePercent / 100f) {
+				return false;
+			}
+			return true;
 		}
 	}
 }

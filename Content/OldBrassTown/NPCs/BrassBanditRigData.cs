@@ -6,12 +6,12 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 	/// and down (<see cref="AimAngle"/> degrees); the muzzles are from the origin, facing left.</summary>
 	public static class BrassBanditRigData
 	{
-		public const int CellWidth = 96, CellHeight = 66, OriginX = 48, OriginY = 64, Frames = 18;
+		public const int CellWidth = 68, CellHeight = 48, OriginX = 34, OriginY = 46, Frames = 18;
 		public const int Walk = 0, WalkFrames = 6, Aim = 6, AimFrames = 3, Shoot = 9, ShootFrames = 3, Reload = 12, ReloadFrames = 6;
 		public const int AimAngle = 25;
 		/// <summary>Game px a planted foot slides back per walk frame (the stride over half the cycle).</summary>
-		public const int WalkStep = 3, RunStep = 4;
-		public const int MuzzleLevelX = -41, MuzzleLevelY = -41, MuzzleUpX = -34, MuzzleUpY = -55, MuzzleDownX = -40, MuzzleDownY = -26;
+		public const int WalkStep = 2, RunStep = 3;
+		public const int MuzzleLevelX = -29, MuzzleLevelY = -30, MuzzleUpX = -25, MuzzleUpY = -40, MuzzleDownX = -29, MuzzleDownY = -20;
 		/// <summary>Headings of the rusty bullet's sheet (0 = flying right, clockwise).</summary>
 		public const int BulletHeadings = 16;
 	}

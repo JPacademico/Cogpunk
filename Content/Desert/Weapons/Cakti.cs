@@ -31,6 +31,7 @@ namespace Cogpunk.Content.Desert.Weapons
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
+			Core.Visuals.GunRecoil.Register(Type, kickBackPx: 2.5f, kickUpRadians: 0.11f, durationTicks: 7);
 		}
 
 		public override void SetDefaults() {

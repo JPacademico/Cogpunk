@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Cogpunk.Content.Secrets.Generation;
@@ -6,6 +7,7 @@ using Cogpunk.Core.Configs;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
+using Cogpunk.Core.Visuals;
 using Cogpunk.Core.WorldGeneration;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -21,41 +23,50 @@ using Terraria.WorldBuilding;
 namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
-	/// Where the Fundamental Ruins are, and their gate. <see cref="FundamentalRuinsPass"/> runs after vanilla's
-	/// "Final Cleanup" (the spider nests and everything round them exist, nothing vanilla runs after it to fill,
-	/// smooth or plant the ruins). Saved by name with defaults (older worlds have no ruins and keep the Mysterious
-	/// Map's placeholder) and sent with the world data: <see cref="Area"/> (the ruins' box, the biome and the spawn
-	/// rule's), <see cref="Arena"/> (its arena's box, kept for the boss to come) and <see cref="Gate"/> (the sealed
-	/// gate's top-left tile). The stone's seal is its guardian's (<see cref="FundamentalStones.Sealed"/>).
-	/// <para><b>The rune glyphs and the gate</b>: <see cref="GlyphCount"/> glyphs, each a world flag
-	/// (<c>RuinsGlyph1</c>-<c>3</c>, saved by name, sent with the world data). A click on a dark glyph asks the
-	/// server (<see cref="RequestLight"/>: directly in singleplayer, else <see cref="RuinsGlyphPacket"/>, which the
-	/// server checks: a glyph of that number at that spot, the sender's living player within reach); <see
-	/// cref="LightGlyph"/> lights it and, with the third, opens the gate for good (<c>RuinsGateOpen</c>): the slab's
-	/// tiles go (sent as a tile square), every player reads that the gate opened, and a client that saw it shut
-	/// plays its opening (stone grinding, dust, a shake of the camera when near, <see
-	/// cref="PostUpdateEverything"/>).</para>
+	/// Manages the Fundamental Ruins bounds, sequential 3-rune rubble puzzle (<b>Bottom → Right → Left</b>), and the
+	/// gate-opening cutscene (with full player immunity while the camera focuses on the sealed gate lighting up and
+	/// shattering open).
 	/// </summary>
 	public sealed class FundamentalRuinsSystem : ModSystem
 	{
 		private const string AfterEverything = "Final Cleanup";
 		public const int GlyphCount = 3;
-		public const float ShakeRange = 90f * 16f;
+		public const float ShakeRange = 140f * 16f;
+
+		public const int CutsceneTotalTicks = 165;
+		public const int CutsceneOpenTick = 122;
+		public const int CutsceneEaseInTicks = 32;
+		public const int CutsceneEaseOutTicks = 27;
 
 		private static readonly int[] glyphFlags = new int[GlyphCount];
+		private static readonly int[] puzzleOrder = { 0, 1, 2 };   // [0] = Bottom, [1] = Right, [2] = Left
+		private static bool orderResolved;
 		private static int gateFlag = -1;
 		private static bool sawGateShut;
+		private static int cutsceneTick;
 
 		public static Rectangle Area { get; private set; }
 		public static Rectangle Arena { get; private set; }
-		/// <summary>The sealed gate's top-left tile (none in an older world: (0, 0)).</summary>
 		public static Point Gate { get; private set; }
 		public static bool Exists => Area.Width > 0 && Area.Height > 0;
 		public static bool HasGate => Gate.X > 0 && Gate.Y > 0;
 
+		public static bool IsCutsceneActive => cutsceneTick > 0 && cutsceneTick <= CutsceneTotalTicks;
+		public static int CutsceneTick => cutsceneTick;
+
+		public static Vector2 GateWorldCenter => new(
+			(Gate.X + FundamentalSealTile.Width * 0.5f) * 16f,
+			(Gate.Y + FundamentalSealTile.Height * 0.5f) * 16f);
+
+		/// <summary>0..1 rising arcane charge across the closed gate slab during the cutscene buildup.</summary>
+		public static float CutsceneGateCharge => !IsCutsceneActive || cutsceneTick >= CutsceneOpenTick
+			? 0f
+			: MathHelper.Clamp((cutsceneTick - 28f) / (CutsceneOpenTick - 32f), 0f, 1f);
+
 		public static void SetArea(Rectangle area, Rectangle arena) {
 			Area = area;
 			Arena = arena;
+			orderResolved = false;
 		}
 
 		public static void SetGate(Point topLeft) {
@@ -64,10 +75,7 @@ namespace Cogpunk.Content.Secrets
 
 		public static bool Contains(Vector2 worldPosition) => ContainsTile(worldPosition.ToTileCoordinates());
 
-		/// <summary>The tile lies in the ruins' box (O(1)).</summary>
 		public static bool ContainsTile(Point tile) => Exists && Area.Contains(tile);
-
-		// the glyphs and the gate
 
 		public override void Load() {
 			for (int k = 0; k < GlyphCount; k++) {
@@ -92,8 +100,122 @@ namespace Cogpunk.Content.Secrets
 
 		public static bool GateOpen => WorldFlagSystem.Get(gateFlag);
 
-		/// <summary>The clicker's client: glyph <paramref name="glyph"/> (its top-left tile at <paramref name="left"/>,
-		/// <paramref name="top"/>) asks to be lit; the server decides.</summary>
+		/// <summary>
+		/// Resolves which glyph style sits at the Bottom, Right, and Left of the Fundamental Ruins (supporting both new
+		/// 0.11.0 worlds where styles 0/1/2 are Bottom/Right/Left and any pre-0.11.0 world, while also clearing any
+		/// legacy catacomb rubble above the Bottom rune so it is never blocked).
+		/// </summary>
+		private static void EnsurePuzzleOrder() {
+			if (orderResolved || !Exists) {
+				return;
+			}
+			orderResolved = true;
+			puzzleOrder[0] = 0;
+			puzzleOrder[1] = 1;
+			puzzleOrder[2] = 2;
+
+			int glyphTile = ModContent.TileType<FundamentalGlyphTile>();
+			Span<Point> spots = stackalloc Point[GlyphCount];
+			Span<bool> found = stackalloc bool[GlyphCount];
+
+			int x0 = Math.Max(TileSafety.EditMargin, Area.Left);
+			int x1 = Math.Min(Main.maxTilesX - TileSafety.EditMargin - 1, Area.Right);
+			int y0 = Math.Max(TileSafety.EditMargin, Area.Top);
+			int y1 = Math.Min(Main.maxTilesY - TileSafety.EditMargin - 1, Area.Bottom);
+
+			for (int x = x0; x < x1; x++) {
+				for (int y = y0; y < y1; y++) {
+					Tile t = Main.tile[x, y];
+					if (!t.HasTile || t.TileType != glyphTile || t.TileFrameY != 0 || t.TileFrameX % FundamentalGlyphTile.StyleWidth != 0) {
+						continue;
+					}
+					int s = Math.Clamp(t.TileFrameX / FundamentalGlyphTile.StyleWidth, 0, GlyphCount - 1);
+					spots[s] = new Point(x, y);
+					found[s] = true;
+				}
+			}
+
+			if (found[0] && found[1] && found[2]) {
+				int bottom = 0;
+				if (spots[1].Y > spots[bottom].Y) {
+					bottom = 1;
+				}
+				if (spots[2].Y > spots[bottom].Y) {
+					bottom = 2;
+				}
+				int a = (bottom + 1) % 3;
+				int b = (bottom + 2) % 3;
+				int right = spots[a].X >= spots[b].X ? a : b;
+				int left = right == a ? b : a;
+				puzzleOrder[0] = bottom;
+				puzzleOrder[1] = right;
+				puzzleOrder[2] = left;
+			}
+
+			// Legacy world safety: ensure no catacombs/ossuary rubble blocks the Bottom rune
+			if (Main.netMode != NetmodeID.MultiplayerClient) {
+				UnblockLegacyBottomRubble();
+			}
+		}
+
+		private static void UnblockLegacyBottomRubble() {
+			if (!Exists) {
+				return;
+			}
+			ushort rubbleType = (ushort)ModContent.TileType<FundamentalRubbleTile>();
+			int catacombTop = Math.Max(TileSafety.EditMargin, Area.Top + 78 * FundamentalRuinsLayout.Cell);
+			int ossuaryCeilingStart = Area.Top + 83 * FundamentalRuinsLayout.Cell;
+			int x0 = Math.Max(TileSafety.EditMargin, Area.Left + 4 * FundamentalRuinsLayout.Cell);
+			int x1 = Math.Min(Main.maxTilesX - TileSafety.EditMargin - 1, Area.Right);
+			int y1 = Math.Min(Main.maxTilesY - TileSafety.EditMargin - 1, Area.Bottom);
+			bool changed = false;
+
+			for (int x = x0; x < x1; x++) {
+				for (int y = catacombTop; y < y1; y++) {
+					if (!TileSafety.TryGetTile(x, y, out Tile t, TileSafety.EditMargin) || !t.HasTile || t.TileType != rubbleType) {
+						continue;
+					}
+					if (y == ossuaryCeilingStart) {
+						t.TileType = TileID.Platforms;
+						t.TileFrameX = 0;
+						t.TileFrameY = (short)(FundamentalRuinsPass.StonePlatformStyle * 18);
+					}
+					else {
+						t.HasTile = false;
+					}
+					changed = true;
+				}
+			}
+			if (changed) {
+				WorldGen.RangeFrame(x0 - 1, catacombTop - 1, x1, y1);
+			}
+		}
+
+		/// <summary>Returns the next glyph style that must be activated in Bottom -> Right -> Left order, or -1 if all are lit.</summary>
+		public static int NextRequiredGlyph() {
+			EnsurePuzzleOrder();
+			for (int step = 0; step < GlyphCount; step++) {
+				int g = puzzleOrder[step];
+				if (!GlyphLit(g)) {
+					return g;
+				}
+			}
+			return -1;
+		}
+
+		/// <summary>Step index (0 = Bottom, 1 = Right, 2 = Left) of a glyph style.</summary>
+		public static int StepIndexOf(int glyph) {
+			EnsurePuzzleOrder();
+			for (int step = 0; step < GlyphCount; step++) {
+				if (puzzleOrder[step] == glyph) {
+					return step;
+				}
+			}
+			return 0;
+		}
+
+		public static bool CanLightNow(int glyph) => glyph >= 0 && glyph < GlyphCount && !GlyphLit(glyph) && NextRequiredGlyph() == glyph;
+
 		public static void RequestLight(int glyph, int left, int top) {
 			if (Main.netMode == NetmodeID.SinglePlayer) {
 				LightGlyph(glyph);
@@ -103,23 +225,116 @@ namespace Cogpunk.Content.Secrets
 			}
 		}
 
-		/// <summary>Server or singleplayer: lights glyph <paramref name="glyph"/> for good; the third opens the gate. The world
-		/// data goes to every client.</summary>
+		/// <summary>
+		/// Server or singleplayer: enforces Bottom (0) -> Right (1) -> Left (2) sequence, clears the rubble barrier
+		/// blocking the next rune, and on the 3rd rune triggers the synchronized Gate Opening Cutscene.
+		/// </summary>
 		public static void LightGlyph(int glyph) {
-			if (Main.netMode == NetmodeID.MultiplayerClient || glyph < 0 || glyph >= GlyphCount || GlyphLit(glyph)) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || !CanLightNow(glyph)) {
 				return;
 			}
+			int step = StepIndexOf(glyph);
 			WorldFlagSystem.Flag(glyphFlags[glyph]) = true;
-			if (GlyphsLit >= GlyphCount && !GateOpen) {
-				OpenGate();
+
+			if (step == 0) {
+				ClearWingRubble(eastWing: true);
+				BroadcastRuinsMessage("Mods.Cogpunk.Secrets.RubbleClearedRight", new Color(185, 205, 255));
 			}
+			else if (step == 1) {
+				ClearWingRubble(eastWing: false);
+				BroadcastRuinsMessage("Mods.Cogpunk.Secrets.RubbleClearedLeft", new Color(185, 205, 255));
+			}
+			else if (GlyphsLit >= GlyphCount && !GateOpen) {
+				StartGateCutscene();
+			}
+
 			if (Main.netMode == NetmodeID.Server) {
 				NetMessage.SendData(MessageID.WorldData);
 			}
 		}
 
-		/// <summary>Server or singleplayer: the slab goes (only its own tiles, within its size), the spot is reframed and sent,
-		/// and every player is told.</summary>
+		private static void ClearWingRubble(bool eastWing) {
+			if (!Exists) {
+				return;
+			}
+			ushort rubbleType = (ushort)ModContent.TileType<FundamentalRubbleTile>();
+			int midX = Area.Center.X;
+			int x0 = Math.Max(TileSafety.EditMargin, eastWing ? midX : Area.Left);
+			int x1 = Math.Min(Main.maxTilesX - TileSafety.EditMargin - 1, eastWing ? Area.Right : midX);
+			int y0 = Math.Max(TileSafety.EditMargin, Area.Top);
+			int y1 = Math.Min(Main.maxTilesY - TileSafety.EditMargin - 1, Area.Top + 76 * FundamentalRuinsLayout.Cell);
+
+			int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
+			for (int x = x0; x < x1; x++) {
+				for (int y = y0; y < y1; y++) {
+					if (!TileSafety.TryGetTile(x, y, out Tile tile, TileSafety.EditMargin) || !tile.HasTile || tile.TileType != rubbleType) {
+						continue;
+					}
+					tile.HasTile = false;
+					minX = Math.Min(minX, x);
+					minY = Math.Min(minY, y);
+					maxX = Math.Max(maxX, x);
+					maxY = Math.Max(maxY, y);
+				}
+			}
+
+			if (minX > maxX) {
+				return;
+			}
+
+			int fx0 = Math.Max(TileSafety.EditMargin, minX - 1);
+			int fy0 = Math.Max(TileSafety.EditMargin, minY - 1);
+			int fx1 = Math.Min(Main.maxTilesX - TileSafety.EditMargin - 1, maxX + 1);
+			int fy1 = Math.Min(Main.maxTilesY - TileSafety.EditMargin - 1, maxY + 1);
+			WorldGen.RangeFrame(fx0, fy0, fx1, fy1);
+
+			int w = fx1 - fx0 + 1;
+			int h = fy1 - fy0 + 1;
+			if (Main.netMode == NetmodeID.Server) {
+				NetMessage.SendTileSquare(-1, fx0, fy0, w, h);
+				ModContent.GetInstance<RuinsRubbleBurstPacket>().Send((short)((minX + maxX) / 2), (short)((minY + maxY) / 2));
+			}
+			else if (!Main.dedServ) {
+				PlayRubbleCollapseFX((minX + maxX) * 0.5f * 16f + 8f, (minY + maxY) * 0.5f * 16f + 8f);
+			}
+		}
+
+		internal static void PlayRubbleCollapseFX(float worldX, float worldY) {
+			if (Main.dedServ) {
+				return;
+			}
+			Vector2 pos = new(worldX, worldY);
+			SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.55f, Volume = 0.85f }, pos);
+			SoundEngine.PlaySound(SoundID.Item70 with { Pitch = -0.35f, Volume = 0.75f }, pos);
+			for (int k = 0; k < 28 && CogpunkClientConfig.RollEffect(); k++) {
+				int dust = k % 4 == 0 ? DustID.PurificationPowder : DustID.Stone;
+				if (SafeSpawn.TryNewDust(pos - new Vector2(16f, 28f), 32, 56, dust, out Dust d)) {
+					d.velocity = Main.rand.NextVector2Circular(2.6f, 2.6f);
+					d.scale = 1.25f;
+				}
+			}
+		}
+
+		internal static void StartGateCutscene() {
+			if (!HasGate) {
+				OpenGate();
+				return;
+			}
+			cutsceneTick = 1;
+			if (Main.netMode == NetmodeID.Server) {
+				ModContent.GetInstance<RuinsCutscenePacket>().Send();
+			}
+		}
+
+		private static void BroadcastRuinsMessage(string key, Color colour) {
+			if (Main.netMode == NetmodeID.Server) {
+				ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key), colour);
+			}
+			else if (!Main.dedServ) {
+				Main.NewText(Language.GetTextValue(key), colour);
+			}
+		}
+
 		private static void OpenGate() {
 			WorldFlagSystem.Flag(gateFlag) = true;
 			if (HasGate) {
@@ -136,43 +351,96 @@ namespace Cogpunk.Content.Secrets
 					WorldGen.RangeFrame(g.X - 1, g.Y - 1, g.X + FundamentalSealTile.Width, g.Y + FundamentalSealTile.Height);
 					if (Main.netMode == NetmodeID.Server) {
 						NetMessage.SendTileSquare(-1, g.X - 1, g.Y - 1, FundamentalSealTile.Width + 2, FundamentalSealTile.Height + 2);
+						NetMessage.SendData(MessageID.WorldData);
 					}
 				}
 			}
-			Color colour = new(198, 189, 255);
-			if (Main.netMode == NetmodeID.Server) {
-				ChatHelper.BroadcastChatMessage(NetworkText.FromKey("Mods.Cogpunk.Secrets.GateOpened"), colour);
-			}
-			else {
-				Main.NewText(Language.GetTextValue("Mods.Cogpunk.Secrets.GateOpened"), colour);
-			}
+			BroadcastRuinsMessage("Mods.Cogpunk.Secrets.GateOpened", new Color(198, 189, 255));
 		}
 
-		/// <summary>Clients: the gate's slab is on screen and shut (<see cref="FundamentalSealTile"/>).</summary>
 		public static void SawGateShut() {
 			if (!GateOpen) {
 				sawGateShut = true;
 			}
 		}
 
-		/// <summary>Clients (and singleplayer): the gate this client saw shut has opened: its opening plays here, once.</summary>
 		public override void PostUpdateEverything() {
+			if (cutsceneTick > 0) {
+				UpdateCutscene();
+				return;
+			}
+
 			if (Main.dedServ || !sawGateShut || !GateOpen) {
 				return;
 			}
 			sawGateShut = false;
-			if (!HasGate) {
-				return;
+			if (HasGate) {
+				PlayGateShatterFX();
 			}
-			Vector2 centre = new((Gate.X + FundamentalSealTile.Width / 2f) * 16f, (Gate.Y + FundamentalSealTile.Height / 2f) * 16f);
+		}
+
+		private static void UpdateCutscene() {
+			int tick = cutsceneTick;
+
+			// Client camera focus + progressive gate light-up audio & particles
+			if (!Main.dedServ && HasGate) {
+				Vector2 centre = GateWorldCenter;
+				Player me = Main.LocalPlayer;
+				if (me != null && me.active && (Contains(me.Center) || Vector2.DistanceSquared(me.Center, centre) < (180f * 16f) * (180f * 16f))) {
+					float camStrength = CinematicCamera.Envelope(tick, CutsceneTotalTicks, CutsceneEaseInTicks, CutsceneEaseOutTicks);
+					CinematicCamera.Request(centre, camStrength);
+				}
+
+				if (tick == 40 || tick == 66 || tick == 92) {
+					int socketIdx = tick == 40 ? 0 : (tick == 66 ? 1 : 2);
+					float pitch = -0.25f + socketIdx * 0.28f;
+					Vector2 sockPos = new((Gate.X + FundamentalSealTile.SocketColumns[socketIdx] + 0.5f) * 16f, (Gate.Y + 1.5f) * 16f);
+					SoundEngine.PlaySound(SoundID.Item29 with { Pitch = pitch, Volume = 0.8f }, sockPos);
+					for (int k = 0; k < 16 && CogpunkClientConfig.RollEffect(); k++) {
+						if (SafeSpawn.TryNewDust(sockPos - new Vector2(10f), 20, 20, DustID.PurificationPowder, out Dust mote)) {
+							mote.noGravity = true;
+							mote.velocity = Main.rand.NextVector2Circular(2.5f, 2.5f) + new Vector2(0f, -0.8f);
+							mote.scale = 1.25f;
+						}
+					}
+				}
+				else if (tick > 40 && tick < CutsceneOpenTick && tick % 4 == 0 && CogpunkClientConfig.RollEffect()) {
+					if (SafeSpawn.TryNewDust(new Vector2(Gate.X * 16f, Gate.Y * 16f), FundamentalSealTile.Width * 16, FundamentalSealTile.Height * 16,
+						DustID.PurificationPowder, out Dust mote)) {
+						mote.noGravity = true;
+						mote.velocity = new Vector2(Main.rand.NextFloat(-0.6f, 0.6f), Main.rand.NextFloat(-1.8f, -0.5f));
+						mote.scale = 0.9f + 0.45f * CutsceneGateCharge;
+					}
+				}
+			}
+
+			// Climax: closed gate finishes charging and opens!
+			if (tick == CutsceneOpenTick) {
+				if (Main.netMode != NetmodeID.MultiplayerClient && !GateOpen) {
+					OpenGate();
+				}
+				if (!Main.dedServ && HasGate) {
+					sawGateShut = false;
+					PlayGateShatterFX();
+				}
+			}
+
+			cutsceneTick++;
+			if (cutsceneTick > CutsceneTotalTicks) {
+				cutsceneTick = 0;
+			}
+		}
+
+		private static void PlayGateShatterFX() {
+			Vector2 centre = GateWorldCenter;
 			SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.6f, Volume = 0.9f }, centre);
-			SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.7f, Volume = 0.7f }, centre);
-			for (int k = 0; k < 60 && CogpunkClientConfig.RollEffect(); k++) {
+			SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.7f, Volume = 0.8f }, centre);
+			for (int k = 0; k < 64 && CogpunkClientConfig.RollEffect(); k++) {
 				int dust = k % 3 == 0 ? DustID.PurificationPowder : DustID.Stone;
 				if (SafeSpawn.TryNewDust(new Vector2(Gate.X * 16f, Gate.Y * 16f), FundamentalSealTile.Width * 16, FundamentalSealTile.Height * 16, dust, out Dust d)) {
-					d.velocity = new Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(0.5f, 4f));
+					d.velocity = new Vector2(Main.rand.NextFloat(-2.4f, 2.4f), Main.rand.NextFloat(0.5f, 4.2f));
 					d.noGravity = dust == DustID.PurificationPowder;
-					d.scale = 1.3f;
+					d.scale = 1.35f;
 				}
 			}
 			Player me = Main.LocalPlayer;
@@ -181,19 +449,17 @@ namespace Cogpunk.Content.Secrets
 			}
 		}
 
-		// the world
-
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {
 			GenPassUtils.InsertAfter(tasks, AfterEverything, new FundamentalRuinsPass(), ref totalWeight);
 		}
 
-		/// <summary>A new world: no box, no gate; the per-client "seen" states of the stones' shields, the glyphs and the gate
-		/// start over (so a world loaded with them already open plays nothing).</summary>
 		public override void ClearWorld() {
 			Area = default;
 			Arena = default;
 			Gate = default;
+			orderResolved = false;
 			sawGateShut = false;
+			cutsceneTick = 0;
 			FundamentalStoneTile.ResetShields();
 			FundamentalGlyphTile.ResetSeen();
 		}
@@ -208,7 +474,6 @@ namespace Cogpunk.Content.Secrets
 			}
 		}
 
-		// Missing or malformed data (older worlds) means "no ruins"; never index past an array.
 		public override void LoadWorldData(TagCompound tag) {
 			int[] a = tag.GetIntArray("ruinsArea");
 			int[] b = tag.GetIntArray("ruinsArena");
@@ -216,6 +481,7 @@ namespace Cogpunk.Content.Secrets
 			Area = a != null && a.Length == 4 && a[2] > 0 && a[3] > 0 ? new Rectangle(a[0], a[1], a[2], a[3]) : default;
 			Arena = b != null && b.Length == 4 && b[2] > 0 && b[3] > 0 ? new Rectangle(b[0], b[1], b[2], b[3]) : default;
 			Gate = g != null && g.Length == 2 && TileSafety.InWorld(g[0], g[1]) ? new Point(g[0], g[1]) : default;
+			orderResolved = false;
 		}
 
 		public override void NetSend(BinaryWriter writer) {
@@ -238,11 +504,27 @@ namespace Cogpunk.Content.Secrets
 			Area = w > 0 && h > 0 ? new Rectangle(x, y, w, h) : default;
 			Arena = aw > 0 && ah > 0 ? new Rectangle(ax, ay, aw, ah) : default;
 			Gate = TileSafety.InWorld(gx, gy) ? new Point(gx, gy) : default;
+			orderResolved = false;
 		}
 	}
 
-	/// <summary>A client asks the server to light a rune glyph: its number and its top-left tile (a byte and two shorts). The
-	/// server lights it only if that tile is that glyph and the sender's living player stands within reach of it.</summary>
+	/// <summary>Grants full damage immunity to players while the Fundamental Ruins gate-opening cutscene is active.</summary>
+	public sealed class FundamentalRuinsCutscenePlayer : ModPlayer
+	{
+		public override void PostUpdateEquips() {
+			if (!FundamentalRuinsSystem.IsCutsceneActive) {
+				return;
+			}
+			Player.immune = true;
+			Player.immuneTime = Math.Max(Player.immuneTime, 6);
+			Player.immuneNoBlink = true;
+		}
+
+		public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => !FundamentalRuinsSystem.IsCutsceneActive;
+
+		public override bool CanBeHitByProjectile(Projectile proj) => !FundamentalRuinsSystem.IsCutsceneActive;
+	}
+
 	public sealed class RuinsGlyphPacket : CogpunkPacket
 	{
 		public void Send(int glyph, int left, int top) {
@@ -266,11 +548,47 @@ namespace Cogpunk.Content.Secrets
 				return;
 			}
 			Vector2 centre = new(left * 16f + FundamentalGlyphTile.Width * 8f, top * 16f + FundamentalGlyphTile.Height * 8f);
-			float reach = FundamentalGlyphTile.Reach + 64f;                     // a little slack for the lag
+			float reach = FundamentalGlyphTile.Reach + 64f;
 			if (Vector2.DistanceSquared(player.Center, centre) > reach * reach) {
 				return;
 			}
 			FundamentalRuinsSystem.LightGlyph(glyph);
+		}
+	}
+
+	public sealed class RuinsCutscenePacket : CogpunkPacket
+	{
+		public void Send() {
+			if (Main.netMode == NetmodeID.Server) {
+				Begin().Send();
+			}
+		}
+
+		public override void Receive(BinaryReader reader, int sender) {
+			if (Main.netMode == NetmodeID.MultiplayerClient) {
+				FundamentalRuinsSystem.StartGateCutscene();
+			}
+		}
+	}
+
+	public sealed class RuinsRubbleBurstPacket : CogpunkPacket
+	{
+		public void Send(short tileX, short tileY) {
+			if (Main.netMode != NetmodeID.Server) {
+				return;
+			}
+			ModPacket packet = Begin();
+			packet.Write(tileX);
+			packet.Write(tileY);
+			packet.Send();
+		}
+
+		public override void Receive(BinaryReader reader, int sender) {
+			short tx = reader.ReadInt16();
+			short ty = reader.ReadInt16();
+			if (Main.netMode == NetmodeID.MultiplayerClient) {
+				FundamentalRuinsSystem.PlayRubbleCollapseFX(tx * 16f + 8f, ty * 16f + 8f);
+			}
 		}
 	}
 }

@@ -11,16 +11,18 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 {
 	/// <summary>
 	/// Cursed Lantern, a mage weapon the Cursed Conductor drops. Held out in the hand toward the cursor, as
-	/// vanilla's spell tomes are, it lets a soul go at the cursor from its glass: a <see cref="SoulFire"/>; at most
-	/// <see cref="SoulFire.MaxSouls"/> at once, the oldest fading when a new one goes over.
+	/// vanilla's spell tomes are, it lets a soul go at the cursor from its glass: a <see cref="SoulFire"/>, which
+	/// passes through blocks; at most <see cref="SoulFire.MaxSouls"/> drifting at once, the oldest fading when a new one
+	/// goes over (a soul chasing an enemy never fades).
 	/// <para>The Conductor is fought at the Wall of Flesh's tier (T5 in; its anchor the Laser Rifle: 29 damage, 12
 	/// use time, 8 mana): <see cref="Damage"/> damage, <see cref="UseTime"/> use time, <see cref="Mana"/> mana, the
-	/// base 4% crit. </para>
+	/// base 4% crit. 0.10.0 (user, 2026-12-02: "reduce cursed lantern damage to 38 but reduce the mana cost to 12"): 40
+	/// -> 38 damage, 16 -> 12 mana.</para>
 	/// </summary>
 	public class CursedLantern : CogpunkItem
 	{
-		public const int Damage = 40, UseTime = 18;
-		public const int Mana = 16;
+		public const int Damage = 38, UseTime = 18;
+		public const int Mana = 12;
 		public const float SoulSpeed = 3.5f;
 		private const float GlassReach = 18f;               // from the hand's pivot out along the aim to the lantern's glass
 		private static readonly Vector2 Holdout = new(-2f, 0f);
@@ -53,10 +55,8 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 		public override Vector2? HoldoutOffset() => Holdout;
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			Vector2 lantern = position + velocity.SafeNormalize(Vector2.UnitX * player.direction) * GlassReach;
-			if (Collision.CanHit(position, 0, 0, lantern, 0, 0)) {
-				position = lantern;                         // the soul leaves the lantern's glass, unless that is inside a wall
-			}
+			position += velocity.SafeNormalize(Vector2.UnitX * player.direction) * GlassReach;   // the soul leaves the lantern's glass
+			                                                // (a wall there is no matter: souls pass through blocks since 0.10.0)
 			SafeSpawn.TryNewProjectile(source, position, velocity, type, damage, knockback, out _, player.whoAmI);
 			return false;
 		}

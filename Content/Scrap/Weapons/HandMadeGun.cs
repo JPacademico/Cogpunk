@@ -38,6 +38,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
+			Core.Visuals.GunRecoil.Register(Type, kickBackPx: 4.5f, kickUpRadians: 0.24f, durationTicks: 14);
 		}
 
 		public override void SetDefaults() {

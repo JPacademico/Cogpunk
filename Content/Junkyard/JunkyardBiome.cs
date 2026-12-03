@@ -16,6 +16,10 @@ namespace Cogpunk.Content.Junkyard
 	/// </summary>
 	public class JunkyardBiome : ModBiome
 	{
+		public const string JunkyardMusicPath = "Assets/Music/junkyard_track";
+
+		public override int Music => MusicLoader.GetMusicSlot(Mod, JunkyardMusicPath);
+
 		public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
 
 		// Null on a dedicated server (styles only load on clients), which is what tModLoader expects there.

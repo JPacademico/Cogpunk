@@ -542,7 +542,8 @@ Items: {
 		Tooltip:
 			'''
 			Dispara balas de latão que ricocheteiam em inimigos próximos causando dano extra
-			Recarrega a cada {0} tiros; botão direito para descarregar o tambor
+			Recarrega a cada {0} tiros, ou se completa após {3} segundos sem atirar
+			Botão direito para descarregar o tambor
 			'Nesta cidade, a lei atira primeiro'
 			'''
 		Rounds: "{0}/{1} balas no tambor"
@@ -558,21 +559,13 @@ Items: {
 		Tooltip: Um baú de latão rebitado do cofre do velho banco
 	}
 
-	BrokenWhistle: {
-		DisplayName: Apito Quebrado
-		Tooltip:
-			'''
-			O apito de um condutor de trem, rachado de ponta a ponta
-			Algo dentro dele ainda quer apitar
-			'''
-	}
-
 	CursedWhistle: {
 		DisplayName: Apito Amaldiçoado
 		Tooltip:
 			'''
 			Invoca o Condutor Amaldiçoado
 			Só pode ser soprado em Westworld
+			Não é consumido
 			'''
 	}
 
@@ -684,9 +677,10 @@ Items: {
 		DisplayName: Lanterna Amaldiçoada
 		Tooltip:
 			'''
-			Liberta almas perdidas: fogos lentos que perseguem o inimigo mais próximo a até 10 blocos
+			Liberta almas perdidas: fogos lentos que atravessam paredes e perseguem o inimigo mais próximo a até 10 blocos
 			Sem inimigos por perto, ficam flutuando onde foram soltos
-			No máximo {0} almas por vez: mais uma e a mais antiga se apaga
+			No máximo {0} almas flutuando por vez: mais uma e a mais antiga se apaga
+			Uma alma em perseguição nunca se apaga
 			'Cada alma que ele recolheu, uma passagem de cada vez'
 			'''
 	}
@@ -733,11 +727,18 @@ Items: {
 
 	LawHat: {
 		DisplayName: Chapéu da Lei
-		Tooltip:
-			'''
-			{0}% de chance de acerto crítico aumentada para armas que usam balas
-			'A estrela ainda brilha, mesmo sem a cidade'
-			'''
+		Tooltip: "{0}% de dano e chance de acerto crítico à distância aumentados"
+		SetBonus: "{0}% de chance de acerto crítico aumentada para armas que consomem balas"
+	}
+
+	LawVest: {
+		DisplayName: Colete da Lei
+		Tooltip: "{0}% de velocidade de recarga aumentada"
+	}
+
+	LawBoots: {
+		DisplayName: Botas da Lei
+		Tooltip: "{0}% de chance de não consumir munição"
 	}
 
 	BrassHelmet: {
@@ -1039,7 +1040,7 @@ Items: {
 		DisplayName: Sonho do Bandido
 		Tooltip:
 			'''
-			Dispara balas de latão ricocheteantes e recarrega a cada {0} tiros
+			Dispara balas de latão ricocheteantes e recarrega a cada {0} tiros, ou se completa após {4} segundos sem atirar
 			Botão direito para cortar e destruir projéteis inimigos
 			'O sonho de todo fora da lei: nunca ficar sem balas'
 			'''
@@ -1790,6 +1791,7 @@ Tiles: {
 		MapEntry: Glifo Rúnico
 		Lit: Glifo Rúnico (aceso)
 		Awakened: Glifo rúnico desperto ({0}/{1})
+		Dormant: Adormecido...
 	}
 
 	FundamentalSealTile: {
@@ -1907,6 +1909,8 @@ Keybinds.SteamDash.DisplayName: Investida a Vapor
 
 Secrets: {
 	GateOpened: O portão selado das Ruínas Fundamentais se abre rangendo!
+	RubbleClearedRight: Escombros distantes cedem a leste...
+	RubbleClearedLeft: Escombros distantes cedem a oeste...
 	StonesAsleep: As Pedras Fundamentais voltam a adormecer...
 	StonesAligned: As cinco Pedras Fundamentais estão despertas.
 	GhedalariKnown: Ghedalari: {0}
@@ -2368,6 +2372,11 @@ Research: {
 		RestInPeace: {
 			DisplayName: Descanse em Paz
 			Description: Morrer não deixa mais uma lápide para trás
+		}
+
+		AManOfPrinciples: {
+			DisplayName: Um Homem de Princípios
+			Description: Desbloqueia a criação do conjunto de armadura da Lei
 		}
 	}
 

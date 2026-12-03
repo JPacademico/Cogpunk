@@ -4,7 +4,7 @@ parsed out of the C# files, replayed tick by tick (60 ticks = 1 s).
     python -P tools/sim/update_2026_11_09_sim.py --out docs/media [--only targeting,whistle,diagonal,sprites,train,items]
 
 Writes:
-    2026-11-09_boss-cursed-conductor-targeting.gif   his new rest pose (the lantern held before his chest) and the
+    2026-11-09_boss-cursed-conductor-targeting.gif   (deleted 2026-12-02 with 0.9.0's ghost flames; no longer written) his new rest pose (the lantern held before his chest) and the
                                               lantern attack with no arm movement: a halo swells round the glass for
                                               ThrowWindup ticks and flashes as the bolts fly from it. Two fighters: a
                                               gunner and a swordsman, each doing damage (their running totals over their
@@ -280,7 +280,7 @@ def scene_whistle(out, font):
         label = {KC["Whistle"]: "Whistle0: the hand on its way (an in-between)", KC["Whistle"] + 1: "Whistle1: at his mouth"}.get(frame)
         if label is None:
             label = "Call: the shriek, the lantern blazing in its hold" if state == "whistle" else "rest"
-        gif.text(img, (6, 6), "whistle phase (immune %d s) %s" % (wt // 60, "| the middle is cut" if state == "whistle" and t >= wt - 24 else ""))
+        gif.text(img, (6, 6), "whistle phase: %d s, hittable (0.10.0) %s" % (wt // 60, "| middle cut" if state == "whistle" and t >= wt - 24 else ""))
         gif.text(img, (6, H - 22), label, fill=STEAM)
         gif.push(img)
     gif.save(out)
@@ -560,7 +560,8 @@ def scene_train(out, font):
     total_hits = [0]
     notes = [(0, "Cursed Train Whistle (%d damage a segment, %d mana): the first blow calls the engine (1 slot)" % (KW["Damage"], KW["Mana"])),
              (90, "every further blow hitches on a wagon (1 slot each), like the Stardust Dragon; it floats round its owner"),
-             (dummy_at, "an enemy in reach: it charges from its owner and runs straight through (2026-11-09: one run)"),
+             (dummy_at, "an enemy within %d px of its owner (0.10.0, was %d; one it chases it keeps out to %d): it charges, one run" % (
+                 KW["AcquireRange"], KW["TargetRange"], KW["TargetRange"])),
              (dummy_at + 70, "then it flies home before charging again (a nerf: it used to turn and pass again)"),
              (dummy_at + 150, "each segment that hits the enemy in a run: 12%% less than the one before (%d, %d, %d, %d)" % tuple(
                  int(KW["Damage"] * KW["FalloffPerHit"] ** k) for k in range(4)))]
@@ -664,8 +665,9 @@ def main():
     a.add_argument("--only")
     a.add_argument("--font", default="C:/Windows/Fonts/arialbd.ttf")
     args = a.parse_args()
-    jobs = [("targeting", lambda: scene_targeting(os.path.join(args.out, "2026-11-09_boss-cursed-conductor-targeting.gif"), args.font)),
-            ("whistle", lambda: scene_whistle(os.path.join(args.out, "2026-11-09_boss-cursed-conductor-whistle.gif"), args.font)),
+    # "targeting" (2026-11-09_boss-cursed-conductor-targeting.gif) is no longer written: it showed 0.9.0's ghost flames;
+    # update_0_10_0_sim.py's 2026-12-02_boss-cursed-conductor-ghost-flames.gif shows the new ones (deleted 2026-12-02)
+    jobs = [("whistle", lambda: scene_whistle(os.path.join(args.out, "2026-11-09_boss-cursed-conductor-whistle.gif"), args.font)),
             ("diagonal", lambda: scene_diagonal(os.path.join(args.out, "2026-11-09_boss-cursed-conductor-diagonal.gif"), args.font)),
             ("sprites", lambda: sprites_png(os.path.join(args.out, "2026-11-09_boss-cursed-conductor-sprites.png"), args.font)),
             ("train", lambda: scene_train(os.path.join(args.out, "2026-11-10_weapon-cursed-train-whistle.gif"), args.font)),

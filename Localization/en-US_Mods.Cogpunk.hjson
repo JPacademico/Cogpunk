@@ -542,7 +542,8 @@ Items: {
 		Tooltip:
 			'''
 			Fires brass rounds that ricochet toward nearby foes for extra damage
-			Reloads every {0} shots; right click to fan the cylinder
+			Reloads every {0} shots, or tops itself up after {3} seconds without firing
+			Right click to fan the cylinder
 			'In this town, the law shoots first'
 			'''
 		Rounds: "{0}/{1} rounds in the cylinder"
@@ -558,21 +559,13 @@ Items: {
 		Tooltip: A riveted brass chest from the old bank's vault
 	}
 
-	BrokenWhistle: {
-		DisplayName: Broken Whistle
-		Tooltip:
-			'''
-			A train conductor's whistle, cracked from end to end
-			Something inside it still wants to blow
-			'''
-	}
-
 	CursedWhistle: {
 		DisplayName: Cursed Whistle
 		Tooltip:
 			'''
 			Summons the Cursed Conductor
 			Can only be blown in Westworld
+			Not consumed
 			'''
 	}
 
@@ -684,9 +677,10 @@ Items: {
 		DisplayName: Cursed Lantern
 		Tooltip:
 			'''
-			Lets lost souls go: slow wisps that home in on the closest enemy within 10 tiles
+			Lets lost souls go: slow wisps that pass through walls and home in on the closest enemy within 10 tiles
 			With no enemy near, they drift where they were let go
-			At most {0} souls at once: one more and the oldest fades out
+			At most {0} drifting souls at once: one more and the oldest fades out
+			A soul on the hunt never fades
 			'Every soul he collected, one fare at a time'
 			'''
 	}
@@ -733,11 +727,18 @@ Items: {
 
 	LawHat: {
 		DisplayName: Law Hat
-		Tooltip:
-			'''
-			{0}% increased critical strike chance for weapons that use bullets
-			'The star still shines, even if the town is gone'
-			'''
+		Tooltip: "{0}% increased ranged damage and critical strike chance"
+		SetBonus: "{0}% increased critical strike chance for weapons that consume bullets"
+	}
+
+	LawVest: {
+		DisplayName: Law Vest
+		Tooltip: "{0}% increased reload speed"
+	}
+
+	LawBoots: {
+		DisplayName: Law Boots
+		Tooltip: "{0}% chance to save ammo"
 	}
 
 	BrassHelmet: {
@@ -1039,7 +1040,7 @@ Items: {
 		DisplayName: Bandit's Dream
 		Tooltip:
 			'''
-			Fires ricocheting brass rounds and reloads every {0} shots
+			Fires ricocheting brass rounds and reloads every {0} shots, or tops itself up after {4} seconds without firing
 			Right click to slash and cut down enemy projectiles
 			'Every outlaw's dream: never run out of bullets'
 			'''
@@ -1790,6 +1791,7 @@ Tiles: {
 		MapEntry: Rune Glyph
 		Lit: Rune Glyph (lit)
 		Awakened: Rune glyph awakened ({0}/{1})
+		Dormant: Dormant...
 	}
 
 	FundamentalSealTile: {
@@ -1907,6 +1909,8 @@ Keybinds.SteamDash.DisplayName: Steam Dash
 
 Secrets: {
 	GateOpened: The sealed gate of the Fundamental Ruins grinds open!
+	RubbleClearedRight: Distant rubble gives way to the east...
+	RubbleClearedLeft: Distant rubble gives way to the west...
 	StonesAsleep: The Fundamental Stones fall back asleep...
 	StonesAligned: All five Fundamental Stones are awake.
 	GhedalariKnown: Ghedalari: {0}
@@ -2368,6 +2372,11 @@ Research: {
 		RestInPeace: {
 			DisplayName: Rest in Peace
 			Description: Dying no longer leaves a gravestone behind
+		}
+
+		AManOfPrinciples: {
+			DisplayName: A Man of Principles
+			Description: Unlocks crafting of the Law armor set
 		}
 	}
 

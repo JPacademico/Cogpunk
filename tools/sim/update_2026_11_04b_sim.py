@@ -63,7 +63,7 @@ BOB = [int(v) for v in _bob.group(1).split(",")] if _bob else []      # each fra
 
 def optional(path):
     return load(path) if os.path.exists(path) else None
-KR = consts(TOWN + "Weapons/SheriffsRevolver.cs", TOWN + "Weapons/SheriffsRevolverPlayer.cs", TOWN + "Weapons/SheriffsBullet.cs",
+KR = consts(TOWN + "Weapons/SheriffsRevolver.cs", TOWN + "Weapons/GunCylinderPlayer.cs", TOWN + "Weapons/SheriffsBullet.cs",
             TOWN + "Weapons/RevolverCylinderLayer.cs")
 GHOST = (140, 201, 176)
 IMMUNITY = 40
@@ -876,7 +876,7 @@ def sprites_png(out, font):
                 trains.alpha_composite(sheet.crop((0, k * (cell + 2), cell, k * (cell + 2) + cell)),
                                        (k * KC["EngineCell"] + (KC["EngineCell"] - cell) // 2, row * KC["EngineCell"]))
     extras = [load(BOSS + "Projectiles/ConductorFlame.png"), RAIL, load(BOSS + "Items/CursedConductorBag.png"),
-              load(BOSS + "CursedConductor_Head_Boss.png"), load(BOSS + "Items/CursedWhistle.png"), load(TOWN + "Items/BrokenWhistle.png")]
+              load(BOSS + "CursedConductor_Head_Boss.png"), load(BOSS + "Items/CursedWhistle.png")]   # the Broken Whistle went 2026-12-02 (0.10.1)
     extras += [load(BOSS + "Gores/CursedConductor_Gore%s.png" % g) for g in ("Cap", "Head", "Coat", "Lantern")]
     W = max(panels[0].width, trains.width)
     H = panels[0].height * 2 + trains.height + 170 + 60
@@ -899,8 +899,8 @@ def sprites_png(out, font):
         big = im.resize((im.width * 2, im.height * 2), Image.NEAREST) if im.height <= 64 else im
         sheet.alpha_composite(big, (x, y))
         x += big.width + 18
-    gif.text(sheet, (20, y + 150), "ghost fire (4 frames), the track pieces (level, upright, ring light), the bag, the map icon, the Cursed and the "
-             "Broken Whistle, the 4 gores (x2 where small)")
+    gif.text(sheet, (20, y + 150), "ghost fire (4 frames), the track pieces (level, upright, ring light), the bag, the map icon, the Cursed "
+             "Whistle, the 4 gores (x2 where small)")
     sheet.convert("RGB").save(out, optimize=True)
     print(out, sheet.size)
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cogpunk.Content.Bosses.CursedConductor.Items;
 using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.OldBrassTown.Items;
 using Cogpunk.Content.OldBrassTown.Tiles;
@@ -761,7 +762,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 
 		private static void StockVault(Chest chest) {
 			OldBrassTownChests.Add(chest, ModContent.ItemType<SheriffsRevolver>(), 1)?.Prefix(-1);   // a random prefix, as vanilla's chest items get
-			OldBrassTownChests.Add(chest, ModContent.ItemType<BrokenWhistle>(), 1);
+			OldBrassTownChests.Add(chest, ModContent.ItemType<CursedWhistle>(), 1);   // the boss's summon, never used up (0.10.1)
 		}
 
 		// the buried cache

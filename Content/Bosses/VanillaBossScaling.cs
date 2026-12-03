@@ -1,0 +1,77 @@
+using System;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace Cogpunk.Content.Bosses
+{
+	/// <summary>
+	/// Vanilla's bosses hit and endure <see cref="Boost"/> harder with Cogpunk (0.10.0, user 2026-12-02: "increase the
+	/// health and damage at expert dificulty for the base terraria bosses by 12% in our mod"). Every number we set is the
+	/// Expert one (D3 rule 0), so the 12% lands on vanilla's base life and contact damage and vanilla's own game-mode
+	/// scaling carries it: Expert is +12% exactly, Classic and Master keep their ratios to it.
+	/// <para>How (decompiled 1.4.4 <c>NPC.SetDefaults</c>): <c>NPCLoader.SetDefaults</c> runs before <c>defDamage =
+	/// damage</c> and before <c>ScaleStats</c>, whose Expert tweaks and player scaling all multiply, so the boost rides
+	/// every mode, every player count and every phase that rescales from <c>defDamage</c> (the Eye's second phase).
+	/// Life is synced with the NPC; the stats are worked out the same on every side.</para>
+	/// <para>The bosses' own projectiles carry fixed damage (<c>GetAttackDamage_ForProjectiles</c>), not the NPC's, so
+	/// <see cref="VanillaBossProjectileScaling"/> boosts each hostile projectile a boosted boss part spawns.</para>
+	/// <para>Scope: the main progression bosses and the parts that hit or take their damage (King Slime to Moon Lord,
+	/// Deerclops and Queen Slime included); not their minions (Servants, Probes, Bees, the Hungry) nor event bosses.</para>
+	/// </summary>
+	public class VanillaBossScaling : GlobalNPC
+	{
+		public const float Boost = 1.12f;
+
+		private static readonly int[] BoostedTypes = {
+			NPCID.KingSlime, NPCID.EyeofCthulhu, NPCID.EaterofWorldsHead, NPCID.EaterofWorldsBody, NPCID.EaterofWorldsTail,
+			NPCID.BrainofCthulhu, NPCID.Creeper, NPCID.QueenBee, NPCID.SkeletronHead, NPCID.SkeletronHand, NPCID.Deerclops,
+			NPCID.WallofFlesh, NPCID.WallofFleshEye, NPCID.QueenSlimeBoss, NPCID.Retinazer, NPCID.Spazmatism,
+			NPCID.TheDestroyer, NPCID.TheDestroyerBody, NPCID.TheDestroyerTail, NPCID.SkeletronPrime, NPCID.PrimeCannon,
+			NPCID.PrimeSaw, NPCID.PrimeVice, NPCID.PrimeLaser, NPCID.Plantera, NPCID.Golem, NPCID.GolemHead,
+			NPCID.GolemFistLeft, NPCID.GolemFistRight, NPCID.GolemHeadFree, NPCID.DukeFishron, NPCID.HallowBoss,
+			NPCID.CultistBoss, NPCID.CultistBossClone, NPCID.MoonLordCore, NPCID.MoonLordHead, NPCID.MoonLordHand,
+			NPCID.MoonLordFreeEye,
+		};
+
+		private static bool[] boosted;
+
+		/// <summary>True for a vanilla boss part this boost covers (any id is safe to ask).</summary>
+		public static bool Boosts(int type) => boosted != null && type >= 0 && type < boosted.Length && boosted[type];
+
+		public override void Load() {
+			boosted = new bool[NPCID.Count];
+			foreach (int type in BoostedTypes) {
+				boosted[type] = true;
+			}
+		}
+
+		public override void Unload() {
+			boosted = null;
+		}
+
+		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) => Boosts(entity.type);
+
+		public override void SetDefaults(NPC npc) {
+			npc.lifeMax = Math.Max(1, (int)Math.Round(npc.lifeMax * Boost));
+			npc.damage = (int)Math.Round(npc.damage * Boost);
+		}
+	}
+
+	/// <summary>The hostile projectiles a <see cref="VanillaBossScaling"/> boss part spawns hit <see
+	/// cref="VanillaBossScaling.Boost"/> harder. Vanilla bosses spawn their attacks through
+	/// <c>GetSpawnSource_ForProjectile</c> (an <see cref="EntitySource_Parent"/> naming the NPC), on the server or in
+	/// singleplayer; <c>ProjectileLoader.OnSpawn</c> runs before <c>Projectile.NewProjectile</c> sends the projectile to
+	/// the clients (decompiled), so they get the boosted damage. A projectile spawned by a projectile is left alone.</summary>
+	public class VanillaBossProjectileScaling : GlobalProjectile
+	{
+		public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) => lateInstantiation && entity.hostile;
+
+		public override void OnSpawn(Projectile projectile, IEntitySource source) {
+			if (projectile.damage > 0 && source is EntitySource_Parent { Entity: NPC npc } && VanillaBossScaling.Boosts(npc.type)) {
+				projectile.damage = (int)Math.Round(projectile.damage * VanillaBossScaling.Boost);
+			}
+		}
+	}
+}

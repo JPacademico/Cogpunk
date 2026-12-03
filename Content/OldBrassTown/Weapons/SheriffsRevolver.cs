@@ -37,11 +37,13 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 		/// <summary>The alt use is the burst: its shots count its steam for the Spring Gloves.</summary>
 		public int SteamForUse(Player player) => player.altFunctionUse != 0 ? player.GetModPlayer<SteamPlayer>().GetCost(BurstSteamCost) : 0;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(SheriffsRevolverPlayer.Chambers, SheriffsRevolverPlayer.ReloadTicks / 60f,
-			BurstSteamCost);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(GunCylinderPlayer.Chambers, GunCylinderPlayer.ReloadTicks / 60f,
+			BurstSteamCost, GunCylinderPlayer.AutoReloadDelay / 60f);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
+			GunCylinderPlayer.Register(Type);                       // its own cylinder (0.10.0)
+			Core.Visuals.GunRecoil.Register(Type, kickBackPx: 5.5f, kickUpRadians: 0.30f, durationTicks: 13);
 		}
 
 		public override void SetDefaults() {
@@ -67,8 +69,7 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 		public override bool AltFunctionUse(Player player) => true;
 
 		public override bool CanUseItem(Player player) {
-			SheriffsRevolverPlayer cylinder = player.GetModPlayer<SheriffsRevolverPlayer>();
-			if (cylinder.Reloading || cylinder.Rounds <= 0) {
+			if (!player.GetModPlayer<GunCylinderPlayer>().CanFire(Type)) {
 				return false;
 			}
 			if (player.altFunctionUse == 2 && player.whoAmI == Main.myPlayer) {
@@ -85,15 +86,15 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 			if (player.altFunctionUse != 2) {
 				return 1f;
 			}
-			int rounds = System.Math.Max(1, player.GetModPlayer<SheriffsRevolverPlayer>().Rounds);
+			int rounds = System.Math.Max(1, player.GetModPlayer<GunCylinderPlayer>().Rounds(Type));
 			return BurstInterval * rounds / (float)UseTime;
 		}
 
 		public override Vector2? HoldoutOffset() => new Vector2(-4f, 0f);
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			SheriffsRevolverPlayer cylinder = player.GetModPlayer<SheriffsRevolverPlayer>();
-			if (cylinder.Rounds <= 0) {
+			GunCylinderPlayer cylinder = player.GetModPlayer<GunCylinderPlayer>();
+			if (cylinder.Rounds(Type) <= 0) {
 				return false;                                       // the cylinder ran dry mid-burst
 			}
 			bool burst = player.altFunctionUse == 2;
@@ -116,15 +117,15 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 				}
 			}
 			SafeSpawn.TryNewProjectile(source, position, velocity, type, damage, knockback, out _, player.whoAmI);
-			cylinder.Fired();
+			cylinder.Fired(Type);
 			return false;
 		}
 
 		public override void ModifyTooltips(List<TooltipLine> tooltips) {
 			SteamSkillTooltip.AddNoTankLine(Mod, tooltips, BurstSteamCost);
-			SheriffsRevolverPlayer cylinder = Main.LocalPlayer.GetModPlayer<SheriffsRevolverPlayer>();
+			GunCylinderPlayer cylinder = Main.LocalPlayer.GetModPlayer<GunCylinderPlayer>();
 			int index = tooltips.FindIndex(static line => line.Mod == "Terraria" && line.Name == "Knockback");
-			TooltipLine rounds = new(Mod, "Rounds", Language.GetTextValue("Mods.Cogpunk.Items.SheriffsRevolver.Rounds", cylinder.Rounds, SheriffsRevolverPlayer.Chambers));
+			TooltipLine rounds = new(Mod, "Rounds", Language.GetTextValue("Mods.Cogpunk.Items.SheriffsRevolver.Rounds", cylinder.Rounds(Type), GunCylinderPlayer.Chambers));
 			if (index >= 0) {
 				tooltips.Insert(index + 1, rounds);
 			}

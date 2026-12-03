@@ -44,7 +44,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 	/// piano (bottom middle of 3x2) · <c>o</c> bookcase (bottom middle of 3x4) · <c>k</c> keg (bottom left of 2x2) ·
 	/// <c>c</c> / <c>C</c> wooden chair facing left / right (bottom of 1x2) · <c>X</c> barrel (bottom left of 2x2,
 	/// <c>WorldGen.PlaceChest</c>, filled with the town's loot) · <c>G</c> the bank vault's locked Brass Strongbox
-	/// (bottom left of 2x2: vanilla's Gold Chest loot, the Sheriff's Revolver and a Broken Whistle; <see
+	/// (bottom left of 2x2: vanilla's Gold Chest loot, the Sheriff's Revolver and the Cursed Whistle; <see
 	/// cref="OldBrassTownChests"/>; the column right of it needs air over a solid floor) · <c>m</c> mug (on a table
 	/// or platform) · <c>L</c> chain lantern (top of 1x2, hangs from the solid block above) · <c>t</c> desert torch.
 	/// The other cells of a piece of furniture are <c>.</c> (or <c>F</c>/<c>W</c>, whose wall they keep).</para>

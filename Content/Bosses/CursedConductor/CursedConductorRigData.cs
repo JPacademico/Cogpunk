@@ -21,6 +21,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		public const int LanternGlowCell = 42, LanternGlowFrames = 4, RailDiagonalCell = 58, RailDiagonalStep = 16;
 		public const int FingerX = -58, FingerY = -100, EyesX = -10, EyesY = -108;
 		public const int Headings = 9, EngineCell = 120, CarCell = 96, RailCell = 42, FlameCell = 24, FlameFrames = 4;
+		public const int FlameTrailCell = 16, FlameTrailFrames = 4;
 		public const int RiftCell = 32, RiftFrames = 4, Bits = 6;
 		public const int ExhaustX = -5, ExhaustY = 0, RotorX = -20, RotorY = -24, RotorWidth = 30, RotorHeight = 8, RotorFrames = 4;
 		public const int SmokeCell = 24, SmokeFrames = 5;

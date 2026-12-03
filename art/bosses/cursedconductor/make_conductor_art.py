@@ -69,7 +69,9 @@ Outputs (2x):
                                                                       ghost track, and a ring marker
     Content/Bosses/CursedConductor/Projectiles/GhostTrain_RailDiagonal.png   the diagonal dive's track (2026-11-09):
                                                                       the same rails at 45 degrees, tiling every 8 px
-    Content/Bosses/CursedConductor/Projectiles/ConductorFlame.png     4 frames of cursed ghost fire (his lantern's bolt)
+    Content/Bosses/CursedConductor/Projectiles/ConductorFlame.png, _Trail.png   his lantern's bolt: 4 frames of a wailing
+                                                                      ghost of ghost fire and 4 trail puffs (2026-12-02,
+                                                                      drawn in make_ghost_flame_art.py)
     Content/Bosses/CursedConductor/Projectiles/GhostRift.png          4 frames: a ghost rift opening (where a ghost rises)
     Content/Bosses/CursedConductor/Buffs/ConductorCurse.png           32x32 the curse's icon: a punched ghost ticket
     Content/Bosses/CursedConductor/Items/CursedConductorBag.png       32x32 the treasure bag (shared: art/bosses/make_boss_bags.py)
@@ -751,72 +753,12 @@ def lantern_halo(k):
     return to_image(cv.px, 0, 0, HALO, HALO)
 
 
-FLAME = 12
-FLAME_FRAMES = 4
-
-
-# Ghost fire, drawn by hand (12x12 at 1x): a = dark rim (verd 0), b = flame (verd 2), c = bright flame (verd 3), d = the
-# white-hot heart (steam 3). Its three tongues lick up in turn; the heart stays put (stable pixels).
-FLAME_ART = (
-    ("....a.......",
-     "...aba...a..",
-     "...abba.aba.",
-     "..abcbaabba.",
-     "..abccbbcba.",
-     ".abccccccba.",
-     ".abccddccba.",
-     ".abcddddcba.",
-     ".abcddddcba.",
-     "..abcddcba..",
-     "...abccba...",
-     "....aaaa...."),
-    (".......a....",
-     "..a...aba...",
-     ".aba.abba...",
-     ".abbaabcba..",
-     ".abcbbccba..",
-     ".abccccccba.",
-     ".abccddccba.",
-     ".abcddddcba.",
-     ".abcddddcba.",
-     "..abcddcba..",
-     "...abccba...",
-     "....aaaa...."),
-    ("......a.....",
-     ".....aba....",
-     "..a..abba...",
-     ".aba.abcba..",
-     ".abbabccba..",
-     ".abcbcccbaa.",
-     ".abccddccba.",
-     ".abcddddcba.",
-     ".abcddddcba.",
-     "..abcddcba..",
-     "...abccba...",
-     "....aaaa...."),
-    ("............",
-     "...a....a...",
-     "..aba..aba..",
-     "..abba.abba.",
-     "..abcbabcba.",
-     ".abccbbccba.",
-     ".abccddccba.",
-     ".abcddddcba.",
-     ".abcddddcba.",
-     "..abcddcba..",
-     "...abccba...",
-     "....aaaa...."),
-)
-
-
-def flame(k):
-    cv = Canvas()
-    cols = {"a": V[0], "b": V[2], "c": V[3], "d": S[3]}
-    for y, row in enumerate(FLAME_ART[k]):
-        for x, ch in enumerate(row):
-            if ch in cols:
-                cv.put(x, y, cols[ch])
-    return to_image(cv.px, 0, 0, FLAME, FLAME)
+# The lantern bolt (redrawn 2026-12-02, user: "more ghostly, small trail"): a wailing ghost of ghost fire and its
+# trail's puffs, drawn in make_ghost_flame_art.py (its own preview shows the bolt as the game lays it out). The
+# 2026-11-05 campfire flame (FLAME_ART) is in previous/make_conductor_art_2026-12-01.py.
+sys.path.insert(0, HERE)
+from make_ghost_flame_art import FLAME, FLAME_FRAMES, TRAIL, TRAIL_FRAMES, head as flame  # noqa: E402
+from make_ghost_flame_art import export_all as export_ghost_flame  # noqa: E402
 
 
 # ================================================================================================
@@ -1064,6 +1006,7 @@ def write_rig(path, cell, frames):
          "\t\tpublic const int %s, %s;" % (pt("Finger", finger), pt("Eyes", eyes)),
          "\t\tpublic const int Headings = %d, EngineCell = %d, CarCell = %d, RailCell = %d, FlameCell = %d, FlameFrames = %d;"
          % (len(HEADINGS), ENGINE_CELL * 2, CAR_CELL * 2, RAIL_CELL * 2, FLAME * 2, FLAME_FRAMES),
+         "\t\tpublic const int FlameTrailCell = %d, FlameTrailFrames = %d;" % (TRAIL * 2, TRAIL_FRAMES),
          "\t\tpublic const int RiftCell = %d, RiftFrames = %d, Bits = %d;" % (RIFT * 2, RIFT_FRAMES, len(BITS)),
          "\t\tpublic const int %s, RotorX = %d, RotorY = %d, RotorWidth = %d, RotorHeight = %d, RotorFrames = %d;"
          % (pt("Exhaust", EXHAUST), ROTOR[0] * 2, ROTOR[1] * 2, ROTOR[2] * 2, ROTOR[3] * 2, ROTOR_FRAMES),
@@ -1100,7 +1043,7 @@ def export_all():
     export(glow, OUT + "Projectiles/GhostTrain_CarGlow.png")
     export(rails(), OUT + "Projectiles/GhostTrain_Rail.png")
     export(rail_diagonal(), OUT + "Projectiles/GhostTrain_RailDiagonal.png")
-    export(vertical([flame(k) for k in range(FLAME_FRAMES)]), OUT + "Projectiles/ConductorFlame.png")
+    export_ghost_flame()                                       # ConductorFlame.png and ConductorFlame_Trail.png
     export(_shared_bag("CursedConductor"), OUT + "Items/CursedConductorBag.png")   # 0.7.0: the shared vanilla-pattern bag
     export(vertical([rift(k) for k in range(RIFT_FRAMES)]), OUT + "Projectiles/GhostRift.png")
     export(curse_icon(), OUT + "Buffs/ConductorCurse.png")

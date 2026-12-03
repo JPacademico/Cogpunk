@@ -148,7 +148,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			ClearFootprint();
 			FillFootprint();
 			progress.Set(0.5);
-			flip = WorldGen.genRand.NextBool();
+			flip = false;
 			cx = area.X + AreaWidth / 2;
 			fy = area.Y + ArenaFloorRow;
 			half = ArenaHalf;

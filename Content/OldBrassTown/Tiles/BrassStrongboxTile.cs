@@ -15,8 +15,9 @@ namespace Cogpunk.Content.OldBrassTown.Tiles
 {
 	/// <summary>
 	/// The Brass Strongbox: the bank vault's chest in Old Brass Town, generated locked (style 1) and full of vanilla
-	/// gold-chest loot plus the Sheriff's Revolver and a Broken Whistle (<see
-	/// cref="Generation.OldBrassTownChests"/>). The <see cref="SheriffsKey"/> from the town's buried cache opens it
+	/// gold-chest loot plus the Sheriff's Revolver and the Cursed Whistle (0.10.1; <see
+	/// cref="Generation.OldBrassTownChests"/>). Drawn as an antique sheriff's strongbox, oak bound in brass with a
+	/// sheriff's star on its front (art/oldbrasstown/make_strongbox_art.py, redrawn 2026-12-02). The <see cref="SheriffsKey"/> from the town's buried cache opens it
 	/// and is used up, like a Golden Key on a locked Dungeon chest; once open it is an ordinary chest (style 0) that
 	/// can be picked up (<see cref="BrassStrongbox"/>) and can't be locked again (no second key exists).
 	/// <para>Set up like ExampleMod 1.4.4's <c>ExampleChest</c> (its locked style, <c>RightClick</c>,

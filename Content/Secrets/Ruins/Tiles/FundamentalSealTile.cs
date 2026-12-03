@@ -127,11 +127,18 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 		}
 
 		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
+			float charge = FundamentalRuinsSystem.CutsceneGateCharge;
+			if (charge > 0f) {
+				r = Math.Max(r, 0.28f + 0.52f * charge);
+				g = Math.Max(g, 0.34f + 0.56f * charge);
+				b = Math.Max(b, 0.62f + 0.55f * charge);
+				return;
+			}
 			int socket = SocketAt(Main.tile[i, j]);
 			if (socket >= 0 && FundamentalRuinsSystem.GlyphLit(socket)) {
-				r = 0.14f;
-				g = 0.12f;
-				b = 0.42f;
+				r = 0.16f;
+				g = 0.20f;
+				b = 0.48f;
 			}
 		}
 
@@ -144,24 +151,40 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			}
 		}
 
-		/// <summary>A lit glyph's socket glows (added onto the slab, breathing); a dark one shows a faint ember of it.</summary>
+		/// <summary>A lit glyph's socket glows (added onto the slab, breathing); during the gate-opening cutscene all
+		/// three sockets and the slab's rune ring progressively flare before opening.</summary>
 		public override void PostDraw(int i, int j, SpriteBatch spriteBatch) {
 			if (glow?.IsLoaded != true) {
 				return;
 			}
 			Tile tile = Main.tile[i, j];
-			int socket = SocketAt(tile);
-			if (socket < 0) {
-				return;
-			}
 			Rectangle source = new(tile.TileFrameX, tile.TileFrameY, 16, 16);
 			if (source.Right > glow.Value.Width || source.Bottom > glow.Value.Height) {
 				return;
 			}
-			float k = FundamentalRuinsSystem.GlyphLit(socket) ? 0.85f + 0.15f * MathF.Sin(Main.GlobalTimeWrappedHourly * 1.6f + socket) : 0.18f;
 			Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
 			Vector2 at = new Vector2(i * 16 - (int)Main.screenPosition.X, j * 16 - (int)Main.screenPosition.Y) + zero;
-			spriteBatch.Draw(glow.Value, at, source, new Color(255, 255, 255, 0) * k, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+
+			int socket = SocketAt(tile);
+			bool cutscene = FundamentalRuinsSystem.IsCutsceneActive && FundamentalRuinsSystem.CutsceneTick < FundamentalRuinsSystem.CutsceneOpenTick;
+			if (cutscene) {
+				int tick = FundamentalRuinsSystem.CutsceneTick;
+				float charge = FundamentalRuinsSystem.CutsceneGateCharge;
+				bool socketAwake = socket == 0 ? tick >= 40 : (socket == 1 ? tick >= 66 : (socket == 2 && tick >= 92));
+				float k = socket >= 0
+					? (socketAwake ? 1.15f + 0.65f * charge : 0.22f)
+					: charge * 1.10f;
+				if (k > 0.02f) {
+					spriteBatch.Draw(glow.Value, at, source, new Color(255, 255, 255, 0) * Math.Min(1.5f, k), 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+				}
+				return;
+			}
+
+			if (socket < 0) {
+				return;
+			}
+			float sk = FundamentalRuinsSystem.GlyphLit(socket) ? 0.85f + 0.15f * MathF.Sin(Main.GlobalTimeWrappedHourly * 1.6f + socket) : 0.18f;
+			spriteBatch.Draw(glow.Value, at, source, new Color(255, 255, 255, 0) * sk, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
 		}
 	}
 }

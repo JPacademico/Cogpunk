@@ -20,8 +20,15 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 	/// cref="HomingRange"/> of it it bends towards the closest one at <see cref="ChaseSpeed"/>; with none that close
 	/// it coasts on (about 14 tiles, <see cref="Slow"/>), slows to a drift (<see cref="DriftSpeed"/>) and floats
 	/// there, bobbing, until one comes or its <see cref="Lifetime"/> runs out. It bursts on the first enemy it
-	/// touches or on a wall.
-	/// <para>Finite lifetime; at most <see cref="MaxSouls"/> per player; the target index is bounds-checked.</para>
+	/// touches.
+	/// <para>0.10.0 (user, 2026-12-02: "make so the projectiles can go through walls. also make so projectiles that are
+	/// currently hoaming on an enemy cant vanish during it"): a soul passes through blocks (a ghost), and while it chases
+	/// an enemy its life holds at <see cref="ChaseHold"/> ticks, so it never runs out mid-chase, and the cap of <see
+	/// cref="MaxSouls"/> counts and fades drifting souls only. Lost its enemy, it fades out over <see
+	/// cref="FadeTicks"/> unless it finds another.</para>
+	/// <para>Finite all the same: a soul still chasing after <see cref="MaxChaseAge"/> ticks (an enemy it can't catch)
+	/// stops being held. How many live at once is bounded by the lantern's use time and mana. The target index is
+	/// bounds-checked.</para>
 	/// </summary>
 	public class SoulFire : CogpunkProjectile
 	{
@@ -33,6 +40,8 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 		public const int Lifetime = 300;
 		public const int MaxSouls = 4;
 		public const int FadeTicks = 30;                     // the oldest soul's fade when a new one goes over the limit
+		public const int ChaseHold = FadeTicks + 2;          // its life while it chases: never under this
+		public const int MaxChaseAge = 900;                  // ticks of age after which a chase no longer holds it
 		public const int SeekInterval = 6;
 		public const int Frames = 4, FrameTicks = 5;
 		private const int FrameW = 20, FrameH = 28;
@@ -44,6 +53,13 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 			get => Projectile.ai[1] == 1f;
 			private set => Projectile.ai[1] = value ? 1f : 0f;
 		}
+
+		/// <summary>Ticks since it was let go (localAI[0]: counted the same on every side; its life is held while it
+		/// chases, so this is its clock).</summary>
+		private int Age => (int)Projectile.localAI[0];
+
+		/// <summary>Chasing an enemy now: the cap passes it over and its life holds.</summary>
+		public bool Chasing => !Fading && ValidTarget(Target);
 
 		/// <summary>ai[0] = target + 1, so 0 is "none" (synced).</summary>
 		private int Target {
@@ -67,7 +83,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 			Projectile.hostile = false;
 			Projectile.DamageType = DamageClass.Magic;
 			Projectile.penetrate = 1;
-			Projectile.tileCollide = true;
+			Projectile.tileCollide = false;                // a ghost: through blocks (0.10.0)
 			Projectile.ignoreWater = true;
 			Projectile.timeLeft = Lifetime;
 			Projectile.aiStyle = -1;
@@ -77,13 +93,13 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 			if (Projectile.owner != Main.myPlayer) {
 				return;
 			}
-			int count = 0, oldest = -1, oldestLeft = int.MaxValue;
+			int count = 0, oldest = -1, oldestAge = -1;
 			foreach (Projectile p in Main.ActiveProjectiles) {
 				if (p.type == Type && p.owner == Projectile.owner && p.whoAmI != Projectile.whoAmI && p.ModProjectile is SoulFire soul
-					&& !soul.Fading) {
+					&& !soul.Fading && !soul.Chasing) {             // the cap is the drifting souls': a chasing one never fades
 					count++;
-					if (p.timeLeft < oldestLeft) {                 // every soul lives Lifetime ticks: the least left is the oldest
-						oldestLeft = p.timeLeft;
+					if (soul.Age > oldestAge) {
+						oldestAge = soul.Age;
 						oldest = p.whoAmI;
 					}
 				}
@@ -136,7 +152,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 				}
 				return;
 			}
-			int age = Lifetime - Projectile.timeLeft;
+			int age = (int)++Projectile.localAI[0];
 			if (age % SeekInterval == 0 || !ValidTarget(Target)) {
 				int next = Seek();
 				if (next != Target) {
@@ -149,6 +165,9 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 			if (ValidTarget(Target)) {
 				Vector2 want = (Main.npc[Target].Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * ChaseSpeed;
 				Projectile.velocity = Vector2.Lerp(Projectile.velocity, want, Turn);
+				if (age < MaxChaseAge && Projectile.timeLeft < ChaseHold) {
+					Projectile.timeLeft = ChaseHold;          // it never runs out mid-chase (every side: the target is synced)
+				}
 			}
 			else if (Projectile.velocity.LengthSquared() > DriftSpeed * DriftSpeed) {
 				Projectile.velocity *= Slow;                // no enemy close: it slows to a drift and floats there
@@ -196,8 +215,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 			if (source.Bottom > texture.Height) {
 				return false;                               // the fallback texture: draw nothing rather than garbage
 			}
-			int age = Lifetime - Projectile.timeLeft;
-			float bob = age / 20 % 2 * 2f;                      // a 0/2 px bob (one art pixel; never -1/+1)
+			float bob = Age / 20 % 2 * 2f;                      // a 0/2 px bob (one art pixel; never -1/+1)
 			Vector2 at = (Projectile.Center - Main.screenPosition - new Vector2(FrameW * 0.5f, FrameH * 0.5f + 4f)).Floor();
 			at.Y += bob;
 			float fade = Projectile.timeLeft < FadeTicks ? Projectile.timeLeft / (float)FadeTicks : 1f;

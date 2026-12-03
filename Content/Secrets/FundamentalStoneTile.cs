@@ -156,14 +156,14 @@ namespace Cogpunk.Content.Secrets
 			int style = Math.Clamp(Main.tile[i, j].TileFrameX / StyleWidth, 0, FundamentalStones.Count - 1);
 			float k = Breath(style);
 			if (FundamentalStoneAwakening.Awake(style)) {
-				r = 0.42f * k;                                      // awake: its cuts glow gold
-				g = 0.32f * k;
-				b = 0.10f * k;
+				r = 0.68f * k;                                      // awake: its cuts glow warm gold
+				g = 0.52f * k;
+				b = 0.18f * k;
 				return;
 			}
-			r = 0.05f * k;
-			g = 0.13f * k;
-			b = 0.32f * k;
+			r = 0.14f * k;
+			g = 0.30f * k;
+			b = 0.62f * k;
 		}
 
 		/// <summary>The top-left tile, every frame: a sealed stone asks for its shield to be drawn after the tiles

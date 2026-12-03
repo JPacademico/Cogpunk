@@ -62,7 +62,7 @@ KT = consts(BOSS + "Projectiles/GhostTrain.cs")
 KF = consts(BOSS + "Projectiles/ConductorFlame.cs")
 KG = consts(BOSS + "NPCs/ConductorGhost.cs")
 KU = consts(BOSS + "Buffs/ConductorCurse.cs")
-KR = consts(TOWN + "Weapons/SheriffsRevolver.cs", TOWN + "Weapons/SheriffsRevolverPlayer.cs", TOWN + "Weapons/SheriffsBullet.cs",
+KR = consts(TOWN + "Weapons/SheriffsRevolver.cs", TOWN + "Weapons/GunCylinderPlayer.cs", TOWN + "Weapons/SheriffsBullet.cs",
             TOWN + "Weapons/RevolverCylinderLayer.cs")
 KL = consts(MECH + "CogLauncher.cs", MECH + "CogLauncherCog.cs")
 TWO_PI = 2 * math.pi

@@ -32,8 +32,10 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 	/// a tick behind it.</para>
 	/// <para>Targeting as ExampleMod 1.4.4's <c>ExampleSimpleMinion</c> and vanilla's Stardust Dragon (decompiled
 	/// <c>AI_121</c>, 1000 px): the owner's whip or right-click target first, else the closest chaseable enemy
-	/// within <see cref="TargetRange"/> of the owner (a ghost: no line of sight needed), re-chosen every <see
-	/// cref="RetargetInterval"/> ticks.</para>
+	/// within <see cref="AcquireRange"/> of the owner (a ghost: no line of sight needed), re-chosen every <see
+	/// cref="RetargetInterval"/> ticks; an enemy it already chases, or the owner's target, it keeps out to <see
+	/// cref="TargetRange"/>. 0.10.0 (user, 2026-12-02: "reduce the initial agro range slightly"): new enemies from 850
+	/// px, not 1000.</para>
 	/// <para><c>ai[0]</c> the target (+1, 0 for none), <c>ai[1]</c> the next wagon's ticket and <c>ai[2]</c> the
 	/// run's <see cref="Mode"/>, set by the owner and synced on change, plus a sync every <see cref="SyncInterval"/>
 	/// ticks (as vanilla's dragon); every client steers the same way from them and lays its own path, so every
@@ -52,7 +54,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 		public const float IdleTurn = 0.07f, ChargeTurn = 0.16f;           // a 100 px turn at full speed
 		public const float PassThrough = 64f;
 		public const float OrbitRadius = 110f, OrbitHeight = 70f, OrbitFlatten = 0.35f, OrbitRate = 0.025f;
-		public const float TargetRange = 1000f, TeleportDistance = 2000f;
+		public const float TargetRange = 1000f, AcquireRange = 850f, TeleportDistance = 2000f;
 		public const int RetargetInterval = 10, SyncInterval = 120;
 		public const int HitCooldown = 20;
 		// the runs: home within HomeRadius of the orbit's centre before each charge; out PassExit px past the enemy
@@ -228,7 +230,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 				return forced;
 			}
 			int best = -1;
-			float bestSq = TargetRange * TargetRange;
+			float bestSq = AcquireRange * AcquireRange;            // a new enemy: closer than the chase's reach
 			foreach (NPC npc in Main.ActiveNPCs) {
 				if (!npc.CanBeChasedBy(Projectile)) {
 					continue;
@@ -238,6 +240,9 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 					best = npc.whoAmI;
 					bestSq = sq;
 				}
+			}
+			if (best < 0 && IsValidTarget(TargetIndex, owner)) {
+				return TargetIndex;                                // none in reach: it keeps the one it chases
 			}
 			return best;
 		}

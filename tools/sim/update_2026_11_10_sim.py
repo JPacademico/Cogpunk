@@ -24,7 +24,7 @@ Writes:
                                                pit's on the pool's floor under the tar, and the runes.
     2026-11-10_secrets-fundamental-stone-reading.gif   a player walks to Westworld's stone and right-clicks it: its line of
                                                runes lights up glyph by glyph over it; walking away fades it.
-    2026-11-10_boss-cursed-conductor-lantern-ghost.gif  two lantern attacks whose three bolts all land: only the first of
+    2026-11-10_boss-cursed-conductor-lantern-ghost.gif  (deleted 2026-12-02 with 0.9.0's ghost flames; no longer written) two lantern attacks whose three bolts all land: only the first of
                                                each opens a rift, so one ghost a lantern attack.
     2026-11-10_boss-cursed-conductor-loop-ghosts.gif    half scale: the loop's three laps; two ghosts rise on the first lap
                                                only (LoopGhostLaps), none after.
@@ -720,7 +720,8 @@ def main():
             ("jumps", lambda: scene_jumps(o("2026-11-10_enemies-mirror-jump.gif"), args.font)),
             ("stones", lambda: stones_png(o("2026-11-10_secrets-fundamental-stones.png"), args.font)),
             ("reading", lambda: scene_reading(o("2026-11-10_secrets-fundamental-stone-reading.gif"), args.font)),
-            ("lantern", lambda: scene_lantern_ghost(o("2026-11-10_boss-cursed-conductor-lantern-ghost.gif"), args.font)),
+            # "lantern" (2026-11-10_boss-cursed-conductor-lantern-ghost.gif) is no longer written: it showed 0.9.0's ghost
+            # flames (deleted 2026-12-02; update_0_10_0_sim.py's ghost-flames GIF shows the new ones and the one rift a volley)
             ("loop", lambda: scene_loop_ghosts(o("2026-11-10_boss-cursed-conductor-loop-ghosts.gif"), args.font))]
     only = set(args.only.split(",")) if args.only else None
     for name, job in jobs:

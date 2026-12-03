@@ -161,6 +161,12 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			if (Vector2.DistanceSquared(Main.LocalPlayer.Center, centre) > Reach * Reach) {
 				return true;
 			}
+			if (!FundamentalRuinsSystem.CanLightNow(style)) {
+				SoundEngine.PlaySound(SoundID.Item93 with { Pitch = -0.55f, Volume = 0.55f }, centre);
+				CombatText.NewText(new Rectangle(left * 16, top * 16 - 16, Width * 16, 16), new Color(150, 160, 210),
+					Language.GetTextValue("Mods.Cogpunk.Tiles.FundamentalGlyphTile.Dormant"));
+				return true;
+			}
 			FundamentalRuinsSystem.RequestLight(style, left, top);
 			return true;
 		}
@@ -179,9 +185,9 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
 			int style = Math.Clamp(Main.tile[i, j].TileFrameX / StyleWidth, 0, FundamentalRuinsSystem.GlyphCount - 1);
 			float k = GlowOf(style);
-			r = 0.12f * k;
-			g = 0.16f * k;
-			b = 0.42f * k;
+			r = 0.22f * k;
+			g = 0.34f * k;
+			b = 0.72f * k;
 		}
 
 		/// <summary>The top-left tile, every frame: a glyph this client saw dark that is now lit plays its lighting, once.</summary>

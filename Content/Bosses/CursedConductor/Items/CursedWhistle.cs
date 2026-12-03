@@ -1,5 +1,4 @@
 using Cogpunk.Content.OldBrassTown;
-using Cogpunk.Content.OldBrassTown.Items;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.Audio;
@@ -11,29 +10,41 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Items
 	/// <summary>
 	/// The Cursed Whistle: blown inside the town, it calls him (ExampleMod 1.4.4's <c>MinionBossSummonItem</c>:
 	/// <c>NPC.SpawnOnPlayer</c> in singleplayer, a <c>SpawnBossUseLicenseStartEvent</c> message from a multiplayer
-	/// client, which the server answers with the same call). Used up, like vanilla's summons; once he is beaten the
-	/// Friendo-bot sells it (every boss's summon is in his shop), so the fight can be had again. Recipe: a Demon or
-	/// a Crimson Altar (vanilla's one tile, 26).
+	/// client, which the server answers with the same call).
+	/// <para>0.10.1 (user, 2026-12-02: "there should be only the cursed whistle so the boss summon is simplified. remove
+	/// broken whistle and make so its the cursed whistle that is found on the brass chest. Also make it a infinite use
+	/// istead of a consumable"): it is found in the bank vault's locked Brass Strongbox (<c>OldBrassTownPass.StockVault</c>)
+	/// and is never used up, so it calls him again and again. The Broken Whistle it used to be made from is gone: a saved one loads as this whistle
+	/// (<see cref="LegacyNameAttribute"/>). Once he is beaten the Friendo-bot sells it too (every boss's summon is in his
+	/// shop), for a whistle lost.</para>
 	/// </summary>
+	[LegacyName("BrokenWhistle")]
 	public class CursedWhistle : CogpunkItem
 	{
-		public const int BrassBars = 10;
-
 		public override void SetStaticDefaults() {
-			Item.ResearchUnlockCount = 3;
+			Item.ResearchUnlockCount = 1;
 			ItemID.Sets.SortingPriorityBossSpawns[Type] = 12;
 		}
 
 		public override void SetDefaults() {
-			Item.width = 28;
-			Item.height = 28;
-			Item.maxStack = 20;
+			Item.width = 32;                                    // the 16x16 sprite at 2x (0.10.0)
+			Item.height = 32;
+			Item.maxStack = 1;                                  // never used up (0.10.1): one is all a player needs
 			Item.value = Item.sellPrice(silver: 50);
 			Item.rare = ItemRarityID.Orange;
 			Item.useAnimation = 45;
 			Item.useTime = 45;
 			Item.useStyle = ItemUseStyleID.HoldUp;
-			Item.consumable = true;
+			Item.consumable = false;
+		}
+
+		/// <summary>A save from before 0.10.1 may hold a stack of them (they stacked to 20, and a Broken Whistle loads as one):
+		/// one is all anyone needs now, so a stack over <c>maxStack</c> is cut back (no item handling meets an
+		/// over-full stack).</summary>
+		public override void UpdateInventory(Player player) {
+			if (Item.stack > Item.maxStack) {
+				Item.stack = Item.maxStack;
+			}
 		}
 
 		public override void ModifyResearchSorting(ref ContentSamples.CreativeHelper.ItemGroup itemGroup) {
@@ -58,14 +69,6 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Items
 				}
 			}
 			return true;
-		}
-
-		public override void AddRecipes() {
-			CreateRecipe()
-				.AddIngredient<BrokenWhistle>()
-				.AddIngredient<TarnishedBrassBar>(BrassBars)
-				.AddTile(TileID.DemonAltar)
-				.Register();
 		}
 	}
 }

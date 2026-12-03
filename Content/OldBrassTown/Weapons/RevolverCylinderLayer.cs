@@ -9,10 +9,11 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.OldBrassTown.Weapons
 {
 	/// <summary>
-	/// The Sheriff's Revolver's cylinder shown over its holder's head: six chambers in a little arc, a brass round
-	/// in each loaded one; while it reloads the rounds go back in one by one as the reload runs. Only for the local
-	/// player (the rounds are the owner's, <see cref="SheriffsRevolverPlayer"/>); a draw layer, so nothing runs on a
-	/// dedicated server.
+	/// The held gun's cylinder shown over its holder's head (any gun with a <see cref="GunCylinderPlayer"/> cylinder:
+	/// the Sheriff's Revolver, the Bandit's Dream, each its own rounds since 0.10.0): six chambers in a little arc, a
+	/// brass round in each loaded one; while it reloads, or tops itself up, the rounds go back in one by one, a little
+	/// faded. Only for the local player (the rounds are the owner's); a draw layer, so nothing runs on a dedicated
+	/// server.
 	/// </summary>
 	public sealed class RevolverCylinderLayer : PlayerDrawLayer
 	{
@@ -20,7 +21,6 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 		public const float Spacing = 10f, Rise = 18f;
 
 		private static Asset<Texture2D> rounds;
-		private static int revolverType = -1, banditType = -1;
 
 		public override void Load() {
 			if (Main.dedServ) {
@@ -32,19 +32,13 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 
 		public override void Unload() {
 			rounds = null;
-			revolverType = -1;
-			banditType = -1;
 		}
 
 		public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.FrontAccFront);
 
 		public override bool GetDefaultVisibility(PlayerDrawSet drawInfo) {
-			if (revolverType < 0) {
-				revolverType = ModContent.ItemType<SheriffsRevolver>();
-				banditType = ModContent.ItemType<Research.Weapons.BanditsDream>();
-			}
 			Player player = drawInfo.drawPlayer;
-			return drawInfo.shadow == 0f && player.whoAmI == Main.myPlayer && !player.dead && !player.ghost && (player.HeldItem.type == revolverType || player.HeldItem.type == banditType);
+			return drawInfo.shadow == 0f && player.whoAmI == Main.myPlayer && !player.dead && !player.ghost && GunCylinderPlayer.SlotOf(player.HeldItem.type) >= 0;
 		}
 
 		protected override void Draw(ref PlayerDrawSet drawInfo) {
@@ -52,16 +46,19 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 				return;
 			}
 			Player player = drawInfo.drawPlayer;
-			SheriffsRevolverPlayer cylinder = player.GetModPlayer<SheriffsRevolverPlayer>();
-			int loaded = cylinder.Reloading ? (int)(cylinder.ReloadProgress * SheriffsRevolverPlayer.Chambers) : cylinder.Rounds;
+			int gun = player.HeldItem.type;
+			GunCylinderPlayer cylinder = player.GetModPlayer<GunCylinderPlayer>();
+			bool reloading = cylinder.Reloading(gun);
+			int loaded = reloading ? (int)(cylinder.ReloadProgress(gun) * GunCylinderPlayer.Chambers) : cylinder.Rounds(gun);
+			float opacity = reloading || cylinder.ToppingUp(gun) ? 0.75f : 1f;
 			Vector2 top = player.Top - Main.screenPosition + new Vector2(0f, player.gfxOffY - Rise);
-			float mid = (SheriffsRevolverPlayer.Chambers - 1) * 0.5f;
-			for (int k = 0; k < SheriffsRevolverPlayer.Chambers; k++) {
+			float mid = (GunCylinderPlayer.Chambers - 1) * 0.5f;
+			for (int k = 0; k < GunCylinderPlayer.Chambers; k++) {
 				float x = (k - mid) * Spacing;
 				float y = MathF.Abs(k - mid) * 2f;                  // a shallow arc, the middle chambers highest
 				Vector2 at = new(MathF.Round(top.X + x - Size * 0.5f), MathF.Round(top.Y + y - Size * 0.5f));
 				Rectangle source = new(0, (k < loaded ? 0 : 1) * Stride, Size, Size);
-				drawInfo.DrawDataCache.Add(new DrawData(rounds.Value, at, source, Color.White * (cylinder.Reloading ? 0.75f : 1f)));
+				drawInfo.DrawDataCache.Add(new DrawData(rounds.Value, at, source, Color.White * opacity));
 			}
 		}
 	}

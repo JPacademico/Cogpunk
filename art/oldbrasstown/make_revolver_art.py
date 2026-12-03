@@ -1,4 +1,4 @@
-"""Source for the Sheriff's Revolver, its bullet and cylinder pips, the Broken Whistle and the Cursed Whistle (D4),
+"""Source for the Sheriff's Revolver, its bullet and cylinder pips and the Cursed Whistle (D4),
 2026-11-04. Run from the repo root:
 
     python -P art/oldbrasstown/make_revolver_art.py [--preview FILE]
@@ -15,17 +15,22 @@ Designs (user, 2026-11-04; the looks are my calls):
 * Its bullet: a brass slug with an aether glint at its base (friendly colours, D3), 16 headings (0 = right, clockwise),
   each drawn at its heading (never rotated as a bitmap); its smoke trail is drawn by the game (Core/Visuals/SmokeTrails).
 * The cylinder pips shown over the holder's head: a brass round, and an empty chamber.
-* Broken Whistle: a train conductor's brass hand whistle (a round chamber, a flat mouthpiece, a lanyard ring), cracked
-  across its chamber, a chip gone from its rim and its ring snapped open.
-* Cursed Whistle: the same whistle stapled back together with iron, its brass gone green with verdigris and a ghostly
-  green glow in its window (the Cursed Conductor's ghost train is that green).
+* Broken Whistle (removed 2026-12-02, 0.10.1: only the Cursed Whistle is left, built on its drawing; redrawn 2026-12-02, user: "redesign and improve the broken whistle and cursed whistle as they are
+  currently ugly and bellow the average when compared to terraria item sprite quality"; the 14x14 rasterized version is
+  in previous/make_revolver_art_2026-11-05b.py): 16x16, drawn by hand pixel by pixel. A conductor's pea whistle side on:
+  the flat mouthpiece running left off the top of the round chamber (the slot where the air escapes cut into its top at
+  the join, a lit streak along it, the dark mouth at its end), the chamber facing us (a bright rim round a recessed face:
+  the recess dark under its top rim and lit on its far wall), an iron lanyard ring on its shoulder and a chain of iron
+  links hanging from it. Broken: a crack down the chamber (its lit lip beside it), a chip gone from the rim, verdigris
+  specks, a dented streak and a crushed mouth, the chain snapped two links down.
+* Cursed Whistle: the same whistle, its brass gone green with verdigris (the mid tones), an iron staple across the crack
+  and the Conductor's ghost light shining out of the crack and the slot (the ghost ramp); its chain whole.
 
 Outputs:
     Content/OldBrassTown/Weapons/SheriffsRevolver.png          44x24 (52x28 until 2026-11-05b)
     Content/OldBrassTown/Weapons/SheriffsBullet.png            16 headings, 14 px cells, stride 16
     Content/OldBrassTown/Weapons/SheriffsRevolver_Round.png    2 frames, 8 px, stride 10
-    Content/OldBrassTown/Items/BrokenWhistle.png               28x28
-    Content/Bosses/CursedConductor/Items/CursedWhistle.png     28x28
+    Content/Bosses/CursedConductor/Items/CursedWhistle.png     32x32 (28x28 until 2026-12-02)
 """
 import argparse
 import os
@@ -44,7 +49,7 @@ G, ST, IV = RAMP["gilt"], RAMP["steel"], RAMP["ivory"]
 BULLET_HEADINGS = 16
 BULLET_CELL = 7
 ROUND = 4
-WHISTLE = 14
+WHISTLE = 16
 
 
 def revolver():
@@ -146,64 +151,77 @@ def rounds():
     return vertical([to_image(full.px, 0, 0, ROUND, ROUND), to_image(empty.px, 0, 0, ROUND, ROUND)])
 
 
-WHISTLE_TILT = -18.0                   # the mouthpiece a little down-left, the ring up-right (an item held at a slant)
+# The whistles, drawn by hand at 16x16 (2026-12-02). Digits are brass steps (0 darkest .. 5 brightest), a/b/c/e/f iron
+# (0, 1, 2, 3, 4), v/w/x/y verdigris (0..3), g/h/j/k ghost (2..5), "." empty. Lit from the top-left: the outlines are the
+# ramps' own darks (1 on the lit side, 0 on the far side).
+WHISTLE_MAP = (
+    "................",
+    "................",
+    "................",
+    "11111..1110.....",
+    "145540055440....",
+    "0333225122230...",
+    "0000014233320...",
+    ".....14233420...",
+    ".....13334420...",
+    "......122210....",
+    ".......0000.....",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+)
+WHISTLE_COLOURS = {str(k): B[k] for k in range(6)}
+WHISTLE_COLOURS.update({"a": I[0], "b": I[1], "c": I[2], "e": I[3], "f": I[4]})
+WHISTLE_COLOURS.update({"v": V[0], "w": V[1], "x": V[2], "y": V[3]})
+WHISTLE_COLOURS.update({"g": RAMP["ghost"][2], "h": RAMP["ghost"][3], "j": RAMP["ghost"][4], "k": RAMP["ghost"][5]})
+WHISTLE_RING = ((13, 3, "e"), (14, 3, "e"), (12, 4, "e"), (15, 4, "c"), (15, 5, "b"), (13, 6, "b"), (14, 6, "a"))
+WHISTLE_LINK = ((0, 0, "e"), (1, 0, "c"), (0, 1, "c"), (1, 1, "b"))          # a chain link face on, lit top-left
+
+
+def whistle_chain(corners, joins):
+    """Links face on at their top-left corners, joined by links edge on (one dark pixel)."""
+    out = [(x + dx, y + dy, c) for (x, y) in corners for dx, dy, c in WHISTLE_LINK]
+    return tuple(out + [(x, y, "b") for (x, y) in joins])
+
+
+WHISTLE_CHAIN = whistle_chain(((14, 7), (12, 10), (9, 12), (6, 13)), ((14, 9), (11, 12), (8, 13)))
+WHISTLE_SNAPPED = whistle_chain(((14, 7), (12, 10)), ((14, 9),)) + ((11, 12, "b"),)          # two links, a half
+WHISTLE_CRACK = ((9, 3, "0"), (9, 4, "0"), (9, 5, "0"), (10, 6, "0"), (10, 7, "0"), (11, 8, "0"))
+WHISTLE_BROKEN = WHISTLE_CRACK + (
+    (8, 5, "4"), (9, 6, "4"), (9, 7, "4"),             # the crack's lit lip
+    (12, 8, "."),                                      # a chip gone from the rim
+    (11, 7, "x"), (8, 9, "w"),                         # verdigris specks
+    (0, 3, "."), (2, 4, "3"),                          # the mouth crushed, the streak dented
+)
+WHISTLE_AGED = {"5": "4", "4": "3", "3": "x", "2": "w"}   # cursed: the mid tones gone to verdigris
+WHISTLE_CURSED = (
+    (9, 3, "1"), (9, 4, "k"), (10, 6, "k"), (10, 7, "j"), (11, 8, "h"),   # the ghost light out of the crack
+    (8, 5, "c"), (9, 5, "f"), (10, 5, "c"),                               # an iron staple across it
+    (5, 4, "k"), (6, 4, "j"),                                             # and out of the slot
+)
 
 
 def whistle(cursed):
-    """14x14: a conductor's hand whistle at a slant: its round barrel facing us, the broad flat mouthpiece running off its
-    top to the left (the dark lip at its end), the window where the air escapes, a lanyard ring on the barrel's back."""
-    cv = Canvas()
-    ramp = "verd" if cursed else "brass"
-    lo, hi = (1, 3) if cursed else (2, 4)
-    rl = len(RAMP[ramp])
-    xf = Xf.pose(WHISTLE_TILT, (0.0, 0.0), (7.6, 7.4))
-    # local space: the barrel's centre at (1.6, 1.0), the mouthpiece along its top to the left, the ring at its back
-    cv.part(xf, Ring(4.6, -3.0, 0.8, 1.9), "iron", flat(3, bevel=False), rust=0.0)
-    if not cursed:
-        ring_px = sorted((q for q in cv.px), key=lambda q: (q[1], -q[0]))
-        for q in ring_px[:2]:
-            cv.px.pop(q, None)                                                # the ring snapped open
-    cv.part(xf, Poly([(-6.6, -3.2), (0.4, -3.4), (0.4, 1.2), (-6.6, 0.2)]), ramp,
-            face((-0.2, -0.9, 0.45), lo=lo, hi=hi, gain=1.2, ramp_len=rl), rust=0.0)
-    for ly in (-2.4, -1.4, -0.4):                                             # the mouthpiece's dark lip
-        x, y = (int(v // 1) for v in xf.fwd((-6.0, ly)))
-        if (x, y) in cv.px:
-            cv.put(x, y, V[1] if cursed else B[1])
-    body = cv.part(xf, Ellipse(1.6, 1.0, 4.4, 4.4), ramp, dome(0.6, 0.0, 5.0, lo=lo, hi=hi, gain=1.3), rust=0.0)
-    for q in cv.raster(xf, Ellipse(1.9, 1.3, 2.4, 2.4)):                      # the barrel's end face, one step down
-        if q in body:
-            cv.darken(*q)
-    for lp in ((-0.4, -3.0), (0.6, -3.0)):                                    # the window where the air escapes
-        x, y = (int(v // 1) for v in xf.fwd(lp))
-        if cursed:
-            cv.put_glow(x, y, V[3])
-        else:
-            cv.put(x, y, I[0])
-    crack = ((3.6, -2.6), (3.0, -1.6), (3.8, -0.6), (3.2, 0.4), (4.0, 1.4), (3.4, 2.4), (4.0, 3.4))
-    for k, lp in enumerate(crack):
-        x, y = (int(v // 1) for v in xf.fwd(lp))
-        if (x, y) not in body:
-            continue
-        if cursed:
-            cv.put(x, y, I[3] if k % 2 else V[0])                               # the old crack, stapled shut with iron
-        else:
-            cv.put(x, y, B[1])
-    if cursed:
-        for lp in ((1.4, 0.8), (2.4, 0.8)):
-            x, y = (int(v // 1) for v in xf.fwd(lp))
-            cv.put_glow(x, y, V[3])                                           # the ghost inside, looking out
-    else:
-        rim = [q for q in body if q not in cv.raster(xf, Ellipse(1.6, 1.0, 3.6, 3.6))]
-        for q in sorted(rim, key=lambda p: -(p[0] * 2 + p[1]))[:2]:
-            cv.px.pop(q, None)                                                # a chip gone from its rim
-    return to_image(cv.px, 0, 0, WHISTLE, WHISTLE)
+    """16x16: the Broken Whistle, or the Cursed Whistle (see the module's notes)."""
+    grid = [list(WHISTLE_AGED.get(c, c) if cursed else c for c in row) for row in WHISTLE_MAP]
+    marks = WHISTLE_RING + (WHISTLE_CHAIN + WHISTLE_CURSED if cursed else WHISTLE_SNAPPED + WHISTLE_BROKEN)
+    for (x, y, c) in marks:
+        grid[y][x] = c
+    img = Image.new("RGBA", (WHISTLE, WHISTLE), (0, 0, 0, 0))
+    p = img.load()
+    for y, row in enumerate(grid):
+        for x, c in enumerate(row):
+            if c != ".":
+                p[x, y] = WHISTLE_COLOURS[c] + (255,)
+    return img
 
 
 def export_all():
     export(revolver(), "Content/OldBrassTown/Weapons/SheriffsRevolver.png")
     export(vertical([bullet(k * 360.0 / BULLET_HEADINGS) for k in range(BULLET_HEADINGS)]), "Content/OldBrassTown/Weapons/SheriffsBullet.png")
     export(rounds(), "Content/OldBrassTown/Weapons/SheriffsRevolver_Round.png")
-    export(whistle(False), "Content/OldBrassTown/Items/BrokenWhistle.png")
     export(whistle(True), "Content/Bosses/CursedConductor/Items/CursedWhistle.png")
 
 
@@ -213,8 +231,7 @@ def preview(path):
     for row, bg in enumerate(((36, 40, 48, 255), (150, 180, 210, 255))):
         panel = Image.new("RGBA", (96, 32), bg)
         panel.alpha_composite(revolver(), (2, 2))
-        panel.alpha_composite(whistle(False), (28, 2))
-        panel.alpha_composite(whistle(True), (46, 2))
+        panel.alpha_composite(whistle(True), (45, 1))
         panel.alpha_composite(rounds(), (64, 2))
         for k in range(8):
             panel.alpha_composite(bullet(k * 45.0), (2 + k * 9, 20))

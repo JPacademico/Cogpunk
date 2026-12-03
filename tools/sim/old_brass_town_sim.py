@@ -15,7 +15,7 @@ Writes:
                                         buildings shuffled per side and mirrored, the gaps and the ore differ).
     2026-11-03_oldbrasstown-blocks.png  the four blocks as clumps (vanilla's terrain framing), the two walls as patches
                                         (vanilla's wall framing), the items and the biome icon, at 2x.
-    2026-11-04_oldbrasstown-chests.png  (--chests only) the buried cache under its lamp post and the bank vault's locked
+    2026-11-04_oldbrasstown-chests.png  (--chests only; deleted 2026-12-02: it showed 0.9.0's Broken Whistle) the buried cache under its lamp post and the bank vault's locked
                                         Brass Strongbox (2026-11-04, OldBrassTownPass.BuryCache / PlaceVault), the
                                         strongbox's frames, the key and the loot items.
 
@@ -852,14 +852,15 @@ def chests_png(out, font_path, seed):
     vault = lit.crop(((bank[1] - 1) * TILE, (bank[2] - 1) * TILE, (bank[1] + bank[3] + 1) * TILE, (town.floor + 2) * TILE))
     cut, vault = (im.resize((im.width * 2, im.height * 2), Image.NEAREST) for im in (cut, vault))
     frames = [strongbox_sprite(locked, lid) for locked in (True, False) for lid in range(3)]
-    icons = [T + "Items/SheriffsKey.png", T + "Items/BrassStrongbox.png", T + "Weapons/SheriffsRevolver.png", T + "Items/BrokenWhistle.png"]
+    icons = [T + "Items/SheriffsKey.png", T + "Items/BrassStrongbox.png", T + "Weapons/SheriffsRevolver.png",
+             "Content/Bosses/CursedConductor/Items/CursedWhistle.png"]
     icons = [Image.open(os.path.join(ROOT, path)).convert("RGBA") for path in icons]
     lines = ["Old Brass Town's two chests (seed %d): the buried cache holds vanilla Gold Chest loot + the Sheriff's Key," % seed,
-             "which opens the bank vault's locked Brass Strongbox (vanilla Gold Chest loot + the Sheriff's Revolver + a Broken Whistle)"]
+             "which opens the bank vault's locked Brass Strongbox (vanilla Gold Chest loot + the Sheriff's Revolver + the Cursed Whistle)"]
     caption1 = ("Left, map-lit: the cache sealed %d rows under the street beneath a lamp post, two Weathered Planks over it the "
                 "only hint. Right, torch-lit: the bank vault and its locked strongbox (2x of game scale)." % k["CacheDepth"])
     caption2 = ("3x: the strongbox locked (shut, ajar, open: vanilla's sheet layout; a locked chest never opens) and unlocked; "
-                "the Sheriff's Key, the strongbox item, the Sheriff's Revolver, the Broken Whistle")
+                "the Sheriff's Key, the strongbox item, the Sheriff's Revolver, the Cursed Whistle")
     row_w = sum(im.width * 3 + 14 for im in frames) + 26 + sum(im.width * 3 + 40 for im in icons)
     probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
     text_w = max(probe.textlength(t, font=f) for t, f in ((lines[0], big), (lines[1], big), (caption1, font), (caption2, font)))

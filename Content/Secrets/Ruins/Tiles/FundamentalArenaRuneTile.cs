@@ -57,9 +57,9 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 
 		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
 			float k = FundamentalRuneTile.Breath(i, j);
-			r = 0.04f * k;
-			g = 0.09f * k;
-			b = 0.24f * k;
+			r = 0.10f * k;
+			g = 0.22f * k;
+			b = 0.48f * k;
 		}
 
 		public override void PostDraw(int i, int j, SpriteBatch spriteBatch) {

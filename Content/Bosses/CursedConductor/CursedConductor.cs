@@ -46,10 +46,14 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 	{
 		public enum Phase { Intro, Hover, Loop, Whistle, Dying, Leaving, PhaseShift }
 
-		public const int ExpertLife = 9700;
+		// 0.10.1 (user, 2026-12-02: "nerf cursed conductor as it should have a bit less health than wall of flesh (1000 less
+		// health)"): the Wall of Flesh's Expert life with Cogpunk's boost (11200 x VanillaBossScaling.Boost = 12544) less 1000
+		public const int ExpertLife = 11544;
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 14;
-		public const int TrainDamage = 150, BoltDamage = 60;        // the train head on; a wagon GhostTrain.CarDamageScale
+		// 0.10.1 (user, 2026-12-02: "reduce a bit the damage from the projectiles and ghost as the train has to be the main
+		// threat"): the ghost flame 60 -> 48; the train unchanged
+		public const int TrainDamage = 150, BoltDamage = 48;        // the train head on; a wagon GhostTrain.CarDamageScale
 		public const float EnrageLifeFraction = 0.5f;
 		public const float FuryDamage = 1.5f;
 		public const float Whistle1 = 0.7f, Whistle2 = 0.4f, Whistle3 = 0.1f;
@@ -88,7 +92,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		public const int ThrowWindup = 30, ThrowRelease = 10, ThrowRecover = 10;
 		public const int ThrowTicks = ThrowWindup + ThrowRelease + ThrowRecover;
 		public const int Bolts = 3, EnragedBolts = 5;
-		public const float BoltSpread = 0.38f, BoltSpeed = 8.5f;
+		public const float BoltSpread = 0.38f, BoltSpeed = 7f;        // 0.10.0: 8.5 -> 7 (user, 2026-12-02: "a bit slower")
 
 		// the loop
 		public const int LoopFirstTicks = 600, LoopIntervalMin = 1080, LoopIntervalMax = 1440;
@@ -359,8 +363,9 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 
 		// State machine (every side; only the server changes state)
 
-		/// <summary>Can't be hurt: materializing, blowing the whistle, phase-shifting, fading away, dying.</summary>
-		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.Whistle || CurrentPhase == Phase.PhaseShift
+		/// <summary>Can't be hurt: materializing, phase-shifting, fading away, dying. Not while he blows the whistle (0.10.0,
+		/// user 2026-12-02: "make so cursed conductor does not become immune during the wavemotion train attack").</summary>
+		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.PhaseShift
 			|| CurrentPhase == Phase.Leaving || CurrentPhase == Phase.Dying;
 
 		protected override void UpdateBoss() {
@@ -777,7 +782,8 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		// the whistle: at 70%, 40% and 10% of his life, immune for 7 s, two waves, ghosts out of the ground
+		// the whistle: at 70%, 40% and 10% of his life, 7 s (he can be hurt through it since 0.10.0), two waves, ghosts out of
+		// the ground
 
 		private bool WhistleDue() {
 			float life = NPC.life / (float)Math.Max(1, NPC.lifeMax);

@@ -48,7 +48,7 @@ namespace Cogpunk.Content.Research
 		private byte found;
 		private const byte FoundAlchemy = 1, FoundCooking = 2, FoundStone = 4, FoundRobe = 8, FoundCrate = 16;
 		private byte found2;
-		private const byte FoundPiggy = 1, FoundReforge = 2, FoundLizard = 4, FoundBench = 8, FoundSparkKill = 16, FoundCactus = 32;
+		private const byte FoundPiggy = 1, FoundReforge = 2, FoundLizard = 4, FoundBench = 8, FoundSparkKill = 16, FoundCactus = 32, FoundSheriff = 64;
 		private byte mechKills;
 		private uint consumerismSeen;                            // 0.4.0: Consumerism accessories obtained by this character (saved by name)
 		private uint reportedConsumerism;                        // this session: bits already reported to ResearchWorld
@@ -133,6 +133,9 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>Has obtained a Cactus block; saved.</summary>
 		public bool FoundCactusBlock => (found2 & FoundCactus) != 0;
+
+		/// <summary>Has defeated a Sheriff enemy; reveals "A Man of Principles".</summary>
+		public bool KilledSheriff => (found2 & FoundSheriff) != 0 || Earned(KnowledgeTasks.Boss(ModContent.NPCType<OldBrassTown.NPCs.Sheriff>()));
 
 		/// <summary>Mechanical enemies defeated by this character; saved.</summary>
 		public int MechKills => mechKills;
@@ -527,6 +530,11 @@ namespace Cogpunk.Content.Research
 			if (root.type == ModContent.NPCType<Underground.NPCs.CrystalLizard>() && (found2 & FoundLizard) == 0) {
 				found2 |= FoundLizard;
 				MarkDirty();
+			}
+			if (root.type == ModContent.NPCType<OldBrassTown.NPCs.Sheriff>() && (found2 & FoundSheriff) == 0) {
+				found2 |= FoundSheriff;
+				MarkDirty();
+				CheckRevealsNow();
 			}
 		}
 

@@ -1,6 +1,8 @@
-"""Builds seamless, beat-locked looping Ogg Vorbis soundtracks for Cogpunk (0.6.3):
+"""Builds seamless, beat-locked looping Ogg Vorbis soundtracks for Cogpunk:
   - Assets/Music/fundamental_echos.ogg  (Main Menu & Fundamental Ruins)
   - Assets/Music/o_bezorro.ogg          (Fundamental Ruins Boss: O Bezorro)
+  - Assets/Music/junkyard_track.ogg     (Junkyard Biome)
+  - Assets/Music/lixotr0m.ogg           (Junkyard Boss: Trash-Tr0m)
 
 Uses the DAW "Second-Pass Remainder Tail + Vorbis LOOPSTART" technique supported natively by
 tModLoader 1.4.4's Terraria.Audio.OGGAudioTrack:
@@ -280,25 +282,33 @@ def main():
     u_dir = sys.argv[1]
     out_dir = os.path.join(os.getcwd(), "Assets", "Music")
 
-    # 1. fundamental_echos (3:17 acoustic/bass theme, 95.60 BPM -> 2.5104s/bar)
-    #    t_start=0.1520s, intro=2 bars (5.0208s), wrap=195.9628s (2 full resonant bars after 190.97s final chord)
-    build_seamless_loop(
-        os.path.join(u_dir, "uploaded_media_0_1796079730877.mp3"),
-        os.path.join(out_dir, "fundamental_echos.ogg"),
-        t_start_sec=0.1520,
-        intro_dur_sec=5.0208,
-        t_wrap_sec=195.9628,
-    )
+    tracks = [
+        # 1. fundamental_echos (3:17 acoustic/bass theme, 95.60 BPM -> 2.5104s/bar)
+        ("uploaded_media_0_1796079730877.mp3", "fundamental_echos.ogg", 0.1520, 5.0208, 195.9628),
+        # 2. o_bezorro (1:57 boss theme, exact 100.000 BPM -> 2.4000s/bar)
+        ("uploaded_media_1_1796079730877.mp3", "o_bezorro.ogg", 0.1300, 2.4000, 115.3300),
+        # 3. junkyard_track (3:40 atmospheric Junkyard theme, 148.20 BPM 3/4 -> 3.2388s per 2-bar phrase)
+        #    t_start=0.9552s (2-bar pad swell before 4.1940s Beat 1), intro=6.4776s (4 phrases), wrap=217.9556s (exact 134 bars)
+        ("uploaded_media_0_1796263901354.mp3", "junkyard_track.ogg", 0.9552, 6.4776, 217.9556),
+        # 4. lixotr0m (3:44 Trash-Tr0m boss theme, exact 112.500 BPM -> 2.133333s/bar)
+        #    t_start=0.1460s (10ms pickup before 0.1560s Beat 1), intro=4.2667s (2 bars -> Bar 3 Beat 1), wrap=222.0127s (exact 104 bars = 26x 4-bar phrases)
+        ("uploaded_media_1_1796263901354.mp3", "lixotr0m.ogg", 0.1460, 4.2667, 222.0127),
+    ]
 
-    # 2. o_bezorro (1:57 boss theme, exact 100.000 BPM -> 2.4000s/bar)
-    #    t_start=0.1300s (pickup into 0.4700s Beat 1), intro=1 bar (2.4000s), wrap=115.3300s (exact 48.0000 bars!)
-    build_seamless_loop(
-        os.path.join(u_dir, "uploaded_media_1_1796079730877.mp3"),
-        os.path.join(out_dir, "o_bezorro.ogg"),
-        t_start_sec=0.1300,
-        intro_dur_sec=2.4000,
-        t_wrap_sec=115.3300,
-    )
+    only = set(sys.argv[2:])
+    for src_name, out_name, t_start, intro_dur, t_wrap in tracks:
+        if only and out_name not in only:
+            continue
+        src_path = os.path.join(u_dir, src_name)
+        if not os.path.isfile(src_path):
+            continue
+        build_seamless_loop(
+            src_path,
+            os.path.join(out_dir, out_name),
+            t_start_sec=t_start,
+            intro_dur_sec=intro_dur,
+            t_wrap_sec=t_wrap,
+        )
 
 
 if __name__ == "__main__":

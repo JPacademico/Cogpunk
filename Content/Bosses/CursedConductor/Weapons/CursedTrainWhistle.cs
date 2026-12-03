@@ -23,7 +23,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 	/// </summary>
 	public class CursedTrainWhistle : CogpunkItem
 	{
-		public const int Damage = 50, Mana = 10, UseTime = 36;            // per segment a pass
+		public const int Damage = 34, Mana = 10, UseTime = 36;            // per segment a pass; 0.10.0: 50 -> 34 (user, 2026-12-02)
 		public const float Knockback = 2f;
 
 		public override void SetStaticDefaults() {
