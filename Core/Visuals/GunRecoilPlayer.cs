@@ -27,6 +27,12 @@ namespace Cogpunk.Core.Visuals
 	/// in <c>SetStaticDefaults</c> via <see cref="GunRecoil.Register"/>; firing triggers a crisp axial kickback and
 	/// upward barrel flip that eases seamlessly back onto the aim line before the next shot, driving both the held
 	/// weapon sprite and the player's front composite arm.
+	/// <para>0.17.0 (user: "the recoil animation ... is too exagerated (turning the weapon completely up 90°)"): the flip is
+	/// an offset on <c>itemRotation</c>, and vanilla sets a gun's rotation once a shot, not every tick (decompiled
+	/// <c>Player.ItemCheck_Shoot</c>), so adding the flip every tick piled up (0.25 rad x the curve over 13 ticks: about
+	/// 70-90 degrees). Now the flip added in <c>UseStyle</c> is taken back off in <see cref="GunRecoilPlayer.PreUpdate"/>,
+	/// before vanilla's next item check, unless something set a new rotation meanwhile (a new shot, a synced one); it never
+	/// adds up. The registered kicks are smaller too (at most about 10 degrees).</para>
 	/// </summary>
 	public static class GunRecoil
 	{
@@ -57,6 +63,26 @@ namespace Cogpunk.Core.Visuals
 		private int durationTicks;
 		private float kickScale = 1f;
 		private int lastItemTime;
+		private float appliedRot;                                       // the flip added to itemRotation this tick
+		private float rotationAfter;                                    // itemRotation as the flip left it
+
+		/// <summary>Every player, before vanilla's item check: this tick's flip comes back off, so the next one starts from the
+		/// aim again (when the rotation is still the one the flip left: a new shot's or a synced rotation is kept).</summary>
+		public override void PreUpdate() {
+			if (appliedRot != 0f) {
+				if (Player.itemRotation == rotationAfter) {
+					Player.itemRotation -= appliedRot;
+				}
+				appliedRot = 0f;
+			}
+		}
+
+		/// <summary>Adds this tick's flip to the held gun's rotation (from <c>UseStyle</c>), remembered for <see cref="PreUpdate"/>.</summary>
+		internal void ApplyFlip(float radians) {
+			Player.itemRotation += radians;
+			appliedRot += radians;
+			rotationAfter = Player.itemRotation;
+		}
 
 		public override void Unload() {
 			GunRecoil.Clear();
@@ -158,10 +184,9 @@ namespace Cogpunk.Core.Visuals
 				aimDir = Vector2.UnitX * player.direction;
 			}
 
-			float kickRot = -player.direction * profile.KickUpRadians * amount;
-			player.itemRotation += kickRot;
-			player.itemLocation -= aimDir * (profile.KickBackPx * amount);
-			player.itemLocation.Y -= 1.25f * amount;
+			recoil.ApplyFlip(-player.direction * profile.KickUpRadians * amount);                     // undone before the next tick
+			player.itemLocation -= aimDir * (profile.KickBackPx * amount);                            // vanilla re-places it every tick
+			player.itemLocation.Y -= 1f * amount;
 		}
 
 		public override void UseItemFrame(Item item, Player player) {

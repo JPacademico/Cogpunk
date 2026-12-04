@@ -307,8 +307,16 @@ namespace Cogpunk.Content.Artifacts
 			return false;
 		}
 
+		/// <summary>
+		/// One player's slots in the sweep. 0.17.0 (user: the Star of Honor "vanished when i tried to equip, with a duplicated
+		/// message"): vanilla copies the cursor item into inventory slot 58 every tick for the local player (decompiled
+		/// <c>Player.Update</c>: <c>inventory[58] = Main.mouseItem.Clone()</c>, the clone keeping our InstanceId), so a sweep of
+		/// the whole inventory plus the cursor counted an artifact held on the cursor twice and purged the cursor's. When the
+		/// cursor is scanned, slot 58 is skipped (<see cref="CursorMirrorSlot"/>); a remote player's slot 58 (no cursor of
+		/// theirs here) is still scanned.
+		/// </summary>
 		internal static void SweepPlayerContainers(Player plr, bool includeCursorAndBanks, bool notifyPlayer) {
-			ScanItemArray(plr.inventory, notifyPlayer);
+			ScanItemArray(plr.inventory, notifyPlayer, includeCursorAndBanks ? CursorMirrorSlot : -1);
 			ScanItemArray(plr.armor, notifyPlayer);
 			ScanItemArray(plr.miscEquips, notifyPlayer);
 			CheckAndPurgeWorldSlot(plr.trashItem, notifyPlayer);
@@ -321,12 +329,17 @@ namespace Cogpunk.Content.Artifacts
 			}
 		}
 
-		private static void ScanItemArray(Item[] arr, bool notifyPlayer) {
+		/// <summary>The inventory slot vanilla mirrors the local player's cursor item into (decompiled <c>Player.Update</c>).</summary>
+		public const int CursorMirrorSlot = 58;
+
+		private static void ScanItemArray(Item[] arr, bool notifyPlayer, int skip = -1) {
 			if (arr == null) {
 				return;
 			}
 			for (int i = 0; i < arr.Length; i++) {
-				CheckAndPurgeWorldSlot(arr[i], notifyPlayer);
+				if (i != skip) {
+					CheckAndPurgeWorldSlot(arr[i], notifyPlayer);
+				}
 			}
 		}
 
@@ -586,7 +599,7 @@ namespace Cogpunk.Content.Artifacts
 		}
 
 		private void DeduplicateLocalSlots(Span<ulong> firstSeenIds) {
-			ScanArrLocal(Player.inventory, firstSeenIds);
+			ScanArrLocal(Player.inventory, firstSeenIds, ArtifactSystem.CursorMirrorSlot);   // the cursor is scanned below
 			ScanArrLocal(Player.armor, firstSeenIds);
 			ScanArrLocal(Player.miscEquips, firstSeenIds);
 			ScanSlotLocal(Player.trashItem, firstSeenIds);
@@ -597,12 +610,14 @@ namespace Cogpunk.Content.Artifacts
 			ScanArrLocal(Player.bank4?.item, firstSeenIds);
 		}
 
-		private static void ScanArrLocal(Item[] arr, Span<ulong> firstSeenIds) {
+		private static void ScanArrLocal(Item[] arr, Span<ulong> firstSeenIds, int skip = -1) {
 			if (arr == null) {
 				return;
 			}
 			for (int i = 0; i < arr.Length; i++) {
-				ScanSlotLocal(arr[i], firstSeenIds);
+				if (i != skip) {
+					ScanSlotLocal(arr[i], firstSeenIds);
+				}
 			}
 		}
 

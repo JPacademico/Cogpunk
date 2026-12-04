@@ -31,6 +31,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Projectiles
 		private ref float Bounces => ref Projectile.ai[0];
 
 		public override void SetStaticDefaults() {
+			Core.Systems.CogpunkSets.RustedCog[Type] = true;           // its hit gives Tetanus (0.17.0)
 			Main.projFrames[Type] = Frames;
 		}
 

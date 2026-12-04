@@ -25,6 +25,17 @@ namespace Cogpunk.Core.Configs
 		[DefaultValue(false)]
 		public bool ReduceFlashing;
 
+		/// <summary>Water mirrors the world above it (0.17.0, <see cref="Visuals.WaterReflection"/>); a scene filter, so only with the
+		/// Color or White lighting mode.</summary>
+		[DefaultValue(true)]
+		public bool WaterReflections;
+
+		[DefaultValue(0.45f)]
+		[Range(0f, 1f)]
+		[Increment(0.05f)]
+		[Slider]
+		public float WaterReflectionStrength;
+
 		public override void OnLoaded() {
 			Instance = this;
 		}

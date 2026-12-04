@@ -2,11 +2,14 @@ using System;
 using System.IO;
 using System.Numerics;
 using Cogpunk.Content.Bosses;
+using Cogpunk.Core.Configs;
+using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.Utilities;
@@ -36,6 +39,9 @@ namespace Cogpunk.Content.Elites
 		private const ElitePower AllPowers = (ElitePower)(((uint)ElitePower.BouncingCogs << 1) - 1);
 		private const float ResistanceMultiplier = 0.75f;
 		internal const uint DodgePercent = 30;
+		internal const int DodgeSmoke = 8;
+		private static readonly Microsoft.Xna.Framework.Color DodgeColor = new(170, 220, 255);
+		private static LocalizedText dodgedText;
 		private const int MaxLinkId = 0xFFFFFF;  // Exact in projectile AI floats.
 		private static int nextLinkId;
 
@@ -56,6 +62,11 @@ namespace Cogpunk.Content.Elites
 		public override void Load() {
 			On_NPC.StrikeNPC_HitInfo_bool_bool += CheckDefenses;
 			On_NPC.Transform += KeepOnTransform;
+			dodgedText = Mod.GetLocalization("Elites.Dodged");
+		}
+
+		public override void Unload() {
+			dodgedText = null;
 		}
 
 		public override bool AppliesToEntity(NPC npc, bool lateInstantiation) => lateInstantiation && IsHostileBody(npc);
@@ -265,6 +276,9 @@ namespace Cogpunk.Content.Elites
 						root.netUpdate = true;
 					}
 					if (dodged) {
+						if (!Main.dedServ) {
+							DodgeFeedback(npc);
+						}
 						return 0;
 					}
 				}
@@ -273,6 +287,25 @@ namespace Cogpunk.Content.Elites
 				}
 			}
 			return orig(npc, hit, fromNet, noPlayerInteraction);
+		}
+
+		/// <summary>
+		/// A dodged strike, on each client that applies it (the attacker's, then the others as the server passes it on: every
+		/// player sees it, as they see vanilla's damage numbers). 0.17.1 (user: "add a "dodged!" for when a elite enemy dodges a
+		/// attack when it has the dodge bonus effect, currently nothing happens and it just looks like it phased without sound or
+		/// visual queue"): "Dodged!" pops over it where a damage number would, a quick whoosh plays (a pitched-up swing) and a
+		/// little smoke slips off it (a small cut of vanilla's own dodge puff, decompiled <c>Player.NinjaDodge</c>).
+		/// </summary>
+		private static void DodgeFeedback(NPC npc) {
+			CombatText.NewText(npc.Hitbox, DodgeColor, dodgedText?.Value ?? "Dodged!");
+			SoundEngine.PlaySound(SoundID.Item1 with { Pitch = 0.55f, Volume = 0.55f, MaxInstances = 3 }, npc.Center);
+			for (int k = 0; k < DodgeSmoke; k++) {
+				if (CogpunkClientConfig.RollEffect() && SafeSpawn.TryNewDust(npc.position, npc.width, npc.height, DustID.Smoke, out Dust d)) {
+					d.velocity *= 0.4f;
+					d.noGravity = true;
+					d.alpha = 100;
+				}
+			}
 		}
 
 		// A shared sequence lets the attacking client predict the server's result for each strike.

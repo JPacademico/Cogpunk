@@ -6,6 +6,7 @@ using Cogpunk.Content.Bosses.CursedConductor.Weapons;
 using Cogpunk.Content.Bosses.TrashTr0m.Buffs;
 using Cogpunk.Content.Bosses.TrashTr0m.Weapons;
 using Cogpunk.Content.Desert.Weapons;
+using Cogpunk.Content.Dungeon.Weapons;
 using Cogpunk.Content.Gems.Items;
 using Cogpunk.Content.Junkyard.Weapons;
 using Cogpunk.Content.Mechanist.Weapons;
@@ -96,6 +97,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			Register(ModContent.ItemType<MetalWrench>(), new CombinatorTrait(TraitKind.BonusVsMechanical, 1f + MetalWrench.MechanicalBonus / 100f));
 			Register(ModContent.ItemType<Macuahuitl>(), new CombinatorTrait(TraitKind.FirstStrike, Macuahuitl.FirstHitMultiplier));
 			Register(ModContent.ItemType<Tetanus>(), Debuff(ModContent.BuffType<TetanusDebuff>(), Tetanus.DebuffTicks, 1f));
+			Register(ModContent.ItemType<BagOfCogs>(), Debuff(ModContent.BuffType<TetanusDebuff>(), RustedCogTetanus.EnemyTicks, 1f));   // its rusted cogs
 			Register(ModContent.ItemType<TarShower>(), new CombinatorTrait(TraitKind.TarPlague, d: TarSpray.PlagueTicks));
 			Register(ModContent.ItemType<SheriffsRevolver>(), new CombinatorTrait(TraitKind.Homing, 20f * 16f, 0.06f));   // its ricochet seeks enemies
 			Register(ModContent.ItemType<BanditsDream>(), new CombinatorTrait(TraitKind.Homing, 20f * 16f, 0.06f));

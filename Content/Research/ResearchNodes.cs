@@ -144,6 +144,9 @@ namespace Cogpunk.Content.Research
 		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const string EliteSlayer = "EliteSlayer";
 		public const string TrioParadaDura = "TrioParadaDura";
+		public const string Manamaxxing = "Manamaxxing";
+		public const int ManamaxxingMana = 200;               // "reveals after the player reaches 200 max mana"
+		public const int ManamaxxingBonus = 20;               // "increase the mana restored by mana potions in 20"
 		public const float EliteSlayerBonus = 0.10f;           // "increases damage to elites by 10%"
 		public const int RestInPeaceGraves = 5;
 		public const int CanOpenerKills = 10;
@@ -625,6 +628,15 @@ namespace Cogpunk.Content.Research
 				IconTexture = "Cogpunk/Content/Secrets/Wanted/WantedPosterIcon", Reveal = static _ => false,
 				Completed = static () => Secrets.Wanted.WantedPosterSystem.Done,
 				StatusText = static _ => Secrets.Wanted.WantedPosterSystem.Done ? null : Secrets.Wanted.WantedPosterSystem.LastSeenText(),
+			});
+			Add(new ResearchNode {
+				// 0.17.0 (user, 2026-12-04): "add a node called "manamaxxing" that reveals after the player reaches 200 max mana, it
+				// should increase the mana restored by mana potions in 20 and cost a knowledge point". The bonus: ResearchPlayer's
+				// GetHealMana (every item that restores mana); the reveal reads the max mana with gear (statManaMax2) and, once seen,
+				// stays (the character remembers its reveals). Beside the gem mages' corner, on the left of the arch.
+				Name = Manamaxxing, Branch = ResearchBranch.Combat, Column = -4, Row = 4, Cost = 1, IconItem = ItemID.ManaCrystal,
+				Requires = new[] { TheBasics },
+				Reveal = static p => p.statManaMax2 >= ManamaxxingMana,
 			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();

@@ -149,14 +149,20 @@ namespace Cogpunk.Content.Artifacts
 	}
 
 	/// <summary>The scene filter's shader data: vanilla's uniforms (<see cref="ScreenShaderData.Apply"/>) plus the artifacts on
-	/// screen (<c>uArtifacts</c>: centre, radius, strength), set as it is applied each frame.</summary>
+	/// screen (<c>uArtifacts</c>: centre, radius, strength) and the view in world px (<see cref="Core.Visuals.SceneFilterView"/>:
+	/// vanilla's own <c>uScreenPosition</c> is shifted by <c>Main.offScreenRange</c>, which put the bend 192 px right of and
+	/// below the item until 0.17.0), set before vanilla applies the pass.</summary>
 	public sealed class ArtifactAuraShaderData : ScreenShaderData
 	{
 		public ArtifactAuraShaderData(Asset<Effect> shader, string passName) : base(shader, passName) {
 		}
 
 		public override void Apply() {
-			Shader?.Parameters["uArtifacts"]?.SetValue(ArtifactAura.Auras);
+			Effect fx = Shader;
+			if (fx != null) {
+				fx.Parameters["uArtifacts"]?.SetValue(ArtifactAura.Auras);
+				Core.Visuals.SceneFilterView.Set(fx);
+			}
 			base.Apply();
 		}
 	}

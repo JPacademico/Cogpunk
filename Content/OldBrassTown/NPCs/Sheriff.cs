@@ -1,5 +1,4 @@
 using System;
-using Cogpunk.Content.OldBrassTown.Minions;
 using Cogpunk.Content.OldBrassTown.Projectiles;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -68,7 +67,6 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		public const float StarEngageRange = 40f * 16f;                     // a throw needs the target this close (its reach: 36 tiles)
 		public const int StarCheckInterval = 60;
 		public const float SpawnWeight = 0.04f;
-		public const int BadgeOdds = 3;
 		public const float WalkAnimDistance = R.WalkStep;
 
 		private static Asset<Texture2D> far, near, glow;
@@ -153,7 +151,6 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<SheriffBadge>(), BadgeOdds));
 		}
 
 		protected override void UpdateState() {

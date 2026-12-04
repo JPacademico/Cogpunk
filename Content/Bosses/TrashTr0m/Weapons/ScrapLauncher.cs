@@ -37,6 +37,16 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 		public const float BigShotKnockback = 1.6f;
 		public const float ChunkSpeed = 14f;
 		public const float BallSpeed = 11f;
+		/// <summary>
+		/// 0.17.0 (user: "the third stronger attack of the scraplauncher should knockback the player when fired to add more
+		/// impact. 1,5 block knockback"): the ball throws its shooter back at this speed, away from the aim, px a tick. Vanilla
+		/// slows a player who isn't running by <c>runSlowdown</c> (0.2) a tick on the ground (decompiled
+		/// <c>Player.HorizontalMovement</c>) and moves them before the item check that fires (decompiled <c>Player.Update</c>:
+		/// <c>HorizontalMovement</c>, the collision move, then <c>ItemCheckWrapped</c>), so the first move is already slowed:
+		/// 3.0 + 2.8 + ... + 0.2 = v^2 / 2a - v / 2 = 24 px, 1.5 tiles (less while running at the target, about twice in the air,
+		/// where the slowdown is halved).
+		/// </summary>
+		public const float BallKickback = 3.2f;
 		private const float MuzzleDistance = 30f;       // from the hand to the jaw at the gun's front
 		private const float MinLobDistance = 32f;       // a cursor closer than 2 tiles across is aimed as if 2 tiles away
 		private const float Sin45 = 0.70710678f;
@@ -93,12 +103,28 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 				Vector2 lob = LobVelocity(Main.MouseWorld - position, BallSpeed, ScrapLauncherBall.Gravity);
 				SafeSpawn.TryNewProjectile(source, position, lob, ModContent.ProjectileType<ScrapLauncherBall>(),
 					(int)(damage * BigShotMultiplier), knockback * BigShotKnockback, out _, player.whoAmI);
+				Kickback(player, direction);
 			}
 			else {
 				SafeSpawn.TryNewProjectile(source, position, direction * ChunkSpeed, ModContent.ProjectileType<ScrapLauncherChunk>(),
 					damage, knockback, out _, player.whoAmI);
 			}
 			return false;
+		}
+
+		/// <summary>The owner (this runs in <see cref="Shoot"/>): the ball's recoil throws the shooter back, away from the aim's
+		/// side (<see cref="BallKickback"/>; vanilla sends the owner's velocity), with a short camera punch for them; never on a
+		/// minecart (its rails move it).</summary>
+		private static void Kickback(Player player, Vector2 direction) {
+			if (player.mount.Active && player.mount.Cart) {
+				return;
+			}
+			float away = direction.X > 0.05f ? -1f : direction.X < -0.05f ? 1f : -player.direction;
+			player.velocity.X = away * BallKickback;
+			if (!Main.dedServ && player.whoAmI == Main.myPlayer && Core.Configs.CogpunkClientConfig.Instance?.ScreenShake != false) {
+				Main.instance.CameraModifiers.Add(new Terraria.Graphics.CameraModifiers.PunchCameraModifier(player.Center, -direction, 3f, 8f, 10, 600f,
+					"Cogpunk:ScrapLauncherKick"));
+			}
 		}
 
 		/// <summary>

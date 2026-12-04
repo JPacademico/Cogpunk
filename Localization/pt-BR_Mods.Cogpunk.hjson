@@ -20,6 +20,16 @@ Configs: {
 			Label: Reduzir clarões
 			Tooltip: Suaviza clarões fortes e efeitos piscantes.
 		}
+
+		WaterReflections: {
+			Label: Reflexos na água
+			Tooltip: A água espelha o que está acima dela, com ondulações suaves. Precisa do modo de iluminação Cor ou Branco.
+		}
+
+		WaterReflectionStrength: {
+			Label: Força dos reflexos na água
+			Tooltip: O quanto a água espelha o mundo acima dela.
+		}
 	}
 
 	CogpunkServerConfig: {
@@ -526,17 +536,6 @@ Items: {
 			'''
 	}
 
-	SheriffBadge: {
-		DisplayName: Distintivo do Xerife
-		Tooltip:
-			'''
-			Nomeia uma estrela de xerife que voa sobre sua cabeça e luta por você
-			Cada estrela ocupa um espaço de lacaio
-			As estrelas voam até seus inimigos e voltam, acertando tudo no caminho
-			'A lei é quem estiver com o distintivo'
-			'''
-	}
-
 	SheriffsRevolver: {
 		DisplayName: Revólver do Xerife
 		Tooltip:
@@ -733,6 +732,17 @@ Items: {
 			Ela se crava onde acerta; tiros que acertam perto dela causam 20% a mais de dano naquele inimigo
 			Ela volta para buscar um novo alvo quando o inimigo morre ou quando você a deixa para trás
 			'Use-a com orgulho, ou não use'
+			'''
+	}
+
+	BagOfCogs: {
+		DisplayName: Saco de Engrenagens
+		Tooltip:
+			'''
+			Arremessa uma rajada de 5 engrenagens enferrujadas de tamanhos diferentes que quicam e caem
+			Engrenagens maiores batem mais forte, mas voam mais devagar
+			Causa Tétano
+			'Agite bem antes de usar'
 			'''
 	}
 
@@ -1344,11 +1354,6 @@ Buffs: {
 		Description: Invocações causam mais dano a este inimigo
 	}
 
-	SheriffStarBuff: {
-		DisplayName: Estrelas do Xerife
-		Description: A lei voa sobre a sua cabeça
-	}
-
 	ConductorCurse: {
 		DisplayName: Maldição do Condutor
 		Description: Você recebe 25% a mais de dano do trem fantasma e de seus fantasmas
@@ -1743,7 +1748,6 @@ Projectiles: {
 	RustyBullet.DisplayName: Bala Enferrujada
 	SheriffStar.DisplayName: Estrela de Xerife
 	DinamitromBlast.DisplayName: Explosão de Dinamite
-	SheriffStarMinion.DisplayName: Estrela de Xerife
 	SheriffsBullet.DisplayName: Bala do Xerife
 	GhostTrain.DisplayName: Trem Fantasma
 	ConductorFlame.DisplayName: Projétil Amaldiçoado
@@ -1789,6 +1793,7 @@ Projectiles: {
 	PrismVolley.DisplayName: Laser Prismático
 	MushroomBlast.DisplayName: Explosão de Cogumelo
 	StarOfHonorStar.DisplayName: Estrela de Xerife
+	BagOfCogsCog.DisplayName: Engrenagem Enferrujada
 	HandMadeBullet.DisplayName: Balote Caseiro
 	DrillerExtractorProjectile.DisplayName: Extrator Perfurador
 }
@@ -1826,10 +1831,7 @@ Tiles: {
 		SealedSay: Um escudo primordial zumbe em volta da pedra. Seu guardião ainda vive.
 	}
 
-	WantedPosterTile: {
-		MapEntry: Cartaz de Procurado
-	}
-
+	WantedPosterTile.MapEntry: Cartaz de Procurado
 	FundamentalBrickTile.MapEntry: Tijolo Fundamental
 	FundamentalCoralTile.MapEntry: Pedra-coral
 	FundamentalRuneTile.MapEntry: Tijolo Rúnico
@@ -1878,6 +1880,7 @@ WorldGen: {
 	Junkyard: Despejando o Ferro-Velho
 	ScrappyTrunks: Enferrujando alguns baús velhos
 	GlassContainers: Escondendo tanques de vapor de vidro
+	BagsOfCogs: Enchendo sacos com engrenagens enferrujadas
 	RustedNails: Deixando pregos enferrujados em baús velhos
 	OldBrassTown: Erguendo Westworld
 	Coghaven: Erguendo um palácio de jade nas nuvens
@@ -1969,11 +1972,13 @@ Secrets: {
 	StonesAligned: As cinco Pedras Fundamentais estão despertas.
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
+
 	Wanted: {
 		Taken: "{0} arrancou um cartaz de procurado: Procurado: Trio Parada Dura!"
 		Done: O Bandido Procurado foi levado à justiça! Procurado: Trio Parada Dura chegou ao fim.
-		LastSeen: "Visto pela última vez em: {0}"
+		LastSeen: Visto pela última vez em: {0}
 		TakeDown: Cartaz de Procurado (clique direito para arrancá-lo)
+
 		Biomes: {
 			Forest: a Floresta
 			Desert: o Deserto
@@ -2123,9 +2128,15 @@ Research: {
 			DisplayName: isso é punk!
 			Description: Parece ter vindo do espaço sideral. Talvez um metal parecido consiga cortá-lo
 		}
+
 		TrioParadaDura: {
-			DisplayName: "Procurado: Trio Parada Dura"
+			DisplayName: Procurado: Trio Parada Dura
 			Description: Um cartaz de procurado arrancado da parede de um morador: um líder de bandidos e seus dois capangas rondam a região, nunca dois dias no mesmo lugar. Rastreie o líder e leve-o à justiça.
+		}
+
+		Manamaxxing: {
+			DisplayName: Manamaxxing
+			Description: Poções de mana restauram 20 de mana a mais
 		}
 
 		TheBasics: {
@@ -2566,16 +2577,19 @@ Artifacts: {
 	CantDrop: Artefatos não podem ser largados, jogados no lixo nem vendidos: use um baú para passá-los adiante
 	Found: Encontrado
 	DuplicateVanished: "{0} se desfez em pó — este mundo já possui um exemplar."
-	Lore.ArtifactJadeCursedGlaives:
-		'''
-		Lâminas gêmeas de um moldador de jade, amaldiçoadas pela pedra que moldaram.
-		Só surgem daqueles que já viraram jade.
-		'''
-	Lore.ArtifactStarOfHonor:
-		'''
-		O distintivo de um xerife de quem nenhum fora da lei jamais escapou.
-		Estava preso por último ao casaco do homem do cartaz de procurado.
-		'''
+
+	Lore: {
+		ArtifactJadeCursedGlaives:
+			'''
+			Lâminas gêmeas de um moldador de jade, amaldiçoadas pela pedra que moldaram.
+			Só surgem daqueles que já viraram jade.
+			'''
+		ArtifactStarOfHonor:
+			'''
+			O distintivo de um xerife de quem nenhum fora da lei jamais escapou.
+			Estava preso por último ao casaco do homem do cartaz de procurado.
+			'''
+	}
 }
 
 Banners: {
@@ -2590,4 +2604,8 @@ Equipment: {
 		Espaço Cogpunk (trancado)
 		Uma forma de destrancá-lo virá numa atualização futura
 		'''
+}
+
+Elites: {
+	Dodged: Esquivou!
 }

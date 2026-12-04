@@ -96,6 +96,31 @@ namespace Cogpunk.Core.Systems
 			.Description("Summon projectiles that already roll Projectile.CritChance themselves; effects that make minions crit skip them.")
 			.RegisterBoolSet(false);
 
+		/// <summary>
+		/// Projectiles that are rusted cogs (0.17.0, user: "make so every rusted cog projectile should aply tetanus"): their
+		/// hits give Tetanus, to enemies from a player's cog and to players from an enemy's (the Tetanus rules in
+		/// <c>Content/Bosses/TrashTr0m/Buffs</c>). Set in the projectile's <c>SetStaticDefaults</c>:
+		/// <c>CogpunkSets.RustedCog[Type] = true;</c>
+		/// </summary>
+		public static bool[] RustedCog = ProjectileID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(RustedCog))
+			.Description("Projectiles that are rusted cogs: their hits give Tetanus.")
+			.RegisterBoolSet(false);
+
+		/// <summary>
+		/// Projectiles a suction (Trash-Tr0m's) never pulls or eats (0.17.1: the Star of Honor's star, "sucked to the middle of
+		/// his boddy, redenring it unreachable"): companions that are not shots. Set in the projectile's <c>SetStaticDefaults</c>:
+		/// <c>CogpunkSets.SuctionProof[Type] = true;</c>
+		/// </summary>
+		public static bool[] SuctionProof = ProjectileID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(SuctionProof))
+			.Description("Projectiles a suction never pulls or eats: companions that are not shots.")
+			.RegisterBoolSet(false);
+
+		/// <summary>Bounds-checked lookup of <see cref="SuctionProof"/>.</summary>
+		public static bool IsSuctionProof(int type) => type > ProjectileID.None && type < SuctionProof.Length && SuctionProof[type];
+
+		/// <summary>Bounds-checked lookup of <see cref="RustedCog"/>.</summary>
+		public static bool IsRustedCog(int type) => type > ProjectileID.None && type < RustedCog.Length && RustedCog[type];
+
 		/// <summary>Bounds-checked lookup of <see cref="RollsOwnCrit"/>.</summary>
 		public static bool RollsOwnCritType(int type) {
 			return type > ProjectileID.None && type < RollsOwnCrit.Length && RollsOwnCrit[type];

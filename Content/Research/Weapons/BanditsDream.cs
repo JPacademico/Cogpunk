@@ -39,7 +39,7 @@ namespace Cogpunk.Content.Research.Weapons
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
 			GunCylinderPlayer.Register(Type);                       // its own cylinder, not the revolver's (0.10.0)
-			GunRecoil.Register(Type, kickBackPx: 6.0f, kickUpRadians: 0.26f, durationTicks: 14);
+			GunRecoil.Register(Type, kickBackPx: 4.5f, kickUpRadians: 0.16f, durationTicks: 13);   // 0.17.0: a gentler kick (user: 'too exagerated')
 		}
 
 		public override void SetDefaults() {

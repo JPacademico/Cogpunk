@@ -15,9 +15,7 @@ Outputs:
     Content/OldBrassTown/NPCs/Sheriff.png, _Far.png, _Near.png, _Glow.png
     Content/OldBrassTown/NPCs/SheriffRigData.cs
     Content/OldBrassTown/Projectiles/SheriffStar.png, _Glow.png
-    Content/OldBrassTown/Minions/SheriffStarMinion.png, _Glow.png
-    Content/OldBrassTown/Minions/SheriffBadge.png
-    Content/OldBrassTown/Minions/SheriffStarBuff.png
+    (until 0.17.0 also the Sheriff Badge, its minion star and buff icon, Content/OldBrassTown/Minions/: removed)
     Content/OldBrassTown/Gores/Sheriff_GoreHead.png, _GoreHat.png, _GoreBadge.png
 """
 import argparse
@@ -404,11 +402,8 @@ def export_all():
     sheet, glow = star_sheets("ember")
     export(sheet, OUT + "Projectiles/SheriffStar.png")
     export(glow, OUT + "Projectiles/SheriffStar_Glow.png")
-    sheet, glow = star_sheets("aether")
-    export(sheet, OUT + "Minions/SheriffStarMinion.png")
-    export(glow, OUT + "Minions/SheriffStarMinion_Glow.png")
-    export(badge_icon(), OUT + "Minions/SheriffBadge.png")
-    export(buff_icon(), OUT + "Minions/SheriffStarBuff.png")
+    # 0.17.0 (user: "remove the sherif badge item (the summon weapon). it will not be used anymore"): the badge, its minion
+    # star and its buff icon are no longer exported (the Sheriff's own stars above are kept).
     for name, im in gores().items():
         export(im, OUT + "Gores/" + name + ".png")
 

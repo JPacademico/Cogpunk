@@ -12,7 +12,10 @@ Writes <date>_weapon-<scene>.gif|png:
               and coming back (27 x 2.0, then x1.1 under Tetanus).
     launcher  (0.15.0, 2026-12-03) the rhythm: two lumps of chewed scrap (dead straight, no gravity, 18 ticks apart),
               then the big ball on a gravity arc (one bounce) with its 31-tick recoil, twice over, at a dummy; every hit
-              bursts (impact sheet). Until 0.15.0 the ball was the right click (2026-10-27 proof, deleted).
+              bursts (impact sheet). Until 0.15.0 the ball was the right click (2026-10-27 proof, deleted). 0.17.0
+              (2026-12-04, --date 2026-12-04): the ball kicks its shooter back (ScrapLauncher.BallKickback, slowed by
+              vanilla's 0.2 runSlowdown in vanilla's order: 1.5 tiles a ball), tile marks under the start; the 2026-12-03
+              proof deleted.
     held      PNG: the smaller Scrap Launcher held at three aims, placed the way vanilla draws guns.
     scrapmancer  (0.15.0) the tome held out, its junk shockwave rolling at 10 px a tick over a 2-tile step, hitting the
               first five of seven enemies (each once, thrown along its path) and breaking on the fifth.
@@ -355,7 +358,10 @@ def scene_launcher(out, font):
     mouse click"): the trigger held, the launcher fires two lumps of chewed scrap (straight, no gravity) UseTime apart and
     then the big ball (gravity, one bounce, x3 damage, x1.6 knockback) with its BigShotUseTime recoil, twice over, at a
     dummy 22 tiles out; the ball is lobbed on the low arc through the cursor (on the dummy). Every attack costs the same
-    steam. Every hit bursts (impact sheet)."""
+    steam. Every hit bursts (impact sheet). 0.17.0 (user, 2026-12-04: "the third stronger attack of the scraplauncher
+    should knockback the player when fired to add more impact. 1,5 block knockback"): the ball throws its shooter back at
+    BallKickback, in vanilla's order (decompiled Player.Update: HorizontalMovement's 0.2 runSlowdown, the move, then the
+    item check that fires), so 1.5 tiles a ball."""
     gun = load(W_DIR + "ScrapLauncher.png")
     chunk = frames(W_DIR + "ScrapLauncherChunk.png", 32, 32, 34, 3)
     ball = frames(W_DIR + "ScrapLauncherBall.png", 60, 60, 62, 4)
@@ -363,8 +369,10 @@ def scene_launcher(out, font):
     W, H, ground = 760, 300, 250
     bg = backdrop(W, H, ground)
     gif = Gif(font, (W, H))
-    pc = (70.0, ground - 21.0)
-    dummy = Enemy(collector_sprite(), 70 + 22 * 16, ground, kb=0.15, name="dummy")
+    pc = [110.0, ground - 21.0]
+    post = pc[0] + 22 * 16
+    start, pvx, kick_from = pc[0], 0.0, None
+    dummy = Enemy(collector_sprite(), post, ground, kb=0.15, name="dummy")
     shots, bursts = [], []                              # [x, y, vx, vy, kind, bounces, alive, frame, life] ; [x, y, big, t]
     every, dmg = int(KL["BallEvery"]), int(KL["Damage"])
     plan = [("ball" if (n + 1) % every == 0 else "chunk") for n in range(2 * every)] + ["rest"]
@@ -372,6 +380,10 @@ def scene_launcher(out, font):
     for n, kind in enumerate(plan):
         length = KL["UseTime"] if kind == "chunk" else (KL["BigShotUseTime"] if kind == "ball" else 70)
         for t in range(length):
+            # vanilla's order (decompiled Player.Update): HorizontalMovement (a player not running slows by runSlowdown,
+            # 0.2 a tick, on the ground), the move, then the item check that fires and kicks
+            pvx = pvx + 0.2 if pvx < -0.2 else (pvx - 0.2 if pvx > 0.2 else 0.0)
+            pc[0] += pvx
             if t == 0 and kind != "rest":
                 mx, my = pc[0] + 30, pc[1]                 # the muzzle; the cursor is on the dummy's middle
                 if kind == "ball":                         # ScrapLauncher.LobVelocity: the low arc through the cursor
@@ -380,6 +392,8 @@ def scene_launcher(out, font):
                     vx, vy = KL["ChunkSpeed"], 0.0
                 shots.append([mx, my, vx, vy, kind, 0, True, 0, 0])
                 log.append((tick, kind, round(vx, 2), round(vy, 2)))
+                if kind == "ball":
+                    pvx, kick_from = -KL["BallKickback"], pc[0]      # ScrapLauncher.Kickback: away from the aim
             for s in shots:
                 if not s[6]:
                     continue
@@ -411,12 +425,15 @@ def scene_launcher(out, font):
                 if tick % 5 == 0:
                     s[7] = (s[7] + 1) % (4 if s[4] == "ball" else 3)
             dummy.step()
-            dummy.vx -= (dummy.x - (70 + 22 * 16)) * 0.02     # a training dummy springs back to its post
+            dummy.vx -= (dummy.x - post) * 0.02             # a training dummy springs back to its post
             for b in bursts:
                 b[3] += 1
             bursts[:] = [b for b in bursts if b[3] < 5 * 3]
             if tick % TPF == 0:
                 img = bg.copy()
+                marks = ImageDraw.Draw(img)
+                for m in range(-4, 2):                    # tile marks under the start
+                    marks.line([start + m * 16, ground + 6, start + m * 16, ground + 14], fill=(70, 50, 32, 255))
                 dummy.draw(img, gif, tick)
                 img.alpha_composite(player_sprite(), (int(pc[0] - 20), int(pc[1] - 35)))
                 hx, hy = pc[0] - 2, pc[1]                 # Main.DrawPlayerItemPos: the sprite's centre on MountedCenter
@@ -430,7 +447,7 @@ def scene_launcher(out, font):
                 for (x, y, is_big, bt) in bursts:
                     fr = (big if is_big else small)[min(4, bt // 3)]
                     img.alpha_composite(fr, (int(x - fr.width / 2), int(y - fr.height / 2)))
-                gif.text(img, (14, 10), "Scrap Launcher (0.15.0): every third attack is the big ball - no right click", font=gif.big)
+                gif.text(img, (14, 10), "Scrap Launcher (0.17.0): the big ball (every third attack) kicks you back", font=gif.big)
                 k = n % every if kind != "rest" else -1
                 for j in range(every):
                     label = "BALL x%.1f" % KL["BigShotMultiplier"] if j == every - 1 else "scrap %d" % (j + 1)
@@ -438,6 +455,9 @@ def scene_launcher(out, font):
                     gif.text(img, (14 + j * 120, 40), ("> " if on else "  ") + label, fill=(255, 199, 90) if on else (170, 176, 186))
                 gif.text(img, (14, 62), "%d dmg, %d ticks | ball %d dmg, %d ticks, lobbed through the cursor | %d steam an attack"
                          % (dmg, KL["UseTime"], int(dmg * KL["BigShotMultiplier"]), KL["BigShotUseTime"], KL["Steam"]))
+                if kick_from is not None:
+                    gif.text(img, (14, 84), "the ball's kick: thrown back %.1f tiles (%.1f in all)" % ((kick_from - pc[0]) / 16,
+                             (start - pc[0]) / 16), fill=(255, 199, 90))
                 gif.push(img)
             tick += 1
     gif.save(out)

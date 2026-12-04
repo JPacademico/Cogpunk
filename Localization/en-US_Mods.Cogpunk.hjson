@@ -20,6 +20,16 @@ Configs: {
 			Label: Reduce flashing
 			Tooltip: Tones down bright flashes and strobing effects.
 		}
+
+		WaterReflections: {
+			Label: Water reflections
+			Tooltip: Water mirrors what is above it, with gentle ripples. Needs the Color or White lighting mode.
+		}
+
+		WaterReflectionStrength: {
+			Label: Water reflection strength
+			Tooltip: How strongly the water mirrors the world above it.
+		}
 	}
 
 	CogpunkServerConfig: {
@@ -526,17 +536,6 @@ Items: {
 			'''
 	}
 
-	SheriffBadge: {
-		DisplayName: Sheriff Badge
-		Tooltip:
-			'''
-			Deputizes a sheriff star that rides over your head and fights for you
-			Each star takes one minion slot
-			Stars fly at your enemies and come back, hitting everything in their way
-			'The law is whoever is holding the badge'
-			'''
-	}
-
 	SheriffsRevolver: {
 		DisplayName: Sheriff's Revolver
 		Tooltip:
@@ -733,6 +732,17 @@ Items: {
 			It lodges where it strikes; shots that hit near it deal 20% more damage to that enemy
 			It comes back for a new target when the enemy dies or you leave it behind
 			'Wear it with pride, or not at all'
+			'''
+	}
+
+	BagOfCogs: {
+		DisplayName: Bag of Cogs
+		Tooltip:
+			'''
+			Throws a burst of 5 rusted cogs of different sizes that bounce and fall
+			Bigger cogs hit harder but fly slower
+			Inflicts Tetanus
+			'Shake well before use'
 			'''
 	}
 
@@ -1344,11 +1354,6 @@ Buffs: {
 		Description: Summons deal more damage to this enemy
 	}
 
-	SheriffStarBuff: {
-		DisplayName: Sheriff Stars
-		Description: The law rides over your head
-	}
-
 	ConductorCurse: {
 		DisplayName: Conductor's Curse
 		Description: You take 25% more damage from the ghost train and its ghosts
@@ -1743,7 +1748,6 @@ Projectiles: {
 	RustyBullet.DisplayName: Rusty Bullet
 	SheriffStar.DisplayName: Sheriff Star
 	DinamitromBlast.DisplayName: Dynamite Blast
-	SheriffStarMinion.DisplayName: Sheriff Star
 	SheriffsBullet.DisplayName: Sheriff's Bullet
 	GhostTrain.DisplayName: Ghost Train
 	ConductorFlame.DisplayName: Cursed Bolt
@@ -1789,6 +1793,7 @@ Projectiles: {
 	PrismVolley.DisplayName: Prism Laser
 	MushroomBlast.DisplayName: Mushroom Blast
 	StarOfHonorStar.DisplayName: Sheriff's Star
+	BagOfCogsCog.DisplayName: Rusted Cog
 	HandMadeBullet.DisplayName: Hand-made Slug
 	DrillerExtractorProjectile.DisplayName: Driller Extractor
 }
@@ -1826,10 +1831,7 @@ Tiles: {
 		SealedSay: A primordial shield hums around the stone. Its guardian still lives.
 	}
 
-	WantedPosterTile: {
-		MapEntry: Wanted Poster
-	}
-
+	WantedPosterTile.MapEntry: Wanted Poster
 	FundamentalBrickTile.MapEntry: Fundamental Brick
 	FundamentalCoralTile.MapEntry: Coralstone
 	FundamentalRuneTile.MapEntry: Rune Brick
@@ -1878,6 +1880,7 @@ WorldGen: {
 	Junkyard: Dumping the Junkyard
 	ScrappyTrunks: Rusting some old chests
 	GlassContainers: Hiding glass steam tanks
+	BagsOfCogs: Filling bags with rusted cogs
 	RustedNails: Dropping rusted nails in old chests
 	OldBrassTown: Building Westworld
 	Coghaven: Raising a jade palace into the clouds
@@ -1969,11 +1972,13 @@ Secrets: {
 	StonesAligned: All five Fundamental Stones are awake.
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Ghedalari script. Some Fundamental Stone may teach you this word.
+
 	Wanted: {
 		Taken: "{0} tore down a wanted poster: Procurado: Trio Parada Dura!"
 		Done: The Wanted Bandit has been brought to justice! Procurado: Trio Parada Dura is over.
-		LastSeen: "Last seen at: {0}"
+		LastSeen: Last seen at: {0}
 		TakeDown: Wanted Poster (right-click to take it down)
+
 		Biomes: {
 			Forest: the Forest
 			Desert: the Desert
@@ -2123,9 +2128,15 @@ Research: {
 			DisplayName: thats punk!
 			Description: It seems to have came from outter space. Maybe similar metal can chop it down
 		}
+
 		TrioParadaDura: {
-			DisplayName: "Procurado: Trio Parada Dura"
+			DisplayName: Procurado: Trio Parada Dura
 			Description: A wanted poster torn from a townsperson's wall: a bandit leader and his two henchmen roam the land, never two days in the same place. Track the leader down and bring him to justice.
+		}
+
+		Manamaxxing: {
+			DisplayName: Manamaxxing
+			Description: Mana potions restore 20 more mana
 		}
 
 		TheBasics: {
@@ -2566,16 +2577,19 @@ Artifacts: {
 	CantDrop: Artifacts can't be dropped, trashed or sold: use a chest to pass one on
 	Found: Found
 	DuplicateVanished: "{0} dissolved into dust — this world already holds one."
-	Lore.ArtifactJadeCursedGlaives:
-		'''
-		Twin blades of a jade-shaper, cursed by the stone they shaped.
-		They surface only from those already turned to jade.
-		'''
-	Lore.ArtifactStarOfHonor:
-		'''
-		The badge of a sheriff no outlaw ever outran.
-		It was last pinned to the coat of the man on the wanted poster.
-		'''
+
+	Lore: {
+		ArtifactJadeCursedGlaives:
+			'''
+			Twin blades of a jade-shaper, cursed by the stone they shaped.
+			They surface only from those already turned to jade.
+			'''
+		ArtifactStarOfHonor:
+			'''
+			The badge of a sheriff no outlaw ever outran.
+			It was last pinned to the coat of the man on the wanted poster.
+			'''
+	}
 }
 
 Banners: {
@@ -2590,4 +2604,8 @@ Equipment: {
 		Cogpunk Slot (locked)
 		A way to unlock it is coming in a future update
 		'''
+}
+
+Elites: {
+	Dodged: Dodged!
 }

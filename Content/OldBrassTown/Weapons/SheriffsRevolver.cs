@@ -25,7 +25,7 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 	public class SheriffsRevolver : CogpunkItem, ISteamSkill
 	{
 		public const int Damage = 26, UseTime = 23;
-		public const int BurstSteamCost = 20;
+		public const int BurstSteamCost = 15;                        // 0.17.0 (user: 'the spray skill from sheriff revolver should cost 15 steam now'; 20 before)
 		public const int BurstInterval = 4;
 		public const float AimSpread = 1f;
 		public const float ShotSpeed = 16f;                         // px per update: 32 px/tick (the bullet updates twice a tick)
@@ -43,7 +43,7 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
 			GunCylinderPlayer.Register(Type);                       // its own cylinder (0.10.0)
-			Core.Visuals.GunRecoil.Register(Type, kickBackPx: 5.5f, kickUpRadians: 0.30f, durationTicks: 13);
+			Core.Visuals.GunRecoil.Register(Type, kickBackPx: 4f, kickUpRadians: 0.18f, durationTicks: 12);   // 0.17.0: a gentler kick (user: 'too exagerated')
 		}
 
 		public override void SetDefaults() {

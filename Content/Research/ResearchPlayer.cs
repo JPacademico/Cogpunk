@@ -166,6 +166,15 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
+		/// <summary>Manamaxxing (0.17.0): every item that restores mana (the mana potions) restores <see
+		/// cref="ResearchNodes.ManamaxxingBonus"/> more. Vanilla asks this for a quick heal's choice and the real heal alike
+		/// (decompiled <c>Player.GetHealMana</c>), so the potion the quick key picks counts it too.</summary>
+		public override void GetHealMana(Item item, bool quickHeal, ref int healValue) {
+			if (healValue > 0 && item.healMana > 0 && Has(ResearchNodes.Manamaxxing)) {
+				healValue += ResearchNodes.ManamaxxingBonus;
+			}
+		}
+
 		/// <summary>The fishing player's client, as a catch is made: a crate reveals Crate Expectations.</summary>
 		public override void ModifyCaughtFish(Item fish) {
 			if (Player.whoAmI != Main.myPlayer || fish == null || fish.IsAir || (found & FoundCrate) != 0) {

@@ -14,7 +14,7 @@ namespace Cogpunk.Content.OldBrassTown.Items
 	public class LawBoots : CogpunkItem
 	{
 		public const int Defense = 4;
-		public const int AmmoSavePercent = 10;
+		public const int AmmoSavePercent = 20;                       // 0.17.0 (user: 'law boots should give 20% chance to not consume instead of 10%')
 		public const int BarCost = 10, FeatherCost = 3, SilkCost = 6;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(AmmoSavePercent);

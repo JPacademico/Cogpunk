@@ -18,13 +18,14 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 	/// once, off the first wall it strikes, and the bounce turns it at the nearest enemy in sight within <see
 	/// cref="BounceRange"/>; with nobody to turn to it glances off the wall as a ricochet would. Any enemy it hits
 	/// ends it; so does its second wall.
-	/// <para>A ricochet hits harder: every hit after the bounce deals <see cref="RicochetBonus"/>x. A thin smoke
-	/// trail follows it and fades in half a second.</para>
+	/// <para>A ricochet hits harder: every hit after the bounce deals <see cref="RicochetBonus"/>x (x1.5 until 0.17.0, user:
+	/// "nerf sheriff revolver and badits dream so the ricochet bulets only add 20% damage"). A thin smoke trail follows it and
+	/// fades in half a second.</para>
 	/// </summary>
 	public class SheriffsBullet : CogpunkProjectile
 	{
 		public const int Headings = 16;
-		public const float RicochetBonus = 1.5f;
+		public const float RicochetBonus = 1.2f;
 		public const int Lifetime = 240;                        // updates (two a tick): 2 s
 		public const float BounceRange = 40f * 16f;
 		private const int Cell = 14, Stride = 16;

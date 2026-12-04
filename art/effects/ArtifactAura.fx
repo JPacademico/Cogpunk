@@ -12,8 +12,10 @@ float3 uColor;             // jade
 float3 uSecondaryColor;    // gold
 float uOpacity;
 float uTime;
-float2 uScreenPosition;    // the view's top-left, world px (zoom folded in)
-float2 uScreenResolution;  // the view's size, world px
+float2 uViewTopLeft;       // the view's top-left, world px (zoom folded in): set by ArtifactAuraShaderData (0.17.0); vanilla's
+                           // uScreenPosition is shifted by offScreenRange (decompiled ScreenShaderData.Apply) and put the bend
+                           // 192 px off the item
+float2 uViewSize;          // the view's size, world px
 float uIntensity;
 float4 uArtifacts[2];      // xy centre, z radius (world px), w strength (0: unused)
 
@@ -36,7 +38,7 @@ float Noise(float2 p)
 
 float4 MainPS(float2 coords : TEXCOORD0) : COLOR0
 {
-    float2 world = uScreenPosition + coords * uScreenResolution;
+    float2 world = uViewTopLeft + coords * uViewSize;
     float2 cell = (floor(world * 0.5) + 0.5) * 2.0;
     float2 offset = float2(0.0, 0.0);
     float3 glow = float3(0.0, 0.0, 0.0);
@@ -62,8 +64,8 @@ float4 MainPS(float2 coords : TEXCOORD0) : COLOR0
         glow += c * (ring * 0.24 + rays * 0.32) * w;
     }
     offset = round(offset * 0.5) * 2.0;
-    float2 uv = coords + offset / uScreenResolution;
-    float2 split = offset / uScreenResolution * 0.45;
+    float2 uv = coords + offset / uViewSize;
+    float2 split = offset / uViewSize * 0.45;
     float4 colour;
     colour.r = tex2D(uImage0, uv + split).r;
     colour.g = tex2D(uImage0, uv).g;

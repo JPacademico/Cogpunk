@@ -36,6 +36,10 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		private ref float Bounces => ref Projectile.ai[0];
 
+		public override void SetStaticDefaults() {
+			Core.Systems.CogpunkSets.RustedCog[Type] = true;           // a Rusted Cog: its hit gives Tetanus (0.17.0)
+		}
+
 		public override void SetDefaults() {
 			Projectile.width = 18;
 			Projectile.height = 18;

@@ -34,6 +34,10 @@ namespace Cogpunk.Content.Scrap.Armor
 
 		private ref float Bounces => ref Projectile.ai[0];
 
+		public override void SetStaticDefaults() {
+			Core.Systems.CogpunkSets.RustedCog[Type] = true;           // its hit gives Tetanus (0.17.0); the elites' bouncing cog too
+		}
+
 		public override void SetDefaults() {
 			Projectile.width = Size;
 			Projectile.height = Size;

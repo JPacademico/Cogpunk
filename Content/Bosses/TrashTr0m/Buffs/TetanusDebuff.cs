@@ -1,5 +1,6 @@
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ID;
@@ -70,8 +71,11 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Buffs
 	/// <summary>
 	/// The machines that give Tetanus on touch: the Mech Army's robots (Annoy-o-Tron, Boombot, the Jaeger, the Mech
 	/// Walker, the Rogue Mice Bot), Westworld's (the Brass Bandit, the Dinamitrom, the Mechanical Bull, the Sheriff)
-	/// and the Junkyard's (the Rust Collector and Trash-Tr0m). Their contact hit gives the player <see
-	/// cref="TouchTicks"/> ticks of Tetanus.
+	/// and the Junkyard's (the Rust Collector and Trash-Tr0m); since 0.17.0 (user: "make so all mech enemies aply tetanus
+	/// on contact (not on projectyles, unless its a rusted cog)") every enemy in <see cref="CogpunkSets.Mechanical"/> as well
+	/// (Cogpunk's machines and vanilla's: the mechanical bosses and their parts and Probes, the Martians' machines, the Elf
+	/// Copter, the Deadly Sphere). Their contact hit gives the player <see cref="TouchTicks"/> ticks of Tetanus; their
+	/// projectiles don't, unless they are rusted cogs (<see cref="RustedCogTetanus"/>).
 	/// </summary>
 	public sealed class TetanusContactNPC : GlobalNPC
 	{
@@ -99,12 +103,39 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Buffs
 		}
 
 		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) {
-			return lateInstantiation && gives != null && entity.type > NPCID.None && entity.type < gives.Length && gives[entity.type];
+			return lateInstantiation && entity.type > NPCID.None && !entity.friendly
+				&& ((gives != null && entity.type < gives.Length && gives[entity.type]) || CogpunkSets.IsMechanical(entity));
 		}
 
 		public override void OnHitPlayer(NPC npc, Player target, Player.HurtInfo hurtInfo) {
 			if (target.whoAmI == Main.myPlayer) {
 				target.AddBuff(ModContent.BuffType<TetanusDebuff>(), TouchTicks);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Every rusted cog gives Tetanus (0.17.0, user: "make so every rusted cog projectile should aply tetanus"): a player's
+	/// cog (the Scrap armor's, the Cog-launcher's, the Bag of Cogs') to the enemy it hits for <see cref="EnemyTicks"/> ticks
+	/// (the owner's client, where vanilla works out the hit; <c>NPC.AddBuff</c> sends it), an enemy's cog (Trash-Tr0m's, the
+	/// elites' bouncing cogs) to the player it hits for <see cref="TetanusContactNPC.TouchTicks"/> (that player's own
+	/// client). Which projectiles are cogs: <see cref="CogpunkSets.RustedCog"/>.
+	/// </summary>
+	public sealed class RustedCogTetanus : GlobalProjectile
+	{
+		public const int EnemyTicks = Weapons.Tetanus.DebuffTicks;
+
+		public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) => lateInstantiation && CogpunkSets.IsRustedCog(entity.type);
+
+		public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone) {
+			if (projectile.owner == Main.myPlayer && target.active) {
+				target.AddBuff(ModContent.BuffType<TetanusDebuff>(), EnemyTicks);
+			}
+		}
+
+		public override void OnHitPlayer(Projectile projectile, Player target, Player.HurtInfo info) {
+			if (target.whoAmI == Main.myPlayer) {
+				target.AddBuff(ModContent.BuffType<TetanusDebuff>(), TetanusContactNPC.TouchTicks);
 			}
 		}
 	}
