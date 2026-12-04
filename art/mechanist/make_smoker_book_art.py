@@ -10,10 +10,13 @@ costs 8 steam". The look is my call:
   a little brass smokestack on its top edge, a curl of soot over it. Held like vanilla's spell tomes (useStyle Shoot).
 * The smoke: four puffs of soot (iron greys into the steam's), each a cluster of round lobes shaded as one soft mass lit
   from the top-left, a darker underside (no half-transparent pixels: the game fades the whole puff as it ages).
+  0.15.0 (user, 2026-12-03: "make the smoke bigger (almost player hight)"): a full puff stands 21 art px (42 game px,
+  the player's height) in a 24 px cell, and each puff has a young, smaller form (about 15 art px) it is laid as, so it
+  swells in two drawn steps instead of being scaled at runtime (it was drawn at x0.7-0.95: mixels, D4 rule 1).
 
 Outputs (Content/Mechanist/Weapons/):
     SmokerBook.png          the item, 28x34 (14x17 at 1x)
-    SmokerBookSmoke.png     4 puffs of 20x20 at 1x (40x40), 1 px apart (2 at 2x)
+    SmokerBookSmoke.png     8 puffs of 24x24 at 1x (48x48), 1 px apart (2 at 2x): 0-3 full, 4-7 the same puffs young
 """
 import argparse
 import math
@@ -31,8 +34,10 @@ from make_trashtr0m_art import export, to_image  # noqa: E402
 
 OUT = "Content/Mechanist/Weapons/"
 IR, G, IV, SM, K = (RAMP[k] for k in ("iron", "gilt", "ivory", "steam", "crimson"))
-PUFF = 20
+PUFF = 24                        # SmokerSmoke.PuffSize = 2x
 PUFFS = 4
+YOUNG_SCALE = 0.72               # a young puff's size against a full one's
+FULL_SCALE = 1.31                # 21 art px tall: the 0.14 puffs (16 px) x 1.31
 
 # The book by hand (14 x 17): o iron outline, 1-4 iron shades, g/G/H brass (gilt 3/6/8), p/P pages (ivory 3/5), d the dial,
 # n the needle, s the soot curl
@@ -72,46 +77,60 @@ def book():
     return to_image(px, 0, 0, 14, 17)
 
 
-def puff(seed):
-    """A soot puff: lobes (circles) round the middle make its shape; it is shaded as one soft mass (a bevel: the light from
-    the top-left falls on the edges facing it, the far edges sink into shadow), so no seams show between the lobes."""
+def puff(seed, scale=FULL_SCALE):
+    """A soot puff: a billow of round lobes (a big one in the middle, five round it). Each lobe is lit as a ball from the
+    top-left and the one nearest the viewer at a pixel shades it, so the puff reads as a cluster of billows; where two
+    lobes meet at the same depth a crease falls one step darker, and the underside's edge sinks into shadow. Banded in
+    five soot greys (iron into the steam's), no half-transparent pixels: the game fades the whole puff as it ages. The
+    same seed gives the same puff at every scale (its young and full forms). Until 0.15.0 the puff was shaded as one
+    bevelled mass, which went flat at the larger size."""
     rnd = random.Random(seed)
-    lobes = [(10.0, 10.5, 6.2)]
+    cx0, cy0 = PUFF / 2.0, PUFF / 2.0 + 0.5
+    lobes = [(cx0, cy0, 6.2 * scale, 0.0)]
     for k in range(5):
         a = k / 5.0 * math.tau + rnd.uniform(-0.4, 0.4)
-        lobes.append((10.0 + math.cos(a) * rnd.uniform(4.0, 5.0), 10.5 + math.sin(a) * rnd.uniform(3.4, 4.6), rnd.uniform(3.2, 4.4)))
-    mask = [[0.0] * (PUFF + 8) for _ in range(PUFF + 8)]           # 4 px of margin round the cell
-    shape = set()
+        lobes.append((cx0 + math.cos(a) * rnd.uniform(4.0, 5.0) * scale, cy0 + math.sin(a) * rnd.uniform(3.4, 4.6) * scale,
+                      rnd.uniform(3.2, 4.4) * scale, 0.6 * scale if math.sin(a) < 0.2 else -0.8 * scale))
+    light = (-0.55, -0.62, 0.56)                                  # from the top-left, towards the viewer
+    ramp = (IR[1], IR[2], IR[3], SM[0], SM[1])                     # soot greys, lighter than iron: smoke, not stone
+    px, depth = {}, {}
     for y in range(PUFF):
         for x in range(PUFF):
-            if any((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r for (cx, cy, r) in lobes):
-                shape.add((x, y))
-                mask[y + 4][x + 4] = 1.0
-
-    def soft(x, y):                                               # the mask averaged over a 5 x 5 square
-        tot = 0.0
-        for dy in range(-2, 3):
-            for dx in range(-2, 3):
-                yy, xx = y + 4 + dy, x + 4 + dx
-                if 0 <= yy < PUFF + 8 and 0 <= xx < PUFF + 8:
-                    tot += mask[yy][xx]
-        return tot / 25.0
-
-    ramp = (IR[1], IR[2], IR[3], SM[0], SM[1])                     # soot greys, lighter than iron: smoke, not stone
-    px = {}
-    for (x, y) in shape:
-        v = soft(x + 2, y + 2) - soft(x - 2, y - 2)               # > 0 where the light's side is open (the lit rim)
-        k = 4 if v > 0.5 else 3 if v > 0.22 else 2 if v > -0.18 else 1 if v > -0.5 else 0
-        if (x + 1, y) not in shape or (x, y + 1) not in shape:
+            best = second = None
+            for (cx, cy, r, front) in lobes:
+                dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                d2 = dx * dx + dy * dy
+                if d2 > r * r:
+                    continue
+                h = math.sqrt(r * r - d2)
+                z = h + front                                     # how near the viewer the lobe's skin is here
+                if best is None or z > best[0]:
+                    second = best
+                    best = (z, dx / r, dy / r, h / r)
+                elif second is None or z > second[0]:
+                    second = (z, dx / r, dy / r, h / r)
+            if best is None:
+                continue
+            _, nx, ny, nz = best
+            lit = nx * light[0] + ny * light[1] + nz * light[2]
+            k = 4 if lit > 0.78 else 3 if lit > 0.48 else 2 if lit > 0.12 else 1 if lit > -0.25 else 0
+            if second is not None and best[0] - second[0] < 0.9 and k > 1:
+                k -= 1                                            # the crease between two billows
+            px[(x, y)] = k
+            depth[(x, y)] = best[0]
+    out = {}
+    for (x, y), k in px.items():
+        if (x + 1, y) not in px or (x, y + 1) not in px:
             k = min(k, 1)                                         # the underside's edge
-        px[(x, y)] = ramp[k]
-    return to_image(px, 0, 0, PUFF, PUFF)
+        out[(x, y)] = ramp[k]
+    return to_image(out, 0, 0, PUFF, PUFF)
 
 
 def smoke_sheet():
-    out = Image.new("RGBA", (PUFF, PUFFS * (PUFF + 1) - 1), (0, 0, 0, 0))
+    out = Image.new("RGBA", (PUFF, 2 * PUFFS * (PUFF + 1) - 1), (0, 0, 0, 0))
     for k in range(PUFFS):
         out.alpha_composite(puff(1900 + k * 7), (0, k * (PUFF + 1)))
+        out.alpha_composite(puff(1900 + k * 7, FULL_SCALE * YOUNG_SCALE), (0, (PUFFS + k) * (PUFF + 1)))
     return out
 
 

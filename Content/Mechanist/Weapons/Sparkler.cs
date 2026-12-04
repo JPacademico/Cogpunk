@@ -21,7 +21,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	{
 		public const int Cost = 2;
 		public const int Damage = 16;
-		public const int CritOffset = -1;
 		public const int SparkCount = 4;
 		public const int UseTime = 48;
 		public const float SpreadDegrees = 24f;
@@ -38,7 +37,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = CritOffset;
 			Item.knockBack = Knockback;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.useStyle = ItemUseStyleID.Shoot;

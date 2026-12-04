@@ -20,7 +20,6 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	public class JadeCursedGlaives : CogpunkItem, ISteamSkill
 	{
 		public const int Damage = 35;
-		public const int CritBonus = 8;
 		public const float PetrifiedBonus = 1.5f;
 		public const int UseTime = 16;
 		public const float Knockback = 3.5f;
@@ -46,7 +45,6 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			Item.height = 26;
 			Item.DamageType = DamageClass.Melee;
 			Item.damage = Damage;
-			Item.crit = CritBonus;
 			Item.knockBack = Knockback;
 			Item.useTime = UseTime;
 			Item.useAnimation = UseTime;

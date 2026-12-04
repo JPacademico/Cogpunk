@@ -457,10 +457,15 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>
 		/// "Hit the Joints": every hit, any class, on a machine (<see cref="Core.Systems.CogpunkSets.Mechanical"/>).
+		/// "Elite Slayer": every hit on an elite (its rank synced with the NPC, read from the root of linked parts), the
+		/// same way. Both run where vanilla works out the player's hit, so the owner decides.
 		/// </summary>
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			if (Has(ResearchNodes.HitTheJoints) && Core.Systems.CogpunkSets.IsMechanical(target)) {
 				modifiers.SourceDamage *= 1f + ResearchNodes.HitTheJointsBonus;
+			}
+			if (Has(ResearchNodes.EliteSlayer) && Elites.EliteNPC.IsElite(target)) {
+				modifiers.SourceDamage *= 1f + ResearchNodes.EliteSlayerBonus;
 			}
 		}
 
@@ -703,6 +708,10 @@ namespace Cogpunk.Content.Research
 			ResearchNode secret = ResearchNodes.Get(ResearchNodes.ThatsPunk);
 			if (!Has(secret) && ModContent.GetInstance<MetalCactusSystem>().CanDiscover(Player)) {
 				DiscoverSecret(secret);
+			}
+			ResearchNode trio = ResearchNodes.Get(ResearchNodes.TrioParadaDura);
+			if (trio != null && !Has(trio) && Secrets.Wanted.WantedPosterSystem.Taken) {
+				DiscoverSecret(trio);                                // the poster was taken in this world (by anyone, before or since)
 			}
 			CheckReveals();
 			if (AllGemStaffs && !reportedStaffs && !ResearchWorld.AllGemStaffs) {

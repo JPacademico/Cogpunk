@@ -20,12 +20,16 @@ Frames (the C# picks them from the synced state):
     Land 7       the squash on landing
 The same frames are the player's toad form while polymorphed by the Fungimancer (Content/Bosses/Fungimancer/Polymorph).
 
-Also: the spore cloud (Projectiles/SporeCloud.png, 32 x 32 art, 6 frames: billowing then thinning) that it bursts into and that
-the Fungimancer's falling mushrooms leave; built, not drawn (a value per pixel from a few drifting blobs and noise, cut at
-thresholds, banded with edge dither; the brightest small and in the middle).
+Also: the spore cloud (Projectiles/SporeCloud.png, 32 x 32 art, CLOUD_FRAMES frames over its 1.5 s: billowing, swirling, then
+thinning away) that it bursts into and that the Fungimancer's falling mushrooms leave; built, not drawn (a value per pixel
+from drifting, turning blobs and noise, cut at thresholds, banded with edge dither; the brightest small and in the middle).
+0.16.0 (user: "the animation for the confusion spore cloud ... should have more animation frames so it does not look
+"laggy", also make a bit more translucent so it actualy looks like a gas"): 15 frames of 6 ticks instead of 6 of 15, every
+blob moving a little each frame (they turn round the middle and drift out), no hard outline but a dithered fringe (a gas has
+no edge), drawn at 55% in the game (SporeCloud.Opacity) and its hurt box per frame written to SporeCloudData.cs.
 
 Outputs (Content/Bosses/Fungimancer/): NPCs/Toadstool.png (middle), NPCs/Toadstool_Far.png, NPCs/Toadstool_Glow.png,
-NPCs/ToadstoolRigData.cs, Projectiles/SporeCloud.png.
+NPCs/ToadstoolRigData.cs, Projectiles/SporeCloud.png, Projectiles/SporeCloudData.cs.
 """
 import argparse
 import math
@@ -201,54 +205,94 @@ def write_rig(path, frames):
 
 # --- the spore cloud --------------------------------------------------------------------------------------------------------
 CLOUD = 32
-CLOUD_FRAMES = 6
+CLOUD_FRAMES = 15                                           # SporeCloud.cs: Lifetime 90 / 6 ticks a frame
 CLOUD_RAMP = (AM[0], AM[1], AM[2], AM[3], AM[4], AM[5])
+CLOUD_SHIFT = (-2.5, 0.5)                                   # the blobs' union over the whole life centred in the cell
+
+
+def _ease_out(x):
+    x = max(0.0, min(1.0, x))
+    return 1.0 - (1.0 - x) ** 2
+
+
+def _ease_in(x):
+    x = max(0.0, min(1.0, x))
+    return x * x
+
+
+def cloud_value(k, seed=7):
+    """The cloud's value per pixel in frame k (0 = nothing): blobs that swell in a third of its life, turn slowly round the
+    middle and drift out, times a soft noise that moves with them, less a thinning that eats it from the edges in its second
+    half. Continuous in k, so every frame is a small step from the last."""
+    u = k / (CLOUD_FRAMES - 1)
+    rnd = random.Random(seed)
+    blobs = [(rnd.uniform(-8, 8), rnd.uniform(-8, 8), rnd.uniform(6.5, 9.5), rnd.uniform(0, math.tau)) for _ in range(9)]
+    mx = sum(b[0] for b in blobs) / len(blobs)
+    my = sum(b[1] for b in blobs) / len(blobs)
+    blobs = [(bx - mx, by - my, r, ph) for (bx, by, r, ph) in blobs]          # centred, so it never runs off the cell
+    grow = 0.58 + 0.40 * _ease_out(u / 0.32) - 0.2 * _ease_in((u - 0.55) / 0.45)
+    spread = 0.55 + 0.42 * _ease_out(u)
+    thin = 0.64 * _ease_in((u - 0.34) / 0.66) ** 0.9
+    turn = 0.9 * u                                          # radians the whole cloud has turned
+    c = CLOUD / 2
+    v = {}
+    for y in range(CLOUD):
+        for x in range(CLOUD):
+            best = 0.0
+            for (bx, by, r, ph) in blobs:
+                rx = bx * math.cos(turn) - by * math.sin(turn)
+                ry = bx * math.sin(turn) + by * math.cos(turn)
+                cx = c + rx * spread + math.cos(ph + u * 4.2) * 0.9 + CLOUD_SHIFT[0]
+                cy = c + ry * spread + math.sin(ph + u * 4.2) * 0.9 - u * 1.5 + CLOUD_SHIFT[1]   # it rises a little
+                d = math.hypot(x + 0.5 - cx, y + 0.5 - cy) / (r * grow)
+                best = max(best, 1.0 - d)
+            n = 0.5 + 0.5 * math.sin(x * 0.9 + y * 0.7 + u * 6.0) * math.cos(x * 0.5 - y * 1.1 - u * 4.5)
+            val = best * (0.82 + 0.18 * n) - thin
+            if val > 0.0:
+                v[(x, y)] = val
+    return v
 
 
 def spore_cloud(k, seed=7):
-    """Frame k of the cloud: blobs that drift out and grow then thin; a value per pixel (blobs x soft noise), cut into the
-    amethyst ramp's bands with a checker only at band edges; teal specks of glowing spores scattered in it."""
-    rnd = random.Random(seed)
-    blobs = [(rnd.uniform(-8, 8), rnd.uniform(-8, 8), rnd.uniform(6.5, 9.5), rnd.uniform(0, math.tau)) for _ in range(9)]
-    grow = (0.6, 0.9, 1.05, 1.05, 0.95, 0.82)[k]
-    thin = (0.0, 0.0, 0.05, 0.18, 0.36, 0.55)[k]
-    spread = (0.55, 0.8, 0.95, 1.02, 1.08, 1.12)[k]
+    """Frame k of the cloud: its value cut into the amethyst ramp's bands with a checker only at band edges; the faintest band
+    only on a checker (a gas has no edge: a dithered fringe instead of an outline); teal specks of glowing spores in it, a
+    fixed set that drifts out and twinkles."""
+    u = k / (CLOUD_FRAMES - 1)
+    v = cloud_value(k, seed)
     px = {}
-    c = CLOUD / 2
-    for y in range(CLOUD):
-        for x in range(CLOUD):
-            v = 0.0
-            for (bx, by, r, ph) in blobs:
-                cx = c + bx * spread + math.cos(ph + k * 0.5) * 0.8
-                cy = c + by * spread + math.sin(ph + k * 0.5) * 0.8
-                d = math.hypot(x + 0.5 - cx, y + 0.5 - cy) / (r * grow)
-                v = max(v, 1.0 - d)
-            n = 0.5 + 0.5 * math.sin(x * 0.9 + y * 0.7 + k) * math.cos(x * 0.5 - y * 1.1 - k * 0.7)
-            v = v * (0.82 + 0.18 * n) - thin
-            if v <= 0.06:
-                continue
-            band = min(5, int(v * 7.0))
-            frac = v * 7.0 - int(v * 7.0)
-            if (x + y) % 2 == 0 and frac > 0.8 and band < 5:
-                band += 1
-            px[(x, y)] = CLOUD_RAMP[max(1, band)]
-    # glowing spores: teal specks, a fixed set that drifts outwards
+    for (x, y), val in v.items():
+        if val <= 0.04:
+            continue
+        f = val * 7.0
+        band = min(5, int(f))
+        if (x + y) % 2 == 0 and f - int(f) > 0.8 and band < 5:
+            band += 1
+        if band <= 1:
+            if (x + y) % 2 == 0:
+                px[(x, y)] = CLOUD_RAMP[1]                  # the fringe: every other pixel
+            continue
+        px[(x, y)] = CLOUD_RAMP[band]
     spr = random.Random(seed + 1)
+    spread = 0.55 + 0.42 * _ease_out(u)
     for i in range(14):
-        a = spr.uniform(0, math.tau)
+        a = spr.uniform(0, math.tau) + 0.9 * u
         r = spr.uniform(2, 11) * spread
-        q = (int(c + math.cos(a) * r), int(c + math.sin(a) * r))
-        if q in px and (i + k) % 3:
+        q = (int(CLOUD / 2 + math.cos(a) * r + CLOUD_SHIFT[0]), int(CLOUD / 2 + math.sin(a) * r - u * 1.5 + CLOUD_SHIFT[1]))
+        if q in px and px[q] != CLOUD_RAMP[1] and (i + k) % 3:
             px[q] = CAP[6] if i % 2 else CAP[5]
-    # outline: the darkest amethyst round the cloud
-    edge = {}
-    for (x, y) in px:
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            q = (x + dx, y + dy)
-            if q not in px and 0 <= q[0] < CLOUD and 0 <= q[1] < CLOUD:
-                edge[q] = AM[0]
-    px.update(edge)
     return px
+
+
+def cloud_box(k):
+    """Frame k's hurt box, game px (2x): the cloud's thick part (bands 2 and up), centred like the sprite."""
+    px = spore_cloud(k)
+    thick = [(x, y) for (x, y), c in px.items() if c != CLOUD_RAMP[1]]
+    if not thick:
+        return 2, 2
+    xs, ys = [x for x, _ in thick], [y for _, y in thick]
+    half_w = max(CLOUD / 2 - min(xs), max(xs) + 1 - CLOUD / 2)
+    half_h = max(CLOUD / 2 - min(ys), max(ys) + 1 - CLOUD / 2)
+    return int(half_w * 4), int(half_h * 4)
 
 
 def cloud_sheet():
@@ -258,6 +302,25 @@ def cloud_sheet():
     return out
 
 
+def write_cloud_data(path):
+    boxes = [cloud_box(k) for k in range(CLOUD_FRAMES)]
+    L = ["// <auto-generated> by art/bosses/fungimancer/make_toadstool_art.py - do not edit by hand. </auto-generated>",
+         "namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles",
+         "{",
+         "\t/// <summary>The spore cloud's sheet (SporeCloud.png: equal frames of Cell px, 2 px under each) and each frame's hurt box,",
+         "\t/// game px, centred on the cloud: its thick part (the dithered fringe left out).</summary>",
+         "\tpublic static class SporeCloudData",
+         "\t{",
+         "\t\tpublic const int Frames = %d, Cell = %d;" % (CLOUD_FRAMES, CLOUD * 2),
+         "\t\tpublic static readonly byte[] Width = { %s };" % ", ".join(str(w) for w, _ in boxes),
+         "\t\tpublic static readonly byte[] Height = { %s };" % ", ".join(str(h) for _, h in boxes),
+         "\t}",
+         "}"]
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(L) + "\n")
+    print("wrote", path)
+
+
 def export_all():
     frames = [frame(p) for _, p in FRAMES]
     export(grid([to_image(f[0]) for f in frames]), OUT + "NPCs/Toadstool_Far.png")
@@ -265,12 +328,14 @@ def export_all():
     export(grid([to_image(f[2]) for f in frames]), OUT + "NPCs/Toadstool_Glow.png")
     write_rig(OUT + "NPCs/ToadstoolRigData.cs", frames)
     export(cloud_sheet(), OUT + "Projectiles/SporeCloud.png")
+    write_cloud_data(OUT + "Projectiles/SporeCloudData.cs")
     return frames
 
 
 def preview(path, frames, sc=6):
     cols = len(frames)
-    out = Image.new("RGBA", (cols * (W * sc + 6) + 6, 2 * (H * sc + 6) + 6 + CLOUD * sc // 2 + 12), (20, 20, 24, 255))
+    cols = max(cols, (CLOUD_FRAMES + 1) // 2)
+    out = Image.new("RGBA", (cols * (W * sc + 6) + 6, 2 * (H * sc + 6) + 6 + CLOUD * sc + 24), (20, 20, 24, 255))
     for row, bg in enumerate(((30, 34, 60), (170, 190, 210))):
         for k, (far, mid, glow) in enumerate(frames):
             im = Image.new("RGBA", (W, H), bg + (255,))
@@ -282,7 +347,9 @@ def preview(path, frames, sc=6):
     for k in range(CLOUD_FRAMES):
         im = Image.new("RGBA", (CLOUD, CLOUD), (30, 34, 60, 255))
         im.alpha_composite(to_image(spore_cloud(k), CLOUD, CLOUD))
-        out.alpha_composite(im.resize((CLOUD * sc // 2, CLOUD * sc // 2), Image.NEAREST), (6 + k * (CLOUD * sc // 2 + 6), y))
+        half = (CLOUD_FRAMES + 1) // 2
+        out.alpha_composite(im.resize((CLOUD * sc // 2, CLOUD * sc // 2), Image.NEAREST),
+                            (6 + k % half * (CLOUD * sc // 2 + 6), y + k // half * (CLOUD * sc // 2 + 6)))
     out.save(path)
     print("preview", path)
 

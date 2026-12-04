@@ -1,3 +1,4 @@
+using Cogpunk.Content.Junkyard.Items;
 using Cogpunk.Content.Junkyard.Tiles;
 using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Systems;
@@ -10,18 +11,20 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Accessories
 {
 	/// <summary>
-	/// Polished Cog: +<see cref="OverheatSpeedBonus"/>% movement speed while the wearer is <see cref="Overheat"/>ed,
-	/// so the forced run of a venting boiler carries them out of trouble. A Scrappy Trunk trinket (<see
-	/// cref="CogpunkSets.ScrappyTrunkTrinket"/>), or crafted at the Rust Polisher from <see cref="CogCost"/> Rusted
-	/// Cogs.
-	/// <para>It reads the Overheat buff, which vanilla syncs, rather than <see cref="SteamPlayer.Overheated"/>
-	/// (owner-only), so the speed is right on every side.
+	/// Polished Cog: +<see cref="SteamRegenBonus"/>% steam regeneration (<see cref="SteamPlayer.SteamRegenMultiplier"/>,
+	/// which scales every refill). A Scrappy Trunk trinket (<see cref="CogpunkSets.ScrappyTrunkTrinket"/>), or crafted
+	/// at the Rust Polisher from <see cref="CogCost"/> Rusted Cogs and <see cref="MetalCost"/> Polished Metal.
+	/// <para>0.15.0 (user, 2026-12-03: "polished cog should cost 40 rusted cogs and 5 polished metal now, but give +7%
+	/// steam regen instead of the speed while overheated"): until then +20% movement speed while overheated, from 60
+	/// Rusted Cogs. The steam is the owner's (<see cref="SteamPlayer"/>), so the bonus only matters on the owner's
+	/// client, where it is applied like every steam bonus (every side runs it harmlessly).</para>
+	/// </summary>
 	public class PolishedCog : CogpunkItem
 	{
-		public const int OverheatSpeedBonus = 20;
-		public const int CogCost = 60;
+		public const int SteamRegenBonus = 7;
+		public const int CogCost = 40, MetalCost = 5;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(OverheatSpeedBonus);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(SteamRegenBonus);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
@@ -37,14 +40,13 @@ namespace Cogpunk.Content.Mechanist.Accessories
 		}
 
 		public override void UpdateAccessory(Player player, bool hideVisual) {
-			if (player.HasBuff<Overheat>()) {
-				player.moveSpeed += OverheatSpeedBonus / 100f;
-			}
+			player.GetModPlayer<SteamPlayer>().SteamRegenMultiplier += SteamRegenBonus / 100f;
 		}
 
 		public override void AddRecipes() {
 			CreateRecipe()
 				.AddIngredient<RustedCog>(CogCost)
+				.AddIngredient<PolishedMetal>(MetalCost)
 				.AddTile<RustPolisherTile>()
 				.Register();
 		}

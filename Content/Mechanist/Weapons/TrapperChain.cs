@@ -25,7 +25,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = 0;                                 // + the player's base 4% = 4%
 			Item.knockBack = 6f;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.useStyle = ItemUseStyleID.Shoot;

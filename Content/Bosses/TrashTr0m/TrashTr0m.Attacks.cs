@@ -32,6 +32,11 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const int SuckTicks = 300;
 		public const int SuckRampTicks = 45;               // the pull builds up over the first 0.75 s
 		/// <summary>
+		/// The share of a projectile's damage that lands while it sucks (user, 2026-12-03: "while on the suck attack
+		/// trashtr0m should recieve 60% less damage from projectiles"): <see cref="ModifyHitByProjectile"/>.
+		/// </summary>
+		public const float SuckProjectileDamageTaken = 0.4f;
+		/// <summary>
 		/// The pull on a player, in px per tick, applied as a conveyor (added to the player's own movement and taken off
 		/// again after collision, <see cref="TrashTr0mPlayer"/>), so it simply subtracts from their run speed. Decompiled
 		/// <c>Player.HorizontalMovement</c>: running tops out at <c>maxRunSpeed</c> = 3 px/tick without accessories and

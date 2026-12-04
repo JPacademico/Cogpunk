@@ -35,8 +35,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 22;
-			Item.crit = 4;                               // + the player's base 4% = 8%
+			Item.damage = 20;                            // 0.15.0 (user, 2026-12-03): 'reduce scrappy wand damage to 20'
 			Item.knockBack = 1.5f;
 			Item.DamageType = DamageClass.Magic;
 			Item.mana = ManaPerBurst;

@@ -73,6 +73,15 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			bossSeen = Main.GameUpdateCount;
 		}
 
+		/// <summary>The Fungimancer tracked this tick or the last (every side runs its AI), or null; no search (per-tick callers).</summary>
+		public static NPC TrackedBoss() {
+			if (bossIndex >= 0 && bossIndex < Main.maxNPCs && Main.GameUpdateCount - bossSeen <= 2 && Main.npc[bossIndex].active
+				&& Main.npc[bossIndex].ModNPC is Fungimancer) {
+				return Main.npc[bossIndex];
+			}
+			return null;
+		}
+
 		/// <summary>True if a Fungimancer is alive (updated within two ticks, or found among the NPCs).</summary>
 		public static bool BossAlive() {
 			if (bossIndex >= 0 && bossIndex < Main.maxNPCs && Main.GameUpdateCount - bossSeen <= 2 && Main.npc[bossIndex].active

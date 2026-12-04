@@ -70,9 +70,10 @@ def main(vanilla):
     cog = sprite("Content/Scrap/Items/RustedCog.png")
     crowns = sprite(VISUALS / "EliteCrowns.png")
     infernal = sprite(VISUALS / "EliteCrownInfernal.png")
-    bronze = crowns.crop((0, 0, 32, 24))
-    silver = crowns.crop((0, 24, 32, 48))
-    gold = crowns.crop((0, 48, 32, 72))
+    cw, ch = (int(constant((VISUALS / "EliteVisuals.cs").read_text(encoding="utf-8"), n)) for n in ("CrownWidth", "CrownHeight"))
+    bronze = crowns.crop((0, 0, cw, ch))                 # 0.15.0: 26x20 cells (32x24 before), read from the C#
+    silver = crowns.crop((0, ch, cw, 2 * ch))
+    gold = crowns.crop((0, 2 * ch, cw, 3 * ch))
     bat_interval, cog_interval = (int(constant(EFFECTS, n)) for n in ("BatInterval", "CogInterval"))
     orbit, fire_interval, imp_frames, flight_frames, imp_frame_ticks = (
         int(constant(PROJECTILES, n)) for n in ("OrbitTicks", "FireInterval", "FrameCount", "FlightFrames", "FrameTicks")

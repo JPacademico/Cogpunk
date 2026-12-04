@@ -73,6 +73,8 @@ namespace Cogpunk.Content.Elites
 		private static bool CanRollElite(NPC npc) => IsEligibleEnemy(npc) && !CogpunkSets.IsBossOrMiniboss(npc);
 
 		public static EliteTier GetTier(NPC npc) => npc.TryGetGlobalNPC(out EliteNPC elite) ? elite.tier : EliteTier.None;
+		/// <summary>An elite of any rank, judged on the root of linked parts (the one that carries the rank).</summary>
+		public static bool IsElite(NPC npc) => GetTier(HitRoot(npc)) != EliteTier.None;
 		public static int GetShieldHits(NPC npc) => npc.TryGetGlobalNPC(out EliteNPC elite) ? elite.shieldHits : 0;
 		public static bool HasPower(NPC npc, ElitePower power) => npc.TryGetGlobalNPC(out EliteNPC elite) && (elite.powers & power) != 0;
 
@@ -94,7 +96,7 @@ namespace Cogpunk.Content.Elites
 		};
 
 		public override void OnSpawn(NPC npc, IEntitySource source) {
-			if (Main.netMode == NetmodeID.MultiplayerClient || source is EliteBatSource) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || source is EliteBatSource || source is EliteEscortSource) {
 				return;
 			}
 			if (source is EliteSplitSource split) {

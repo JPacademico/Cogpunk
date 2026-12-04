@@ -13,7 +13,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// The Scrap Launcher's left-click shot: the same lump of chewed scrap Trash-Tr0m spits back (<see
+	/// The Scrap Launcher's first and second shots of every three: the same lump of chewed scrap Trash-Tr0m spits back (<see
 	/// cref="Projectiles.TrashTr0mChewedScrap"/>: same size and tumble), re-rendered with friendly brass and aether
 	/// glints instead of the boss's ember core. No gravity: it flies dead straight for <see cref="Lifetime"/> x <see
 	/// cref="ScrapLauncher.ChunkSpeed"/> = 1960 px, a whole 1920 px screen. Breaks on the first enemy or tile in a

@@ -13,7 +13,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// The Scrap Launcher's right-click shot: Trash-Tr0m's big scrap ball (<see
+	/// The Scrap Launcher's every third shot (its right click until 0.15.0): Trash-Tr0m's big scrap ball (<see
 	/// cref="Projectiles.TrashTr0mScrapBall"/>: same size, gravity and spin), friendly-coloured. Unlike the chunk it
 	/// falls under gravity. It bounces off the ground or a wall <see cref="MaxBounces"/> time, losing some speed,
 	/// and breaks on the next tile or on the first enemy it hits (<c>penetrate = 1</c>) in a big <see

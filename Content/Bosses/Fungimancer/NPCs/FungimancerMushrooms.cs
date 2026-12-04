@@ -86,14 +86,14 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 	/// <summary>
 	/// The mushrooms he rains: it drifts down at <see cref="FallSpeed"/> swaying side to side; its touch hurts and
 	/// confuses; shot down or landing (on a block, in a liquid, or after <see cref="MaxAge"/>) it bursts into a <see
-	/// cref="SporeCloud"/>. It is never spawned inside blocks (the boss checks the spot) and can't burst on the
-	/// ground for its first <see cref="Grace"/> ticks.
+	/// cref="SporeCloud"/>. It only appears where the air is open all the way down to its fighter (<see
+	/// cref="Fungimancer.OpenFall"/>, 0.16.0) and can't burst on the ground for its first <see cref="Grace"/> ticks.
 	/// </summary>
 	public class FloatyMushroom : FungimancerMushroom
 	{
 		public const int Life = 40, ContactDamage = 50, CloudDamage = 40, ConfusionTicks = 120, Grace = 20, MaxAge = 900;
 		public const float FallSpeed = 1.5f, SwayX = 1.1f, SwayRate = 0.05f;
-		public const int FrameHeight = 24;
+		public const int FrameHeight = 24, Size = 20;
 
 		private static Asset<Texture2D> glow;
 
@@ -112,8 +112,8 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 		}
 
 		public override void SetDefaults() {
-			NPC.width = 20;
-			NPC.height = 20;
+			NPC.width = Size;
+			NPC.height = Size;
 			SetExpertStats(Life, ContactDamage, 0);
 			Common();
 			NPC.HitSound = SoundID.NPCHit1;
@@ -182,6 +182,8 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 		public const int Life = 250, ContactDamage = 90, Defense = 10, Hatch = 360, SwellAt = 300, MaxToads = 8;
 		public const float Radius = 7f * 16f, Spin = 0.035f;
 		public const int FrameHeight = 32;
+		/// <summary>The toadstool's hitbox (its rig data's body box), the room each hatched toad needs.</summary>
+		public const int ToadWidth = ToadstoolRigData.BodyRight - ToadstoolRigData.BodyLeft, ToadHeight = -ToadstoolRigData.BodyTop;
 
 		private static Asset<Texture2D> glow;
 
@@ -230,7 +232,12 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 			}
 		}
 
-		/// <summary>The server: 1-2 toadstools where it is (fewer when he already has many), a puff of spores.</summary>
+		/// <summary>
+		/// The server: 1-2 toadstools where it is (fewer when he already has many), a puff of spores. The ring passes through
+		/// the rock (the caps ignore tiles), so each toad is set down in the nearest open air round its spot (0.16.0, user:
+		/// "spawned frogs are getting stuck inside blocks when spawning to close to terrains": <see cref="SpawnSpots"/>, a
+		/// capped search), else round the boss, else not at all.
+		/// </summary>
 		private void HatchToads(NPC boss) {
 			int mine = 0;
 			int toad = ModContent.NPCType<Toadstool>();
@@ -241,7 +248,12 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 			}
 			int count = Math.Min(Main.rand.Next(1, 3), MaxToads - mine);
 			for (int k = 0; k < count; k++) {
-				if (SafeSpawn.TryNewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X + k * 20 - 10, (int)NPC.Bottom.Y, toad, out NPC t, ai3: 1f)) {
+				Vector2 want = new(NPC.Center.X + k * 20 - 10, NPC.Bottom.Y);
+				if (!SpawnSpots.TryFindClear(want, ToadWidth, ToadHeight, SpawnSpots.MaxRadius, out Vector2 at)
+					&& !SpawnSpots.TryFindClear(boss.Center, ToadWidth, ToadHeight, SpawnSpots.MaxRadius, out at)) {
+					continue;                                            // buried on every side: no toad rather than a stuck one
+				}
+				if (SafeSpawn.TryNewNPC(NPC.GetSource_FromAI(), (int)at.X, (int)at.Y, toad, out NPC t, ai3: 1f)) {
 					t.velocity = new Vector2(Main.rand.NextFloat(-2f, 2f), -3f);
 					t.netUpdate = true;
 				}

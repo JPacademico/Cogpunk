@@ -33,7 +33,6 @@ namespace Cogpunk.Content.Scrap.Weapons
 		public override void SetDefaults() {
 			Item.DefaultToBow(30, ArrowSpeed);           // ranged, Arrow ammo, use style Shoot, Item5 sound, no auto-reuse
 			Item.damage = 20;
-			Item.crit = 0;                               // + the player's base 4% = 4%
 			Item.knockBack = 1f;
 			Item.width = 16;
 			Item.height = 32;

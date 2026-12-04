@@ -21,7 +21,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	public class DiamondCutter : MechanistWeapon
 	{
 		public const int Cost = 3, Damage = 27, UseTime = 30;      // 21 x 1.30, rounded to whole damage
-		public const int CritBonus = 12;                           // + the player's base 4% = 16%
 		public const int Diamonds = 1, Bars = 10;
 		public const float Knockback = 2f;
 		/// <summary>The hand (the gun's grip) to the diamond's point along the barrel, game px.</summary>
@@ -38,7 +37,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = CritBonus;
 			Item.knockBack = Knockback;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.useStyle = ItemUseStyleID.Shoot;

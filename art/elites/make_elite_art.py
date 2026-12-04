@@ -2,10 +2,22 @@
 
     python -P art/elites/make_elite_art.py [--preview FILE]
 
-Three static royal markers (Bronze, Silver, Gold: one 16x12 row each of EliteCrowns.png) and the Infernal crown
+Three static royal markers (Bronze, Silver, Gold: one 13x10 row each of EliteCrowns.png) and the Infernal crown
 (EliteCrownInfernal.png), redesigned 2026-12-03 (user: "rename this tier to "infernal" and redesign the crown so it looks
 like a small infernall crown and has some fire effect animation"; the Eldritch marker it replaces is kept in
 previous/make_elite_art_2026-12-03.py).
+
+The three static crowns were redrawn for 0.15.0 (user, 2026-12-03: "rework the design of the crown visual of the elites
+so they are a bit smaller and more simetric, Except for the infernal tier crown since its already perfect"; the 16x12
+versions are kept in previous/make_elite_art_2026-12-03b.py). Chunky cup-shaped crowns as before (wide at the points,
+narrowing to the band), each silhouette mirror-symmetric about its middle column (checked: the generator fails
+otherwise) and lit from the top left, growing with the rank: Bronze 11x8 (three copper spikes, two rivets), Silver 11x9
+(a taller middle spike, a blue gem), Gold 13x10 (a flared crown, gilded tips, a red gem between two small ones). Rows are
+interior shades of the crown's own ramp (1 dark to 4 light); the outline pass (pixkit) darkens the silhouette's edge;
+letters are stamped after it.
+
+The Elite Slayer research node's icon (Content/Research/UI/EliteSlayer.png, 16x16): the Gold crown run through by a
+steel sword, point up.
 
 The Infernal crown (16x18 at 1x, 8 frames, 1 px under each): a band of blackened iron with a molten seam, two devil
 horns hooked outwards and up and a low middle point, all sculpted (art/templates/sculpt.py: lit from the top left, a
@@ -29,60 +41,60 @@ sys.path.insert(0, str(HERE.parent / "templates"))
 sys.path.insert(0, str(HERE.parent / "bosses" / "trashtr0m"))
 from sculpt import Tube, Part, render  # noqa: E402
 from rig import RAMP  # noqa: E402
+from pixkit import Pix  # noqa: E402
 
 OUT = Path("Content/Elites")
 PALETTE = Path("art/palettes/cogpunk.gpl")
-WIDTH, HEIGHT = 16, 12
+WIDTH, HEIGHT = 13, 10                         # EliteVisuals.CrownWidth / CrownHeight = 2x
 INF_W, INF_H, INF_FRAMES = 16, 18, 8          # EliteVisuals.InfernalWidth / InfernalHeight = 2x; InfernalFrames
 RING_SIZE, RING_RADIUS = 64, 30
 
 ST, EM, K, G = RAMP["steel"], RAMP["ember"], RAMP["crimson"], RAMP["gilt"]
+CU, DE = RAMP["copper"], RAMP["denim"]
 WHITE_HOT = G[9]
 
-# All silhouettes are 1x. The crown band carries the metal's brightest stripe on its upper left.
+# The static crowns (1x, bottom-aligned in their 13x10 cell): digits are interior shades of the crown's ramp, every edge
+# pixel then takes the outline; s/t a highlight/light stamp, a/b/c the big gem (dark, mid, light), g a small gem.
 BRONZE = (
-    "................",
-    "................",
-    ".......01.......",
-    "..01...230..01..",
-    "..120.0340.023..",
-    "..034044230340..",
-    "...0343322340...",
-    "...0234223210...",
-    "....14433310....",
-    "....13432210....",
-    "....00000000....",
-    "................",
+    "......4......",
+    "..4..434..3..",
+    ".434.433.322.",
+    ".43344332222.",
+    ".43s33332t21.",
+    "..433333221..",
+    "..322222221..",
+    "...2111111...",
 )
 
 SILVER = (
-    "................",
-    ".......01.......",
-    "......0340......",
-    "..01..0340..10..",
-    "..130023430031..",
-    "..044344443440..",
-    "...044aabb430...",
-    "...023abbb210...",
-    "....34433320....",
-    "....13432210....",
-    "....00000000....",
-    "................",
+    "......4......",
+    "......4......",
+    "..4..434..3..",
+    ".434.433.322.",
+    ".43344332222.",
+    ".4333cbb2221.",
+    "..433bba221..",
+    "..322222221..",
+    "...2111111...",
 )
 
 GOLD = (
-    ".......01.......",
-    "......0340......",
-    ".01...0450...10.",
-    ".130..0340..031.",
-    ".04400125300240.",
-    "..04543ab34440..",
-    "..0344acbb4320..",
-    "...0454bb3430...",
-    "...1444533320...",
-    "....13443210....",
-    "....00000000....",
-    "................",
+    "......s......",
+    "..s..434..t..",
+    ".434.433.322.",
+    "4434.433.3221",
+    "4434443332221",
+    "44333cbb22221",
+    ".4433bba2221.",
+    "..4g33332g2..",
+    "..322222221..",
+    "...2111111...",
+)
+
+CROWNS = (
+    (BRONZE, tuple(CU[i] for i in (0, 1, 2, 3, 4)), None),
+    (SILVER, tuple(ST[i] for i in (0, 3, 5, 7, 8)), (DE[2], DE[4], DE[5])),
+    (GOLD, tuple(G[i] for i in (0, 3, 5, 7, 9)), (K[2], K[4], K[5])),
 )
 
 # The Infernal crown's fire: tongues rising from inside the band, behind its body. Centre x, base y, half width at the
@@ -104,21 +116,54 @@ def load_colors():
     return colors
 
 
+def crown_pix(rows, ramp, gem, width=WIDTH, height=HEIGHT, dx=0, dy=None):
+    """One static crown on a pixkit canvas (bottom-aligned unless dy is given); fails if its silhouette isn't symmetric."""
+    p = Pix(width, height)
+    top = height - len(rows) if dy is None else dy
+    stamps = []
+    for r, row in enumerate(rows):
+        assert len(row) == WIDTH, ("crown row width", r, row)
+        silhouette = "".join("." if c == "." else "#" for c in row)
+        assert silhouette == silhouette[::-1], ("crown row not symmetric", r, row)
+        for x, ch in enumerate(row):
+            if ch == ".":
+                continue
+            if ch.isdigit():
+                p.put(dx + x, top + r, ramp, int(ch))
+            else:
+                p.put(dx + x, top + r, ramp, 2)
+                stamps.append((dx + x, top + r, ch))
+    p.outline()
+    for (x, y, ch) in stamps:
+        if ch in "abc":
+            p.put(x, y, gem, "abc".index(ch), lock=True)
+        elif ch == "g":
+            p.put(x, y, gem, 1, lock=True)
+        else:
+            p.put(x, y, ramp, 4 if ch == "s" else 3, lock=True)
+    return p
+
+
 def static_crowns(colors):
     sheet = Image.new("RGBA", (WIDTH, HEIGHT * 3))
-    crowns = (
-        (BRONZE, dict(zip("01234", (f"Copper {i}" for i in range(5))))),
-        (SILVER, dict(zip("01234ab", ("Iron 0", "Steel 2", "Iron 3", "Steel 6", "Steel 8", "Denim 3", "Denim 5")))),
-        (GOLD, dict(zip("012345abc", ("Brass 0", "Brass 1", "Brass 3", "Gilt 6", "Brass 5", "Gilt 9",
-                                       "Crimson 2", "Crimson 4", "Crimson 5")))),
-    )
-    for i, (rows, key) in enumerate(crowns):
-        assert len(rows) == HEIGHT and all(len(row) == WIDTH for row in rows)
-        for y, row in enumerate(rows):
-            for x, char in enumerate(row):
-                if char != ".":
-                    sheet.putpixel((x, i * HEIGHT + y), colors[key[char]])
+    for i, (rows, ramp, gem) in enumerate(CROWNS):
+        sheet.alpha_composite(crown_pix(rows, ramp, gem).image(), (0, i * HEIGHT))
     return sheet
+
+
+def elite_slayer_icon():
+    """16x16: the Gold crown, cut through by one bright slash from the top right to the bottom left (a white-hot core
+    with a crimson underside, tapering at both ends): a slain elite's crown. The slash is drawn over the crown and past
+    it."""
+    rows, ramp, gem = CROWNS[2]
+    p = crown_pix(rows, ramp, gem, 16, 16, dx=1, dy=5)
+    steam = RAMP["steam"]
+    for k in range(13):
+        x, y = 14 - k, 1 + k
+        p.put(x, y, steam, 3 if 3 <= k <= 9 else 2, lock=True)       # the core
+        if 2 <= k <= 10:
+            p.put(x, y + 1, K, 4, lock=True)                         # its crimson underside
+    return p.image()
 
 
 # --- the Infernal crown -----------------------------------------------------------------------------------------------
@@ -271,6 +316,9 @@ if __name__ == "__main__":
     else:
         OUT.mkdir(parents=True, exist_ok=True)
         save2x(static_crowns(palette), "EliteCrowns.png")
+        icon = elite_slayer_icon()
+        icon.resize((32, 32), Image.Resampling.NEAREST).save("Content/Research/UI/EliteSlayer.png")
+        print("wrote Content/Research/UI/EliteSlayer.png (32x32)")
         save2x(vertical(infernal_frames()), "EliteCrownInfernal.png")
         rings_sheet = rings(palette)
         rings_sheet.resize((RING_SIZE * 4, RING_SIZE * 2), Image.Resampling.NEAREST).save(OUT / "EliteRings.png")

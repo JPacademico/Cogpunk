@@ -29,7 +29,6 @@ namespace Cogpunk.Content.Scrap.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = 20;
-			Item.crit = 0;                               // + the player's base 4% = 4%
 			Item.knockBack = 5f;
 			Item.DamageType = DamageClass.Melee;
 			Item.useStyle = ItemUseStyleID.Shoot;

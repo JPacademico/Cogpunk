@@ -15,13 +15,13 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 	/// passes through blocks; at most <see cref="SoulFire.MaxSouls"/> drifting at once, the oldest fading when a new one
 	/// goes over (a soul chasing an enemy never fades).
 	/// <para>The Conductor is fought at the Wall of Flesh's tier (T5 in; its anchor the Laser Rifle: 29 damage, 12
-	/// use time, 8 mana): <see cref="Damage"/> damage, <see cref="UseTime"/> use time, <see cref="Mana"/> mana, the
-	/// base 4% crit. 0.10.0 (user, 2026-12-02: "reduce cursed lantern damage to 38 but reduce the mana cost to 12"): 40
-	/// -> 38 damage, 16 -> 12 mana.</para>
+	/// use time, 8 mana): <see cref="Damage"/> damage, <see cref="UseTime"/> use time, <see cref="Mana"/> mana, its
+	/// rarity's base crit (Light Red: 8%, <see cref="Core.Combat.RarityCrit"/>). 0.10.0 (user, 2026-12-02: "reduce cursed lantern damage to 38 but reduce the mana cost to 12"): 40
+	/// -> 38 damage, 16 -> 12 mana. 0.15.0 (user, 2026-12-03: "increase cursed lantern damage to 42"): 38 -> 42.</para>
 	/// </summary>
 	public class CursedLantern : CogpunkItem
 	{
-		public const int Damage = 38, UseTime = 18;
+		public const int Damage = 42, UseTime = 18;
 		public const int Mana = 12;
 		public const float SoulSpeed = 3.5f;
 		private const float GlassReach = 18f;               // from the hand's pivot out along the aim to the lantern's glass

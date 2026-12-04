@@ -16,7 +16,7 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 	public class RedCloth : CogpunkItem
 	{
 		public const int DropOneIn = 10;
-		public const int RechargeTicks = 12 * 60;
+		public const int RechargeTicks = 40 * 60;           // 0.15.0 (user, 2026-12-03): 'should have a cooldown of 40 seconds now' (12 s before)
 		public const int ImmuneTicks = 42;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(RechargeTicks / 60, ImmuneTicks / 60f);

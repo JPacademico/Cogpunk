@@ -95,6 +95,13 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>A discovery filled in by the game and displayed as unlocked.</summary>
 		public bool Record { get; init; }
+		/// <summary>
+		/// A secret quest finished (0.16.0, user: "completed secret quests should get a green checked mark on the node"): the
+		/// node shows a green check and its tooltip says so; null: not a quest.
+		/// </summary>
+		public Func<bool> Completed { get; init; }
+		/// <summary>A line its tooltip shows once it is had (a quest's progress: "Last seen at: ..."); null or an empty string: none.</summary>
+		public Func<Player, string> StatusText { get; init; }
 		public bool IsArtifactRecord => Record && Tab == ResearchNodes.ArtifactsTab;
 
 		/// <summary>Index in <see cref="ResearchNodes.All"/> (the sync bit).</summary>
@@ -135,6 +142,9 @@ namespace Cogpunk.Content.Research
 		public const string SteamDash = "SteamDash";
 		public const string StopRightThere = "StopRightThere";
 		public const string AManOfPrinciples = "AManOfPrinciples";
+		public const string EliteSlayer = "EliteSlayer";
+		public const string TrioParadaDura = "TrioParadaDura";
+		public const float EliteSlayerBonus = 0.10f;           // "increases damage to elites by 10%"
 		public const int RestInPeaceGraves = 5;
 		public const int CanOpenerKills = 10;
 		public const int CanOpenerArmorPen = 3;
@@ -474,19 +484,9 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { YouBrokeIt }, Links = new[] { YouBrokeIt },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().Has(YouBrokeIt),
 			});
-			// The Artifacts tab: each inventory artifact has its own tree rooted in its discovery record.
-			for (int k = 0; k < Artifacts.ArtifactSystem.Names.Length; k++) {
-				int type = k < Artifacts.ArtifactSystem.Types.Count ? Artifacts.ArtifactSystem.Types[k] : 0;
-				if (type <= 0) {
-					continue;
-				}
-				string key = Artifacts.ArtifactSystem.TaskKey(type);
-				Add(new ResearchNode {
-					Name = ArtifactNode(Artifacts.ArtifactSystem.Names[k]), Tab = ArtifactsTab, ArtifactItemType = type,
-					Column = 0, Row = 0, Cost = 0, IconItem = type, Record = true,
-					Reveal = p => p.GetModPlayer<ResearchPlayer>().Earned(key),
-				});
-			}
+			// The Artifacts tab: each inventory artifact has its own tree rooted in its discovery record. The first artifact's
+			// record was registered here; later ones are appended at the end (a node's index is its sync bit).
+			AddArtifactRecords(0, 1);
 			Add(new ResearchNode {
 				Name = XRay, Branch = ResearchBranch.Exploration, Column = -2, Row = -4, Cost = 1, IconItem = ModContent.ItemType<Items.OreGps>(),
 				Requires = new[] { TheBasics },
@@ -604,6 +604,28 @@ namespace Cogpunk.Content.Research
 					ModContent.ItemType<OldBrassTown.Items.LawBoots>(),
 				},
 			});
+			Add(new ResearchNode {
+				// 0.15.0 (user, 2026-12-03): "add a node that reveals after killing an elite called "Elite slayer" that increases
+				// damage to elites by 10% and costs a research point". The bonus: ResearchPlayer.ModifyHitNPC. A secret in the
+				// combat corner, between Calcified and A Man of Principles; it shows once the character has been credited with
+				// an elite kill of any rank (the knowledge tasks the elites already pay, KnowledgeTasks.Elite).
+				Name = EliteSlayer, Branch = ResearchBranch.Combat, Column = 5, Row = -4, Cost = 1,
+				IconTexture = "Cogpunk/Content/Research/UI/EliteSlayer",
+				Requires = new[] { TheBasics },
+				Reveal = static p => KilledElite(p),
+			});
+			AddArtifactRecords(1, Artifacts.ArtifactSystem.Names.Length);   // 0.16.0: the Star of Honor's record
+			Add(new ResearchNode {
+				// 0.16.0 (user, 2026-12-03): "add a new secret quest for the secrets research menu tab called "Procurado: Trio Parada
+				// Dura". It should be revealed and unlocked by finding and interacting (right mouse click) with a wanted poster ...
+				// the tooltip for the quest node should allways say the biome of the day (like: last seen at -> coghaven) ...
+				// completed secret quests should get a green checked mark on the node". Filled in for every character of the world
+				// once the poster is taken (ResearchPlayer, WantedPosterSystem.Taken); done when the Wanted Bandit dies.
+				Name = TrioParadaDura, Tab = SecretsTab, Column = 1, Row = 0, Record = true,
+				IconTexture = "Cogpunk/Content/Secrets/Wanted/WantedPosterIcon", Reveal = static _ => false,
+				Completed = static () => Secrets.Wanted.WantedPosterSystem.Done,
+				StatusText = static _ => Secrets.Wanted.WantedPosterSystem.Done ? null : Secrets.Wanted.WantedPosterSystem.LastSeenText(),
+			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -628,6 +650,23 @@ namespace Cogpunk.Content.Research
 				else {
 					seen[key] = n.Name;
 				}
+			}
+		}
+
+		/// <summary>The records of artifacts <paramref name="from"/> to <paramref name="to"/> (exclusive) in <see
+		/// cref="Artifacts.ArtifactSystem.Names"/>' order.</summary>
+		private static void AddArtifactRecords(int from, int to) {
+			for (int k = from; k < to && k < Artifacts.ArtifactSystem.Names.Length; k++) {
+				int type = k < Artifacts.ArtifactSystem.Types.Count ? Artifacts.ArtifactSystem.Types[k] : 0;
+				if (type <= 0) {
+					continue;
+				}
+				string key = Artifacts.ArtifactSystem.TaskKey(type);
+				Add(new ResearchNode {
+					Name = ArtifactNode(Artifacts.ArtifactSystem.Names[k]), Tab = ArtifactsTab, ArtifactItemType = type,
+					Column = 0, Row = 0, Cost = 0, IconItem = type, Record = true,
+					Reveal = p => p.GetModPlayer<ResearchPlayer>().Earned(key),
+				});
 			}
 		}
 
@@ -657,6 +696,13 @@ namespace Cogpunk.Content.Research
 		/// <summary>A vanilla boss down for this player: the world has it (<paramref name="downed"/>), or the character was
 		/// paid for its first kill somewhere (<see cref="KnowledgeTasks.Boss"/>).</summary>
 		private static bool BossDown(Player p, bool downed, string key) => downed || p.GetModPlayer<ResearchPlayer>().Earned(key);
+
+		/// <summary>The character has been credited with an elite kill of any rank (no allocation: the keys are constants).</summary>
+		private static bool KilledElite(Player p) {
+			ResearchPlayer r = p.GetModPlayer<ResearchPlayer>();
+			return r.Earned(KnowledgeTasks.Elite(Elites.EliteTier.Bronze)) || r.Earned(KnowledgeTasks.Elite(Elites.EliteTier.Silver))
+				|| r.Earned(KnowledgeTasks.Elite(Elites.EliteTier.Gold)) || r.Earned(KnowledgeTasks.Elite(Elites.EliteTier.Infernal));
+		}
 
 		/// <summary>: one of each of vanilla's seven gems and a Jade, taken.</summary>
 		private static ResearchItemCost[] GemCosts() {

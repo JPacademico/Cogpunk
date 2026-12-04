@@ -53,7 +53,6 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public override void SetDefaults() {
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.damage = Damage;
-			Item.crit = 0;
 			Item.knockBack = Knockback;
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.useTime = UseTime;

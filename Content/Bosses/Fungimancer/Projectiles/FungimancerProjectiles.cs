@@ -117,14 +117,21 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 
 	/// <summary>
 	/// The mushroom missile: it hangs at the hand turning to follow its target (<c>ai[1]</c>: the telegraph of where
-	/// it will go) until its age reaches <c>ai[0]</c>, then shoots at <see cref="Speed"/>, bounces off blocks <see
-	/// cref="MaxBounces"/> times (<c>ai[2]</c> counts them) and breaks on the next. Drawn from 16 pre-rendered
-	/// headings.
+	/// it will go) until its age reaches <c>ai[0]</c>, then shoots at <see cref="Speed"/> and bounces off blocks <see
+	/// cref="MaxBounces"/> times (<c>ai[2]</c> counts them). Drawn from 16 pre-rendered headings.
+	/// <para><b>It explodes</b> (0.16.0, user: "the pink missile mushroom attack should explode (dont break blocks) in a
+	/// huge area (dynamite size) once it expires or hits a player"): its touch no longer hurts by itself; the moment it
+	/// meets a player (judged by the server from its own copy, <see cref="HitSlack"/> px of slack: a hostile hit is only
+	/// seen on the hit player's client), the next block after its last bounce, or its fuse running out, it bursts into a
+	/// <see cref="MushroomBlast"/> of its own damage. The fuse is its last <see cref="FuseTicks"/> ticks: it slows to a
+	/// hover, flashes and shows the blast's reach (a dashed ring in the hostile ember colours) before it goes.</para>
 	/// </summary>
 	public class MushroomMissile : CogpunkProjectile
 	{
 		public const int Life = 360, MaxBounces = 3, Headings = 16, Cell = 32, Stride = 34;
 		public const float Speed = 12f;
+		public const int FuseTicks = 36;                                  // the expiry's telegraph (T8 bosses: at least 20)
+		public const float HitSlack = 6f;
 
 		private int Age => Life - Projectile.timeLeft;
 		private bool Fired => Age >= Projectile.ai[0];
@@ -176,15 +183,44 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 				}
 			}
 			Projectile.tileCollide = true;
-			Projectile.localAI[1] = Projectile.velocity.ToRotation();
-			if (!Main.dedServ && CogpunkClientConfig.RollEffect()
-				&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(4f), 8, 8, DustID.PurpleTorch, out Dust trail)) {
+			bool fuse = Projectile.timeLeft <= FuseTicks;
+			if (fuse) {
+				Projectile.velocity *= 0.86f;                            // it slows to a hover as the fuse burns
+			}
+			if (Projectile.velocity.LengthSquared() > 0.04f) {
+				Projectile.localAI[1] = Projectile.velocity.ToRotation();
+			}
+			if (Main.netMode != NetmodeID.MultiplayerClient && TouchesPlayer()) {
+				Projectile.Kill();                                       // the server's view of the hit: it bursts (OnKill)
+				return;
+			}
+			if (Main.dedServ) {
+				return;
+			}
+			if (Projectile.timeLeft == FuseTicks) {
+				SoundEngine.PlaySound(SoundID.Item13 with { Pitch = 0.4f, Volume = 0.7f }, Projectile.Center);   // the fuse's hiss
+			}
+			if (CogpunkClientConfig.RollEffect()
+				&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(4f), 8, 8, fuse ? DustID.PinkTorch : DustID.PurpleTorch, out Dust trail)) {
 				trail.noGravity = true;
-				trail.velocity = -Projectile.velocity * 0.2f;
+				trail.velocity = fuse ? Main.rand.NextVector2Circular(2.5f, 2.5f) : -Projectile.velocity * 0.2f;
 			}
 		}
 
-		public override bool CanHitPlayer(Player target) => Fired;
+		/// <summary>The server (or singleplayer): a living player's hitbox within <see cref="HitSlack"/> px of its own.</summary>
+		private bool TouchesPlayer() {
+			Rectangle me = Projectile.Hitbox;
+			me.Inflate((int)HitSlack, (int)HitSlack);
+			foreach (Player p in Main.ActivePlayers) {
+				if (!p.dead && !p.ghost && me.Intersects(p.Hitbox)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// <summary>Its touch is the blast's (it bursts on contact): never a hit of its own.</summary>
+		public override bool CanHitPlayer(Player target) => false;
 
 		public override bool OnTileCollide(Vector2 oldVelocity) {
 			Projectile.ai[2]++;
@@ -206,14 +242,14 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			return false;
 		}
 
+		/// <summary>However it ends (a player met, the last wall, the fuse out), the server spawns its blast with the missile's own
+		/// damage (already the mode's number); the blast plays the bang on every client.</summary>
 		public override void OnKill(int timeLeft) {
-			if (Main.dedServ) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || !Fired) {
 				return;
 			}
-			SoundEngine.PlaySound(SoundID.NPCDeath1 with { Pitch = 0.5f, Volume = 0.6f }, Projectile.Center);
-			for (int i = 0; i < 12; i++) {
-				SafeSpawn.TryNewDust(Projectile.Center - new Vector2(8f), 16, 16, DustID.PurpleTorch, out _);
-			}
+			SafeSpawn.TryNewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero, ModContent.ProjectileType<MushroomBlast>(),
+				Projectile.damage, 0f, out _);
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
@@ -225,6 +261,125 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			Vector2 at = Projectile.Center - Main.screenPosition - new Vector2(Cell * 0.5f);
 			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);
 			Main.EntitySpriteDraw(tex, at, src, Color.Lerp(lightColor, Color.White, 0.6f), 0f, Vector2.Zero, 1f, SpriteEffects.None);
+			int left = Projectile.timeLeft;
+			if (Fired && left <= FuseTicks) {
+				int beat = left > FuseTicks / 2 ? 6 : 3;                // it flashes faster as the fuse runs out
+				if (left / beat % 2 == 0) {
+					Main.EntitySpriteDraw(tex, at, src, new Color(255, 236, 246, 0), 0f, Vector2.Zero, 1f, SpriteEffects.None);
+				}
+				DrawReach(Projectile.Center, MushroomBlast.Radius, 1f - left / (float)FuseTicks);
+			}
+			return false;
+		}
+
+		/// <summary>The blast's reach: a dashed ring of 2 px squares on the 2 px grid in the hostile ember colours (D3: hostile
+		/// effects use Ember and Steam), its dashes running round as it brightens. Clients only; about 130 squares.</summary>
+		public static void DrawReach(Vector2 center, float radius, float progress) {
+			Texture2D px = TextureAssets.MagicPixel.Value;
+			Vector2 c = center - Main.screenPosition;
+			float strength = 0.35f + 0.65f * progress;
+			if (CogpunkClientConfig.Instance?.ReduceFlashing == true) {
+				strength *= 0.6f;
+			}
+			Color hot = new Color(255, 132, 64, 0) * strength, dim = new Color(206, 74, 56, 0) * (strength * 0.7f);
+			int count = (int)(MathHelper.TwoPi * radius / 6f);
+			float turn = Main.GlobalTimeWrappedHourly * 1.6f;
+			for (int i = 0; i < count; i++) {
+				if (i % 4 == 3) {
+					continue;                                             // the gaps between the dashes
+				}
+				float a = i * MathHelper.TwoPi / count + turn;
+				Vector2 p = c + new Vector2(MathF.Cos(a), MathF.Sin(a)) * radius;
+				int x = (int)p.X & ~1, y = (int)p.Y & ~1;
+				Main.spriteBatch.Draw(px, new Rectangle(x, y, 2, 2), i % 4 == 0 ? hot : dim);
+			}
+		}
+	}
+
+	/// <summary>
+	/// The mushroom missile's explosion (0.16.0): vanilla Dynamite's reach, 250 x 250 px (decompiled
+	/// <c>Projectile.PrepareBombToBlow</c>: <c>Resize(250, 250)</c> for type 29), as a circle of <see cref="Radius"/> that
+	/// hurts for its first <see cref="HurtTicks"/> ticks and breaks no block (it never touches a tile: hostile projectiles
+	/// only explode tiles through vanilla's bomb code, which this isn't). A violet spore burst
+	/// (<c>MushroomBlast.png</c>, <see cref="Frames"/> frames of <see cref="FrameTicks"/> ticks, 2 columns), the bang,
+	/// a shake for whoever is near and a flash of light. Spawned by the server with the missile's damage.
+	/// </summary>
+	public class MushroomBlast : CogpunkProjectile
+	{
+		public const float Radius = 125f;
+		public const int Frames = 6, FrameTicks = 3, Life = Frames * FrameTicks + 2, HurtTicks = 5;
+		public const int Cell = 256, Columns = 2;                       // game px; 2 px right of and under each frame
+		public const float ShakeRange = 1200f;
+
+		private int Age => Life - Projectile.timeLeft;
+
+		public override void SetDefaults() {
+			Projectile.width = (int)(Radius * 2f);
+			Projectile.height = (int)(Radius * 2f);
+			Projectile.hostile = true;
+			Projectile.friendly = false;
+			Projectile.penetrate = -1;
+			Projectile.tileCollide = false;
+			Projectile.ignoreWater = true;
+			Projectile.timeLeft = Life;
+			Projectile.aiStyle = -1;
+			CooldownSlot = ImmunityCooldownID.Bosses;
+		}
+
+		public override bool ShouldUpdatePosition() => false;
+
+		public override void AI() {
+			Projectile.velocity = Vector2.Zero;
+			if (Main.dedServ) {
+				return;
+			}
+			float glow = 1f - Age / (float)Life;
+			Lighting.AddLight(Projectile.Center, 1.1f * glow, 0.45f * glow, 1.0f * glow);
+			if (Projectile.localAI[0] != 0f) {
+				return;
+			}
+			Projectile.localAI[0] = 1f;
+			SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.2f, Volume = 1f }, Projectile.Center);
+			SoundEngine.PlaySound(SoundID.Item62 with { Pitch = 0.2f, Volume = 0.7f }, Projectile.Center);
+			Player me = Main.LocalPlayer;
+			if (me != null && me.active && Vector2.DistanceSquared(me.Center, Projectile.Center) < ShakeRange * ShakeRange
+				&& CogpunkClientConfig.Instance?.ScreenShake != false) {
+				Main.instance.CameraModifiers.Add(new Terraria.Graphics.CameraModifiers.PunchCameraModifier(Projectile.Center, Vector2.UnitY, 6f, 6f, 18,
+					1000f, "Cogpunk:MushroomBlast"));
+			}
+			for (int i = 0; i < 48; i++) {
+				if (i > 16 && !CogpunkClientConfig.RollEffect()) {
+					continue;
+				}
+				int dust = i % 3 == 0 ? DustID.PinkTorch : i % 3 == 1 ? DustID.PurpleTorch : DustID.GlowingMushroom;
+				if (SafeSpawn.TryNewDust(Projectile.Center - new Vector2(20f), 40, 40, dust, out Dust d, 0f, 0f, 0, default, 1.5f)) {
+					d.noGravity = true;
+					d.velocity = Main.rand.NextVector2CircularEdge(1f, 1f) * Main.rand.NextFloat(4f, 11f);
+				}
+			}
+		}
+
+		public override bool CanHitPlayer(Player target) => Age < HurtTicks;
+
+		/// <summary>A circle, not the square hitbox: the nearest point of the player's box within <see cref="Radius"/>.</summary>
+		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {
+			Vector2 c = Projectile.Center;
+			float nx = MathHelper.Clamp(c.X, targetHitbox.Left, targetHitbox.Right);
+			float ny = MathHelper.Clamp(c.Y, targetHitbox.Top, targetHitbox.Bottom);
+			return Vector2.DistanceSquared(c, new Vector2(nx, ny)) <= Radius * Radius;
+		}
+
+		public override bool PreDraw(ref Color lightColor) {
+			Texture2D tex = TextureAssets.Projectile[Type].Value;
+			int frame = Math.Clamp(Age / FrameTicks, 0, Frames - 1);
+			Rectangle src = new(frame % Columns * (Cell + 2), frame / Columns * (Cell + 2), Cell, Cell);
+			if (src.Right > tex.Width || src.Bottom > tex.Height) {
+				return false;                                            // a missing sheet (the fallback texture): only the dust and light
+			}
+			Vector2 at = Projectile.Center - Main.screenPosition - new Vector2(Cell * 0.5f);
+			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);
+			float fade = Age >= Life - 4 ? (Life - Age) / 4f : 1f;
+			Main.EntitySpriteDraw(tex, at, src, Color.White * fade, 0f, Vector2.Zero, 1f, SpriteEffects.None);
 			return false;
 		}
 	}

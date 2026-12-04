@@ -9,17 +9,23 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
-	/// Scrapmancer (Trash-Tr0m drop, magic). Each swing slams the palm down and sends Trash-Tr0m's junk shockwave
-	/// (<see cref="ScrapmancerWave"/>) rolling along the ground towards the cursor's side: it follows the terrain,
-	/// pierces every enemy (each once), knocks them flying and runs a whole screen (<see
+	/// Scrapmancer (Trash-Tr0m drop, magic): a tome bound in scrap plates with Trash-Tr0m's face on its cover, held
+	/// out towards the cursor like vanilla's spell tomes. Each cast sends Trash-Tr0m's junk shockwave (<see
+	/// cref="ScrapmancerWave"/>) rolling along the ground towards the cursor's side: it follows the terrain, hits up
+	/// to <see cref="ScrapmancerWave.MaxHits"/> enemies (each once), knocks them flying and runs a whole screen (<see
 	/// cref="ScrapmancerWave.Lifetime"/> x <see cref="WaveSpeed"/> = 1920 px) unless a wall or a pit breaks it.
+	/// <para>0.15.0 (user, 2026-12-03: "scrapmancer should be a book instead of a hand so it resembles more a mage
+	/// weapon. also the wave from it should be slower and pierce up to 5 enemies now. reduce mana cost to 10 and
+	/// increase damage by 6"): a book held out (it was a palm slammed down), the wave 16 -> 10 px a tick (my call: the
+	/// same screen of reach over 3.2 s instead of 2), every enemy -> 5, 12 -> 10 mana, 33 -> 39 damage.</para>
 	/// <para>It needs ground within <see cref="MaxGroundDrop"/> tiles below the player: without it <see
 	/// cref="CanUseItem"/> refuses, so no mana is spent on a wave that couldn't exist. Only the owner spawns.
 	public class Scrapmancer : CogpunkItem
 	{
+		public const int Damage = 39;
 		public const int UseTime = 30;
-		public const int ManaCost = 12;
-		public const float WaveSpeed = 16f;
+		public const int ManaCost = 10;
+		public const float WaveSpeed = 10f;
 		public const int MaxGroundDrop = 20;            // tiles below the player's feet searched for ground
 		private const int StartAhead = 20;              // px in front of the player where the wave starts
 
@@ -28,12 +34,11 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 33;
-			Item.crit = 0;                               // + the player's base 4% = 4%
+			Item.damage = Damage;
 			Item.knockBack = 9f;
 			Item.DamageType = DamageClass.Magic;
 			Item.mana = ManaCost;
-			Item.useStyle = ItemUseStyleID.Swing;        // raised and slammed down
+			Item.useStyle = ItemUseStyleID.Shoot;        // held out towards the cursor, like vanilla's spell tomes
 			Item.useTime = UseTime;
 			Item.useAnimation = UseTime;
 			Item.autoReuse = true;
@@ -41,8 +46,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			Item.UseSound = SoundID.Item8 with { Pitch = -0.4f };
 			Item.shoot = ModContent.ProjectileType<ScrapmancerWave>();
 			Item.shootSpeed = WaveSpeed;
-			Item.width = 40;
-			Item.height = 40;
+			Item.width = 30;                             // the 15x18 tome at 2x
+			Item.height = 36;
 			Item.value = Item.sellPrice(gold: 1);
 			Item.rare = ItemRarityID.Blue;
 		}

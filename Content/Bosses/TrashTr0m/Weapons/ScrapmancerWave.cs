@@ -16,19 +16,22 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 	/// The Scrapmancer's junk shockwave: Trash-Tr0m's slam wave (<see cref="Projectiles.TrashTr0mShockwave"/>: same
 	/// size, hitbox and terrain following) in friendly colours, a rolling mound of scrap with brass sparks and
 	/// aether crackle. It climbs steps of up to <see cref="MaxStepUp"/> tiles and drops up to <see cref="MaxDrop"/>;
-	/// a taller wall or a deeper pit breaks it. It pierces every enemy, each once (<c>localNPCHitCooldown = -1</c>),
-	/// and knocks them away along its path.
+	/// a taller wall or a deeper pit breaks it. It hits up to <see cref="MaxHits"/> enemies, each once
+	/// (<c>localNPCHitCooldown = -1</c>; vanilla takes one <c>penetrate</c> a hit and kills it at 0), and knocks them
+	/// away along its path. 0.15.0: <see cref="MaxHits"/> (every enemy before) and slower (<see
+	/// cref="Scrapmancer.WaveSpeed"/>), its reach kept at a screen.
 	/// <para>At most MaxStepUp + MaxDrop + 1 bounds-checked reads per tick.</para>
 	/// </summary>
 	public class ScrapmancerWave : CogpunkProjectile
 	{
 		public const int HitboxWidth = Projectiles.TrashTr0mShockwave.HitboxWidth;
 		public const int HitboxHeight = Projectiles.TrashTr0mShockwave.HitboxHeight;
-		public const int Lifetime = 120;                  // 120 x 16 px/tick = 1920 px: a full screen
+		public const int Lifetime = 192;                  // 192 x 10 px/tick = 1920 px: a full screen
+		public const int MaxHits = 5;                     // user, 2026-12-03: "pierce up to 5 enemies"
 		public const int MaxStepUp = 3;
 		public const int MaxDrop = 8;
 		public const int Frames = 4;
-		public const int TicksPerFrame = 4;
+		public const int TicksPerFrame = 6;               // the mound rolls slower with the slower wave (4 at 16 px a tick)
 		private const int FrameWidth = 88, FrameHeight = 60, FrameStride = 62;
 
 		private ref float Started => ref Projectile.localAI[0];
@@ -45,7 +48,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			Projectile.DamageType = DamageClass.Magic;
 			Projectile.tileCollide = false;
 			Projectile.ignoreWater = true;
-			Projectile.penetrate = -1;
+			Projectile.penetrate = MaxHits;
 			Projectile.usesLocalNPCImmunity = true;
 			Projectile.localNPCHitCooldown = -1;          // each enemy once per wave
 			Projectile.timeLeft = Lifetime;

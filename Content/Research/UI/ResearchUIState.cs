@@ -293,7 +293,10 @@ namespace Cogpunk.Content.Research.UI
 		private static Asset<Texture2D> runes;                   // the Fundamental Stones' glyphs (14 x 18 on a 16 px stride)
 		private static Asset<Texture2D>[] iconTextures;          // nodes' own icons (ResearchNode.IconTexture), by node index
 		private const int GlyphW = 14, GlyphH = 18, GlyphStride = 16;
-		private static readonly Color LinkDim = new(127, 135, 148), LinkLit = new(223, 185, 78);
+		private static readonly Color LinkDim = new(127, 135, 148), LinkLit = new(223, 185, 78), LinkShadow = new(21, 22, 28);
+		private const float LinkWander = 3f, LinkMargin = 24f, LinkHeadAngle = 0.52f, LinkHeadLength = 13f;
+		private const float LinkTaperIn = 0.16f, LinkTaperOut = 0.84f;       // the stroke is thin before and after these
+		private const int LinkMaxSteps = 200;
 
 		/// <summary>Only nodes for the current tab and selected artifact are drawn and counted for panning.</summary>
 		public int Tab;
@@ -495,15 +498,19 @@ namespace Cogpunk.Content.Research.UI
 			ResearchPlayer research = player.GetModPlayer<ResearchPlayer>();
 			var nodes = ResearchNodes.All;
 
-			// links first (under the nodes); a teaser's line shows with its question mark
-			for (int k = 0; k < nodes.Count; k++) {
-				if (!OnTab(nodes[k]) || (!nodes[k].Teaser && !research.Visible(nodes[k]))) {
-					continue;
-				}
-				foreach (string link in nodes[k].Links) {
-					ResearchNode from = ResearchNodes.Get(link);
-					if (from != null && from.Index < rects.Length && OnTab(from) && research.Visible(from)) {
-						DrawLink(sb, px, rects[from.Index], rects[k], research.Has(from) ? LinkLit : LinkDim);
+			// links first (under the nodes); a teaser's line shows with its question mark. Every line's shadow, then every
+			// line's ink, so a crossing line never cuts another's ink.
+			for (int pass = 0; pass < 2; pass++) {
+				for (int k = 0; k < nodes.Count; k++) {
+					if (!OnTab(nodes[k]) || (!nodes[k].Teaser && !research.Visible(nodes[k]))) {
+						continue;
+					}
+					foreach (string link in nodes[k].Links) {
+						ResearchNode from = ResearchNodes.Get(link);
+						if (from != null && from.Index < rects.Length && OnTab(from) && research.Visible(from)) {
+							DrawLink(sb, px, area, rects[from.Index], rects[k], research.Has(from) ? LinkLit : LinkDim, from.Index * 257 + k,
+								shadow: pass == 0);
+						}
 					}
 				}
 			}
@@ -558,6 +565,9 @@ namespace Cogpunk.Content.Research.UI
 				Color tint = state == 0 ? new Color(120, 120, 130) : Color.White;
 				if (!DrawIconTexture(sb, k, r, tint) && !DrawGlyph(sb, node.IconGlyph, r, tint)) {
 					ItemSlot.DrawItemIcon(icons[k], ItemSlot.Context.InventoryItem, sb, r.Center.ToVector2(), 1f, 32f, tint);
+				}
+				if (state == 2 && node.Completed != null && node.Completed()) {
+					DrawCheck(sb, px, r);
 				}
 				if (isBasics && state != 2) {
 					DrawBasicsCallout(sb, px, r, state == 1);
@@ -641,6 +651,33 @@ namespace Cogpunk.Content.Research.UI
 			Vector2 at = new((int)(r.Center.X - t.Width / 2f) & ~1, (int)(r.Center.Y - t.Height / 2f) & ~1);
 			sb.Draw(t, at, tint);
 			return true;
+		}
+
+		// a check of 2 px squares: the shape's cells (x, y) on a 7 x 6 grid, bottom-right of the node
+		private static readonly Point[] CheckCells = {
+			new(6, 0), new(5, 1), new(6, 1), new(0, 2), new(4, 2), new(5, 2), new(0, 3), new(1, 3), new(3, 3), new(4, 3),
+			new(1, 4), new(2, 4), new(3, 4), new(2, 5),
+		};
+		private static readonly Color CheckInk = new(140, 228, 88), CheckRim = new(21, 22, 28);
+
+		/// <summary>
+		/// A completed secret quest's green check (0.16.0, user: "completed secret quests should get a green checked mark on the
+		/// node"), at the node's bottom-right: the dark rim (each cell's square grown by one cell) under the green, on the 2 px
+		/// grid. 14 cells, no allocation.
+		/// </summary>
+		private static void DrawCheck(SpriteBatch sb, Texture2D px, Rectangle r) {
+			int ox = (r.Right - 6 - 14) & ~1, oy = (r.Bottom - 6 - 12) & ~1;
+			for (int pass = 0; pass < 2; pass++) {
+				foreach (Point c in CheckCells) {
+					int x = ox + c.X * 2, y = oy + c.Y * 2;
+					if (pass == 0) {
+						sb.Draw(px, new Rectangle(x - 2, y - 2, 6, 6), CheckRim);
+					}
+					else {
+						sb.Draw(px, new Rectangle(x, y, 2, 2), CheckInk);
+					}
+				}
+			}
 		}
 
 		/// <summary>The static textures go with the mod.</summary>
@@ -734,11 +771,17 @@ namespace Cogpunk.Content.Research.UI
 		}
 
 		/// <summary>
-		/// A curved arrow from <paramref name="a"/> to <paramref name="b"/>: a quadratic curve of 2 px dots and a head
-		/// of dots at its end; from the top of a node below to the bottom of one above, or side to side between nodes
-		/// on one row.
+		/// A hand-drawn arrow from <paramref name="a"/> to <paramref name="b"/> (0.15.0, user, 2026-12-03: "redesign the arrows
+		/// that connect nodes on the ancient research menu as they are currently ugly, they should look more hand draw"; until
+		/// then a dotted curve with a head of dots): one pen stroke on the UI's 2 px grid along a gentle curve that wanders a
+		/// little (by the link's own <paramref name="seed"/>, so a line never shimmers), a blot where the pen lands, thin as
+		/// it starts and lifts and full in the middle, and an open head of two quick strokes of unequal length that kick out
+		/// a little. From the top of a node below to the bottom of one above, or side to side between nodes on one row.
+		/// <para>Drawn twice: with <paramref name="shadow"/> a dark under-stroke a step down and right (the ink's shadow on
+		/// the stars), then the ink; the caller draws every shadow first, so a crossing line never cuts another's ink. No
+		/// allocation; squares that land on the last one's grid cell are skipped; a line off the field isn't drawn.</para>
 		/// </summary>
-		private static void DrawLink(SpriteBatch sb, Texture2D px, Rectangle a, Rectangle b, Color c) {
+		private static void DrawLink(SpriteBatch sb, Texture2D px, Rectangle area, Rectangle a, Rectangle b, Color c, int seed, bool shadow) {
 			Vector2 p0, p2;
 			bool sideways = Math.Abs(b.Center.Y - a.Center.Y) < Math.Abs(b.Center.X - a.Center.X) / 2;
 			if (sideways) {
@@ -754,23 +797,63 @@ namespace Cogpunk.Content.Research.UI
 			Vector2 p1 = sideways
 				? new((p0.X + p2.X) / 2f, (p0.Y + p2.Y) / 2f - Math.Abs(p2.X - p0.X) * 0.25f)
 				: new((p0.X + p2.X) / 2f + (p2.Y - p0.Y) * 0.25f, (p0.Y + p2.Y) / 2f);
-			const int steps = 40;
-			Vector2 last = p0;
+			float minX = Math.Min(p0.X, Math.Min(p1.X, p2.X)) - LinkMargin, maxX = Math.Max(p0.X, Math.Max(p1.X, p2.X)) + LinkMargin;
+			float minY = Math.Min(p0.Y, Math.Min(p1.Y, p2.Y)) - LinkMargin, maxY = Math.Max(p0.Y, Math.Max(p1.Y, p2.Y)) + LinkMargin;
+			if (maxX < area.Left || minX > area.Right || maxY < area.Top || minY > area.Bottom) {
+				return;
+			}
+			Color ink = shadow ? LinkShadow : c;
+			Vector2 offset = shadow ? new Vector2(2f, 2f) : Vector2.Zero;
+			uint h = (uint)seed * 2654435761u;
+			h ^= h >> 15;
+			h *= 2246822519u;
+			h ^= h >> 13;
+			float phase = (h & 1023u) / 1023f * MathHelper.TwoPi;
+			float waves = 1f + ((h >> 10) & 3u) * 0.5f;                   // 1 to 2.5 half-waves along the line
+			float amp = LinkWander * (0.6f + ((h >> 12) & 3u) * 0.2f);      // 0.6 to 1.2 of the wander
+			float length = Vector2.Distance(p0, p1) + Vector2.Distance(p1, p2);
+			int steps = Math.Clamp((int)(length / 2f), 8, LinkMaxSteps);
+			int lastX = int.MinValue, lastY = int.MinValue, lastW = 0;
+			Vector2 q = p0, prev = p0;
 			for (int s = 0; s <= steps; s++) {
 				float t = s / (float)steps;
-				Vector2 q = (1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * p1 + t * t * p2;
-				sb.Draw(px, new Rectangle((int)q.X & ~1, (int)q.Y & ~1, 2, 2), c);
-				if (s == steps - 2) {
-					last = q;
+				float u = 1f - t;
+				Vector2 at = u * u * p0 + 2f * u * t * p1 + t * t * p2;
+				Vector2 tangent = (2f * u * (p1 - p0) + 2f * t * (p2 - p1)).SafeNormalize(Vector2.UnitY);
+				float wander = MathF.Sin(t * waves * MathHelper.Pi + phase) * amp * MathF.Sin(t * MathHelper.Pi);
+				prev = q;
+				q = at + new Vector2(-tangent.Y, tangent.X) * wander + offset;
+				int w = s == 0 ? 4 : t < LinkTaperIn || t > LinkTaperOut ? 2 : 4;   // a blot as the pen lands, thin as it starts and lifts
+				Stamp(sb, px, q, w, ink, ref lastX, ref lastY, ref lastW);
+			}
+			// the head: two strokes flicked back from the tip, one a little longer, each kicking out as it ends
+			Vector2 dir = (q - prev).SafeNormalize(Vector2.UnitY);
+			for (int side = -1; side <= 1; side += 2) {
+				float spread = LinkHeadAngle + (side > 0 ? 0.06f : -0.05f);
+				float len = LinkHeadLength + (side > 0 ? 2f : 0f) + ((h >> 14) & 1u);
+				Vector2 back = (-dir).RotatedBy(spread * side);
+				Vector2 kick = new Vector2(-back.Y, back.X) * side;
+				int barbSteps = (int)(len / 2f);
+				for (int s = 1; s <= barbSteps; s++) {
+					float v = s / (float)barbSteps;
+					Vector2 at = q + back * (v * len) + kick * (v * v * 1.6f);
+					Stamp(sb, px, at, v < 0.45f ? 4 : 2, ink, ref lastX, ref lastY, ref lastW);
 				}
 			}
-			Vector2 dir = (p2 - last).SafeNormalize(Vector2.UnitY);
-			Vector2 side = new(-dir.Y, dir.X);
-			for (int k = 1; k <= 4; k++) {
-				Vector2 q1 = p2 - dir * (k * 2f) + side * (k * 2f), q2 = p2 - dir * (k * 2f) - side * (k * 2f);
-				sb.Draw(px, new Rectangle((int)q1.X & ~1, (int)q1.Y & ~1, 2, 2), c);
-				sb.Draw(px, new Rectangle((int)q2.X & ~1, (int)q2.Y & ~1, 2, 2), c);
+		}
+
+		/// <summary>A <paramref name="w"/> px square of the stroke centred on <paramref name="at"/>, snapped to the 2 px grid;
+		/// skipped when it would cover the last one exactly.</summary>
+		private static void Stamp(SpriteBatch sb, Texture2D px, Vector2 at, int w, Color c, ref int lastX, ref int lastY, ref int lastW) {
+			int x = (int)MathF.Floor((at.X - w * 0.5f) * 0.5f) * 2;
+			int y = (int)MathF.Floor((at.Y - w * 0.5f) * 0.5f) * 2;
+			if (x == lastX && y == lastY && w == lastW) {
+				return;
 			}
+			lastX = x;
+			lastY = y;
+			lastW = w;
+			sb.Draw(px, new Rectangle(x, y, w, w), c);
 		}
 
 		/// <summary>The hover text (rebuilt when the node, the points or the inventory change, else every half second).</summary>
@@ -801,7 +884,12 @@ namespace Cogpunk.Content.Research.UI
 				builder.Append("[c/EED26E:").Append(Language.GetTextValue("Mods.Cogpunk.Research.BasicsNotice")).Append(']').Append('\n');
 			}
 			if (r.Has(node)) {
-				string done = node.IsArtifactRecord ? "Mods.Cogpunk.Artifacts.Found"
+				string status = node.StatusText?.Invoke(Main.LocalPlayer);
+				if (!string.IsNullOrEmpty(status)) {
+					builder.Append('\n').Append("[c/EED26E:").Append(status.Replace("]", "")).Append(']');
+				}
+				bool completed = node.Completed != null && node.Completed();
+				string done = completed ? "Mods.Cogpunk.Research.QuestCompleted" : node.IsArtifactRecord ? "Mods.Cogpunk.Artifacts.Found"
 					: node.Record ? "Mods.Cogpunk.Research.Discovered" : "Mods.Cogpunk.Research.Researched";
 				builder.Append('\n').Append("[c/8CE458:").Append(Language.GetTextValue(done)).Append(']');
 				return tip = builder.ToString();

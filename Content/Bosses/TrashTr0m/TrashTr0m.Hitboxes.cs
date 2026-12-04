@@ -82,5 +82,17 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 			return TouchesSilhouette(box, out _) ? null : false;
 		}
+
+		/// <summary>
+		/// While it sucks, every projectile's hit lands at <see cref="SuckProjectileDamageTaken"/> (60% less): the
+		/// suction's whole 5 s, not its wind-up. Runs where vanilla works out the hit (a player projectile's owner, the
+		/// server for others) and reads the synced phase (<c>ai[0]</c>), so every side agrees; item swings are untouched.
+		/// After the other multipliers (<c>FinalDamage</c>), so a crit or a buff still counts, cut like the rest.
+		/// </summary>
+		public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers) {
+			if (IsSucking) {
+				modifiers.FinalDamage *= SuckProjectileDamageTaken;
+			}
+		}
 	}
 }

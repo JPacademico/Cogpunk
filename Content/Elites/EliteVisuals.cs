@@ -21,13 +21,14 @@ namespace Cogpunk.Content.Elites
 	/// that stops while the game is paused, read on every drawn frame (the game's clocks only move 60 times a second),
 	/// and it is drawn at sub-pixel positions, so it glides a screen pixel at a time. Until 0.13.0 it stepped two pixels at
 	/// a time and held still between steps.</para>
-	/// <para>Bronze, Silver and Gold are rows of <c>EliteCrowns.png</c>. The Infernal crown is an 8-frame fire loop of its
+	/// <para>Bronze, Silver and Gold are rows of <c>EliteCrowns.png</c>: 13x10 art px each since 0.15.0 (user, 2026-12-03:
+	/// "a bit smaller and more simetric"; 16x12 before), each silhouette mirror-symmetric. The Infernal crown is an 8-frame fire loop of its
 	/// own (<c>EliteCrownInfernal.png</c>, <c>art/elites/make_elite_art.py</c>) that also sheds embers and a little light.
 	/// Every crown is drawn on one baseline, its cell's bottom <see cref="CrownGap"/> px over the hitbox.</para>
 	/// </summary>
 	internal sealed class EliteVisuals : GlobalNPC
 	{
-		internal const int CrownWidth = 32, CrownHeight = 24;
+		internal const int CrownWidth = 26, CrownHeight = 20;
 		internal const int InfernalWidth = 32, InfernalHeight = 36, InfernalFrames = 8, InfernalFrameTicks = 4;
 		internal const int InfernalStride = InfernalHeight + 2;
 		internal const int RingSize = 128, RingRadius = 60;

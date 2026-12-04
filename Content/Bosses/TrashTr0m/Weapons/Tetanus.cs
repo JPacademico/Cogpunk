@@ -35,7 +35,6 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = 27;
-			Item.crit = 0;                               // + the player's base 4% = 4%
 			Item.knockBack = 5.5f;
 			Item.DamageType = DamageClass.Melee;
 			Item.useStyle = ItemUseStyleID.Shoot;

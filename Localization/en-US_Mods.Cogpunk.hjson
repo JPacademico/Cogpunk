@@ -158,14 +158,14 @@ Items: {
 		Tooltip:
 			'''
 			Fires chewed scrap in a straight line
-			Right click to lob a bouncing scrap ball
+			Every third shot lobs a big bouncing scrap ball
 			'Open wide'
 			'''
 	}
 
 	Scrapmancer: {
 		DisplayName: Scrapmancer
-		Tooltip: Slams a piercing junk shockwave along the ground
+		Tooltip: Sends a junk shockwave rolling along the ground that hits up to 5 enemies
 	}
 
 	Tr0mheadStaff: {
@@ -317,8 +317,8 @@ Items: {
 		DisplayName: Polished Cog
 		Tooltip:
 			'''
-			{0}% increased movement speed while overheated
-			'Rust buffed off, teeth sharpened: it spins faster when the boiler blows'
+			{0}% increased steam regeneration
+			'Rust buffed off, teeth sharpened: it turns the boiler over faster'
 			'''
 	}
 
@@ -723,6 +723,17 @@ Items: {
 			'Every bull charges the cloth, never the matador'
 			'''
 		Ole: Olé!
+	}
+
+	StarOfHonor: {
+		DisplayName: Star of Honor
+		Tooltip:
+			'''
+			A sheriff's star floats behind your head and flies into enemies for 50 ranged damage
+			It lodges where it strikes; shots that hit near it deal 20% more damage to that enemy
+			It comes back for a new target when the enemy dies or you leave it behind
+			'Wear it with pride, or not at all'
+			'''
 	}
 
 	LawHat: {
@@ -1187,6 +1198,25 @@ Items: {
 		Tooltip: "{0} defense while at full health"
 	}
 
+	OxidatedRing: {
+		DisplayName: Oxidated Ring
+		Tooltip:
+			'''
+			Your attacks deal {0} more damage
+			'Green with age. Someone should give it a scrub'
+			'''
+	}
+
+	PolishedRing: {
+		DisplayName: Polished Ring
+		Tooltip:
+			'''
+			Your attacks deal {0} more damage
+			Hits deal {1} less damage to you
+			'Sand and elbow grease: it shines like the day it was forged'
+			'''
+	}
+
 	Sparkler: {
 		DisplayName: Sparkler
 		Tooltip: Blasts a short cone of live sparks
@@ -1552,6 +1582,11 @@ NPCs: {
 		Bestiary: An outlaw robot of dusty brass that still holds up the streets of Westworld. It shoots on sight, fans all six chambers of its rusty revolver, then turns tail and runs to reload. Even a bandit knows when it is out of bullets.
 	}
 
+	WantedBandit: {
+		DisplayName: Wanted Bandit
+		Bestiary: The leader of a trio of outlaws whose faces hang on wanted posters. Never seen in the same place two days running.
+	}
+
 	Sheriff: {
 		DisplayName: Sheriff
 		Bestiary: The last lawman of Westworld, still keeping the peace long after the townsfolk left. Three sheriff stars ride over his hat; he throws them one at a time at whoever breaks the law, and the ones that miss bite into the walls until he calls them home, straight through anyone in the way. His revolver is the only clean thing left in town. He never runs, not even to reload.
@@ -1751,6 +1786,9 @@ Projectiles: {
 	PolymorphBolt.DisplayName: Polymorph Burp
 	RainbowLaser.DisplayName: Rainbow Laser
 	ChannelBlast.DisplayName: Rainbow Blast
+	PrismVolley.DisplayName: Prism Laser
+	MushroomBlast.DisplayName: Mushroom Blast
+	StarOfHonorStar.DisplayName: Sheriff's Star
 	HandMadeBullet.DisplayName: Hand-made Slug
 	DrillerExtractorProjectile.DisplayName: Driller Extractor
 }
@@ -1786,6 +1824,10 @@ Tiles: {
 		MapEntry: Fundamental Stone
 		Sealed: Fundamental Stone (sealed: its guardian still lives)
 		SealedSay: A primordial shield hums around the stone. Its guardian still lives.
+	}
+
+	WantedPosterTile: {
+		MapEntry: Wanted Poster
 	}
 
 	FundamentalBrickTile.MapEntry: Fundamental Brick
@@ -1927,6 +1969,25 @@ Secrets: {
 	StonesAligned: All five Fundamental Stones are awake.
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Ghedalari script. Some Fundamental Stone may teach you this word.
+	Wanted: {
+		Taken: "{0} tore down a wanted poster: Procurado: Trio Parada Dura!"
+		Done: The Wanted Bandit has been brought to justice! Procurado: Trio Parada Dura is over.
+		LastSeen: "Last seen at: {0}"
+		TakeDown: Wanted Poster (right-click to take it down)
+		Biomes: {
+			Forest: the Forest
+			Desert: the Desert
+			Snow: the Snow biome
+			Jungle: the Jungle
+			Ocean: the Ocean
+			Evil: the Corruption or the Crimson
+			Caverns: the Underground
+			Mushroom: the Glowing Mushroom fields
+			Coghaven: Coghaven
+			Junkyard: the Junkyard
+			Westworld: Westworld
+		}
+	}
 }
 
 Emotes.FriendoboEmote.Command: ghedalari
@@ -2012,6 +2073,7 @@ Research: {
 	Unlocked: Researched: {0}
 	Researched: Researched
 	Discovered: Discovered
+	QuestCompleted: Completed!
 	SecretDiscovered: Secret discovered: {0}
 	Cost: Costs {0} knowledge point(s) (you have {1})
 	Requires: Research {0} first
@@ -2060,6 +2122,10 @@ Research: {
 		ThatsPunk: {
 			DisplayName: thats punk!
 			Description: It seems to have came from outter space. Maybe similar metal can chop it down
+		}
+		TrioParadaDura: {
+			DisplayName: "Procurado: Trio Parada Dura"
+			Description: A wanted poster torn from a townsperson's wall: a bandit leader and his two henchmen roam the land, never two days in the same place. Track the leader down and bring him to justice.
 		}
 
 		TheBasics: {
@@ -2390,6 +2456,11 @@ Research: {
 			DisplayName: A Man of Principles
 			Description: Unlocks crafting of the Law armor set
 		}
+
+		EliteSlayer: {
+			DisplayName: Elite Slayer
+			Description: 10% increased damage against elite enemies
+		}
 	}
 
 	Tasks: {
@@ -2499,6 +2570,11 @@ Artifacts: {
 		'''
 		Twin blades of a jade-shaper, cursed by the stone they shaped.
 		They surface only from those already turned to jade.
+		'''
+	Lore.ArtifactStarOfHonor:
+		'''
+		The badge of a sheriff no outlaw ever outran.
+		It was last pinned to the coat of the man on the wanted poster.
 		'''
 }
 

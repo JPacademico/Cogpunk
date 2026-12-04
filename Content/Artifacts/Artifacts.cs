@@ -22,8 +22,8 @@ namespace Cogpunk.Content.Artifacts
 {
 	public sealed class ArtifactSystem : ModSystem
 	{
-		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one).</summary>
-		public static readonly string[] Names = { "JadeCursedGlaives" };
+		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one; a new one goes at the end).</summary>
+		public static readonly string[] Names = { "JadeCursedGlaives", "StarOfHonor" };
 
 		private static int[] flags = Array.Empty<int>();
 		private static int[] types = Array.Empty<int>();
@@ -70,8 +70,15 @@ namespace Cogpunk.Content.Artifacts
 			hatRackItemsField = typeof(TEHatRack).GetField("_items", BindingFlags.Instance | BindingFlags.NonPublic);
 		}
 
+		/// <summary>The types found, and every artifact floats where it falls (vanilla's <c>ItemNoGravity</c>, as souls and the
+		/// crafting manuals do; 0.16.0, user: "artifact itens should drop floaty (like the manuals)").</summary>
 		public override void PostSetupContent() {
 			EnsureTypes();
+			for (int k = 0; k < types.Length; k++) {
+				if (types[k] > 0 && types[k] < ItemID.Sets.ItemNoGravity.Length) {
+					ItemID.Sets.ItemNoGravity[types[k]] = true;
+				}
+			}
 		}
 
 		public override void Unload() {
@@ -715,6 +722,38 @@ namespace Cogpunk.Content.Artifacts
 		public override bool OnPickup(Item item, Player player) {
 			ArtifactSystem.OnPickedUp(player, item);
 			return true;
+		}
+
+		// On the ground (0.16.0): it floats (ItemNoGravity, ArtifactSystem.PostSetupContent), bobbing a whole art pixel, at
+		// full brightness, lighting its spot and shedding sparks of the artifacts' jade and gold, inside its aura (ArtifactAura:
+		// the bloom under it and the scene filter that bends the light round it).
+
+		public const int SparkOneIn = 6;
+
+		public override Color? GetAlpha(Item item, Color lightColor) => Color.White;
+
+		public override void Update(Item item, ref float gravity, ref float maxFallSpeed) {
+			Lighting.AddLight(item.Center, 0.55f, 0.62f, 0.36f);
+			if (Main.dedServ || !Main.rand.NextBool(SparkOneIn) || !Core.Configs.CogpunkClientConfig.RollEffect()) {
+				return;
+			}
+			Vector2 at = item.Center + new Vector2(Main.rand.NextFloat(-16f, 16f), Main.rand.NextFloat(-10f, 12f));
+			if (SafeSpawn.TryNewDust(at, 0, 0, Main.rand.NextBool() ? DustID.GemEmerald : DustID.GoldFlame, out Dust d)) {
+				d.velocity = new Vector2(0f, -Main.rand.NextFloat(0.4f, 1.2f));
+				d.noGravity = true;
+				d.scale = Main.rand.NextFloat(0.7f, 1.1f);
+			}
+		}
+
+		public override bool PreDrawInWorld(Item item, Microsoft.Xna.Framework.Graphics.SpriteBatch spriteBatch, Color lightColor, Color alphaColor,
+			ref float rotation, ref float scale, int whoAmI) {
+			Vector2 centre = item.Center - Main.screenPosition;
+			centre = new Vector2(MathF.Round(centre.X), MathF.Round(centre.Y) + ArtifactAura.Bob(whoAmI));
+			Main.instance.LoadItem(item.type);
+			Microsoft.Xna.Framework.Graphics.Texture2D t = Terraria.GameContent.TextureAssets.Item[item.type].Value;
+			Rectangle frame = Main.itemAnimations[item.type] != null ? Main.itemAnimations[item.type].GetFrame(t, Main.itemFrameCounter[whoAmI]) : t.Frame();
+			spriteBatch.Draw(t, centre, frame, Color.White, 0f, frame.Size() * 0.5f, 1f, Microsoft.Xna.Framework.Graphics.SpriteEffects.None, 0f);
+			return false;
 		}
 	}
 

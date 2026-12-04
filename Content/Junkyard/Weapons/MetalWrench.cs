@@ -57,7 +57,6 @@ namespace Cogpunk.Content.Junkyard.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = 2;
 			Item.knockBack = 6.5f;
 			Item.DamageType = DamageClass.Melee;
 			Item.useStyle = ItemUseStyleID.Swing;

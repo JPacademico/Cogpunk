@@ -24,7 +24,7 @@ namespace Cogpunk.Content.Scrap.Armor
 			Item.height = 14;
 			Item.value = Item.sellPrice(silver: 40);
 			Item.rare = ItemRarityID.White;
-			Item.defense = 5;
+			Item.defense = 5;                                // 0.16.0 (user, 2026-12-03): 'revert scrap armor nerf, back to 16 total armor' (5/6/5)
 		}
 
 		public override void UpdateEquip(Player player) {

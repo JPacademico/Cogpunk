@@ -16,10 +16,17 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// it. Vanilla's Confused (<see cref="ConfusionTicks"/>, the same 2 s as the mushrooms' touch). Hostile, spawned
 	/// by the server; the damage is the spawner's (<c>ExpertStats.HostileProjectile</c>). It hurts only while it is
 	/// thick (not in its last <see cref="ThinTicks"/>); a player's hurt immunity keeps it to one hit at a time.
+	/// <para>0.16.0 (user: "the animation for the confusion spore cloud ... should have more animation frames so it does not
+	/// look "laggy", also make a bit more translucent so it actualy looks like a gas"): <see cref="Frames"/> frames of <see
+	/// cref="FrameTicks"/> ticks (6 of 15 before), its blobs swirling and drifting a little every frame and a dithered fringe
+	/// instead of an outline, drawn at <see cref="Opacity"/> (0.85 before) as a whole sprite (no translucent pixels, D4).
+	/// Each frame hurts only as far as its thick part reaches (<see cref="SporeCloudData"/>, written by its generator).</para>
 	/// </summary>
 	public class SporeCloud : CogpunkProjectile
 	{
-		public const int Size = 64, Lifetime = 90, Frames = 6, ConfusionTicks = 120, ThinTicks = 14, FadeTicks = 24;
+		public const int Size = 64, Lifetime = 90, ConfusionTicks = 120, ThinTicks = 14, FadeTicks = 24;
+		public const int Frames = SporeCloudData.Frames, FrameTicks = Lifetime / Frames;
+		public const float Opacity = 0.55f;
 
 		public override void SetStaticDefaults() {
 			Main.projFrames[Type] = Frames;
@@ -40,7 +47,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		public override void AI() {
 			Projectile.velocity *= 0.9f;
 			int age = Lifetime - Projectile.timeLeft;
-			Projectile.frame = Math.Clamp(age * Frames / Lifetime, 0, Frames - 1);
+			Projectile.frame = Math.Clamp(age / FrameTicks, 0, Frames - 1);
 			if (Main.dedServ) {
 				return;
 			}
@@ -56,15 +63,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 
 		public override bool CanHitPlayer(Player target) => Projectile.timeLeft > ThinTicks;
 
-		/// <summary>
-		/// Each frame's cloud, game px: it hurts only as far as it is drawn, the whole 4 x 4 tiles once it has billowed
-		/// out.
-		/// </summary>
-		private static readonly Point[] FrameSize = { new(38, 38), new(54, 56), new(60, 62), new(58, 60), new(52, 52), new(48, 46) };
-
+		/// <summary>Each frame's thick part (<see cref="SporeCloudData"/>): it hurts only as far as it is drawn thick.</summary>
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {
-			Point size = FrameSize[Math.Clamp(Projectile.frame, 0, Frames - 1)];
-			Rectangle cloud = new((int)Projectile.Center.X - size.X / 2, (int)Projectile.Center.Y - size.Y / 2, size.X, size.Y);
+			int f = Math.Clamp(Projectile.frame, 0, Frames - 1);
+			int w = SporeCloudData.Width[f], h = SporeCloudData.Height[f];
+			Rectangle cloud = new((int)Projectile.Center.X - w / 2, (int)Projectile.Center.Y - h / 2, w, h);
 			return cloud.Intersects(targetHitbox);
 		}
 
@@ -79,7 +82,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			float fade = Projectile.timeLeft < FadeTicks ? Projectile.timeLeft / (float)FadeTicks : 1f;
 			Vector2 at = (Projectile.Center - Main.screenPosition - new Vector2(texture.Width * 0.5f, (frameHeight - 2) * 0.5f)).Floor();
 			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);     // on the 2 px grid
-			Main.EntitySpriteDraw(texture, at, source, Color.White * (0.85f * fade), 0f, Vector2.Zero, 1f, SpriteEffects.None);
+			Main.EntitySpriteDraw(texture, at, source, Color.White * (Opacity * fade), 0f, Vector2.Zero, 1f, SpriteEffects.None);
 			return false;
 		}
 	}

@@ -1,3 +1,4 @@
+using System;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
@@ -10,29 +11,46 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
 	/// Scrap Launcher (Trash-Tr0m drop): Trash-Tr0m's own jaw and grinder turned into a hand cannon, a Mechanist
-	/// weapon: it burns steam like every Mechanist weapon and fires what the boss spits: Both burst on impact (<see
-	/// cref="ScrapImpact"/>). Only the owner fires.
+	/// weapon: it burns steam like every Mechanist weapon and fires what the boss spits, in a rhythm (user,
+	/// 2026-12-03: "make so scrap launcher shoots a big scrap ball on every third attack instead of on right mouse
+	/// click (remove the right mouse click skill)"): two lumps of chewed scrap (<see cref="ScrapLauncherChunk"/>),
+	/// then the big scrap ball (<see cref="ScrapLauncherBall"/>, x<see cref="BigShotMultiplier"/> damage and x<see
+	/// cref="BigShotKnockback"/> knockback) with its heavier recoil (<see cref="BigShotUseTime"/> ticks). Every attack
+	/// costs <see cref="Steam"/> (the ball too: a tank that pays for two lumps always pays for the ball, so the rhythm
+	/// never overheats a player mid-volley). Both burst on impact (<see cref="ScrapImpact"/>). The ball is lobbed to pass
+	/// through the cursor (<see cref="LobVelocity"/>): it follows the lumps' aim now, and fired level its 44 px body
+	/// starts a pixel into the floor at a standing player's hand height, so it would bounce at the muzzle and break.
+	/// <para>The count is the owner's (<see cref="Shoot"/> only runs there): vanilla sets the use's time before the
+	/// shot (decompiled <c>Player.ItemCheck_Shoot</c>: <c>ApplyItemTime</c>, then <c>CombinedHooks.Shoot</c>), so the
+	/// use-time hooks read the count of the attack being made and the shot moves it on. Other clients see the owner's
+	/// projectiles; only their copy of the arm's animation length can differ, for a moment.</para>
 	/// </summary>
 	public class ScrapLauncher : MechanistWeapon
 	{
-		public const int ChunkSteam = 3, BallSteam = 10;
+		public const int Steam = 3;
+		public const int BallEvery = 3;                  // the third attack of every three is the ball
 
 		public const int Damage = 26;
 		public const int UseTime = 18;
 		public const int BigShotUseTime = 31;
-		public const float BigShotMultiplier = 3.5f;
+		public const float BigShotMultiplier = 3f;                       // 0.16.0 (user, 2026-12-03): 'reduce the damage of the third shot to 3x instead of 3.5x'
 		public const float BigShotKnockback = 1.6f;
 		public const float ChunkSpeed = 14f;
 		public const float BallSpeed = 11f;
 		private const float MuzzleDistance = 30f;       // from the hand to the jaw at the gun's front
+		private const float MinLobDistance = 32f;       // a cursor closer than 2 tiles across is aimed as if 2 tiles away
+		private const float Sin45 = 0.70710678f;
 
-		public override int SteamCost => ChunkSteam;
+		/// <summary>Attacks made since the last ball (0, 1, 2): the next is the ball at <see cref="BallEvery"/> - 1.</summary>
+		private int shots;
 
-		public override int SteamCostFor(Player player) => player.altFunctionUse == 2 ? BallSteam : ChunkSteam;
+		public override int SteamCost => Steam;
+
+		/// <summary>Whether the attack <paramref name="player"/> makes next (or is making) is the big ball.</summary>
+		public bool NextIsBall(Player player) => player.whoAmI == Main.myPlayer && shots >= BallEvery - 1;
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = 0;                               // + the player's base 4% = 4%
 			Item.knockBack = 6.5f;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.useStyle = ItemUseStyleID.Shoot;
@@ -48,10 +66,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			Item.rare = ItemRarityID.Blue;
 		}
 
-		public override bool AltFunctionUse(Player player) => true;
-
-		// Right click: the slower big shot. A multiplier, not a change to Item.useTime.
-		public override float UseTimeMultiplier(Player player) => player.altFunctionUse == 2 ? BigShotUseTime / (float)UseTime : 1f;
+		// The ball's heavier recoil: a multiplier, not a change to Item.useTime.
+		public override float UseTimeMultiplier(Player player) => NextIsBall(player) ? BigShotUseTime / (float)UseTime : 1f;
 
 		public override float UseAnimationMultiplier(Player player) => UseTimeMultiplier(player);
 
@@ -65,7 +81,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 		public override Vector2? HoldoutOffset() => new Vector2(-6f, 0f);
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			bool big = player.altFunctionUse == 2;
+			bool big = NextIsBall(player);
+			shots = big ? 0 : Math.Min(shots + 1, BallEvery - 1);
 			Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);
 			Vector2 muzzle = direction * MuzzleDistance;
 			if (Collision.CanHit(position, 0, 0, position + muzzle, 0, 0)) {
@@ -73,7 +90,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 			}
 			// The projectiles play their own launch sound on their first tick, so every client hears it.
 			if (big) {
-				SafeSpawn.TryNewProjectile(source, position, direction * BallSpeed, ModContent.ProjectileType<ScrapLauncherBall>(),
+				Vector2 lob = LobVelocity(Main.MouseWorld - position, BallSpeed, ScrapLauncherBall.Gravity);
+				SafeSpawn.TryNewProjectile(source, position, lob, ModContent.ProjectileType<ScrapLauncherBall>(),
 					(int)(damage * BigShotMultiplier), knockback * BigShotKnockback, out _, player.whoAmI);
 			}
 			else {
@@ -81,6 +99,28 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 					damage, knockback, out _, player.whoAmI);
 			}
 			return false;
+		}
+
+		/// <summary>
+		/// A launch velocity of length <paramref name="speed"/> whose arc under <paramref name="gravity"/> passes through
+		/// <paramref name="offset"/> (from the muzzle to the cursor): the low solution of tan(a) = (v² - sqrt(v⁴ - g(g·x² +
+		/// 2·y·v²))) / (g·x), y measured upward (the Scrap armor's cog uses the same, <c>ScrapArmorPlayer.AimLob</c>). Out of
+		/// reach, the 45-degree throw towards it goes as far as it can. Pure math, no allocation; always finite.
+		/// </summary>
+		public static Vector2 LobVelocity(Vector2 offset, float speed, float gravity) {
+			if (!MathSafety.IsFinite(offset) || gravity <= 0f) {
+				return new Vector2(speed, 0f);
+			}
+			float v2 = speed * speed;
+			float side = offset.X >= 0f ? 1f : -1f;
+			float x = Math.Max(Math.Abs(offset.X), MinLobDistance);
+			float up = -offset.Y;
+			float root = v2 * v2 - gravity * (gravity * x * x + 2f * up * v2);
+			if (root < 0f) {
+				return new Vector2(side * speed * Sin45, -speed * Sin45);
+			}
+			float angle = MathF.Atan((v2 - MathF.Sqrt(root)) / (gravity * x));
+			return new Vector2(side * speed * MathF.Cos(angle), -speed * MathF.Sin(angle));
 		}
 	}
 }

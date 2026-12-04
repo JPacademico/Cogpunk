@@ -712,6 +712,28 @@ def eye_cells():
     return rows
 
 
+def prism_eye_cells():
+    """0.16.0, the prism (user: "during this his eyes becomes rainbow colored"): each iris a rainbow, its colours in diagonal
+    bands from the top-left that step one colour a frame (they run), the pupil kept dark in the middle and a pale glint at the
+    top-left, so they still read as his eyes and not as the channel's hypnotic pinwheel. Same cell, origin and two breath rows
+    as the hypnotic eyes (the C# draws it with the Eye* rig numbers); 8 frames, full-bright."""
+    rows = []
+    for b in (0, 1):
+        row = []
+        for k in range(EYE_FRAMES):
+            px = {}
+            for (x0, y0, x1, y1) in EYES:
+                for y in range(y0, y1):
+                    for x in range(x0, x1):
+                        px[(x + MARGIN_X, y - b + MARGIN_TOP)] = RAINBOW[((x - x0) + (y - y0) - k) % len(RAINBOW)]
+                px[(x0 + MARGIN_X, y0 - b + MARGIN_TOP)] = SM[3]                     # the glint
+                cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+                px[(cx + MARGIN_X, cy - b + MARGIN_TOP)] = DARK                       # the pupil
+            row.append(crop_cell(px, EYE_BOX))
+        rows.append(row)
+    return rows
+
+
 PUFF_W, PUFF_H, PUFF_FRAMES = 84, 76, 8
 
 
@@ -769,6 +791,7 @@ def overlay_sheet(rows, w, h):
 
 _burp = burp_cells()
 _eyes = eye_cells()
+_prism_eyes = prism_eye_cells()
 BURP_RIG = (_burp[0][0][1] * 2, _burp[0][0][2] * 2, _burp[0][0][3] * 2, _burp[0][0][4] * 2, len(BURP_POSES))
 EYE_RIG = (_eyes[0][0][1] * 2, _eyes[0][0][2] * 2, _eyes[0][0][3] * 2, _eyes[0][0][4] * 2, EYE_FRAMES)
 PUFF_RIG = (PUFF_W * 2, PUFF_H * 2, (PUFF_W // 2) * 2, (PUFF_H - 4) * 2, PUFF_FRAMES)
@@ -791,6 +814,7 @@ def export_all():
     export(crop(base, lambda x, y: 19 <= x <= 38 and 3 <= y <= 17), OUT + "Fungimancer_Head_Boss.png")
     export(overlay_sheet(_burp, _burp[0][0][1], _burp[0][0][2]), OUT + "Fungimancer_Burp.png")
     export(overlay_sheet(_eyes, _eyes[0][0][1], _eyes[0][0][2]), OUT + "Fungimancer_Eyes.png")
+    export(overlay_sheet(_prism_eyes, _prism_eyes[0][0][1], _prism_eyes[0][0][2]), OUT + "Fungimancer_PrismEyes.png")
     puff = Image.new("RGBA", (PUFF_W, (PUFF_H + 1) * PUFF_FRAMES), (0, 0, 0, 0))
     for k in range(PUFF_FRAMES):
         for (x, y), c in puff_cell(k).items():

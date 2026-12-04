@@ -28,7 +28,6 @@ namespace Cogpunk.Content.Junkyard.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = 33;
-			Item.crit = 3;
 			Item.knockBack = 3.5f;
 			Item.DamageType = DamageClass.Magic;
 			Item.mana = 19;

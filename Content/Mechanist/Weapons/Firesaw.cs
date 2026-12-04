@@ -20,7 +20,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	public class Firesaw : MechanistWeapon
 	{
 		public const int Damage = 42;
-		public const int CritBonus = 8;
 		public const int UseTime = 26;
 		public const int Steam = 2, FireSteam = 5;
 		public const float Knockback = 0.5f;
@@ -58,7 +57,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = CritBonus;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.knockBack = Knockback;
 			Item.useStyle = ItemUseStyleID.Swing;

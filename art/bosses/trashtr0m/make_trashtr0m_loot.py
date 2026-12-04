@@ -24,7 +24,8 @@ except as the boss's own eyes on its treasure bag. Outputs (Content/Bosses/Trash
     Weapons/ScrapLauncherBall.png              60x248  4 frames (stride 62): the big scrap ball
     Weapons/ScrapImpact.png                    130x410 the shots' impact burst: 5 frames of 48 (left column) and of 80
                                                        (right column, from x 50), stride size + 2
-    Weapons/Scrapmancer.png                    48x48   item: a small open palm of rusted plates, an aether stone in it
+    Weapons/Scrapmancer.png                    30x36   item: a tome bound in riveted scrap plates, a little Trash-Tr0m
+                                                       face on its cover (0.15.0: a book, not the open palm)
     Weapons/ScrapmancerWave.png                88x248  4 frames (stride 62): the friendly junk shockwave, rolling left
     Weapons/Tr0mheadStaff.png                  40x48   item: only the little Tr0m head (2026-10-27: no staff)
     Weapons/Tr0mheadSentry.png                 56x620  10 frames (stride 62), facing left: idle x2, jaw opening x2,
@@ -505,8 +506,8 @@ def boom_detail(t, u, col):
     return None
 
 
-def scrapmancer():
-    """24x24 (2026-10-27: a small open hand, not a staff): a palm of rusted iron plates riveted at every knuckle, the
+def scrapmancer_hand():
+    """Not exported since 0.15.0 (the tome replaced it; kept for reference). 24x24 (2026-10-27: a small open hand, not a staff): a palm of rusted iron plates riveted at every knuckle, the
     fingers spread, a brass wrist cuff, an aether stone set in the palm. Built upright (fingers up, palm to the viewer,
     thumb on the left) and turned 45 degrees so the fingers point to the top right, like every swung item (D4 rule 8);
     the parts are rasterised in place, never rotated as a bitmap. Fingers are 3 px across so each keeps a shaded core
@@ -548,6 +549,52 @@ def scrapmancer():
     for (dx, dy, col) in stone:
         cv.put_glow(cx + dx, cy + dy, col)
     return img_fit(cv, 24, 24, "Scrapmancer")
+
+
+# The Scrapmancer as a tome (0.15.0, user, 2026-12-03: "scrapmancer should be a book instead of a hand so it resembles
+# more a mage weapon"), 15x18 at 1x, held out like vanilla's spell tomes (useStyle Shoot). A closed book seen from the
+# front, lit from the top left: the spine on the left (two brass hinge bands), a cover of riveted scrap steel with brass
+# rivets at its corners and a rust spot, the page edges down its right side, an aether bookmark hanging from its bottom.
+# On the cover, Trash-Tr0m's face as the book's sigil (the Book of Skulls' skull, junkyard style): a green dumpster with
+# its brass lid, two aether eyes (friendly: aether, never the boss's ember) and its grin of steel teeth. 16 colours
+# (items <= 16): o outline (steel 0); 0/1 the spine (steel 1/3); cover 2-5 (steel 3/4/5/7, the rim and lit edge one
+# step); b/H brass (gilt 3/6); r rust (copper 2); P/q pages (ivory 4/3); A/E aether (2/3); v/g/G verd (0/1/2); k teeth
+# (steel 7); x the mouth (steel 1).
+SCRAPMANCER_BOOK = (
+    ".oooooooooooo..",
+    "o01H5555555Ho..",
+    "o01554444443oPq",
+    "o0b54bHHHb43oPq",
+    "o0H5bHHHHHb3oPq",
+    "o015vbbbbbv3oPq",
+    "o015vgEgEgv3oPq",
+    "o015vgAgAgv3oPq",
+    "o015kxkxkxk3oPq",
+    "o015xkxkxkx3oPq",
+    "o0b5vgGGGgv3oPq",
+    "o0H54vvvvv33oPq",
+    "o01543333332oPq",
+    "o015r4333322oPq",
+    "o0154r322222oPq",
+    "o01H2222222Hoqq",
+    ".ooooooooooAAo.",
+    "...........AA..",
+)
+
+
+def scrapmancer():
+    S, G, Cu, IV, Ae, V = RAMP["steel"], RAMP["gilt"], RAMP["copper"], RAMP["ivory"], RAMP["aether"], RAMP["verd"]
+    legend = {"o": S[0], "0": S[1], "1": S[3], "2": S[3], "3": S[4], "4": S[5], "5": S[7], "k": S[7], "x": S[1],
+              "r": Cu[2], "b": G[3], "H": G[6], "q": IV[3], "P": IV[4], "A": Ae[2], "E": Ae[3],
+              "v": V[0], "g": V[1], "G": V[2]}
+    w, h = len(SCRAPMANCER_BOOK[0]), len(SCRAPMANCER_BOOK)
+    px = {}
+    for y, row in enumerate(SCRAPMANCER_BOOK):
+        assert len(row) == w, ("Scrapmancer row", y)
+        for x, ch in enumerate(row):
+            if ch != ".":
+                px[(x, y)] = legend[ch][:3]
+    return boss.to_image(px, 0, 0, w, h)
 
 
 def scrapmancer_old():

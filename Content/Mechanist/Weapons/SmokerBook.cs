@@ -23,11 +23,13 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// <see cref="SmokerSmoke"/> rushing out <see cref="RangeTiles"/> tiles: a band of soot <see
 	/// cref="SmokerSmoke.BandHeight"/> px tall (the player is 42) that hits every enemy it passes once, then hangs
 	/// in the air and thins away.
+	/// <para>0.15.0 (user, 2026-12-03: "reduce smoker book steam cost to 4 and make the smoke bigger (almost player
+	/// hight)"): 8 -> 4 steam; the band 38 -> 40 px and the puffs drawn 40 px tall (they showed about 28).</para>
 	/// </summary>
 	public class SmokerBook : MechanistWeapon
 	{
 		public const int Damage = 36, UseTime = 26;
-		public const int Steam = 8;
+		public const int Steam = 4;
 		public const float Speed = 20f;                           // px a tick: "quick"
 		public const int RangeTiles = 22;
 		public const float MuzzleDistance = 18f;
@@ -75,11 +77,12 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// </summary>
 	public class SmokerSmoke : CogpunkProjectile
 	{
-		public const int BandHeight = 38;
+		public const int BandHeight = 40;
 		public const int MoveTicks = (SmokerBook.RangeTiles * 16 + (int)SmokerBook.Speed - 1) / (int)SmokerBook.Speed;
 		public const int FadeTicks = 30;
 		public const float PuffSpacing = 12f;
-		private const int PuffFrames = 4, PuffSize = 40, PuffStride = 42;
+		public const int YoungTicks = 6;                          // a puff is drawn young (smaller) this long after the front laid it
+		private const int PuffFrames = 4, PuffSize = 48, PuffStride = 50;   // 4 full puffs, then the same 4 young
 
 		private ref float Ticks => ref Projectile.ai[0];
 		private ref float StartX => ref Projectile.localAI[0];
@@ -182,10 +185,11 @@ namespace Cogpunk.Content.Mechanist.Weapons
 				float wobble = ((k * 37) % 7 - 3) * 1.2f;         // fixed per puff: a ragged band, not a pipe
 				Vector2 at = start + dir * along + normal * wobble - Vector2.UnitY * (age * 0.25f);
 				Color light = Lighting.GetColor((int)(at.X / 16f), (int)(at.Y / 16f));
-				float scale = 0.7f + 0.25f * MathHelper.Clamp(age / 10f, 0f, 1f);
-				Rectangle source = new(0, (k % PuffFrames) * PuffStride, PuffSize, PuffSize);
+				// it swells in two drawn steps, young then full: never scaled (D4 rule 1)
+				int cell = k % PuffFrames + (age < YoungTicks ? PuffFrames : 0);
+				Rectangle source = new(0, cell * PuffStride, PuffSize, PuffSize);
 				Main.EntitySpriteDraw(sheet, (at - Main.screenPosition).Floor(), source, light * opacity, 0f, new Vector2(PuffSize * 0.5f),
-					scale, k % 2 == 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally);
+					1f, k % 2 == 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally);
 			}
 			return false;
 		}

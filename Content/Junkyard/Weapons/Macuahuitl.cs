@@ -15,8 +15,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	/// <summary>
 	/// Macuahuitl, an obsidian-edged wooden war club. Swung like a sword: <see cref="Damage"/> a hit, <see
 	/// cref="UseTime"/> ticks a swing (the Metal Wrench's 30, faster), the Metal Wrench's 68x68 sprite (a swing
-	/// reaches as far as its sprite's frame, decompiled <c>Player.ItemCheck_GetMeleeHitbox</c>), crit <see
-	/// cref="CritBonus"/> over the player's base 4% (12%).
+	/// reaches as far as its sprite's frame, decompiled <c>Player.ItemCheck_GetMeleeHitbox</c>), its rarity's base crit
+	/// (<see cref="Core.Combat.RarityCrit"/>: Green, 6%; 12% until 0.15.0).
 	/// <para><b>The first cut</b>: the first time the wearer's club strikes an enemy it deals x<see
 	/// cref="FirstHitMultiplier"/> (a crit doubles that again: x4), with a crack of obsidian; every later hit on
 	/// that enemy is plain. Kept per enemy (the root of a worm's or a boss's linked parts) on the striker's own
@@ -27,7 +27,6 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	public class Macuahuitl : CogpunkItem
 	{
 		public const int Damage = 23;
-		public const int CritBonus = 8;
 		public const int UseTime = 25;
 		public const float Knockback = 5f;
 		public const float FirstHitMultiplier = 2f;
@@ -43,7 +42,6 @@ namespace Cogpunk.Content.Junkyard.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = CritBonus;
 			Item.knockBack = Knockback;
 			Item.DamageType = DamageClass.Melee;
 			Item.useStyle = ItemUseStyleID.Swing;

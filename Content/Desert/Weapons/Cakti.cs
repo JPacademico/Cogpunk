@@ -20,7 +20,6 @@ namespace Cogpunk.Content.Desert.Weapons
 	{
 		public const int Damage = 10;
 		public const int UseTime = 11;
-		public const int CritBonus = 1;
 		public const float AmmoSaveChance = 0.33f;
 		public const float ShootSpeed = 11f;
 		public const float Knockback = 1f;
@@ -39,7 +38,6 @@ namespace Cogpunk.Content.Desert.Weapons
 			Item.height = 26;
 			Item.DamageType = DamageClass.Ranged;
 			Item.damage = Damage;
-			Item.crit = CritBonus;
 			Item.knockBack = Knockback;
 			Item.useTime = UseTime;
 			Item.useAnimation = UseTime;

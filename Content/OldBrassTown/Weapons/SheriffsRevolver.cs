@@ -48,7 +48,6 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = 2;
 			Item.knockBack = 3.5f;
 			Item.DamageType = DamageClass.Ranged;
 			Item.useStyle = ItemUseStyleID.Shoot;

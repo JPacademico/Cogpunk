@@ -158,14 +158,14 @@ Items: {
 		Tooltip:
 			'''
 			Dispara sucata mastigada em linha reta
-			Botão direito para arremessar uma bola de sucata quicante
+			A cada terceiro disparo, arremessa uma grande bola de sucata quicante
 			'Abre a boca'
 			'''
 	}
 
 	Scrapmancer: {
 		DisplayName: Sucatamante
-		Tooltip: Golpeia o chão e lança uma onda perfurante de sucata
+		Tooltip: Lança uma onda de sucata que rola pelo chão e atinge até 5 inimigos
 	}
 
 	Tr0mheadStaff: {
@@ -317,8 +317,8 @@ Items: {
 		DisplayName: Engrenagem Polida
 		Tooltip:
 			'''
-			{0}% de velocidade de movimento enquanto superaquecido
-			'Sem ferrugem e com os dentes afiados: gira mais rápido quando a caldeira estoura'
+			{0}% de regeneração de vapor
+			'Sem ferrugem e com os dentes afiados: faz a caldeira girar mais rápido'
 			'''
 	}
 
@@ -723,6 +723,17 @@ Items: {
 			'Todo touro investe contra o pano, nunca contra o toureiro'
 			'''
 		Ole: Olé!
+	}
+
+	StarOfHonor: {
+		DisplayName: Estrela de Honra
+		Tooltip:
+			'''
+			Uma estrela de xerife flutua atrás da sua cabeça e voa contra os inimigos causando 50 de dano à distância
+			Ela se crava onde acerta; tiros que acertam perto dela causam 20% a mais de dano naquele inimigo
+			Ela volta para buscar um novo alvo quando o inimigo morre ou quando você a deixa para trás
+			'Use-a com orgulho, ou não use'
+			'''
 	}
 
 	LawHat: {
@@ -1187,6 +1198,25 @@ Items: {
 		Tooltip: "{0} de defesa enquanto estiver com a vida cheia"
 	}
 
+	OxidatedRing: {
+		DisplayName: Anel Oxidado
+		Tooltip:
+			'''
+			Seus ataques causam {0} de dano a mais
+			'Verde de tão velho. Alguém precisa dar uma esfregada nele'
+			'''
+	}
+
+	PolishedRing: {
+		DisplayName: Anel Polido
+		Tooltip:
+			'''
+			Seus ataques causam {0} de dano a mais
+			Golpes causam {1} de dano a menos em você
+			'Areia e muito braço: brilha como no dia em que foi forjado'
+			'''
+	}
+
 	Sparkler: {
 		DisplayName: Espalha-Faísca
 		Tooltip: Dispara um cone curto de faíscas vivas
@@ -1552,6 +1582,11 @@ NPCs: {
 		Bestiary: Um robô fora da lei de latão empoeirado que ainda assalta as ruas de Westworld. Atira assim que te vê, esvazia as seis câmaras do revólver enferrujado e depois foge para recarregar. Até um bandido sabe quando as balas acabaram.
 	}
 
+	WantedBandit: {
+		DisplayName: Bandido Procurado
+		Bestiary: O líder de um trio de foras da lei cujos rostos estampam cartazes de procurado. Nunca é visto no mesmo lugar dois dias seguidos.
+	}
+
 	Sheriff: {
 		DisplayName: Xerife
 		Bestiary: O último homem da lei de Westworld, mantendo a paz muito depois de os moradores irem embora. Três estrelas de xerife flutuam sobre o chapéu; ele as arremessa uma por vez contra quem desrespeita a lei, e as que erram se cravam nas paredes até ele chamá-las de volta, atravessando quem estiver no caminho. O revólver dele é a única coisa limpa que restou na cidade. Ele nunca foge, nem para recarregar.
@@ -1751,6 +1786,9 @@ Projectiles: {
 	PolymorphBolt.DisplayName: Arroto Transmutador
 	RainbowLaser.DisplayName: Laser Arco-Íris
 	ChannelBlast.DisplayName: Explosão Arco-Íris
+	PrismVolley.DisplayName: Laser Prismático
+	MushroomBlast.DisplayName: Explosão de Cogumelo
+	StarOfHonorStar.DisplayName: Estrela de Xerife
 	HandMadeBullet.DisplayName: Balote Caseiro
 	DrillerExtractorProjectile.DisplayName: Extrator Perfurador
 }
@@ -1786,6 +1824,10 @@ Tiles: {
 		MapEntry: Pedra Fundamental
 		Sealed: Pedra Fundamental (selada: seu guardião ainda vive)
 		SealedSay: Um escudo primordial zumbe em volta da pedra. Seu guardião ainda vive.
+	}
+
+	WantedPosterTile: {
+		MapEntry: Cartaz de Procurado
 	}
 
 	FundamentalBrickTile.MapEntry: Tijolo Fundamental
@@ -1927,6 +1969,25 @@ Secrets: {
 	StonesAligned: As cinco Pedras Fundamentais estão despertas.
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
+	Wanted: {
+		Taken: "{0} arrancou um cartaz de procurado: Procurado: Trio Parada Dura!"
+		Done: O Bandido Procurado foi levado à justiça! Procurado: Trio Parada Dura chegou ao fim.
+		LastSeen: "Visto pela última vez em: {0}"
+		TakeDown: Cartaz de Procurado (clique direito para arrancá-lo)
+		Biomes: {
+			Forest: a Floresta
+			Desert: o Deserto
+			Snow: a Tundra
+			Jungle: a Selva
+			Ocean: o Oceano
+			Evil: a Corrupção ou o Carmim
+			Caverns: o Subterrâneo
+			Mushroom: os Campos de Cogumelos Brilhantes
+			Coghaven: Coghaven
+			Junkyard: o Ferro-Velho
+			Westworld: Westworld
+		}
+	}
 }
 
 Emotes.FriendoboEmote.Command: ghedalari
@@ -2012,6 +2073,7 @@ Research: {
 	Unlocked: Pesquisado: {0}
 	Researched: Pesquisado
 	Discovered: Descoberto
+	QuestCompleted: Concluída!
 	SecretDiscovered: Segredo descoberto: {0}
 	Cost: Custa {0} ponto(s) de conhecimento (você tem {1})
 	Requires: Pesquise {0} antes
@@ -2060,6 +2122,10 @@ Research: {
 		ThatsPunk: {
 			DisplayName: isso é punk!
 			Description: Parece ter vindo do espaço sideral. Talvez um metal parecido consiga cortá-lo
+		}
+		TrioParadaDura: {
+			DisplayName: "Procurado: Trio Parada Dura"
+			Description: Um cartaz de procurado arrancado da parede de um morador: um líder de bandidos e seus dois capangas rondam a região, nunca dois dias no mesmo lugar. Rastreie o líder e leve-o à justiça.
 		}
 
 		TheBasics: {
@@ -2390,6 +2456,11 @@ Research: {
 			DisplayName: Um Homem de Princípios
 			Description: Desbloqueia a criação do conjunto de armadura da Lei
 		}
+
+		EliteSlayer: {
+			DisplayName: Matador de Elites
+			Description: 10% de dano a mais contra inimigos de elite
+		}
 	}
 
 	Tasks: {
@@ -2499,6 +2570,11 @@ Artifacts: {
 		'''
 		Lâminas gêmeas de um moldador de jade, amaldiçoadas pela pedra que moldaram.
 		Só surgem daqueles que já viraram jade.
+		'''
+	Lore.ArtifactStarOfHonor:
+		'''
+		O distintivo de um xerife de quem nenhum fora da lei jamais escapou.
+		Estava preso por último ao casaco do homem do cartaz de procurado.
 		'''
 }
 

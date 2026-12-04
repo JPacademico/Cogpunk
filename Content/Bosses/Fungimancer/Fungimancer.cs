@@ -46,7 +46,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 	[AutoloadBossHead]
 	public class Fungimancer : BossNPC
 	{
-		public enum Phase { Intro, Idle, Spores, Orbit, Channel, Fan, Missile, Stunned, Leave, Dying }
+		public enum Phase { Intro, Idle, Spores, Orbit, Channel, Fan, Missile, Stunned, Leave, Dying, Prism }
 
 		// stats (Expert)
 		public const int ExpertLife = 105300;                             // Duke Fishron's Expert 78000 + 35%
@@ -57,6 +57,8 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 
 		// the idle mechanics
 		public const int RainInterval = 60, MaxRain = 10, RainTries = 6;
+		public const int RainMinHeight = 15, RainMaxHeight = 22, RainMinFall = 6;  // tiles over the fighter; at least this much open fall
+		public const float RainColumnHalf = 34f;                          // the mushroom's half width and its sway (1.1 / 0.05 = 22 px)
 		public const int LaserInterval = 120;
 		public const int BurpCooldown = 600, BurpTicks = 30, BurpRelease = 16;
 
@@ -72,6 +74,16 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public const int ChannelRaise = 12, ChannelTicks = 300, ChannelLower = 8;
 		public const float ChannelReduction = 0.5f;
 		public const int StunTicks = 120;
+		// the prism (0.16.0, user: "fungimancer stops and gains 90% damage reduction for 8 seconds, during this his eyes becomes
+		// rainbow colored and all players get confusion debuff (inverted controls) while rows/colums of rainbow lasers shoot every 2
+		// seconds ... During this attack all his others iddle attacks should disable")
+		public const int PrismTicks = 480;
+		public const float PrismReduction = 0.9f;
+		public const int PrismVolleyEvery = 120, PrismFirstFire = 60, PrismVolleys = 4;   // fires at 1, 3, 5 and 7 s
+		public const int PrismDamage = 110;                               // a beam (Expert): his idle laser's
+		public const int PrismEvery = 3;                                  // at most once in four attacks
+		public const int PrismEyesIn = 8, PrismLower = 8;
+		public const float PrismConfusionRange = 150f * 16f;              // the fight's reach (FightRange)
 
 		// the float
 		public const float HoverX = 20f * 16f, HoverY = 8f * 16f;
@@ -84,25 +96,28 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public const int LeaveTicks = 50;
 		public const int DeathTicks = 170, CroakStart = 40, PuffTick = 100, PuffFrameTicks = 6, HideTick = PuffTick + 12;
 		public const int CameraEaseTicks = 30;
+		public const int FrogSize = 16;                                   // room for vanilla's frog critter (12 x 10) where he was
 		public const float CameraLockRange = 120f * 16f, FightRange = 150f * 16f;
 		public const int CheckInterval = 30, LeaveGrace = 120;
 		public const float MaxParallax = 4f;
 		private static readonly byte[] IdleCycle = { 0, 1, 2, 3, 4, 1 };
 
 		private static LocalizedText epithet;
-		private static Asset<Texture2D> farSheet, nearSheet, glowSheet, burpSheet, eyeSheet, puffSheet;
+		private static Asset<Texture2D> farSheet, nearSheet, glowSheet, burpSheet, eyeSheet, puffSheet, prismEyeSheet;
 
 		public Phase CurrentPhase => (Phase)State;
 
 		// synced (SendExtraAI)
 		private byte lastAttack = 255;
 		private byte attacksSinceChannel = 9;
+		private byte attacksSincePrism = 9;
 		private int rainClock, laserClock, burpClock, downtime;
 		private int burpTick = -1;
 		private int channelNpc = -1;
 		private byte rainTurn, laserTurn;
 		// the server's own
 		private int absentTicks;
+		private int lastPrismPattern = -1;
 		private bool playerScaled;
 		// clients' own
 		private int lastOnce = -1;
@@ -147,12 +162,13 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 				burpSheet = DepthLayers.RequestOptional(path + "_Burp");
 				eyeSheet = DepthLayers.RequestOptional(path + "_Eyes");
 				puffSheet = DepthLayers.RequestOptional(path + "_Puff");
+				prismEyeSheet = DepthLayers.RequestOptional(path + "_PrismEyes");
 			}
 		}
 
 		public override void Unload() {
 			epithet = null;
-			farSheet = nearSheet = glowSheet = burpSheet = eyeSheet = puffSheet = null;
+			farSheet = nearSheet = glowSheet = burpSheet = eyeSheet = puffSheet = prismEyeSheet = null;
 		}
 
 		public const int HitboxWidth = R.BodyRight - R.BodyLeft, HitboxHeight = -R.BodyTop;
@@ -212,6 +228,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			writer.Write((short)Math.Clamp(burpTick, -1, short.MaxValue));
 			writer.Write((short)Math.Clamp(downtime, 0, short.MaxValue));
 			writer.Write((short)Math.Clamp(channelNpc, -1, Main.maxNPCs));
+			writer.Write(attacksSincePrism);
 			WriteDrift(writer);
 		}
 
@@ -226,6 +243,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			burpTick = reader.ReadInt16();
 			downtime = reader.ReadInt16();
 			channelNpc = reader.ReadInt16();
+			attacksSincePrism = reader.ReadByte();
 			ReadDrift(reader);
 			if (lifeMax > 0 && lifeMax != NPC.lifeMax) {
 				NPC.lifeMax = lifeMax;
@@ -266,12 +284,18 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			}
 		}
 
-		/// <summary>The channel: his damage is halved while he holds the mushroom up.</summary>
+		/// <summary>The channel: his damage is halved while he holds the mushroom up. The prism: 90% less for its 8 s.</summary>
 		public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers) {
 			if (Channeling) {
 				modifiers.FinalDamage *= 1f - ChannelReduction;
 			}
+			if (CurrentPhase == Phase.Prism) {
+				modifiers.FinalDamage *= 1f - PrismReduction;
+			}
 		}
+
+		/// <summary>Ticks of the prism left (0 outside it): the players' confusion lasts this long (<see cref="PrismPlayer"/>).</summary>
+		public int PrismTicksLeft => CurrentPhase == Phase.Prism ? Math.Max(0, PrismTicks - (int)Timer) : 0;
 
 		// The state machine (every side; only the server changes state)
 
@@ -361,6 +385,19 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 						EndAttack();
 					}
 					break;
+				case Phase.Prism:
+					NPC.velocity *= 0.8f;                              // "fungimancer stops"
+					FaceTarget();
+					if (IsAuthority) {
+						int volley = t - (PrismFirstFire - PrismVolley.Telegraph);
+						if (volley >= 0 && volley % PrismVolleyEvery == 0 && volley / PrismVolleyEvery < PrismVolleys) {
+							CastPrismVolley();
+						}
+						if (t >= PrismTicks) {
+							EndAttack();
+						}
+					}
+					break;
 				case Phase.Leave:
 					NPC.velocity *= 0.9f;
 					NPC.velocity.Y += 0.04f;                       // it sinks back into the spores
@@ -374,8 +411,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 					break;
 				case Phase.Dying:
 					NPC.velocity *= 0.85f;
-					if (IsAuthority && t == HideTick) {
-						SafeSpawn.TryNewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Center.Y + 20, NPCID.Frog, out _);
+					if (IsAuthority && t == HideTick && Core.Safety.SpawnSpots.TryFindClear(NPC.Center + new Vector2(0f, 20f), FrogSize, FrogSize,
+						Core.Safety.SpawnSpots.MaxRadius, out Vector2 frog)) {
+						SafeSpawn.TryNewNPC(NPC.GetSource_FromAI(), (int)frog.X, (int)frog.Y, NPCID.Frog, out _);   // in open air (0.16.0)
 					}
 					UpdateDeath();
 					break;
@@ -386,7 +424,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 					break;
 			}
 			if (CurrentPhase != Phase.Intro && CurrentPhase != Phase.Leave && CurrentPhase != Phase.Dying) {
-				IdleMechanics();
+				if (CurrentPhase != Phase.Prism) {
+					IdleMechanics();                                     // the prism holds the rain, the lasers and the burp
+				}
 				CheckFight();
 				TickDrift();
 			}
@@ -453,8 +493,15 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			return CurrentTarget;
 		}
 
-		/// <summary>Server: a falling mushroom over a fighter, at a spot with no block round it (tried <see cref="RainTries"/>
-		/// times), at most <see cref="MaxRain"/> of his at once.</summary>
+		/// <summary>
+		/// Server: a falling mushroom over a fighter, at most <see cref="MaxRain"/> of his at once. It must have open air all
+		/// the way down to them (0.16.0, user: "the falling mushrooms are constantly spawning inside blocks and blowing up
+		/// instanteneously"): until then a spot was only checked for a block round itself, so over a cave it was often a pocket
+		/// in the rock whose floor it burst on at once. Now each of <see cref="RainTries"/> columns is climbed from the
+		/// fighter's head (<see cref="OpenFall"/>: a capped tile scan as wide as the mushroom's sway); under a low ceiling it
+		/// starts just below the ceiling if that still leaves <see cref="RainMinFall"/> tiles to fall, else that column is
+		/// skipped (and the next rain tries again).
+		/// </summary>
 		private void Rain() {
 			Player p = NextFighter(ref rainTurn);
 			if (p == null) {
@@ -471,16 +518,49 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			}
 			for (int k = 0; k < RainTries; k++) {
 				float x = p.Center.X + Main.rand.NextFloat(-18f, 18f) * 16f;
-				float y = p.Center.Y - Main.rand.NextFloat(15f, 22f) * 16f;
-				int tx = (int)(x / 16f), ty = (int)(y / 16f);
-				if (!Core.Safety.TileSafety.InWorld(tx - 2, ty - 2) || !Core.Safety.TileSafety.InWorld(tx + 2, ty + 2)
-					|| Collision.SolidCollision(new Vector2(x - 24f, y - 24f), 48, 48)) {
-					continue;                                      // never inside a block ("instantaneously burst")
+				int want = Main.rand.Next(RainMinHeight, RainMaxHeight + 1);
+				if (!OpenFall(x, p.Top.Y, want, out float bottom)) {
+					continue;
 				}
-				SafeSpawn.TryNewNPC(NPC.GetSource_FromAI(), (int)x, (int)y + 10, type, out _, ai0: NPC.whoAmI,
+				SafeSpawn.TryNewNPC(NPC.GetSource_FromAI(), (int)x, (int)bottom, type, out _, ai0: NPC.whoAmI,
 					ai1: Main.rand.NextFloat(MathHelper.TwoPi));
 				return;
 			}
+		}
+
+		/// <summary>
+		/// The column over (<paramref name="x"/>, <paramref name="headY"/>), as wide as the mushroom's sway (<see
+		/// cref="RainColumnHalf"/> each way), climbed a tile at a time up to <paramref name="wantTiles"/> tiles while no
+		/// solid block (platforms don't stop it, as they don't stop the mushroom) is in it: true, with the spawn's bottom,
+		/// if it opens at the fighter's head and climbs at least <see cref="RainMinFall"/> tiles. At most <see
+		/// cref="RainMaxHeight"/> rows of a few tiles each: allocation-free, every index checked.
+		/// </summary>
+		public static bool OpenFall(float x, float headY, int wantTiles, out float bottom) {
+			bottom = 0f;
+			int left = (int)((x - RainColumnHalf) / 16f), right = (int)((x + RainColumnHalf) / 16f);
+			int row = (int)((headY - 1f) / 16f);
+			if (!Core.Safety.TileSafety.InWorld(left, row - wantTiles - 1) || !Core.Safety.TileSafety.InWorld(right, row)) {
+				return false;
+			}
+			int climbed = 0;
+			for (int j = row; j >= row - wantTiles && climbed <= wantTiles; j--) {
+				bool open = true;
+				for (int i = left; i <= right; i++) {
+					if (Core.Safety.SpawnSpots.IsSolid(i, j)) {
+						open = false;
+						break;
+					}
+				}
+				if (!open) {
+					break;
+				}
+				climbed++;
+			}
+			if (climbed < RainMinFall) {
+				return false;                                    // a wall at their height, or too low a ceiling to fall from
+			}
+			bottom = (row - climbed + 1) * 16f + FloatyMushroom.Size + 2f;     // its box inside the open column's top row and the next
+			return true;
 		}
 
 		/// <summary>Server: a diagonal line through a fighter (30-60 degrees from level, either way).</summary>
@@ -519,7 +599,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 					break;
 				}
 			}
-			Span<byte> options = stackalloc byte[5];
+			Span<byte> options = stackalloc byte[6];
 			int count = 0;
 			if (lastAttack != (byte)Phase.Spores) {
 				options[count++] = (byte)Phase.Spores;
@@ -536,12 +616,20 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			if (attacksSinceChannel >= 2 && lastAttack != (byte)Phase.Channel) {
 				options[count++] = (byte)Phase.Channel;
 			}
+			if (attacksSincePrism >= PrismEvery && lastAttack != (byte)Phase.Prism && lastAttack != (byte)Phase.Channel) {
+				options[count++] = (byte)Phase.Prism;
+			}
 			if (count == 0) {
 				options[count++] = (byte)Phase.Spores;
 			}
 			byte pick = options[Main.rand.Next(count)];
 			lastAttack = pick;
 			attacksSinceChannel = pick == (byte)Phase.Channel ? (byte)0 : (byte)Math.Min(255, attacksSinceChannel + 1);
+			attacksSincePrism = pick == (byte)Phase.Prism ? (byte)0 : (byte)Math.Min(255, attacksSincePrism + 1);
+			if (pick == (byte)Phase.Prism) {
+				burpTick = -1;                                           // a burp on its way is swallowed: no idle attack in the prism
+				lastPrismPattern = -1;
+			}
 			ChangeState(pick);
 		}
 
@@ -592,6 +680,21 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 						ExpertStats.HostileProjectile(NPC, MissileDamage), 0f, out _, ai0: MissileDelay, ai1: target.whoAmI);
 					break;
 			}
+		}
+
+		/// <summary>
+		/// Server: one volley of the prism (<see cref="PrismVolley"/>) round where he hovers: a pattern unlike the last one
+		/// (columns or diagonals, from the top or the bottom) and a random start across, so the safe lanes move each time.
+		/// </summary>
+		private void CastPrismVolley() {
+			int pattern = Main.rand.Next(PrismVolley.Patterns);
+			if (pattern == lastPrismPattern) {
+				pattern = (pattern + 1 + Main.rand.Next(PrismVolley.Patterns - 1)) % PrismVolley.Patterns;
+			}
+			lastPrismPattern = pattern;
+			PrismVolley.Geometry(pattern, out _, out _, out _, out float period);
+			SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), NPC.Center, Vector2.Zero, ModContent.ProjectileType<PrismVolley>(),
+				ExpertStats.HostileProjectile(NPC, PrismDamage), 0f, out _, ai0: pattern, ai1: Main.rand.NextFloat(period));
 		}
 
 		/// <summary>Server: six toadstool caps round him, a sixth of a turn apart.</summary>
@@ -754,6 +857,20 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 					return R.ArmsDown + Math.Min(R.ArmsDownFrames - 1, (t - ChannelRaise - ChannelTicks) / 4);
 				case Phase.Stunned:
 					return R.Fizzle + t / 10 % R.FizzleFrames;
+				case Phase.Prism:                                   // arms up to the sky, the strain's tremble, arms down at the end
+					if (t < 4) {
+						return R.ArmsUp;
+					}
+					if (t < 8) {
+						return R.ArmsUp + 1;
+					}
+					if (t < 12) {
+						return R.ArmsUp + 2;
+					}
+					if (t < PrismTicks - PrismLower) {
+						return R.Hold + t / 6 % R.HoldFrames;
+					}
+					return R.ArmsDown + Math.Min(R.ArmsDownFrames - 1, (t - PrismTicks + PrismLower) / 4);
 				case Phase.Intro:
 					return R.Intro + (t < 90 ? 0 : 1);
 				case Phase.Dying:
@@ -868,6 +985,19 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 				case Phase.Leave:
 					Spores(NPC.Center, 2, 2f);
 					break;
+				case Phase.Prism:
+					if (Once(PrismEyesIn)) {
+						SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.5f, Volume = 0.9f }, NPC.Center);    // the eyes light
+						SoundEngine.PlaySound(SoundID.Zombie13 with { Pitch = -0.3f, Volume = 0.7f }, NPC.Center);
+					}
+					Color hue = Spectrum.At(t / 4);
+					Lighting.AddLight(MouthWorld + new Vector2(0f, -16f), hue.ToVector3() * 0.6f);
+					if (t % 4 == 0 && CogpunkClientConfig.RollEffect() && SafeSpawn.TryNewDust(NPC.Center + Main.rand.NextVector2Circular(60f, 60f), 2, 2,
+						DustID.RainbowMk2, out Dust prism, 0f, 0f, 0, hue, 1.1f)) {
+						prism.noGravity = true;
+						prism.velocity = new Vector2(0f, -1.5f);
+					}
+					break;
 				case Phase.Dying:
 					DeathEffects(t);
 					break;
@@ -972,6 +1102,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			if (!dummy && CurrentPhase == Phase.Channel && Timer >= 8 && Timer < ChannelRaise + ChannelTicks && eyeSheet?.IsLoaded == true) {
 				int e = (int)(Main.GameUpdateCount / 4 % (uint)R.EyeFrames);   // the hypnotic eyes, spinning
 				DepthLayers.DrawCell(spriteBatch, eyeSheet.Value, lift * R.EyeFrames + e, R.EyeFrames, R.EyeCellW, R.EyeCellH, 2,
+					R.EyeOriginX, R.EyeOriginY, anchor, 0, Color.White * NPC.Opacity, flip);
+			}
+			if (!dummy && CurrentPhase == Phase.Prism && Timer >= PrismEyesIn && Timer < PrismTicks - 2 && prismEyeSheet?.IsLoaded == true) {
+				int e = (int)(Main.GameUpdateCount / 4 % (uint)R.EyeFrames);   // the rainbow eyes, their colours running
+				DepthLayers.DrawCell(spriteBatch, prismEyeSheet.Value, lift * R.EyeFrames + e, R.EyeFrames, R.EyeCellW, R.EyeCellH, 2,
 					R.EyeOriginX, R.EyeOriginY, anchor, 0, Color.White * NPC.Opacity, flip);
 			}
 			if (nearSheet?.IsLoaded == true) {

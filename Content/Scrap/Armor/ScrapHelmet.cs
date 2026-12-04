@@ -42,7 +42,7 @@ namespace Cogpunk.Content.Scrap.Armor
 			Item.height = 24;
 			Item.value = Item.sellPrice(silver: 30);
 			Item.rare = ItemRarityID.White;
-			Item.defense = 5;
+			Item.defense = 5;                                // 0.16.0 (user, 2026-12-03): 'revert scrap armor nerf, back to 16 total armor' (5/6/5)
 		}
 
 		// Info flags must be set here, not in UpdateEquip: Main.RefreshInfoAccs clears and rescans them while the

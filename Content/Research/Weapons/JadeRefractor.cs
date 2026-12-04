@@ -20,7 +20,6 @@ namespace Cogpunk.Content.Research.Weapons
 	public class JadeRefractor : MechanistWeapon
 	{
 		public const int Cost = 1, Damage = 16, UseTime = 12;
-		public const int CritBonus = 8;                            // + the player's base 4% = 12% (the Diamond Cutter's)
 		public const float PetrifiedBonus = 1.5f;
 		public const int JadeCost = 10, GlassCost = 15;
 		public const float Knockback = 1.5f;
@@ -61,7 +60,6 @@ namespace Cogpunk.Content.Research.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = CritBonus;
 			Item.knockBack = Knockback;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.useStyle = ItemUseStyleID.Shoot;

@@ -288,10 +288,10 @@ class Art:
         self.floaty = [self.stack(a, b) for a, b in zip(S.strip(FB + "NPCs/FloatyMushroom.png", 3), S.strip(FB + "NPCs/FloatyMushroom_Glow.png", 3))]
         self.orbit = [self.stack(a, b) for a, b in zip(S.strip(FB + "NPCs/OrbitMushroom.png", 4), S.strip(FB + "NPCs/OrbitMushroom_Glow.png", 4))]
         self.channel = [self.stack(a, b) for a, b in zip(S.strip(FB + "NPCs/ChannelMushroom.png", 6), S.strip(FB + "NPCs/ChannelMushroom_Glow.png", 6))]
-        self.cloud = S.strip(FB + "Projectiles/SporeCloud.png", 6)
+        self.sc = S.consts(FB + "Projectiles/SporeCloudData.cs", FB + "Projectiles/SporeCloud.cs")    # 0.16.0: 15 frames, 55%
+        self.cloud = S.strip(FB + "Projectiles/SporeCloud.png", int(self.sc["Frames"]))
         self.k = k
         self.m = S.consts(FB + "NPCs/FungimancerMushrooms.cs")
-        self.sc = S.consts(FB + "Projectiles/SporeCloud.cs")
 
     @staticmethod
     def stack(a, b):
@@ -304,13 +304,13 @@ class Art:
         return self.missile[h]
 
     def draw_cloud(self, img, cx, cy, age):
-        life, frames, fade_ticks = self.sc["Lifetime"], self.sc["Frames"], self.sc["FadeTicks"]
+        life, frames, fade_ticks = self.sc["Lifetime"], int(self.sc["Frames"]), self.sc["FadeTicks"]
         if age >= life:
             return
-        f = min(frames - 1, age * frames // life)
+        f = min(frames - 1, int(age // self.sc["FrameTicks"]))
         left = life - age
         fade = left / fade_ticks if left < fade_ticks else 1.0
-        S.blit(img, S.faded(self.cloud[f], fade), int(cx) - 32, int(cy) - 32)
+        S.blit(img, S.faded(self.cloud[f], fade * self.sc["Opacity"]), int(cx) - 32, int(cy) - 32)
 
 
 class Toad:

@@ -44,7 +44,6 @@ namespace Cogpunk.Content.Research.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.crit = 2;                                          // the revolver's 6%
 			Item.knockBack = 4f;
 			Item.DamageType = DamageClass.Ranged;
 			Item.useStyle = ItemUseStyleID.Shoot;

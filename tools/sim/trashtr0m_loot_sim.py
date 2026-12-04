@@ -10,11 +10,12 @@ Writes <date>_weapon-<scene>.gif|png:
               a flier and down-left behind the player (each hits going out and coming back), then a full charge aimed up-right
               (1.25 s since 2026-10-30, ChargeStepTicks x MaxChargeSteps) and the charged lunge, which also hits going out
               and coming back (27 x 2.0, then x1.1 under Tetanus).
-    launcher  (2026-10-27) left click: chewed scrap flying dead straight across a whole 1920 px screen (no gravity);
-              right click: the big ball on a gravity arc (one bounce), 31 ticks apart; every hit bursts (impact sheet).
+    launcher  (0.15.0, 2026-12-03) the rhythm: two lumps of chewed scrap (dead straight, no gravity, 18 ticks apart),
+              then the big ball on a gravity arc (one bounce) with its 31-tick recoil, twice over, at a dummy; every hit
+              bursts (impact sheet). Until 0.15.0 the ball was the right click (2026-10-27 proof, deleted).
     held      PNG: the smaller Scrap Launcher held at three aims, placed the way vanilla draws guns.
-    scrapmancer  the junk shockwave rolling a whole screen (1920 px shown at half size), climbing a 2-tile step and
-              dropping a 4-tile ledge, hitting each enemy once and throwing it along its path.
+    scrapmancer  (0.15.0) the tome held out, its junk shockwave rolling at 10 px a tick over a 2-tile step, hitting the
+              first five of seven enemies (each once, thrown along its path) and breaking on the fifth.
     tr0mhead  the sentry's cycle: idle, an enemy walks into reach, the jaw drops, 5 s of suction (enemies dragged in by
               their knockback resistance, chewed for 15 once a second each; 2026-10-27: a flier is dragged in harder,
               FlyerPullScale / FlyerSteerScale), the jaw shuts, 2.5 s of steam, idle.
@@ -68,6 +69,13 @@ K = consts(W_DIR + "Tetanus.cs", W_DIR + "TetanusProjectile.cs", W_DIR + "ScrapL
            "Content/Bosses/TrashTr0m/Projectiles/TrashTr0mChewedScrap.cs", "Content/Bosses/TrashTr0m/Projectiles/TrashTr0mScrapBall.cs",
            "Content/Bosses/TrashTr0m/Buffs/TetanusDebuff.cs")
 K["BallGravity"] = 0.3                                   # TrashTr0mScrapBall.Gravity
+# Per-weapon tables: several files share constant names (UseTime, Damage, Lifetime), and K keeps whichever came last.
+KL = consts("Content/Bosses/TrashTr0m/Projectiles/TrashTr0mScrapBall.cs", W_DIR + "ScrapLauncherChunk.cs",
+            W_DIR + "ScrapLauncherBall.cs", W_DIR + "ScrapLauncher.cs")
+KL["BallGravity"] = consts("Content/Bosses/TrashTr0m/Projectiles/TrashTr0mScrapBall.cs")["Gravity"]   # the ball aliases it
+KS = consts("Content/Bosses/TrashTr0m/Projectiles/TrashTr0mShockwave.cs", W_DIR + "ScrapmancerWave.cs", W_DIR + "Scrapmancer.cs")
+_SHOCK = consts("Content/Bosses/TrashTr0m/Projectiles/TrashTr0mShockwave.cs")                 # the wave aliases its hitbox
+KS["HitboxWidth"], KS["HitboxHeight"] = _SHOCK["HitboxWidth"], _SHOCK["HitboxHeight"]
 _mo = re.search(r"MouthOffset = new\(([-\d.]+)f, ([-\d.]+)f\)", open(W_DIR + "Tr0mheadSentry.cs", encoding="utf-8").read())
 K["MouthOffset_X"], K["MouthOffset_Y"] = float(_mo.group(1)), float(_mo.group(2))
 
@@ -330,89 +338,91 @@ def impact_frames():
     return small, big
 
 
+def lob(dx, dy, v, g, min_x=32.0):
+    """ScrapLauncher.LobVelocity: the low arc of speed v under gravity g through (dx, dy) (y down); 45 degrees if out of reach."""
+    side = 1.0 if dx >= 0 else -1.0
+    x = max(abs(dx), min_x)
+    up = -dy
+    root = v ** 4 - g * (g * x * x + 2 * up * v * v)
+    if root < 0:
+        return side * v * math.sqrt(0.5), -v * math.sqrt(0.5)
+    a = math.atan((v * v - math.sqrt(root)) / (g * x))
+    return side * v * math.cos(a), -v * math.sin(a)
+
+
 def scene_launcher(out, font):
-    """2026-10-27: left click fires chewed scrap dead straight across a whole screen (no gravity), right click lobs the
-    big ball (gravity, one bounce) every 31 ticks; both burst on impact. The screen is 1920 px wide, shown at half size."""
+    """0.15.0 (user, 2026-12-03: "make so scrap launcher shoots a big scrap ball on every third attack instead of on right
+    mouse click"): the trigger held, the launcher fires two lumps of chewed scrap (straight, no gravity) UseTime apart and
+    then the big ball (gravity, one bounce, x3 damage, x1.6 knockback) with its BigShotUseTime recoil, twice over, at a
+    dummy 22 tiles out; the ball is lobbed on the low arc through the cursor (on the dummy). Every attack costs the same
+    steam. Every hit bursts (impact sheet)."""
     gun = load(W_DIR + "ScrapLauncher.png")
     chunk = frames(W_DIR + "ScrapLauncherChunk.png", 32, 32, 34, 3)
     ball = frames(W_DIR + "ScrapLauncherBall.png", 60, 60, 62, 4)
     small, big = impact_frames()
-    W, H, ground = 1920, 600, 520
+    W, H, ground = 760, 300, 250
     bg = backdrop(W, H, ground)
-    gif = Gif(font, (W, H), scale=0.5)
-    pc = (80.0, ground - 21.0)
-    far = Enemy(collector_sprite(), W - 210, ground, name="far")
-    near = Enemy(collector_sprite(), 400, ground, name="near")
-    foes = [far, near]
-    for f in foes:
-        f.life = 100
-    near.life = 0                                       # it rolls in for the right-click part
+    gif = Gif(font, (W, H))
+    pc = (70.0, ground - 21.0)
+    dummy = Enemy(collector_sprite(), 70 + 22 * 16, ground, kb=0.15, name="dummy")
     shots, bursts = [], []                              # [x, y, vx, vy, kind, bounces, alive, frame, life] ; [x, y, big, t]
-    plan = [("chunk", 0.0), ("chunk", 0.0), ("chunk", 0.0), ("wait2", 0), ("ball", -0.62), ("ball", -0.75), ("wait", 0)]
-    tick = 0
-    log = []
-    for kind, aim in plan:
-        length = K["UseTime"] if kind == "chunk" else (K["BigShotUseTime"] if kind == "ball" else (100 if kind == "wait2" else 90))
+    every, dmg = int(KL["BallEvery"]), int(KL["Damage"])
+    plan = [("ball" if (n + 1) % every == 0 else "chunk") for n in range(2 * every)] + ["rest"]
+    tick, log = 0, []
+    for n, kind in enumerate(plan):
+        length = KL["UseTime"] if kind == "chunk" else (KL["BigShotUseTime"] if kind == "ball" else 70)
         for t in range(length):
-            if kind == "ball" and near.life <= 0 and not getattr(near, "arrived", False):
-                near.life, near.arrived = 120, True
-            if t == 0 and kind not in ("wait", "wait2"):
-                sp = K["BallSpeed"] if kind == "ball" else K["ChunkSpeed"]
-                muzzle = (pc[0] + 30 * math.cos(aim), pc[1] + 30 * math.sin(aim))
-                shots.append([muzzle[0], muzzle[1], sp * math.cos(aim), sp * math.sin(aim), kind, 0, True, 0, 0])
+            if t == 0 and kind != "rest":
+                mx, my = pc[0] + 30, pc[1]                 # the muzzle; the cursor is on the dummy's middle
+                if kind == "ball":                         # ScrapLauncher.LobVelocity: the low arc through the cursor
+                    vx, vy = lob(dummy.x + 20 - mx, dummy.y + 20 - my, KL["BallSpeed"], KL["BallGravity"])
+                else:
+                    vx, vy = KL["ChunkSpeed"], 0.0
+                shots.append([mx, my, vx, vy, kind, 0, True, 0, 0])
+                log.append((tick, kind, round(vx, 2), round(vy, 2)))
             for s in shots:
                 if not s[6]:
                     continue
                 if s[4] == "ball":
-                    s[3] = min(s[3] + K["BallGravity"], 16)  # only the ball falls (2026-10-27)
+                    s[3] = min(s[3] + KL["BallGravity"], 16)  # only the ball falls
                 s[0] += s[2]
                 s[1] += s[3]
                 s[8] += 1
                 half = 22 if s[4] == "ball" else 10
                 box = (s[0] - half, s[1] - half, s[0] + half, s[1] + half)
-                for f in foes:
-                    fb = f.box
-                    if f.life > 0 and s[6] and box[0] < fb[2] and box[2] > fb[0] and box[1] < fb[3] and box[3] > fb[1]:
-                        s[6] = False
-                        dmg = int(20 * K["BigShotMultiplier"]) if s[4] == "ball" else 20
-                        f.hit(tick, dmg)
-                        f.life -= dmg
-                        kb = 6.5 * (K["BigShotKnockback"] if s[4] == "ball" else 1.0) * 0.4
-                        f.vx += kb
-                        f.vy = -kb * 0.6
-                        bursts.append([s[0], s[1], s[4] == "ball", 0])
-                        log.append((tick, s[4], "hit", dmg, int(s[0] - pc[0])))
+                fb = dummy.box
+                if box[0] < fb[2] and box[2] > fb[0] and box[1] < fb[3] and box[3] > fb[1]:
+                    s[6] = False
+                    d = int(dmg * KL["BigShotMultiplier"]) if s[4] == "ball" else dmg
+                    dummy.hit(tick, d, (255, 120, 60) if s[4] == "ball" else (255, 199, 90))
+                    kb = 6.5 * (KL["BigShotKnockback"] if s[4] == "ball" else 1.0) * dummy.kb
+                    dummy.vx += kb
+                    dummy.vy = -kb * 0.6
+                    bursts.append([s[0], s[1], s[4] == "ball", 0])
                 if s[6] and s[1] + half >= ground:
-                    if s[4] == "ball" and s[5] < K["MaxBounces"]:
+                    if s[4] == "ball" and s[5] < KL["MaxBounces"]:
                         s[5] += 1
                         s[1] = ground - half
-                        s[3] = -s[3] * K["BounceKeep"]
-                        s[2] *= K["BounceKeep"]
+                        s[3] = -s[3] * KL["BounceKeep"]
+                        s[2] *= KL["BounceKeep"]
                     else:
                         s[6] = False
                         bursts.append([s[0], ground - half, s[4] == "ball", 0])
-                if s[6] and s[4] == "chunk" and s[8] >= K["Lifetime"]:
-                    s[6] = False                          # out of range (a whole screen): it just drops out of sight
-                    log.append((tick, "chunk", "range", int(s[0] - pc[0])))
                 if tick % 5 == 0:
                     s[7] = (s[7] + 1) % (4 if s[4] == "ball" else 3)
-            for f in foes:
-                f.step()
+            dummy.step()
+            dummy.vx -= (dummy.x - (70 + 22 * 16)) * 0.02     # a training dummy springs back to its post
             for b in bursts:
                 b[3] += 1
             bursts[:] = [b for b in bursts if b[3] < 5 * 3]
             if tick % TPF == 0:
                 img = bg.copy()
-                for f in foes:
-                    if f.life > 0:
-                        f.draw(img, gif, tick)
-                pl = player_sprite()
-                img.alpha_composite(pl, (int(pc[0] - 20), int(pc[1] - 35)))
-                ang = 0.0 if kind in ("wait", "wait2") else aim
-                g = gun.rotate(-math.degrees(ang), resample=Image.NEAREST, expand=True)
+                dummy.draw(img, gif, tick)
+                img.alpha_composite(player_sprite(), (int(pc[0] - 20), int(pc[1] - 35)))
                 hx, hy = pc[0] - 2, pc[1]                 # Main.DrawPlayerItemPos: the sprite's centre on MountedCenter
                 ox = 6 - gun.width / 2                    # HoldoutOffset X = -6: the hand 6 px from the butt
-                img.alpha_composite(g, (int(hx - ox * math.cos(ang) - g.width / 2), int(hy - ox * math.sin(ang) - g.height / 2)))
+                kick = 3 if kind == "ball" and t < 6 else (1 if kind == "chunk" and t < 3 else 0)
+                img.alpha_composite(gun, (int(hx - ox - gun.width / 2 - kick), int(hy - gun.height / 2)))
                 for s in shots:
                     if s[6]:
                         spr = ball[s[7]] if s[4] == "ball" else chunk[s[7]]
@@ -420,9 +430,14 @@ def scene_launcher(out, font):
                 for (x, y, is_big, bt) in bursts:
                     fr = (big if is_big else small)[min(4, bt // 3)]
                     img.alpha_composite(fr, (int(x - fr.width / 2), int(y - fr.height / 2)))
-                gif.text(img, (24, 16), "Left click: chewed scrap, no gravity, a whole screen (1920 px) - 20 dmg, KB 6.5" if kind in ("chunk", "wait2")
-                         else "Right click: the big ball, gravity + one bounce, 31 use time - 50 dmg, KB x1.6", font=gif.big)
-                gif.text(img, (24, 48), "every hit bursts: brass starburst, scrap shards, steam (no more vanishing)", font=gif.big)
+                gif.text(img, (14, 10), "Scrap Launcher (0.15.0): every third attack is the big ball - no right click", font=gif.big)
+                k = n % every if kind != "rest" else -1
+                for j in range(every):
+                    label = "BALL x%.1f" % KL["BigShotMultiplier"] if j == every - 1 else "scrap %d" % (j + 1)
+                    on = j == k
+                    gif.text(img, (14 + j * 120, 40), ("> " if on else "  ") + label, fill=(255, 199, 90) if on else (170, 176, 186))
+                gif.text(img, (14, 62), "%d dmg, %d ticks | ball %d dmg, %d ticks, lobbed through the cursor | %d steam an attack"
+                         % (dmg, KL["UseTime"], int(dmg * KL["BigShotMultiplier"]), KL["BigShotUseTime"], KL["Steam"]))
                 gif.push(img)
             tick += 1
     gif.save(out)
@@ -452,47 +467,48 @@ def held_png(out, font):
 # Scrapmancer
 # ================================================================================================
 def scene_scrapmancer(out, font):
+    """0.15.0 (user, 2026-12-03: "scrapmancer should be a book instead of a hand ... the wave from it should be slower and
+    pierce up to 5 enemies now. reduce mana cost to 10 and increase damage by 6"): the tome held out, the wave at WaveSpeed
+    over a 2-tile step, seven enemies in its path: it hits the first MaxHits (each once, thrown along its path) and breaks
+    on the last of them (vanilla's penetrate)."""
     wave = frames(W_DIR + "ScrapmancerWave.png", 88, 60, 62, 4)
-    staff = load(W_DIR + "Scrapmancer.png")
-    W, H = 2000, 640
-    base = 520
+    book = load(W_DIR + "Scrapmancer.png")
+    W, H = 1600, 420
+    base = 360
 
     def ground_at(x):
-        if x < 900:
-            return base
-        if x < 1400:
-            return base - 32                              # a 2-tile step up
-        return base + 32                                  # a 4-tile drop (from the step: 64 px)
+        return base - 32 if 760 <= x < 1120 else base     # a 2-tile step up and down again
 
     bg = backdrop(W, H, base, ground_at)
     gif = Gif(font, (W, H), scale=0.5)
     pl = player_sprite()
-    px = 160.0
-    foes = [Enemy(collector_sprite(), x, ground_at(x + 16), kb=0.4) for x in (520, 1100, 1650)]
-    tick = 0
-    w = None
-    hits = []
-    for t in range(K["Lifetime"] + 60):
-        if t == 10:
-            w = {"x": px + 40, "bottom": float(ground_at(px + 40)), "frame": 0, "hit": set(), "life": K["Lifetime"]}
+    px = 110.0
+    foes = [Enemy(collector_sprite(), x, ground_at(x + 20), kb=0.4) for x in (330, 520, 700, 880, 1060, 1260, 1440)]
+    tick, w, hits = 0, None, []
+    for t in range(KS["Lifetime"] + 40):
+        if t == 8:
+            w = {"x": px + 40, "bottom": float(ground_at(px + 40)), "frame": 0, "hit": set(), "life": KS["Lifetime"], "pen": KS["MaxHits"]}
         if w and w["life"] > 0:
-            w["x"] += K["WaveSpeed"]
-            front = w["x"] + K["HitboxWidth"] / 2
+            w["x"] += KS["WaveSpeed"]
+            front = w["x"] + KS["HitboxWidth"] / 2
             g = ground_at(front)
-            if g - w["bottom"] < -K["MaxStepUp"] * 16 or g - w["bottom"] > K["MaxDrop"] * 16:
+            if g - w["bottom"] < -KS["MaxStepUp"] * 16 or g - w["bottom"] > KS["MaxDrop"] * 16:
                 w["life"] = 0                             # a wall or a pit breaks it
             w["bottom"] = float(g)
             w["life"] -= 1
-            w["frame"] = (tick // K["TicksPerFrame"]) % 4
-            box = (w["x"] - K["HitboxWidth"] / 2, w["bottom"] - K["HitboxHeight"], w["x"] + K["HitboxWidth"] / 2, w["bottom"])
+            w["frame"] = (tick // KS["TicksPerFrame"]) % 4
+            box = (w["x"] - KS["HitboxWidth"] / 2, w["bottom"] - KS["HitboxHeight"], w["x"] + KS["HitboxWidth"] / 2, w["bottom"])
             for k, f in enumerate(foes):
                 fb = f.box
-                if k not in w["hit"] and box[0] < fb[2] and box[2] > fb[0] and box[1] < fb[3] and box[3] > fb[1]:
+                if w["life"] > 0 and k not in w["hit"] and box[0] < fb[2] and box[2] > fb[0] and box[1] < fb[3] and box[3] > fb[1]:
                     w["hit"].add(k)                       # each enemy once (localNPCHitCooldown -1)
-                    f.hit(tick, 33)
+                    f.hit(tick, KS["Damage"])
                     f.vx = 9 * f.kb * 1.4                 # knockback 9 along the wave (vanilla scales by KB resist)
                     f.vy = -6 * f.kb * 1.4
                     hits.append((tick, k))
+                    w["pen"] -= 1
+                    if w["pen"] <= 0:
+                        w["life"] = 0                     # penetrate spent: vanilla kills it
         for f in foes:
             f.step(ground_at)
         if tick % TPF == 0:
@@ -500,13 +516,14 @@ def scene_scrapmancer(out, font):
             for f in foes:
                 f.draw(img, gif, tick)
             img.alpha_composite(pl, (int(px - 20), int(ground_at(px) - 56)))
-            sw = staff if t > 12 else staff.transpose(Image.ROTATE_90)
-            img.alpha_composite(sw, (int(px - 6), int(ground_at(px) - 70)))
+            img.alpha_composite(book, (int(px + 2), int(ground_at(px) - 52)))   # held out in front, like vanilla's tomes
             if w and w["life"] > 0:
                 fr = wave[w["frame"]].transpose(Image.FLIP_LEFT_RIGHT)
                 img.alpha_composite(fr, (int(w["x"] - 44), int(w["bottom"] - 58)))
-            gif.text(img, (20, 16), "Scrapmancer: a junk shockwave along the ground, 33 damage, pierces all, knockback 9", font=gif.big)
-            gif.text(img, (20, 46), "16 px/tick for 120 ticks = 1920 px (a whole screen); climbs 3 tiles, drops 8; each enemy hit once", font=gif.big)
+            done = len(w["hit"]) if w else 0
+            gif.text(img, (20, 16), "Scrapmancer (0.15.0): a scrap tome; the shockwave hits up to %d enemies (hit %d)" % (KS["MaxHits"], done), font=gif.big)
+            gif.text(img, (20, 46), "%d px/tick (16 before) x %d ticks = %d px; %d damage, %d mana, knockback 9; each enemy once"
+                     % (KS["WaveSpeed"], KS["Lifetime"], KS["WaveSpeed"] * KS["Lifetime"], KS["Damage"], KS["ManaCost"]), font=gif.big)
             gif.push(img)
         tick += 1
     gif.save(out)

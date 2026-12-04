@@ -44,7 +44,6 @@ namespace Cogpunk.Content.Junkyard.Weapons
 
 		public override void SetDefaults() {
 			Item.damage = 8;
-			Item.crit = 0;                                 // + the player's base 4% = 4%
 			Item.knockBack = 0.5f;
 			Item.DamageType = DamageClass.Ranged;
 			Item.useStyle = ItemUseStyleID.Shoot;
