@@ -185,10 +185,7 @@ namespace Cogpunk.Content.Research.Weapons
 
 		/// <summary>Clients: light along the line, a mote at its end now and then, the hum.</summary>
 		private void Effects(Vector2 dir) {
-			int lights = Math.Min(MaxBeamLights, 1 + (int)(length / 96f));
-			for (int k = 0; k <= lights; k++) {
-				Lighting.AddLight(Projectile.Center + dir * (length * k / lights), 0.18f, 0.5f, 0.32f);
-			}
+			LaserShaderSystem.AddBeamLight(Projectile.Center, dir, length, new Vector3(0.18f, 0.56f, 0.34f), MaxBeamLights + 4);
 			if ((int)Age % HumTicks == 1) {
 				SoundEngine.PlaySound(SoundID.Item15 with { Pitch = 0.35f, Volume = 0.45f, MaxInstances = 2 }, Projectile.Center);
 			}
@@ -325,6 +322,10 @@ namespace Cogpunk.Content.Research.Weapons
 					Main.EntitySpriteDraw(spark.Value, start, source, colour, 0f, o, 1f, SpriteEffects.None);
 					Main.EntitySpriteDraw(spark.Value, start + dir * length, source, colour, 0f, o, 1f, SpriteEffects.None);
 				}
+			}
+			if (length > 1f) {
+				LaserShaderSystem.QueueBeam(Projectile.Center, Projectile.Center + dir * length, new Color(56, 240, 152),
+					stars ? 30f : 14f, opacity * (stars ? 0.92f : 0.55f));
 			}
 		}
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Cogpunk.Content.Gems;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -16,11 +17,14 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	/// <summary>
 	/// Jade Cursed Glaives, an artifact once one of Jadey's weapons. A pair of glaives, each one weapon: two long
 	/// jade blades sweeping out from a gilt shield guard and curling up into points.
+	/// <para>0.18.0 (user: "increase jade cursed blade weapon damage to 41 but remove the 50% increased damage to jade cursed
+	/// enemies. make so the right click throw also aply jade curse. the weapon should aly jade curse at half efficiency (1 stack
+	/// every 2 hits) since it attacks fast"): 41 damage, no bonus on petrified enemies; slashes and throws both curse, a stack
+	/// every second hit on an enemy (<see cref="JadeCurseNPC.HalfHit"/>).</para>
 	/// </summary>
 	public class JadeCursedGlaives : CogpunkItem, ISteamSkill
 	{
-		public const int Damage = 35;
-		public const float PetrifiedBonus = 1.5f;
+		public const int Damage = 41;                                    // 0.18.0: 35 -> 41 (user)
 		public const int UseTime = 16;
 		public const float Knockback = 3.5f;
 		public const float ThrowTimeMultiplier = 1.75f;
@@ -31,8 +35,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		/// <summary>The alt use is the throw: its hits count its steam for the Spring Gloves.</summary>
 		public int SteamForUse(Player player) => player.altFunctionUse != 0 ? player.GetModPlayer<SteamPlayer>().GetCost(ThrowSteamCost) : 0;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(JadeGlaiveThrown.RangeTiles,
-			(int)System.Math.Round((PetrifiedBonus - 1f) * 100f), ThrowSteamCost);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(JadeGlaiveThrown.RangeTiles, ThrowSteamCost);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 0;                       // an artifact: never duplicated in Journey mode

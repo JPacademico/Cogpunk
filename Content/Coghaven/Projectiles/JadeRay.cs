@@ -16,36 +16,40 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Projectiles
 {
 	/// <summary>
-	/// The Jade Golem's ray: an instant beam from his fist along the line he locked, up to <see cref="MaxLength"/>
-	/// (50 tiles) or the first solid tile. It hurts for its first <see cref="HitTicks"/> ticks (each player is
-	/// struck once: vanilla's immunity after a hit), then fades over the rest of its <see cref="Lifetime"/>. Drawn
-	/// as a chain of electric nodes, never rotated, jittering across the line every few ticks, with a flare where it
-	/// ends.
-	/// <para>A hostile projectile the server spawns; ai[0] is the beam's angle and ai[1] its length, both computed
-	/// by the server and synced with the spawn, so every client tests its own player against the same line. A finite
-	/// lifetime; the length raycast (<see cref="RayLength"/>) is capped and bounds-checks every tile.</para>
+	/// The Jade Golem's crystalline jade laser ray: an instant beam from the open palm along the locked
+	/// line, up to <see cref="MaxLength"/> (50 tiles) or the first solid tile. It hurts for its first <see cref="HitTicks"/>
+	/// ticks, then tapers and fades cleanly over the rest of its <see cref="Lifetime"/>, styled after the
+	/// <c>JadeRefractor</c> beam with dynamic HLSL shader bloom and illumination (<see cref="LaserShaderSystem"/>).
 	/// </summary>
 	public class JadeRay : CogpunkProjectile
 	{
 		public const float MaxLength = 50f * 16f;
 		public const int Lifetime = 24, HitTicks = 8;
-		public const float Radius = 7f;                      // half the hurting width
-		private const float NodeSpacing = 6f, RayStep = 8f;
-		private const int NodeFrames = 3, NodeSize = 16, OrbFrames = 5, OrbSize = 24, Gap = 2;
+		public const float Radius = 7f;
+		private const float RayStep = 8f;
+		private const int SegmentLength = 16, BeamHeight = 6, BeamFrames = 4, BeamStride = BeamHeight + 2, BeamFrameTicks = 2;
+		private const int SparkSize = 14, SparkFrames = 4, SparkStride = SparkSize + 2, SparkFrameTicks = 2;
+		private const int OrbFrames = 5, OrbSize = 24, Gap = 2;
 
-		private static Asset<Texture2D> orb;
+		private static Asset<Texture2D> beamSheet, sparkSheet, orb;
 
 		private float Length => MathHelper.Clamp(Projectile.ai[1], 0f, MaxLength);
 		private Vector2 Direction => new((float)Math.Cos(Projectile.ai[0]), (float)Math.Sin(Projectile.ai[0]));
-		private Vector2 Start => Projectile.Center;
+		protected Vector2 Start => Projectile.Center;
 		private Vector2 End => Start + Direction * Length;
+		protected int Age => Lifetime - Projectile.timeLeft;
 
 		public override void SetStaticDefaults() {
-			orb = DepthLayers.RequestOptional(Texture + "_Orb");
+			if (!Main.dedServ) {
+				beamSheet = DepthLayers.RequestOptional("Cogpunk/Content/Research/Weapons/JadeRefractorBeam");
+				sparkSheet = DepthLayers.RequestOptional("Cogpunk/Content/Research/Weapons/JadeRefractorSpark");
+				orb = DepthLayers.RequestOptional(Texture + "_Orb");
+			}
+			ProjectileID.Sets.DrawScreenCheckFluff[Type] = (int)MaxLength + 64;
 		}
 
 		public override void Unload() {
-			orb = null;
+			beamSheet = sparkSheet = orb = null;
 		}
 
 		public override void SetDefaults() {
@@ -60,10 +64,8 @@ namespace Cogpunk.Content.Coghaven.Projectiles
 			Projectile.aiStyle = -1;
 		}
 
-		/// <summary>
-		/// How far a ray from <paramref name="start"/> along the unit <paramref name="dir"/> runs before a solid tile
-		/// (at most <paramref name="max"/>): 8 px steps, a fixed cap, every tile bounds-checked.
-		/// </summary>
+		public override bool ShouldUpdatePosition() => false;
+
 		public static float RayLength(Vector2 start, Vector2 dir, float max) {
 			if (!float.IsFinite(start.X) || !float.IsFinite(start.Y) || !float.IsFinite(dir.X) || !float.IsFinite(dir.Y)) {
 				return 0f;
@@ -72,7 +74,7 @@ namespace Cogpunk.Content.Coghaven.Projectiles
 			for (int i = 1; i <= steps; i++) {
 				Vector2 p = start + dir * (i * RayStep);
 				if (!TileSafety.TryGetTile((int)(p.X / 16f), (int)(p.Y / 16f), out Tile tile)) {
-					return i * RayStep;                     // the world's edge
+					return i * RayStep;
 				}
 				if (tile.HasTile && !tile.IsActuated && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType]) {
 					return i * RayStep;
@@ -82,7 +84,6 @@ namespace Cogpunk.Content.Coghaven.Projectiles
 		}
 
 		public override void AI() {
-			Projectile.velocity = Vector2.Zero;
 			if (Main.dedServ) {
 				return;
 			}
@@ -93,70 +94,101 @@ namespace Cogpunk.Content.Coghaven.Projectiles
 			float fade = Projectile.timeLeft / (float)Lifetime;
 			Vector2 dir = Direction;
 			float length = Length;
-			for (float d = 0f; d <= length; d += 64f) {      // at most 13 lights (800 px / 64)
-				Lighting.AddLight(Start + dir * d, 0.14f * fade, 0.62f * fade, 0.24f * fade);
+			LaserShaderSystem.AddBeamLight(Start, dir, length, new Vector3(0.16f, 0.68f, 0.34f) * fade, 14);
+			if (Age < HitTicks && Main.rand.NextBool(2) && CogpunkClientConfig.RollEffect()) {
+				if (SafeSpawn.TryNewDust(End - new Vector2(5f), 10, 10, DustID.GemEmerald, out Dust d)) {
+					d.noGravity = true;
+					d.velocity = -dir.RotatedBy(Main.rand.NextFloat(-0.9f, 0.9f)) * Main.rand.NextFloat(1.4f, 3.4f);
+					d.scale = 1.05f;
+				}
 			}
 		}
 
-		/// <summary>The shot (clients, once): the crack of the ray, sparks at the fist and where it strikes.</summary>
 		private void Burst() {
-			SoundEngine.PlaySound(SoundID.Item72 with { Pitch = -0.3f, Volume = 0.9f }, Start);
-			int sparks = CogpunkClientConfig.RollEffect() ? 10 : 3;
+			float volume = Projectile.friendly ? 0.45f : 0.85f;
+			SoundEngine.PlaySound(SoundID.Item72 with { Pitch = -0.25f, Volume = volume, MaxInstances = 3 }, Start);
+			SoundEngine.PlaySound(SoundID.Item12 with { Pitch = 0.15f, Volume = volume * 0.65f, MaxInstances = 3 }, Start);
+			int sparks = CogpunkClientConfig.RollEffect() ? 12 : 4;
 			for (int i = 0; i < sparks; i++) {
 				Vector2 at = i % 2 == 0 ? End : Start;
-				if (SafeSpawn.TryNewDust(at - new Vector2(6f), 12, 12, i % 3 == 0 ? DustID.Electric : DustID.GreenTorch, out Dust d)) {
+				if (SafeSpawn.TryNewDust(at - new Vector2(6f), 12, 12, i % 3 == 0 ? DustID.GemEmerald : DustID.GreenTorch, out Dust d)) {
 					d.noGravity = true;
-					d.velocity = Main.rand.NextVector2Circular(3f, 3f);
+					d.velocity = Main.rand.NextVector2Circular(3.2f, 3.2f);
 					d.scale = 1.2f;
 				}
 			}
 		}
 
 		public override bool CanHitPlayer(Player target) {
-			return Lifetime - Projectile.timeLeft < HitTicks;
+			return Age < HitTicks;
 		}
 
-		/// <summary>The ray lays a stack of the jade curse.</summary>
 		public override void OnHitPlayer(Player target, Player.HurtInfo info) {
 			Gems.JadeCursePlayer.Hit(target);
 			if (Projectile.ai[2] == JadeyLaserFlag && target.whoAmI == Main.myPlayer) {
-				target.GetModPlayer<Gems.JadeCursePlayer>().ShortImmunity = true;   // Jadey's lasers: each of three may land
+				target.GetModPlayer<Gems.JadeCursePlayer>().ShortImmunity = true;
 			}
 		}
 
-		/// <summary>
-		/// <c>ai[2]</c> of a ray fired by Jadey: a short immunity after its hit (<see
-		/// cref="Gems.JadeCursePlayer.ShortImmunity"/>).
-		/// </summary>
 		public const float JadeyLaserFlag = 1f;
 
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {
-			return SwingPose.CapsuleHitsRect(Start, End, Radius, targetHitbox);
+			return Length > 1f && SwingPose.CapsuleHitsRect(Start, End, Radius, targetHitbox);
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
-			Texture2D nodes = TextureAssets.Projectile[Type].Value;
-			if (nodes.Height < NodeFrames * NodeSize) {
-				return false;                               // the fallback texture: draw nothing rather than garbage
+			float len = Length;
+			if (len <= 1f) {
+				return false;
 			}
 			float fade = Projectile.timeLeft / (float)Lifetime;
-			Color color = Color.White * fade;
+			float beamWidth = Age < HitTicks ? Radius * 2f : MathHelper.Lerp(2f, Radius * 2f, Projectile.timeLeft / (float)(Lifetime - HitTicks));
 			Vector2 dir = Direction;
-			Vector2 normal = new(-dir.Y, dir.X);
-			int tick = (int)(Main.GameUpdateCount / 3);
-			int count = (int)(Length / NodeSpacing);
-			Vector2 half = new(NodeSize * 0.5f);
-			for (int i = 0; i <= count; i++) {
-				int hash = (i * 73 + tick * 151) & 7;
-				Vector2 at = Start + dir * (i * NodeSpacing) + normal * (hash % 5 - 2) - Main.screenPosition - half;
-				Rectangle source = new(0, (i + tick) % NodeFrames * (NodeSize + Gap), NodeSize, NodeSize);
-				Main.EntitySpriteDraw(nodes, at.Floor(), source, color, 0f, Vector2.Zero, 1f, SpriteEffects.None);
+			float rot = Projectile.ai[0];
+			Vector2 startScreen = Start - Main.screenPosition;
+			Color beamCol = new Color(255, 255, 255, 0) * fade;
+
+			// A visible band marks the collision width, including when shader effects are disabled.
+			Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, startScreen, new Rectangle(0, 0, 1, 1),
+				new Color(45, 178, 108, 0) * fade, rot, new Vector2(0f, 0.5f), new Vector2(len, beamWidth), SpriteEffects.None);
+			if (beamSheet?.IsLoaded == true && beamSheet.Value.Width >= SegmentLength && beamSheet.Value.Height >= BeamFrames * BeamStride - 2) {
+				Texture2D tex = beamSheet.Value;
+				Vector2 origin = new(0f, BeamHeight * 0.5f);
+				Vector2 scale = new(1f, beamWidth / BeamHeight);
+				int frame0 = (int)(Main.GameUpdateCount / BeamFrameTicks);
+				int piece = 0;
+				for (float t = 0f; t < len; t += SegmentLength, piece++) {
+					int w = (int)Math.Min(SegmentLength, len - t);
+					if (w <= 0) {
+						break;
+					}
+					int f = ((frame0 - piece) % BeamFrames + BeamFrames) % BeamFrames;
+					Rectangle source = new(0, f * BeamStride, w, BeamHeight);
+					Main.EntitySpriteDraw(tex, startScreen + dir * t, source, beamCol, rot, origin, scale, SpriteEffects.None);
+				}
+			}
+
+			// 2. Crystalline 4-point refractor stars & impact orb flare at palm and endpoint
+			if (sparkSheet?.IsLoaded == true) {
+				int sf = (int)(Main.GameUpdateCount / SparkFrameTicks) % SparkFrames;
+				Rectangle source = new(0, sf * SparkStride, SparkSize, SparkSize);
+				if (source.Bottom <= sparkSheet.Value.Height) {
+					Vector2 o = new(SparkSize * 0.5f);
+					float starScale = 1.2f * Math.Max(0.55f, fade);
+					Main.EntitySpriteDraw(sparkSheet.Value, startScreen, source, beamCol, 0f, o, starScale, SpriteEffects.None);
+					Main.EntitySpriteDraw(sparkSheet.Value, startScreen + dir * len, source, beamCol, 0f, o, starScale * 1.15f, SpriteEffects.None);
+				}
 			}
 			if (orb?.IsLoaded == true && orb.Value.Height >= OrbFrames * OrbSize) {
-				Rectangle flare = new(0, (OrbFrames - 1) * (OrbSize + Gap), OrbSize, OrbSize);
-				Vector2 end = End - Main.screenPosition - new Vector2(OrbSize * 0.5f);
-				Main.EntitySpriteDraw(orb.Value, end.Floor(), flare, color, 0f, Vector2.Zero, 1f, SpriteEffects.None);
+				int orbFrame = Math.Clamp(OrbFrames - 1 - Age / 5, 1, OrbFrames - 1);
+				Rectangle flare = new(0, orbFrame * (OrbSize + Gap), OrbSize, OrbSize);
+				Vector2 endScreen = End - Main.screenPosition - new Vector2(OrbSize * 0.5f);
+				Main.EntitySpriteDraw(orb.Value, endScreen.Floor(), flare, new Color(255, 255, 255, 0) * (fade * 0.75f), 0f,
+					Vector2.Zero, 1f, SpriteEffects.None);
 			}
+
+			// 3. Batched dynamic HLSL laser bloom & plasma harmonics
+			LaserShaderSystem.QueueBeam(Start, End, new Color(50, 238, 148), 38f * Math.Max(0.45f, fade), fade);
 			return false;
 		}
 	}

@@ -19,7 +19,7 @@ namespace Cogpunk.Content.Research.Weapons
 	/// </summary>
 	public class JadeRefractor : MechanistWeapon
 	{
-		public const int Cost = 1, Damage = 16, UseTime = 12;
+		public const int Cost = 1, Damage = 20, UseTime = 12;
 		public const float PetrifiedBonus = 1.5f;
 		public const int JadeCost = 10, GlassCost = 15;
 		public const float Knockback = 1.5f;

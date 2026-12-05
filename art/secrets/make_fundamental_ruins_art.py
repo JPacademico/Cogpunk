@@ -24,9 +24,10 @@ tools/check_tile_seams.py; in game they all merge, Main.tileMerge, so a wall of 
 Walls (vanilla's wall frame layout): FundamentalBrickWallTile (the bond in near-black), FundamentalColumnWallTile (fluted
 drums, dark).
 Decoration: FundamentalKelpTile (1x1 hanging kelp, three strands x two pieces: a stalk and its tip).
-The shield: Content/Secrets/FundamentalShield.png, 6 frames of a 52x64 (1x) dome round a Fundamental Stone: a rim of aether
-light and a diamond lattice drifting upward inside it (the lattice repeats every 6 rows, so the six frames loop), drawn in
-game additively and pulsing, over the stone while its guardian lives.
+The shield: Content/Secrets/FundamentalShield.png, 6 frames of a 66x68 (1x) bubble round a Fundamental Stone (0.18.0: the
+lattice dome before it is in previous/make_fundamental_ruins_art_2026-12-04.py): an ellipse of aether light standing on the
+floor, its film shimmering round the rim, a highlight from the top-left; drawn in game additively and pulsing over the stone
+while its guardian lives, the fallback for the lit, reflecting bubble the scene filter draws (FundamentalShieldFilter).
 Items: the blocks and walls a player can mine; the biome icon.
 """
 import argparse
@@ -286,48 +287,69 @@ def kelp_sheet():
 
 
 # ================================================================================================
-# The Fundamental Stones' shield: a dome of aether light, 6 frames
+# The Fundamental Stones' shield: a bubble of aether light, 6 frames
 # ================================================================================================
-SHIELD_W, SHIELD_H, SHIELD_FRAMES = 52, 64, 6
-SHIELD_STONE = (10, 16)                                # the stone's top-left inside the shield's frame (1x)
+SHIELD_W, SHIELD_H, SHIELD_FRAMES = 66, 68, 6
+SHIELD_STONE = (17, 20)                                # the stone's top-left inside the shield's frame (1x)
+BUBBLE_RX, BUBBLE_RY, BUBBLE_SINK = 33.0, 37.0, 0.84   # an ellipse, its centre 0.84 of its height over the floor (1x)
 
 
 def shield_frame(k):
-    """The dome: straight sides up to a round top (a capsule standing on the ground), a two-pixel rim (& outside, 9
-    inside), inside it a diamond lattice (W, a 9 where its lines cross) drifting up a pixel a frame, and three sparks
-    climbing the rim. Open at the bottom (it stands on the stone's floor)."""
+    """The bubble (0.18.0, user: "remove the internal lines grid from the shield of the fundamental stones, so they look more
+    like a bubble visualy pleasing shield"): an ellipse standing on the stone's floor and cut flat there, with no lattice: a
+    two-pixel rim (& outside, 9 inside) with a brighter arc of film (u) running round it a sixth of a turn a frame, a highlight
+    up on the left where the light comes from, a dim one low on the right, and three sparks climbing the rim. It is drawn
+    added onto the scene (the inside is the scene itself); in the Color and White lighting modes the shield's scene filter
+    (Content/Secrets/FundamentalShieldFilter.cs) draws the lit, reflecting bubble instead and this sprite fades out."""
     c = Canvas(SHIELD_W, SHIELD_H)
-    cx, top_r = (SHIELD_W - 1) / 2.0, SHIELD_W / 2.0 - 0.5
-    cy = top_r                                         # the round top's centre
+    cx, cy = SHIELD_W / 2.0, SHIELD_H - BUBBLE_SINK * BUBBLE_RY
 
-    def inside(x, y, shrink=0.0):
-        r = top_r - shrink
-        if y + 0.5 >= cy:
-            return abs(x + 0.5 - (cx + 0.5)) <= r
-        return math.hypot(x + 0.5 - (cx + 0.5), y + 0.5 - cy) <= r
+    def q(x, y):
+        return (x + 0.5 - cx) / BUBBLE_RX, (y + 0.5 - cy) / BUBBLE_RY
 
+    def inside(x, y):
+        if y >= SHIELD_H:
+            return True                                # the floor: no rim along it
+        if x < 0 or x >= SHIELD_W or y < 0:
+            return False
+        qx, qy = q(x, y)
+        return qx * qx + qy * qy <= 1.0
+
+    rim = set()
+    for y in range(SHIELD_H):
+        for x in range(SHIELD_W):
+            if inside(x, y) and not all(inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                rim.add((x, y))
+    phase = k / SHIELD_FRAMES * math.tau
     for y in range(SHIELD_H):
         for x in range(SHIELD_W):
             if not inside(x, y):
                 continue
-            if not inside(x, y, 1.0):
-                c.set(x, y, "&")                       # the outer rim
-            elif not inside(x, y, 2.0):
-                c.set(x, y, "9")                       # its inner glow
+            qx, qy = q(x, y)
+            if (x, y) in rim:
+                arc = math.cos(math.atan2(qy, qx) - phase)
+                c.set(x, y, "u" if arc > 0.86 else "&")
+            elif any((x + dx, y + dy) in rim for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                c.set(x, y, "9")
             else:
-                yy = y + k                             # the lattice drifts up a pixel a frame (period 6: the frames loop)
-                a, b = (x + yy) % 6 == 0, (x - yy) % 6 == 0
-                if a and b:
-                    c.set(x, y, "9")
-                elif a or b:
-                    c.set(x, y, "W")
+                r = math.hypot(qx, qy)
+                ang = math.degrees(math.atan2(qy, qx))     # -90 straight up, -180 / 180 left
+                if 0.70 <= r <= 0.79 and -160.0 <= ang <= -108.0:
+                    c.set(x, y, "u" if -146.0 <= ang <= -122.0 and r <= 0.76 else "&")   # the window's curved highlight
+                elif math.hypot(qx + 0.34, qy + 0.38) < 0.055:
+                    c.set(x, y, "u")                   # a glint inside it
+                elif math.hypot(qx - 0.44, qy - 0.36) < 0.07:
+                    c.set(x, y, "9")                   # the dim echo, low on the right
+                elif r >= 0.9:
+                    c.set(x, y, "W")                   # the film's faint inner glow
     for s in range(3):                                 # sparks climbing the rim, one a third of the way round each
         t = ((k + 2 * s) % SHIELD_FRAMES) / SHIELD_FRAMES
         ang = math.pi * (1.0 - t)                      # from the left side over the top to the right
-        x = int(round(cx + math.cos(ang) * (top_r - 1)))
-        y = int(round(cy - math.sin(ang) * (top_r - 1)))
+        x = int(round(cx - 0.5 + math.cos(ang) * (BUBBLE_RX - 1.0)))
+        y = int(round(cy - 0.5 - math.sin(ang) * (BUBBLE_RY - 1.0)))
         for dx, dy in ((0, 0), (1, 0), (0, 1)):
-            c.set(x + dx, y + dy, "u")
+            if 0 <= y + dy < SHIELD_H:
+                c.set(x + dx, y + dy, "u")
     return c
 
 

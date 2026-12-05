@@ -469,6 +469,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 
 		private int Age => Life - Projectile.timeLeft;
 
+		public override void SetStaticDefaults() {
+			ProjectileID.Sets.DrawScreenCheckFluff[Type] = (int)HalfLength + 64;
+		}
+
 		public override void SetDefaults() {
 			Projectile.width = 8;
 			Projectile.height = 8;
@@ -499,6 +503,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			if (Age == Telegraph) {
 				SoundEngine.PlaySound(SoundID.Item12 with { Pitch = 0.4f, Volume = 0.7f, MaxInstances = 4 }, Projectile.Center);
 			}
+			if (Age >= Telegraph) {
+				Vector2 dir = Projectile.ai[0].ToRotationVector2();
+				float fade = 1f - (Age - Telegraph) / (float)BeamTicks * 0.6f;
+				LaserShaderSystem.AddBeamLight(Projectile.Center - dir * HalfLength, dir, HalfLength * 2f, new Vector3(0.42f, 0.23f, 0.48f) * fade);
+			}
 		}
 
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {
@@ -511,33 +520,37 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
-			Texture2D px = TextureAssets.MagicPixel.Value;
 			Ends(out Vector2 a, out Vector2 b);
+			if (!LaserShaderSystem.ClipSegmentToView(a, b, 32f, out Vector2 first, out Vector2 last)) {
+				return false;
+			}
 			Vector2 dir = (b - a).SafeNormalize(Vector2.UnitX);
 			bool beam = Age >= Telegraph;
 			float strength = beam ? 1f - (Age - Telegraph) / (float)BeamTicks * 0.6f : 0.25f + 0.55f * Age / Telegraph;
-			if (CogpunkClientConfig.Instance?.ReduceFlashing == true) {
-				strength *= 0.6f;
+			LaserShaderSystem.QueueRainbowBeam(a, b, beam ? 36f : 12f, strength, !beam);
+
+			Texture2D pixel = TextureAssets.MagicPixel.Value;
+			Rectangle source = new(0, 0, 1, 1);
+			Vector2 origin = new(0f, 0.5f);
+			float rotation = Projectile.ai[0];
+			bool reduceFlashing = CogpunkClientConfig.Instance?.ReduceFlashing == true;
+			int shift = reduceFlashing ? 0 : (int)(Main.GameUpdateCount / 6);
+			strength *= reduceFlashing ? 0.6f : 1f;
+			int step = beam ? 32 : 20;
+			float start = Vector2.Distance(a, first), end = Vector2.Distance(a, last);
+			int startIndex = (int)(start / step);
+			for (int i = startIndex; i * step < end; i++) {
+				float from = Math.Max(i * step, start);
+				float to = Math.Min(i * step + (beam ? step : 8), end);
+				if (to > from) {
+					Color color = Spectrum.At(i + shift) * (strength * 0.7f);
+					Main.EntitySpriteDraw(pixel, a + dir * from - Main.screenPosition, source, color with { A = 0 }, rotation, origin,
+						new Vector2(to - from, beam ? Width : 2f), SpriteEffects.None);
+				}
 			}
-			int step = beam ? 4 : 10;
-			int count = (int)(HalfLength * 2f / step);
-			Rectangle view = new((int)Main.screenPosition.X - 32, (int)Main.screenPosition.Y - 32, Main.screenWidth + 64, Main.screenHeight + 64);
-			int shift = (int)(Main.GameUpdateCount / 3);
-			for (int i = 0; i <= count; i++) {
-				Vector2 p = a + dir * (i * step);
-				if (!view.Contains((int)p.X, (int)p.Y)) {
-					continue;
-				}
-				Vector2 s = p - Main.screenPosition;
-				int x = (int)s.X & ~1, y = (int)s.Y & ~1;
-				Color c = Spectrum.At(i / (beam ? 4 : 1) + shift) * strength;
-				if (beam) {
-					Main.spriteBatch.Draw(px, new Rectangle(x - 3, y - 3, 6, 6), c with { A = 0 });
-					Main.spriteBatch.Draw(px, new Rectangle(x - 1, y - 1, 2, 2), new Color(255, 255, 255, 0) * strength);
-				}
-				else {
-					Main.spriteBatch.Draw(px, new Rectangle(x, y, 2, 2), c with { A = 0 });
-				}
+			if (beam) {
+				Main.EntitySpriteDraw(pixel, first - Main.screenPosition, source, new Color(255, 255, 255, 0) * strength, rotation, origin,
+					new Vector2(end - start, 2f), SpriteEffects.None);
 			}
 			return false;
 		}

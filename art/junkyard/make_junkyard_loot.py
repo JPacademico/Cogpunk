@@ -55,203 +55,302 @@ def vertical(frames, pad=1):
 
 
 # ================================================================================================
-# Rust Collector: a headless scrap bin on two rollers (facing left, 3/4 view)
+# Rust Collector: a compact steampunk scrap-hopper cart robot (facing left, 3/4 view, 24x21 at 1x)
 # ================================================================================================
-def roller(cv, cx, cy, r, phase, blur=False):
-    """A roller wheel: a dark rubber-and-iron tyre with a lit rim on its top-left, a bright iron disc, three dark spokes
-    turned by phase (0..1 of a third of a turn; smeared when blur), a brass hub."""
-    cv.part(Xf(), Ellipse(cx, cy, r, r), "iron", dome(cx - 1, cy - 1, r * 1.3, lo=1, hi=2, gain=1.2, bias=0.1), rust=0.0)
-    disc = cv.part(Xf(), Ellipse(cx, cy, r - 1.1, r - 1.1), "iron", dome(cx - 0.8, cy - 0.8, r, lo=2, hi=4, gain=1.4, bias=0.2),
-                   outline=False, rust=0.0)
+RC_W, RC_H = 24, 21   # 48x42 game px; wheels touch row 18 (H-3) so vanilla's +4 px NPC offset lands flush on the ground
+
+
+def roller(cv, cx, cy, r, phase, blur=False, owner=None):
+    """A spoked iron-and-brass cart wheel with soft steel/rubber shading (no heavy black ring inside the chassis)."""
+    pts = set()
+    for y in range(int(cy - r) - 1, int(cy + r) + 2):
+        for x in range(int(cx - r) - 1, int(cx + r) + 2):
+            d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+            if d <= r:
+                pts.add((x, y, d))
+    for (x, y, d) in pts:
+        lit = -((x + 0.5 - cx) * 0.65 + (y + 0.5 - cy) * 0.75) / max(1.0, r)
+        if d >= r - 0.95:
+            # Outer tread: lit slate-steel on upper-left, deeper iron on lower-right (no full black ring)
+            col = I[3] if lit > 0.35 else I[2] if lit > -0.25 else I[1]
+        else:
+            col = I[4] if lit > 0.42 else I[3] if lit > -0.15 else I[2]
+        cv.put(x, y, col)
+        if owner is not None:
+            owner[(x, y)] = I[1] if lit > 0.25 else I[0]
+    # Turning spokes (3-spoke wheel)
     for k in range(3):
         a = math.radians(phase * 120.0 + k * 120.0)
-        for d in (0.9, 1.7):
-            x, y = int(math.floor(cx + math.cos(a) * d)), int(math.floor(cy + math.sin(a) * d))
-            if (x, y) in disc:
-                cv.put(x, y, I[1] if not blur else I[2])
-        if blur:
-            a2 = a + math.radians(40.0)
-            x, y = int(math.floor(cx + math.cos(a2) * 1.7)), int(math.floor(cy + math.sin(a2) * 1.7))
-            if (x, y) in disc:
-                cv.put(x, y, I[2])
+        for d in (1.0, 1.8):
+            sx, sy = int(math.floor(cx + math.cos(a) * d)), int(math.floor(cy + math.sin(a) * d))
+            if any(px == sx and py == sy for (px, py, _) in pts):
+                cv.put(sx, sy, I[1] if not blur else I[2])
+    # Warm brass hubcap
     hx, hy = int(math.floor(cx)), int(math.floor(cy))
-    cv.put(hx, hy, B[4])
-    cv.put(hx - 1, hy, B[3])
-    cv.put(hx, hy - 1, B[3])
-    cv.put(hx - 1, hy - 1, B[5])
+    for (ox, oy, hc) in ((-1, -1, B[5]), (0, -1, B[4]), (-1, 0, B[4]), (0, 0, B[2])):
+        cv.put(hx + ox, hy + oy, hc)
+        if owner is not None:
+            owner[(hx + ox, hy + oy)] = B[0]
 
 
 def rust_collector(phase, lean=0.0, lamp=True, streaks=False, sparks=False, dizzy=-1, rattle=0, beacon=0, puff=0):
-    """One 20x20 frame (2026-10-27: 0.8x a player, more detail). A riveted iron bin on two brass-hubbed rollers joined
-    by a tread guard, facing left: the lit front face with a sensor slit and its ember lamp, the near side with panel
-    seams, a dent and a hazard band, a scooping bumper, a hopper heaped with rust flakes (a cog and a pipe sticking out),
-    a warning beacon on the hopper's front corner and an exhaust stack at the back. lean shears the body (+ forward =
-    left, the way it rolls), rattle lifts it a pixel, beacon 1/2 lights the beacon, puff draws exhaust smoke."""
-    cv = Canvas()
-    shear = Xf(1.0, lean, 0.0, 1.0, -lean * 13.5, -rattle)  # x += lean * (y - 13.5): the bottom stays put
-    # exhaust stack at the back (behind the hopper)
-    for y in range(1, 6):
-        q = shear.fwd((16.5, y + 0.5))
-        x = int(math.floor(q[0]))
-        cv.put(x, y - rattle, I[0])
-        cv.put(x + 1, y - rattle, I[3] if y > 1 else B[4])
-        cv.put(x + 2, y - rattle, I[0] if y > 1 else B[3])
-    q = shear.fwd((16.5, 0.5))
-    cv.put(int(math.floor(q[0])), -rattle, B[0])
-    cv.put(int(math.floor(q[0])) + 2, -rattle, B[0])
-    # rust flakes heaped in the open hopper (they jiggle with the phase), a cog and a pipe end sticking out
-    rng = random.Random(7 + int(phase * 3) + rattle)
-    for x in range(2, 16):
-        top = (1 if 5 <= x <= 12 else 2) + (rng.random() < 0.25)
-        for y in range(top, 5):
-            q = shear.fwd((x + 0.5, y + 0.5))
-            col = C[4] if y == top and x < 10 else (C[3] if y == top else (C[2], C[3], C[1], C[2])[rng.randrange(4)])
-            cv.put(int(math.floor(q[0])), int(math.floor(q[1])), C[0] if x in (2, 15) and y == top else col)
-    for (x, y, col) in ((9, 0, B[0]), (10, 0, B[3]), (8, 1, B[0]), (9, 1, B[4]), (10, 1, B[1]), (11, 1, B[0]), (9, 2, B[2]), (10, 2, B[1])):
-        q = shear.fwd((x + 0.5, y + 0.5 - rattle))
-        cv.put(int(math.floor(q[0])), int(math.floor(q[1])), col)   # a half-buried brass cog
-    for (x, y, col) in ((13, 1, I[0]), (13, 2, I[3]), (14, 1, I[0]), (14, 2, I[1])):
-        q = shear.fwd((x + 0.5, y + 0.5 - rattle))
-        cv.put(int(math.floor(q[0])), int(math.floor(q[1])), col)   # a pipe end
-    # body: the lit front face (left), the near side, the hopper rim on top
-    front = cv.part(shear, Poly([(1.0, 4.0), (7.5, 4.0), (7.5, 14.0), (1.0, 14.0)]), "iron",
-                    face((-0.85, 0.1, 0.5), lo=2, hi=4, gain=1.2, bias=0.2, ramp_len=5), rust=0.25)
-    side = cv.part(shear, Poly([(7.5, 4.0), (18.5, 4.0), (18.5, 14.0), (7.5, 14.0)]), "iron",
-                   face((0.4, 0.0, 0.9), lo=2, hi=3, gain=1.2, bias=0.05, ramp_len=5), rust=0.35)
-    cv.part(shear, Poly([(0.5, 3.0), (19.0, 3.0), (19.0, 4.5), (0.5, 4.5)]), "iron", flat(4, bevel=False), rust=0.0)
-    band = cv.raster(shear, box(7.5, 11.5, 18.5, 14.0)) & side
-    stripes(cv, band, 2, B[4], I[0])
-    seam(cv, shear, (13.0, 5.0), (13.0, 11.0), "iron", side)               # panel seam
-    for (x, y) in ((9.0, 5.5), (16.5, 5.5), (9.0, 10.0), (16.5, 10.0), (2.5, 12.5), (6.0, 12.5)):
-        rivet(cv, shear, (x, y), "iron", side | front)
-    for (x, y) in ((14.5, 7.5), (15.5, 8.5), (14.5, 8.5)):                 # a dent in the side panel
-        qq = shear.fwd((x, y))
-        cv.darken(int(qq[0]), int(qq[1]))
-    # the sensor slit on the front: one ember lamp (no head)
-    for x in range(2, 7):
-        q = shear.fwd((x + 0.5, 6.5))
-        cv.put(int(math.floor(q[0])), int(math.floor(q[1])), I[0])
-    q = shear.fwd((2.5, 6.5))
-    lx, ly = int(math.floor(q[0])), int(math.floor(q[1]))
-    if lamp:
-        cv.put_glow(lx, ly, E[3])
-        cv.put_glow(lx + 1, ly, E[2])
-    else:
-        cv.put(lx, ly, E[0])
-    # a vent grille under the slit
-    for (y) in (8, 10):
-        line(cv, shear, (2.0, y + 0.5), (6.0, y + 0.5), lambda n: I[1], front)
-    # warning beacon on the hopper's front corner (flashes while charging)
-    bq = shear.fwd((2.5, 2.5))
-    bx, by = int(math.floor(bq[0])), int(math.floor(bq[1]))
-    cv.put(bx, by + 1, I[0])
-    cv.put(bx + 1, by + 1, I[0])
+    """Redesigned 24x21 (48x42 game px) Rust Collector:
+    - Sloped weathered-copper & tarnished-brass scrap hopper overflowing with collected rusted plates & a brass cog
+    - Brushed steel & brass front cab hood with a warm glowing amber mono-optic headlamp
+    - Articulated front toothed scraper scoop skimming the ground to gather rust
+    - Two spoked iron/brass rollers linked by a cranking locomotive coupling rod + rear copper exhaust stack
+    - Soft material-matched selective outlines (zero thick internal or outer black borders)."""
+    px = {}
+    glow = {}
+    owner = {}
+
+    def sh_x(x, y):
+        return int(round(x + lean * (y - 14.0)))
+
+    def put(x, y, col, out_col, is_glow=False):
+        if 0 <= x < RC_W and 0 <= y < RC_H:
+            px[(x, y)] = col
+            owner[(x, y)] = out_col
+            if is_glow:
+                glow[(x, y)] = col
+            else:
+                glow.pop((x, y), None)
+
+    # 1. Rear copper exhaust stack (x ~ 19..20, y = 2..7)
+    for y in range(2, 8):
+        yy = y - rattle
+        sx = sh_x(19, y)
+        if y == 2:
+            put(sx, yy, B[5], B[0])
+            put(sx + 1, yy, B[3], B[0])
+        else:
+            put(sx, yy, C[3], C[0])
+            put(sx + 1, yy, C[1], C[0])
+
+    # 2. Heaped collected rust, scrap shards, and gleaming brass cog inside the open hopper (x = 9..18, y = 1..5)
+    jostle = int(phase * 4) % 2
+    heap_cols = (
+        (9, 3, C[4]), (10, 2 + jostle, C[4]), (11, 2, C[3]), (12, 2, C[4]), (13, 1 + jostle, B[5]),
+        (14, 1 + jostle, B[4]), (15, 2, C[3]), (16, 2 + (1 - jostle), I[3]), (17, 3, C[2]), (18, 3, C[2]),
+    )
+    for (hx, top_y, top_c) in heap_cols:
+        for y in range(top_y, 6):
+            yy = y - rattle
+            sx = sh_x(hx, y)
+            col = top_c if y == top_y else (C[3] if (hx + y) % 2 == 0 else C[2])
+            put(sx, yy, col, C[0] if col in C else B[0])
+    # Collected brass cog teeth poking out of the rust heap (x = 12..15, y = 1..4)
+    cog_dy = -1 if dizzy == 0 else 0
+    for (cx, cy, cc) in ((12, 2, B[4]), (13, 1, B[5]), (14, 1, B[4]), (15, 2, B[3]),
+                         (12, 3, B[3]), (13, 2, C[1]), (14, 2, B[2]), (15, 3, B[2]), (11, 3, I[4]), (16, 3, I[3])):
+        yy = cy - rattle + cog_dy
+        put(sh_x(cx, cy), yy, cc, B[0])
+
+    # 3. Sloped trapezoidal copper-and-brass hopper bin (flared wider at top x = 8..20, tapering to x = 9..19 at bottom)
+    for y in range(5, 14):
+        yy = y - rattle
+        t = (y - 5) / 8.0
+        x_left = int(round(8.0 + t * 0.8))
+        x_right = int(round(20.2 - t * 1.4))
+        for x in range(x_left, x_right + 1):
+            sx = sh_x(x, y)
+            if y == 5:
+                # Beveled brass hopper lip (bright top rim, no black bar!)
+                col = B[5] if x < 14 else B[4] if x < 18 else B[3]
+                put(sx, yy, col, B[0])
+            elif y == 13:
+                # Sturdy iron undercarriage rail
+                put(sx, yy, I[2] if x < 14 else I[1], I[0])
+            else:
+                # Warm weathered copper hopper plates with vertical structural rib at x == 14
+                if x == 14:
+                    col = B[4] if y < 9 else B[3]
+                    out_c = B[0]
+                elif x <= x_left + 1:
+                    col = C[4] if y < 9 else C[3]
+                    out_c = C[0]
+                elif x >= x_right - 1:
+                    col = C[1] if y > 9 else C[2]
+                    out_c = C[0]
+                else:
+                    # Subtle riveted rust texture
+                    col = C[3] if (y < 8 or (x + y) % 5 == 0) else C[2]
+                    if (x, y) in ((11, 7), (11, 11), (17, 7), (17, 11)):
+                        col = B[4]
+                    out_c = C[0]
+                put(sx, yy, col, out_c)
+
+    # 4. Rounded steel-and-brass front cab nose (x = 4..9, y = 5..13)
+    for y in range(5, 14):
+        yy = y - rattle
+        x0 = 5 if y in (5, 13) else 4
+        for x in range(x0, 10):
+            sx = sh_x(x, y)
+            if y == 5:
+                col = B[5] if x <= 7 else B[4]
+                put(sx, yy, col, B[0])
+            elif x == 9:
+                # Clean 1 px brass seam joining cab nose to copper hopper (replaces the old thick black wall!)
+                put(sx, yy, B[3] if y < 10 else B[2], B[0])
+            else:
+                lit = (7.5 - x) * 0.35 + (9.0 - y) * 0.18
+                col = I[4] if lit > 0.95 else I[3] if lit > 0.15 else I[2]
+                put(sx, yy, col, I[1] if y <= 7 else I[0])
+
+    # Expressive amber mono-optic headlamp in a brass bezel on the front cab (x = 4..7, y = 7..9)
+    for (ox, oy, oc) in ((4, 6, B[4]), (5, 6, B[5]), (6, 6, B[4]), (7, 7, B[3]), (7, 8, B[2]), (5, 9, B[2]), (6, 9, B[1])):
+        put(sh_x(ox, oy), oy - rattle, oc, B[0])
+    for (lx, ly, lc, lg) in (
+        (4, 7, WHITE if beacon else E[3], True),
+        (5, 7, E[3], True),
+        (6, 7, E[2], True),
+        (4, 8, E[3] if beacon else E[2], True),
+        (5, 8, E[2], True),
+        (6, 8, E[1], False),
+    ):
+        if lamp:
+            put(sh_x(lx, ly), ly - rattle, lc, B[0], is_glow=lg)
+        else:
+            # Stunned: dazed flickering dim ember eye
+            dim_c = E[2] if (dizzy == 0 and lx == 5 and ly == 7) else E[0]
+            put(sh_x(lx, ly), ly - rattle, dim_c, B[0], is_glow=(dim_c == E[2]))
+
+    # Warm furnace louver grille below optic (x = 5..7, y = 11)
+    for gx in (5, 6, 7):
+        put(sh_x(gx, 11), 11 - rattle, E[2] if (lamp and gx == 5) else I[1], I[0], is_glow=(lamp and gx == 5))
+
+    # Top warning beacon dome on cab roof (x = 6..7, y = 3..4)
+    bx, by = sh_x(6, 4), 4 - rattle
     if beacon:
-        cv.put_glow(bx, by, E[3] if beacon == 1 else E[2])
-        cv.put_glow(bx + 1, by, E[2] if beacon == 1 else E[1])
+        put(bx, by - 1, WHITE if beacon == 1 else E[3], E[0], is_glow=True)
+        put(bx, by, E[3] if beacon == 1 else E[2], B[0], is_glow=True)
+        put(bx + 1, by, E[2] if beacon == 1 else E[1], B[0], is_glow=True)
     else:
-        cv.put(bx, by, E[1])
-        cv.put(bx + 1, by, E[0])
-    # the scoop bumper at the front, hazard striped
-    scoop = cv.part(Xf(), Poly([(-0.5, 11.0), (3.0, 11.0), (3.0, 16.5), (0.5, 16.5)]), "brass", flat(3), rust=0.0)
-    stripes(cv, scoop, 2, B[4], I[0], slope=-1)
-    # tread guard joining the rollers
-    cv.part(Xf(), box(5.0, 13.0, 16.0, 15.0), "iron", flat(2, bevel=False), rust=0.0)
-    # rollers
-    roller(cv, 6.0, 14.5, 3.2, phase, blur=streaks)
-    roller(cv, 15.0, 14.5, 3.2, phase + 0.5, blur=streaks)
-    if puff:                                                # exhaust smoke off the back stack
+        put(bx, by, E[2] if lamp else E[0], B[0], is_glow=lamp)
+        put(bx + 1, by, E[1] if lamp else I[1], B[0])
+
+    # 5. Articulated front toothed rust-collector scoop / shovel jaw (x = 1..5, y = 10..16)
+    scoop_drop = 1 if streaks else (-1 if sparks else 0)
+    # Brass hydraulic arm linking cab to scoop
+    put(sh_x(4, 11), 11 - rattle, B[4], B[0])
+    put(3, 12 + scoop_drop, B[3], B[0])
+    scoop_pixels = (
+        (3, 11, B[4], B[0]), (4, 12, B[3], B[0]),
+        (2, 12, I[4], I[1]), (3, 13, B[4], B[0]), (4, 13, B[2], B[0]),
+        (1, 13, I[4], I[1]), (2, 13, I[3], I[0]), (2, 14, C[3], C[0]), (3, 14, C[2], C[0]), (4, 14, B[2], B[0]),
+        (1, 14, I[4], I[1]), (1, 15, I[4], I[0]), (2, 15, I[3], I[0]), (3, 15, C[2], C[0]),
+        (0, 15, WHITE if sparks else I[4], I[1]), (1, 16, B[4], B[0]), (2, 16, I[2], I[0]),
+    )
+    for (sx, sy, sc, sout) in scoop_pixels:
+        put(sx, min(17, sy + scoop_drop), sc, sout)
+
+    # 6. Spoked rollers (wheels touch row 17 inside fill so selective outline touches row 18 = ground!)
+    w_cv = Canvas()
+    w_owner = {}
+    roller(w_cv, 8.0, 15.0, 3.0, phase, blur=streaks, owner=w_owner)
+    roller(w_cv, 16.5, 15.0, 3.0, phase + 0.5, blur=streaks, owner=w_owner)
+    for (wx, wy), wc in w_cv.px.items():
+        if 0 <= wx < RC_W and 0 <= wy < RC_H:
+            px[(wx, wy)] = wc
+            owner[(wx, wy)] = w_owner.get((wx, wy), I[0])
+            glow.pop((wx, wy), None)
+
+    # Locomotive brass coupling rod cranking between the two wheel hubs!
+    crank_ang = phase * math.tau
+    rod_dx = int(round(math.cos(crank_ang) * 1.1))
+    rod_dy = int(round(math.sin(crank_ang) * 0.9))
+    ry_rod = max(13, min(16, 15 + rod_dy))
+    for rx in range(8 + rod_dx, 17 + rod_dx):
+        if 0 <= rx < RC_W:
+            px[(rx, ry_rod)] = B[5] if rx < 13 else B[4]
+            owner[(rx, ry_rod)] = B[0]
+
+    # 7. Unified material-matched selective outline (soft lit top-left rim, warm bronze/rust/slate outer shadow; zero thick black!)
+    solid = set(px.keys())
+    edge = {}
+    for (x, y) in solid:
+        base_out = owner.get((x, y), C[0])
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            qx, qy = x + dx, y + dy
+            if (qx, qy) not in solid and 0 <= qx < RC_W and 0 <= qy < RC_H - 2:
+                # Top-left exterior edges get a softer tone so the silhouette never looks harsh or heavy
+                if dy == -1 and qy <= 11:
+                    soft = B[1] if base_out == B[0] else C[1] if base_out == C[0] else I[1]
+                    edge.setdefault((qx, qy), soft)
+                else:
+                    edge[(qx, qy)] = base_out
+    for q, c in edge.items():
+        px[q] = c
+
+    # 8. Secondary VFX overlays (exhaust puffs, speed streaks, skid sparks, stunned stars)
+    if puff:
         for k in range(puff):
-            cx, cy = 18.5 + k * 1.2, -0.5 - k * 0.8
-            for p in cv.raster(Xf(), Ellipse(cx, cy, 1.1 + k * 0.5, 0.9 + k * 0.4)):
-                if p[1] >= 0:
-                    cv.put(p[0], p[1], S[1] if (p[0] + p[1]) % 3 else S[0])
-    if streaks:                                             # motion lines trailing behind (it rolls left)
-        for (x0, y, ln) in ((19, 6, 2), (19, 9, 1), (18, 17, 2)):
+            cx_p, cy_p = 20.5 + k * 1.3, 1.2 - k * 0.7
+            for y in range(0, 4):
+                for x in range(19, RC_W):
+                    if math.hypot(x + 0.5 - cx_p, y + 0.5 - cy_p) <= 1.1 + k * 0.4:
+                        px[(x, y)] = S[2] if (x + y) % 2 == 0 else S[1]
+    if streaks:
+        for (x0, y, ln) in ((21, 7, 2), (21, 10, 2), (20, 15, 3)):
             for k in range(ln):
-                cv.put(x0 + k, y, S[1] if k == 0 else S[0])
-    if sparks:                                              # skidding: sparks off the front roller
-        for (x, y, col) in ((1, 17, E[3]), (0, 16, E[2]), (2, 16, E[3]), (0, 15, E[1])):
-            cv.put_glow(x, y, col)
-    if dizzy >= 0:                                          # stunned: a spinning star over the hopper
-        for (x, y) in (((5, -1), (11, -1)), ((8, -1), (14, 0)))[dizzy]:
-            cv.put(x, y + 1, WHITE)
-    return cv
+                if x0 + k < RC_W:
+                    px[(x0 + k, y)] = S[2] if k == 0 else S[1]
+    if sparks:
+        for (x, y, col) in ((1, 18, E[3]), (0, 17, WHITE), (2, 17, E[3]), (0, 16, E[2]), (3, 18, E[2])):
+            if 0 <= x < RC_W and 0 <= y < RC_H:
+                px[(x, y)] = col
+                glow[(x, y)] = col
+    if dizzy >= 0:
+        stars = (((6, 1), (13, 0), (17, 1)), ((9, 0), (15, 1), (5, 2)))[dizzy]
+        for idx_s, (sx, sy) in enumerate(stars):
+            sc = B[5] if idx_s % 2 == 0 else WHITE
+            px[(sx, sy)] = sc
+            glow[(sx, sy)] = sc
 
-
-def rust_collector_old(phase, lean=0.0, lamp=True, streaks=False, sparks=False, dizzy=-1, rattle=0):
-    """The 2026-10-26 16x16 design, kept for reference (not exported)."""
-    cv = Canvas()
-    shear = Xf(1.0, lean, 0.0, 1.0, -lean * 10.5, -rattle)   # x += lean * (y - 10.5): the bottom stays put
-    # rust flakes heaped in the open hopper (they jiggle with the phase)
-    rng = random.Random(7 + int(phase * 3) + rattle)
-    for x in range(2, 14):
-        top = (0 if 5 <= x <= 10 else 1) + (rng.random() < 0.25)
-        for y in range(top, 3):
-            q = shear.fwd((x + 0.5, y + 0.5))
-            col = C[4] if y == top and x < 9 else (C[3] if y == top else (C[2], C[3], C[1], C[2])[rng.randrange(4)])
-            cv.put(int(math.floor(q[0])), int(math.floor(q[1])), C[0] if x in (2, 13) and y == top else col)
-    # body: the lit front face (left), the near side, the hopper rim on top
-    front = cv.part(shear, Poly([(1.0, 3.0), (6.5, 3.0), (6.5, 10.5), (1.0, 10.5)]), "iron",
-                    face((-0.85, 0.1, 0.5), lo=2, hi=4, gain=1.2, bias=0.2, ramp_len=5), rust=0.2)
-    side = cv.part(shear, Poly([(6.5, 3.0), (14.5, 3.0), (14.5, 10.5), (6.5, 10.5)]), "iron",
-                   face((0.4, 0.0, 0.9), lo=2, hi=3, gain=1.2, bias=0.05, ramp_len=5), rust=0.3)
-    cv.part(shear, Poly([(1.0, 2.0), (14.5, 2.0), (14.5, 3.5), (1.0, 3.5)]), "iron", flat(4, bevel=False), rust=0.0)
-    band = cv.raster(shear, box(6.5, 8.5, 14.5, 10.5)) & side
-    stripes(cv, band, 2, B[4], I[0])
-    for (x, y) in ((8.0, 4.5), (13.0, 4.5)):
-        q = shear.fwd((x, y))
-        cv.put(int(q[0]), int(q[1]), I[4])
-    # the sensor slit on the front: one ember lamp (no head)
-    for x in range(2, 6):
-        q = shear.fwd((x + 0.5, 5.5))
-        cv.put(int(math.floor(q[0])), int(math.floor(q[1])), I[0])
-    q = shear.fwd((2.5, 5.5))
-    lx, ly = int(math.floor(q[0])), int(math.floor(q[1]))
-    if lamp:
-        cv.put_glow(lx, ly, E[3])
-        cv.put_glow(lx + 1, ly, E[2])
-    else:
-        cv.put(lx, ly, E[0])
-    # the scoop bumper at the front, hazard striped
-    scoop = cv.part(Xf(), Poly([(-0.5, 8.5), (2.5, 8.5), (2.5, 12.5), (0.5, 12.5)]), "brass", flat(3), rust=0.0)
-    stripes(cv, scoop, 2, B[4], I[0], slope=-1)
-    # rollers
-    roller(cv, 5.0, 11.5, 2.6, phase, blur=streaks)
-    roller(cv, 11.5, 11.5, 2.6, phase + 0.5, blur=streaks)
-    if streaks:                                             # motion lines trailing behind (it rolls left)
-        for (x0, y, ln) in ((15, 4, 3), (15, 7, 2), (14, 13, 2)):
-            for k in range(ln):
-                cv.put(x0 + k, y, S[1] if k == 0 else S[0])
-    if sparks:                                              # skidding: sparks off the front roller
-        for (x, y, col) in ((1, 13, E[3]), (0, 12, E[2]), (2, 12, E[3]), (0, 14, E[1])):
-            cv.put_glow(x, y, col)
-    if dizzy >= 0:                                          # stunned: a spinning star over the hopper
-        for (x, y) in (((4, 0), (9, -1)), ((6, -1), (11, 0)))[dizzy]:
-            cv.put(x, y + 1, WHITE)
-    return cv
+    cv_out = Canvas()
+    cv_out.px.update(px)
+    cv_glow = Canvas()
+    cv_glow.px.update(glow)
+    return cv_out, cv_glow
 
 
 def rust_collector_frames():
-    frames = []
-    for k in range(4):
-        frames.append(rust_collector(k / 4.0, rattle=k % 2))
-    for k in range(4):
-        frames.append(rust_collector(k / 4.0 + 0.125, lean=-0.15, streaks=True, rattle=k % 2, beacon=1 + k % 2, puff=1 + k % 2))
-    frames.append(rust_collector(0.1, lean=0.18, sparks=True, beacon=1))
-    frames.append(rust_collector(0.0, lean=0.07, lamp=False, dizzy=0))
-    frames.append(rust_collector(0.0, lean=-0.07, lamp=False, dizzy=1))
-    return [img(cv, 20, 20) for cv in frames]
+    frames, glows = [], []
+    specs = (
+        [(k / 4.0, dict(rattle=k % 2)) for k in range(4)]
+        + [(k / 4.0 + 0.125, dict(lean=-0.12, streaks=True, rattle=k % 2, beacon=1 + k % 2, puff=1 + k % 2)) for k in range(4)]
+        + [(0.1, dict(lean=0.14, sparks=True, beacon=1))]
+        + [(0.0, dict(lean=0.06, lamp=False, dizzy=0)), (0.0, dict(lean=-0.06, lamp=False, dizzy=1))]
+    )
+    for ph, kw in specs:
+        cv, gl = rust_collector(ph, **kw)
+        frames.append(img(cv, RC_W, RC_H))
+        glows.append(img(gl, RC_W, RC_H))
+    return frames, glows
 
 
 def rust_collector_gores():
     wheel = Canvas()
-    roller(wheel, 3.5, 3.5, 2.8, 0.2)
+    w_own = {}
+    roller(wheel, 4.0, 4.0, 3.0, 0.2, owner=w_own)
+    for (x, y) in list(wheel.px.keys()):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + dx, y + dy)
+            if q not in wheel.px and 0 <= q[0] < 9 and 0 <= q[1] < 9:
+                wheel.put(q[0], q[1], w_own.get((x, y), I[0]))
     panel = Canvas()
-    p = panel.part(Xf.pose(-12.0, (4.0, 3.0)), Poly([(0.5, 0.5), (7.5, 1.0), (7.0, 5.5), (1.0, 5.0)]), "iron",
-                   face((0.4, 0.0, 0.9), lo=1, hi=3, ramp_len=5), rust=0.5)
-    stripes(panel, panel.raster(Xf.pose(-12.0, (4.0, 3.0)), box(0.5, 3.8, 7.5, 5.5)) & p, 2, B[4], I[0])
-    return img(wheel, 8, 8), img_fit(panel, 10, 8, "RustCollector_GorePanel")
+    for y in range(1, 7):
+        for x in range(1, 9):
+            if (x == 1 and y == 6) or (x == 8 and y == 1):
+                continue
+            col = B[5] if y == 1 else (B[4] if x == 4 else C[3] if y <= 3 else C[2])
+            panel.put(x, y, col)
+    for (x, y) in list(panel.px.keys()):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + dx, y + dy)
+            if q not in panel.px and 0 <= q[0] < 10 and 0 <= q[1] < 8:
+                panel.put(q[0], q[1], B[0] if y <= 2 else C[0])
+    return img(wheel, 9, 9), img(panel, 10, 8)
 
 
 # ================================================================================================
@@ -580,8 +679,9 @@ def polisher_tile_frames():
 
 
 def export_all():
-    rc = rust_collector_frames()
+    rc, rc_glow = rust_collector_frames()
     export(vertical(rc, pad=0), "Content/Junkyard/NPCs/RustCollector.png")
+    export(vertical(rc_glow, pad=0), "Content/Junkyard/NPCs/RustCollector_Glow.png")
     wheel, panel = rust_collector_gores()
     export(wheel, "Content/Junkyard/Gores/RustCollector_GoreWheel.png")
     export(panel, "Content/Junkyard/Gores/RustCollector_GorePanel.png")

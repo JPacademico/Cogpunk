@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Coghaven.Projectiles;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -20,8 +21,10 @@ namespace Cogpunk.Content.Research.Summons
 {
 	/// <summary>
 	/// A jade spirit of the <see cref="JadeCoin"/>: the visible minion (no slot of its own, as vanilla's Abigail),
-	/// whose form grows with its owner's <see cref="JadeCoinCounter"/>s: spirit <c>ai[0]</c> = k shows counters
-	/// 4k+1. 4k+4 as
+	/// whose form grows with its owner's <see cref="JadeCoinCounter"/>s: with s forms taught by the coin's artifact chain
+	/// (<see cref="StagesFor"/>: the bat; Jademancy 1, the beetle; Jademancy 2, the golem's arm), spirit <c>ai[0]</c> = k shows
+	/// counters s x k + 1 to s x k + s as those forms in turn (<see cref="FormOf"/>). The loong (drawn, never reached) waits for a
+	/// future node.
 	/// <para>Between fights each spirit is a <b>jade coin</b>: the coins float in a row over their owner's head,
 	/// turning slowly. When a spirit has a target, its coin spins up and bursts into its creature (<see
 	/// cref="TransformTicks"/>.png</c>); <see cref="CoinGrace"/> ticks after its last target is gone it bursts back
@@ -30,8 +33,8 @@ namespace Cogpunk.Content.Research.Summons
 	/// coin's damage, one hit per <see cref="FormCooldown"/> ticks), and changing form plays a burst of jade and a
 	/// chime on every client.
 	/// <para>Targeting as ExampleMod 1.4.4's <c>ExampleSimpleMinion</c>: the owner's whip or right-click target
-	/// first, else the closest chaseable enemy within <see cref="TargetRange"/> of the owner (the golem needs a
-	/// clear shot), re-chosen every <see cref="RetargetInterval"/> ticks.</para>
+	/// first, else the closest chaseable enemy within <see cref="TargetRange"/> of the owner. The bat, beetle and
+	/// golem need a clear line to attack. The spirit checks its target every <see cref="RetargetInterval"/> ticks.</para>
 	/// <para><c>ai[0]</c> its number, <c>ai[1]</c> its target (+1), <c>ai[2]</c> the attack cycle's tick, set by the
 	/// owner (synced on a change and as each dash starts); the form is derived on every client from the owner's
 	/// counters (<c>ownedProjectileCounts</c>, kept by vanilla for every player).</para>
@@ -40,13 +43,12 @@ namespace Cogpunk.Content.Research.Summons
 	{
 		public enum Form { None = 0, Bat = 1, Beetle = 2, Golem = 3, Loong = 4 }
 
-		public const int StagesPerSpirit = 4, MaxSpirits = 10;
+		public const int MaxSpirits = 10;
 		/// <summary>
-		/// Per form (index = <see cref="Form"/>): hit damage over the coin's and the ticks between hits on one enemy.
-		/// The eff DPS a slot: 28.1 (bat), 18.0 (beetle), 18.7 (the arm), 18.8 (the loong): 15-20% over the Imp Staff's
-		/// 15.6 for the forms that share their slots, each form still more in all than the one before.
+		/// Per form (index = <see cref="Form"/>): damage multiplier on the coin's base hit and ticks between hits.
+		/// The arm's 4.08 multiplier is 20% higher than 3.4, giving 61 damage with the base coin.
 		/// </summary>
-		public static readonly float[] FormDamage = { 0f, 1f, 22f / 15f, 30f / 15f, 34f / 15f };
+		public static readonly float[] FormDamage = { 0f, 1f, 2.4f, 4.08f, 3.9f };
 		public static readonly int[] FormCooldown = { 20, 40, 45, 40, 34 };
 		public static readonly int[] FormWidth = { 24, 28, 52, 32, 28 }, FormHeight = { 24, 24, 32, 32, 28 };   // the arm: its shoulder
 
@@ -58,9 +60,11 @@ namespace Cogpunk.Content.Research.Summons
 		// the beetle: backs off BeetleBack px, rams for the last BeetleRam ticks of each cycle
 		public const int BeetleCycle = 45, BeetleRam = 18, BeetleFlap = 3, BeetleRamFlap = 2;
 		public const float BeetleBack = 150f, BeetleRamSpeed = 15f, BeetleSpeed = 9f;
-		// the golem: a bolt every GolemCycle ticks once its arm is on the target
+		public const float BeetleKnockbackMultiplier = 2f;
+		private const int DarterTileWidth = 28, DarterTileHeight = 24;
+		// the golem: a jade laser every GolemCycle ticks once its arm is on the target
 		public const int GolemCycle = 40;
-		public const float GolemTurn = 0.12f, GolemFollow = 0.2f, GolemAimError = 0.2f, BoltSpeed = 12f, GolemSpeed = 9f;
+		public const float GolemTurn = 0.12f, GolemFollow = 0.2f, GolemAimError = 0.2f, GolemSpeed = 9f;
 		public const float GolemGuard = 52f, GolemHeight = -30f;           // the arm's shoulder: beside its owner's shoulder, clear of them
 		// the loong
 		public const int LoongSegments = 8;
@@ -112,7 +116,30 @@ namespace Cogpunk.Content.Research.Summons
 		/// <summary>A whole creature (it fights).</summary>
 		private bool Awake => Morph >= TransformTicks;
 
-		public static Form FormOf(int counters, int index) => (Form)Math.Clamp(counters - index * StagesPerSpirit, 0, StagesPerSpirit);
+		/// <summary>The form spirit <paramref name="index"/> shows for <paramref name="counters"/> counters when a spirit grows through
+		/// <paramref name="stages"/> forms (spirit k holds counters stages x k + 1 to stages x (k + 1)).</summary>
+		public static Form FormOf(int counters, int index, int stages) => (Form)Math.Clamp(counters - index * stages, 0, stages);
+
+		/// <summary>
+		/// How many forms <paramref name="owner"/>'s spirits grow through (0.19.0, user: "now jade coin should only summon jade bats
+		/// until unlocking the other creatures via node upgrades on its artifact tab"): the bat; the beetle after it once Jademancy 1
+		/// is researched; the golem's arm after that once Jademancy 2 is; the loong is kept for future nodes. Read on every side
+		/// from the owner's research bits (synced), so every client draws the same forms; a spirit past its owner's count goes.
+		/// </summary>
+		public static int StagesFor(Player owner) {
+			ResearchPlayer research = owner.GetModPlayer<ResearchPlayer>();
+			if (!research.Has(ResearchNodes.Jademancy1)) {
+				return 1;
+			}
+			return research.Has(ResearchNodes.Jademancy2) ? 3 : 2;
+		}
+
+		/// <summary>Green Target (0.19.0): +50% on a petrified enemy, for every jade spirit and the arm's laser.</summary>
+		internal static void GreenTarget(Player owner, NPC target, ref NPC.HitModifiers modifiers) {
+			if (owner.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.GreenTarget) && Gems.JadeCurseNPC.Petrified(target)) {
+				modifiers.SourceDamage *= 1f + ResearchNodes.GreenTargetBonus;
+			}
+		}
 
 		public override void SetStaticDefaults() {
 			Main.projPet[Type] = true;
@@ -159,13 +186,14 @@ namespace Cogpunk.Content.Research.Summons
 		}
 
 		/// <summary>The owner's client: the spirits that <paramref name="counters"/> counters need (spirit k for counters past
-		/// 4k), the missing ones made; <paramref name="baseDamage"/> (when 0 or more) is the coin's damage they start from.</summary>
+		/// k x <see cref="StagesFor"/>), the missing ones made; <paramref name="baseDamage"/> (when 0 or more) is the coin's damage they start from.</summary>
 		public static void EnsureSpirits(Player player, IEntitySource source, int counters, int baseDamage) {
 			if (player.whoAmI != Main.myPlayer) {
 				return;
 			}
 			int type = ModContent.ProjectileType<JadeSpirit>();
-			int needed = Math.Min(MaxSpirits, (counters + StagesPerSpirit - 1) / StagesPerSpirit);
+			int stages = StagesFor(player);
+			int needed = Math.Min(MaxSpirits, (counters + stages - 1) / stages);
 			int have = 0;
 			foreach (Projectile p in Main.ActiveProjectiles) {
 				int k = (int)p.ai[0];
@@ -183,6 +211,24 @@ namespace Cogpunk.Content.Research.Summons
 		}
 
 		public override bool? CanCutTiles() => false;
+
+		public override bool TileCollideStyle(ref int width, ref int height, ref bool fallThrough, ref Vector2 hitboxCenterFrac) {
+			// Use the flying body's size so the beetle's wings can fit through the same openings as the bat.
+			width = DarterTileWidth;
+			height = DarterTileHeight;
+			fallThrough = true;
+			return true;
+		}
+
+		public override bool OnTileCollide(Vector2 oldVelocity) {
+			if (Projectile.friendly) {
+				Cycle = 0f;
+				if (Projectile.owner == Main.myPlayer) {
+					Projectile.netUpdate = true;
+				}
+			}
+			return false;
+		}
 
 		public override bool MinionContactDamage() => CurrentForm != Form.Golem && Awake;
 
@@ -205,7 +251,7 @@ namespace Cogpunk.Content.Research.Summons
 			if (owner.HasBuff(buff)) {
 				Projectile.timeLeft = 2;
 			}
-			Form form = FormOf(owner.ownedProjectileCounts[ModContent.ProjectileType<JadeCoinCounter>()], Index);
+			Form form = FormOf(owner.ownedProjectileCounts[ModContent.ProjectileType<JadeCoinCounter>()], Index, StagesFor(owner));
 			if (form == Form.None) {
 				Projectile.Kill();
 				return;
@@ -218,18 +264,28 @@ namespace Cogpunk.Content.Research.Summons
 					return;
 				}
 			}
-			if (form != Shown) {
+			bool changedForm = form != Shown;
+			if (changedForm) {
 				ChangeForm(Shown, form);
 			}
 			int i = (int)form;
 			Projectile.originalDamage = (int)Math.Round(owner.GetModPlayer<JadeCoinPlayer>().CounterDamage * FormDamage[i]);
 			Projectile.localNPCHitCooldown = FormCooldown[i];
+			Projectile.tileCollide = form is Form.Bat or Form.Beetle;
 
-			if (isOwner && Vector2.DistanceSquared(owner.Center, Projectile.Center) > TeleportDistance * TeleportDistance) {
-				Projectile.Center = owner.Center;
+			// Use the full body when leaving a form that could fly through solids. During normal flight,
+			// check the center so grazing a slope with the edge of the body does not trigger a recall.
+			bool embedded = Projectile.tileCollide && (changedForm ? InSolidTile(Projectile.Center)
+				: Collision.SolidCollision(Projectile.Center - new Vector2(2f), 4, 4));
+			if (isOwner && (embedded || Vector2.DistanceSquared(owner.Center, Projectile.Center) > TeleportDistance * TeleportDistance)
+				&& TryRecall(owner)) {
+				embedded = false;
+			}
+			if (embedded) {
+				Projectile.friendly = false;
 				Projectile.velocity = Vector2.Zero;
-				segmentsReady = false;
-				Projectile.netUpdate = true;
+				Cycle = 0f;
+				return;
 			}
 			NPC target = AcquireTarget(owner, isOwner, form);
 			if (!UpdateCoin(owner, target)) {
@@ -288,11 +344,12 @@ namespace Cogpunk.Content.Research.Summons
 				LayOutSegments();                                // shown under the burst, still
 			}
 			aim = MathHelper.PiOver2;
-			int spirits = Math.Max(1, (owner.ownedProjectileCounts[ModContent.ProjectileType<JadeCoinCounter>()] + StagesPerSpirit - 1) / StagesPerSpirit);
+			int stages = StagesFor(owner);
+			int spirits = Math.Max(1, (owner.ownedProjectileCounts[ModContent.ProjectileType<JadeCoinCounter>()] + stages - 1) / stages);
 			float bob = MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f + Index * 0.9f) * 3f;
 			Vector2 spot = owner.Top + new Vector2((Index - (spirits - 1) * 0.5f) * CoinGap, -CoinHeight + bob);
 			if (Morph <= 0f) {
-				MoveTo(spot, CoinSpeed, 0.12f);                  // home over the head
+				MoveTo(Projectile.tileCollide && !ClearFlightTo(spot) ? owner.Center : spot, CoinSpeed, 0.12f);
 			}
 			else {
 				Projectile.velocity *= 0.85f;                    // changing: it holds still under the burst
@@ -356,7 +413,7 @@ namespace Cogpunk.Content.Research.Summons
 
 		private NPC AcquireTarget(Player owner, bool isOwner, Form form) {
 			int index = TargetIndex;
-			if (isOwner && (--retargetTimer <= 0 || !IsValidTarget(index, owner, form))) {
+			if (isOwner && (--retargetTimer <= 0 || (index >= 0 && !IsValidTarget(index, owner, form)))) {
 				retargetTimer = RetargetInterval;
 				int found = SearchTarget(owner, form);
 				if (found != index) {
@@ -375,7 +432,7 @@ namespace Cogpunk.Content.Research.Summons
 			}
 			NPC npc = Main.npc[index];
 			return npc.CanBeChasedBy(Projectile) && Vector2.DistanceSquared(npc.Center, owner.Center) < TargetRange * TargetRange
-				&& (form != Form.Golem || Collision.CanHitLine(Projectile.Center, 1, 1, npc.position, npc.width, npc.height));
+				&& HasAttackLine(npc, form);
 		}
 
 		private int SearchTarget(Player owner, Form form) {
@@ -390,7 +447,7 @@ namespace Cogpunk.Content.Research.Summons
 					continue;
 				}
 				float distanceSq = Vector2.DistanceSquared(npc.Center, owner.Center);
-				if (distanceSq < bestSq && (form != Form.Golem || Collision.CanHitLine(Projectile.Center, 1, 1, npc.position, npc.width, npc.height))) {
+				if (distanceSq < bestSq && HasAttackLine(npc, form)) {
 					best = npc.whoAmI;
 					bestSq = distanceSq;
 				}
@@ -398,7 +455,37 @@ namespace Cogpunk.Content.Research.Summons
 			return best;
 		}
 
+		private bool HasAttackLine(NPC npc, Form form) => form switch {
+			Form.Loong => true,
+			Form.Golem => Collision.CanHitLine(Projectile.Center, 1, 1, npc.position, npc.width, npc.height),
+			_ => Collision.CanHit(Projectile.Center, 1, 1, npc.position, npc.width, npc.height),
+		};
+
 		// movement
+
+		private static bool InSolidTile(Vector2 center) =>
+			!TileSafety.InWorld((int)(center.X / 16f), (int)(center.Y / 16f), 2)
+			|| Collision.SolidCollision(center - new Vector2(DarterTileWidth, DarterTileHeight) * 0.5f, DarterTileWidth, DarterTileHeight);
+
+		private bool ClearFlightTo(Vector2 center) =>
+			!InSolidTile(center) && Collision.CanHit(Projectile.Center, 1, 1, center, 1, 1);
+
+		private bool TryRecall(Player owner) {
+			for (int step = 0; step < 4; step++) {
+				Vector2 spot = owner.Center - new Vector2(0f, step * 16f);
+				if (Projectile.tileCollide && InSolidTile(spot)) {
+					continue;
+				}
+				Projectile.Center = spot;
+				Projectile.velocity = Vector2.Zero;
+				Projectile.friendly = false;
+				Cycle = 0f;
+				segmentsReady = false;
+				Projectile.netUpdate = true;
+				return true;
+			}
+			return false;
+		}
 
 		private void MoveTo(Vector2 spot, float maxSpeed, float inertia) {
 			Vector2 to = spot - Projectile.Center;
@@ -423,7 +510,8 @@ namespace Cogpunk.Content.Research.Summons
 			if (target == null) {
 				Projectile.friendly = false;
 				Cycle = 0f;
-				MoveTo(IdleSpot(owner, 0f, IdleHeight), speed * 0.8f, 0.08f);
+				Vector2 idleSpot = IdleSpot(owner, 0f, IdleHeight);
+				MoveTo(ClearFlightTo(idleSpot) ? idleSpot : owner.Center, speed * 0.8f, 0.08f);
 				Face(Projectile.velocity.X, owner.Center.X - Projectile.Center.X);
 				return;
 			}
@@ -432,7 +520,8 @@ namespace Cogpunk.Content.Research.Summons
 			if (t < cycle - dash) {
 				Projectile.friendly = false;
 				float side = Projectile.Center.X < target.Center.X ? -1f : 1f;
-				MoveTo(target.Center + new Vector2(side * hover, lift), speed, 0.14f);
+				Vector2 perch = target.Center + new Vector2(side * hover, lift);
+				MoveTo(ClearFlightTo(perch) ? perch : target.Center, speed, 0.14f);
 				Face(0f, target.Center.X - Projectile.Center.X);
 				return;
 			}
@@ -454,7 +543,7 @@ namespace Cogpunk.Content.Research.Summons
 			}
 		}
 
-		/// <summary>The golem's arm: floats beside its owner (on the target's side when it has one), easing onto the target, a bolt
+		/// <summary>The golem's arm: floats beside its owner (on the target's side when it has one), easing onto the target, a laser
 		/// from its palm every <see cref="GolemCycle"/> ticks once it is on it; hanging when it has nothing to aim at.</summary>
 		private void UpdateGolem(Player owner, NPC target, bool isOwner) {
 			Projectile.friendly = false;
@@ -480,14 +569,23 @@ namespace Cogpunk.Content.Research.Summons
 				aim += MathHelper.Clamp((goal - aim) * GolemFollow, -GolemTurn, GolemTurn);
 			}
 			Cycle = Math.Min(Cycle + 1f, GolemCycle);
-			if (isOwner && Cycle >= GolemCycle && Math.Abs(goal - aim) < GolemAimError) {
-				Cycle = 0f;
-				Vector2 palm = shoulder + Aim() * Golem.PalmReach;
-				Vector2 velocity = (target.Center - palm).SafeNormalize(Aim()) * BoltSpeed;
-				SafeSpawn.TryNewProjectile(Projectile.GetSource_FromThis(), palm, velocity, ModContent.ProjectileType<JadeSpiritBolt>(),
-					Projectile.damage, Projectile.knockBack, out _, Projectile.owner);
-				SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -0.3f, Volume = 0.6f }, palm);
-				Projectile.netUpdate = true;
+			if (!isOwner || Cycle < GolemCycle || Math.Abs(goal - aim) >= GolemAimError) {
+				return;
+			}
+			Vector2 palm = shoulder + Aim() * Golem.PalmReach;
+			Vector2 toTarget = target.Center - palm;
+			float distance = toTarget.Length();
+			if (!float.IsFinite(distance) || distance > JadeRay.MaxLength
+				|| !Collision.CanHitLine(palm, 1, 1, target.position, target.width, target.height)) {
+				return;
+			}
+			Vector2 direction = toTarget.SafeNormalize(Aim());
+			float length = JadeRay.RayLength(palm, direction, Math.Max(16f, distance + 8f));
+			Cycle = 0f;
+			Projectile.netUpdate = true;
+			if (length > 1f && SafeSpawn.TryNewProjectile(Projectile.GetSource_FromThis(), palm, Vector2.Zero, ModContent.ProjectileType<JadeSpiritLaser>(),
+				Projectile.damage, Projectile.knockBack, out Projectile ray, Projectile.owner, ai0: direction.ToRotation(), ai1: length)) {
+				ray.CritChance = Projectile.CritChance;
 			}
 		}
 
@@ -549,6 +647,10 @@ namespace Cogpunk.Content.Research.Summons
 
 		/// <summary>The loong bites with its whole body: the head's hitbox or any segment within <see cref="LoongBite"/>.</summary>
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {
+			if (Projectile.tileCollide) {
+				return projHitbox.Intersects(targetHitbox)
+					&& Collision.CanHit(Projectile.Center, 1, 1, targetHitbox.TopLeft(), targetHitbox.Width, targetHitbox.Height);
+			}
 			if (CurrentForm != Form.Loong || !segmentsReady) {
 				return null;
 			}
@@ -564,11 +666,15 @@ namespace Cogpunk.Content.Research.Summons
 			return false;
 		}
 
-		/// <summary>Summon damage skips vanilla's crit roll: rolled here on the owner's client, as the Mice-bot.</summary>
+		/// <summary>Summon damage skips vanilla's crit roll: rolled here on the owner's client, as the Mice-bot; Green Target.</summary>
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
+			if (CurrentForm == Form.Beetle) {
+				modifiers.Knockback *= BeetleKnockbackMultiplier;
+			}
 			if (Main.rand.Next(100) < Projectile.CritChance) {
 				modifiers.SetCrit();
 			}
+			GreenTarget(Main.player[Projectile.owner], target, ref modifiers);
 		}
 
 		// drawing
@@ -714,64 +820,47 @@ namespace Cogpunk.Content.Research.Summons
 		}
 	}
 
-	/// <summary>The jade golem's bolt. Summon damage.</summary>
-	public class JadeSpiritBolt : CogpunkProjectile
+	/// <summary>The arm's shot uses the Jade Ray's geometry and visuals, deals summon damage, and can hit one NPC.</summary>
+	public class JadeSpiritLaser : JadeRay
 	{
-		public override string Texture => "Cogpunk/Content/Gems/Projectiles/JadeBolt";
+		public override string Texture => "Cogpunk/Content/Coghaven/Projectiles/JadeRay";
+		private bool CanStrike => Age < HitTicks && Projectile.ai[2] == 0f;
 
 		public override void SetStaticDefaults() {
+			base.SetStaticDefaults();
 			CogpunkSets.RollsOwnCrit[Type] = true;
 			ProjectileID.Sets.MinionShot[Type] = true;
 		}
 
 		public override void SetDefaults() {
-			Projectile.width = 10;
-			Projectile.height = 10;
+			base.SetDefaults();
+			Projectile.hostile = false;
 			Projectile.friendly = true;
 			Projectile.DamageType = DamageClass.Summon;
-			Projectile.penetrate = 1;
-			Projectile.timeLeft = 75;
-			Projectile.tileCollide = true;
-			Projectile.ignoreWater = true;
 		}
 
-		public override void AI() {
-			if (Main.dedServ) {
-				return;
-			}
-			Lighting.AddLight(Projectile.Center, 0.08f, 0.3f, 0.18f);
-			if (Main.rand.NextBool(2) && CogpunkClientConfig.RollEffect()
-				&& SafeSpawn.TryNewDust(Projectile.position, Projectile.width, Projectile.height, DustID.GemEmerald, out Dust d)) {
-				d.noGravity = true;
-				d.velocity = Projectile.velocity * 0.15f;
-				d.scale = 0.9f;
-			}
-		}
+		public override bool CanHitPlayer(Player target) => false;
+		public override bool CanHitPvp(Player target) => false;
 
+		public override bool? CanDamage() => CanStrike ? null : false;
+		public override bool? CanHitNPC(NPC target) => CanStrike ? null : false;
+
+		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+			base.Colliding(projHitbox, targetHitbox) == true
+			&& Collision.CanHitLine(Start, 1, 1, targetHitbox.TopLeft(), targetHitbox.Width, targetHitbox.Height);
+
+		/// <summary>The crit rolled as the spirit's; Green Target as the spirit's (0.19.0).</summary>
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			if (Main.rand.Next(100) < Projectile.CritChance) {
 				modifiers.SetCrit();
 			}
+			JadeSpirit.GreenTarget(Main.player[Projectile.owner], target, ref modifiers);
 		}
 
-		public override void OnKill(int timeLeft) {
-			if (Main.dedServ) {
-				return;
-			}
-			for (int k = 0; k < 6 && CogpunkClientConfig.RollEffect(); k++) {
-				if (SafeSpawn.TryNewDust(Projectile.position, Projectile.width, Projectile.height, DustID.GemEmerald, out Dust d)) {
-					d.noGravity = true;
-					d.velocity = Main.rand.NextVector2Circular(2.5f, 2.5f);
-				}
-			}
-		}
-
-		public override bool PreDraw(ref Color lightColor) {
-			Texture2D texture = Terraria.GameContent.TextureAssets.Projectile[Type].Value;
-			Vector2 at = Projectile.Center - Main.screenPosition - new Vector2(texture.Width / 2, texture.Height / 2);
-			Main.EntitySpriteDraw(texture, new Vector2(MathF.Round(at.X), MathF.Round(at.Y)), null, Color.White, 0f, Vector2.Zero, 1f,
-				SpriteEffects.None);
-			return false;
+		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
+			// Keep the visual tail after the shot spends its hit.
+			Projectile.ai[2] = 1f;
+			Projectile.netUpdate = true;
 		}
 	}
 }

@@ -129,7 +129,7 @@ namespace Cogpunk.Content.Research
 			Reconstructed = "Reconstructed", Seasoning = "Seasoning", ProperMeal = "ProperMeal", GreenIsGood = "GreenIsGood",
 			GreenDiamond = "GreenDiamond", MadScience = "MadScience",
 			SigilFleur = "SigilFleur", SigilSun = "SigilSun", SigilMountain = "SigilMountain", SigilCross = "SigilCross", SigilWave = "SigilWave",
-			Rgbt = "Rgbt", JadeMenagerie = "JadeMenagerie",
+			Rgbt = "Rgbt",
 			LaceUp = "LaceUp", UnholyCarpentry = "UnholyCarpentry", BadLuckProtection = "BadLuckProtection",
 			CrateExpectations = "CrateExpectations", WhoIsHe = "WhoIsHe",
 			PassiveIncome = "PassiveIncome", Twinkling = "Twinkling", YouBrokeIt = "YouBrokeIt", BuildTerraria2 = "BuildTerraria2",
@@ -145,6 +145,15 @@ namespace Cogpunk.Content.Research
 		public const string EliteSlayer = "EliteSlayer";
 		public const string TrioParadaDura = "TrioParadaDura";
 		public const string Manamaxxing = "Manamaxxing";
+		// 0.18.0: the Jade Cursed Glaives' artifact chain (Bosses.Jadey.Weapons.JadeGlaiveResearch)
+		public const string Lapidate = "Lapidate", ThrowProficiency = "ThrowProficiency", JadeTreatment = "JadeTreatment";
+		public const float LapidateBonus = 0.20f;              // "the weapon deals 20% more damage to petrified enemies"
+		public const float ThrowProficiencyBonus = 0.20f;      // "increases damage for the right mouse click throw attack by 20%"
+		public const int JadeTreatmentHeal = 5, JadeTreatmentKillHeal = 10;   // "heals 5 health per hit on petrified enemies, and heals 10 if it kills a petrified enemy"
+		// 0.19.0: the Jade Coin's artifact chain (Summons.JadeSpirit.StagesFor, JadeSpirit.GreenTarget) and its quest (Coghaven.MakeAWishSystem)
+		public const string Jademancy1 = "Jademancy1", Jademancy2 = "Jademancy2", GreenTarget = "GreenTarget", MakeAWish = "MakeAWish";
+		public const int Jademancy1Jade = 10, Jademancy2Jade = 20;   // "unlocks with 10 jades + any bug critter", "unlocks with 20 jades and a crystal heart"
+		public const float GreenTargetBonus = 0.50f;           // "jade summons deal 50% more damage to petrified enemies"
 		public const int ManamaxxingMana = 200;               // "reveals after the player reaches 200 max mana"
 		public const int ManamaxxingBonus = 20;               // "increase the mana restored by mana potions in 20"
 		public const float EliteSlayerBonus = 0.10f;           // "increases damage to elites by 10%"
@@ -415,11 +424,8 @@ namespace Cogpunk.Content.Research
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundGemRobe,
 				Recipes = new[] { ModContent.ItemType<Armor.RainbowRobe>() },
 			});
-			Add(new ResearchNode {
-				Name = JadeMenagerie, Branch = ResearchBranch.Gems, Column = -5, Row = 4, Cost = 1, IconItem = ModContent.ItemType<Summons.JadeCoin>(),
-				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.JadeShaperManual)),
-				Recipes = new[] { ModContent.ItemType<Summons.JadeCoin>() },
-			});
+			// Jade Menagerie (the Jade Coin's recipe) was here until 0.19.0: the coin is an artifact now, made by Make a Wish; the
+			// node's point is refunded as a character loads (ResearchPlayer.RetiredJadeMenagerie).
 			// Appended (a node's index is its sync bit). The Demon Altar recipes are unlocked by the individual nodes.
 			Add(new ResearchNode {
 				// "craft for the anklet of the wind and aglet (1 knowledge point, available at any time)": Calamity's two recipes,
@@ -617,7 +623,7 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { TheBasics },
 				Reveal = static p => KilledElite(p),
 			});
-			AddArtifactRecords(1, Artifacts.ArtifactSystem.Names.Length);   // 0.16.0: the Star of Honor's record
+			AddArtifactRecords(1, 2);   // 0.16.0: the Star of Honor's record (the later ones are appended at the end: an index is a sync bit)
 			Add(new ResearchNode {
 				// 0.16.0 (user, 2026-12-03): "add a new secret quest for the secrets research menu tab called "Procurado: Trio Parada
 				// Dura". It should be revealed and unlocked by finding and interacting (right mouse click) with a wanted poster ...
@@ -638,8 +644,81 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { TheBasics },
 				Reveal = static p => p.statManaMax2 >= ManamaxxingMana,
 			});
+			// 0.18.0 (user, 2026-12-04): "Now artifact weapons should have their on chain of nodes. When the player selects a
+			// available artifact on the artifact tab of the research table, it should bring the selected artifact node chain." An
+			// artifact's chain: nodes in the Artifacts tab with its item type, under its record (0, 0), each needing the one before;
+			// the tab shows the tree of the artifact picked in its side panel (ResearchArtifactSelector). The first: the Jade
+			// Cursed Glaives' (its effects: Bosses.Jadey.Weapons.JadeGlaiveResearch, on the glaives only).
+			AddGlaiveChain();
+			// 0.19.0 (user, 2026-12-04): "update the jade coin (but keep the design as it is) as now it should be a artifact summon
+			// weapon obtained via a new secret quest called "make a wish" ... jade coin artifact node chain: 1 - "jademancy 1"
+			// unlocks with 10 jades + any bug critter ... 2 - "jademancy 2" unlocks with 20 jades and a crystal heart ... 3 - "green
+			// target" costs a knowledge point". The coin's record, its chain under it, and the quest in the Secrets tab.
+			AddArtifactRecords(2, Artifacts.ArtifactSystem.Names.Length);
+			AddJadeCoinChain();
+			Add(new ResearchNode {
+				// "it should unlock after the player finds the coghaven pond and completes when a player throws a platinum coin in
+				// the pond ... The tool tip should give a hint saying "offer your riches"". Found by the character at the koi pond
+				// (ResearchPlayer: Coghaven.MakeAWishSystem.FoundPond); done for the world when a wish has turned a platinum coin
+				// into the Jade Coin (Coghaven.MakeAWishSystem, Coghaven.WishTransform). Its description is the hint.
+				Name = MakeAWish, Tab = SecretsTab, Column = 2, Row = 0, Record = true, IconItem = ItemID.PlatinumCoin,
+				Reveal = static _ => false,
+				Completed = static () => Coghaven.MakeAWishSystem.Done,
+			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
+		}
+
+		/// <summary>The Jade Cursed Glaives' chain (0.18.0): Lapidate (1 point), Throw Proficiency (a set of Ninja armor), Jade
+		/// Treatment (1 point), straight down from its record.</summary>
+		private static void AddGlaiveChain() {
+			int glaives = ModContent.ItemType<Bosses.Jadey.Weapons.JadeCursedGlaives>();
+			string record = ArtifactNode(nameof(Bosses.Jadey.Weapons.JadeCursedGlaives));
+			Add(new ResearchNode {
+				Name = Lapidate, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 1, Cost = 1, IconItem = ItemID.Emerald,
+				Requires = new[] { record }, Links = new[] { record },
+			});
+			Add(new ResearchNode {
+				Name = ThrowProficiency, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 2, Cost = 0, IconItem = ItemID.NinjaHood,
+				Requires = new[] { Lapidate }, Links = new[] { Lapidate },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ItemID.NinjaHood, 1, "NinjaHood"),
+					new ResearchItemCost(static item => item.type == ItemID.NinjaShirt, 1, "NinjaShirt"),
+					new ResearchItemCost(static item => item.type == ItemID.NinjaPants, 1, "NinjaPants"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = JadeTreatment, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 3, Cost = 1, IconItem = ItemID.LifeCrystal,
+				Requires = new[] { ThrowProficiency }, Links = new[] { ThrowProficiency },
+			});
+		}
+
+		/// <summary>The Jade Coin's chain (0.19.0), straight down from its record: Jademancy 1 (10 Jade and a bug critter: its spirits
+		/// grow into the jade beetle after the bat), Jademancy 2 (20 Jade and a Life Crystal, the user's "crystal heart": then the
+		/// jade golem's arm), Green Target (1 point: +50% on enemies turned to jade). The loong waits for future nodes.</summary>
+		private static void AddJadeCoinChain() {
+			int coin = ModContent.ItemType<Summons.JadeCoin>();
+			string record = ArtifactNode(nameof(Summons.JadeCoin));
+			Add(new ResearchNode {
+				Name = Jademancy1, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 1, Cost = 0, IconItem = ItemID.BeetleHusk,
+				Requires = new[] { record }, Links = new[] { record },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<Gems.Items.Jade>(), Jademancy1Jade, "Jade"),
+					new ResearchItemCost(static item => ResearchItems.IsBugCritter(item), 1, "BugCritter"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = Jademancy2, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 2, Cost = 0, IconItem = ItemID.GolemFist,
+				Requires = new[] { Jademancy1 }, Links = new[] { Jademancy1 },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<Gems.Items.Jade>(), Jademancy2Jade, "Jade"),
+					new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = GreenTarget, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 3, Cost = 1, IconItem = ItemID.TargetDummy,
+				Requires = new[] { Jademancy2 }, Links = new[] { Jademancy2 },
+			});
 		}
 
 		public override void PostAddRecipes() {
@@ -827,6 +906,23 @@ namespace Cogpunk.Content.Research
 			int t = item.createTile;
 			return t >= 0 && t < TileID.Sets.Ore.Length && TileID.Sets.Ore[t];
 		}
+
+		/// <summary>
+		/// Any bug critter (0.19.0, Jademancy 1: "any bug critter"): vanilla's insect critters, gold ones included: fireflies,
+		/// lightning bugs, grasshoppers, ladybugs, the butterflies, the dragonflies, water striders, the stinkbug, the lavafly, the
+		/// maggot and the jungle's grubby and buggy. Worms, snails, the sluggy and the scorpions aren't insects.
+		/// </summary>
+		public static bool IsBugCritter(Item item) => item != null && !item.IsAir && item.type switch {
+			ItemID.Firefly or ItemID.LightningBug or ItemID.Grasshopper or ItemID.GoldGrasshopper or ItemID.LadyBug or ItemID.GoldLadyBug
+				or ItemID.MonarchButterfly or ItemID.PurpleEmperorButterfly or ItemID.RedAdmiralButterfly or ItemID.UlyssesButterfly
+				or ItemID.SulphurButterfly or ItemID.TreeNymphButterfly or ItemID.ZebraSwallowtailButterfly or ItemID.JuliaButterfly
+				or ItemID.GoldButterfly or ItemID.HellButterfly or ItemID.EmpressButterfly
+				or ItemID.BlackDragonfly or ItemID.BlueDragonfly or ItemID.GreenDragonfly or ItemID.OrangeDragonfly or ItemID.RedDragonfly
+				or ItemID.YellowDragonfly or ItemID.GoldDragonfly
+				or ItemID.WaterStrider or ItemID.GoldWaterStrider or ItemID.Stinkbug or ItemID.Lavafly or ItemID.Maggot or ItemID.Grubby
+				or ItemID.Buggy => true,
+			_ => false,
+		};
 
 		/// <summary>Any gravestone item (all 11 vanilla normal/gold tombstones, markers, crosses, headstones, and obelisks via
 		/// <c>TileID.Tombstones</c>, plus any modded tile counting as one).</summary>

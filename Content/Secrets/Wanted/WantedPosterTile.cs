@@ -26,18 +26,19 @@ namespace Cogpunk.Content.Secrets.Wanted
 	/// click: it can't be mined, hammered, blown up, swapped or washed away, it has no anchors and refuses vanilla's framing
 	/// (the Fundamental Stones' rules), and the wall behind it can't be knocked out (<see cref="WantedPosterWallGuard"/>).
 	/// Placed whole by <see cref="WantedPosterSystem"/>, never by a player (no item).</para>
-	/// <para>A brass exclamation mark with a cog for its dot (<c>QuestMarker.png</c>) bobs over it, drawn after the tiles
-	/// (<see cref="SpecialDraw"/>), glinting now and then. A right click (within reach) takes it down: <see
+	/// <para>An oxidised copper exclamation mark (<c>QuestMarker.png</c>; 0.18.0, user: "rework the design for the exclamation
+	/// mark for the wanted posters. It is not good quality and it clips under blocks while floating. it should look like a
+	/// exidated exclamation mark") bobs over it, glinting now and then, drawn after the solid tiles (<see cref="SpecialDraw"/>,
+	/// a custom solid point: a non-solid one is drawn before the blocks, which hid it when it bobbed into a ceiling). A right
+	/// click (within reach) takes it down: <see
 	/// cref="WantedPosterSystem.RequestTake"/>.</para>
 	/// </summary>
 	public class WantedPosterTile : CogpunkTile
 	{
 		public const int Size = 2;
-		public const int MarkerFrames = 4, MarkerFrameTicks = 9, MarkerW = 20, MarkerH = 34;   // QuestMarker.png (game px, 2 px under each)
+		public const int MarkerFrames = 4, MarkerFrameTicks = 9, MarkerW = 20, MarkerH = 40;   // QuestMarker.png (game px, 2 px under each)
 		public const int MarkerGap = 6, BobTicks = 96;
 		public const float BobPixels = 2f;
-
-		private static Asset<Texture2D> marker;
 
 		public override void SetStaticDefaults() {
 			Main.tileFrameImportant[Type] = true;
@@ -60,13 +61,6 @@ namespace Cogpunk.Content.Secrets.Wanted
 			TileObjectData.addTile(Type);
 
 			AddMapEntry(new Color(214, 178, 112), CreateMapEntryName());
-			if (!Main.dedServ) {
-				marker = DepthLayers.RequestOptional("Cogpunk/Content/Secrets/Wanted/QuestMarker");
-			}
-		}
-
-		public override void Unload() {
-			marker = null;
 		}
 
 		// nothing takes it away but the click
@@ -138,33 +132,21 @@ namespace Cogpunk.Content.Secrets.Wanted
 			}
 		}
 
-		/// <summary>The top-left tile, every frame: the marker is drawn after the tiles (<see cref="SpecialDraw"/>).</summary>
+		/// <summary>The top-left tile, every frame: the marker is drawn after the solid tiles (<see cref="SpecialDraw"/>; vanilla's
+		/// solid custom points are drawn in a batch of their own after the solid layer, decompiled <c>TileDrawing.DrawCustom</c>),
+		/// so no block it floats into can hide it.</summary>
 		public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData) {
 			Tile tile = Main.tile[i, j];
 			if (tile.TileFrameX == 0 && tile.TileFrameY == 0) {
-				Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomNonSolid);
+				Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomSolid);
 			}
 		}
 
 		/// <summary>The exclamation mark over the poster whose top-left is (<paramref name="i"/>, <paramref name="j"/>): it bobs a whole
 		/// art pixel up and down (<see cref="BobTicks"/>), its frames a glint running down it, at full brightness, on the 2 px grid.
-		/// Drawn on the screen (a custom non-solid point: no off-screen range to add).</summary>
+		/// Drawn on the screen (a custom solid point: no off-screen range to add).</summary>
 		public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch) {
-			if (marker?.IsLoaded != true) {
-				return;
-			}
-			int frame = (int)(Main.GameUpdateCount / MarkerFrameTicks % (MarkerFrames * 3));
-			frame = frame < MarkerFrames ? frame : 0;                     // the glint runs, then rests
-			Rectangle source = new(0, frame * (MarkerH + 2), MarkerW, MarkerH);
-			if (source.Bottom > marker.Value.Height) {
-				return;
-			}
-			float wave = MathF.Sin((Main.GameUpdateCount + i * 7) * MathHelper.TwoPi / BobTicks);
-			int bob = (int)MathF.Round(wave * BobPixels * 0.5f) * 2;
-			Vector2 at = new(i * 16f + Size * 8f - MarkerW * 0.5f, j * 16f - MarkerGap - MarkerH + bob);
-			at -= Main.screenPosition;
-			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);
-			spriteBatch.Draw(marker.Value, at, source, Color.White);
+			QuestMarkerRenderer.Draw(spriteBatch, i * 16f + Size * 8f, j * 16f, i);
 		}
 	}
 

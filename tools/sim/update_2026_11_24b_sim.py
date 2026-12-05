@@ -208,7 +208,7 @@ def coin_gif(path):
                     palm = (shoulder[0] + ax * gr["PalmReach"], shoulder[1] + ay * gr["PalmReach"])
                     dx, dy = target[0] - palm[0], target[1] - palm[1]
                     d = math.hypot(dx, dy) or 1
-                    bolts.append([palm[0], palm[1], dx / d * k["BoltSpeed"], dy / d * k["BoltSpeed"], 75, dmg])
+                    bolts.append([palm[0], palm[1], dx / d * 12.0, dy / d * 12.0, 75, dmg])  # original Jade Coin bolt
             elif form == 4:
                 if sp.segments is None:
                     hx, hy = sp.vel if math.hypot(*sp.vel) > 0.1 else (1.0, 0.0)

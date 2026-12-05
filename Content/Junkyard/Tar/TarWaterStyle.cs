@@ -25,11 +25,11 @@ namespace Cogpunk.Content.Junkyard.Tar
 	{
 		/// <summary>The Junkyard's tar outranks the ocean's water. Clients only: water styles load there.</summary>
 		public override void Load() {
-			WaterStyleHooks.Override = ForLocalPlayer;
+			WaterStyleHooks.Add(ForLocalPlayer);
 		}
 
 		public override void Unload() {
-			WaterStyleHooks.Override = null;
+			WaterStyleHooks.Remove(ForLocalPlayer);
 		}
 
 		private static int ForLocalPlayer() {

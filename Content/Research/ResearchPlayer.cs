@@ -30,6 +30,9 @@ namespace Cogpunk.Content.Research
 	{
 		public const int CheckInterval = 30;
 		private const string RetiredHeatManagement = "HeatManagement";
+		/// <summary>0.19.0: the Jade Coin's recipe node, gone with the recipe (the coin is an artifact, made by Make a Wish); its
+		/// knowledge point is given back as the character loads.</summary>
+		private const string RetiredJadeMenagerie = "JadeMenagerie";
 		private const int MaxSaved = 512;                        // a cap on what a save can make us hold
 		public const long PlatinumTarget = 10L * 1000000L;
 		public const int AnglerTarget = 5;
@@ -722,6 +725,10 @@ namespace Cogpunk.Content.Research
 			if (trio != null && !Has(trio) && Secrets.Wanted.WantedPosterSystem.Taken) {
 				DiscoverSecret(trio);                                // the poster was taken in this world (by anyone, before or since)
 			}
+			ResearchNode wish = ResearchNodes.Get(ResearchNodes.MakeAWish);
+			if (wish != null && !Has(wish) && Coghaven.MakeAWishSystem.FoundPond(Player)) {
+				DiscoverSecret(wish);                                // 0.19.0: Make a Wish, found at Coghaven's koi pond
+			}
 			CheckReveals();
 			if (AllGemStaffs && !reportedStaffs && !ResearchWorld.AllGemStaffs) {
 				reportedStaffs = true;                               // once a session: the server sets it for the world
@@ -1139,6 +1146,10 @@ namespace Cogpunk.Content.Research
 					Knowledge++;
 				}
 				revealed.Remove(RetiredHeatManagement);
+				if (unlocked.Remove(RetiredJadeMenagerie) && Knowledge < int.MaxValue) {
+					Knowledge++;
+				}
+				revealed.Remove(RetiredJadeMenagerie);
 				oreTiers = tag.GetByte("OreTiers");
 				edges = tag.GetByte("Edges");
 				if (!tag.GetBool("DistinctCoastVisits") && ReachedBothEdges && !unlocked.Contains(ResearchNodes.Jogger)) {

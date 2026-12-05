@@ -194,7 +194,7 @@ def arm_gif(path):
                 palm = (sx + side * math.cos(aim) * g["PalmReach"], sy + math.sin(aim) * g["PalmReach"])
                 dx, dy = target[0] - palm[0], target[1] - palm[1]
                 d = math.hypot(dx, dy) or 1
-                bolts.append([palm[0], palm[1], dx / d * c["BoltSpeed"], dy / d * c["BoltSpeed"]])
+                bolts.append([palm[0], palm[1], dx / d * 12.0, dy / d * 12.0])  # the arm's original bolt
         else:
             aim = min(math.pi / 2, aim + c["GolemTurn"] * 0.5)
         for b in bolts:

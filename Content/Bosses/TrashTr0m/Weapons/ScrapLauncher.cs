@@ -120,7 +120,16 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 				return;
 			}
 			float away = direction.X > 0.05f ? -1f : direction.X < -0.05f ? 1f : -player.direction;
-			player.velocity.X = away * BallKickback;
+			// 0.18.0 (user: "the knockback effect ... is interrupting the running speed from the player. It should only interrupt if
+			// the player shoots in the same direction he is walking (since it pushes back), but if is on contrary directions it should
+			// not cancel running speed"): running towards the aim (or standing), the kick throws them back; running away from it (the
+			// kick's own way), their speed is never lowered: the faster of the run and the kick
+			if (player.velocity.X * away > 0f) {
+				player.velocity.X = away * Math.Max(Math.Abs(player.velocity.X), BallKickback);
+			}
+			else {
+				player.velocity.X = away * BallKickback;
+			}
 			if (!Main.dedServ && player.whoAmI == Main.myPlayer && Core.Configs.CogpunkClientConfig.Instance?.ScreenShake != false) {
 				Main.instance.CameraModifiers.Add(new Terraria.Graphics.CameraModifiers.PunchCameraModifier(player.Center, -direction, 3f, 8f, 10, 600f,
 					"Cogpunk:ScrapLauncherKick"));

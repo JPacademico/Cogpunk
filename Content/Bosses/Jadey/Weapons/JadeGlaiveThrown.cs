@@ -20,8 +20,8 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	/// thrower's hand (<see cref="ReturnSpeed"/>, turning <see cref="ReturnTurn"/> of the way a tick), where it is
 	/// caught. Going out it passes through the first enemy it meets and hits nothing else; coming back the same
 	/// (<c>ai[1]</c> counts the phase's hit; the local immunities are cleared as it turns, so the same enemy can be
-	/// hit both ways). An enemy turned to jade (<see cref="JadeCurseNPC.Petrified"/>) takes x<see
-	/// cref="PetrifiedBonus"/>.
+	/// hit both ways). Its hits lay the jade curse at the glaives' half rate (<see cref="JadeCurseNPC.HalfHit"/>; 0.18.0,
+	/// when the x1.5 on enemies turned to jade went).
 	/// <para>Boxes: it meets enemies with a <see cref="HitSize"/> px box (the spinning blades' disc) but walls only
 	/// with its <see cref="TileSize"/> px middle (<see cref="TileCollideStyle"/>); thrown level from the hand, its
 	/// old 60 px box reached under the wielder's feet and bounced off the floor at once.</para>
@@ -36,7 +36,6 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public const float ReturnSpeed = 18f;
 		public const float ReturnTurn = 0.2f;
 		public const float CatchDistance = 24f;
-		public const float PetrifiedBonus = JadeCursedGlaives.PetrifiedBonus;
 		public const int SpinFramesPerTick = 2;
 		public const int BlurFrames = 3;                   // the turns just passed, drawn fainter and fainter behind it
 		public const int WhooshTicks = 8;
@@ -129,15 +128,18 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public override bool? CanHitNPC(NPC target) => PhaseHits >= 1f ? false : null;
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
-			if (JadeCurseNPC.Petrified(target)) {
-				modifiers.SourceDamage *= PetrifiedBonus;
-			}
 			modifiers.HitDirectionOverride = Projectile.velocity.X < 0f ? -1 : 1;
+			JadeGlaiveResearch.Modify(Main.player[Projectile.owner], target, thrown: true, ref modifiers);    // the artifact's chain (0.18.0)
 		}
 
+		/// <summary>0.18.0 (user: "make so the right click throw also aply jade curse"): the throw curses too, at the glaives'
+		/// half rate (<see cref="JadeCurseNPC.HalfHit"/>).</summary>
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			PhaseHits = 1f;
 			Projectile.netUpdate = true;
+			bool petrified = JadeCurseNPC.Petrified(target);
+			JadeCurseNPC.HalfHit(target);
+			JadeGlaiveResearch.Treat(Main.player[Projectile.owner], target, petrified);
 			if (Main.dedServ || !CogpunkClientConfig.RollEffect()) {
 				return;
 			}

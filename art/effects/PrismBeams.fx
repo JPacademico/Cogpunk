@@ -1,11 +1,6 @@
-// PrismBeams.fx - Cogpunk 0.16.0: the Fungimancer's prism volleys (ps_3_0), one quad over the part of a volley's box that is
-// on screen (Content/Bosses/Fungimancer/Projectiles/PrismVolley.cs). Every beam comes from the same comb math the C# hit test
-// uses: beams uWidth wide every uPeriod across uNormal (offset uOffset), running along uDir from the box's side uAlongMin.
-// The telegraph (uMode 0) is a 2 px dashed line down each beam's middle whose dashes run the way the beams will go; the
-// beams (uMode 1) are three flat bands of their rainbow colour (a step down at the edges, the colour, a hot core) that sweep
-// across the box up to uFront, with a white head while they sweep. Every pixel is snapped to the sprites' 2 px grid. Drawn
-// additively (the alpha is the strength).
-// Compile: fxc /T fx_2_0 /Fo Assets/Effects/PrismBeams.fxc art/effects/PrismBeams.fx
+// PrismBeams.fx - Cogpunk 0.20.0: the Fungimancer's prism volleys (ps_3_0), upgraded with lateral shader bloom & travelling
+// harmonic shimmer while keeping the 2px-grid core and safe-lane clarity intact.
+// Compile: fxc /T fx_2_0 /Op /Gfa /Fo Assets/Effects/PrismBeams.fxc art/effects/PrismBeams.fx
 
 float2 uQuadTopLeft;      // world px
 float2 uQuadSize;         // world px
@@ -42,36 +37,35 @@ float4 MainPS(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float2 screen = floor((world - uScreenPosition) * 0.5) * 2.0 + 1.0;
     world = screen + uScreenPosition;
     float2 rel = world - uCenter;
-    if (abs(rel.x) > uHalf.x || abs(rel.y) > uHalf.y)
-        return float4(0.0, 0.0, 0.0, 0.0);
+    float inside = step(abs(rel.x), uHalf.x) * step(abs(rel.y), uHalf.y);
 
     float along = dot(rel, uDir) - uAlongMin;
     float s = dot(rel, uNormal) - uOffset;
     float k = floor(s / uPeriod);
     float r = s - k * uPeriod;
-    float3 col = Rainbow(k + floor(uTime * 6.0));
+    float index = k + floor(uTime * 6.0);
+    float3 col = Rainbow(index);
 
-    if (uMode < 0.5)
-    {
-        float mid = abs(r - uWidth * 0.5);
-        float dash = frac((along - uTime * 220.0) / 28.0);
-        if (mid < 1.5 && dash < 0.55)
-            return float4(col, uStrength);
-        return float4(0.0, 0.0, 0.0, 0.0);
-    }
+    float mid = abs(r - uWidth * 0.5);
+    float dash = frac((along - uTime * 220.0) / 28.0);
+    float teleCore = step(mid, 1.5) * step(dash, 0.55);
+    float teleHalo = pow(saturate(1.0 - mid / 5.5), 2.4) * 0.28 * step(dash, 0.65);
 
-    if (r >= uWidth || along > uFront)
-        return float4(0.0, 0.0, 0.0, 0.0);
+    float pulse = 0.86 + 0.14 * sin(along * 0.09 - uTime * 22.0);
+    float distLeft = r - uWidth;
+    float distRight = uPeriod - r;
+    float haloDist = min(distLeft, distRight);
+    float3 neighborCol = Rainbow(index + step(distRight, distLeft));
+    float halo = pow(saturate(1.0 - haloDist / 12.0), 2.5) * 0.42 * pulse;
+
     float t = r / uWidth;
     float edge = min(t, 1.0 - t);
-    float3 c = col * 0.55;
-    if (edge > 0.12)
-        c = col;
-    if (edge > 0.30)
-        c = lerp(col, float3(1.0, 1.0, 1.0), 0.55);
-    if (uHead > 0.5 && uFront - along < 24.0)
-        c = float3(1.0, 0.97, 0.92);
-    return float4(c, uStrength);
+    float3 core = col * lerp(0.62, 1.0, step(0.12, edge));
+    core = lerp(core, lerp(col, float3(1.0, 1.0, 1.0), 0.62), step(0.30, edge)) * pulse;
+    core = lerp(core, float3(1.0, 0.98, 0.94), uHead * step(uFront - along, 24.0));
+    float3 beam = lerp(core, neighborCol * halo * halo, step(uWidth, r)) * step(along, uFront);
+    float3 telegraph = col * lerp(teleHalo * teleHalo, 1.0, teleCore);
+    return float4(lerp(telegraph, beam, uMode), uStrength * inside);
 }
 
 technique Technique1

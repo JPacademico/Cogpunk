@@ -420,8 +420,8 @@ namespace Cogpunk.Content.Coghaven.Generation
 		}
 
 		/// <summary>
-		/// The koi pond in the west garden: <see cref="PondDepth"/> rows of water from the surface down, lined with
-		/// flagstone. it is 14 x 6 = 84 water tiles: vanilla won't fish in a pool of fewer than 75 (decompiled
+		/// The koi pond in the west garden: <see cref="PondDepth"/> rows of water from the surface down, its sides flagstone and
+		/// its floor jungle grass with water plants and lily pads (0.18.0, <see cref="CoghavenPond"/>). it is 14 x 6 = 84 water tiles: vanilla won't fish in a pool of fewer than 75 (decompiled
 		/// <c>Projectile.FishingCheck</c>: "Not Enough Water"), and up here 75 is also the full fishing power (the
 		/// sky's thin air: 300 x 0.25), so the Koi can be caught (<see cref="KoiFishing"/>).
 		/// </summary>
@@ -442,6 +442,7 @@ namespace Cogpunk.Content.Coghaven.Generation
 					}
 				}
 			}
+			CoghavenPond.Decorate(left + B.PondLeft, left + B.PondRight, s, s + PondDepth, WorldGen.genRand);
 		}
 
 		// cogs and turbines

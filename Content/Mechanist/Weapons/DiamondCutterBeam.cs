@@ -80,13 +80,16 @@ namespace Cogpunk.Content.Mechanist.Weapons
 				Projectile.velocity = Vector2.UnitX;
 			}
 			Projectile.rotation = Projectile.velocity.ToRotation();
-			if (Main.dedServ || Age > 2f) {
+			if (Main.dedServ) {
 				return;
 			}
 			Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+			float fade = MathHelper.Clamp(1f - (Age - 1f) / Lifetime, 0.15f, 1f);
+			LaserShaderSystem.AddBeamLight(Projectile.Center, dir, Length, new Vector3(0.44f, 0.58f, 0.82f) * fade, 12);
+			if (Age > 2f) {
+				return;
+			}
 			Vector2 end = Projectile.Center + dir * Length;
-			Lighting.AddLight(Projectile.Center, 0.5f, 0.6f, 0.8f);
-			Lighting.AddLight(end, 0.5f, 0.6f, 0.8f);
 			if (Age == 1f) {
 				Sparkle(end, 5);
 				int count = Math.Min(MaxBeamDust, (int)(Length / 96f));
@@ -268,6 +271,10 @@ namespace Cogpunk.Content.Mechanist.Weapons
 					Main.EntitySpriteDraw(spark.Value, start, source, colour, 0f, o, 1f, SpriteEffects.None);
 					Main.EntitySpriteDraw(spark.Value, start + dir * length, source, colour, 0f, o, 1f, SpriteEffects.None);
 				}
+			}
+			if (length > 1f) {
+				LaserShaderSystem.QueueBeam(Projectile.Center, Projectile.Center + dir * length, new Color(172, 226, 255),
+					26f * Math.Max(0.4f, fade), fade * 0.9f);
 			}
 			return false;
 		}

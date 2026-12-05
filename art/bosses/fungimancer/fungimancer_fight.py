@@ -1,16 +1,15 @@
-"""The Fungimancer's 2026-11-25 fight things (user: his attacks 1-8 and the defeat). Called by make_fungimancer_art.export_all;
+"""The Fungimancer's fight things (D4). Called by make_fungimancer_art.export_all;
 run alone for a preview:
 
     python -P art/bosses/fungimancer/fungimancer_fight.py PREVIEW.png
 
-Colours: the palette only; the fight's rainbow is the palette's (crimson, ember, fel, emerald, the glowing mushrooms' cyan,
-aether, amethyst). Outputs under Content/Bosses/Fungimancer/:
+Outputs under Content/Bosses/Fungimancer/:
     Projectiles/RainbowSpore.png      6 frames of 8 x 8: a pale core in a turning ring of the rainbow
     Projectiles/PolymorphBolt.png     4 frames of 12 x 12: a pink bubble with a turning swirl
     Projectiles/MushroomMissile.png   16 headings of 16 x 16 (sculpted; never rotated at runtime, D4 rule 14)
     NPCs/FloatyMushroom.png (+_Glow)  3 frames of 12 x 12: leaning left, upright, leaning right
     NPCs/OrbitMushroom.png (+_Glow)   4 frames of 16 x 16: a pulse, then swelling to hatch
-    NPCs/ChannelMushroom.png (+_Glow) 6 growth stages of 42 x 36 (the Rainbow Mushroom's look, grown)
+    NPCs/ChannelMushroom.png (+_Glow) 6 growth stages of 42 x 36 (the redesigned Rainbow Mushroom, grown)
     Polymorph/Polymorphed.png, Polymorph/ShellShocked.png   the debuff icons (16 x 16)
 """
 import math
@@ -26,13 +25,13 @@ sys.path.insert(0, HERE)
 from rig import RAMP  # noqa: E402
 from sculpt import Frame, Ell, Tube, Part, render  # noqa: E402
 from make_trashtr0m_art import export  # noqa: E402
-import fungimancer_things as things  # noqa: E402
 
-K, EM, AE, SM, IV, AM, GI, FEL, EMR = (RAMP[k] for k in ("crimson", "ember", "aether", "steam", "ivory", "amethyst", "gilt", "fel",
-                                                            "emerald"))
+K, EM, AE, SM, IV, AM, GI, FEL, EMR, PL, LE, BR = (
+    RAMP[k] for k in ("crimson", "ember", "aether", "steam", "ivory", "amethyst", "gilt", "fel", "emerald", "plum", "leather", "brass")
+)
 CYAN = (67, 221, 248)
 SPECTRUM = (K[4], EM[2], EM[3], FEL[6], EMR[4], CYAN, AE[2], AM[4])
-CAP = ((5, 32, 51), (10, 47, 71), (6, 67, 88), (8, 100, 114), (11, 135, 137), (12, 176, 161), CYAN)   # the biome's teal
+CAP = ((5, 32, 51), (10, 47, 71), (6, 67, 88), (8, 100, 114), (11, 135, 137), (12, 176, 161), CYAN)
 DARK = (8, 4, 6)
 
 
@@ -62,8 +61,20 @@ def outline(px, edge_colour):
     return edge
 
 
+def sel_outline(px, owner, w, h):
+    edge = {}
+    for (x, y) in px:
+        out_c = owner.get((x, y), PL[0])
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + dx, y + dy)
+            if q not in px and 0 <= q[0] < w and 0 <= q[1] < h:
+                edge[q] = out_c
+    edge.update(px)
+    return edge
+
+
 def rainbow_spore():
-    """User: "5 small rainbow spore projectiles", "a fan burst of 6 quick rainbow spore projectiles"."""
+    """Prismatic spore bolt: luminous white-steam core inside a turning 8-hue rainbow ring with soft amethyst selout."""
     frames = []
     for k in range(6):
         px = {}
@@ -73,8 +84,8 @@ def rainbow_spore():
                 d = math.hypot(dx, dy)
                 if d > 3.3:
                     continue
-                if d < 1.5:
-                    px[(x, y)] = SM[3] if (x, y) == (3, 3) else SM[2]
+                if d < 1.55:
+                    px[(x, y)] = SM[3] if (x, y) == (3, 3) else IV[5]
                 else:
                     a = (math.atan2(dy, dx) / (2 * math.pi)) % 1.0
                     px[(x, y)] = SPECTRUM[(int(a * 8) + k) % 8]
@@ -83,7 +94,6 @@ def rainbow_spore():
 
 
 def polymorph_bolt():
-    """User: "he quickly burps a pink accelerating homming ... projectile that polymorphs the player hit into a toadstool"."""
     frames = []
     for k in range(4):
         px = {}
@@ -108,9 +118,6 @@ MISSILE_HEADINGS, MISSILE_CELL = 16, 16
 
 
 def mushroom_missile():
-    """User: "fire a quick mushroom missile that bounces up to 3 times and deals heavy damage": a fat violet cap with pale
-    spots flying cap first, its stalk trailing; heading k points k x 22.5 degrees clockwise from right; one to the left is
-    modelled mirrored so the cap's top stays up. Cells 16 x 16, 1 px apart, the origin in the middle."""
     out = Image.new("RGBA", (MISSILE_HEADINGS * (MISSILE_CELL + 1), MISSILE_CELL), (0, 0, 0, 0))
     for k in range(MISSILE_HEADINGS):
         angle = k * 2 * math.pi / MISSILE_HEADINGS
@@ -126,8 +133,6 @@ def mushroom_missile():
 
 
 def floaty_mushroom():
-    """User: "a small floaty mushroom that comes swaying falling": a glowing mushroom of the biome, a teal cap over a pale stalk
-    hanging under it, 3 frames of 12 x 12 (leaning left, upright, leaning right); the cap's light in the glow sheet."""
     frames, glows = [], []
     for lean in (-1, 0, 1):
         px, glow = {}, {}
@@ -141,12 +146,12 @@ def floaty_mushroom():
                     px[(x, y)] = CAP[max(2, min(6, i))]
                     if i >= 5:
                         glow[(x, y)] = CAP[min(6, i)]
-        for y in range(5, 10):                            # the stalk, slanting with the lean
+        for y in range(5, 10):
             x = int(round(6.0 - lean * 0.35 * (y - 5) - 0.5))
             px[(x, y)] = IV[4] if y < 9 else IV[3]
             px[(x + 1, y)] = IV[3] if y < 9 else IV[2]
         g = (int(cx) - 2, 3)
-        px[g] = SM[3]                                     # a glint
+        px[g] = SM[3]
         glow[g] = SM[3]
         frames.append(img(outline(px, CAP[0]), 12, 12))
         glows.append(img(glow, 12, 12))
@@ -154,9 +159,6 @@ def floaty_mushroom():
 
 
 def orbit_mushroom():
-    """User: "he summons 6 mushroons that spin arround him and if not detroyed in 6 seconds they burst into 1-2 toadstools":
-    classic toadstools (a red cap with white spots on a pale stalk), 4 frames of 16 x 16: two of a slow pulse, two swelling
-    (their last second: about to hatch); the spots glow."""
     frames, glows = [], []
     for k in range(4):
         swell = (0.0, 0.0, 0.5, 1.0)[k]
@@ -188,64 +190,172 @@ def orbit_mushroom():
 
 
 CHANNEL_STAGES, CHANNEL_W, CHANNEL_H = 6, 42, 36
-# the cap's rainbow bands from the crown out, each a lit and a shadowed tone (lit from the top-left), and its outline
-BANDS = ((K[4], K[3]), (EM[2], EM[1]), (EM[3], GI[7]), (FEL[6], FEL[4]), (CYAN, CAP[5]), (AE[2], AE[1]), (AM[4], AM[3]))
-CAP_EDGE = RAMP["plum"][0]
+# 7 prismatic bands flowing from the crown down to the scalloped rim: (lit, mid, shade, ramp-0 selective outline)
+PRISM_BANDS = (
+    (K[5], K[4], K[3], K[0]),
+    (EM[3], EM[2], EM[1], K[0]),
+    (GI[8], GI[7], GI[5], BR[0]),
+    (FEL[6], FEL[5], FEL[3], EMR[0]),
+    (CYAN, CAP[5], EMR[3], CAP[0]),
+    (AE[3], AE[2], AE[1], AE[0]),
+    (AM[5], AM[4], AM[2], PL[0]),
+)
 
 
 def channel_mushroom():
-    """User: "chanel a growing rainbow mushroom for 5 seconds ... the mushroom can be damaged and destroyed": the Rainbow
-    Mushroom's look grown big (its rainbow bands from red at the crown to violet at the rim), modelled properly: a domed cap
-    lit from the top-left (each band in a lit and a shadowed tone), pale spots, a dark fringe of gills under the rim, a thick
-    ivory stalk with a skirt; 6 growth stages of 42 x 36, the origin at the bottom middle; the cap glows."""
+    """Redesigned growing Rainbow Mushroom (attack version, 6 stages of 42 x 36 at 1x -> 84 x 72 at 2x):
+    - Organic bell-parasol cap with gently scalloped eaves curving down at the sides and arching up across the center
+    - Crown-to-rim prismatic rainbow bands (crimson crown through gold/emerald/cyan to violet rim) with 3-tone spherical lighting
+    - Perspective underside cavity showing radial shadowed gill lamellae
+    - Sculpted curved ivory stalk with ruffled annulus skirt and bulbous mycelial foot
+    - Luminous spore clusters and band-matched ramp-0 selective outlines (zero harsh dark box)."""
     frames, glows = [], []
     for k in range(CHANNEL_STAGES):
         t = (k + 1) / CHANNEL_STAGES
-        cx, base = CHANNEL_W / 2.0, CHANNEL_H - 1.0
-        rx, ry = 4.0 + 15.5 * t, 3.2 + 9.5 * t
-        stalk_h, stalk_r = 2.5 + 12.0 * t, 1.0 + 2.2 * t
-        top = base - stalk_h
-        px, glow = {}, {}
-        for y in range(CHANNEL_H):                       # the stalk: lit left, shadowed right, a skirt a third down
+        cx, base = CHANNEL_W / 2.0, CHANNEL_H - 2.0
+        rx = 4.6 + 14.2 * t
+        ry = 3.8 + 10.2 * t
+        stalk_h = 3.0 + 11.5 * t
+        stalk_r = 1.2 + 2.1 * t
+        # Center of the cap dome sits high enough for a lush bell curve + arched gill cavity underneath
+        dome_cy = base - stalk_h - ry * 0.08
+        crown_y = dome_cy - ry
+
+        px, glow, owner = {}, {}, {}
+
+        # 1. Curved, tapered ivory stalk with bulbous foot and ruffled annulus skirt
+        stalk_top = dome_cy + ry * 0.02
+        for y in range(int(stalk_top), int(base) + 1):
+            v = (y - stalk_top) / max(1.0, base - stalk_top)
+            # Gentle organic S-bend + flared bulbous base
+            bend = math.sin(v * math.pi) * (0.65 * t)
+            flare = 1.0 + 0.42 * (max(0.0, v - 0.55) / 0.45) ** 2 - 0.12 * math.sin(v * math.pi)
+            r_here = stalk_r * flare
+            scx = cx - bend
             for x in range(CHANNEL_W):
-                dx = x + 0.5 - cx
-                if top - 1 <= y <= base and abs(dx) <= stalk_r + 0.4 * (y - top) / max(1.0, stalk_h):
-                    u = dx / (stalk_r + 0.01)
-                    px[(x, y)] = IV[5] if u < -0.35 else IV[4] if u < 0.25 else IV[3] if u < 0.7 else IV[2]
-        skirt = int(round(top + stalk_h * 0.3))
-        if k >= 2:
-            for x in range(int(cx - stalk_r - 1), int(cx + stalk_r + 2)):
-                px[(x, skirt)] = IV[4] if x < cx else IV[3]
-                px[(x, skirt + 1)] = IV[2]
-        for y in range(CHANNEL_H):                       # the cap: a dome, banded from the crown, lit from the top-left
+                dx = x + 0.5 - scx
+                if abs(dx) <= r_here:
+                    u = dx / max(0.2, r_here)
+                    # Shadow directly beneath the cap/gills
+                    under_shadow = v < 0.22
+                    if under_shadow:
+                        col = IV[3] if u < -0.2 else IV[2] if u < 0.35 else IV[1]
+                    else:
+                        col = IV[5] if u < -0.32 else IV[4] if u < 0.22 else IV[3] if u < 0.68 else IV[2]
+                    px[(x, y)] = col
+                    owner[(x, y)] = LE[0]
+
+        # Ruffled annulus ring / skirt a third down the stalk on stages >= 2
+        if k >= 1:
+            skirt_y = int(round(stalk_top + (base - stalk_top) * 0.30))
+            skirt_r = stalk_r * 1.48 + 0.4
+            scx = cx - math.sin(0.30 * math.pi) * (0.65 * t)
+            for x in range(int(scx - skirt_r), int(scx + skirt_r) + 1):
+                if 0 <= x < CHANNEL_W:
+                    u = (x + 0.5 - scx) / max(0.5, skirt_r)
+                    if abs(u) <= 1.0:
+                        drop = 1 if math.cos(u * math.pi * 2.5) > 0.2 else 0
+                        px[(x, skirt_y + drop)] = IV[5] if u < -0.2 else IV[4] if u < 0.35 else IV[3]
+                        owner[(x, skirt_y + drop)] = LE[0]
+                        if (x, skirt_y + drop + 1) in px:
+                            px[(x, skirt_y + drop + 1)] = IV[2]
+
+        # 2. Perspective gill cavity underneath the arched cap rim
+        gill_rx = rx * 0.88
+        gill_cy = dome_cy + ry * 0.14
+        gill_ry = max(1.3, ry * 0.22)
+        for y in range(CHANNEL_H):
             for x in range(CHANNEL_W):
-                dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - top) / ry
-                if dy > 0.15 or dx * dx + dy * dy > 1.0:
+                gx = (x + 0.5 - cx) / max(0.5, gill_rx)
+                gy = (y + 0.5 - gill_cy) / gill_ry
+                if abs(gx) <= 1.0 and -0.5 <= gy <= 1.0 and gx * gx + gy * gy <= 1.0:
+                    # Radial gill pleats fanning from the stalk outward
+                    pleat = int(round(abs(gx) * (5 + 5 * t))) % 2 == 0
+                    if abs(gx) < 0.18:
+                        col = IV[3] if gx < 0 else IV[2]
+                    elif pleat:
+                        col = AM[2] if gx < -0.1 else PL[2]
+                    else:
+                        col = PL[1] if gx < 0 else PL[0]
+                    px[(x, y)] = col
+                    owner[(x, y)] = PL[0]
+
+        # 3. Sculpted bell-parasol rainbow cap (scalloped eaves drooping at sides, arched center revealing gills)
+        cap_pts = set()
+        for y in range(CHANNEL_H):
+            for x in range(CHANNEL_W):
+                dx = (x + 0.5 - cx) / rx
+                if abs(dx) > 1.04:
                     continue
-                r = math.sqrt(dx * dx + (dy * 1.15) ** 2)
-                band = min(len(BANDS) - 1, int(r * len(BANDS)))
-                lit = -(dx * 0.7 + dy * 0.75)
-                c = BANDS[band][0] if lit > -0.1 else BANDS[band][1]
-                px[(x, y)] = c
-                glow[(x, y)] = c
-        for (sx, sy) in ((-0.45, -0.55), (0.1, -0.78), (0.5, -0.42), (-0.15, -0.3), (0.72, -0.12), (-0.7, -0.15)):
-            q = (int(cx + sx * rx), int(top + sy * ry))
-            if q in px and k >= 1:
-                px[q] = SM[3]                            # pale spots
-                glow[q] = SM[3]
-        rim = int(round(top + ry * 0.15))
-        for x in range(int(cx - rx * 0.92), int(cx + rx * 0.92) + 1):   # the gills' dark fringe under the rim
-            q = (x, rim + 1)
-            if q not in px or px[q] in (IV[2], IV[3], IV[4], IV[5]):
-                px[q] = AM[1] if (x % 2) else AE[0]
-        px = outline(px, CAP_EDGE)
+                # Bell profile: slightly pinched above rim then flaring out into wavy scalloped eaves
+                dy = (y + 0.5 - dome_cy) / ry
+                # Upper dome boundary (smooth rounded bell)
+                bell_w = 1.0 + 0.06 * max(0.0, dy + 0.25)
+                dx_b = dx / bell_w
+                if dy < 0.0:
+                    if dx_b * dx_b + dy * dy > 1.0:
+                        continue
+                else:
+                    if abs(dx_b) > 1.0:
+                        continue
+                # Lower rim: arches up in center (dy ~ 0.04) and droops at the flared sides (dy ~ 0.24) with gentle scallops
+                scallop = 0.035 * math.cos(dx * math.pi * (3.5 if k >= 3 else 2.5)) if k >= 1 else 0.0
+                rim_dy = 0.03 + 0.22 * (dx * dx) + scallop
+                if dy > rim_dy:
+                    continue
+
+                cap_pts.add((x, y))
+                # Crown-to-rim dome progression so all 7 rainbow hues flow naturally over the curved cap!
+                dome_h = max(1.0, (dome_cy + rim_dy * ry) - crown_y)
+                v_cap = (y + 0.5 - crown_y) / dome_h
+                prog = min(0.999, max(0.0, v_cap * 0.78 + abs(dx) * 0.22 + dx * 0.05))
+                b_idx = min(len(PRISM_BANDS) - 1, int(prog * len(PRISM_BANDS)))
+                lit_c, mid_c, shd_c, out_c = PRISM_BANDS[b_idx]
+
+                # Spherical top-left illumination with subtle dithered band cushion
+                light = -(dx * 0.68 + (dy - 0.15) * 0.62)
+                if light > 0.24 or (light > 0.14 and (x + y) % 2 == 0):
+                    col = lit_c
+                elif light > -0.22 or (light > -0.32 and (x + y) % 2 == 0):
+                    col = mid_c
+                else:
+                    col = shd_c
+                px[(x, y)] = col
+                owner[(x, y)] = out_c
+                # Glow sheet preserves 3D readability: full bright on lit/mid, slightly deeper on far right shadow
+                glow[(x, y)] = lit_c if light > 0.28 else mid_c if light > -0.26 else shd_c
+
+        # 4. Luminous bioluminescent spore clusters & crown highlight across the cap
+        spore_anchors = (
+            (-0.36, -0.56, 2 if k >= 3 else 1),
+            (0.14, -0.74, 1),
+            (0.46, -0.44, 2 if k >= 4 else 1),
+            (-0.66, -0.14, 1),
+            (-0.08, -0.26, 2 if k >= 2 else 1),
+            (0.68, -0.06, 1),
+            (-0.42, 0.02, 1),
+            (0.32, -0.12, 1),
+        )
+        if k >= 1:
+            for idx_s, (sx, sy, sz) in enumerate(spore_anchors[: 3 + k]):
+                qx, qy = int(round(cx + sx * rx)), int(round(dome_cy + sy * ry))
+                if (qx, qy) in cap_pts:
+                    px[(qx, qy)] = SM[3]
+                    glow[(qx, qy)] = SM[3]
+                    if sz >= 2:
+                        for ox, oy, sc in ((1, 0, IV[5]), (0, 1, IV[5]), (1, 1, SM[2])):
+                            if (qx + ox, qy + oy) in cap_pts:
+                                px[(qx + ox, qy + oy)] = sc
+                                glow[(qx + ox, qy + oy)] = sc
+
+        # 5. Soft band-matched ramp-0 selective outline
+        px = sel_outline(px, owner, CHANNEL_W, CHANNEL_H)
         frames.append(img(px, CHANNEL_W, CHANNEL_H))
         glows.append(img(glow, CHANNEL_W, CHANNEL_H))
     return stack(frames, CHANNEL_W, CHANNEL_H), stack(glows, CHANNEL_W, CHANNEL_H)
 
 
 def polymorph_icon():
-    """The Polymorphed debuff: a toad's face peering up (the Toadstool's green, orange eyes), a mushroom on its head."""
     FR = RAMP["frog"]
     px = {}
     for y in range(16):
@@ -254,24 +364,22 @@ def polymorph_icon():
             if dx * dx + dy * dy <= 1.0:
                 lit = -(dx * 0.6 + dy * 0.8)
                 px[(x, y)] = FR[max(2, min(6, 4 + (1 if lit > 0.3 else 0) + (1 if lit > 0.75 else 0) - (1 if lit < -0.3 else 0)))]
-    for (ex, ey) in ((4, 6), (10, 6)):                    # eye bumps, orange eyes with slit pupils
+    for (ex, ey) in ((4, 6), (10, 6)):
         for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 1), (2, 1), (0, -1), (1, -1)):
             px[(ex + dx, ey + dy)] = FR[5]
         px[(ex, ey)] = EM[3]
         px[(ex + 1, ey)] = EM[2]
         px[(ex, ey + 1)] = EM[2]
         px[(ex + 1, ey + 1)] = DARK
-    for x in range(4, 12):                                # the wide mouth
+    for x in range(4, 12):
         px[(x, 12)] = FR[1]
     for (x, y, c) in ((7, 2, CAP[5]), (8, 2, CAP[5]), (6, 3, CAP[4]), (7, 3, CAP[6]), (8, 3, CAP[5]), (9, 3, CAP[4]), (7, 4, IV[4]),
                       (8, 4, IV[3])):
-        px[(x, y)] = c                                    # a mushroom on its head
+        px[(x, y)] = c
     return img(outline(px, FR[0]), 16, 16)
 
 
 def shell_shocked_icon():
-    """The Shell-Shocked debuff (the rainbow mushroom's blast: "stunning the players for 1.5 seconds"): a white burst, three
-    stars circling it, the ringing in the ears."""
     px = {}
     for y in range(16):
         for x in range(16):

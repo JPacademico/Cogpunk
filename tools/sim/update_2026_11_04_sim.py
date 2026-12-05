@@ -53,7 +53,8 @@ KD = consts(TOWN + "NPCs/BrassBandit.cs", TOWN + "NPCs/BrassBanditRigData.cs")
 KH = consts(TOWN + "NPCs/Sheriff.cs", TOWN + "NPCs/SheriffRigData.cs", TOWN + "Projectiles/SheriffStar.cs")
 KU = consts(TOWN + "NPCs/MechanicalBull.cs", TOWN + "NPCs/MechanicalBullRigData.cs")
 KM = consts(TOWN + "NPCs/Dinamitrom.cs", TOWN + "NPCs/DinamitromRigData.cs", TOWN + "Projectiles/DinamitromBlast.cs")
-KN = consts(TOWN + "Minions/SheriffStarMinion.cs", TOWN + "Minions/SheriffBadge.cs")
+# the Sheriff Badge and its star were removed in 0.17.0: their scenes can't run any more, the rest of this module still imports
+KN = consts(TOWN + "Minions/SheriffStarMinion.cs", TOWN + "Minions/SheriffBadge.cs") if os.path.exists(TOWN + "Minions/SheriffBadge.cs") else {}
 EMBER = (255, 199, 90)
 HURT = (255, 90, 70)
 STEAM = (238, 241, 243)

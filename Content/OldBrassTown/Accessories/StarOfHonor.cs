@@ -31,7 +31,7 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 		public const int StarDamage = 50;
 		public const float StarKnockback = 3f;
 		public const float WeakSpotBonus = 0.20f;
-		public const float WeakSpotRadius = 40f;
+		public const float WeakSpotRadius = 24f;                           // 0.18.0 (user: 'reduce the radius ... so it is harder to hit'): 40 -> 24
 		public const int ArtifactCritBonus = 4;                             // Generic's 4% + 4 = the artifacts' 8% base
 
 		public override void SetStaticDefaults() {

@@ -4,9 +4,13 @@ using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
+using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
@@ -51,6 +55,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 		public const float JumpRun = 2.5f;                 // the sideways speed it takes into the jump
 
 		private int jumpCooldown;                          // server
+		private static Asset<Texture2D> glowSheet;
 
 		private ref float Ramp => ref NPC.ai[2];
 
@@ -61,6 +66,13 @@ namespace Cogpunk.Content.Junkyard.NPCs
 			CogpunkSets.Mechanical[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;   // a machine
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() { Velocity = 1f });
+			if (!Main.dedServ) {
+				glowSheet = DepthLayers.RequestOptional(Texture + "_Glow");
+			}
+		}
+
+		public override void Unload() {
+			glowSheet = null;
 		}
 
 		public override void SetDefaults() {
@@ -110,6 +122,9 @@ namespace Cogpunk.Content.Junkyard.NPCs
 			}
 			if (Math.Abs(NPC.velocity.X) > 0.1f) {
 				NPC.direction = NPC.spriteDirection = NPC.velocity.X > 0f ? 1 : -1;
+			}
+			if (!Main.dedServ && CurrentPhase != Phase.Stunned) {
+				Lighting.AddLight(NPC.Center + new Vector2(NPC.direction * 10f, -2f), 0.24f, 0.14f, 0.04f);
 			}
 		}
 
@@ -266,6 +281,21 @@ namespace Cogpunk.Content.Junkyard.NPCs
 				frame = (Math.Abs(NPC.velocity.X) >= FastSpeed ? FastFrame : 0) + roll;
 			}
 			NPC.frame.Y = frame * frameHeight;
+		}
+
+		public override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
+			if (glowSheet?.IsLoaded != true) {
+				return;
+			}
+			Texture2D body = TextureAssets.Npc[Type].Value;
+			Texture2D glow = glowSheet.Value;
+			if (NPC.frame.Bottom > glow.Height) {
+				return;
+			}
+			Vector2 halfSize = new(body.Width * 0.5f, body.Height / (float)FrameCount * 0.5f);
+			Vector2 drawPos = NPC.Bottom - screenPos + new Vector2(0f, -glow.Height / (float)FrameCount * NPC.scale * 0.5f + 4f + NPC.gfxOffY);
+			SpriteEffects fx = NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+			spriteBatch.Draw(glow, drawPos, NPC.frame, Color.White * NPC.Opacity, NPC.rotation, halfSize, NPC.scale, fx, 0f);
 		}
 	}
 }

@@ -803,7 +803,12 @@ Items: {
 
 	JadeStaff: {
 		DisplayName: Jade Staff
-		Tooltip: Casts weaving jade bolts that slow enemies and petrify them at full stacks
+		Tooltip:
+			'''
+			Casts weaving jade bolts that slow enemies and petrify them at full stacks
+			Bosses can be petrified up to {0} times per fight
+			After a boss thaws, its ward lasts {1}s, increasing by {2}s each time
+			'''
 	}
 
 	DiamondCutter: {
@@ -926,9 +931,9 @@ Items: {
 		DisplayName: Jade Cursed Glaives
 		Tooltip:
 			'''
-			Crossing slashes cut one wide jade arc and lay the jade curse on what they cut
-			Right click to throw the glaive up to {0} tiles for {2} steam; it comes back to your hand
-			Slashes and throws deal {1}% more damage to enemies turned to jade
+			Crossing slashes cut one wide jade arc
+			Right click to throw the glaive up to {0} tiles for {1} steam; it comes back to your hand
+			Slashes and throws lay the jade curse: a stack every second hit on an enemy
 			'''
 	}
 
@@ -1189,8 +1194,8 @@ Items: {
 		Tooltip:
 			'''
 			Summons a jade bat to fight for you
-			Using it again makes the spirit grow instead: a jade beetle, a floating jade golem arm, then a jade loong
-			Once it is a loong, the next use calls a new bat
+			Using it again calls another bat, until its artifact research teaches the spirits to grow
+			Each use then grows the spirit into the next creature it knows: a jade beetle, then a floating jade golem arm
 			'''
 	}
 
@@ -1558,7 +1563,13 @@ NPCs: {
 
 	Friendobo: {
 		DisplayName: Last Ghedalari
-		Bestiary: The last of the Ghedalari, an ancient people the world has all but forgotten. Tall and blue-skinned, with long swept-back ears, eyes that glow without pupils and hooves on legs bent backwards, he still wears his people's gold and carries their spear. He moved in once the Mech Army stopped marching, and he trades in scrap and in the trinkets that wake the great beasts.
+		Bestiary: The last known Ghedalari is still young. An adult would stand taller than a human. His spear and adornments are made of Ghedalar gold, a metal once used in the halls of a people renowned for their warriors and spirit magic.
+
+		Lore: {
+			Youth: I'm still young. A grown Ghedalari would have to duck through your doorways.
+			Gold: This spear is Ghedalar gold. We used it in our halls and jewelry too. No veins of it remain.
+			SpiritMagic: Our warriors trained with spears and drew on the magic of spirits. I still have much to learn about both.
+		}
 
 		TownNPCMood: {
 			Content: I am content.
@@ -1783,7 +1794,7 @@ Projectiles: {
 	JadeRefractorBeam.DisplayName: Jade Refractor
 	JadeCoinCounter.DisplayName: Jade Coin
 	JadeSpirit.DisplayName: Jade Spirit
-	JadeSpiritBolt.DisplayName: Jade Bolt
+	JadeSpiritLaser.DisplayName: Jade Spirit Laser
 	SporeCloud.DisplayName: Spore Cloud
 	RainbowSpore.DisplayName: Rainbow Spore
 	MushroomMissile.DisplayName: Mushroom Missile
@@ -1796,6 +1807,7 @@ Projectiles: {
 	BagOfCogsCog.DisplayName: Rusted Cog
 	HandMadeBullet.DisplayName: Hand-made Slug
 	DrillerExtractorProjectile.DisplayName: Driller Extractor
+	WishTransform.DisplayName: Wish Transform
 }
 
 Tiles: {
@@ -1993,6 +2005,11 @@ Secrets: {
 			Westworld: Westworld
 		}
 	}
+
+	MakeAWish: {
+		Granted: The koi pond takes the platinum coin... and a Jade Coin rises from its water!
+		Returned: The koi pond gives the platinum coin back: this world's Jade Coin is already out there.
+	}
 }
 
 Emotes.FriendoboEmote.Command: ghedalari
@@ -2121,6 +2138,11 @@ Research: {
 		RustedMetal: "{0} Rusted Metal"
 		EvilBars: "{0} Crimtane or Demonite Bars, in any combination"
 		AnyGravestone: "{0} gravestones of any kind"
+		NinjaHood: "{0} Ninja Hood"
+		NinjaShirt: "{0} Ninja Shirt"
+		NinjaPants: "{0} Ninja Pants"
+		BugCritter: "{0} bug critter of any kind (a firefly, butterfly, dragonfly, grasshopper, ladybug...)"
+		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
 	}
 
 	Nodes: {
@@ -2137,6 +2159,41 @@ Research: {
 		Manamaxxing: {
 			DisplayName: Manamaxxing
 			Description: Mana potions restore 20 more mana
+		}
+
+		Lapidate: {
+			DisplayName: Lapidate
+			Description: The Jade Cursed Glaives deal 20% more damage to enemies turned to jade
+		}
+
+		ThrowProficiency: {
+			DisplayName: Throw Proficiency
+			Description: The Jade Cursed Glaives' thrown glaive deals 20% more damage
+		}
+
+		JadeTreatment: {
+			DisplayName: Jade Treatment
+			Description: Each hit of the Jade Cursed Glaives on an enemy turned to jade heals you 5 life; a hit that kills it heals 10
+		}
+
+		Jademancy1: {
+			DisplayName: Jademancy 1
+			Description: The Jade Coin's spirits learn to grow into a jade beetle after the bat
+		}
+
+		Jademancy2: {
+			DisplayName: Jademancy 2
+			Description: The Jade Coin's spirits learn to grow into a floating jade golem arm after the beetle
+		}
+
+		GreenTarget: {
+			DisplayName: Green Target
+			Description: The Jade Coin's spirits deal 50% more damage to enemies turned to jade
+		}
+
+		MakeAWish: {
+			DisplayName: Make a Wish
+			Description: Offer your riches.
 		}
 
 		TheBasics: {
@@ -2352,11 +2409,6 @@ Research: {
 		Rgbt: {
 			DisplayName: RGBT
 			Description: Unlocks crafting the Rainbow Robe
-		}
-
-		JadeMenagerie: {
-			DisplayName: Jade Menagerie
-			Description: Unlocks crafting the Jade Coin
 		}
 
 		LaceUp: {
@@ -2589,6 +2641,11 @@ Artifacts: {
 			The badge of a sheriff no outlaw ever outran.
 			It was last pinned to the coat of the man on the wanted poster.
 			'''
+		ArtifactJadeCoin:
+			'''
+			A platinum coin, wished into jade by the koi of Coghaven's pond.
+			Every spirit it calls was somebody's wish once.
+			'''
 	}
 }
 
@@ -2606,6 +2663,4 @@ Equipment: {
 		'''
 }
 
-Elites: {
-	Dodged: Dodged!
-}
+Elites.Dodged: Dodged!

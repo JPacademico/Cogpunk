@@ -4,6 +4,128 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.20.1 (2026-12-05)
+
+- **Jade Coin** — The golem arm's damage multiplier rises 20%, from 3.4 to 4.08. A base Jade Coin now gives the arm 61
+  damage per laser, up from 51. Beetle ram knockback rises from 2 to 4. Bats and beetles stop at solid tiles and require a
+  clear line to their targets. Their long-distance recall places them in open space by the summoner.
+- **Jade Refractor** — Base damage rises from 16 to 20.
+- **Boss petrification** — Susceptible bosses and mini-bosses can be petrified five times per encounter. The cooldown begins
+  when they thaw and runs for 15, 20, 25 and 30 seconds before the next petrification. The Twins share one limit, as do
+  the Eater of Worlds' segments and split heads.
+- **Last Ghedalari** — Three conversations introduce his youth, the taller adults of his people, their extinct Ghedalar
+  gold, and their warrior and spirit-magic traditions. Players who complete *Who is he?* can read the new translations.
+- **Verification** — Compiled against tModLoader, checked the boss ward transitions and both language files, and exercised
+  Terraria's tile collision at both dash speeds. The collision preview is `docs/media/2026-12-05_jade-summon-wall-collision.gif`.
+
+## 0.20.0 (2026-12-05)
+
+- **Laser effects** — Fixed the beam renderer's client config access and additive blending. Jade Ray, Jade Refractor,
+  Diamond Cutter, and the Fungimancer's Rainbow Laser share one bloom batch and capped on-screen lighting. The Jade Ray's
+  visible band covers its damage width. The Fungimancer's prism volleys keep their telegraphs and safe lanes.
+- **Jade Coin** — The summoned golem arm fires a wall-clipped Jade Ray from its palm. Each shot can damage one enemy.
+  Its damage, 40-tick firing interval, artifact crit, and Green Target bonus carry over from the bolt.
+- **Coghawk** — The server syncs the side the hawk hovers on. The hawk faces the player from that side and switches sides
+  when it crosses far enough past the player.
+- **Verification** — C# compile check and an FNA shader render. `docs/media/2026-12-05_lasers-fna.gif` shows the shader
+  output. `docs/media/2026-12-05_coghawk-hover.gif` compares the interrupted hover behavior on the left with the fix on
+  the right in an offline simulation.
+
+## 0.19.1 (2026-12-05)
+
+A fix (patch number):
+- **Make a Wish's light** (user: "the jade coin transforming animation is rendering a blank white square instead of the propper effects"):
+  - The cause: the shader worked in the offline simulation but not in the game. tModLoader draws through FNA, whose shader translator (MojoShader) mistranslated the compiled 0.19.0 shader. fxc had built it with real runtime branches (the early returns) plus a "preshader" (the maths that uses the parameters alone), and as soon as the rays came on the quad came out as one flat pale square.
+  - Found by rendering the shader through tModLoader's own FNA, outside the game, the way the game's sprite batch draws it. The 0.19.0 build gave the square; the fixed one gives the core, the rays, the ripples, the reflection and the flash.
+  - The fix: `art/effects/JadeWish.fx` is rewritten without branches (every choice a select) and compiled with `/Op /Gfa` (no preshader, no flow control). Either change alone already fixed it; both are kept. The look is unchanged.
+- **Proof:** `docs/media/2026-12-05_secrets-make-a-wish-shader-fix.png` (the FNA renders, before and after). `2026-12-04_secrets-make-a-wish.gif` still shows the intended look.
+
+## 0.19.0 (2026-12-04)
+
+A content batch (minor number):
+- **New content:** the secret quest Make a Wish and the Jade Coin's artifact chain (three nodes).
+- **Reworked:** the Jade Coin is an artifact (its sprite unchanged); its spirits grow only through the forms its chain has taught.
+
+- **The Jade Coin, an artifact** (user: "update the jade coin (but keep the design as it is) as now it should be a artifact summon weapon obtained via a new secret quest called "make a wish""):
+  - One per world, as the other artifacts: it can't be dropped, trashed or sold, its rarity is the artifacts', and it gets their 8% base crit. The first one a character holds pays a knowledge point and fills its record in the Artifacts tab.
+  - Its recipe is gone, and so is the research node that unlocked it (Jade Menagerie): a character who had it gets the knowledge point back as it loads. A coin crafted before this update becomes the world's artifact; a second copy in the same world turns to dust, as for every artifact.
+  - It calls only jade bats until its chain teaches more (user: "now jade coin should only summon jade bats until unlocking the other creatures via node upgrades on its artifact tab"): with the bat alone every use calls a new bat; after Jademancy 1 a spirit grows bat -> beetle, then a new bat; after Jademancy 2 bat -> beetle -> golem's arm. The loong is kept for a future node (user: "save the jade loong for future nodes").
+  - My call on the numbers: the coin 18 -> 15 damage and the forms' multipliers x1 / x2.4 / x3.4 (hits of 15, 36 and 51). Each form is now worth more a slot than the one before (24.3, 25.9, 27.5 effective DPS a slot against the Imp Staff's 15.6: +56%, +66%, +76%, inside the artifacts' +80%), so unlocking a form never costs damage. With the old multipliers two bats (56.2) would have beaten a beetle (36.1).
+- **The Jade Coin's chain** (user: "jade coin artifact node chain: 1 - "jademancy 1" unlocks with 10 jades + any bug critter, and unlocks the jade beetle to be summoned (after a bat). 2 - "jademancy 2" unlocks with 20 jades and a crystal heart, and unlocks the jade golem arm to be summoned (after a beetle). 3 - "green target" costs a knowledge point and makes so jade summons deal 50% more damage to petrified enemies"):
+  - **Jademancy 1** (10 Jade and any bug critter): the jade beetle after the bat. "Any bug critter" is read as vanilla's insects, gold ones included (fireflies, lightning bugs, grasshoppers, ladybugs, butterflies, dragonflies, water striders, the stinkbug, the lavafly, the maggot, grubby, buggy); worms, snails, the sluggy and scorpions don't count.
+  - **Jademancy 2** (20 Jade and a Life Crystal, my reading of "crystal heart"): the floating jade golem arm after the beetle.
+  - **Green Target** (1 knowledge point): the spirits and the arm's bolts deal +50% to enemies turned to jade.
+  - The forms are read from the owner's research on every side, so every player sees the same spirits; unlocking a node while the spirits are out regroups them at once.
+- **Make a Wish**, a secret quest (user: "it should unlock after the player finds the coghaven pond and completes when a player throws a platinum coin in the pond, which transforms the coin into The jade coin artifact (add cool tranform animation using dinamic shadder light) and completes the quest. The tool tip should give a hint saying "offer your riches""):
+  - Found by a character that comes within 10 tiles of Coghaven's koi pond; its node in the Secrets tab says "Offer your riches."
+  - A Platinum Coin dropped into the pond's water is taken by the server (one from a stack), and the wish begins:
+    - The coin rises out of the water, spinning as vanilla's coins do.
+    - Jade light gathers round it: a swelling core, turning rays, ripples running along the water and the light's reflection in it (a new shader, `Assets/Effects/JadeWish`, banded on the 2 px grid). Sparks are drawn in, and its light pulses on everything round it.
+    - A flash and a ring of light, and the coin is the Jade Coin. It settles and is put out where it hangs (artifacts float).
+    - It takes 200 ticks (3.3 s). Reduce Flashing halves the flash.
+  - The quest is then done for the world (a green check) and said in the chat. One wish at a time; once done, the pond takes no more coins.
+  - If the world's Jade Coin is already out (crafted before this update), the pond gives the platinum coin back and the quest is done all the same.
+- **Proofs** (offline simulations with the real sprites and constants, in `docs/media/`; `tools/sim/update_0_19_0_sim.py`, with vanilla textures read from a scratch folder for the platinum coin, the pond and the icons):
+  - `2026-12-04_secrets-make-a-wish.gif`: the throw, the rise, the light, the flash and the Jade Coin, at dusk, with the shader re-evaluated and the tiles' light per tile.
+  - `2026-12-04_research-jade-coin-chain.png`: the Artifacts tab with the Jade Coin picked (its chain and Jademancy 1's costs) and the Secrets tab with Make a Wish.
+  - The Jade Coin's older proofs stay: its sprite and its spirits' change are unchanged.
+
+## 0.18.0 (2026-12-04)
+
+A content batch (minor number):
+- **New content:** artifact research chains (the Jade Cursed Glaives' first, three nodes).
+- **Visual reworks:** the Fundamental Stones' shield, the elite auras and the wanted poster's marker.
+- **Coghaven fixes:** the gate's bumps, the pagoda's top and a jungle pond.
+- **Balance:** the Possessed Cog and the Mechromancer moved to Hardmode, the Glaives' curse reworked, the Star of Honor's weak spot shrunk, the Bandit's Dream's slash cut, and the Scrap Launcher's kick spares a run away from the aim.
+
+- **Star of Honor** (user: "reduce the radius of the "star of honor" damage bonus area so it is harder to hit"): the weak spot's reach 40 -> 24 px, about a third of the area (my call on the size). Its light shows the new reach.
+- **Fundamental Stones' shield** (user: "remove the internal lines grid from the shield of the fundamental stones, so they look more like a bubble visualy pleasing shield. Also improve the shield visuals adding shadder light effects and reflection to it (like a mirror reflection, but weaker like water reflection)"):
+  - The lattice dome is now a bubble: an ellipse standing on the floor, cut flat there.
+  - With the Color or White lighting modes a new scene filter draws it (`Assets/Effects/BubbleShield`, `Content/Secrets/FundamentalShieldFilter.cs`):
+    - What's behind it shimmers a little, more towards the rim.
+    - The world round it is mirrored through its centre, as a convex mirror would show it: weak, 10% in the middle to 42% at the rim, like the water's reflection.
+    - A soap film's rim, its hue drifting round it, and a curved highlight and a glint from the top-left.
+  - With Retro or Trippy lighting (where vanilla runs no filters), the redrawn lattice-free sprite shows instead. The two cross-fade as the filter fades.
+- **Possessed Cog and the Mechromancer** (user: "make so "possessed cog" is a hardmode drop from mechromancer who should now spawn only on hardmode bloodmoon. Also increase the damage to fit better with the state of the game"):
+  - The Mechromancer spawns only in Hardmode Blood Moons.
+  - The Possessed Cog: 17 -> 28 damage, Green -> Light Red, sold for 4 gold. My call on the anchor: the Amarok, an early Hardmode yoyo. Its single-target pace is matched (-1.0%); the grind through a crowd stays the Cog's edge.
+  - The Mechromancer's numbers went up with it, my call so it isn't trivial in Hardmode: 1500 -> 6000 life, 18 -> 24 defense, soul fire cogs 44 -> 70 (all in Expert). The anchor is the Dreadnautilus, the Hardmode Blood Moon's mini-boss (14000 life, 24 defense, 100 projectile damage in Expert), at 43% of its life since the Mechromancer roams instead of being fished up. Its raised zombies stay vanilla Zombies, as vanilla's own Hardmode Blood Moon keeps them.
+- **Bandit's Dream** (user: "reduce damage for the right click of bandits dream weapon"): the slash x4.2 -> x3 (126 -> 90 a hit, about 420 -> 300 a second while the steam lasts). My call on the size: another 30% cut, like the user's own in 0.10.0.
+- **Scrap Launcher** (user: "the knockback effect that the player gets from the third shot of the scraplauncher is interrupting the running speed from the player. It should only interrupt if the player shoots in the same direction he is walking (since it pushes back), but if is on contrary directions it should not cancel running speed"):
+  - The cause: the kick set the speed outright, so a runner with boots (6 px a tick) dropped to the kick's 3.2. Vanilla then rebuilds speed above walking pace at a fifth of its acceleration (decompiled `Player.HorizontalMovement`), taking about 3 s.
+  - Now, running away from the aim, the speed is never lowered: the faster of the run and the kick. Running at the aim or standing, the ball still throws the shooter back.
+- **Jade Cursed Glaives** (user: "increase jade cursed blade weapon damage to 41 but remove the 50% increased damage to jade cursed enemies. make so the right click throw also aply jade curse. the weapon should aly jade curse at half efficiency (1 stack every 2 hits) since it attacks fast"):
+  - 35 -> 41 damage, and no x1.5 on enemies turned to jade.
+  - Slashes and throws both lay the curse, a stack every second hit on an enemy (`JadeCurseNPC.HalfHit`). It's counted per enemy on the hitter's client, so a common enemy turns to jade in 6 hits (3 before).
+  - 166.1 effective DPS: +66.4% on the Night's Edge, inside the artifacts' +80%.
+- **Artifact research chains** (user: "Now artifact weapons should have their on chain of nodes. When the player selects a available artifact on the artifact tab of the research table, it should bring the selected artifact node chain"):
+  - The Artifacts tab shows the tree of the artifact picked in its side panel, among those you carry. An artifact's chain grows up from its record, each node needing the one before.
+  - The first chain is the Jade Cursed Glaives' (user: "should only affect this weapon, like an updgrade"):
+    - **Lapidate** (1 knowledge point): +20% damage to enemies turned to jade.
+    - **Throw Proficiency** (a full set of Ninja armor: hood, shirt, pants): the thrown glaive deals +20%.
+    - **Jade Treatment** (1 knowledge point): each hit on an enemy turned to jade heals 5 life; a hit that kills it heals 10.
+  - The effects touch only the glaives' own slash and throw (`JadeGlaiveResearch`), so a weapon the Combinator fuses from the glaives doesn't get them.
+- **The wanted poster's marker** (user: "rework the design for the exclamation mark for the wanted posters. It is not good quality and it clips under blocks while floating. it should look like a exidated exclamation mark"):
+  - Redrawn as oxidised copper, 10 x 20 art (10 x 17 before): a tapered bar over a round dot, crusted in verdigris, with the copper rubbed bare on its top and lit edge, and a glint running down it.
+  - The clipping's cause: it was a custom non-solid tile point, which vanilla draws before the solid blocks (decompiled `TileDrawing.DrawCustom`), so a ceiling hid it as it bobbed. It's now a custom solid point, drawn after the blocks.
+- **Coghaven** (user: "improve coghaven generation as it has some problems like some bumps on the ground that generates and is visualy disruptive, the top of pagoda tower isnt generating simetrically, and the small pond water should look like jungle waters and spawn with some details (lily pads, water plants)"):
+  - The bumps were the gate's plinths, a sloped flagstone mound under each pillar. They're gone; the pillars meet the flat floor.
+  - The pagoda's top: the 6-wide cog and its 2-wide mast can't be centred on an odd-width pagoda. They stood half a tile off its middle, the mast on the left two of the ridge's three gilt tiles. The pagoda is now even-width (34 columns, 33 before), every storey, roof and post mirrored about one line.
+  - The pond:
+    - Its water is drawn as the jungle's while you are in Coghaven (vanilla's jungle style, through `WaterStyleHooks`, which now takes several choosers; the Junkyard's tar is one).
+    - Its floor is jungle grass, with vanilla's jungle plants on it (water doesn't refuse them, decompiled `WorldGen.PlaceTile`) and lily pads on its surface (`WorldGen.PlaceLilyPad`: the jungle grass makes them the jungle's).
+  - Worlds made before 0.18.0 get the gate and pond fixes once (`CoghavenGardenRetrofit`), only where the old layout still matches exactly. The pagoda isn't touched there: centring it means rebuilding the tower one column wider, which would cut into what players built. New worlds get the symmetric one.
+  - The blueprint generator's previous version is in `art/coghaven/previous/`.
+- **Elite auras** (user: "rework the aura visual effect of the elite enemies, it is stiff and ugly currently. make it more visualy appealing but not overwelming"):
+  - The cause of the stiffness: a dashed ring sprite scaled five times up, in one flat colour.
+  - Now a shader (`Assets/Effects/EliteAura`): a thin rim of the aura's colour with two brighter arcs sweeping slowly round it, a soft glow just inside it, and a faint field with thin pulses running outward, clear round the enemy itself. Reduce Flashing stills the arcs and pulses.
+  - All auras are drawn in one batch after the NPCs, at most 8 a frame. The old rings remain as the fallback.
+- **Proofs** (offline simulations with the real sprites and constants, in `docs/media/`; `tools/sim/update_0_18_0_sim.py`, with vanilla textures read from a scratch folder for the pond and the icons):
+  - `2026-12-04_weapon-scrap-launcher-run.gif`, `2026-12-04_secrets-stone-bubble-shield.gif`, `2026-12-04_secrets-wanted-marker.gif`, `2026-12-04_enemies-elite-aura.gif`, `2026-12-04_coghaven-gate-pagoda-pond.png`, `2026-12-04_research-glaive-chain.png`.
+  - Re-rendered: `2026-12-04_items-star-of-honor.gif` (the 24 px weak spot), `2026-12-02_research-bandits-dream-slash.gif` (90 a hit), `2026-12-04_coghaven-palace.png` (the new blueprints; replaces `2026-11-26_coghaven-palace.png`).
+  - Removed as outdated: `2026-11-11_secrets-stone-shield.gif` (the lattice dome), `2026-12-03_secrets-wanted-poster.gif` (the brass marker), `2026-11-26_coghaven-arches.png` (the plinths).
+- Not tested in game: compile-checked only.
+
 ## 0.17.1 (2026-12-04)
 
 A fixes-and-tweaks batch (patch number). It fixes the water reflection's deeper-blue rectangles, makes the Star of Honor's weak spot visible and audible and keeps the star out of Trash-Tr0m's suction, adds "Dodged!" to elite dodges, nerfs the Bag of Cogs and shortens the Workshop description.

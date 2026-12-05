@@ -27,7 +27,7 @@ namespace Cogpunk.Content.Research.Weapons
 	{
 		public const int Damage = 30, UseTime = 23;               // 0.10.0: 34 -> 30 (user, 2026-12-02: "decrease the base damage ... by 4")
 		public const int SlashSteamCost = 10;
-		public const float SlashMultiplier = 4.2f;                // 0.10.0: 6 -> 4.2 (user, 2026-12-02: the slash "by 30%")
+		public const float SlashMultiplier = 3.0f;                // 0.10.0: 6 -> 4.2 (user, 2026-12-02: the slash "by 30%"); 0.18.0: 4.2 -> 3 (user: 'reduce damage for the right click')
 		public const float AimSpread = 1f, ShotSpeed = 16f, MuzzleDistance = 44f;   // the muzzle: 44 px from the hand (the sprite)
 		public const int TarCost = 8, BarCost = 10;
 

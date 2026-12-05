@@ -1,9 +1,13 @@
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
+using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ObjectData;
 
@@ -25,6 +29,7 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			Main.tileNoAttach[Type] = true;
 			Main.tileLavaDeath[Type] = false;
 			Main.tileWaterDeath[Type] = false;
+			Main.tileLighted[Type] = true;
 			TileID.Sets.CanBeClearedDuringGeneration[Type] = false;
 			TileID.Sets.AvoidedByMeteorLanding[Type] = true;
 			TileID.Sets.PreventsSandfall[Type] = true;
@@ -58,6 +63,31 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
 			blockDamaged = false;
 			return false;
+		}
+
+		private static bool IsCrown(int i, int j) {
+			Tile tile = Main.tile[i, j];
+			return tile.TileFrameX == FrameStride && tile.TileFrameY == 0;
+		}
+
+		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
+			if (IsCrown(i, j) && !QuestMarkerRenderer.IsQuestCompleted(ResearchNodes.ThatsPunk)) {
+				r = QuestMarkerRenderer.MarkerLight.X;
+				g = QuestMarkerRenderer.MarkerLight.Y;
+				b = QuestMarkerRenderer.MarkerLight.Z;
+			}
+		}
+
+		public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData) {
+			if (IsCrown(i, j) && !QuestMarkerRenderer.IsQuestCompleted(ResearchNodes.ThatsPunk)) {
+				Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomSolid);
+			}
+		}
+
+		public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch) {
+			if (!QuestMarkerRenderer.IsQuestCompleted(ResearchNodes.ThatsPunk)) {
+				QuestMarkerRenderer.Draw(spriteBatch, i * 16f + 8f, j * 16f, i);
+			}
 		}
 
 		private void Strike(On_Player.orig_ItemCheck_UseMiningTools_ActuallyUseMiningTool orig, Player player,

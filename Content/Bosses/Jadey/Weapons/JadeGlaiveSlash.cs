@@ -31,8 +31,8 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	/// <para>Hits: the blade from hub to tip at the swing's current point, swept from the last tick's (<see
 	/// cref="R.SamplesPerSlash"/> generated samples, interpolated by the swing's progress), a capsule <see
 	/// cref="BladeRadius"/> px thick (<see cref="SwingPose.CapsuleHitsRect"/>); each enemy once a slash (local
-	/// immunity); not through walls (<c>ownerHitCheck</c>); every hit adds a jade curse stack (<see
-	/// cref="JadeCurseNPC.Hit"/>).</para>
+	/// immunity); not through walls (<c>ownerHitCheck</c>); every second hit on an enemy adds a jade curse stack (<see
+	/// cref="JadeCurseNPC.HalfHit"/>, 0.18.0; every hit until then).</para>
 	/// <para><b>Aimed</b>: the slash is the same pre-rendered sweep, turned as a whole towards the cursor:
 	/// <c>ai[2]</c> carries the side and the tilt (<see cref="PackAim"/>), and the arm, the blade's hits and the
 	/// drawn frame all turn by the tilt about the hand. Turning the frame is the one runtime rotation of a
@@ -212,17 +212,17 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			return false;
 		}
 
-		/// <summary>x<see cref="JadeCursedGlaives.PetrifiedBonus"/> on an enemy turned to jade.</summary>
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			Aim(Main.player[Projectile.owner], out int dir, out _);
 			modifiers.HitDirectionOverride = dir;
-			if (JadeCurseNPC.Petrified(target)) {
-				modifiers.SourceDamage *= JadeCursedGlaives.PetrifiedBonus;
-			}
+			JadeGlaiveResearch.Modify(Main.player[Projectile.owner], target, thrown: false, ref modifiers);   // the artifact's chain (0.18.0)
 		}
 
+		/// <summary>The curse at half rate (0.18.0): a stack every second hit on this enemy; Jade Treatment's heal.</summary>
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
-			JadeCurseNPC.Hit(target);
+			bool petrified = JadeCurseNPC.Petrified(target);
+			JadeCurseNPC.HalfHit(target);
+			JadeGlaiveResearch.Treat(Main.player[Projectile.owner], target, petrified);
 			if (Main.dedServ || !CogpunkClientConfig.RollEffect()) {
 				return;
 			}

@@ -11,23 +11,29 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Research.Summons
 {
 	/// <summary>
-	/// The Jade Coin, crafted once the research node Jade Menagerie is unlocked (Jadey's manual).
+	/// The Jade Coin, an artifact (0.19.0, user: "update the jade coin (but keep the design as it is) as now it should be a
+	/// artifact summon weapon obtained via a new secret quest called "make a wish""): a platinum coin thrown into Coghaven's koi
+	/// pond turns into it, once a world (<see cref="Coghaven.MakeAWishSystem"/>). Until then it was crafted once the research
+	/// node Jade Menagerie was unlocked (retired; its knowledge point refunded). It calls only jade bats until its artifact
+	/// chain grows its spirits further (<see cref="JadeSpirit.StagesFor"/>: Jademancy 1, the beetle; Jademancy 2, the golem's
+	/// arm; the loong waits for future nodes).
 	/// <para>Built as vanilla's Abigail's Flower (decompiled 1.4.4: every use makes an invisible counter, projectile
 	/// 970, that takes the minion slot, and one visible Abigail, 963, with no slot of her own, grows with the
 	/// counters): every use makes a <see cref="JadeCoinCounter"/> (one slot); the visible <see cref="JadeSpirit"/>s
-	/// take none, and spirit k shows counters 4k+1. 4k+4 as a bat, a beetle, a golem's arm, a loong (<see
-	/// cref="JadeSpirit.FormOf"/>): the fifth use starts a second bat. Freeing a slot (vanilla sacrifices the oldest
+	/// take none, and spirit k shows the forms its artifact chain has taught (<see cref="JadeSpirit.FormOf"/>): with the bat
+	/// alone every use calls a new bat; with the beetle, every second use; with the golem's arm, every third. Freeing a slot (vanilla sacrifices the oldest
 	/// counter when another minion needs it) takes the youngest spirit a form back.</para>
 	/// </summary>
 	public class JadeCoin : CogpunkItem
 	{
-		public const int Damage = 18, UseTime = 36, ManaCost = 10;
+		public const int Damage = 15, UseTime = 36, ManaCost = 10;          // 0.19.0: 18 -> 15 (the forms rebalanced: JadeSpirit.FormDamage)
 
 		public override void SetStaticDefaults() {
 			ItemID.Sets.GamepadWholeScreenUseRange[Type] = true;
 			ItemID.Sets.LockOnIgnoresCollision[Type] = true;
 			ItemID.Sets.StaffMinionSlotsRequired[Type] = JadeCoinCounter.MinionSlots;
-			Item.ResearchUnlockCount = 1;
+			Item.ResearchUnlockCount = 0;                       // an artifact: never duplicated in Journey mode
+			Core.Systems.CogpunkSets.Artifact[Type] = true;
 		}
 
 		public override void SetDefaults() {
@@ -45,8 +51,8 @@ namespace Cogpunk.Content.Research.Summons
 			Item.shoot = ModContent.ProjectileType<JadeCoinCounter>();
 			Item.width = 40;
 			Item.height = 40;
-			Item.value = Item.buyPrice(platinum: 1);          // it is a platinum coin (sells for a fifth, as every item)
-			Item.rare = ItemRarityID.Orange;
+			Item.value = Item.buyPrice(platinum: 1);          // a platinum coin once (an artifact: never sold; the value only shows)
+			Item.rare = ModContent.RarityType<Artifacts.ArtifactRarity>();
 		}
 
 		public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback) {
@@ -75,14 +81,6 @@ namespace Cogpunk.Content.Research.Summons
 			tooltips.Insert(index + 1, new TooltipLine(Mod, "CritChance", crit + Lang.tip[41].Value));
 		}
 
-		/// <summary>Research-locked (Jade Menagerie): <see cref="ResearchRecipes"/> hides it until the node is unlocked.</summary>
-		public override void AddRecipes() {
-			CreateRecipe()
-				.AddIngredient(ItemID.PlatinumCoin)
-				.AddIngredient<Gems.Items.Jade>(8)
-				.AddTile(TileID.Anvils)
-				.Register();
-		}
 	}
 
 	/// <summary>The Jade Coin's buff: kept while any counter lives (as every minion buff).</summary>

@@ -10,9 +10,10 @@ ragged bottom edge where it tore; on it, in brown ink (oak), a header bar notche
 (a wide-brimmed hat, a bandana over the face, shoulders) and a reward line of dashes. No lettering (asked). Its outline is
 its own ramp (the darkest ivory, a step lighter on the lit sides).
 
-The marker (10 x 17 art, 4 frames): a brass exclamation mark whose dot is a little cog, lit from the top-left (a highlight
-down its left side, a shade down its right), gilt outline; frame 0 at rest, frames 1-3 a glint running down it (the C#
-plays them every so often and bobs it a pixel).
+The marker (10 x 20 art, 4 frames; 0.18.0, the brass one before it in previous/): an oxidised copper exclamation mark, a
+tapered bar over a round dot, crusted in verdigris with the copper rubbed bare on its top and lit edge, lit from the
+top-left, its outline its own ramps; frame 0 at rest, frames 1-3 a glint running down the worn edge (the C# plays them every
+so often and bobs it a pixel, drawn after the solid tiles so no block hides it).
 
 Outputs: Content/Secrets/Wanted/WantedPosterTile.png (the 2 x 2 tile sheet, 18 px stride), Content/Secrets/Wanted/
 WantedPosterIcon.png (the whole poster, the research node's icon), Content/Secrets/Wanted/QuestMarker.png.
@@ -95,52 +96,62 @@ def tile_sheet(img):
     return out
 
 
-BAR = ("...####...",
-       "..######..",
-       "..######..",
-       "..######..",
-       "...####...",
-       "...####...",
-       "....##....",
-       "....##....")
-COG_TOP, COG_C = 9, (4.5, 13.0)                              # the cog dot: its first row and its centre (art px)
-MARK_W, MARK_H = 10, 17
-GLINT = {1: ((3, 1), (4, 2)), 2: ((4, 4), (4, 5)), 3: ((2, 11), (3, 12))}
+# The quest marker (0.18.0, user: "rework the design for the exclamation mark for the wanted posters. It is not good quality and
+# it clips under blocks while floating. it should look like a exidated exclamation mark"; the brass one with a cog for its dot
+# is in previous/make_wanted_art_2026-12-04.py): oxidised copper, 10 x 20 art.
+BAR_W = (4, 6, 6, 6, 6, 6, 4, 4, 4, 4, 4, 2, 2)        # the bar's width a row: a rounded top, tapering in two steps
+DOT_W = (4, 6, 6, 6, 4)                                # the dot: round
+MARK_W, MARK_H = 10, 20
+DOT_TOP = 15
+VERD, COPPER = RAMP["verd"], RAMP["copper"]
+GLINT = {1: ((3, 1), (3, 2)), 2: ((3, 5), (4, 6)), 3: ((4, 9), (4, 10))}   # a glint running down the worn, lit edge
 
 
-def cog_cells():
-    """The dot: a little six-toothed cog (teeth where cos(6a) is high), its axle a dark hole (filled: a see-through hole read
-    as an eye at this size)."""
-    import math
+def mark_cells():
+    """(x, y) -> 'bar' or 'dot': both centred on the 10-pixel canvas."""
     cells = {}
-    for y in range(COG_TOP, MARK_H):
-        for x in range(MARK_W):
-            dx, dy = x + 0.5 - COG_C[0], y + 0.5 - COG_C[1]
-            r, a = math.hypot(dx, dy), math.atan2(dy, dx)
-            outer = 3.95 if math.cos(6 * a + 0.3) > 0.35 else 3.0
-            if r <= outer:
-                cells[(x, y)] = "hole" if r < 1.15 else "cog"
+    for y, w in enumerate(BAR_W):
+        for x in range(5 - w // 2, 5 + w // 2):
+            cells[(x, y)] = "bar"
+    for k, w in enumerate(DOT_W):
+        for x in range(5 - w // 2, 5 + w // 2):
+            cells[(x, DOT_TOP + k)] = "dot"
     return cells
 
 
 def marker(frame):
+    """Oxidised copper: verdigris crust over the metal, lit from the top-left (its lit side a step up the verdigris ramp, its
+    far side a step down); bare copper where it is worn smooth (the bar's rounded top, a run of its lit edge, the dot's
+    lit side, a step lighter at the very top-left); a darker run of patina down the shaded side; its outline its own ramps
+    (the darkest step on the far side, the next on the lit side); frames 1-3 a glint running down the worn edge."""
     p = Pix(MARK_W, MARK_H)
-    for y, row in enumerate(BAR):
-        filled = [x for x, ch in enumerate(row) if ch == "#"]
-        left, right = min(filled), max(filled)
-        for x in filled:
-            i = 8 if x == left or (x == left + 1 and right - left > 2) else 5 if x == right else 7
-            p.put(x, y, GILT, i)
-    for (x, y), kind in cog_cells().items():
-        if kind == "hole":
-            p.put(x, y, BRASS, 1, lock=True)
-            continue
-        lit = (x + 0.5 - COG_C[0]) + (y + 0.5 - COG_C[1])        # towards the top-left: negative
-        p.put(x, y, BRASS, 4 if lit < -1.5 else 2 if lit > 1.5 else 3)
+    cells = mark_cells()
+    for (x, y), kind in cells.items():
+        row = [cx for (cx, cy) in cells if cy == y]
+        left, right = min(row), max(row)
+        if kind == "bar":
+            if y <= 1 and x < right:
+                p.put(x, y, COPPER, 4 if (x == left and y == 1) or (x == left + 1 and y == 0) else 3)   # the worn top
+            elif x == left and 2 <= y <= 6:
+                p.put(x, y, COPPER, 3 if y <= 4 else 2)       # the lit edge rubbed bare
+            elif x == right and y >= 2:
+                p.put(x, y, VERD, 1)                          # the shaded side
+            elif x == right - 1 and 3 <= y <= 9 and right - left >= 4:
+                p.put(x, y, VERD, 1 if y % 3 else 2)          # a run of darker patina
+            else:
+                p.put(x, y, VERD, 3 if x == left else 2)
+        else:
+            k = y - DOT_TOP
+            if x <= left + 1 and k <= 2:
+                p.put(x, y, COPPER, 4 if (x, k) == (left, 1) or (x, k) == (left + 1, 0) else 3)
+            elif x == right or k == len(DOT_W) - 1:
+                p.put(x, y, VERD, 1)
+            else:
+                p.put(x, y, VERD, 2 if x > left + 1 else 3)
     p.outline()
     for (x, y) in GLINT.get(frame, ()):
         if p.get(x, y):
-            p.put(x, y, GILT, 9, lock=True)
+            p.put(x, y, COPPER, 4, lock=True)
     return p
 
 

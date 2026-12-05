@@ -144,10 +144,9 @@ def gate():
     for x in (2, 8, 16, 22):                                # pillars: solid through the lintels, background below them
         top = 6 if x in (8, 16) else 9                      # (user, 2026-11-26: the arches "have solid wall instead of
         p.vline(x, top, 10, "r")                            # background walls so the payer needs to break or go up arround
-        p.vline(x, 11, floor - 1, ".")                      # it"): air on the Cinnabar Panel Wall where people walk
-        p.put(x - 1, floor - 1, "(")                        # jade plinths
-        p.put(x, floor - 1, "f")
-        p.put(x + 1, floor - 1, ")")
+        p.vline(x, 11, floor - 1, ".")                      # it"): air on the Cinnabar Panel Wall where people walk, down
+        # to the terrace (0.18.0, user: "some bumps on the ground that generates and is visualy disruptive": the sloped
+        # plinths under each pillar, ( f ), are gone; the posts meet the flat floor)
     p.hline(8, 16, 7, "r")                                  # the main lintel, the plaque on it
     p.hline(10, 14, 6, "Y")
     p.put(9, 6, "r")
@@ -266,14 +265,19 @@ def pagoda(storeys=5):
     windows; over it a jade eave sweeping EAVE_OUT columns past the walls in ROOF_ROWS rows, its tips turned up, a red
     bracket beam under it and a Chinese lantern hanging under each tip; the top storey under a tall pointed roof, a gilt
     spire and the turning cog. The 2026-11-06 pagoda (small eaves, flagstone rooms) is in previous/."""
-    widths = [21, 19, 17, 15, 13][:storeys]
+    # 0.18.0 (user: "the top of pagoda tower isnt generating simetrically"): every width is even and the whole pagoda is
+    # mirrored about the line between columns 16 and 17 (MID). The turning cog is 6 wide and its gilt mast 2: on the
+    # 33-column pagoda before (odd widths, centred on column 16) they could only stand half a tile off its middle, the
+    # mast on the left two of the ridge's three gilt tiles.
+    widths = [22, 20, 18, 16, 14][:storeys]
     heights = [8, 7, 7, 6, 6][:storeys]
     roof_rows, eave_out, top_rows = 4, 5, 7
-    W = 21 + 2 * eave_out + 2                               # the ground storey's eave and a column either side: 33
+    W = 22 + 2 * eave_out + 2                               # the ground storey's eave and a column either side: 34
     H = 3 + sum(h + roof_rows for h in heights) + (top_rows - roof_rows) + 11 + 1
     p = Plan("Pagoda%d" % storeys, W, H)
     floor = H - 1
-    cx = W // 2
+    MID = W // 2                                            # the mirror line: columns MID - 1 and MID either side of it
+    cx = MID - 0.5                                          # roof()'s centre for an even width
     # a jade plinth with steps
     p.hline(1, W - 2, floor, "F")
     p.put(1, floor, "(")
@@ -285,12 +289,13 @@ def pagoda(storeys=5):
     p.hline(4, W - 5, y, "F")
     rooms = []
     for s_, (w, h) in enumerate(zip(widths, heights)):
-        x0, x1 = cx - w // 2, cx + w // 2
+        x0, x1 = MID - w // 2, MID + w // 2 - 1
         top = y - h
         last = s_ == storeys - 1
         p.rect(x0, top, x1, y - 1, "m")
-        for x in range(x0 + 5, x1 - 1, 5):
-            p.vline(x, top + 1, y - 1, ".")                  # the red posts (background)
+        for d in range(5, w // 2, 5):
+            p.vline(MID - d, top + 1, y - 1, ".")            # the red posts (background), in mirrored pairs
+            p.vline(MID - 1 + d, top + 1, y - 1, ".")
         p.hline(x0 + 1, x1 - 1, top + 1, ".")                # the beam under the ceiling
         p.vline(x0, top, y - 1, "R")
         p.vline(x1, top, y - 1, "R")
@@ -304,14 +309,15 @@ def pagoda(storeys=5):
         rows = top_rows if last else roof_rows
         half = w // 2 + eave_out
         roof(p, cx, top - rows + 1, 1 if last else w // 2 - 1, half, rows, gilt=last)
-        # the red bracket beam under the eave, outside the walls, and a lantern under each tip
-        for x in list(range(cx - half + 3, x0)) + list(range(x1 + 1, cx + half - 2)):
+        # the red bracket beam under the eave, outside the walls, and a lantern under each tip (2 wide: mirrored)
+        e0, e1 = MID - half, MID + half - 1                  # the eave's end columns
+        for x in list(range(e0 + 3, x0)) + list(range(x1 + 1, e1 - 2)):
             p.put(x, top + 1, "r")
-        p.put(cx - half + 1, top + 1, "O")
-        p.put(cx + half - 2, top + 1, "O")
+        p.put(e0 + 1, top + 1, "O")
+        p.put(e1 - 2, top + 1, "O")
         up = top - rows + 1
         if not last:
-            p.hline(cx - widths[s_ + 1] // 2, cx + widths[s_ + 1] // 2, up, "F")
+            p.hline(MID - widths[s_ + 1] // 2, MID + widths[s_ + 1] // 2 - 1, up, "F")
             # the stair: a landing half way up the room and a hole through the slab, platforms at the floor above,
             # on alternate sides so the climb zig-zags
             sx = x0 + 2 if s_ % 2 == 0 else x1 - 4
@@ -321,9 +327,9 @@ def pagoda(storeys=5):
             p.hline(sx, sx + 2, up, "=")
             p.hline(sx, sx + 2, y - 4, "=")
         y = up
-    # the spire: a gilt mast on the pointed roof's ridge, the turning cog standing on it
-    p.rect(cx - 1, y - 4, cx, y - 1, "Y")
-    p.put(cx - 3, y - 10, "Z")
+    # the spire: a gilt mast (2 wide) on the pointed roof's ridge (2 wide), the turning cog (6 wide) standing on it: all on MID
+    p.rect(MID - 1, y - 4, MID, y - 1, "Y")
+    p.put(MID - 3, y - 10, "Z")
     # furniture: a lantern in every room, a clock and a table on the ground floor, bookcases, the treasure at the top
     for s_, (x0, x1, top, bot) in enumerate(rooms):
         p.put(x0 + (x1 - x0) // 2, top + 2, "L")

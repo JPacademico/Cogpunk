@@ -8,6 +8,7 @@ using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -26,7 +27,8 @@ namespace Cogpunk.Content.Gems
 		public const int Stacks = 3, BossStacks = 6;
 		public const int PetrifyTicks = 150;
 		public const int WardTicks = 600;
-		public const int BossPetrifyLimit = 3;
+		public const int BossPetrifyLimit = 5;
+		public const int BossWardTicks = 15 * 60, BossWardStepTicks = 5 * 60;
 		public const float SlowPerStack = 0.05f;
 		public const float RequestRange = 3000f;      // a client may curse only NPCs this near its own player
 		public static readonly Color Jade = new(96, 214, 150);
@@ -34,16 +36,18 @@ namespace Cogpunk.Content.Gems
 		/// <summary>The curse's stacks on this NPC (the root's count for a body in parts; synced from the server).</summary>
 		public byte JadeStacks;
 
-		/// <summary>Server: how many times this NPC (the root of a body in parts) has been turned to jade. A boss or mini-boss
-		/// that reaches <see cref="BossPetrifyLimit"/> is immune to the curse for the rest of its life, which is the fight.</summary>
-		public byte Petrifications;
 		private float skip;
 		private bool wasPetrified;
+		private byte halfHits;                         // the hitter's client: hits of the Jade Cursed Glaives on this enemy (HalfHit)
 		private Rectangle petrifyFrame;
 
 		public override bool InstancePerEntity => true;
 
 		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) => lateInstantiation && !entity.townNPC;
+
+		public override void OnSpawn(NPC npc, IEntitySource source) {
+			JadeCurseFights.ResetSlot(npc.whoAmI);
+		}
 
 		/// <summary>The NPC a part belongs to (itself unless it is a linked part of a living whole).</summary>
 		public static NPC Root(NPC npc) {
@@ -66,6 +70,22 @@ namespace Cogpunk.Content.Gems
 			}
 		}
 
+		/// <summary>
+		/// The Jade Cursed Glaives' curse (0.18.0, user: "the weapon should aly jade curse at half efficiency (1 stack every 2
+		/// hits) since it attacks fast"): every second hit on the same enemy (the root of a body in parts) lays a stack (<see
+		/// cref="Hit"/>). Counted on the hitter's client, where vanilla works out a player's hit, so each player counts their own.
+		/// </summary>
+		public static void HalfHit(NPC npc) {
+			if (npc == null || !npc.active || !Root(npc).TryGetGlobalNPC(out JadeCurseNPC jade)) {
+				return;
+			}
+			if (++jade.halfHits < 2) {
+				return;
+			}
+			jade.halfHits = 0;
+			Hit(npc);
+		}
+
 		/// <summary>Server or singleplayer: one stack on the root; at its count, the whole body turns to jade and is warded.</summary>
 		public static void Apply(NPC npc) {
 			if (Main.netMode == NetmodeID.MultiplayerClient) {
@@ -73,40 +93,52 @@ namespace Cogpunk.Content.Gems
 			}
 			NPC root = Root(npc);
 			int curse = ModContent.BuffType<JadeCurse>(), stone = ModContent.BuffType<JadePetrified>(), ward = ModContent.BuffType<JadeWard>();
-			if (!root.active || root.buffImmune[curse] || root.HasBuff(ward) || root.HasBuff(stone)
+			if (!root.active || root.buffImmune[curse] || root.buffImmune[stone] || root.HasBuff(ward) || root.HasBuff(stone)
 				|| !root.TryGetGlobalNPC(out JadeCurseNPC jade)) {
 				return;
 			}
 			bool boss = CogpunkSets.IsBossOrMiniboss(root);
-			if (boss && jade.Petrifications >= BossPetrifyLimit) {
+			ref JadeCurseFights.BossWard fight = ref JadeCurseFights.For(root);
+			if (boss && fight.BlocksCurse(Main.GameUpdateCount)) {
 				return;
 			}
 			int need = boss ? BossStacks : Stacks;
 			jade.JadeStacks = (byte)Math.Min(byte.MaxValue, jade.JadeStacks + 1);
 			if (jade.JadeStacks >= need) {
 				jade.JadeStacks = 0;
-				jade.Petrifications = (byte)Math.Min(byte.MaxValue, jade.Petrifications + 1);
 				int index = root.FindBuffIndex(curse);
 				if (index >= 0) {
 					root.DelBuff(index);                         // synced (message 54) on the server
 				}
-				Turn(root, stone, PetrifyTicks);
-				Turn(root, ward, WardTicks);
+				root.AddBuff(stone, PetrifyTicks, quiet: true);
+				if (root.HasBuff(stone)) {
+					int wardTime = boss ? fight.RecordPetrification(Main.GameUpdateCount) : WardTicks;
+					Turn(root, stone, ward, wardTime);
+				}
 			}
 			else {
-				root.AddBuff(curse, CurseTicks);
+				root.AddBuff(curse, CurseTicks, quiet: true);
 			}
 			if (Main.netMode == NetmodeID.Server) {
+				NetMessage.SendData(MessageID.NPCBuffs, number: root.whoAmI);
 				ModContent.GetInstance<JadeCursePacket>().SendStacks(root.whoAmI, jade.JadeStacks);
 			}
 		}
 
-		/// <summary>A buff on the root and every living part linked to it (at most every NPC slot once).</summary>
-		private static void Turn(NPC root, int buff, int ticks) {
-			root.AddBuff(buff, ticks);
+		/// <summary>The root has turned to jade. Apply its ward and freeze and ward its linked parts.</summary>
+		private static void Turn(NPC root, int stone, int ward, int wardTime) {
+			if (wardTime > 0) {
+				root.AddBuff(ward, wardTime, quiet: true);
+			}
 			foreach (NPC part in Main.ActiveNPCs) {
 				if (part.whoAmI != root.whoAmI && part.realLife == root.whoAmI) {
-					part.AddBuff(buff, ticks);
+					part.AddBuff(stone, PetrifyTicks, quiet: true);
+					if (wardTime > 0) {
+						part.AddBuff(ward, wardTime, quiet: true);
+					}
+					if (Main.netMode == NetmodeID.Server) {
+						NetMessage.SendData(MessageID.NPCBuffs, number: part.whoAmI);
+					}
 				}
 			}
 		}
@@ -190,6 +222,78 @@ namespace Cogpunk.Content.Gems
 					d.noGravity = Main.rand.NextBool();
 					d.scale = 1.2f;
 				}
+			}
+		}
+	}
+
+	/// <summary>Server-side ward history. NPC slots survive a vanilla phase transform and reset when reused for a spawn.</summary>
+	internal sealed class JadeCurseFights : ModSystem
+	{
+		internal struct BossWard
+		{
+			internal int Petrifications { get; private set; }
+			private ulong blockedUntil;
+
+			internal readonly bool BlocksCurse(ulong tick) =>
+				Petrifications >= JadeCurseNPC.BossPetrifyLimit || tick < blockedUntil;
+
+			internal int RecordPetrification(ulong tick) {
+				Petrifications++;
+				if (Petrifications >= JadeCurseNPC.BossPetrifyLimit) {
+					return 0;    // the fifth petrification ends any further applications for this fight
+				}
+				int wardTime = JadeCurseNPC.PetrifyTicks + JadeCurseNPC.BossWardTicks
+					+ (Petrifications - 1) * JadeCurseNPC.BossWardStepTicks;
+				blockedUntil = tick + (ulong)wardTime;
+				return wardTime;
+			}
+		}
+
+		private static readonly BossWard[] slots = new BossWard[Main.maxNPCs];
+		private static BossWard eater, twins;
+
+		private static bool IsEater(int type) => type is NPCID.EaterofWorldsHead or NPCID.EaterofWorldsBody or NPCID.EaterofWorldsTail;
+		private static bool IsTwin(int type) => type is NPCID.Retinazer or NPCID.Spazmatism;
+
+		internal static ref BossWard For(NPC root) {
+			// These encounters have separate NPCs and the Eater can split into new heads during the fight.
+			if (IsEater(root.type)) {
+				return ref eater;
+			}
+			if (IsTwin(root.type)) {
+				return ref twins;
+			}
+			return ref slots[root.whoAmI];
+		}
+
+		internal static void ResetSlot(int index) {
+			if ((uint)index < slots.Length) {
+				slots[index] = default;
+			}
+		}
+
+		public override void ClearWorld() {
+			Array.Clear(slots);
+			eater = twins = default;
+		}
+
+		public override void PostUpdateNPCs() {
+			bool checkEater = eater.Petrifications > 0, checkTwins = twins.Petrifications > 0;
+			if (Main.netMode == NetmodeID.MultiplayerClient || !(checkEater || checkTwins)) {
+				return;
+			}
+			foreach (NPC npc in Main.ActiveNPCs) {
+				checkEater &= !IsEater(npc.type);
+				checkTwins &= !IsTwin(npc.type);
+				if (!checkEater && !checkTwins) {
+					return;
+				}
+			}
+			if (checkEater) {
+				eater = default;
+			}
+			if (checkTwins) {
+				twins = default;
 			}
 		}
 	}

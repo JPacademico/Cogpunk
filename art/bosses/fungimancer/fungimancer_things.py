@@ -1,5 +1,5 @@
-"""The Fungimancer's small things (2026-11-19, kept from v1 when the boss was redrawn on 2026-11-23): its spore bolt, the
-mushroom that bursts out of the ground, the tongue's tip, the treasure bag, the Rainbow Mushroom (item and tile)."""
+"""The Fungimancer's small things (D4): its spore bolt, the mushroom that bursts out of the ground, the tongue's tip,
+the treasure bag, and the redesigned Rainbow Mushroom (summon item and world tile)."""
 import math
 import os
 import sys
@@ -14,6 +14,10 @@ from westbots import finish  # noqa: E402
 from make_trashtr0m_art import to_image  # noqa: E402
 
 CA, SA, K, EM, DN, AE, SM, IV = (RAMP[k] for k in ("cactus", "sage", "crimson", "ember", "denim", "aether", "steam", "ivory"))
+GI, FEL, EMR, AM, PL, LE = (RAMP[k] for k in ("gilt", "fel", "emerald", "amethyst", "plum", "leather"))
+CYAN = (67, 221, 248)
+TEAL_MID = (12, 176, 161)
+TEAL_DARK = (5, 32, 51)
 
 
 # --- projectiles and things ------------------------------------------------------------------------------------------------
@@ -87,39 +91,166 @@ def bag():
     return to_image(cv.px, 0, 0, 16, 16)
 
 
-RAINBOW = (K[4], EM[3], RAMP["gilt"][8], CA[4], DN[5], AE[3])
+# Spectral bands from crown to rim: (lit, mid, shade, ramp-0 selective outline)
+PRISM_BANDS = (
+    (K[5], K[4], K[3], K[0]),
+    (EM[3], EM[2], EM[1], K[0]),
+    (GI[8], GI[7], GI[5], RAMP["brass"][0]),
+    (FEL[6], FEL[5], FEL[3], EMR[0]),
+    (CYAN, TEAL_MID, EMR[3], TEAL_DARK),
+    (AE[3], AE[2], AE[1], AE[0]),
+    (AM[5], AM[4], AM[3], PL[0]),
+)
 
 
-def rainbow_mushroom(w, cap_rx, cap_ry, stalk_h, cx, base):
-    """A glowing mushroom whose cap runs through the rainbow in bands (red at the crown to violet at the rim), a pale stalk."""
-    cv = Canvas()
-    cv.part(Xf(), Capsule((cx, base), (cx, base - stalk_h), 1.3, 1.1), "steam", lambda i: 2 if i.lx < cx - 0.2 else 1, rust=0.0)
-    top = base - stalk_h - 0.6
-    shape = Ellipse(cx, top, cap_rx, cap_ry) - Poly([(-5.0, top + 0.8), (w + 5.0, top + 0.8), (w + 5.0, base + 5.0), (-5.0, base + 5.0)])
-    cv.part(Xf(), shape, "steam", lambda i: 3, rust=0.0)
-    for (x, y), _ in list(cv.px.items()):
-        dx, dy = (x + 0.5 - cx) / cap_rx, (y + 0.5 - top) / max(cap_ry, 0.1)
-        if dy <= 0.2 and dx * dx + dy * dy <= 1.0:
-            r = math.sqrt(dx * dx + dy * dy)
-            band = min(len(RAINBOW) - 1, int(r * len(RAINBOW)))
-            edge = any((x + ox, y + oy) not in cv.px for ox, oy in ((1, 0), (-1, 0), (0, -1)))
-            cv.px[(x, y)] = RAMP["plum"][0] if edge else RAINBOW[band]
-    return cv
+def summon_item():
+    """Redesigned Rainbow Mushroom summon item (14 x 14 at 1x -> 28 x 28 at 2x):
+    An organic curved bell-parasol toadstool with a crown-to-rim prismatic spectrum, top-left spherical shading,
+    glowing pale spore spots, shadowed violet gill pleats under an arched rim, a curved ivory stem with annulus ring,
+    and soft band-matched ramp-0 selective outlines (zero harsh black outline)."""
+    w, h = 14, 14
+    px = {}
+    owner = {}
+
+    # 1. Curved ivory stalk with gentle S-taper and bulbous base (y = 7..12)
+    stalk_spans = {
+        7: (6, 7),
+        8: (5, 8),   # annulus ring skirt right under the gills
+        9: (6, 7),
+        10: (6, 8),
+        11: (5, 8),
+        12: (5, 8),
+    }
+    for y, (x0, x1) in stalk_spans.items():
+        for x in range(x0, x1 + 1):
+            u = (x - (x0 + x1) * 0.5) / max(1.0, (x1 - x0) * 0.5 + 0.2)
+            if y == 8:
+                c = IV[5] if x <= 6 else IV[3]
+            elif y == 9:
+                c = IV[3] if x == 6 else IV[2]
+            else:
+                c = IV[5] if u < -0.25 else IV[4] if u < 0.35 else IV[3]
+            px[(x, y)] = c
+            owner[(x, y)] = LE[0]
+
+    # 2. Arched gill underside cavity at y = 7..8 before cap overhangs
+    for x in range(3, 11):
+        y_gill = 7 if 4 <= x <= 9 else 8
+        px[(x, y_gill)] = AM[1] if x % 2 == 0 else PL[1]
+        owner[(x, y_gill)] = PL[0]
+
+    # 3. Bell-parasol cap silhouette (y = 1..8, flared scalloped eaves at y = 6..8, arched center at y = 6)
+    cap_spans = {
+        1: (5, 8),
+        2: (3, 10),
+        3: (2, 11),
+        4: (1, 12),
+        5: (1, 12),
+        6: (1, 12),
+    }
+    cap_pts = set()
+    for y, (x0, x1) in cap_spans.items():
+        for x in range(x0, x1 + 1):
+            cap_pts.add((x, y))
+    # Flared drooping side eaves (arching over the gills in the middle)
+    for x in (1, 2, 3, 10, 11, 12):
+        cap_pts.add((x, 7))
+    for x in (2, 11):
+        cap_pts.add((x, 8))
+
+    for (x, y) in cap_pts:
+        # Smooth dome spectrum flowing from upper-left crown down toward the flared rim
+        nx = (x - 6.5) / 6.2
+        ny = (y - 1.2) / 6.6
+        prog = min(0.999, max(0.0, ny * 0.78 + abs(nx) * 0.26 + nx * 0.08))
+        b_idx = min(len(PRISM_BANDS) - 1, int(prog * len(PRISM_BANDS)))
+        lit_c, mid_c, shd_c, out_c = PRISM_BANDS[b_idx]
+        light = -(nx * 0.68 + (ny - 0.35) * 0.62)
+        c = lit_c if light > 0.22 else mid_c if light > -0.22 else shd_c
+        px[(x, y)] = c
+        owner[(x, y)] = out_c
+
+    # Luminous spore spots & crown specular glint on the cap
+    for (sx, sy, sc) in ((4, 2, SM[3]), (5, 2, IV[5]), (3, 4, SM[3]), (8, 3, SM[3]), (10, 5, IV[5]), (6, 5, SM[3])):
+        if (sx, sy) in cap_pts:
+            px[(sx, sy)] = sc
+
+    # 4. Band-matched selective outline around the silhouette (1 px inside 14x14 bounds)
+    solid = set(px.keys())
+    for (x, y) in list(solid):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            qx, qy = x + dx, y + dy
+            if (qx, qy) not in solid and 0 <= qx < w and 0 <= qy < h:
+                # Top-left lit cap edge uses a softer deep tone rather than harsh dark
+                px[(qx, qy)] = owner[(x, y)]
+
+    return to_image(px, 0, 0, w, h)
+
+
+def _mini_rainbow_shroom(variant):
+    """One 8 x 8 (1x -> 16 x 16 game px) world-tile rainbow mushroom with curved rainbow cap & selective outline."""
+    px = {}
+    owner = {}
+    if variant == 0:
+        # Balanced bell mushroom
+        stalk = [(3, 5), (4, 5), (3, 6), (4, 6), (3, 7), (4, 7)]
+        cap = [(2, 1), (3, 1), (4, 1), (5, 1),
+               (1, 2), (2, 2), (3, 2), (4, 2), (5, 2), (6, 2),
+               (1, 3), (2, 3), (3, 3), (4, 3), (5, 3), (6, 3),
+               (1, 4), (2, 4), (5, 4), (6, 4)]
+        gills = [(3, 4), (4, 4)]
+        glint = (2, 2)
+    elif variant == 1:
+        # Tall slender mushroom
+        stalk = [(3, 4), (4, 4), (3, 5), (4, 5), (3, 6), (4, 6), (3, 7), (4, 7)]
+        cap = [(3, 0), (4, 0),
+               (2, 1), (3, 1), (4, 1), (5, 1),
+               (1, 2), (2, 2), (3, 2), (4, 2), (5, 2), (6, 2),
+               (1, 3), (2, 3), (5, 3), (6, 3)]
+        gills = [(3, 3), (4, 3)]
+        glint = (3, 1)
+    else:
+        # Wide low parasol mushroom
+        stalk = [(3, 6), (4, 6), (3, 7), (4, 7)]
+        cap = [(2, 2), (3, 2), (4, 2), (5, 2),
+               (1, 3), (2, 3), (3, 3), (4, 3), (5, 3), (6, 3),
+               (0, 4), (1, 4), (2, 4), (3, 4), (4, 4), (5, 4), (6, 4), (7, 4),
+               (0, 5), (1, 5), (6, 5), (7, 5)]
+        gills = [(2, 5), (3, 5), (4, 5), (5, 5)]
+        glint = (2, 3)
+
+    for (x, y) in stalk:
+        px[(x, y)] = IV[5] if x == 3 else IV[3]
+        owner[(x, y)] = LE[0]
+    for (x, y) in gills:
+        px[(x, y)] = AM[1] if x % 2 == 0 else PL[0]
+        owner[(x, y)] = PL[0]
+    min_y = min(y for _, y in cap)
+    max_y = max(y for _, y in cap)
+    span_y = max(1.0, max_y - min_y + 0.6)
+    for (x, y) in cap:
+        prog = min(0.999, max(0.0, (y - min_y) / span_y * 0.8 + abs(x - 3.5) / 4.2 * 0.25))
+        b_idx = min(len(PRISM_BANDS) - 1, int(prog * len(PRISM_BANDS)))
+        lit_c, mid_c, shd_c, out_c = PRISM_BANDS[b_idx]
+        px[(x, y)] = lit_c if x <= 3 else mid_c if x <= 5 else shd_c
+        owner[(x, y)] = out_c
+    px[glint] = SM[3]
+
+    solid = set(px.keys())
+    for (x, y) in list(solid):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            qx, qy = x + dx, y + dy
+            if (qx, qy) not in solid and 0 <= qx < 8 and 0 <= qy < 8:
+                px[(qx, qy)] = owner[(x, y)]
+    return px
 
 
 def tile_sheet():
     """Three rainbow mushrooms (1 x 1 tile each, 8 x 8 at 1x, 9 px apart: 18 at 2x) of different heights."""
     out = Image.new("RGBA", (27, 9), (0, 0, 0, 0))
-    for k, (rx, ry, sh) in enumerate(((3.4, 2.6, 2.6), (3.0, 2.4, 3.6), (3.6, 2.8, 2.0))):
-        cv = rainbow_mushroom(8, rx, ry, sh, 3.8, 7.6)
-        for (x, y), c in cv.px.items():
+    for k in range(3):
+        px = _mini_rainbow_shroom(k)
+        for (x, y), c in px.items():
             if 0 <= x < 8 and 0 <= y < 8:
                 out.putpixel((x + k * 9, y), c + (255,))
     return out
-
-
-def summon_item():
-    cv = rainbow_mushroom(14, 6.0, 4.6, 5.0, 7.0, 13.0)
-    return to_image(cv.px, 0, 0, 14, 14)
-
-

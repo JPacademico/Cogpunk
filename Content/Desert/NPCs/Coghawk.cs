@@ -40,6 +40,7 @@ namespace Cogpunk.Content.Desert.NPCs
 		public const float KnockbackResist = 0.7f;
 		public const float HoverHeight = 10f * 16f, HoverSide = 8f * 16f;
 		public const float HoverSpeed = 4.5f, HoverAccel = 0.14f;
+		private const float HoverSideDeadband = 24f;
 		public const int SwoopCooldown = 150;
 		public const float SwoopRange = 32f * 16f;
 		public const int WindupTicks = 30;
@@ -128,6 +129,7 @@ namespace Cogpunk.Content.Desert.NPCs
 					NPC.velocity.Y = Math.Max(NPC.velocity.Y - 0.3f, -HoverSpeed);
 					if (IsAuthority && Timer >= RecoverTicks) {
 						ChangeState((int)Phase.Hover);
+						NPC.ai[2] = NPC.Center.X < target.Center.X ? -1f : 1f;
 					}
 					FaceMotion(NPC.direction == 0 ? -1 : NPC.direction);
 					break;
@@ -138,18 +140,36 @@ namespace Cogpunk.Content.Desert.NPCs
 		}
 
 		private void DoHover(Player target) {
-			float side = NPC.Center.X >= target.Center.X ? 1f : -1f;
+			float offset = NPC.Center.X - target.Center.X;
+			// ai[2] holds the perch side during hover. A crossing must clear the deadband to change it.
+			float side = NPC.ai[2];
+			if (IsAuthority && (side == 0f || offset * side < -HoverSideDeadband)) {
+				NPC.ai[2] = side = offset < 0f ? -1f : 1f;
+				NPC.netUpdate = true;
+			}
+			if (side == 0f) {
+				side = offset < 0f ? -1f : 1f;    // a new client may see the NPC before the server picks its side
+			}
 			Vector2 goal = target.Center + new Vector2(side * HoverSide, -HoverHeight + (float)Math.Sin(Timer * 0.05f) * 12f);
 			if (NPC.collideX || NPC.collideY) {
 				goal.Y -= 64f;                               // blocked by the ground or a wall: up and over
 			}
-			Vector2 want = (goal - NPC.Center).SafeNormalize(Vector2.Zero) * HoverSpeed;
+			Vector2 toGoal = goal - NPC.Center;
+			float goalDist = toGoal.Length();
+			Vector2 want = Vector2.Zero;
+			if (goalDist > 2f) {
+				// Smooth arrival damping near the perch prevents overshooting and rapid horizontal velocity flips.
+				float speed = goalDist < 48f ? HoverSpeed * (goalDist / 48f) : HoverSpeed;
+				want = toGoal / goalDist * speed;
+			}
 			NPC.velocity = Vector2.Lerp(NPC.velocity, want, HoverAccel);
-			FaceMotion(target.Center.X >= NPC.Center.X ? 1 : -1);
+
+			NPC.direction = NPC.spriteDirection = side < 0f ? 1 : -1;
+
 			if (IsAuthority && Timer >= SwoopCooldown && Vector2.DistanceSquared(target.Center, NPC.Center) < SwoopRange * SwoopRange
 				&& Collision.CanHitLine(NPC.position, NPC.width, NPC.height, target.position, target.width, target.height)) {
 				ChangeState((int)Phase.Windup);
-				NPC.ai[2] = target.Center.X >= NPC.Center.X ? 1f : -1f;   // the side it swoops towards (synced with the change)
+				NPC.ai[2] = -side;
 			}
 		}
 

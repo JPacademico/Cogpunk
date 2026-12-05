@@ -25,8 +25,8 @@ namespace Cogpunk.Content.Gems.Items
 		public const int Damage = 19, UseTime = 32, Mana = 6, BarCost = 10, JadeCost = 8;
 		public const float ShotSpeed = 8f, Knockback = 4.25f;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs((int)(JadeCurseNPC.SlowPerStack * 100f), JadeCurseNPC.Stacks,
-			JadeCurseNPC.PetrifyTicks / 60f, JadeCurseNPC.WardTicks / 60, JadeCurseNPC.BossStacks, JadeCurseNPC.BossPetrifyLimit);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(JadeCurseNPC.BossPetrifyLimit,
+			JadeCurseNPC.BossWardTicks / 60, JadeCurseNPC.BossWardStepTicks / 60);
 
 		public override void SetStaticDefaults() {
 			Item.staff[Type] = true;                            // drawn turned 45 degrees in the hand, as vanilla's staffs

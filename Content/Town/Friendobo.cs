@@ -21,12 +21,9 @@ using Terraria.Utilities;
 namespace Cogpunk.Content.Town
 {
 	/// <summary>
-	/// The Last Ghedalari, Cogpunk's first town NPC: the last of the Ghedalari, a tall blue-skinned people with long
-	/// swept-back ears, glowing eyes without pupils and hoofed legs bent backwards, dressed in the gold of a culture
-	/// that built in stepped stone (a sun-disc collar, stepped gold pauldrons and belt plate, a red and teal
-	/// loincloth, gold greaves) and armed with a spear. He was the Friendo-bot (an old bartender robot) until, and
-	/// the Friendobô: the class, its textures and saves keep the old name <c>Friendobo</c>, as Westworld keeps
-	/// <c>OldBrassTown</c>. The Ghedalari are a seed of the mod's lore.
+	/// The Last Ghedalari, Cogpunk's first town NPC. He is young, and adult Ghedalari stand taller than humans.
+	/// He wears Ghedalar gold, the metal his people worked into their halls, adornments and weapons. They practiced
+	/// spirit magic and were skilled warriors. The class, textures and saves retain the name <c>Friendobo</c>.
 	/// <para>He moves into a free house once someone in the world has researched "Who is he?" in the Mystery of the
 	/// Past. His shop is the Friendo-bot's: Rusted Cogs and Rusted Scrap at <see cref="ScrapPrice"/> copper each,
 	/// the Steam Injector, and each boss's summon once that boss has been beaten, at the items' own value.</para>
@@ -45,6 +42,7 @@ namespace Cogpunk.Content.Town
 		/// <summary>His lines as chat text in the Ghedalari script (<see cref="Secrets.GhedalariScript.Phrases"/>), built once.</summary>
 		private static string[] lines;
 		private static string witchDoctorLine, dryadLine;
+		private static readonly string[] LoreKeys = { "Lore.Youth", "Lore.Gold", "Lore.SpiritMagic" };
 		private static readonly string[] GoreNames = { "Friendobo_GoreHead", "Friendobo_GoreArm", "Friendobo_GoreLeg" };
 		/// <summary>The party hat sits on his gold crest: vanilla puts it at the hitbox's top plus this (down); the crest rises
 		/// over his hitbox as the old top hat did.</summary>
@@ -141,8 +139,8 @@ namespace Cogpunk.Content.Town
 
 		/// <summary>
 		/// He speaks only Ghedalari: each line is a phrase of runes drawn by the <c>[ghd]</c> chat tag (<see
-		/// cref="Secrets.GhedalariTagHandler"/>); a rune the player has learned on a translated stone shows its picture
-		/// when hovered.
+		/// cref="Secrets.GhedalariTagHandler"/>). The first three phrases show a translation after the player completes
+		/// Who is he? Learned runes still show their pictograms on hover.
 		/// </summary>
 		public override string GetChat() {
 			if (lines == null) {
@@ -155,8 +153,11 @@ namespace Cogpunk.Content.Town
 				dryadLine = Secrets.GhedalariScript.ChatTag(Secrets.GhedalariScript.DryadPhrase);
 			}
 			WeightedRandom<string> chat = new();
-			foreach (string line in lines) {
-				chat.Add(line);
+			bool canTranslate = Main.LocalPlayer.GetModPlayer<Research.ResearchPlayer>().Has(Research.ResearchNodes.WhoIsHe);
+			for (int k = 0; k < lines.Length; k++) {
+				chat.Add(canTranslate && k < LoreKeys.Length
+					? lines[k] + "\n" + Language.GetTextValue(this.GetLocalizationKey(LoreKeys[k]))
+					: lines[k]);
 			}
 			if (NPC.FindFirstNPC(NPCID.WitchDoctor) >= 0) {
 				chat.Add(witchDoctorLine, 0.6);

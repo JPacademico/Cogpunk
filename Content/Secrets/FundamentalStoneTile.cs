@@ -23,9 +23,11 @@ namespace Cogpunk.Content.Secrets
 	/// can take it away: it can't be mined, hammered, blown up, swapped, washed or burnt away, and the block it
 	/// stands on can't be mined or swapped from under it either. Right-click (within reach) to read it: a line of
 	/// runes appears over it (<see cref="FundamentalStoneReading"/>).
-	/// <para><b>The shield</b>: while its guardian lives (<see cref="FundamentalStones.Sealed"/>) a dome of aether
-	/// light stands over the stone (<c>FundamentalShield.png</c>, 6 frames, its lattice drifting up, drawn after the
-	/// tiles and added onto them, pulsing; a mote now and then), the cursor names it sealed and a right click only
+	/// <para><b>The shield</b>: while its guardian lives (<see cref="FundamentalStones.Sealed"/>) a bubble of aether
+	/// light stands over the stone (0.18.0: a lattice dome until then). With the Color or White lighting modes a scene filter
+	/// draws it lit and mirroring the world round it (<see cref="FundamentalShieldFilter"/>); otherwise, and as the filter
+	/// fades, its sprite (<c>FundamentalShield.png</c>, 6 frames, the film shimmering round its rim, drawn after the
+	/// tiles and added onto them, pulsing; a mote now and then). The cursor names it sealed and a right click only
 	/// hums back. When the guardian dies the dome is gone for good, shattering for whoever is looking (a burst of
 	/// light and the glass sound, once per client: <see cref="ResetShields"/>).</para>
 	/// <para><b>Awake</b>: a stone woken in its order glows gold (<c>_Awake</c>, the same cuts) and lights its slate
@@ -40,8 +42,8 @@ namespace Cogpunk.Content.Secrets
 		public const int Width = 4, Height = 6;
 		public const int StyleWidth = Width * 18;                // frame px per style
 
-		public const int ShieldW = 104, ShieldH = 128, ShieldFrames = 6, ShieldGap = 2;   // FundamentalShield.png (game px)
-		public const int ShieldStoneX = 20, ShieldStoneY = 32;   // the stone's top-left inside the shield's frame
+		public const int ShieldW = 132, ShieldH = 136, ShieldFrames = 6, ShieldGap = 2;   // FundamentalShield.png (game px)
+		public const int ShieldStoneX = 34, ShieldStoneY = 40;   // the stone's top-left inside the shield's frame
 		public const int ShieldFrameTicks = 6;
 		public const float ShieldOpacity = 0.55f;
 
@@ -189,7 +191,9 @@ namespace Cogpunk.Content.Secrets
 		/// what is behind it (alpha 0), pulsing; drawn on the screen at 60 fps (a custom non-solid point: no off-screen
 		/// range to add).</summary>
 		public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch) {
-			if (shield?.IsLoaded != true) {
+			FundamentalShieldFilter.Saw(i, j);                             // the lit bubble, where the filter runs
+			float share = FundamentalShieldFilter.SpriteShare;
+			if (shield?.IsLoaded != true || share <= 0f) {
 				return;
 			}
 			int frame = (int)(Main.GameUpdateCount / ShieldFrameTicks % ShieldFrames);
@@ -199,7 +203,7 @@ namespace Cogpunk.Content.Secrets
 			}
 			float pulse = 0.8f + 0.2f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f + i * 0.31f);
 			Vector2 at = new(i * 16 - (int)Main.screenPosition.X - ShieldStoneX, j * 16 - (int)Main.screenPosition.Y - ShieldStoneY);
-			spriteBatch.Draw(shield.Value, at, source, new Color(255, 255, 255, 0) * (ShieldOpacity * pulse), 0f, Vector2.Zero, 1f,
+			spriteBatch.Draw(shield.Value, at, source, new Color(255, 255, 255, 0) * (ShieldOpacity * pulse * share), 0f, Vector2.Zero, 1f,
 				SpriteEffects.None, 0f);
 		}
 

@@ -66,10 +66,11 @@ namespace Cogpunk.Content.Secrets
 
 		private static short W(Word w) => (short)w;
 
+		// The first three lines go with the youth, gold and spirit-magic translations in Friendobo.GetChat.
 		public static readonly short[][] Phrases = {
 			new[] { W(Word.Ghedalari), W(Word.One), Gap, W(Word.Dot), Gap, W(Word.Many), W(Word.Not) },
-			new[] { W(Word.You), Gap, W(Word.Eat), Gap, W(Word.Lake), W(Word.Bee), Gap, W(Word.Arrow), Gap, W(Word.Happy) },
-			new[] { W(Word.Ghedalari), Gap, W(Word.Eat), Gap, W(Word.Gold), Gap, W(Word.Arrow), Gap, W(Word.Not), W(Word.Happy) },
+			new[] { W(Word.Ghedalari), W(Word.Gold), Gap, W(Word.Stone), Gap, W(Word.Arrow), Gap, W(Word.Dot), Gap, W(Word.Gold), W(Word.Not) },
+			new[] { W(Word.Ghedalari), W(Word.Many), Gap, W(Word.Rod), W(Word.Arrow), Gap, W(Word.Sun), Gap, W(Word.Dot), Gap, W(Word.One) },
 			new[] { W(Word.Stone), Gap, W(Word.Sleep), Gap, W(Word.Dot), Gap, W(Word.Stone), Gap, W(Word.Not), W(Word.Eat) },
 			new[] { (short)(Sigil + FundamentalStones.Westworld), W(Word.Stone), Gap, W(Word.Sleep), Gap, W(Word.Dot), Gap, W(Word.You),
 				Gap, W(Word.Rod), Gap, W(Word.Arrow), Gap, W(Word.Lake), W(Word.Bee) },

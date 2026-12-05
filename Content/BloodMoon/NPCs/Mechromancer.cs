@@ -22,7 +22,8 @@ using R = Cogpunk.Content.BloodMoon.NPCs.MechromancerRigData;
 namespace Cogpunk.Content.BloodMoon.NPCs
 {
 	/// <summary>
-	/// Mechromancer (Mecromante), a Blood Moon mini-boss.
+	/// Mechromancer (Mecromante), a Hardmode Blood Moon mini-boss (0.18.0, user: "mechromancer who should now spawn only on
+	/// hardmode bloodmoon"; any Blood Moon after Skeletron until then: its numbers went up to match, my call).
 	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the ticks since its last cast, <c>ai[3]</c>
 	/// since its last summon (every side counts; the server's values ride each sync); the server targets, decides,
 	/// fires and marks the graves; the drift runs on every side from synced positions; the floating eyes are drawing
@@ -34,8 +35,8 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 	{
 		private enum Phase { Float, Cast, Summon, Leave }
 
-		public const int Life = 1500, ContactDamage = 0, Defense = 18;
-		public const int CogDamage = 44;                                   // Expert, each
+		public const int Life = 6000, ContactDamage = 0, Defense = 24;    // 0.18.0: Hardmode (1500 / 18 before)
+		public const int CogDamage = 70;                                   // Expert, each (44 before 0.18.0)
 		public const int Volley = 3;
 		public const float CogSpeed = 7.5f, CogSpread = 0.17f;              // ~10 degrees between cogs
 		public const int CastTelegraph = 40;                                // >= 30 at T0-T4
@@ -138,9 +139,9 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 			NPC.aiStyle = -1;
 		}
 
-		/// <summary>The Blood Moon on the surface at night, after Skeletron (T3), one at a time.</summary>
+		/// <summary>The Blood Moon on the surface at night, in Hardmode (0.18.0), one at a time.</summary>
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) {
-			if (!Main.bloodMoon || Main.dayTime || !NPC.downedBoss3 || spawnInfo.Invasion || spawnInfo.PlayerSafe || spawnInfo.Water
+			if (!Main.bloodMoon || Main.dayTime || !Main.hardMode || spawnInfo.Invasion || spawnInfo.PlayerSafe || spawnInfo.Water
 				|| !spawnInfo.Player.ZoneOverworldHeight || NPC.AnyNPCs(Type)) {
 				return 0f;
 			}

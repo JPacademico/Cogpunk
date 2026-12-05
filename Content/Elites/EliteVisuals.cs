@@ -92,7 +92,9 @@ namespace Cogpunk.Content.Elites
 			Vector2 center = npc.Center - screenPos + new Vector2(0, npc.gfxOffY);
 			int hits = EliteNPC.GetShieldHits(npc);
 			if (rings?.IsLoaded == true) {
-				DrawAuras(npc, spriteBatch, center, opacity);
+				if (!EliteAuras.ShaderReady) {
+					DrawAuras(npc, spriteBatch, center, opacity);              // the fallback: the aura shader draws them (0.18.0)
+				}
 				if (hits > 0) {
 					Vector2 radius = new(npc.width * 0.5f + 10f, npc.height * 0.5f + 10f);
 					DrawRing(spriteBatch, center, radius, BubbleColor, opacity * 0.8f, dashed: false);
@@ -180,6 +182,7 @@ namespace Cogpunk.Content.Elites
 			return bobClock;
 		}
 
+		/// <summary>The auras as dashed sprite rings: only when the aura shader is missing (<see cref="EliteAuras"/>).</summary>
 		private static void DrawAuras(NPC npc, SpriteBatch spriteBatch, Vector2 center, float opacity) {
 			float radius = EliteEffects.AuraRadius;
 			if (EliteNPC.HasPower(npc, ElitePower.GuardAura)) {

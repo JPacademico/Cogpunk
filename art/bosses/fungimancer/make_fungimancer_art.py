@@ -1,51 +1,7 @@
-"""Source for the Fungimancer (D4), v4 2026-11-23: the 2x2 version, in three parallax planes. Run from the repo root:
+"""Source for the Fungimancer (D4), v5 2026-12-05: 2x2 three-plane parallax rig with clean plane separation and
+anatomical channeling arm/torso transitions. Run from the repo root:
 
     python -P art/bosses/fungimancer/make_fungimancer_art.py [--preview FILE] [--planes FILE]
-
-User, 2026-11-23 (after v3, the reference read at its own 8 px grid): "before this (using this base model) redesign/make a
-version of the fungimancer to the expected 2x2 pixel doubling that terraria mods uses. it has to keep core details like
-collors and the mushroom cap and head/eyes/belly/frog hand colors, just adapt it ... the current perspective and arm position
-is fine" and "work on paralax sectioning animation for him using the base sprite as base, animation frames and transitions
-with atenttion and you can remove the blue silluete effect he has".
-
-1. The model at half the resolution (`half_model`): v3's base (reference/fungimancer_base_2026-11-23.png, 125 x 103, the user's
-   reference on its grid) reduced 2x2 -> 1 by part, not by colour: each base pixel is given its material (skin, belly, red
-   hands and frills, pink arm, the mushroom cap, the outline, the blue rim light); the blue rim (the "blue silhouette") is
-   dropped, or takes its neighbours' material where it lies inside the body; each new pixel takes its block's commonest
-   material and that material's ramp step nearest its block's lightness, then a 3x3 vote per material removes lone specks
-   (the ramp bands stay); a 1 px outline goes round the outside; the base's dark lines between parts
-   stay where two or more of a block's pixels were dark; outlines and those lines take the darkest tone of their own part
-   (dark green, dark red, dark teal: vanilla's coloured outlines; the face keeps the base's near-black). Then the stamps: HEAD (both eyes, the forehead, the
-   open grin with its teeth and tongue: a straight reduction loses them) and SEAT (the orb's empty ring in the cap closed).
-   Colours: only the base's own (its 48 are in art/palettes/cogpunk.gpl as Fungimancer 0-47).
-2. Its planes (`split_planes`): FAR, the raised (casting) arm and hand, behind the body, carried 4 px further under the shoulder
-   so a parallax shift never opens a gap; NEAR, the pink arm on its chest with its red hand, and the red hand resting on its
-   belly, in front; MIDDLE, the rest (head, belly, frills, back leg, the far foot, the mushroom cap), filled in under the
-   near parts (each hole takes the nearest middle colour in its row) so they can slide over it. In game the far and near
-   planes shift with the camera (DepthLayers, up to Fungimancer.MaxParallax), the far one a little darker.
-3. Every frame is the model with its parts moved by whole pixels (no resampling: the pixels never flicker), eased. The
-   2026-11-25 fight (user: his eight mechanics; "the best one is the one i send on this prompt image, just fix the arm colors to
-   match the body like the other arm, only the hand is suposed to be red"): the raised near arm is the far arm's own pixels
-   mirrored (RAISE_AXIS, RAISE_DY) in their own colours (green skin, red hand), CHEST_PATCH fills the chest it uncovers, and
-   SWING adds in-betweens so no pose jumps:
-     Idle 0-5       a breath (the upper body rises a pixel over the belly), the raised hand waving a pixel, the frills' tips
-                    lifting; 5 is a blink (the C# plays 0 1 2 3 2 1 and the blink)
-     Cast 6-11      the orbit's summoning gesture: wind-up, raise, gather, fling, follow-through, recover
-     Croak 12-16    the throat sac swells, swells, full, croaks (the mouth wide), sinks (the defeat's croak)
-     Fizzle 17-18   dazed: eyes squeezed shut, the hand drooping (the stun and the defeat's start)
-     Intro 19-20    eyes shut, then open
-     Raise 21-22    the near hand raised quickly to cast (the delayed spells)
-     Shake 23-26    the raised hand shaken (the spell gathering at the fingers)
-     Release 27     the spell let go; Lower 28 the hand coming down
-     ArmsUp 29-31   both arms rising for the channel; Hold 32-33 the strain (a pixel's tremble); ArmsDown 34-35 lowering
-   Overlays drawn over any pose (their two rows follow Lift, the breath): the BURP (Fungimancer_Burp.png: the throat and mouth
-   in 5 poses), the hypnotic EYES (Fungimancer_Eyes.png: a spinning rainbow pinwheel, 8 frames, during the channel) and the PUFF
-   of magic smoke of the defeat (Fungimancer_Puff.png, 8 frames over the body as it turns into a vanilla Frog).
-Outputs (Content/Bosses/Fungimancer/): Fungimancer.png (the middle plane), _Far.png, _Near.png, _Glow.png (grid sheets,
-COLUMNS wide, 1 px right of and under each cell at 1x), _Burp.png, _Eyes.png, _Puff.png, FungimancerRigData.cs,
-Fungimancer_Head_Boss.png, the fight's sprites (fungimancer_fight.py: spores, missile, polymorph bolt, the three mushrooms,
-the buff icons) and the small things (fungimancer_things.py). v1 (procedural), v2 (sculpted), v3 (the reference at full size)
-and the generator before the 2026-11-25 fight (make_fungimancer_art_2026-11-25a.py) are in previous/.
 """
 import argparse
 import math
@@ -65,15 +21,15 @@ import fungimancer_fight as fight  # noqa: E402
 
 OUT = "Content/Bosses/Fungimancer/"
 BASE = os.path.join(HERE, "reference", "fungimancer_base_2026-11-23.png")
+MODEL_CACHE = os.path.join(HERE, "fungimancer_model_1x.png")
 COLUMNS = 4
 AE, SM = RAMP["aether"], RAMP["steam"]
 
 # ==========================================================================================================================
 # 1. The model at half resolution
 # ==========================================================================================================================
-# The base's colours by material (all 48 are the base's own)
 OUTLINE = {(8, 4, 6), (7, 11, 28)}
-RIM = {(67, 221, 248), (74, 136, 244), (92, 172, 237), (36, 80, 141)}          # the blue rim light: dropped
+RIM = {(67, 221, 248), (74, 136, 244), (92, 172, 237), (36, 80, 141)}
 SEAT_C = {(5, 32, 51), (10, 47, 71), (6, 67, 88), (8, 100, 114), (11, 135, 137), (12, 176, 161)}
 SKIN_C = {(22, 36, 17), (25, 56, 10), (38, 79, 7), (52, 105, 7), (75, 138, 13), (112, 188, 34), (109, 121, 11), (39, 89, 58),
           (106, 155, 126)}
@@ -83,7 +39,7 @@ BELLY_C = {(56, 74, 54), (81, 99, 72), (106, 124, 89), (129, 146, 104), (130, 13
 RED_C = {(54, 5, 11), (84, 7, 16), (117, 10, 17), (151, 14, 21), (188, 24, 23), (229, 52, 26), (243, 129, 43), (201, 177, 44),
          (229, 191, 190)}
 PINK_C = {(152, 21, 58), (216, 30, 62), (230, 38, 97)}
-RAMPS = {                                                                       # dark to light, from the base
+RAMPS = {
     "skin": ((25, 56, 10), (38, 79, 7), (52, 105, 7), (75, 138, 13), (112, 188, 34)),
     "belly": ((56, 74, 54), (106, 124, 89), (157, 174, 129), (191, 195, 140), (223, 229, 187), (236, 240, 210)),
     "red": ((84, 7, 16), (117, 10, 17), (151, 14, 21), (188, 24, 23), (229, 52, 26), (243, 129, 43)),
@@ -91,21 +47,16 @@ RAMPS = {                                                                       
     "seat": ((10, 47, 71), (6, 67, 88), (8, 100, 114), (11, 135, 137), (12, 176, 161)),
 }
 DARK, SEAT_DARK = (8, 4, 6), (5, 32, 51)
-# the silhouette's outline: the darkest tone of the part it closes (vanilla's coloured outlines, never black); the base's own
-RIM_OF = {"skin": (22, 36, 17), "belly": (22, 36, 17), "red": (54, 5, 11), "pink": (54, 5, 11), "seat": SEAT_DARK}
-OUTLINES = {DARK, SEAT_DARK, (22, 36, 17), (54, 5, 11)}
+SKIN_OUT, RED_OUT = (22, 36, 17), (54, 5, 11)
+RIM_OF = {"skin": SKIN_OUT, "belly": SKIN_OUT, "red": RED_OUT, "pink": RED_OUT, "seat": SEAT_DARK}
+OUTLINES = {DARK, SEAT_DARK, SKIN_OUT, RED_OUT}
 
-# the stamps' letters
-C = {"K": DARK, "g": (25, 56, 10), "h": (38, 79, 7), "i": (52, 105, 7), "j": (75, 138, 13), "k": (112, 188, 34),
+C = {"K": DARK, "G": SKIN_OUT, "g": (25, 56, 10), "h": (38, 79, 7), "i": (52, 105, 7), "j": (75, 138, 13), "k": (112, 188, 34),
      "1": (56, 74, 54), "2": (106, 124, 89), "3": (157, 174, 129), "4": (191, 195, 140), "5": (223, 229, 187), "6": (236, 240, 210),
      "r": (84, 7, 16), "s": (117, 10, 17), "t": (151, 14, 21), "u": (188, 24, 23), "v": (229, 52, 26), "w": (243, 129, 43),
      "P": (152, 21, 58), "Q": (216, 30, 62), "R": (230, 38, 97), "n": SEAT_DARK, "A": (10, 47, 71), "B": (6, 67, 88),
-     "C": (8, 100, 114), "D": (11, 135, 137), "E": (12, 176, 161), "y": (201, 177, 44), "W": (229, 191, 190), "m": (54, 5, 11)}
+     "C": (8, 100, 114), "D": (11, 135, 137), "E": (12, 176, 161), "y": (201, 177, 44), "W": (229, 191, 190), "m": RED_OUT}
 
-# The face, drawn by hand at this size (x20..37, y5..16; ' ' keeps the reduction, '.' clears): the far eye (x21-25) and
-# the near eye (x32-37), orange irises lit from the top-left (a pale glint, a yellow lit side), round dark pupils; the
-# forehead between them under the frill that arches over the near eye; the snout; the open grin: the upper lip's line, the
-# dark maw with two teeth hanging in it, the pink tongue, the lower lip, the pale throat.
 HEAD = (
     "         KvusKK...",
     "         KvvKKKKK.",
@@ -121,7 +72,7 @@ HEAD = (
     ".K23KKKKK55545hiij",
 )
 HEAD_AT = (20, 5)
-SEAT = (                                                    # x49..60, y45..50: the cap closed where the orb was cut out
+SEAT = (
     "AAAAABBnAAn.",
     "BBCCCBBBBAAn",
     "BCDDCCBBBAAn",
@@ -131,7 +82,6 @@ SEAT = (                                                    # x49..60, y45..50: 
 )
 SEAT_AT = (49, 45)
 
-# Mouth states (x20..37, y13..17), over HEAD's grin: 1 is HEAD's own; 2 the jaw dropped a pixel; 3 two (the tongue is out)
 MOUTH_AT = (20, 13)
 MOUTH = {
     2: (".KKKKKKKKKKKKhgggg",
@@ -146,10 +96,9 @@ MOUTH = {
         "  .23KrrrrK5554   ",
         "   .3KKKKK55      "),
 }
-# Eyes shut: each eye's inside (far x22-24 y8-10, near x33-36 y7-10) becomes its lid: lit skin, the shut line, shade
 BLINK = {(22, 8): "jjj", (22, 9): "KKK", (22, 10): "iii", (33, 7): "kjjj", (33, 8): "jjjj", (33, 9): "KKKK", (33, 10): "iiii"}
 TIGHT = {(22, 8): "jjj", (22, 9): "KKK", (22, 10): "KiK", (33, 7): "jjjj", (33, 8): "KjjK", (33, 9): "KKKK", (33, 10): "iKKi"}
-EYES = ((22, 8, 25, 11), (33, 7, 37, 11))                    # the irises' boxes (their colours glow)
+EYES = ((22, 8, 25, 11), (33, 7, 37, 11))
 EYE_GLOW = {C["w"], C["v"], C["u"], C["t"], C["y"], C["6"]}
 
 
@@ -184,12 +133,16 @@ def stamp(px, at, rows):
 
 
 def half_model():
-    """The base reduced 2x2 -> 1 by material, outlined, then stamped (see the docstring). Canvas: (W0, H0), 1 px margin."""
+    if not os.path.exists(BASE) and os.path.exists(MODEL_CACHE):
+        im = Image.open(MODEL_CACHE).convert("RGBA")
+        p = im.load()
+        px = {(x, y): p[x, y][:3] for y in range(im.height) for x in range(im.width) if p[x, y][3]}
+        return px, im.size
     im = Image.open(BASE).convert("RGBA")
     p = im.load()
     bw, bh = im.size
     lab = {(x, y): (material(p[x, y][:3], y), p[x, y][:3]) for y in range(bh) for x in range(bw) if p[x, y][3]}
-    for _ in range(3):                                   # rim light inside the body takes its neighbours' material
+    for _ in range(3):
         for (x, y), (m, c) in list(lab.items()):
             if m != "rim":
                 continue
@@ -210,14 +163,14 @@ def half_model():
             if not mats:
                 continue
             top = Counter(s[0] for s in mats).most_common(1)[0][0]
-            thin = top in ("red", "pink")                # frills and fingers: one pixel of red keeps them
+            thin = top in ("red", "pink")
             if len(mats) < (1 if thin else 2) or (len(mats) == 1 and nd >= 2 and not thin):
                 continue
             mat[(X, Y)] = top
             cs = [s[1] for s in mats if s[0] == top]
             level[(X, Y)] = sum(lum(c) for c in cs) / len(cs)
     idx = {q: min(range(len(RAMPS[m])), key=lambda i: abs(lum(RAMPS[m][i]) - level[q])) for q, m in mat.items()}
-    for _ in range(2):                                   # a 3x3 vote per material: lone specks go, bands stay
+    for _ in range(2):
         new = {}
         for (x, y), m in mat.items():
             near = [idx[(x + dx, y + dy)] for dx in (-1, 0, 1) for dy in (-1, 0, 1) if mat.get((x + dx, y + dy)) == m]
@@ -225,16 +178,16 @@ def half_model():
             new[(x, y)] = best if n >= 4 and idx[(x, y)] != best and near.count(idx[(x, y)]) <= 1 else idx[(x, y)]
         idx = new
     px = {q: RAMPS[m][idx[q]] for q, m in mat.items()}
-    for (x, y), m in mat.items():                        # the base's dark lines between parts, in the part's darkest
+    for (x, y), m in mat.items():
         if dark.get((x, y), 0) >= 2 and any(mat.get(q) not in (None, m) for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
             px[(x, y)] = RIM_OF[m]
-    for (x, y), m in list(mat.items()):                  # the outline, outside the silhouette: each part's own darkest
+    for (x, y), m in list(mat.items()):
         for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             if q not in mat and q not in px:
                 px[q] = RIM_OF[m]
     stamp(px, HEAD_AT, HEAD)
     stamp(px, SEAT_AT, SEAT)
-    for (x, y), c in list(px.items()):                   # the stamps' near-black on the silhouette: their part's darkest
+    for (x, y), c in list(px.items()):
         if c == DARK and any(q not in px for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
             near = Counter(material(px[q], 99 if px[q] in SEAT_C else 0) for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
                            if q in px and px[q] not in OUTLINES)
@@ -246,28 +199,120 @@ def half_model():
 MODEL, (W0, H0) = half_model()
 
 # ==========================================================================================================================
-# 2. The planes
+# 2. The planes (cleanly separated so neither parallax nor channeling leaves any arm residue on the body)
 # ==========================================================================================================================
 REDS = set(RAMPS["red"]) | {C["y"], C["W"], C["m"]}
 PINKS = set(RAMPS["pink"])
 SKINS = set(RAMPS["skin"])
-BREATH_SPLIT = 26             # the upper body (above this row) rises on a breath; the row under it is repeated
-HAND_TOP = 15                 # the raised arm: its hand above this row moves whole, its forearm bends below it
-CHEST_LOW = 32                # the chest arm's hand ends on this row; the hand resting on the belly starts under it
-SHOULDER = 28                 # ...down to here, where it goes behind the body
+BREATH_SPLIT = 26
+HAND_TOP = 15
+SHOULDER = 28
 
 
 def far_arm(x, y):
-    return (y <= SHOULDER and x <= (21 if y >= 20 else 19)) or (x <= 21 and y <= 4) or (x == 20 and 5 <= y <= 9)
+    """The raised left (far) arm and casting hand, including the thumb/palm right-edge outline at x == 20 (y 5..11) so
+    moving the hand left never leaves dark outline pixels stranded beside the snout."""
+    if y <= 4 and x <= 21:
+        return True
+    if x == 20 and 5 <= y <= 11:
+        return True
+    return y <= SHOULDER and x <= (21 if y >= 20 else 19)
 
 
-def near_region(x, y, c):
-    """The pink arm on its chest (with its red hand) and the red hand on its belly: their red/pink pixels."""
-    if 38 <= x <= 51 and 16 <= y <= CHEST_LOW and (c in PINKS or (y >= 27 and c in REDS)):
-        return "chest"
-    if 33 <= x <= 50 and CHEST_LOW < y <= 48 and (c in REDS or c in PINKS):
-        return "hand"
-    return None
+def is_dorsal_frill_tip(x, y, c):
+    """The red dorsal frill tips on the back of his head/neck (never part of the near arm)."""
+    if c not in REDS and c not in OUTLINES:
+        return False
+    return (y <= 18 and x >= 52) or (y in (19, 20) and x >= 58)
+
+
+def resting_near_arm(x, y, c):
+    """The COMPLETE resting near arm: both the pink/red forearm & hand resting across his chest (x 39..51, y 18..32) AND
+    the bent green upper arm & elbow jutting out to x = 62 (x 49..62, y 19..30). Hind webbed foot (y >= 33) stays on MID
+    with the mushroom pad it stands on so parallax never slides toes off the ankle."""
+    if is_dorsal_frill_tip(x, y, c):
+        return False
+    if y == 18:
+        return 48 <= x <= 51
+    if y == 19:
+        return 47 <= x <= 55
+    if y == 20:
+        return 47 <= x <= 58
+    if 21 <= y <= 28:
+        return 44 <= x <= 62
+    if y == 29:
+        return 40 <= x <= 62
+    if y == 30:
+        return 39 <= x <= 61
+    if y == 31:
+        return 39 <= x <= 47
+    if y == 32:
+        return 41 <= x <= 42
+    return False
+
+
+# Right-side back/ribcage outer X per row (y 18..32) when the resting arm is lifted off the torso:
+# smoothly connects the neck under the frills (52 at y=18) down into the hip (57 at y=31..32).
+TORSO_RIGHT = {
+    18: 51,
+    19: 52,
+    20: 53,
+    21: 54,
+    22: 54,
+    23: 55,
+    24: 55,
+    25: 55,
+    26: 56,
+    27: 56,
+    28: 56,
+    29: 56,
+    30: 57,
+    31: 57,
+    32: 57,
+}
+
+
+def sculpt_clean_torso(mid):
+    """Fills and reshapes the torso under the resting near arm (y = 18..32) so MID has a clean, anatomically rounded
+    pale-belly-to-green-ribcage transition with ZERO leftover red/pink/outline arm pixels."""
+    # Remove the two tiny stray orange reduction specks on the upper belly
+    for stray in ((41, 18), (43, 21)):
+        if stray in mid:
+            mid[stray] = C["3"]
+
+    for y, xr in TORSO_RIGHT.items():
+        # Clear any pixel past xr on this row except dorsal frill tips
+        for x in range(38, W0):
+            c = mid.get((x, y))
+            if c is not None and not is_dorsal_frill_tip(x, y, c) and x > xr:
+                del mid[(x, y)]
+
+        # Belly-to-green-side boundary curves gently with the ribcage
+        skin_start = xr - (6 if y <= 21 else 7 if y <= 28 else 8)
+        for x in range(38, xr + 1):
+            cur = mid.get((x, y))
+            if cur is not None and is_dorsal_frill_tip(x, y, cur):
+                continue
+            # Preserve clean existing belly pixels on the left unless missing or contaminated by arm colours/outlines
+            contaminated = cur is None or cur in REDS or cur in PINKS or cur in OUTLINES
+            if x < skin_start - 3 and not contaminated:
+                continue
+
+            if x == xr:
+                mid[(x, y)] = C["G"]
+            elif x >= xr - 2:
+                mid[(x, y)] = C["g"]
+            elif x >= xr - 4:
+                mid[(x, y)] = C["h"]
+            elif x >= skin_start:
+                mid[(x, y)] = C["i"] if x >= skin_start + 1 else C["j"] if y <= 25 else C["2"]
+            elif x == skin_start - 1:
+                mid[(x, y)] = C["2"] if y >= 28 else C["3"]
+            elif x == skin_start - 2:
+                mid[(x, y)] = C["3"] if y >= 29 else C["4"]
+            else:
+                if contaminated:
+                    mid[(x, y)] = C["4"] if y <= 23 or y >= 29 else C["5"]
 
 
 def split_planes():
@@ -275,31 +320,15 @@ def split_planes():
     for (x, y), c in MODEL.items():
         if far_arm(x, y):
             far[(x, y)] = c
-        elif near_region(x, y, c):
+        elif resting_near_arm(x, y, c):
             near[(x, y)] = c
         else:
             mid[(x, y)] = c
-    for (x, y), c in list(mid.items()):                  # the near parts' outlines (dark next to them) go with them
-        if c in OUTLINES and any(q in near and near[q] not in OUTLINES for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
-            near[(x, y)] = c
-            del mid[(x, y)]
-    # under the near parts the middle plane is filled in (each hole: the nearest middle colour in its row, not an outline)
-    for _ in range(2):
-        for (x, y) in sorted(near, key=lambda q: q[1]):
-            if (x, y) in mid:
-                continue
-            best = None
-            for d in range(1, 12):
-                for q in ((x - d, y), (x + d, y)):
-                    c = mid.get(q)
-                    if c is not None and c not in OUTLINES and q not in near:
-                        best = c
-                        break
-                if best:
-                    break
-            if best and any(mid.get(q) for q in ((x, y - 1), (x, y + 1), (x - 1, y), (x + 1, y))):
-                mid[(x, y)] = best
-    # the far arm goes on 4 px under the shoulder (hidden by the body), so a parallax shift never opens a gap there
+
+    # Rebuild the clean torso underneath the resting near arm on MID (eliminates all idle & channeling residue)
+    sculpt_clean_torso(mid)
+
+    # Carry the far arm 4 px under the shoulder behind MID so camera parallax never opens a gap
     for y in range(17, SHOULDER + 1):
         edge = [x for (x, yy) in far if yy == y]
         if not edge:
@@ -308,22 +337,89 @@ def split_planes():
         c = far.get((xr - 1, y), far[(xr, y)])
         for k in range(1, 5):
             if (xr + k, y) in mid:
-                far.setdefault((xr + k, y), c if c not in OUTLINES else far[(xr, y)])
+                far.setdefault((xr + k, y), c if c not in OUTLINES else C["g"])
     return far, mid, near
 
 
 FAR0, MID0, NEAR0 = split_planes()
+
+
+def build_raised_near_arms():
+    """Builds the anatomically connected raised & mid-swing poses for the near (right) arm during Channel & Prism:
+    - Mirrors the far casting forearm & open red hand (green forearm, crimson hand) onto the right side
+    - Connects it seamlessly to a rounded green deltoid/shoulder emerging from UNDER the dorsal red frills (y >= 19)
+      with no harsh vertical cut across the chest or frills."""
+    axis, dy = 70, -4
+    raised = {}
+    for (x, y), c in FAR0.items():
+        if x > 18:
+            continue
+        rx, ry = axis - x, y + dy
+        # Keep only the forearm and open red hand above the elbow (ry <= 18); sculpt the elbow & shoulder cleanly below
+        if ry <= 18:
+            raised[(rx, ry)] = c
+
+    # Sculpted curved shoulder + bicep + upward elbow (y = 17..24) emerging naturally from the right upper ribcage (x 50..62)
+    shoulder_rows = {
+        17: (56, "GijjkiiG"),
+        18: (55, "GhijjkiiG"),
+        19: (51, "jiihijjjihG"),
+        20: (50, "ijjihijjiiG"),
+        21: (50, "iihhhiiiiGG"),
+        22: (51, "ihggggghhG"),
+        23: (52, "hgggggggG"),
+        24: (53, "GGGGGGGG"),
+    }
+    for y, (x0, row) in shoulder_rows.items():
+        for i, ch in enumerate(row):
+            raised[(x0 + i, y)] = C[ch]
+
+    # Mid-swing pose (used for ArmsUp1 and ArmsDown0): forearm & open red hand swept halfway up at shoulder/head height,
+    # anchored to the exact same shoulder under the dorsal frills!
+    swing_up = {}
+    for (x, y), c in FAR0.items():
+        if x <= 18 and y <= 16:
+            # Shift hand slightly further out and lower (midway between chest rest and full skyward raise)
+            rx, ry = (72 - x), y + 4
+            swing_up[(rx, ry)] = c
+    swing_bridge = {
+        19: (51, "jiihhGGGG"),
+        20: (50, "ijjiihjjiiG"),
+        21: (50, "iihhijjkjiGG"),
+        22: (51, "ihghijjjihG"),
+        23: (51, "hggghiiiihG"),
+        24: (52, "ggggghhhhG"),
+        25: (53, "GGGGGGGGG"),
+    }
+    for y, (x0, row) in swing_bridge.items():
+        for i, ch in enumerate(row):
+            swing_up[(x0 + i, y)] = C[ch]
+
+    # Slight follow-through difference for ArmsDown0 (1 px lower hand)
+    swing_down = {}
+    for (x, y), c in swing_up.items():
+        swing_down[(x, y + (1 if y <= 18 else 0))] = c
+    for x in range(56, 63):
+        if (x, 20) in swing_down and (x, 19) not in swing_down:
+            swing_down[(x, 19)] = swing_down[(x, 20)]
+
+    return raised, swing_up, swing_down
+
+
+NEAR_RAISED, NEAR_SWING_UP, NEAR_SWING_DOWN = build_raised_near_arms()
+RAISED_HAND = (70 - 13, 2 - 4)
+
 
 # ==========================================================================================================================
 # 3. Poses
 # ==========================================================================================================================
 MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 4, 9, 1
 W, H = W0 + 2 * MARGIN_X, H0 + MARGIN_TOP + MARGIN_BOTTOM
-SEAT_MID_X = 34                                          # under the seat's middle (the origin)
-OX, OY = MARGIN_X + SEAT_MID_X, MARGIN_TOP + H0 - 1      # the origin: under the cap's middle, on its last row
+SEAT_MID_X = 34
+OX, OY = MARGIN_X + SEAT_MID_X, MARGIN_TOP + H0 - 1
 THROAT = (28.0, 18.0)
 MOUTH_PT = (26.0, 14.0)
-HAND_POINT = (13, 2)                                     # the raised fingers' tips: its spells leave there
+HAND_POINT = (13, 2)
 SPROUTS = ((21, 23), (36, 21), (28, 31), (44, 27), (17, 34), (49, 15), (31, 40))
 SPROUT_CAP, SPROUT_LIGHT, SPROUT_STALK = C["E"], (67, 221, 248), C["W"]
 
@@ -333,8 +429,8 @@ class Pose:
                  tremble=0):
         self.breath, self.hand, self.magic, self.blink, self.sac = breath, hand, magic, blink, sac
         self.mouth, self.sprouts, self.frills, self.chest = mouth, sprouts, frills, chest
-        self.near_up = near_up            # the chest arm: 0 resting, 1 swinging up (a smear), 2 raised, 3 swinging down
-        self.tremble = tremble            # 0/1: both raised hands a pixel up (the channel's strain; never -1/+1)
+        self.near_up = near_up            # 0 resting, 1 swinging up, 2 raised, 3 swinging down
+        self.tremble = tremble            # 0/1: both raised hands tremble 1 px up
 
 
 def lift_upper(plane, b, keep_lower=True):
@@ -355,40 +451,60 @@ def lift_upper(plane, b, keep_lower=True):
 
 
 def move_hand(plane, dx, dy):
-    """The raised hand: rows above HAND_TOP move (dx, dy); the forearm below bends, each row moving the share of it that
-    its height up the arm gives (whole pixels), so the arm stays joined; a pixel the bend leaves open takes the one under it."""
+    """Pivots the raised far hand & vertical forearm (x <= 15 or y <= 19) cleanly from the elbow while keeping the
+    horizontal upper arm (x >= 16, y >= 20) solid and tear-free."""
     if not (dx or dy):
         return dict(plane)
     out = {}
-    span = SHOULDER - HAND_TOP
+    elbow_y = 22
+    span = elbow_y - HAND_TOP
     for (x, y), c in sorted(plane.items(), key=lambda kv: -kv[0][1]):
         if y <= HAND_TOP:
             f = 1.0
+        elif y <= elbow_y and x <= 16:
+            f = max(0.0, (elbow_y - y) / span)
+        elif x <= 18 and y <= 25:
+            # Gentle elbow follow without shearing horizontal bicep rows apart
+            f = 0.25 if (y <= 22 and dy < -2) else 0.0
         else:
-            f = max(0.0, (SHOULDER - y) / span)
+            f = 0.0
         out[(x + int(round(dx * f)), y + int(round(dy * f)))] = c
-    for (x, y), c in plane.items():                      # close gaps a bend opens in a column
-        if HAND_TOP - 2 <= y <= SHOULDER and (x, y) not in out:
-            up, down = out.get((x, y - 1)), out.get((x, y + 1))
-            if up and down:
-                out[(x, y)] = down
+
+    # Close any 1-2 px vertical gap opened along the forearm/wrist when dy < 0
+    for _ in range(2):
+        for x in range(6, 20):
+            for y in range(HAND_TOP - 5, elbow_y + 2):
+                if (x, y) not in out and (x, y - 1) in out and (x, y + 1) in out:
+                    out[(x, y)] = out[(x, y + 1)]
+    return out
+
+
+def tremble_near_raised(plane, dy):
+    """Lifts the raised near hand & forearm by `dy` px while keeping the shoulder (y >= 19) anchored on the torso."""
+    if not dy:
+        return dict(plane)
+    out = {}
+    for (x, y), c in sorted(plane.items(), key=lambda kv: kv[0][1]):
+        shift = dy if y <= 16 else 0
+        out[(x, y - shift)] = c
+    for x in range(53, 64):
+        for y in range(14, 19):
+            if (x, y) not in out and (x, y - 1) in out and (x, y + 1) in out:
+                out[(x, y)] = out[(x, y + 1)]
     return out
 
 
 def frill_wave(plane, k):
-    """The frills' tips (x >= 52, above the back's skin at row 19) rise k px, from x >= 57 one more: they wave on a breath."""
+    """The dorsal frills' tips wave upward on a breath without leaving disconnected tip pixels."""
     if not k:
         return dict(plane)
-
-    def tip(q, c):
-        return q[1] <= 18 and q[0] >= 52 and c in REDS | OUTLINES
     out = {}
     for (x, y), c in plane.items():
-        if tip((x, y), c):
+        if is_dorsal_frill_tip(x, y, c):
             out[(x, y - (k + (1 if x >= 57 else 0)))] = c
-    for q, c in plane.items():
-        if not tip(q, c):
-            out.setdefault(q, c)
+    for (x, y), c in plane.items():
+        if not is_dorsal_frill_tip(x, y, c):
+            out.setdefault((x, y), c)
     return out
 
 
@@ -400,7 +516,6 @@ def ellipse(cx, cy, rx, ry):
 
 
 def sac(plane, s, lift):
-    """The throat sac: a pale bubble under the chin, lit from the top-left, its lower edge outlined."""
     if s <= 0:
         return
     rx, ry = 2.5 + 3.5 * s, 1.5 + 2.5 * s
@@ -429,8 +544,6 @@ def stamp_shift(plane, at, rows, lift):
 
 
 def magic(glow, level, hand):
-    """Violet light gathering at the raised fingers: a cloud of motes round the tips (a golden-angle scatter), denser and
-    wider at level 2, a white core; in the glow sheet (full-bright)."""
     cx, cy = HAND_POINT[0] + hand[0], HAND_POINT[1] + hand[1]
     n = 7 + 6 * level
     for i in range(n):
@@ -441,7 +554,6 @@ def magic(glow, level, hand):
 
 
 def sprouts(plane, glow, n, lift):
-    """A glowing mushroom of the biome (3 px cap, its lit middle, a pale stalk) per spot, in the glow sheet."""
     shape = ((0, -2, SPROUT_CAP, True), (-1, -1, SPROUT_CAP, True), (0, -1, SPROUT_LIGHT, True), (1, -1, SPROUT_CAP, True),
              (-2, -1, DARK, False), (2, -1, DARK, False), (-1, 0, DARK, False), (0, 0, SPROUT_STALK, False),
              (1, 0, DARK, False), (0, 1, SPROUT_STALK, False))
@@ -453,59 +565,18 @@ def sprouts(plane, glow, n, lift):
                 glow[(x + dx, y + dy)] = c
 
 
-# --- the channel's raised near arm (2026-11-25) ------------------------------------------------------------------------
-# The user: "he stops and raises bot arms". The chest arm is raised by mirroring the far (raised) arm's own pixels round the
-# near shoulder: the same arm and hand drawing, so the pose is the model's own. Its colours are the far arm's (user, 2026-11-25,
-# on the first try's pink arm: "fix the arm colors to match the body like the other arm, only the hand is suposed to be red
-# not the whole arm"): green skin, a red hand. Its swing up and down is an in-between: the same arm, lower and further out.
-NEAR_SHOULDER = (49, 18)                 # where the chest arm leaves the body, under the frills
-RAISE_AXIS, RAISE_DY = 69, -5            # x' = RAISE_AXIS - x, y' = y + RAISE_DY (the far arm's root lands on the shoulder)
-RAISED_HAND = (RAISE_AXIS - 13, 2 + RAISE_DY)   # the raised near hand's fingertips (the far hand's HAND_POINT mirrored)
-
-
-def chest_arm(q, c):
-    return near_region(q[0], q[1], c) == "chest" or (c in OUTLINES and 37 <= q[0] <= 52 and 15 <= q[1] <= CHEST_LOW)
-
-
-def raised_near_arm():
-    out = {}
-    for (x, y), c in FAR0.items():
-        if x > 21:
-            continue                                     # the far arm's hidden root under the shoulder
-        out[(RAISE_AXIS - x, y + RAISE_DY)] = c          # its own colours: green skin, red hand
-    return out
-
-
-RAISED_NEAR = raised_near_arm()
-
-
-SWING = {1: (2, 8), 3: (3, 9)}            # the in-between of the swing up (1) and down (3): the raised arm, lower and out
-
-
-def chest_patch():
-    """The middle plane under the chest arm, for when the arm is raised: the outline and red pixels the arm used to hide
-    (its own outline left in the middle plane) take the nearest skin or belly colour in their row."""
-    patch = {}
-    for (x, y), c in MID0.items():
-        if not (37 <= x <= 53 and 14 <= y <= CHEST_LOW + 2) or not (c in OUTLINES or c in REDS or c in PINKS):
-            continue
-        if not any(chest_arm(q, NEAR0[q]) for q in ((x + dx, y + dy) for dx in (-2, -1, 0, 1, 2) for dy in (-1, 0, 1)) if q in NEAR0):
-            continue
-        best = None
-        for d in range(1, 10):
-            for q in ((x - d, y), (x + d, y)):
-                c2 = MID0.get(q)
-                if c2 is not None and c2 not in OUTLINES and c2 not in REDS and c2 not in PINKS:
-                    best = c2
-                    break
-            if best:
-                break
-        if best:
-            patch[(x, y)] = best
-    return patch
-
-
-CHEST_PATCH = chest_patch()
+def reshape_raised_shoulder(mid, b):
+    """Slightly lifts and rounds the right upper ribcage/axilla on MID when the near arm is swung up or raised so the
+    body contour naturally follows the upward pull of the arm."""
+    for (x, y, ch) in ((52, 18, "i"), (53, 18, "h"), (54, 18, "G"),
+                       (53, 19, "i"), (54, 19, "h"), (55, 19, "G")):
+        mid[(x, y - b)] = C[ch]
+    # Tuck the lower lateral ribcage in 1 px at y = 26..29 so the chest looks stretched upward during channeling
+    for y in (26, 27, 28, 29):
+        if (56, y) in mid:
+            del mid[(56, y)]
+            mid[(55, y)] = C["G"]
+            mid[(54, y)] = C["g"]
 
 
 def frame(p):
@@ -513,24 +584,18 @@ def frame(p):
     b = p.breath
     far = move_hand(lift_upper(FAR0, b), *p.hand)
     mid = frill_wave(lift_upper(MID0, b), p.frills)
-    near = {}
-    for (x, y), c in NEAR0.items():                      # the chest arm rides the breath; the belly hand stays
-        chest = chest_arm((x, y), c)
-        if chest and p.near_up:
-            continue                                     # raised or swinging: drawn below instead
-        near[(x, y - (b + p.chest if chest else 0))] = c
-    if p.near_up == 2:
-        for (x, y), c in RAISED_NEAR.items():            # raised over the frills, trembling a pixel with the far hand
-            near[(x, y - b - p.tremble)] = c
-    elif p.near_up in SWING:
-        dx, dy = SWING[p.near_up]
-        for (x, y), c in RAISED_NEAR.items():            # half way up (or down): the same arm, lower and further out
-            near[(x + dx, y + dy - b)] = c
-    if p.near_up:
-        for (x, y), c in CHEST_PATCH.items():            # the chest the arm uncovers
-            q = (x, y - b if y < BREATH_SPLIT else y)
-            if q in mid:
-                mid[q] = c
+
+    if p.near_up == 0:
+        # Entire resting arm rides the upper-body breath cleanly as one unit (zero detached outlines or mid residue)
+        shift_y = b + p.chest
+        near = {(x, y - shift_y): c for (x, y), c in NEAR0.items()}
+    else:
+        reshape_raised_shoulder(mid, b)
+        src = NEAR_RAISED if p.near_up == 2 else NEAR_SWING_UP if p.near_up == 1 else NEAR_SWING_DOWN
+        if p.near_up == 2 and p.tremble:
+            src = tremble_near_raised(src, p.tremble)
+        near = {(x, y - b): c for (x, y), c in src.items()}
+
     sac(mid, p.sac, b)
     face(mid, p, b)
     glow = {}
@@ -557,15 +622,11 @@ FRAMES = (
        ("Croak3", Pose(sac=0.8, mouth=3)), ("Croak4", Pose(sac=0.3))]
     + [("Fizzle0", Pose(blink="tight", mouth=2, hand=(1, 1))), ("Fizzle1", Pose(blink=True, mouth=3, hand=(2, 2)))]
     + [("Intro0", Pose(blink=True)), ("Intro1", Pose())]
-    # 2026-11-25, the delayed spells ("he raises quickly shakes his raised hand"): up in two frames, shaken (0/1 px, never
-    # -1/+1: D4 rule 17), the spell let go with a little fling, lowered
     + [("Raise0", Pose(breath=1, hand=(0, -2), magic=1)), ("Raise1", Pose(breath=1, hand=(0, -4), magic=2, mouth=2))]
     + [("Shake0", Pose(breath=1, hand=(0, -4), magic=2)), ("Shake1", Pose(breath=1, hand=(1, -4), magic=2)),
        ("Shake2", Pose(breath=1, hand=(0, -3), magic=2)), ("Shake3", Pose(breath=1, hand=(1, -3), magic=2))]
     + [("Release0", Pose(hand=(-2, -2), mouth=2, magic=1))]
     + [("Lower0", Pose(hand=(-1, 0)))]
-    # the channel ("he stops and raises bot arms"): a breath in, the chest arm swung up (a smear), raised with the far one
-    # higher, held trembling, swung down
     + [("ArmsUp0", Pose(hand=(0, -1), chest=1)), ("ArmsUp1", Pose(breath=1, hand=(0, -3), near_up=1, mouth=2)),
        ("ArmsUp2", Pose(breath=1, hand=(0, -4), near_up=2, mouth=2))]
     + [("Hold0", Pose(breath=1, hand=(0, -4), near_up=2, mouth=2)), ("Hold1", Pose(breath=1, hand=(0, -5), near_up=2, mouth=2, tremble=1))]
@@ -629,7 +690,7 @@ def write_rig(path):
         % (W * 2, H * 2, OX * 2, OY * 2, len(FRAMES), COLUMNS),
     ]
     for k in range(0, len(seq), 4):
-        lines.append("\t\tpublic const int " + ", ".join(seq[k:k + 4]) + ";")
+        lines.append("\t\tpublic const " + "int " + ", ".join(seq[k:k + 4]) + ";")
     lines += [
         "\t\tpublic const int BodyLeft = %d, BodyRight = %d, BodyTop = %d, BodyBottom = 0;" % (left * 2, right * 2, top * 2),
         "\t\tpublic const int MouthX = %d, MouthY = %d, ThroatX = %d, ThroatY = %d;" % (mx, my, tx, ty),
@@ -650,13 +711,11 @@ def write_rig(path):
     print("wrote", path)
 
 
-# --- overlays (2026-11-25) -----------------------------------------------------------------------------------------------
-FACE_BOX = (15, 11, 42, 29)              # model px (x0, y0, x1, y1 exclusive): the mouth and the throat, never the eyes
+FACE_BOX = (15, 11, 42, 29)
 BURP_POSES = (dict(sac=0.4), dict(sac=0.8), dict(sac=1.15), dict(sac=0.6, mouth=3), dict(sac=0.2, mouth=2))
 
 
 def crop_cell(px, box):
-    """`px` (cell coords) inside `box` (model coords; one more row on top for the breath) -> (cell, w, h, origin x, y)."""
     x0, y0, x1, y1 = box
     cx0, cy0 = x0 + MARGIN_X, y0 + MARGIN_TOP - 1
     w, h = x1 - x0, y1 - y0 + 1
@@ -665,8 +724,6 @@ def crop_cell(px, box):
 
 
 def burp_cells():
-    """The burp (user: "he quickly burps a pink ... projectile"; "can be performed on the midle of other attacks"): the throat
-    sac swelling and the mouth popping open, as an overlay of the middle plane's face over any body frame (its lift's row)."""
     rows = []
     for b in (0, 1):
         row = []
@@ -684,7 +741,6 @@ EYE_BOX = (21, 6, 38, 12)
 
 
 def ring_order(x0, y0, x1, y1):
-    """The border of a box, clockwise from its top-left pixel."""
     top = [(x, y0) for x in range(x0, x1)]
     right = [(x1 - 1, y) for y in range(y0 + 1, y1)]
     bottom = [(x, y1 - 1) for x in range(x1 - 2, x0 - 1, -1)]
@@ -693,8 +749,6 @@ def ring_order(x0, y0, x1, y1):
 
 
 def eye_cells():
-    """The hypnotic eyes (user: "during this time his eyes become spinnig rainbow colored hipotic pattern"): each iris's rim a
-    ring of the rainbow that steps round a pixel a frame (it spins), its middle cycling the other way; 8 frames, full-bright."""
     rows = []
     for b in (0, 1):
         row = []
@@ -713,10 +767,6 @@ def eye_cells():
 
 
 def prism_eye_cells():
-    """0.16.0, the prism (user: "during this his eyes becomes rainbow colored"): each iris a rainbow, its colours in diagonal
-    bands from the top-left that step one colour a frame (they run), the pupil kept dark in the middle and a pale glint at the
-    top-left, so they still read as his eyes and not as the channel's hypnotic pinwheel. Same cell, origin and two breath rows
-    as the hypnotic eyes (the C# draws it with the Eye* rig numbers); 8 frames, full-bright."""
     rows = []
     for b in (0, 1):
         row = []
@@ -726,9 +776,9 @@ def prism_eye_cells():
                 for y in range(y0, y1):
                     for x in range(x0, x1):
                         px[(x + MARGIN_X, y - b + MARGIN_TOP)] = RAINBOW[((x - x0) + (y - y0) - k) % len(RAINBOW)]
-                px[(x0 + MARGIN_X, y0 - b + MARGIN_TOP)] = SM[3]                     # the glint
+                px[(x0 + MARGIN_X, y0 - b + MARGIN_TOP)] = SM[3]
                 cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
-                px[(cx + MARGIN_X, cy - b + MARGIN_TOP)] = DARK                       # the pupil
+                px[(cx + MARGIN_X, cy - b + MARGIN_TOP)] = DARK
             row.append(crop_cell(px, EYE_BOX))
         rows.append(row)
     return rows
@@ -738,9 +788,6 @@ PUFF_W, PUFF_H, PUFF_FRAMES = 84, 76, 8
 
 
 def puff_cell(k, seed=11):
-    """The death's puff (user: "he should croack and puff transform into a default terraria frog critter"): a magic poof that
-    swells over him in three frames, billows, and thins away; built, not drawn (blobs x noise cut into bands: white at the core,
-    pink, violet at the edge), with sparkles. Origin: the body's (under the seat's middle)."""
     import random
     rnd = random.Random(seed)
     blobs = [(rnd.uniform(-24, 24), rnd.uniform(-52, -4), rnd.uniform(12, 18), rnd.uniform(0, math.tau)) for _ in range(13)]
@@ -766,7 +813,7 @@ def puff_cell(k, seed=11):
                 band += 1
             px[(x, y)] = bands[band]
     spr = random.Random(seed + 3)
-    for i in range(18):                                   # sparkles of the spell
+    for i in range(18):
         q = (int(ox + spr.uniform(-30, 30) * grow), int(oy - 26 + spr.uniform(-26, 22) * grow))
         if q in px and (i + k) % 3:
             px[q] = RAMP["ember"][3] if i % 2 else (67, 221, 248)
@@ -820,7 +867,7 @@ def export_all():
         for (x, y), c in puff_cell(k).items():
             puff.putpixel((x, k * (PUFF_H + 1) + y), tuple(c) + (255,))
     export(puff, OUT + "Fungimancer_Puff.png")
-    export(_shared_bag("Fungimancer"), OUT + "Items/FungimancerBag.png")   # 0.7.0: the shared vanilla-pattern bag
+    export(_shared_bag("Fungimancer"), OUT + "Items/FungimancerBag.png")
     export(things.summon_item(), OUT + "Items/RainbowMushroom.png")
     export(things.tile_sheet(), OUT + "Tiles/RainbowMushroomTile.png")
     fight.export_fight(OUT)
@@ -842,8 +889,6 @@ def sheet_preview(frames, path, sc=4, cols=6, names=None):
 
 
 def planes_preview(fr, path, sc=6):
-    """The three planes of one frame side by side, the composite, and the composite with the planes shifted one art pixel
-    each way (the in-game parallax at its widest: far one way, near the other), to check no gap opens."""
     def comp(dfar, dnear):
         out = {}
         for (x, y), c in fr[0].items():
@@ -878,16 +923,14 @@ def main():
     print("cell %d x %d (1x), %d frames, model %d x %d" % (W, H, len(FRAMES), W0, H0))
 
 
-
 def _shared_bag(name):
-    """The boss's treasure bag from art/bosses/make_boss_bags.py (0.7.0: every Cogpunk bag on vanilla 1.4's pattern; this
-    file's own old bag is kept above for reference only)."""
     import importlib.util
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "make_boss_bags.py")
     spec = importlib.util.spec_from_file_location("make_boss_bags", path)
     bags = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bags)
     return bags.bag(name)
+
 
 if __name__ == "__main__":
     main()

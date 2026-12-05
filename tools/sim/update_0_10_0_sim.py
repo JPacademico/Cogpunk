@@ -493,7 +493,7 @@ def scene_slash(out, font):
             canvas.paste(big, (k * (PW * S + 12), 34))
             x0 = k * (PW * S + 12)
             sweep = KB["Ticks"] if new else OLD_TICKS
-            label = ("0.10.0: %d ticks, eased, the phantom slash; %.1fx %d = %d a hit" % (
+            label = ("0.10.0 on: %d ticks, eased, the phantom slash; now %.1fx %d = %d a hit" % (
                 KB["Ticks"], KB["SlashMultiplier"], KB["Damage"], int(round(KB["SlashMultiplier"] * KB["Damage"]))) if new else
                 "0.9.0: %d ticks, linear, no trail; %dx %d = %d a hit" % (OLD_TICKS, OLD_MULT, OLD_DAMAGE, OLD_MULT * OLD_DAMAGE))
             gif.text(canvas, (x0 + 8, 8), label, fill=GOLD if new else (238, 241, 243))
