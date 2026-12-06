@@ -308,8 +308,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 				BossTitleSystem.Show(DisplayName, epithet, TitleHoldTicks);
 			}
 			if (Once(RumbleTicks + RiseTicks)) {
-				SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.45f }, NPC.Center);
-				Punch(NPC.Center, Vector2.UnitX, 9f, 40, "Cogpunk:TrashTr0mRoar");
+				SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.45f }, BodyCenter);
+				Punch(BodyCenter, Vector2.UnitX, 9f, 40, "Cogpunk:TrashTr0mRoar");
 			}
 			if (t >= RumbleTicks + RiseTicks && t % 15 == 0) {
 				SoundEngine.PlaySound(SoundID.Item22 with { Pitch = -0.4f, MaxInstances = 2 }, MouthWorld());
@@ -329,13 +329,13 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 					break;
 				case Phase.SlamWindup:
 					if (Once(1)) {
-						SoundEngine.PlaySound(SoundID.Item23 with { Pitch = -0.7f, Volume = 0.9f }, NPC.Center);   // hydraulics
+						SoundEngine.PlaySound(SoundID.Item23 with { Pitch = -0.7f, Volume = 0.9f }, BodyCenter);   // hydraulics
 					}
 					if (FarArmSlam && Once(2)) {
 						SlamImpact(SlamPoint(false));              // the near fist's blow (the state changed on its impact tick)
 					}
 					if (Once(FarArmSlam ? SecondSlamRaiseTicks : SlamRaiseTicks)) {
-						SoundEngine.PlaySound(SoundID.DD2_OgreAttack with { Pitch = FarArmSlam ? -0.1f : -0.3f }, NPC.Center);
+						SoundEngine.PlaySound(SoundID.DD2_OgreAttack with { Pitch = FarArmSlam ? -0.1f : -0.3f }, BodyCenter);
 					}
 					if (t % 4 == 0) {
 						SlamTelegraph();
@@ -420,11 +420,11 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 				return;
 			}
 			NPC.localAI[3] = 1f;
-			SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.6f }, NPC.Center);
-			SoundEngine.PlaySound(SoundID.Item34 with { Pitch = -0.4f }, NPC.Center);
-			Punch(NPC.Center, Vector2.UnitX, 10f, 36, "Cogpunk:TrashTr0mEnrage");
+			SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.6f }, BodyCenter);
+			SoundEngine.PlaySound(SoundID.Item34 with { Pitch = -0.4f }, BodyCenter);
+			Punch(BodyCenter, Vector2.UnitX, 10f, 36, "Cogpunk:TrashTr0mEnrage");
 			for (int i = 0; i < 40; i++) {
-				if (SafeSpawn.TryNewDust(NPC.position, NPC.width, NPC.height, i % 4 == 0 ? DustID.Torch : DustID.Smoke, out Dust d,
+				if (SafeSpawn.TryNewDust(BodyTopLeft, BodyWidth, BodyHeight, i % 4 == 0 ? DustID.Torch : DustID.Smoke, out Dust d,
 					0f, -2f, 80, new Color(238, 241, 243), 1.6f)) {
 					d.velocity *= 2f;
 					d.noGravity = true;
@@ -439,9 +439,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 			int t = (int)Timer;
 			if (Once(0)) {
-				SoundEngine.PlaySound(SoundID.NPCDeath14 with { Pitch = -0.5f }, NPC.Center);
-				SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.8f, Volume = 0.8f }, NPC.Center);
-				Punch(NPC.Center, Vector2.UnitX, 10f, 30, "Cogpunk:TrashTr0mDeath0");
+				SoundEngine.PlaySound(SoundID.NPCDeath14 with { Pitch = -0.5f }, BodyCenter);
+				SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.8f, Volume = 0.8f }, BodyCenter);
+				Punch(BodyCenter, Vector2.UnitX, 10f, 30, "Cogpunk:TrashTr0mDeath0");
 			}
 			if (t < DeathBlastTick && t % 11 == 0) {
 				SmallBlast();                              // the machine pops apart, part by part
@@ -452,15 +452,15 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 				GroundDebris(30);
 			}
 			if (Once(DeathDownTick)) {
-				SoundEngine.PlaySound(SoundID.Item34 with { Pitch = -0.8f }, NPC.Center);          // the last steam escapes
+				SoundEngine.PlaySound(SoundID.Item34 with { Pitch = -0.8f }, BodyCenter);          // the last steam escapes
 			}
 			if (t >= DeathDownTick && t % 3 == 0) {
 				ExhaustPuff(2);
 			}
 			if (Once(DeathBlastTick)) {
-				SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Pitch = -0.6f }, NPC.Center);
-				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.8f }, NPC.Center);
-				Punch(NPC.Center, Vector2.UnitY, 16f, 40, "Cogpunk:TrashTr0mDeath2");
+				SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Pitch = -0.6f }, BodyCenter);
+				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.8f }, BodyCenter);
+				Punch(BodyCenter, Vector2.UnitY, 16f, 40, "Cogpunk:TrashTr0mDeath2");
 				ThrowGores();                              // the defeat card follows from BossNPC (DefeatCardTick)
 			}
 		}
@@ -485,7 +485,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 				d.noGravity = true;                        // ember sparks mark where the fist will land (hostile colours)
 				d.velocity *= 0.3f;
 			}
-			if (CogpunkClientConfig.RollEffect() && SafeSpawn.TryNewDust(NPC.Center + new Vector2(-NPC.spriteDirection * 20f, -150f), 30, 20,
+			if (CogpunkClientConfig.RollEffect() && SafeSpawn.TryNewDust(BodyCenter + new Vector2(-NPC.spriteDirection * 20f, -150f), 30, 20,
 				DustID.Smoke, out Dust s, 0f, -1.5f, 100, new Color(195, 200, 205), 1.2f)) {
 				s.noGravity = true;                        // hydraulic steam from the raised arm
 			}
@@ -611,7 +611,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		private void SmallBlast() {
-			Vector2 at = NPC.Center + new Vector2(Main.rand.NextFloat(-150f, 150f), Main.rand.NextFloat(-110f, 90f));
+			Vector2 at = BodyCenter + new Vector2(Main.rand.NextFloat(-150f, 150f), Main.rand.NextFloat(-110f, 90f));
 			SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.2f, Volume = 0.55f, MaxInstances = 3 }, at);
 			for (int i = 0; i < 10; i++) {
 				if (SafeSpawn.TryNewDust(at - new Vector2(8f), 16, 16, i < 4 ? DustID.Torch : DustID.Smoke, out Dust d, 0f, 0f, 60, default, i < 4 ? 1.6f : 1.3f)) {
@@ -631,12 +631,12 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 				if (goreTypes[i] <= 0) {
 					continue;
 				}
-				Vector2 at = NPC.Center + new Vector2(Main.rand.NextFloat(-120f, 120f), Main.rand.NextFloat(-120f, 40f));
+				Vector2 at = BodyCenter + new Vector2(Main.rand.NextFloat(-120f, 120f), Main.rand.NextFloat(-120f, 40f));
 				Vector2 velocity = new(Main.rand.NextFloat(-7f, 7f), -Main.rand.NextFloat(5f, 11f));
 				SafeSpawn.TryNewGore(NPC.GetSource_Death(), at, velocity, goreTypes[i], out _);
 			}
 			for (int i = 0; i < 40; i++) {
-				if (SafeSpawn.TryNewDust(NPC.position, NPC.width, NPC.height, i % 3 == 0 ? DustID.Torch : DustID.Smoke, out Dust d, 0f, -2f, 60, default, 1.8f)) {
+				if (SafeSpawn.TryNewDust(BodyTopLeft, BodyWidth, BodyHeight, i % 3 == 0 ? DustID.Torch : DustID.Smoke, out Dust d, 0f, -2f, 60, default, 1.8f)) {
 					d.velocity *= 2.5f;
 				}
 			}
@@ -648,7 +648,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 			int sparks = NPC.life > 0 ? 3 : 30;
 			for (int i = 0; i < sparks; i++) {
-				if (SafeSpawn.TryNewDust(NPC.position, NPC.width, NPC.height, NPC.life > 0 ? DustID.Iron : DustID.Torch, out Dust d)) {
+				if (SafeSpawn.TryNewDust(BodyTopLeft, BodyWidth, BodyHeight, NPC.life > 0 ? DustID.Iron : DustID.Torch, out Dust d)) {
 					d.velocity *= NPC.life > 0 ? 1f : 3f;
 				}
 			}

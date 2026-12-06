@@ -7,7 +7,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Armor
 {
 	/// <summary>
-	/// Scrap armor effects that need per-player state: the leggings' softer landings and the set bonus cog volley.
+	/// Per-player state for the Scrap armor's set bonus cog volley.
 	/// <para>Cog volley: while the player moves, a timer fills; every <see cref="CogInterval"/> ticks of movement a
 	/// <see cref="ScrapCogProjectile"/> is lobbed. With an enemy in line of sight within <see cref="CogRange"/> it
 	/// is aimed at that enemy: the launch angle is the low arc that lands on it under the cog's gravity (<see
@@ -27,24 +27,14 @@ namespace Cogpunk.Content.Scrap.Armor
 		private const float BackOffset = 10f;               // the idle throw leaves from the player's back
 		private const float MinAimDistance = 8f;            // closer than this horizontally, aim as if it were this far
 		private const float Sin45 = 0.70710677f;
-		public const float FallDamageReduction = 0.5f;
 		private const float MovingSpeedSquared = 0.5f * 0.5f;
 		private static readonly Vector2 ChestOffset = new(0f, -4f);
-		private const int FallDamageSource = 0;              // PlayerDeathReason.ByOther(0) = falling (decompiled Player.Update)
 
 		public bool CogVolley;
-		public bool SoftLanding;
 		private int cogTimer;
 
 		public override void ResetEffects() {
 			CogVolley = false;
-			SoftLanding = false;
-		}
-
-		public override void ModifyHurt(ref Player.HurtModifiers modifiers) {
-			if (SoftLanding && modifiers.DamageSource.SourceOtherIndex == FallDamageSource) {
-				modifiers.FinalDamage *= 1f - FallDamageReduction;
-			}
 		}
 
 		public override void PostUpdate() {

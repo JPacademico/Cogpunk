@@ -59,6 +59,22 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 
 		public override void NetReceive(BinaryReader reader) => location = new Point(reader.ReadInt32(), reader.ReadInt32());
 
+		/// <summary>The highest intact trunk tile at the saved location, including the shorter cactus in older worlds.</summary>
+		internal bool TryGetCrown(out Point crown) {
+			crown = Point.Zero;
+			if (location == Point.Zero || !TileSafety.TryGetTile(location.X, location.Y, out Tile trunk)
+				|| !trunk.HasUnactuatedTile || trunk.TileType != ModContent.TileType<MetalCactusTile>()) {
+				return false;
+			}
+			for (int y = location.Y - (MetalCactusTile.Rows - 1); y <= location.Y; y++) {
+				if (TileSafety.TryGetTile(location.X, y, out Tile tile) && tile.HasUnactuatedTile && tile.TileType == trunk.TileType) {
+					crown = new Point(location.X, y);
+					return true;
+				}
+			}
+			return false;
+		}
+
 		public bool CanDiscover(Player player) {
 			if (location == Point.Zero || player.dead) {
 				return false;

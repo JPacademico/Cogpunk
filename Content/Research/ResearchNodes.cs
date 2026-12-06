@@ -190,7 +190,7 @@ namespace Cogpunk.Content.Research
 		public const float BasicsMiningSpeed = 0.05f;
 		public const float DoubleOreChance = 0.10f;
 		public const int MineAndCraftOres = 10;
-		public const float JoggerSpeed = 0.03f;
+		public const float JoggerSpeed = 0.05f;
 		public const int CogpunkerSteam = 10;
 		public const float SuperhotSpeedMultiplier = 1.20f, MechanistSpecializationDamageMultiplier = 1.05f;
 		public const int LooseWiresIntervalTicks = 30, LooseWiresSparkDamage = 35;
@@ -294,9 +294,8 @@ namespace Cogpunk.Content.Research
 				Reveal = static p => p.ZoneMarble || p.GetModPlayer<ResearchPlayer>().Earned(KnowledgeTasks.Marble),
 			});
 			Add(new ResearchNode {
-				Name = BundleUp, Branch = ResearchBranch.Gems, Column = -4, Row = 2, Cost = 1, IconItem = ModContent.ItemType<Weapons.BundleOfWands>(),
-				Requires = new[] { TheBasics },
-				Reveal = static p => ResearchWorld.AllGemStaffs,
+				Name = BundleUp, Branch = ResearchBranch.Gems, Column = -3, Row = 4, Cost = 1, IconItem = ModContent.ItemType<Weapons.BundleOfWands>(),
+				Requires = new[] { Rgbt }, Links = new[] { Rgbt },
 				Recipes = new[] { ModContent.ItemType<Weapons.BundleOfWands>() },
 			});
 			// Appended (a node's index is its sync bit)

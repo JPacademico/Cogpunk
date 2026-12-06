@@ -47,7 +47,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		private const int FireTrailW = 226, FireTrailH = 128, FireTrailPivotX = 102, FireTrailPivotY = 124;
 
 		private static Asset<Texture2D> saw, fire, trail, fireTrail;
-		private static int sawType = -1;
 
 		public override void Load() {
 			saw = DepthLayers.RequestOptional("Cogpunk/Content/Mechanist/Weapons/FiresawSwing");
@@ -58,19 +57,12 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override void Unload() {
 			saw = fire = trail = fireTrail = null;
-			sawType = -1;
 		}
 
 		public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.HeldItem);
 
-		public override bool GetDefaultVisibility(PlayerDrawSet drawInfo) {
-			if (sawType < 0) {
-				sawType = ModContent.ItemType<Firesaw>();
-			}
-			Player player = drawInfo.drawPlayer;
-			return drawInfo.shadow == 0f && player.itemAnimation > 0 && player.HeldItem.type == sawType && !player.dead && !player.frozen
-				&& !player.pulley;
-		}
+		public override bool GetDefaultVisibility(PlayerDrawSet drawInfo) => drawInfo.shadow == 0f
+			&& drawInfo.drawPlayer.GetModPlayer<FiresawPlayer>().Active;
 
 		protected override void Draw(ref PlayerDrawSet drawInfo) {
 			if (saw?.IsLoaded != true) {

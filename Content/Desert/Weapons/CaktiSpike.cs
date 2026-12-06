@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -17,6 +18,7 @@ namespace Cogpunk.Content.Desert.Weapons
 	{
 		public const float Flying = 0f, Stuck = 1f, Flung = 2f;
 		public const int BurstCount = 7;
+		public const int BurstDamageMultiplier = 4;
 		public const int StuckRefreshTicks = 3600;           // refreshed every tick while host lives (never vanishes after 5s)
 		public const float FlingSpeed = 9.5f;
 		public const int FlingTicks = 50;
@@ -27,6 +29,7 @@ namespace Cogpunk.Content.Desert.Weapons
 		private ref float Victim => ref Projectile.ai[1];
 		private ref float Heading => ref Projectile.ai[2];
 		private ref float VictimType => ref Projectile.localAI[0];
+		private int weaponDamage = Cakti.Damage;
 
 		public override void SetDefaults() {
 			Projectile.width = 8;
@@ -42,6 +45,12 @@ namespace Cogpunk.Content.Desert.Weapons
 		}
 
 		public override bool ShouldUpdatePosition() => State != Stuck;
+
+		public override void OnSpawn(IEntitySource source) {
+			if (source is EntitySource_ItemUse itemUse) {
+				weaponDamage = itemUse.Player.GetWeaponDamage(itemUse.Item);
+			}
+		}
 
 		public override void AI() {
 			Projectile.extraUpdates = State == Flying ? 1 : 0;
@@ -95,7 +104,7 @@ namespace Cogpunk.Content.Desert.Weapons
 				Projectile.Kill();
 				return;
 			}
-			if (State != Flying || Projectile.owner != Main.myPlayer) {
+			if (State != Flying || Projectile.owner != Main.myPlayer || (uint)Projectile.owner >= Main.maxPlayers) {
 				return;
 			}
 			if (!target.active || target.life <= 0) {
@@ -115,6 +124,8 @@ namespace Cogpunk.Content.Desert.Weapons
 			int stuckCount = CountStuckOnEnemy(root);
 			if (stuckCount >= BurstCount) {
 				BurstAllOnEnemy(root, stuckCount, target.Center);
+				int burstDamage = (int)Math.Min((long)weaponDamage * BurstDamageMultiplier, int.MaxValue);
+				Main.player[Projectile.owner].ApplyDamageToNPC(target, burstDamage, 0f, hit.HitDirection, false, DamageClass.Ranged);
 			}
 		}
 

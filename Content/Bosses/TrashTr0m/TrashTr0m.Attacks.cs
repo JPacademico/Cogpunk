@@ -181,10 +181,14 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			if (Timer < (far ? SecondSlamWindupTicks : SlamWindupTicks)) {
 				return;
 			}
-			if (IsAuthority) {
+			if (IsAuthority && SpawnBudgetSystem.FreeProjectileSlots >= SafeSpawn.ProjectileReserve + 2) {
 				Vector2 at = SlamPoint(far) - new Vector2(0f, TrashTr0mShockwave.HitboxHeight * 0.5f);
-				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), at, new Vector2(NPC.spriteDirection * ShockwaveSpeed, 0f),
-					ModContent.ProjectileType<TrashTr0mShockwave>(), ProjectileDamage(SlamDamage), 0f, out _);
+				var source = NPC.GetSource_FromAI();
+				int type = ModContent.ProjectileType<TrashTr0mShockwave>();
+				int damage = ProjectileDamage(SlamDamage);
+				Vector2 forward = new(NPC.spriteDirection * ShockwaveSpeed, 0f);
+				SafeSpawn.TryNewProjectile(source, at, forward, type, damage, 0f, out _);
+				SafeSpawn.TryNewProjectile(source, at, -forward, type, damage, 0f, out _);
 			}
 			if (!far && Enraged) {
 				ChangeState((int)Phase.SlamWindup);        // enraged: the other arm follows straight away

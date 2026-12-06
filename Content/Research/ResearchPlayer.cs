@@ -47,7 +47,6 @@ namespace Cogpunk.Content.Research
 		private bool[] unlockedBits = Array.Empty<bool>();       // by node index (the sync mask), rebuilt from `unlocked`
 		private byte oreTiers;                                   // bit k: base tier k collected
 		private byte edges;                                      // bit 0: the ocean, bit 1: the Junkyard
-		private byte gemStaffs;                                  // bit k: Weapons.BundleOfWands.StaffItems[k] had at some point
 		private byte found;
 		private const byte FoundAlchemy = 1, FoundCooking = 2, FoundStone = 4, FoundRobe = 8, FoundCrate = 16;
 		private byte found2;
@@ -63,7 +62,6 @@ namespace Cogpunk.Content.Research
 		/// </summary>
 		public int Kills;
 		private const int MaxKills = 1_000_000_000;              // never overflows
-		private bool reportedStaffs;                             // this session: the world was told (Bundle Up!)
 		private bool reportedBench;                              // this session: the world was told
 		private int quietTicks;                                  // a manual's own chat line covers the reveals it causes
 		private bool announceReveal;                             // a reveal was kept since the last "Knowledge expanded!"
@@ -86,8 +84,6 @@ namespace Cogpunk.Content.Research
 		/// </summary>
 		public bool HasWorkBench => (found2 & FoundBench) != 0;
 		public bool ReachedBothEdges => (edges & 3) == 3;
-		/// <summary>Has had every pre-Hardmode gem staff (at some point: <see cref="Weapons.BundleOfWands.StaffItems"/>).</summary>
-		public bool AllGemStaffs => (gemStaffs & 0x7F) == 0x7F;
 		public bool Earned(string key) => earned != null && key != null && earned.Contains(key);
 
 		/// <summary>
@@ -198,7 +194,6 @@ namespace Cogpunk.Content.Research
 			Knowledge = 0;
 			oreTiers = 0;
 			edges = 0;
-			gemStaffs = 0;
 			found = 0;
 			found2 = 0;
 			mechKills = 0;
@@ -207,7 +202,6 @@ namespace Cogpunk.Content.Research
 			incomeTicks = 0;
 			artifactFound = false;
 			Kills = 0;
-			reportedStaffs = false;
 			quietTicks = 0;
 			restoreBook = false;
 		}
@@ -730,10 +724,6 @@ namespace Cogpunk.Content.Research
 				DiscoverSecret(wish);                                // 0.19.0: Make a Wish, found at Coghaven's koi pond
 			}
 			CheckReveals();
-			if (AllGemStaffs && !reportedStaffs && !ResearchWorld.AllGemStaffs) {
-				reportedStaffs = true;                               // once a session: the server sets it for the world
-				ResearchWorld.ReportAllGemStaffs();
-			}
 			if (Main.mouseItem != null && !Main.mouseItem.IsAir) {
 				Collected(Main.mouseItem.type);                      // items crafted or bought onto the cursor (bench, Dynasty Wood, etc.)
 			}
@@ -873,16 +863,6 @@ namespace Cogpunk.Content.Research
 			int tier = ResearchItems.BaseTier(type);
 			if (tier >= 0) {
 				oreTiers |= (byte)(1 << tier);
-			}
-			int[] staffs = Weapons.BundleOfWands.StaffItems;
-			for (int k = 0; k < staffs.Length && k < 8; k++) {
-				if (staffs[k] == type) {
-					if ((gemStaffs & (1 << k)) == 0) {
-						gemStaffs |= (byte)(1 << k);
-						MarkDirty();
-					}
-					break;
-				}
 			}
 		}
 
@@ -1084,7 +1064,6 @@ namespace Cogpunk.Content.Research
 				return;
 			}
 			missStacks = 0;
-			reportedStaffs = false;                              // a new world: tell it too
 			reportedBench = false;
 			reportedConsumerism = 0u;
 			CheckReveals();                                      // keep whatever this world reveals at once
@@ -1121,7 +1100,6 @@ namespace Cogpunk.Content.Research
 				tag["Revealed"] = new List<string>(revealed);
 				tag["OreTiers"] = oreTiers;
 				tag["Edges"] = edges;
-				tag["GemStaffs"] = gemStaffs;
 				tag["Found"] = found;
 				tag["Found2"] = found2;
 				tag["DistinctCoastVisits"] = true;
@@ -1155,7 +1133,6 @@ namespace Cogpunk.Content.Research
 				if (!tag.GetBool("DistinctCoastVisits") && ReachedBothEdges && !unlocked.Contains(ResearchNodes.Jogger)) {
 					edges &= 2; // Legacy saves could record both in one visit. Keep the Junkyard visit and re-check the Ocean.
 				}
-				gemStaffs = tag.GetByte("GemStaffs");
 				found = tag.GetByte("Found");
 				found2 = tag.GetByte("Found2");
 				Kills = Math.Clamp(tag.GetInt("Kills"), 0, MaxKills);

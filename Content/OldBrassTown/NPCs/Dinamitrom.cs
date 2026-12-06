@@ -34,7 +34,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 	{
 		private enum Phase { Hop, Windup, Leap }
 
-		public const int Life = 70, Defense = 6;                            // Expert
+		public const int Life = 88, Defense = 6;                            // Expert
 		public const int BlastDamage = 110;                                 // Expert
 		public const float BlastKnockback = 8f;
 		public const int Width = 26, Height = 40;

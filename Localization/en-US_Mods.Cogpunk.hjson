@@ -76,7 +76,7 @@ Items: {
 
 	ScrapHelmet: {
 		DisplayName: Scrap Helmet
-		Tooltip: Displays the most valuable ore around you
+		Tooltip: "{0}% increased damage and {1}% increased critical strike chance"
 		SetBonus:
 			'''
 			{0}% increased movement speed
@@ -86,12 +86,16 @@ Items: {
 
 	ScrapBreastplate: {
 		DisplayName: Scrap Breastplate
-		Tooltip: "{0}% increased damage"
+		Tooltip:
+			'''
+			Increases maximum mana by {0} and maximum steam by {1}
+			Increases your max number of minions by {2}
+			'''
 	}
 
 	ScrapLeggings: {
 		DisplayName: Scrap Leggings
-		Tooltip: "{0}% reduced fall damage"
+		Tooltip: Allows a steam-powered double jump
 	}
 
 	PolishedMetal: {
@@ -130,7 +134,7 @@ Items: {
 
 	ScrappyWand: {
 		DisplayName: Scrappy Wand
-		Tooltip: Fires an inaccurate burst of bolts that turn into sparks
+		Tooltip: Fires an inaccurate burst of bolts that turn into sparks dealing {0}% less damage
 	}
 
 	ScrappyBow: {
@@ -151,6 +155,11 @@ Items: {
 	TrashTr0mBag: {
 		DisplayName: Treasure Bag ({$Mods.Cogpunk.NPCs.TrashTr0m.DisplayName})
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	OldPlating: {
+		DisplayName: Old Plating
+		Tooltip: Reduces damage from mechanical enemies' attacks by {0}% after defense
 	}
 
 	Tetanus: {
@@ -1000,7 +1009,8 @@ Items: {
 		Tooltip:
 			'''
 			Fires cactus spikes that stick in enemies
-			At {0} spikes — or on death — all embedded spikes burst outward
+			At {0} spikes, the enemy takes {2}x weapon damage and the spikes burst outward
+			Embedded spikes also burst outward when the enemy dies
 			{1}% chance not to consume ammo
 			'Don't hug it'
 			'''
@@ -1057,8 +1067,8 @@ Items: {
 		DisplayName: Bundle of Wands
 		Tooltip:
 			'''
-			Fires five different gem bolts at once
-			Each flies, hits and pushes like its own staff's
+			Fires one jade bolt and five different gem bolts at once
+			Only diamond bolts pierce enemies
 			'''
 	}
 
@@ -1234,7 +1244,7 @@ Items: {
 
 	Sparkler: {
 		DisplayName: Sparkler
-		Tooltip: Blasts a short cone of live sparks
+		Tooltip: Blasts {0} live sparks in a short cone
 	}
 
 	Flintsword: {
@@ -1767,7 +1777,6 @@ Projectiles: {
 	GhostTrainEngine.DisplayName: Ghost Train
 	GhostTrainWagon.DisplayName: Ghost Train Wagon
 	JadeBolt.DisplayName: Jade Bolt
-	FiresawFlame.DisplayName: Firesaw Flame
 	DiamondCutterBeam.DisplayName: Diamond Beam
 	BarrelGunFish.DisplayName: Fish
 	DragoneteFireBolt.DisplayName: Fire Bolt
@@ -1911,7 +1920,6 @@ Mechanist: {
 	NoTank: No steam tank!
 	NoTankTooltip: Needs a steam tank: wear Mechanist armor or a steam container
 	SteamManaFallback: Or {0} mana once the steam runs out
-	RocketBootsSteam: Burns {0} steam every {1} seconds of flight
 }
 
 Biomes: {
@@ -2223,7 +2231,7 @@ Research: {
 
 		Jogger: {
 			DisplayName: Jogger
-			Description: Slightly increases movement speed
+			Description: Increases movement speed by 5%
 		}
 
 		Cogpunker: {

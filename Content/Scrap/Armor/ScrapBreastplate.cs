@@ -1,3 +1,4 @@
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
@@ -8,13 +9,13 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Scrap.Armor
 {
-	/// <summary>Scrap armor body: 5% damage (all classes), a spinning chest cog. Set bonus: <see cref="ScrapHelmet"/>.</summary>
+	/// <summary>Scrap armor body: more mana, steam and minion capacity. Set bonus: <see cref="ScrapHelmet"/>.</summary>
 	[AutoloadEquip(EquipType.Body)]
 	public class ScrapBreastplate : CogpunkItem
 	{
-		public const int DamageBonus = 5;
+		public const int ManaBonus = 20, SteamBonus = 20, MinionBonus = 1;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(DamageBonus);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(ManaBonus, SteamBonus, MinionBonus);
 
 		public override void Load() {
 			AnimatedEquip.Register(this, EquipType.Body, ScrapHelmet.CogFrames, ScrapHelmet.CogTicksPerFrame);
@@ -29,7 +30,9 @@ namespace Cogpunk.Content.Scrap.Armor
 		}
 
 		public override void UpdateEquip(Player player) {
-			player.GetDamage(DamageClass.Generic) += DamageBonus / 100f;
+			player.statManaMax2 += ManaBonus;
+			player.GetModPlayer<SteamPlayer>().SteamMaxBonus += SteamBonus;
+			player.maxMinions += MinionBonus;
 		}
 
 		public override void AddRecipes() {

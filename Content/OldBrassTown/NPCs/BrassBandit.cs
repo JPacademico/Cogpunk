@@ -32,7 +32,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 	{
 		private enum Phase { Walk, Aim, Shoot, Flee }
 
-		public const int Life = 180, ContactDamage = 30, Defense = 12;     // Expert
+		public const int Life = 225, ContactDamage = 30, Defense = 12;     // Expert
 		public const int BulletDamage = 26;                                // Expert, per bullet
 		public const int Width = 20, Height = 42;
 		public const float KnockbackResist = 0.5f;

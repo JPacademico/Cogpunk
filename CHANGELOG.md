@@ -4,6 +4,40 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.21.1 (2026-12-06)
+
+- **Rocket Boots** — Restored vanilla flight behavior and tooltips. Flying uses no steam.
+- **Firesaw** — Co-op players can see and hear both normal and burning swings. The wielder syncs the swing's duration,
+  direction, slash and fire mode.
+- **Glass Container** — Craft one with 8 Glass and 2 Tin Bars at a Work Bench. It can still be found in Wooden Chests.
+- **Scrap armor** — The helmet grants 5% damage and 5 percentage points of critical strike chance. The chest grants
+  20 max mana, 20 max steam and one minion slot. The boots grant a Cloud in a Bottle-style jump with steam jets.
+  The set still grants 12% movement speed and periodically throws a bouncing cog while moving.
+- **Sword reach** — Flintsword, Macuahuitl, Metal Wrench, Jade Phaseblade, Jade Phasesaber, Firesaw and Cogspring Sword
+  reach 10% farther. This includes the Firesaw's burning swing and the Cogspring Sword's charged swing.
+- **Previews** — `docs/media/2026-12-06_firesaw-coop-swings.gif`, `docs/media/2026-12-06_scrap-steam-jump.gif` and
+  `docs/media/2026-12-06_sword-reach.gif` show the updated effects and blade lengths.
+
+## 0.21.0 (2026-12-06)
+
+- **Bundle of Wands** — Damage rises from 17 to 31 (+80%, rounded) and mana from 25 to 29. The recipe adds the Jade Staff,
+  and every cast adds a jade bolt to its five vanilla bolts. Only the diamond bolt pierces. Bundle Up! is visible in the
+  gem research chain after Rainbow Robe.
+- **Weapons** — Sparkler fires three sparks per attack. The Cogspring Sword's charged attack tracks the cursor and locks
+  its aim on release. Cak-ti's seventh embedded spike adds a hit equal to four times weapon damage before defense.
+  Macuahuitl rises from 23 to 30 damage. Scrappy Wand's converted sparks deal 80% of the bolt's damage.
+- **Westworld** — Brass Bandits, Dinamitroms and Mechanical Bulls gain 25% life, rounded to whole hit points.
+  The Sheriff and Cursed Conductor retain their current life. Wanted Bandits inherit the Brass Bandit increase.
+- **Secret quest markers** — The Metal Cactus and Coghaven pond draw the shared oxidized marker in the world layer.
+  The pond marker sits over the pond's rim.
+- **Trash-Tr0m** — His hands can take damage without hurting on contact. Each slam sends a shockwave in both directions.
+  Every Trash-Tr0m Treasure Bag contains Old Plating, which reduces damage from mechanical enemies by 10% after armor.
+- **Research and economy** — Jogger gives 5% movement speed. Hostile NPCs pay half their base coin value. Cogpunk's fixed
+  gold rolls also pay half, using silver for half-gold amounts.
+- **Previews** — `docs/media/2026-12-06_weapon-fire-and-cogspring-aim.gif` shows the weapon changes.
+  `docs/media/2026-12-06_quest-marker-anchors.gif` shows the stabilized quest markers.
+  `docs/media/2026-12-06_trashtr0m-slam-waves.gif` shows the two shockwaves.
+
 ## 0.20.1 (2026-12-05)
 
 - **Jade Coin** — The golem arm's damage multiplier rises 20%, from 3.4 to 4.08. A base Jade Coin now gives the arm 61

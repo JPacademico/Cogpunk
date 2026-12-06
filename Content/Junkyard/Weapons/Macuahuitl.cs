@@ -26,7 +26,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	/// </summary>
 	public class Macuahuitl : CogpunkItem
 	{
-		public const int Damage = 23;
+		public const int Damage = 30;
 		public const int UseTime = 25;
 		public const float Knockback = 5f;
 		public const float FirstHitMultiplier = 2f;
@@ -39,6 +39,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
 		}
+
+		public override void ModifyItemScale(Player player, ref float scale) => scale *= SwingPose.SwordScale;
 
 		public override void SetDefaults() {
 			Item.damage = Damage;

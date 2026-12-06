@@ -7,7 +7,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Items
 {
 	/// <summary>
 	/// Treasure Bag (Trash-Tr0m): Expert and Master, one per player (vanilla <c>ItemDropRule.BossBag</c> in
-	/// <see cref="TrashTr0m.ModifyNPCLoot"/>). Holds 10-30 Rusted Scrap, 1-5 Gold Coins and one weapon from Trash-Tr0m's pool
+	/// <see cref="TrashTr0m.ModifyNPCLoot"/>). Holds Old Plating, 10-30 Rusted Scrap, 50 silver to 2 gold 50 silver,
+	/// and one weapon from Trash-Tr0m's pool
 	/// (<see cref="TrashTr0mLoot"/>). Set up like ExampleMod 1.4.4's <c>MinionBossBag</c>; pre-Hardmode, so dev armor only
 	/// on special seeds (<c>PreHardmodeLikeBossBag</c>).
 	/// </summary>

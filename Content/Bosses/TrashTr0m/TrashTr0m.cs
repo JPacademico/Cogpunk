@@ -77,10 +77,12 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		// size and pacing
 		public const float Size = 0.9f;
 
-		/// <summary>The NPC rectangle: the idle body's box measured from the sprite (TrashTr0mRigData.Body*), used as the
-		/// broad phase; the silhouette strips decide what actually touches (TrashTr0m.Hitboxes.cs).</summary>
-		public const int HitboxWidth = (int)((TrashTr0mRigData.BodyRight - TrashTr0mRigData.BodyLeft) * Size + 0.5f);
-		public const int HitboxHeight = (int)(-TrashTr0mRigData.BodyTop * Size + 0.5f);
+		/// <summary>The mirrored attack bounds enclose the furthest arm reach (324 rig px) and the highest posed
+		/// hand (410 rig px). Incoming weapon hits use these bounds before testing the silhouette strips.</summary>
+		public const int HitboxWidth = (int)(648 * Size + 2f * RigShiftX + 1f);
+		public const int HitboxHeight = (int)(410 * Size + 1f);
+		private const int BodyWidth = (int)((TrashTr0mRigData.BodyRight - TrashTr0mRigData.BodyLeft) * Size + 0.5f);
+		private const int BodyHeight = (int)(-TrashTr0mRigData.BodyTop * Size + 0.5f);
 		/// <summary>The rig origin sits this far behind the rectangle's centre (left-facing), so the rectangle is centred on
 		/// the body it measures.</summary>
 		public const float RigShiftX = (TrashTr0mRigData.BodyLeft + TrashTr0mRigData.BodyRight) * 0.5f * Size;
@@ -135,6 +137,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		/// <summary>The rig origin (the ground point under the body pivot) in the world: every sprite and rig point hangs from it.</summary>
 		public Vector2 RigOrigin => NPC.Bottom + new Vector2(RigShiftX * NPC.spriteDirection, 0f);
+		private Vector2 BodyCenter => NPC.Bottom - new Vector2(0f, BodyHeight * 0.5f);
+		private Vector2 BodyTopLeft => NPC.Bottom - new Vector2(BodyWidth / 2, BodyHeight);
 
 		/// <summary>Where the camera looks during the intro and the death: the middle of the risen boss.</summary>
 		public Vector2 CameraFocus => RigToWorld(-40, -150);
@@ -450,12 +454,12 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		/// <summary>Server: a living player within <see cref="DespawnRange"/> can be its target.</summary>
 		protected override bool CanTarget(Player player) {
 			return player != null && player.active && !player.dead
-				&& Vector2.DistanceSquared(player.Center, NPC.Center) <= DespawnRange * DespawnRange;
+				&& Vector2.DistanceSquared(player.Center, BodyCenter) <= DespawnRange * DespawnRange;
 		}
 
 		/// <summary>Among equal damage (no one has hurt it yet): the closest, players inside the Junkyard first.</summary>
 		protected override float TargetTieBreak(Player player) {
-			float d = Vector2.DistanceSquared(player.Center, NPC.Center);
+			float d = Vector2.DistanceSquared(player.Center, BodyCenter);
 			return !JunkyardSystem.Exists || JunkyardSystem.Contains(player.Center) ? d : d * 4f;
 		}
 

@@ -17,6 +17,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 		public const float SparkAfterBlocks = 15f;
 		public const float SparkAfterPixels = SparkAfterBlocks * 16f;
 		public const float ConvertedSparkSpeed = 7.5f;
+		public const float ConvertedSparkDamageMultiplier = 0.8f;
 		private const int Lifetime = 60;                 // safety cap (15 blocks reached at ~19 updates)
 		private static readonly Vector3 LightColor = new(0.55f, 0.45f, 0.15f);
 
@@ -39,9 +40,10 @@ namespace Cogpunk.Content.Scrap.Weapons
 			if (DistanceTraveled + step >= SparkAfterPixels) {
 				Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
 				Vector2 sparkPos = Projectile.Center + dir * Math.Max(0f, SparkAfterPixels - DistanceTraveled);
+				int sparkDamage = (int)MathF.Round(Projectile.damage * ConvertedSparkDamageMultiplier);
 				if (Projectile.owner == Main.myPlayer
 					&& SafeSpawn.TryNewProjectile(Projectile.GetSource_FromThis(), sparkPos, dir * ConvertedSparkSpeed,
-						ProjectileID.WandOfSparkingSpark, Projectile.damage, Projectile.knockBack,
+						ProjectileID.WandOfSparkingSpark, sparkDamage, Projectile.knockBack,
 						out Projectile spark, Projectile.owner, ai0: 4f)) {
 					spark.DamageType = Projectile.DamageType;
 				}

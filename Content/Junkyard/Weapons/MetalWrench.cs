@@ -55,6 +55,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			Item.ResearchUnlockCount = 1;
 		}
 
+		public override void ModifyItemScale(Player player, ref float scale) => scale *= SwingPose.SwordScale;
+
 		public override void SetDefaults() {
 			Item.damage = Damage;
 			Item.knockBack = 6.5f;

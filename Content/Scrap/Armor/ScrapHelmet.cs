@@ -10,7 +10,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Armor
 {
 	/// <summary>
-	/// Scrap armor head: Metal Detector ore detection while worn. Also owns the set bonus: 12% movement speed and,
+	/// Scrap armor head: increased damage and crit. Also owns the set bonus: 12% movement speed and,
 	/// while moving, a bouncing cog lobbed every 0.75 s at the nearest enemy, or behind the player when none is near
 	/// (<see cref="ScrapArmorPlayer"/>). The brass cogs on all three pieces spin through <see
 	/// cref="AnimatedEquip"/>.
@@ -21,6 +21,9 @@ namespace Cogpunk.Content.Scrap.Armor
 		public const int CogFrames = 4;
 		public const int CogTicksPerFrame = 6;      // one tooth step every 0.1 s
 		public const int MoveSpeedBonus = 12;
+		public const int DamageBonus = 5, CritBonus = 5;
+
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(DamageBonus, CritBonus);
 
 		public static LocalizedText SetBonusText { get; private set; }
 
@@ -45,13 +48,9 @@ namespace Cogpunk.Content.Scrap.Armor
 			Item.defense = 5;                                // 0.16.0 (user, 2026-12-03): 'revert scrap armor nerf, back to 16 total armor' (5/6/5)
 		}
 
-		// Info flags must be set here, not in UpdateEquip: Main.RefreshInfoAccs clears and rescans them while the
-		// inventory is open, and it only calls this hook (decompiled Player.RefreshInfoAccsFromItemType). The hook also
-		// runs for items lying in the inventory, so only the copy worn in the head slot counts.
-		public override void UpdateInfoAccessory(Player player) {
-			if (player.armor[0].type == Type) {
-				player.accOreFinder = true;             // Metal Detector: shows the most valuable ore nearby
-			}
+		public override void UpdateEquip(Player player) {
+			player.GetDamage(DamageClass.Generic) += DamageBonus / 100f;
+			player.GetCritChance(DamageClass.Generic) += CritBonus;
 		}
 
 		public override bool IsArmorSet(Item head, Item body, Item legs) {

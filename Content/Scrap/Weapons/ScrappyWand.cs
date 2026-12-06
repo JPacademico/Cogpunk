@@ -27,7 +27,7 @@ namespace Cogpunk.Content.Scrap.Weapons
 		public const float BoltSpeed = 13f;
 		private const float MuzzleDistance = 40f;       // from the hand to the topaz at the wand's tip
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(BurstShots);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs((int)System.Math.Round((1f - ScrappyWandBolt.ConvertedSparkDamageMultiplier) * 100f));
 
 		public override void SetStaticDefaults() {
 			Item.staff[Type] = true;                     // held and aimed like a staff (sprite points top-right)

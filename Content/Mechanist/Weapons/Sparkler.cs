@@ -21,7 +21,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	{
 		public const int Cost = 2;
 		public const int Damage = 16;
-		public const int SparkCount = 4;
+		public const int SparkCount = 3;
 		public const int UseTime = 48;
 		public const float SpreadDegrees = 24f;
 		public const float ShotSpeed = 7.5f, Knockback = 2f;

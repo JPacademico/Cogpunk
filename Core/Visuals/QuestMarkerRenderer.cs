@@ -1,13 +1,13 @@
 using System;
 using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Coghaven.Generation;
+using Cogpunk.Content.Coghaven.Tiles;
 using Cogpunk.Content.Research;
-using Cogpunk.Core.Safety;
+using Cogpunk.Content.Secrets.MetalCactus;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Cogpunk.Core.Visuals
@@ -23,8 +23,13 @@ namespace Cogpunk.Core.Visuals
 		public const int MarkerW = 20, MarkerH = 40, MarkerFrames = 4, MarkerFrameTicks = 9;
 		public const int MarkerGap = 6, BobTicks = 96, BobPixels = 2;
 		public static readonly Vector3 MarkerLight = new(0.20f, 0.15f, 0.06f);
+		private const uint PondRetryTicks = 15;
+		private const float ViewPadding = MarkerH + MarkerGap + BobPixels;
 
 		private static Asset<Texture2D> marker;
+		private MetalCactusSystem cactus;
+		private int pondRimRow;
+		private uint pondLastScan = uint.MaxValue;
 
 		public override void Load() {
 			if (!Main.dedServ) {
@@ -34,6 +39,12 @@ namespace Cogpunk.Core.Visuals
 
 		public override void Unload() {
 			marker = null;
+			cactus = null;
+		}
+
+		public override void ClearWorld() {
+			pondRimRow = 0;
+			pondLastScan = uint.MaxValue;
 		}
 
 		public static bool IsQuestCompleted(string questNodeName) {
@@ -48,66 +59,63 @@ namespace Cogpunk.Core.Visuals
 			int frame = (int)(Main.GameUpdateCount / MarkerFrameTicks % (MarkerFrames * 3));
 			frame = frame < MarkerFrames ? frame : 0;
 			Rectangle source = new(0, frame * (MarkerH + 2), MarkerW, MarkerH);
-			if (source.Bottom > marker.Value.Height) {
+			if (source.Right > marker.Value.Width || source.Bottom > marker.Value.Height) {
 				return;
 			}
-			float wave = MathF.Sin((Main.GameUpdateCount + bobSeed * 7) * MathHelper.TwoPi / BobTicks);
+			int phase = ((int)(Main.GameUpdateCount % BobTicks) + (bobSeed % BobTicks) * 7) % BobTicks;
+			float wave = MathF.Sin(phase * MathHelper.TwoPi / BobTicks);
 			int bob = (int)MathF.Round(wave * BobPixels * 0.5f) * 2;
 			Vector2 at = new(centerWorldX - MarkerW * 0.5f, topWorldY - MarkerGap - MarkerH + bob);
-			at -= Main.screenPosition;
-			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);
-			spriteBatch.Draw(marker.Value, at, source, Color.White);
+			// Snap in world space so panning the camera cannot move the marker relative to the structure.
+			at = new Vector2(DepthLayers.Snap(at.X), DepthLayers.Snap(at.Y));
+			spriteBatch.Draw(marker.Value, at - Main.screenPosition, source, Color.White);
 		}
 
-		/// <summary>Finds the center and water-surface world coordinates of Coghaven's Koi Pond when near the screen.</summary>
-		public static bool TryGetKoiPondAnchor(out float centerWorldX, out float surfaceWorldY, out int seedTileX) {
-			centerWorldX = 0f;
-			surfaceWorldY = 0f;
+		private bool TryGetPondAnchor(Vector2 viewStart, Vector2 viewEnd, out Vector2 anchor, out int seedTileX) {
+			anchor = Vector2.Zero;
 			seedTileX = 0;
 			if (!CoghavenSystem.Exists || MakeAWishSystem.Done) {
 				return false;
 			}
 			Rectangle area = CoghavenSystem.Area;
-			int midX = area.Left + (CoghavenBlueprints.PondLeft + CoghavenBlueprints.PondRight) / 2;
+			int midX = area.Left + (CoghavenBlueprints.PondLeft + CoghavenBlueprints.PondRight + 1) / 2;
 			float worldX = area.Left * 16f + (CoghavenBlueprints.PondLeft + CoghavenBlueprints.PondRight + 1) * 8f;
-			if (worldX < Main.screenPosition.X - 160f || worldX > Main.screenPosition.X + Main.screenWidth + 160f) {
+			if (worldX < viewStart.X || worldX > viewEnd.X || area.Top * 16f > viewEnd.Y || area.Bottom * 16f < viewStart.Y) {
 				return false;
 			}
-			float minWorldY = area.Top * 16f - 160f;
-			float maxWorldY = area.Bottom * 16f + 160f;
-			if (Main.screenPosition.Y + Main.screenHeight < minWorldY || Main.screenPosition.Y > maxWorldY) {
-				return false;
+			uint now = Main.GameUpdateCount;
+			if (pondRimRow == 0 && (pondLastScan == uint.MaxValue || now - pondLastScan >= PondRetryTicks)) {
+				pondLastScan = now;
+				CoghavenPond.TryGetRimRow(area, midX, ModContent.TileType<PalaceFlagstoneTile>(), out pondRimRow);
 			}
-
-			int topRow = Math.Max(TileSafety.EditMargin, area.Top);
-			int bottomRow = Math.Min(Main.maxTilesY - TileSafety.EditMargin, area.Bottom);
-			for (int dx = 0; dx <= 3; dx++) {
-				for (int sign = -1; sign <= 1; sign += 2) {
-					int x = midX + dx * sign;
-					if (dx == 0 && sign == 1) {
-						continue;
-					}
-					for (int y = topRow; y <= bottomRow; y++) {
-						if (!TileSafety.TryGetTile(x, y, out Tile tile) || tile.LiquidAmount <= 0 || tile.LiquidType != LiquidID.Water) {
-							continue;
-						}
-						float surface = y * 16f + (255 - tile.LiquidAmount) / 255f * 16f;
-						centerWorldX = worldX;
-						surfaceWorldY = surface;
-						seedTileX = midX;
-						return true;
-					}
-				}
-			}
-			return false;
+			anchor = new Vector2(worldX, pondRimRow * 16f);
+			seedTileX = midX;
+			return pondRimRow > 0 && InView(anchor, viewStart, viewEnd);
 		}
+
+		private bool TryGetCactusAnchor(Vector2 viewStart, Vector2 viewEnd, out Vector2 anchor, out int seedTileX) {
+			anchor = Vector2.Zero;
+			seedTileX = 0;
+			cactus ??= ModContent.GetInstance<MetalCactusSystem>();
+			if (IsQuestCompleted(ResearchNodes.ThatsPunk) || cactus == null || !cactus.TryGetCrown(out Point crown)) {
+				return false;
+			}
+			anchor = new Vector2(crown.X * 16f + 8f, crown.Y * 16f);
+			seedTileX = crown.X;
+			return InView(anchor, viewStart, viewEnd);
+		}
+
+		private static bool InView(Vector2 anchor, Vector2 viewStart, Vector2 viewEnd) =>
+			anchor.X >= viewStart.X && anchor.X <= viewEnd.X && anchor.Y >= viewStart.Y && anchor.Y <= viewEnd.Y;
 
 		public override void PostUpdateEverything() {
 			if (Main.dedServ || Main.gameMenu) {
 				return;
 			}
-			if (TryGetKoiPondAnchor(out float cx, out float sy, out _)) {
-				Lighting.AddLight(new Vector2(cx, sy - 24f), MarkerLight);
+			Vector2 start = SceneFilterView.TopLeft;
+			Vector2 padding = new(160f);
+			if (TryGetPondAnchor(start - padding, start + SceneFilterView.Size + padding, out Vector2 pond, out _)) {
+				Lighting.AddLight(pond - new Vector2(0f, 24f), MarkerLight);
 			}
 		}
 
@@ -115,14 +123,25 @@ namespace Cogpunk.Core.Visuals
 			if (Main.dedServ || Main.gameMenu || marker?.IsLoaded != true) {
 				return;
 			}
-			if (!TryGetKoiPondAnchor(out float cx, out float sy, out int seed)) {
+			Vector2 start = SceneFilterView.TopLeft;
+			Vector2 padding = new(ViewPadding);
+			Vector2 end = start + SceneFilterView.Size + padding;
+			start -= padding;
+			bool drawCactus = TryGetCactusAnchor(start, end, out Vector2 cactusAnchor, out int cactusSeed);
+			bool drawPond = TryGetPondAnchor(start, end, out Vector2 pond, out int pondSeed);
+			if (!drawCactus && !drawPond) {
 				return;
 			}
 			SpriteBatch sb = Main.spriteBatch;
 			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
-				Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+				Main.Rasterizer, null, Main.Transform);
 			try {
-				Draw(sb, cx, sy, seed);
+				if (drawCactus) {
+					Draw(sb, cactusAnchor.X, cactusAnchor.Y, cactusSeed);
+				}
+				if (drawPond) {
+					Draw(sb, pond.X, pond.Y, pondSeed);
+				}
 			}
 			finally {
 				sb.End();

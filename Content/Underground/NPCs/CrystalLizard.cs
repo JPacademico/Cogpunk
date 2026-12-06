@@ -114,7 +114,7 @@ namespace Cogpunk.Content.Underground.NPCs
 			NPC.knockBackResist = 0.3f;
 			NPC.HitSound = SoundID.NPCHit5;                             // a crystal's chime
 			NPC.DeathSound = SoundID.Item27;                            // shattering crystal
-			NPC.value = 0f;                                             // its gold is a drop (1-5 Gold Coins)
+			NPC.value = 0f;                                             // its coins come from a separate drop rule
 			NPC.aiStyle = -1;
 			NPC.rarity = 3;                                             // the Lifeform Analyzer calls it out
 		}
@@ -168,8 +168,10 @@ namespace Cogpunk.Content.Underground.NPCs
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			npcLoot.Add(ItemDropRule.Common(ItemID.GoldCoin, 1, GoldMin, GoldMax));
-			npcLoot.Add(ItemDropRule.ByCondition(new TwinklingCondition(), ItemID.GoldCoin, 1, TwinklingGoldMin, TwinklingGoldMax));
+			npcLoot.Add(Economy.EnemyCoinPayout.HalfGoldRoll(GoldMin, GoldMax));
+			LeadingConditionRule bonus = new(new TwinklingCondition());
+			bonus.OnSuccess(Economy.EnemyCoinPayout.HalfGoldRoll(TwinklingGoldMin, TwinklingGoldMax));
+			npcLoot.Add(bonus);
 			for (int k = 0; k < GemCount; k++) {
 				npcLoot.Add(ItemDropRule.ByCondition(new GemCondition(k), GemItem(k), 1, GemMin, GemMax));   // the gem on its back
 			}

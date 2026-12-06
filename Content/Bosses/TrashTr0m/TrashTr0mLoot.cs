@@ -3,7 +3,6 @@ using Cogpunk.Content.Bosses.TrashTr0m.Weapons;
 using Cogpunk.Content.Scrap.Items;
 using Terraria;
 using Terraria.GameContent.ItemDropRules;
-using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
@@ -29,8 +28,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		/// <summary>The bag's rules (built once at load: allocation is fine here).</summary>
 		public static void AddBagContents(ILoot loot) {
 			loot.Add(ItemDropRule.OneFromOptionsNotScalingWithLuck(1, WeaponPool()));
+			loot.Add(ItemDropRule.Common(ModContent.ItemType<OldPlating>()));
 			loot.Add(ItemDropRule.Common(ModContent.ItemType<RustedScrap>(), 1, MinScrap, MaxScrap));
-			loot.Add(ItemDropRule.Common(ItemID.GoldCoin, 1, MinGold, MaxGold));
+			loot.Add(Cogpunk.Content.Economy.EnemyCoinPayout.HalfGoldRoll(MinGold, MaxGold));
 		}
 	}
 

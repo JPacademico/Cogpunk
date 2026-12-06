@@ -43,11 +43,7 @@ namespace Cogpunk.Content.Research
 		private static bool orbSeen;                              // the server pushed the world data for a smashed orb once
 		private const int MaxTownSaved = 512;
 
-		/// <summary>
-		/// "Bundle Up!"'s reveal: a player of this world has had all seven (<see cref="ResearchPlayer.AllGemStaffs"/>);
-		/// a world flag, saved with the world and synced to every client (<see cref="WorldFlagSystem"/>), so the node
-		/// shows for everyone.
-		/// </summary>
+		/// <summary>Legacy world flag for the former Bundle Up! reveal. Retained in the world data format.</summary>
 		public static bool AllGemStaffs => WorldFlagSystem.Get(gemStaffsFlag);
 
 		/// <summary>Someone in this world has touched a Fundamental Stone; a world flag (saved, synced).</summary>
@@ -126,17 +122,7 @@ namespace Cogpunk.Content.Research
 			SetFlag(benchFlag);
 		}
 
-		/// <summary>The owner's client: its player has had all seven gem staffs. Singleplayer sets the flag; a client asks the
-		/// server (<see cref="GemStaffsPacket"/>).</summary>
-		public static void ReportAllGemStaffs() {
-			if (Main.netMode == NetmodeID.MultiplayerClient) {
-				ModContent.GetInstance<GemStaffsPacket>().Send();
-				return;
-			}
-			SetAllGemStaffs();
-		}
-
-		/// <summary>The server (or singleplayer): the flag set, and the world data sent so every client sees the node.</summary>
+		/// <summary>Server: apply a legacy gem staff report.</summary>
 		public static void SetAllGemStaffs() {
 			if (Main.netMode == NetmodeID.MultiplayerClient || gemStaffsFlag < 0 || WorldFlagSystem.Get(gemStaffsFlag)) {
 				return;
@@ -597,19 +583,9 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>
-	/// A client's player has had all seven pre-Hardmode gem staffs (client -> server; no payload): the server sets
-	/// <see cref="ResearchWorld.AllGemStaffs"/> (once; later ones are ignored). Only from an active player.
-	/// </summary>
+	/// <summary>Legacy gem staff report. Kept so its existing packet ID stays reserved.</summary>
 	public sealed class GemStaffsPacket : CogpunkPacket
 	{
-		public void Send() {
-			if (Main.netMode != NetmodeID.MultiplayerClient) {
-				return;
-			}
-			Begin().Send();
-		}
-
 		public override void Receive(BinaryReader reader, int sender) {
 			if (Main.netMode != NetmodeID.Server || sender < 0 || sender >= Main.maxPlayers || !Main.player[sender].active) {
 				return;

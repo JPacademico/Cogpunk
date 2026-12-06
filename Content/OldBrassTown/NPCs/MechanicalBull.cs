@@ -34,7 +34,7 @@ namespace Cogpunk.Content.OldBrassTown.NPCs
 	{
 		private enum Phase { Trot, Paw, Charge, Skid, Stunned }
 
-		public const int Life = 360, TrotDamage = 50, Defense = 18;       // Expert
+		public const int Life = 450, TrotDamage = 50, Defense = 18;       // Expert
 		public const float ChargeDamageMultiplier = 2f;                    // 100 in Expert: the user's "massive contact damage"
 		public const float ChargeKnockback = 2f;                           // "massive knockback": 9 instead of vanilla's 4.5
 		public const int Width = 56, Height = 40;

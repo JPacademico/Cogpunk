@@ -45,6 +45,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(ChargeTicks / 60, (int)MaxMultiplier, SlamSteam);
 
+		public override void ModifyItemScale(Player player, ref float scale) => scale *= SwingPose.SwordScale;
+
 		public override void SetDefaults() {
 			Item.damage = Damage;
 			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
@@ -156,7 +158,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			if (!Player.GetModPlayer<SteamPlayer>().TryPayAttack(sword.SlamCost(), out _)) {
 				return true;
 			}
-			SafeSpawn.TryNewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.MountedCenter, Vector2.Zero,
+			Vector2 aim = CogspringSlam.CursorAim(Player, Vector2.UnitX * Player.direction);
+			SafeSpawn.TryNewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.MountedCenter, aim,
 				ModContent.ProjectileType<CogspringSlam>(), Player.GetWeaponDamage(Player.HeldItem), Player.GetWeaponKnockback(Player.HeldItem),
 				out _, Player.whoAmI);
 			return true;
@@ -166,7 +169,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// <summary>
 	/// The Cogspring Sword's charge and slam, held in the hand (<c>heldProj</c>; drawn by the player's held-projectile layer).
 	/// ai[0] the state (0 charging, 1 slamming), ai[1] the ticks charged (to <see cref="CogspringSword.ChargeTicks"/>),
-	/// ai[2] the ticks since the slam began. Charging: the blade rises behind the head (to <see cref="ChargeTo"/>), the core
+	/// ai[2] the ticks since the slam began. The projectile's velocity carries the cursor direction while charging and
+	/// holds that direction through the strike. Charging: the blade rises behind the head (to <see cref="ChargeTo"/>), the core
 	/// brightens, and at full charge it flashes once and trembles; the owner lets go (or after <see cref="MaxHoldTicks"/>)
 	/// and its damage becomes the sword's times 1 + 3 x the charge. The slam: <see cref="SlamTicks"/> ticks from there to
 	/// <see cref="SlamTo"/>, eased in (it gathers speed: faster than a swing's slash), every enemy the blade crosses hit once;
@@ -179,6 +183,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public const float ChargeFrom = -2.0f, ChargeTo = -2.6f, SlamTo = 1.1f, Tremble = 0.03f;
 
 		private static Asset<Texture2D> glow;
+		private Vector2 synchronizedAim;
 
 		private ref float State => ref Projectile.ai[0];
 		private ref float Charge => ref Projectile.ai[1];
@@ -187,6 +192,11 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		private ref float Slowed => ref Projectile.localAI[1];
 
 		public override string Texture => "Cogpunk/Content/Mechanist/Weapons/CogspringSword";
+
+		internal static Vector2 CursorAim(Player player, Vector2 fallback) {
+			Vector2 to = Main.MouseWorld - player.MountedCenter;
+			return MathSafety.IsFinite(to) && to.LengthSquared() > 1f ? to.SafeNormalize(fallback) : fallback;
+		}
 
 		public override void SetStaticDefaults() {
 			if (!Main.dedServ) {
@@ -215,6 +225,9 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Projectile.hide = true;                          // drawn once, by the owner's held-projectile layer
 		}
 
+		// Velocity is the aim sent by the projectile's normal sync.
+		public override bool ShouldUpdatePosition() => false;
+
 		/// <summary>0.1: how full the charge is.</summary>
 		public float ChargeFraction => MathHelper.Clamp(Charge / CogspringSword.ChargeTicks, 0f, 1f);
 
@@ -223,13 +236,22 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		private float RaisedAngle() => MathHelper.Lerp(ChargeFrom, ChargeTo, SwingPose.EaseOutCubic(ChargeFraction));
 
 		/// <summary>The blade's facing-frame angle now.</summary>
-		public float Facing(float ticksBack = 0f) {
+		private float Facing(Player owner, float ticksBack = 0f) {
+			float aim = MathF.Atan2(Projectile.velocity.Y * owner.gravDir, MathF.Abs(Projectile.velocity.X));
+			float facing;
 			if (State == 0f) {
-				float a = RaisedAngle();
-				return Full ? a + ((Main.GameUpdateCount / 2) % 2 == 0 ? Tremble : -Tremble) : a;
+				facing = RaisedAngle();
+				if (Full) {
+					facing += (Main.GameUpdateCount / 2) % 2 == 0 ? Tremble : -Tremble;
+				}
 			}
-			float u = SwingPose.Phase(Math.Max(0f, Timer - ticksBack), 0f, SlamTicks);
-			return MathHelper.Lerp(RaisedAngle(), SlamTo, SwingPose.EaseInCubic(u));
+			else {
+				float u = SwingPose.Phase(Math.Max(0f, Timer - ticksBack), 0f, SlamTicks);
+				facing = MathHelper.Lerp(RaisedAngle(), SlamTo, SwingPose.EaseInCubic(u));
+			}
+			facing += aim;
+			// Some movement states, such as hanging from a rope, can prevent ChangeDir.
+			return (Projectile.velocity.X < 0f) == (owner.direction < 0) ? facing : MathHelper.Pi - facing;
 		}
 
 		public override bool? CanDamage() => State == 1f && Timer <= SlamTicks + 1 ? null : false;
@@ -246,17 +268,26 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			}
 			Projectile.Center = owner.MountedCenter;
 			owner.heldProj = Projectile.whoAmI;
+			bool isOwner = Projectile.owner == Main.myPlayer;
+			if (State == 0f && isOwner) {
+				Projectile.velocity = CursorAim(owner, Projectile.velocity);
+			}
+			owner.ChangeDir(Projectile.velocity.X < 0f ? -1 : 1);
 			if (State == 0f) {
 				Projectile.timeLeft = 2;                      // held: lives while the charge does (every side)
 				if (Charge < CogspringSword.ChargeTicks) {
 					Charge++;                                 // every side counts it (smooth for onlookers); the owner's syncs win
-					if (Projectile.owner == Main.myPlayer && (Charge >= CogspringSword.ChargeTicks || Charge % 30 == 0)) {
+					if (isOwner && (Charge >= CogspringSword.ChargeTicks || Charge % 30 == 0)) {
 						Projectile.netUpdate = true;
 					}
 				}
-				if (Projectile.owner == Main.myPlayer) {
-					owner.ChangeDir(Main.MouseWorld.X >= owner.Center.X ? 1 : -1);
+				if (isOwner) {
 					Timer++;
+					if (Timer % DirectionalSwing.SyncTicks == 0f
+						&& Vector2.DistanceSquared(Projectile.velocity, synchronizedAim) >= DirectionalSwing.SyncStep * DirectionalSwing.SyncStep) {
+						synchronizedAim = Projectile.velocity;
+						Projectile.netUpdate = true;
+					}
 					if (!Main.mouseRight || Timer >= MaxHoldTicks) {
 						Release(owner);
 					}
@@ -274,7 +305,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 					return;
 				}
 			}
-			SwingPose.Apply(owner, Facing());
+			SwingPose.Apply(owner, Facing(owner));
 		}
 
 		/// <summary>Owner: lets the charge go: the slam, its damage by the charge.</summary>
@@ -297,8 +328,9 @@ namespace Cogpunk.Content.Mechanist.Weapons
 				return;
 			}
 			float c = ChargeFraction;
-			SwingPose.Compute(owner, Facing(), out Vector2 hand, out _);
-			Vector2 core = SwingPose.BladePoint(owner, hand, Facing(), 26f, 0f);
+			float facing = Facing(owner);
+			SwingPose.Compute(owner, facing, out Vector2 hand, out _);
+			Vector2 core = SwingPose.BladePoint(owner, hand, facing, 26f, 0f);
 			if (MathSafety.IsFinite(core)) {
 				Lighting.AddLight(core, 0.15f + 0.35f * c, 0.5f + 0.5f * c, 0.4f + 0.3f * c);
 				if (Main.rand.NextFloat() < 0.15f + 0.35f * c && CogpunkClientConfig.RollEffect()
@@ -325,9 +357,9 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		/// punched for the owner.</summary>
 		private void Impact(Player owner) {
 			float c = ChargeFraction;
-			float facing = Facing();
+			float facing = Facing(owner);
 			SwingPose.Compute(owner, facing, out Vector2 hand, out _);
-			Vector2 tip = SwingPose.BladePoint(owner, hand, facing, CogspringSword.Reach * 0.85f, 0f);
+			Vector2 tip = SwingPose.BladePoint(owner, hand, facing, CogspringSword.Reach * SwingPose.SwordScale * 0.85f, 0f);
 			if (!MathSafety.IsFinite(tip)) {
 				return;
 			}
@@ -355,9 +387,9 @@ namespace Cogpunk.Content.Mechanist.Weapons
 				return false;
 			}
 			Player owner = Main.player[Projectile.owner];
-			float now = Facing(), before = Facing(1f);
+			float now = Facing(owner), before = Facing(owner, 1f);
 			for (int k = 0; k <= 3; k++) {
-				if (CogspringSword.BladeHits(owner, MathHelper.Lerp(before, now, k / 3f), 1f, targetHitbox)) {
+				if (CogspringSword.BladeHits(owner, MathHelper.Lerp(before, now, k / 3f), SwingPose.SwordScale, targetHitbox)) {
 					return true;
 				}
 			}
@@ -384,10 +416,10 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			float strength = State == 0f ? 0.35f + 0.65f * c + (Full ? 0.15f * MathF.Sin(Main.GlobalTimeWrappedHourly * 12f) : 0f) : 1f;
 			if (State == 1f && Timer <= SlamTicks + 1) {
 				for (int k = 2; k >= 1; k--) {
-					Draw(owner, sword, null, Facing(k), lightColor * (0.4f / k), 0f);
+					Draw(owner, sword, null, Facing(owner, k), lightColor * (0.4f / k), 0f);
 				}
 			}
-			Draw(owner, sword, lights, Facing(), lightColor, strength);
+			Draw(owner, sword, lights, Facing(owner), lightColor, strength);
 			return false;
 		}
 
@@ -399,9 +431,9 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Vector2 at = (hand - Main.screenPosition + new Vector2(0f, owner.gfxOffY)).Floor();
 			Vector2 origin = CogspringSword.Origin(owner);
 			SpriteEffects fx = CogspringSword.Effects(owner);
-			Main.EntitySpriteDraw(sword, at, null, color, rotation, origin, 1f, fx);
+			Main.EntitySpriteDraw(sword, at, null, color, rotation, origin, SwingPose.SwordScale, fx);
 			if (lights != null && strength > 0f) {
-				Main.EntitySpriteDraw(lights, at, null, Color.White * MathHelper.Clamp(strength, 0f, 1f), rotation, origin, 1f, fx);
+				Main.EntitySpriteDraw(lights, at, null, Color.White * MathHelper.Clamp(strength, 0f, 1f), rotation, origin, SwingPose.SwordScale, fx);
 			}
 		}
 	}

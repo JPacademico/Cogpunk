@@ -23,6 +23,8 @@ namespace Cogpunk.Core.Combat
 	/// </summary>
 	public static class SwingPose
 	{
+		public const float SwordScale = 1.1f;
+
 		/// <summary>World angle (upright gravity) of a facing-frame angle.</summary>
 		public static float WorldAngle(int direction, float facing) => direction == -1 ? MathHelper.Pi - facing : facing;
 

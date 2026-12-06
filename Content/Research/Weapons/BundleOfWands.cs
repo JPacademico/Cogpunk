@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using Cogpunk.Content.Gems.Items;
+using Cogpunk.Content.Gems.Projectiles;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
@@ -12,23 +14,21 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Content.Research.Weapons
 {
 	/// <summary>
-	/// Bundle of Wands, the seven pre-Hardmode gem staffs bound together. Its recipe is locked until the "Bundle
-	/// Up!" research node (<see cref="ResearchNodes"/>).
-	/// <para>Each use fires five of the seven gem bolts at once (never the same gem twice in a burst), each the
+	/// Bundle of Wands, the seven vanilla gem staffs and the Jade Staff bound together. Its recipe is unlocked by
+	/// Bundle Up! after Rainbow Robe research.
+	/// <para>Each use fires one jade bolt and five of the seven vanilla gem bolts, each the
 	/// staff's own: its projectile, its speed, its share of the damage and its knockback (decompiled 1.4.4
 	/// <c>Item.SetDefaults</c> 739-744 and 3377: Amethyst 15 / 6 / 3.25, Topaz 16 / 6.5 / 3.5, Sapphire 18 / 7.5 /
 	/// 4, Emerald 19 / 8 / 4.25, Ruby 21 / 9 / 4.75, Diamond 23 / 9.5 / 5.5, Amber 21 / 9 / 4.75: damage / speed /
 	/// knockback), spread over +-<see cref="SpreadDegrees"/>. A bolt deals <see cref="Item.damage"/> x its staff's
-	/// damage / 19 (the seven's average), so the tooltip's damage is the average bolt and damage bonuses reach every
-	/// bolt. The Boomstick's use time (decompiled 964: 40), 25 mana.</para>
+	/// damage / 19 (the staffs' average), so damage bonuses reach every bolt. Only the diamond bolt pierces.</para>
 	/// </summary>
 	public class BundleOfWands : CogpunkItem
 	{
-		public const int Damage = 17, UseTime = 40, Mana = 25, Bolts = 5, RopeCost = 10;
+		public const int Damage = 31, UseTime = 40, Mana = 29, Bolts = 6, RopeCost = 10;
 		public const float Knockback = 4.5f, SpreadDegrees = 9f, AverageStaffDamage = 19f, MuzzleOffset = 48f;
 
-		/// <summary>The seven pre-Hardmode gem staffs (the recipe, and what <see cref="ResearchPlayer"/> watches for).</summary>
-		public static readonly int[] StaffItems = { ItemID.AmethystStaff, ItemID.TopazStaff, ItemID.SapphireStaff, ItemID.EmeraldStaff,
+		private static readonly int[] staffItems = { ItemID.AmethystStaff, ItemID.TopazStaff, ItemID.SapphireStaff, ItemID.EmeraldStaff,
 			ItemID.RubyStaff, ItemID.DiamondStaff, ItemID.AmberStaff };
 		private static readonly int[] boltTypes = { ProjectileID.AmethystBolt, ProjectileID.TopazBolt, ProjectileID.SapphireBolt,
 			ProjectileID.EmeraldBolt, ProjectileID.RubyBolt, ProjectileID.DiamondBolt, ProjectileID.AmberBolt };
@@ -69,32 +69,41 @@ namespace Cogpunk.Content.Research.Weapons
 			if (Collision.CanHit(position, 0, 0, position + muzzle, 0, 0)) {
 				position += muzzle;                             // from the gem tips (not through a wall)
 			}
-			for (int i = order.Length - 1; i > 0; i--) {         // five of the seven, never the same gem twice in a burst
+			SpawnBolt(player, source, position, dir, damage, knockback, ModContent.ProjectileType<JadeBolt>(),
+				JadeStaff.ShotSpeed, JadeStaff.Damage, JadeStaff.Knockback);
+			for (int i = order.Length - 1; i > 0; i--) {
 				int j = Main.rand.Next(i + 1);
 				(order[i], order[j]) = (order[j], order[i]);
 			}
-			for (int k = 0; k < Bolts && k < order.Length; k++) {
+			for (int k = 0; k < Bolts - 1 && k < order.Length; k++) {
 				int g = order[k];
-				float angle = MathHelper.ToRadians(Main.rand.NextFloat(-SpreadDegrees, SpreadDegrees));
-				Vector2 v = dir.RotatedBy(angle) * boltSpeeds[g] * Main.rand.NextFloat(0.94f, 1.06f);
-				int dmg = Math.Max(1, (int)Math.Round(damage * staffDamage[g] / AverageStaffDamage));
-				float kb = knockback * staffKnockback[g] / Knockback;
-				SafeSpawn.TryNewProjectile(source, position, v, boltTypes[g], dmg, kb, out _, player.whoAmI);
+				SpawnBolt(player, source, position, dir, damage, knockback, boltTypes[g], boltSpeeds[g], staffDamage[g], staffKnockback[g]);
 			}
 			return false;
 		}
 
+		private static void SpawnBolt(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 dir, int damage,
+			float knockback, int boltType, float speed, int gemDamage, float gemKnockback) {
+			float angle = MathHelper.ToRadians(Main.rand.NextFloat(-SpreadDegrees, SpreadDegrees));
+			Vector2 velocity = dir.RotatedBy(angle) * speed * Main.rand.NextFloat(0.94f, 1.06f);
+			int scaledDamage = Math.Max(1, (int)Math.Round(damage * gemDamage / AverageStaffDamage));
+			float scaledKnockback = knockback * gemKnockback / Knockback;
+			bool jade = boltType == ModContent.ProjectileType<JadeBolt>();
+			SafeSpawn.TryNewProjectile(source, position, velocity, boltType, scaledDamage, scaledKnockback, out _, player.whoAmI,
+				ai0: jade ? velocity.X : 0f, ai1: jade ? velocity.Y : 0f);
+		}
+
 		public override void AddRecipes() {
 			Recipe recipe = CreateRecipe();
-			foreach (int staff in StaffItems) {
+			foreach (int staff in staffItems) {
 				recipe.AddIngredient(staff);
 			}
-			recipe.AddIngredient(ItemID.Rope, RopeCost).AddTile(TileID.WorkBenches).Register();
+			recipe.AddIngredient<JadeStaff>().AddIngredient(ItemID.Rope, RopeCost).AddTile(TileID.WorkBenches).Register();
 		}
 	}
 
-	/// <summary>Gem bolts from a Bundle burst have independent hit immunity, so all five can strike the same enemy.
-	/// Their native AI, penetration, speed and debuffs are preserved. The source flag travels with projectile sync.</summary>
+	/// <summary>Bundle bolts can each hit the same enemy once. Only diamond retains its normal penetration.
+	/// The source flag travels with projectile sync, so using a gem staff on its own retains its normal behavior.</summary>
 	public sealed class BundledGemBolt : GlobalProjectile
 	{
 		private bool bundled;
@@ -102,12 +111,16 @@ namespace Cogpunk.Content.Research.Weapons
 
 		public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) =>
 			entity.type is ProjectileID.AmethystBolt or ProjectileID.TopazBolt or ProjectileID.SapphireBolt
-				or ProjectileID.EmeraldBolt or ProjectileID.RubyBolt or ProjectileID.DiamondBolt or ProjectileID.AmberBolt;
+				or ProjectileID.EmeraldBolt or ProjectileID.RubyBolt or ProjectileID.DiamondBolt or ProjectileID.AmberBolt
+			|| entity.type == ModContent.ProjectileType<JadeBolt>();
 
 		private void Apply(Projectile projectile) {
 			if (bundled) {
 				projectile.usesLocalNPCImmunity = true;
 				projectile.localNPCHitCooldown = -1;
+				if (projectile.type != ProjectileID.DiamondBolt) {
+					projectile.penetrate = projectile.maxPenetrate = 1;
+				}
 			}
 		}
 

@@ -44,6 +44,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		public bool IsHeld => held;
 
+		internal bool IsSpitFall(PlayerDeathReason source) => spatTicks > 0 && source?.SourceOtherIndex == FallDamageSource;
+
 		public override void PreUpdate() {
 			bool hasBoss = TrashTr0mSystem.TryGetBoss(out TrashTr0m boss);
 			UpdateHeld(hasBoss ? boss : null);
@@ -126,7 +128,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		public override void ModifyHurt(ref Player.HurtModifiers modifiers) {
-			if (spatTicks > 0 && modifiers.DamageSource.SourceOtherIndex == FallDamageSource) {
+			if (IsSpitFall(modifiers.DamageSource)) {
 				modifiers.FinalDamage *= 0.5f;
 			}
 		}

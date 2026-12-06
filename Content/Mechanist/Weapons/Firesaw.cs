@@ -8,7 +8,6 @@ using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
-using Terraria.DataStructures;
 using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
 using Terraria.Localization;
@@ -16,7 +15,7 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Mechanist.Weapons
 {
-	/// <summary>Firesaw, a Mechanist chainsaw greatsword with a petrol engine. <b></b>:</summary>
+	/// <summary>Firesaw, a Mechanist chainsaw greatsword with a petrol engine.</summary>
 	public class Firesaw : MechanistWeapon
 	{
 		public const int Damage = 42;
@@ -64,9 +63,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Item.useAnimation = UseTime;
 			Item.autoReuse = true;
 			Item.noUseGraphic = true;                        // FiresawLayer draws it (the chain runs, the fire burns)
-			Item.UseSound = null;                            // the slash plays its own (UseStyle)
-			Item.shoot = ModContent.ProjectileType<FiresawFlame>();   // only fire swings spawn it (Shoot)
-			Item.shootSpeed = 1f;
+			Item.UseSound = null;                            // the slash plays its own sounds
 			Item.width = 40;
 			Item.height = 40;
 			Item.value = Item.sellPrice(gold: 2);
@@ -75,26 +72,12 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override bool AltFunctionUse(Player player) => true;
 
-		public override bool? UseItem(Player player) {
-			player.GetModPlayer<FiresawPlayer>().BeginSwing(player);   // every side: the swing's direction
-			return base.UseItem(player);                     // the owner pays the steam
-		}
-
-		/// <summary>The owner: a fire swing spawns its flame (the synced mark every client draws the fire from).</summary>
-		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
-			if (player.altFunctionUse == 2) {
-				SafeSpawn.TryNewProjectile(source, player.MountedCenter, Vector2.Zero, type, 0, 0f, out _, player.whoAmI, player.itemAnimationMax);
-			}
-			return false;
-		}
+		public override void ModifyItemScale(Player player, ref float scale) => scale *= SwingPose.SwordScale;
 
 		// The swing
 
 		/// <summary>0.1: how far <paramref name="player"/>'s swing has run, <paramref name="ticksBack"/> ticks ago.</summary>
-		public static float Done(Player player, int ticksBack = 0) {
-			int max = Math.Max(1, player.itemAnimationMax);
-			return 1f - (player.itemAnimation + ticksBack) / (float)max;
-		}
+		public static float Done(Player player, int ticksBack = 0) => player.GetModPlayer<FiresawPlayer>().Progress(ticksBack);
 
 		private static float EaseInOutCubic(float t) => t < 0.5f ? 4f * t * t * t : 1f - MathF.Pow(-2f * t + 2f, 3f) * 0.5f;
 
@@ -124,27 +107,67 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		/// swing's aim now.
 		/// </summary>
 		public static float SwingAngle(Player player, int ticksBack = 0) {
-			return SwingAngle(Math.Max(0f, Done(player, ticksBack)), player.GetModPlayer<FiresawPlayer>().Upswing) + DirectionalSwing.AimOf(player);
+			return SwingAngle(Done(player, ticksBack), player.GetModPlayer<FiresawPlayer>().Upswing) + DirectionalSwing.AimOf(player);
 		}
 
-		/// <summary>True while the blade is on fire (every client: the owner's synced flame is out).</summary>
-		public static bool Burning(Player player) => player.ownedProjectileCounts[ModContent.ProjectileType<FiresawFlame>()] > 0
-			|| (player.whoAmI == Main.myPlayer && player.altFunctionUse == 2);
+		/// <summary>True if the current swing started as a fire attack.</summary>
+		public static bool Burning(Player player) => player.GetModPlayer<FiresawPlayer>().Burning;
 
-		/// <summary>Every side, every tick of a swing: its curve turned to the cursor.</summary>
+		/// <summary>The owner aims and poses their attack before vanilla checks melee hits.</summary>
 		public override void UseStyle(Player player, Rectangle heldItemFrame) {
-			float done = Done(player);
-			float prev = Done(player, 1);
-			float aim = DirectionalSwing.Aim(player);
-			SwingPose.Apply(player, SwingAngle(done, player.GetModPlayer<FiresawPlayer>().Upswing) + aim);
-			DirectionalSwing.Note(player);
-			if (Main.dedServ || !(prev < WindEnd && done >= WindEnd)) {
+			if (player.whoAmI != Main.myPlayer) {
 				return;
 			}
-			SoundEngine.PlaySound(SwingSound, player.Center);      // the slash comes through: a whoosh, the engine revs
-			SoundEngine.PlaySound(RevSound, player.Center);
-			if (Burning(player)) {
-				SoundEngine.PlaySound(FireSound, player.Center);
+			DirectionalSwing.Aim(player);
+			if (player.ItemAnimationJustStarted) {
+				player.GetModPlayer<FiresawPlayer>().BeginSwing();
+			}
+			SwingPose.Apply(player, SwingAngle(player));
+		}
+
+		internal static void SwingEffects(Player player) {
+			float done = Done(player);
+			float prev = Done(player, 1);
+			bool burning = Burning(player);
+			if (prev < WindEnd && done >= WindEnd) {
+				SoundEngine.PlaySound(SwingSound, player.Center);
+				SoundEngine.PlaySound(RevSound, player.Center);
+				if (burning) {
+					SoundEngine.PlaySound(FireSound, player.Center);
+				}
+			}
+
+			float facing = SwingAngle(player);
+			float scale = player.GetAdjustedItemScale(player.HeldItem);
+			SwingPose.Compute(player, facing, out Vector2 hand, out _);
+			if (!MathSafety.IsFinite(hand) || !float.IsFinite(facing) || !float.IsFinite(scale)) {
+				return;
+			}
+			if (burning) {
+				for (float along = BladeStart; along <= FireReach; along += 29f) {
+					Lighting.AddLight(SwingPose.BladePoint(player, hand, facing, along * scale, 0f), 0.85f, 0.45f, 0.12f);
+				}
+			}
+			if (done < HitFrom || done >= HitTo || !CogpunkClientConfig.RollEffect()) {
+				return;
+			}
+			if (Main.rand.NextBool(2)) {
+				Vector2 at = SwingPose.BladePoint(player, hand, facing, Main.rand.NextFloat(BladeStart, Reach) * scale, BladeRadius * scale);
+				if (SafeSpawn.TryNewDust(at - new Vector2(2f), 4, 4, DustID.Iron, out Dust spark)) {
+					spark.velocity = SwingPose.BladeDirection(player, facing) * 2f + Main.rand.NextVector2Circular(1f, 1f);
+					spark.noGravity = true;
+					spark.scale = 0.9f;
+				}
+			}
+			if (burning) {
+				for (int i = 0; i < 2; i++) {
+					Vector2 at = SwingPose.BladePoint(player, hand, facing, Main.rand.NextFloat(BladeStart, FireReach) * scale, FireBelow * scale);
+					if (SafeSpawn.TryNewDust(at - new Vector2(4f), 8, 8, DustID.Torch, out Dust ember)) {
+						ember.noGravity = true;
+						ember.velocity = Main.rand.NextVector2Circular(1.5f, 1.5f) - Vector2.UnitY * 0.6f;
+						ember.scale = 1.4f;
+					}
+				}
 			}
 		}
 
@@ -212,21 +235,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 					spark.noGravity = i % 2 == 0;
 					spark.scale = 1.1f;
 				}
-			}
-		}
-
-		/// <summary>Every client: metal sparks thrown off the running teeth through the slash (embers come from the flame).</summary>
-		public override void MeleeEffects(Player player, Rectangle hitbox) {
-			float done = Done(player);
-			if (Main.dedServ || done < HitFrom || done >= HitTo || !Main.rand.NextBool(2) || !CogpunkClientConfig.RollEffect()) {
-				return;
-			}
-			float facing = SwingAngle(player);
-			Vector2 at = SwingPose.BladePoint(player, player.itemLocation, facing, Main.rand.NextFloat(BladeStart, Reach), BladeRadius);
-			if (MathSafety.IsFinite(at) && SafeSpawn.TryNewDust(at - new Vector2(2f), 4, 4, DustID.Iron, out Dust spark)) {
-				spark.velocity = SwingPose.BladeDirection(player, facing) * 2f + Main.rand.NextVector2Circular(1f, 1f);
-				spark.noGravity = true;
-				spark.scale = 0.9f;
 			}
 		}
 

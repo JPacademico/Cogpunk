@@ -4,17 +4,14 @@ using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Scrap.Armor
 {
-	/// <summary>Scrap armor legs: half fall damage, a spinning hip cog. Set bonus: <see cref="ScrapHelmet"/>.</summary>
+	/// <summary>Scrap armor legs: a steam-powered double jump. Set bonus: <see cref="ScrapHelmet"/>.</summary>
 	[AutoloadEquip(EquipType.Legs)]
 	public class ScrapLeggings : CogpunkItem
 	{
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs((int)(ScrapArmorPlayer.FallDamageReduction * 100));
-
 		public override void Load() {
 			AnimatedEquip.Register(this, EquipType.Legs, ScrapHelmet.CogFrames, ScrapHelmet.CogTicksPerFrame);
 		}
@@ -28,7 +25,7 @@ namespace Cogpunk.Content.Scrap.Armor
 		}
 
 		public override void UpdateEquip(Player player) {
-			player.GetModPlayer<ScrapArmorPlayer>().SoftLanding = true;
+			player.GetJumpState<ScrapSteamJump>().Enable();
 		}
 
 		public override void AddRecipes() {

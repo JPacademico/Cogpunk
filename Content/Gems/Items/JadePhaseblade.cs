@@ -24,6 +24,8 @@ namespace Cogpunk.Content.Gems.Items
 			Item.ResearchUnlockCount = 1;
 		}
 
+		public override void ModifyItemScale(Player player, ref float scale) => scale *= SwingPose.SwordScale;
+
 		public override void SetDefaults() {
 			Item.damage = Damage;
 			Item.DamageType = DamageClass.Melee;

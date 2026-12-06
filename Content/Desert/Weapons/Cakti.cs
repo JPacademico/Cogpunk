@@ -13,8 +13,7 @@ namespace Cogpunk.Content.Desert.Weapons
 	/// research node (revealed upon obtaining a Cactus block). Fires dead-straight <see cref="CaktiSpike"/>s that
 	/// stay embedded in the struck enemy without expiring after 5 seconds: reaching <see
 	/// cref="CaktiSpike.BurstCount"/> (7) spikes on the same enemy causes all stuck spikes to burst outward in every
-	/// direction even while the enemy lives, and killing an enemy before 7 stacks still bursts all embedded spikes
-	/// out.
+	/// direction and deals bonus damage to the host. Killing an enemy before 7 stacks still flings its embedded spikes.
 	/// </summary>
 	public class Cakti : CogpunkItem
 	{
@@ -26,7 +25,8 @@ namespace Cogpunk.Content.Desert.Weapons
 		public const float MuzzleDistance = 30f;
 		public const int CactusCost = 20, CogCost = 7;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(CaktiSpike.BurstCount, (int)System.Math.Round(AmmoSaveChance * 100f));
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(CaktiSpike.BurstCount,
+			(int)System.Math.Round(AmmoSaveChance * 100f), CaktiSpike.BurstDamageMultiplier);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;

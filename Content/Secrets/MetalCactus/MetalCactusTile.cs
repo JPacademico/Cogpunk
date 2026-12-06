@@ -3,11 +3,9 @@ using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ObjectData;
 
@@ -75,18 +73,6 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 				r = QuestMarkerRenderer.MarkerLight.X;
 				g = QuestMarkerRenderer.MarkerLight.Y;
 				b = QuestMarkerRenderer.MarkerLight.Z;
-			}
-		}
-
-		public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData) {
-			if (IsCrown(i, j) && !QuestMarkerRenderer.IsQuestCompleted(ResearchNodes.ThatsPunk)) {
-				Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomSolid);
-			}
-		}
-
-		public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch) {
-			if (!QuestMarkerRenderer.IsQuestCompleted(ResearchNodes.ThatsPunk)) {
-				QuestMarkerRenderer.Draw(spriteBatch, i * 16f + 8f, j * 16f, i);
 			}
 		}
 
