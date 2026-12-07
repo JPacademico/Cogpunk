@@ -5,9 +5,8 @@ using Terraria.ID;
 namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
-	/// Overheat: after an attack runs short on steam, the boiler vents. No item can be used
-	/// (vanilla's Cursed lock, <c>player.noItems</c>) and the player can't stop moving (<see cref="SteamPlayer.SetControls"/>)
-	/// until the steam tank has refilled completely. The buff only mirrors <see cref="SteamPlayer.Overheated"/>: the owner
+	/// Overheat after an attack runs short on steam. <see cref="SteamPlayer"/> applies the item and movement
+	/// restrictions. The buff mirrors <see cref="SteamPlayer.Overheated"/>: the owner
 	/// clears it the tick the tank is full, so its long timer never runs out on its own. It shows to every client (vanilla
 	/// syncs player buffs), which draws the steam hissing out of the player.
 	/// </summary>
@@ -27,7 +26,6 @@ namespace Cogpunk.Content.Mechanist
 				buffIndex--;
 				return;
 			}
-			player.noItems = true;
 			steam.OverheatEffects();
 		}
 	}

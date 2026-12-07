@@ -68,7 +68,7 @@ namespace Cogpunk.Content.Dungeon.Items
 			if (!Worn) {
 				return 0f;
 			}
-			int steam = Player.GetModPlayer<SteamPlayer>().SteamForUse(item);
+			float steam = (float)Player.GetModPlayer<SteamPlayer>().SteamForUse(item);
 			return steam * SpringGloves.PercentPerSteam / 100f;
 		}
 

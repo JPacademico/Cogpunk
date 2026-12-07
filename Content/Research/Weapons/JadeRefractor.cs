@@ -19,7 +19,8 @@ namespace Cogpunk.Content.Research.Weapons
 	/// </summary>
 	public class JadeRefractor : MechanistWeapon
 	{
-		public const int Cost = 1, Damage = 20, UseTime = 12;
+		public const decimal Cost = 1.5m;
+		public const int Damage = 20, UseTime = 12;
 		public const float PetrifiedBonus = 1.5f;
 		public const int JadeCost = 10, GlassCost = 15;
 		public const float Knockback = 1.5f;
@@ -38,13 +39,13 @@ namespace Cogpunk.Content.Research.Weapons
 			return hand + dir * MuzzleOffset.X + normal * side;
 		}
 
-		public override int SteamCost => Cost;
+		public override decimal SteamCost => Cost;
 
 		/// <summary>
 		/// The wind-up is free: the uses before the beam is out cost nothing (<see
 		/// cref="JadeRefractorBeam.WindingUp"/>).
 		/// </summary>
-		public override int SteamCostFor(Player player) => JadeRefractorBeam.WindingUp(player) ? 0 : Cost;
+		public override decimal SteamCostFor(Player player) => JadeRefractorBeam.WindingUp(player) ? 0 : Cost;
 
 		/// <summary>The owner applies the tank requirement during the free wind-up. The first beam use actually spends steam
 		/// and can queue an overheat.</summary>
@@ -52,7 +53,7 @@ namespace Cogpunk.Content.Research.Weapons
 			if (player.whoAmI != Main.myPlayer || !JadeRefractorBeam.WindingUp(player)) {
 				return true;
 			}
-			return player.GetModPlayer<SteamPlayer>().CanPayAttack(ApplyPrefix(Cost, PrefixSteamMultiplier));
+			return player.GetModPlayer<SteamPlayer>().CanPayAttack(PrimarySteamCost);
 		}
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(DiamondCutterBeam.MaxTargets,

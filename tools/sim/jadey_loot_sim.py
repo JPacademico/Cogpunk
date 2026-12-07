@@ -1,7 +1,7 @@
 """D5 proofs for Jadey's loot and the crafting manuals (2026-11-17). Run from the repo root:
 
     python -P tools/sim/jadey_loot_sim.py [--out docs/media] [--only glaives,glaive-frames,cannon,pendant,manuals,items,
-                                                                      jadey,statue,drift,cakti,cakti-sprites]
+                                                                      jadey,statue,whip,drift,cakti,cakti-sprites]
 
 Offline replays with the real sprites and the C# constants (read from the source files), tick by tick at 60 ticks a second,
 shown at 3 ticks a GIF frame (50 ms, exact). What they leave out: the game's lighting, tile collision (the floor and the
@@ -10,11 +10,11 @@ wall are drawn where the replay says they are), the vanilla whip's own lash curv
 
     glaives        the Jade Cursed Glaives: four slashes crossing in X's (kinds 0, 1, 0, 1 from JadeGlaiveRigData's frames,
                    far frames behind the wielder, near ones in front, the trail added), each hit a jade curse stack on a
-                   Cogscorpion (three: it turns to jade for 150 ticks), then the throw: 16 px/tick out to 18 tiles, back at
+                   Cogscorpion (it turns to jade at full stacks), then the throw: 16 px/tick out to 18 tiles, back at
                    18 px/tick turning 0.2 a tick, one hit each way (x1.5 on jade), caught within 24 px.
     glaive-frames  every slash frame of both kinds over the wielder, with its trail (a PNG).
     cannon         the Firework Cannon: three rockets at 14 px/tick: one strikes a Rust Collector in a pack (30% strike, the
-                   burst's 100% on all within 44 px, a stun), one bursts on a wall, one at 22 tiles.
+                   burst's damage within its radius, a stun), one bursts on a wall, one at maximum range.
     pendant        the Jade-shaper Pendant: a lethal blow from a Jade Golem turns the wearer into a jade statue for 150 ticks;
                    its touches only push (knockback 4.5 x direction, x 7/9 up, every 6 ticks at most); then the statue cracks
                    and the 3-minute recharge shows.
@@ -251,9 +251,9 @@ def glaive_frames_png(path):
 # ================================================================================================
 def cannon_gif(path):
     k = S.consts(J + "Weapons/FireworkCannon.cs", J + "Weapons/FireworkRocket.cs")
+    w = 680
     floor = 200
-    bg = backdrop(W, H, floor)
-    d = ImageDraw.Draw(bg)
+    bg = backdrop(w, H, floor)
     wall_x = 330
     tile = S.load("Content/Coghaven/Tiles/VaultGearworkTile.png").crop((18, 0, 34, 16))
     for y in range(40, 112, 16):
@@ -261,18 +261,23 @@ def cannon_gif(path):
     rocket = S.load(J + "Weapons/FireworkRocket.png")
     burst = S.load(J + "Weapons/FireworkRocket_Burst.png")
     rc, bc, gap = k["Cell"], k["BurstCell"], k["Gap"]
+    burst_size = round(bc * k["BurstScale"])
+    burst_frames = [
+        burst.crop((0, i * (bc + gap), bc, i * (bc + gap) + bc)).resize((burst_size, burst_size), Image.NEAREST)
+        for i in range(k["BurstFrames"])
+    ]
     gun = S.load(J + "Weapons/FireworkCannon.png")
     rust = S.vanilla_frames("Content/Junkyard/NPCs/RustCollector.png", 11)
     stars = S.strip("Content/Mechanist/Buffs/StunnedStars.png", 2) if S.exists("Content/Mechanist/Buffs/StunnedStars.png") else None
     pcx, pcy = 50, floor - 21
-    enemies = [[230.0, 0, -1], [262.0, 0, -1], [292.0, 0, -1]]                     # x, hit flash tick, stunned until
+    enemies = [[230.0, 0, -1], [262.0, 0, -1], [302.0, 0, -1]]                     # x, hit flash tick, stunned until
     shots = [(0, 0.0), (36, -0.42), (72, -0.12)]                                     # fire tick, aim (radians)
     rockets = []
     hits, parts = [], S.Particles(5)
     frames = []
     for tick in range(150):
         img = bg.copy()
-        v = S.View(W / 2, H / 2)
+        v = S.View(w / 2, H / 2)
         v.img, v.x0, v.y0 = img, 0, 0
         for e in enemies:
             fr = rust[(tick // 5) % 8] if tick >= e[2] else rust[0]
@@ -324,14 +329,14 @@ def cannon_gif(path):
                 age += 1
                 f = min(k["BurstFrames"] - 1, age // k["BurstFrameTicks"])
                 if age < k["BurstTicks"]:
-                    S.blit_add(img, burst.crop((0, f * (bc + gap), bc, f * (bc + gap) + bc)), int(x - bc / 2), int(y - bc / 2),
+                    S.blit_add(img, burst_frames[f], int(x - burst_size / 2), int(y - burst_size / 2),
                                1.0 if f < k["BurstFrames"] - 2 else 0.6)
             r[:] = [x, y, vx, vy, state, travelled, age]
         parts.step()
         parts.draw(v)
         for (at, x, y, val, crit) in hits:
             M.number(v, x, y, val, tick - at, crit)
-        label(img, "FIREWORK CANNON  (21 mana: strike 30%, burst 100% within 44 px, 1 in 4 stuns)", 6, 6)
+        label(img, f"FIREWORK CANNON   {k['RangeTiles']} tiles of travel   {k['BurstRadius']:.2f} px blast radius", 6, 6)
         if tick % 3 == 0:
             frames.append(img)
     save_gif(frames, path)
@@ -487,6 +492,86 @@ def jadey_frames_gif(path):
                 label(im, "%s %d/%d" % (name, i + 1, n), 4, im.height - 16)
                 frames.append(im)
     save_gif(frames, path, ms=110)
+
+
+def jadey_whip_gif(path):
+    """Show Jadey committing to her launch line and a player jumping clear."""
+    k = S.consts(J + "Jadey.cs", J + "Jadey.Visuals.cs", J + "Projectiles/JadeyRopeDart.cs")
+    sheet, rig = jadey_sheet()
+    paw = S.arrays(J + "JadeyRigData.cs")
+    blade = S.load(J + "Projectiles/JadeyRopeDart.png")
+    size, headings = rig["DartCell"], rig["DartHeadings"]
+    whip, release = rig["Whip"], k["SpinTicks"]
+    lock, end = k["WhipAimLockTick"], k["WhipTicks"]
+    jx, jy, floor = 405, 212, 212
+    launch = (jx + paw["NearX"][whip + 4], jy + paw["NearY"][whip + 4])
+    bg = backdrop(W, H, floor)
+    tx, feet, vy = 143, floor, 0.0
+    locked_aim, flight, landed = (tx, feet - 21), None, None
+    return_start = None
+    frames = []
+
+    def draw_dart(img, at, hand, angle):
+        draw = ImageDraw.Draw(img)
+        count = int(math.dist(hand, at) / 4)
+        for i in range(1, count):
+            u = i / count
+            x = round(hand[0] + (at[0] - hand[0]) * u)
+            y = round(hand[1] + (at[1] - hand[1]) * u + 24 * u * (1 - u))
+            draw.rectangle((x, y, x + 1, y + 1), fill=(126, 30, 36))
+        h = round(angle / math.tau * headings) % headings
+        top = h * (size + 2)
+        S.blit(img, blade.crop((0, top, size, top + size)), at[0] - size / 2, at[1] - size / 2)
+
+    for t in range(end + 42):
+        if t <= lock:
+            locked_aim = (tx, feet - 21)
+        if t == lock:
+            vy = -7.4
+        if t >= lock and (t == lock or feet < floor):
+            vy += 0.31
+            feet = min(floor, feet + vy)
+        img = bg.copy()
+        v = S.View(W / 2, H / 2)
+        v.img, v.x0, v.y0 = img, 0, 0
+        f = (0 if t < 6 else 1 if t < 12 else 2 + (t // 3) % 2 if t < release else 4 if t < end - 10 else 5)
+        body = whip + f if t < end else rig["Idle"] + (t // 9) % rig["IdleFrames"]
+        v.sheet(sheet, body, jx, jy)
+        M.put_player(v, tx, feet, frame=(t // 6) % 12, flip=True)
+        hand = (jx + paw["NearX"][body], jy + paw["NearY"][body])
+        distance = math.dist(launch, locked_aim)
+        dx, dy = ((b - a) / distance for a, b in zip(launch, locked_aim))
+        if 8 <= t < release:
+            draw = ImageDraw.Draw(img)
+            for step in range(12, min(int(distance) + 160, k["AimDots"] * 12) + 1, 12):
+                x, y = round(launch[0] + dx * step), round(launch[1] + dy * step)
+                draw.rectangle((x, y, x + 1, y + 1), fill=(137, 242, 183) if t >= lock else (72, 133, 107))
+            a = t * 0.7
+            r = k["SpinRadius"]
+            draw_dart(img, (hand[0] + math.cos(a) * r, hand[1] + math.sin(a) * r * 0.45), hand,
+                      math.atan2(math.cos(a) * 0.45, -math.sin(a)))
+        if t == release:
+            flight = launch
+        if flight is not None:
+            if landed is None:
+                flight = (max(16, flight[0] + dx * k["Speed"]), flight[1] + dy * k["Speed"])
+                if flight[0] == 16:
+                    landed = t
+            if landed is not None and t - landed >= k["StuckTicks"]:
+                if return_start is None:
+                    return_start = flight
+                pull = ((t - landed - k["StuckTicks"]) / k["ReturnTicks"]) ** 2
+                if pull < 1:
+                    flight = tuple(a + (b - a) * pull for a, b in zip(return_start, hand))
+                else:
+                    flight = None
+            if flight is not None:
+                draw_dart(img, flight, hand, math.atan2(dy, dx))
+        stage = "Tracking" if t < lock else "Aim locked" if t < release else "Dart released"
+        label(img, f"JADEY'S WHIP   {stage}   {min(t, release) / 60:.2f}s / {release / 60:.2f}s", 6, 6)
+        if t % 3 == 0:
+            frames.append(img)
+    save_gif(frames, path)
 
 
 def jadey_statue_gif(path):
@@ -800,6 +885,7 @@ def main():
     only = set(args.only.split(",")) if args.only else None
     jobs = (("glaives", glaives_gif, "2026-11-17_jadey-glaives.gif"), ("glaive-frames", glaive_frames_png, "2026-11-17_jadey-glaives-frames.png"),
             ("cannon", cannon_gif, "2026-11-17_jadey-firework-cannon.gif"), ("pendant", pendant_gif, "2026-11-17_jadey-pendant.gif"),
+            ("whip", jadey_whip_gif, "2026-12-07_boss-jadey-whip.gif"),
             ("manuals", manuals_gif, "2026-11-17_manuals-floating.gif"), ("items", items_png, "2026-11-17_jadey-loot-items.png"),
             ("jadey", jadey_frames_gif, "2026-11-17_boss-jadey.gif"), ("statue", jadey_statue_gif, "2026-11-17_boss-jadey-statue.gif"),
             ("drift", drift_gif, "2026-11-17_floaty-drift.gif"), ("cakti", cakti_gif, "2026-11-17_weapon-cakti.gif"),

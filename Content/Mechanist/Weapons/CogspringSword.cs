@@ -41,7 +41,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		private static readonly SoundStyle SwingSound = SoundID.Item1 with { Pitch = -0.2f, Volume = 0.85f, PitchVariance = 0.15f };
 
-		public override int SteamCost => Steam;
+		public override decimal SteamCost => Steam;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(ChargeTicks / 60, (int)MaxMultiplier, SlamSteam);
 
@@ -63,7 +63,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		}
 
 		/// <summary>The charged slam's steam after this sword's reforge.</summary>
-		public int SlamCost() => ApplyPrefix(SlamSteam, PrefixSteamMultiplier);
+		public int SlamCost() => (int)ApplyPrefix(SlamSteam, PrefixSteamMultiplier);
 
 		protected override bool CanUseMechanist(Player player) => player.ownedProjectileCounts[ModContent.ProjectileType<CogspringSlam>()] <= 0;
 

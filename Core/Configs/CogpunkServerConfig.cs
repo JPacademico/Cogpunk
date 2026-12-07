@@ -23,6 +23,15 @@ namespace Cogpunk.Core.Configs
 		[DefaultValue(true)]
 		public bool CritKillSlowMotion;
 
+		/// <summary>Pylons teleport from anywhere through the map, and the Merchant always sells every pylon (0.22.0).</summary>
+		[Header("QualityOfLife")]
+		[DefaultValue(true)]
+		public bool UnrestrictedPylons;
+
+		/// <summary>Several players can have the same chest open and edit different slots concurrently.</summary>
+		[DefaultValue(true)]
+		public bool SharedChests;
+
 		public override void OnLoaded() {
 			Instance = this;
 		}
@@ -38,5 +47,11 @@ namespace Cogpunk.Core.Configs
 
 		/// <summary>Crit kills slow time nearby (true when the config isn't loaded yet: its default).</summary>
 		public static bool CritSlowMotionOn => Instance?.CritKillSlowMotion ?? true;
+
+		/// <summary>Unrestricted pylons are on (true when the config isn't loaded yet: its default).</summary>
+		public static bool UnrestrictedPylonsOn => Instance?.UnrestrictedPylons ?? true;
+
+		/// <summary>Shared chests are on (true when the config isn't loaded yet: its default).</summary>
+		public static bool SharedChestsOn => Instance?.SharedChests ?? true;
 	}
 }

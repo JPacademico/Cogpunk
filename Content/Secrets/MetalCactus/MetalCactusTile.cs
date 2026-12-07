@@ -87,13 +87,15 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			canHitWalls = false;
 			player.ApplyItemTime(tool);
 			if (!Main.dedServ && player.whoAmI == Main.myPlayer) {
-				// This strike is the trigger point for the future guardian encounter.
 				Vector2 impact = new(x * 16f + 8f, y * 16f + 8f);
 				SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.4f }, impact);
-				for (int k = 0; k < 4; k++) {
-					Dust.NewDust(impact - new Vector2(4f), 8, 8, DustID.Meteorite, 0f, -1.5f);
+				for (int k = 0; k < 6; k++) {
+					if (SafeSpawn.TryNewDust(impact - new Vector2(4f), 8, 8, DustID.Meteorite, out Dust d)) {
+						d.velocity = new Vector2(Main.rand.NextFloat(-2f, 2f), -1.8f);
+					}
 				}
 			}
+			Bosses.Mechactus.MechactusSummon.RequestFromCactus(player, x, y);
 		}
 	}
 }

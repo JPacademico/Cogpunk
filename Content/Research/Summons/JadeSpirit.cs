@@ -66,6 +66,10 @@ namespace Cogpunk.Content.Research.Summons
 		public const int GolemCycle = 40;
 		public const float GolemTurn = 0.12f, GolemFollow = 0.2f, GolemAimError = 0.2f, GolemSpeed = 9f;
 		public const float GolemGuard = 52f, GolemHeight = -30f;           // the arm's shoulder: beside its owner's shoulder, clear of them
+		/// <summary>Idle (0.22.0, user: "should not point down on his iddle pose, it should point to where the player is looking"):
+		/// the arm points straight ahead the way its owner faces (0 = forward, the arm sheet's frame 18), its shoulder this high
+		/// over the owner's centre so the outstretched arm passes over their head.</summary>
+		public const float GolemIdleAim = 0f, GolemIdleHeight = -46f, GolemIdleGuard = 70f;   // the hand stops just behind the head
 		// the loong
 		public const int LoongSegments = 8;
 		public const float LoongSpacing = 16f, LoongSpeed = 13f, LoongIdleSpeed = 8f, LoongTurn = 0.14f, LoongIdleTurn = 0.08f;
@@ -84,7 +88,7 @@ namespace Cogpunk.Content.Research.Summons
 		private Vector2[] segments;
 		private bool segmentsReady;
 		private int retargetTimer, duplicateTimer;
-		private float aim = MathHelper.PiOver2;                  // the golem's arm: radians below forward (hanging)
+		private float aim = GolemIdleAim;                        // the golem's arm: radians below forward (0: pointing ahead)
 
 		public override string Texture => "Cogpunk/Content/Bosses/Jadey/NPCs/JadeBat";
 
@@ -343,7 +347,7 @@ namespace Cogpunk.Content.Research.Summons
 			else if (!segmentsReady && CurrentForm == Form.Loong) {
 				LayOutSegments();                                // shown under the burst, still
 			}
-			aim = MathHelper.PiOver2;
+			aim = GolemIdleAim;
 			int stages = StagesFor(owner);
 			int spirits = Math.Max(1, (owner.ownedProjectileCounts[ModContent.ProjectileType<JadeCoinCounter>()] + stages - 1) / stages);
 			float bob = MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f + Index * 0.9f) * 3f;
@@ -392,7 +396,7 @@ namespace Cogpunk.Content.Research.Summons
 			Projectile.Resize(FormWidth[(int)to], FormHeight[(int)to]);
 			Cycle = 0f;
 			segmentsReady = false;
-			aim = MathHelper.PiOver2;
+			aim = GolemIdleAim;
 			if (Main.dedServ || !Awake) {
 				return;                                          // a coin takes its new form quietly: it shows when it next wakes
 			}
@@ -544,7 +548,8 @@ namespace Cogpunk.Content.Research.Summons
 		}
 
 		/// <summary>The golem's arm: floats beside its owner (on the target's side when it has one), easing onto the target, a laser
-		/// from its palm every <see cref="GolemCycle"/> ticks once it is on it; hanging when it has nothing to aim at.</summary>
+		/// from its palm every <see cref="GolemCycle"/> ticks once it is on it; with nothing to aim at it points ahead the way its
+		/// owner faces (<see cref="GolemIdleAim"/>), eased like its aiming (0.22.0: it used to hang straight down).</summary>
 		private void UpdateGolem(Player owner, NPC target, bool isOwner) {
 			Projectile.friendly = false;
 			float side = target != null ? Math.Sign(target.Center.X - owner.Center.X) : -owner.direction;
@@ -552,11 +557,13 @@ namespace Cogpunk.Content.Research.Summons
 				side = -owner.direction;
 			}
 			float bob = MathF.Sin(Main.GlobalTimeWrappedHourly * 1.6f + Index) * 4f;
-			Vector2 spot = owner.Center + new Vector2(side * (GolemGuard + Index * IdleGap), GolemHeight + bob);
+			float height = target != null ? GolemHeight : GolemIdleHeight;
+			float guard = target != null ? GolemGuard : GolemIdleGuard;
+			Vector2 spot = owner.Center + new Vector2(side * (guard + Index * IdleGap), height + bob);
 			MoveTo(spot, GolemSpeed, 0.1f);
 			if (target == null) {
-				Face(0f, owner.direction);
-				aim = Math.Min(MathHelper.PiOver2, aim + GolemTurn * 0.5f);   // the arm comes down
+				Face(0f, owner.direction);                                    // owner.direction is synced: every client agrees
+				aim += MathHelper.Clamp((GolemIdleAim - aim) * GolemFollow, -GolemTurn, GolemTurn);
 				Cycle = 0f;
 				return;
 			}
@@ -773,7 +780,7 @@ namespace Cogpunk.Content.Research.Summons
 		}
 
 		/// <summary>
-		/// The golem's arm alone: the arm sheet's frame nearest its aim (hanging when idle), its runes glowing, and a
+		/// The golem's arm alone: the arm sheet's frame nearest its aim (pointing ahead when idle), its runes glowing, and a
 		/// soft jade light at the shoulder it floats from.
 		/// </summary>
 		private void DrawGolem(Color light) {

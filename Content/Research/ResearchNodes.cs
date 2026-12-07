@@ -152,6 +152,9 @@ namespace Cogpunk.Content.Research
 		public const int JadeTreatmentHeal = 5, JadeTreatmentKillHeal = 10;   // "heals 5 health per hit on petrified enemies, and heals 10 if it kills a petrified enemy"
 		// 0.19.0: the Jade Coin's artifact chain (Summons.JadeSpirit.StagesFor, JadeSpirit.GreenTarget) and its quest (Coghaven.MakeAWishSystem)
 		public const string Jademancy1 = "Jademancy1", Jademancy2 = "Jademancy2", GreenTarget = "GreenTarget", MakeAWish = "MakeAWish";
+		// 0.22.0: Buffet (ResearchBuffet): hidden until every buff station is around the player; station buffs survive death
+		public const string Buffet = "Buffet";
+		public const int BuffetCost = 3;                       // "it should cost 3 research points"
 		public const int Jademancy1Jade = 10, Jademancy2Jade = 20;   // "unlocks with 10 jades + any bug critter", "unlocks with 20 jades and a crystal heart"
 		public const float GreenTargetBonus = 0.50f;           // "jade summons deal 50% more damage to petrified enemies"
 		public const int ManamaxxingMana = 200;               // "reveals after the player reaches 200 max mana"
@@ -562,6 +565,7 @@ namespace Cogpunk.Content.Research
 			Add(new ResearchNode {
 				Name = ThatsPunk, Tab = SecretsTab, Column = 0, Row = 0, Record = true,
 				IconTexture = "Cogpunk/Content/Secrets/MetalCactus/MetalCactusIcon", Reveal = static _ => false,
+				Completed = static () => Bosses.Mechactus.MechactusSystem.Downed,
 			});
 			Add(new ResearchNode {
 				Name = Superhot, Tab = MechanistTab, Column = 0, Row = 2, IconItem = ModContent.ItemType<Mechanist.Accessories.PolishedCog>(),
@@ -591,7 +595,7 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				Name = SteamDash, Branch = ResearchBranch.Skill, Column = 1, Row = -1,
-				IconTexture = "Cogpunk/Content/MechArmy/Items/CogpunkerManual", Reveal = static _ => false,
+				IconTexture = "Cogpunk/Content/MechArmy/Items/CogpunkerManual", Reveal = static _ => ResearchWorld.SteamDashAvailable,
 				Items = new[] {
 					new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedCog>(), 20, "RustedCogs"),
 					new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedMetal>(), 5, "RustedMetal"),
@@ -717,6 +721,17 @@ namespace Cogpunk.Content.Research
 			Add(new ResearchNode {
 				Name = GreenTarget, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 3, Cost = 1, IconItem = ItemID.TargetDummy,
 				Requires = new[] { Jademancy2 }, Links = new[] { Jademancy2 },
+			});
+			// 0.22.0 (user: "add a hidden node that requires all buff stations to be arround the player, and makes so all buff
+			// stattions buff are permanent (keep even after the player dies). it should cost 3 research points"): hidden until
+			// every station is around the player (ResearchBuffet: a bounded scan, at most every 30 ticks), the same to unlock;
+			// beside Rest in Peace, the other death node, on the utility rows' top (row 4 with Efficient Fuel and Stop Right There).
+			Add(new ResearchNode {
+				Name = Buffet, Branch = ResearchBranch.Utility, Column = -1, Row = 4, Cost = BuffetCost, IconItem = ItemID.SliceOfCake,
+				Requires = new[] { TheBasics },
+				Reveal = static p => ResearchBuffet.AllStationsNearby(p),
+				Condition = static p => ResearchBuffet.AllStationsNearby(p),
+				ConditionText = static p => ResearchBuffet.StationsText(p),
 			});
 		}
 

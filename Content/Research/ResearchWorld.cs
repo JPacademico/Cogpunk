@@ -36,6 +36,8 @@ namespace Cogpunk.Content.Research
 		private static readonly HashSet<string> paid = new();
 		private static bool noted;
 		private static int gemStaffsFlag = -1, stoneTouchedFlag = -1, ghedalariFlag = -1, benchFlag = -1, consumerismFlag = -1;
+		private static int jaegerDownedFlag = -1;
+		private static string jaegerKillKey;
 		/// <summary>Consumerism accessories unlocked in this world (bit k: <see cref="ResearchConsumerism.StockItems"/>[k]; saved by name).</summary>
 		private static uint consumerismMask;
 		/// <summary>Every kind of town NPC that has lived in this world (by type; saved by name): a respawn is never "new".</summary>
@@ -67,6 +69,7 @@ namespace Cogpunk.Content.Research
 		/// Merchant's shop for everyone here.
 		/// </summary>
 		public static bool ConsumerismActive => WorldFlagSystem.Get(consumerismFlag);
+		public static bool SteamDashAvailable => WorldFlagSystem.Get(jaegerDownedFlag);
 
 		/// <summary>Bitmask of <see cref="ResearchConsumerism.StockItems"/> unlocked in this world's Merchant shop.</summary>
 		public static uint ConsumerismMask => consumerismMask;
@@ -77,14 +80,17 @@ namespace Cogpunk.Content.Research
 			ghedalariFlag = WorldFlagSystem.Register("GhedalariInvited");
 			benchFlag = WorldFlagSystem.Register("WorkBenchObtained");
 			consumerismFlag = WorldFlagSystem.Register("ConsumerismActive");
+			jaegerDownedFlag = WorldFlagSystem.Register("JaegerDefeated");
 		}
 
 		public override void PostSetupContent() {
 			townSeen = new bool[NPCLoader.NPCCount];
+			jaegerKillKey = KnowledgeTasks.Boss(ModContent.NPCType<MechArmy.NPCs.Jaeger>());
 		}
 
 		public override void Unload() {
 			townSeen = Array.Empty<bool>();
+			jaegerKillKey = null;
 		}
 
 		/// <summary>The owner's client: its player touched a Fundamental Stone. Singleplayer sets the flag; a client asks the server
@@ -252,6 +258,9 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>The server (or singleplayer): a boss or mini-boss just died.</summary>
 		public static void OnBossKilled(NPC npc) {
+			if (npc?.ModNPC is MechArmy.NPCs.Jaeger && !npc.SpawnedFromStatue) {
+				SetFlag(jaegerDownedFlag);
+			}
 			int type = CanonicalBoss(npc);
 			if (type <= 0) {
 				return;
@@ -323,6 +332,9 @@ namespace Cogpunk.Content.Research
 			}
 			bool first = !noted;
 			noted = true;
+			if (first && paid.Contains(jaegerKillKey)) {
+				SetFlag(jaegerDownedFlag);                       // older worlds recorded the kill as a research task
+			}
 			for (int k = 0; k < VanillaEvents.Length; k++) {
 				if (VanillaDone(k)) {
 					Pay(KnowledgeTasks.Event(VanillaEvents[k]), k, first);
@@ -438,7 +450,7 @@ namespace Cogpunk.Content.Research
 	/// </summary>
 	public sealed class ResearchGrantPacket : CogpunkPacket
 	{
-		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk, SteamDash, Elite }
+		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk, Elite = 10 }
 
 		/// <summary>The server (or singleplayer): every player in the world.</summary>
 		public static void ToAll(Kind kind, int arg) {
@@ -529,9 +541,6 @@ namespace Cogpunk.Content.Research
 				case Kind.Coghawk:
 					r.Grant(KnowledgeTasks.Coghawk);
 					break;
-				case Kind.SteamDash:
-					r.RevealSteamDash();
-					break;
 				case Kind.Elite:
 					if (arg is >= (int)EliteTier.Bronze and <= (int)EliteTier.Infernal) {
 						r.Grant(KnowledgeTasks.Elite((EliteTier)arg));
@@ -621,18 +630,17 @@ namespace Cogpunk.Content.Research
 			int n = header & ~SpreadOptOut;
 			bool slowEvilSpread = (header & SpreadOptOut) == 0;
 			byte[] mask = reader.ReadBytes(n);
-			if (player < 0 || player >= Main.maxPlayers || mask.Length != n || n > ResearchNodes.MaxNodes / 8) {
+			if (mask.Length != n || n > ResearchNodes.MaxNodes / 8) {
 				return;
 			}
-			if (Main.netMode == NetmodeID.Server && player != sender) {
-				return;                                          // a client speaks only for its own player
-			}
-			Player p = Main.player[player];
-			if (p == null || (Main.netMode == NetmodeID.Server && !p.active)) {
+			// A client speaks only for its own player, and is heard while it is still joining (0.22.0: the join-time sync
+			// arrives before vanilla activates the player; dropping it left the server without the bits after a rejoin,
+			// so Rest in Peace's server-side tombstone check failed: Core/Networking/PlayerStateSync).
+			if (!Core.Networking.PlayerStateSync.TryAccept(player, sender, out Player p)) {
 				return;
 			}
 			p.GetModPlayer<ResearchPlayer>().ApplyMask(mask, slowEvilSpread);
-			if (Main.netMode == NetmodeID.Server) {
+			if (Core.Networking.PlayerStateSync.ShouldRelay(p)) {
 				Send(player, mask, slowEvilSpread, -1, sender);   // tell everyone else
 			}
 		}
@@ -678,14 +686,6 @@ namespace Cogpunk.Content.Research
 			}
 			else if (!npc.SpawnedFromStatue && npc.type == ModContent.NPCType<Desert.NPCs.Coghawk>()) {
 				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.Coghawk);
-			}
-			else if (npc.ModNPC is MechArmy.NPCs.Jaeger && !npc.SpawnedFromStatue) {
-				int slots = Math.Min(Main.maxPlayers, npc.playerInteraction.Length);
-				for (int i = 0; i < slots; i++) {
-					if (npc.playerInteraction[i] || npc.lastInteraction == i) {
-						ResearchGrantPacket.ToPlayer(i, ResearchGrantPacket.Kind.SteamDash);
-					}
-				}
 			}
 		}
 	}

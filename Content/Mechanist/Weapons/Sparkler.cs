@@ -31,7 +31,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public static readonly Vector2 Holdout = new(-8f, 2f);
 
-		public override int SteamCost => Cost;
+		public override decimal SteamCost => Cost;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(SparkCount);
 

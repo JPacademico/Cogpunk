@@ -45,10 +45,52 @@ Configs: {
 				Each player can trigger it once every 12 seconds. Set by the world's host for everyone.
 				'''
 		}
+
+		Headers.QualityOfLife: Quality of Life
+
+		UnrestrictedPylons: {
+			Label: Unrestricted pylons
+			Tooltip:
+				'''
+				Teleport to any pylon from the map without standing next to another pylon.
+				No town NPCs are required. Match the destination biome, or use any pylon in a Cogpunk biome.
+				Danger and early Temple access still block teleporting.
+				The Merchant always sells every pylon. Set by the world's host for everyone.
+				'''
+		}
+
+		SharedChests: {
+			Label: Shared chests
+			Tooltip:
+				'''
+				Several players can have the same chest open at once and see each other's changes live.
+				Players can move different stacks at the same time. Sort, Loot All, and other multi-slot actions take turns.
+				Set by the world's host for everyone.
+				'''
+		}
 	}
 }
 
 Items: {
+	CompactedHouse: {
+		DisplayName: Compacted House
+		Tooltip:
+			'''
+			Builds a small wooden house at the cursor: wood walls, a door, a table, a chair and two torches
+			Valid housing for one townsperson; its door faces you
+			Only where nothing is in the way: it never breaks blocks or natural walls
+			'''
+	}
+
+	CompactedBridge: {
+		DisplayName: Compacted Bridge
+		Tooltip:
+			'''
+			Lays 50 wood platforms in a row from the cursor, the way you face
+			Only where nothing is in the way: it never breaks blocks
+			'''
+	}
+
 	RustedScrap: {
 		DisplayName: Rusted Scrap
 		Tooltip: Compacted junk. Something useful might still be buried inside.
@@ -159,7 +201,7 @@ Items: {
 
 	OldPlating: {
 		DisplayName: Old Plating
-		Tooltip: Reduces damage from mechanical enemies' attacks by {0}% after defense
+		Tooltip: Reduce damage taken from mechanical enemies
 	}
 
 	Tetanus: {
@@ -378,8 +420,9 @@ Items: {
 		DisplayName: Serene Tear
 		Tooltip:
 			'''
-			Pays mana costs with steam first, and lets steam weapons draw mana when empty
-			Grants immunity to Overheat
+			Pays mana costs with steam first
+			Uses {0} mana per steam when the tank cannot cover a steam cost
+			Allows mana-powered attacks while overheated
 			'It fell from no eye. The tar wept it'
 			'''
 	}
@@ -931,6 +974,7 @@ Items: {
 		Tooltip:
 			'''
 			{0} summon tag damage
+			Inflicts Jade Curse
 			Your summons will focus struck enemies
 			Deals {1}% more damage to enemies turned to jade
 			'''
@@ -1306,6 +1350,31 @@ Items: {
 			'Salvaged straight off a cavern driller's nose'
 			'''
 	}
+
+	MechactusBag: {
+		DisplayName: Treasure Bag (Mechactus)
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	MeteorCactusPod: {
+		DisplayName: Meteor Cactus Pod
+		Tooltip:
+			'''
+			Summons Mechactus
+			Only works in the Desert
+			'Warm meteorite slag humming inside a ribbed iron husk'
+			'''
+	}
+
+	CactusSchematic: {
+		DisplayName: Cactus Schematic
+		Tooltip:
+			'''
+			Scorched blueprints pulled from Mechactus's armored core
+			Study it to keep its knowledge
+			'Some crafts can only be learned, never found'
+			'''
+	}
 }
 
 Buffs: {
@@ -1341,7 +1410,7 @@ Buffs: {
 
 	Overheat: {
 		DisplayName: Overheated
-		Description: Your boiler is venting! Items are locked until your steam refills. Overheating normally forces you to keep moving.
+		Description: Your boiler is venting! Overheating normally forces you to keep moving and locks item use. Serene Tear allows mana-powered attacks.
 	}
 
 	AlarmoboBuff: {
@@ -1713,6 +1782,12 @@ NPCs: {
 	FloatyMushroom.DisplayName: Drifting Mushroom
 	OrbitMushroom.DisplayName: Toadstool Egg
 	ChannelMushroom.DisplayName: Rainbow Mushroom
+
+	Mechactus: {
+		DisplayName: Mechactus
+		Epithet: The Iron Saguaro
+		Bestiary: An orbital war-walker plated in ribbed desert steel, called down from the heavens whenever meteoric iron rings against the desert's lone metal cactus. Twin rotary cactus miniguns chew the dunes to splinters, back tubes lob cluster warheads that burst into domes of spines, and a shoulder-mounted railgun punches straight through armor once its sight locks. Cornered, it fires foot thrusters and raises an emerald barrier until the generator overloads.
+	}
 }
 
 Junkyard.TarDeath: "{0} sank into the tar."
@@ -1817,6 +1892,10 @@ Projectiles: {
 	HandMadeBullet.DisplayName: Hand-made Slug
 	DrillerExtractorProjectile.DisplayName: Driller Extractor
 	WishTransform.DisplayName: Wish Transform
+	MechactusSpike.DisplayName: Cactus Spike
+	MechactusMissile.DisplayName: Cactus Missile
+	MechactusRollingCactus.DisplayName: Rolling Cactus
+	MechactusPressurizedSpike.DisplayName: Pressurized Spike
 }
 
 Tiles: {
@@ -1950,6 +2029,7 @@ Conditions: {
 	DownedCursedConductor: After the Cursed Conductor has been defeated
 	DownedJadey: After Jadey has been defeated
 	DownedFungimancer: After the Fungimancer has been defeated
+	DownedMechactus: After Mechactus has been defeated
 }
 
 DropConditions: {
@@ -2122,6 +2202,7 @@ Research: {
 		OreTiers: Base ores collected: copper or tin ({0}), iron or lead ({1}), silver or tungsten ({2}), gold or platinum ({3})
 		WorkBench: A crafting table obtained, by you or anyone in this world ({0})
 		Edges: World edges reached: the ocean ({0}), the Junkyard ({1})
+		Buffet: Every buff station around you: {0}
 	}
 
 	Costs: {
@@ -2523,6 +2604,11 @@ Research: {
 			Description: Dying no longer leaves a gravestone behind
 		}
 
+		Buffet: {
+			DisplayName: Buffet
+			Description: Buff station buffs are kept when you die (Crystal Ball, Bewitching Table, Sharpening Station, Ammo Box, War Table, Slice of Cake and Steam Injector)
+		}
+
 		AManOfPrinciples: {
 			DisplayName: A Man of Principles
 			Description: Unlocks crafting of the Law armor set
@@ -2672,3 +2758,14 @@ Equipment: {
 }
 
 Elites.Dodged: Dodged!
+
+Construction: {
+	Blocked: Something is in the way
+	TooFar: Too far away
+	Refunded: Couldn't build there: something got in the way. The item was returned.
+}
+
+SharedChests: {
+	Waiting: Reserving chest space…
+	Ready: Ready. Click again to move items
+}

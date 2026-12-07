@@ -49,7 +49,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 	{
 		public enum Phase { Emerge, Idle, Burp, Spit, Melt, Summon, Rage, Retreat, Dying }
 
-		public const int ExpertLife = 14300;
+		public const int ExpertLife = 15730;
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 12;
 		public const int ExpertContactDamage = 50;
@@ -72,6 +72,8 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const float OozeAccel = 0.06f;
 		public const float HoldDistance = 9f * 16f;        // it stops oozing this close to its target
 		public const float FarRange = 45f * 16f;           // farther than this: it melts and rises at the target
+		public const int AttacksPerTeleport = 3;           // 0.23.0 (user): melts and regrows behind target after every 3 attacks
+		public const float TeleportBehindDistance = 12f * 16f;
 		public const int OutOfReachTicks = 180;            // far, out of sight, or 12+ tiles above or below this long: the same,
 		public const int MinDowntimeTicks = 30;            // even before the downtime ends (but not right after an attack)
 		public const float ReachHeight = 12f * 16f;
@@ -108,6 +110,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		private int outsideTicks;
 		private int outOfReach;
 		private int lastAttack = -1;
+		private byte attacksSinceTeleport;
 		private int shedSteps;
 		private int sizeStep = -1;
 		private int rageSide = 1;
@@ -214,6 +217,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			writer.Write(destination.X);
 			writer.Write(destination.Y);
 			writer.Write((short)ventTimer);
+			writer.Write(attacksSinceTeleport);
 		}
 
 		public override void ReceiveExtraAI(BinaryReader reader) {
@@ -222,6 +226,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			float x = reader.ReadSingle();
 			float y = reader.ReadSingle();
 			int vent = reader.ReadInt16();
+			attacksSinceTeleport = reader.ReadByte();
 			if (lifeMax > 0 && lifeMax != NPC.lifeMax) {
 				NPC.lifeMax = lifeMax;
 				if (full) {
@@ -431,6 +436,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			Phase next;
 			if (target != null && (dx > FarRange || outOfReach >= OutOfReachTicks)) {
 				next = Phase.Melt;
+				attacksSinceTeleport = 0;
 			}
 			else {
 				int pick = Main.rand.Next(RandomPool.Length);
@@ -441,11 +447,30 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 			lastAttack = (int)next;
 			outOfReach = 0;
+			NPC.ai[2] = 0f;
 			destination = Vector2.Zero;                    // a new melt picks its own spot (synced with the state change)
 			ChangeState((int)next);
 		}
 
 		private void EndAttack() {
+			if (!IsAuthority) {
+				return;
+			}
+			if (CurrentPhase is Phase.Burp or Phase.Spit or Phase.Summon) {
+				attacksSinceTeleport++;
+				if (attacksSinceTeleport >= AttacksPerTeleport && !(!Enraged && NPC.life <= NPC.lifeMax * EnrageLifeFraction) && Retarget()) {
+					attacksSinceTeleport = 0;
+					outOfReach = 0;
+					destination = Vector2.Zero;
+					NPC.ai[2] = 1f;                        // 0.23.0: melt and regrow behind the targeted player
+					ChangeState((int)Phase.Melt);
+					return;
+				}
+			}
+			else if (CurrentPhase == Phase.Melt) {
+				NPC.ai[2] = 0f;
+				attacksSinceTeleport = 0;
+			}
 			if (Retarget()) {
 				StartIdle();
 			}
@@ -546,6 +571,8 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		/// other side of its target, as far away as it is now (clamped).</summary>
 		private void StartRage() {
 			NPC.ai[3] = 1f;
+			NPC.ai[2] = 0f;
+			attacksSinceTeleport = 0;
 			Player target = TargetPlayer;
 			if (target != null) {
 				float dx = RigOrigin.X - target.Center.X;

@@ -20,12 +20,20 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 	/// Tar Tyrant's enrage attack: while it is under the tar, a claw of tar and bone comes up out of the ground
 	/// under its target, 8 tiles wide (<see cref="HitboxWidth"/>), every 2 s, five times. For <see
 	/// cref="WarnTicks"/> a "!" hangs over the spot and the tar boils across the whole width; then the claw bursts
-	/// up, snaps shut and sinks. <see cref="TarTyrant.ClawDamage"/> in Expert, and the Tar Plague.
+	/// up, snaps shut and sinks.
+	/// <para>0.22.0 (user: "Make so his special attack does hitkill and increase the exclamation size but lower a bit
+	/// the telegraph time"): a hit kills (<see cref="ModifyHitPlayer"/>), the "!" is 1.6x bigger (16x28 art px, from
+	/// <c>art/bosses/tartyrant/make_tartyrant_art.py --only warning</c>) and the warning is 72 ticks (1.2 s, was 90).
+	/// The boiling patch is the deadly area: the hitbox is exactly its width, so standing outside the patch is always
+	/// safe. 72 ticks is more than twice what a walk out of the middle of the patch takes (64 px + half a player at
+	/// vanilla's 3 px a tick: 25 ticks) and well over the tier's 30-tick floor (D3).</para>
 	/// </summary>
 	public class TarTyrantClaw : CogpunkProjectile
 	{
 		public const int HitboxWidth = 8 * 16, HitboxHeight = 10 * 16;
-		public const int WarnTicks = 90;
+		public const int WarnTicks = 72;
+		/// <summary>Added to the hit after defense and every multiplier: more than any life total.</summary>
+		public const int KillDamage = 999999;
 		public const int WarnFrameTicks = 6, RiseFrameTicks = 3, GrabFrameTicks = 4, SinkFrameTicks = 4;
 		public const int RiseTicks = R.ClawRiseFrames * RiseFrameTicks;
 		public const int GrabTicks = R.ClawGrabFrames * GrabFrameTicks;
@@ -117,6 +125,17 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Projectiles
 				return false;
 			}
 			return new Rectangle(projHitbox.X, projHitbox.Bottom - h, projHitbox.Width, h).Intersects(targetHitbox);
+		}
+
+		/// <summary>
+		/// The claw kills (0.22.0): the hit's final damage gets <see cref="KillDamage"/> on top, after armour and every
+		/// multiplier (decompiled <c>Player.HurtModifiers.GetDamage</c>: <c>FinalDamage.ApplyTo</c>, whose flat part comes
+		/// after endurance, then clamped to at least 1 and to <c>SetMaxDamage</c>). It is still a hit: dodges (Black Belt,
+		/// Brain of Confusion, Shadow Dodge), immunity frames and saves from death (the Jade-shaper Pendant) work as for
+		/// any killing blow.
+		/// </summary>
+		public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers) {
+			modifiers.FinalDamage.Flat += KillDamage;
 		}
 
 		public override void OnHitPlayer(Player target, Player.HurtInfo info) {

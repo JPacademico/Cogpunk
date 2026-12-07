@@ -42,6 +42,7 @@ namespace Cogpunk.Content.Research
 
 		private static Asset<Texture2D> arrowsTex, tabTex;
 		private static readonly List<Item[]> pages = new();
+		private static readonly List<int> pylonScratch = new();
 		private static int currentPage;
 		private static bool merchantShopActive;
 		private static int lastHoverControl = -1;
@@ -57,6 +58,7 @@ namespace Cogpunk.Content.Research
 		public override void Unload() {
 			arrowsTex = tabTex = null;
 			pages.Clear();
+			pylonScratch.Clear();
 			currentPage = 0;
 			merchantShopActive = false;
 			lastHoverControl = -1;
@@ -86,6 +88,27 @@ namespace Cogpunk.Content.Research
 				ApplyPriceFactor(it, priceFactor);
 				allStock.Add(it.Clone());
 				presentTypes.Add(it.type);
+			}
+
+			// 1b. Unrestricted pylons (0.22.0): every pylon townsfolk can sell, always (QualityOfLife.UnrestrictedPylonStock);
+			//     a pylon vanilla already put in (a happy Merchant's biome pylon) isn't doubled.
+			if (QualityOfLife.UnrestrictedPylonStock.Active) {
+				QualityOfLife.UnrestrictedPylonStock.MerchantPylons(pylonScratch);
+				for (int i = 0; i < pylonScratch.Count; i++) {
+					int pylonType = pylonScratch[i];
+					if (presentTypes.Contains(pylonType)) {
+						continue;
+					}
+					Item pylon = new();
+					pylon.SetDefaults(pylonType);
+					if (pylon.IsAir) {
+						continue;
+					}
+					pylon.isAShopItem = true;
+					ApplyPriceFactor(pylon, priceFactor);
+					allStock.Add(pylon);
+					presentTypes.Add(pylonType);
+				}
 			}
 
 			// 2. Append every Consumerism exploration accessory unlocked in this world (no 40-slot truncation!)

@@ -67,5 +67,18 @@ namespace Cogpunk.Core.Templates
 	{
 		private string texture;
 		public override string Texture => texture ??= TextureFallback.Resolve(base.Texture);
+
+		// 0.22.0: every Cogpunk buff icon sits on a vanilla-style backdrop (Core/UI/BuffBackdrop): its field under the icon,
+		// its frame over it. A buff that draws its own icon overrides these and calls base.
+		public override bool PreDraw(Microsoft.Xna.Framework.Graphics.SpriteBatch spriteBatch, int buffIndex,
+			ref Terraria.DataStructures.BuffDrawParams drawParams) {
+			UI.BuffBackdrop.DrawUnder(spriteBatch, Type, drawParams);
+			return true;
+		}
+
+		public override void PostDraw(Microsoft.Xna.Framework.Graphics.SpriteBatch spriteBatch, int buffIndex,
+			Terraria.DataStructures.BuffDrawParams drawParams) {
+			UI.BuffBackdrop.DrawOver(spriteBatch, Type, drawParams);
+		}
 	}
 }

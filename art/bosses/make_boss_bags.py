@@ -120,6 +120,15 @@ BAGS = {
         ".MMMMMMMMM.",
         "..MMMMMMM..",
     ), colours={"R": RAMP["crimson"][3], "Y": RAMP["gilt"][8], "M": RAMP["crimson"][1]}),
+    # Mechactus: ribbed cactus-green & steel mech sack, crimson flower tie, ivory spines, glowing ember visor & minigun barrels
+    "Mechactus": dict(body="frog", top="steel", tie="crimson", spots=RAMP["ivory"][5], emblem=(
+        "..sSSSSSs..",
+        ".sSEEEEESs.",
+        "..sSSSSSs..",
+        ".GGG...GGG.",
+        ".GsG...GsG.",
+        "...........",
+    ), colours={"S": RAMP["steel"][5], "s": RAMP["steel"][2], "E": RAMP["ember"][3], "G": RAMP["gilt"][6]}),
 }
 
 
@@ -198,6 +207,7 @@ OUT = {
     "CursedConductor": "Content/Bosses/CursedConductor/Items/CursedConductorBag.png",
     "Jadey": "Content/Bosses/Jadey/Items/JadeyBag.png",
     "Fungimancer": "Content/Bosses/Fungimancer/Items/FungimancerBag.png",
+    "Mechactus": "Content/Bosses/Mechactus/Items/MechactusBag.png",
 }
 
 

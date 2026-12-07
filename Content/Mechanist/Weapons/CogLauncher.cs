@@ -32,7 +32,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		/// <c>HoldoutOffset</c>, read by <see cref="CogLauncherLayer"/> too).</summary>
 		public static readonly Vector2 Holdout = new(-12f, 2f);
 
-		public override int SteamCost => Cost;
+		public override decimal SteamCost => Cost;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(CogLauncherCog.Pierce, CogLauncherCog.MaxBounces,
 			(int)System.Math.Round((CogLauncherCog.RepeatBonus - 1f) * 100f));

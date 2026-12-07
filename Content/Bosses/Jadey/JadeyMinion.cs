@@ -22,7 +22,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 	/// </summary>
 	public sealed class JadeyMinion : GlobalNPC
 	{
-		public const float LifeScale = 0.5f;
+		public const double LifeScale = 0.6;
 		public const int MasterCheckInterval = 30;
 
 		public int Master = -1;
@@ -65,17 +65,28 @@ namespace Cogpunk.Content.Bosses.Jadey
 				return;
 			}
 			Master = m;
-			npc.lifeMax = System.Math.Max(1, (int)(npc.lifeMax * LifeScale));
+			npc.lifeMax = System.Math.Max(1, (int)System.Math.Round(npc.lifeMax * LifeScale));
 			npc.life = npc.lifeMax;
 		}
 
 		public override void SendExtraAI(NPC npc, BitWriter bitWriter, BinaryWriter binaryWriter) {
 			binaryWriter.Write((short)Master);
+			if (IsMinion) {
+				binaryWriter.Write7BitEncodedInt(npc.lifeMax);
+			}
 		}
 
 		public override void ReceiveExtraAI(NPC npc, BitReader bitReader, BinaryReader binaryReader) {
 			int m = binaryReader.ReadInt16();
 			Master = m >= 0 && m < Main.maxNPCs ? m : -1;
+			if (m >= 0) {
+				int maxLife = binaryReader.Read7BitEncodedInt();
+				if (IsMinion && maxLife > 0) {
+					// A full-health SyncNPC uses the client's current max in place of a life number.
+					npc.life = npc.life == npc.lifeMax ? maxLife : System.Math.Min(npc.life, maxLife);
+					npc.lifeMax = maxLife;
+				}
+			}
 		}
 
 		/// <summary>Server: no Jadey left, it crumbles (a synced instant kill: every client plays its death).</summary>

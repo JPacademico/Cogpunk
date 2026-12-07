@@ -29,7 +29,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		/// <summary>The hand holds the grip 14 px in from the gun's back, 2 px below the arm (vanilla's <c>HoldoutOffset</c>).</summary>
 		public static readonly Vector2 Holdout = new(-14f, 2f);
 
-		public override int SteamCost => Cost;
+		public override decimal SteamCost => Cost;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs((int)System.Math.Round(BarrelGunFish.StunChance * 100f),
 			(int)System.Math.Round((EmpoweredDamage - 1f) * 100f));

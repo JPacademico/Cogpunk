@@ -34,7 +34,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public const int RangeTiles = 22;
 		public const float MuzzleDistance = 18f;
 
-		public override int SteamCost => Steam;
+		public override decimal SteamCost => Steam;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(RangeTiles);
 

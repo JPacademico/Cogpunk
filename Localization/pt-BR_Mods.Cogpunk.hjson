@@ -45,10 +45,52 @@ Configs: {
 				Cada jogador pode ativar isso uma vez a cada 12 segundos. Definido pelo anfitrião do mundo para todos.
 				'''
 		}
+
+		Headers.QualityOfLife: Qualidade de Vida
+
+		UnrestrictedPylons: {
+			Label: Pilares sem restrição
+			Tooltip:
+				'''
+				Teleporte para qualquer pilar pelo mapa sem precisar estar perto de outro pilar.
+				Nenhum morador é necessário. Use o pilar do bioma de destino ou qualquer pilar num bioma do Cogpunk.
+				O perigo e o acesso antecipado ao Templo ainda impedem o teleporte.
+				O Mercador sempre vende todos os pilares. Definido pelo anfitrião do mundo para todos.
+				'''
+		}
+
+		SharedChests: {
+			Label: Baús compartilhados
+			Tooltip:
+				'''
+				Vários jogadores podem ter o mesmo baú aberto ao mesmo tempo e ver as mudanças uns dos outros na hora.
+				Jogadores podem mover pilhas diferentes ao mesmo tempo. Ações em vários espaços, como organizar ou pegar tudo, são feitas uma por vez.
+				Definido pelo anfitrião do mundo para todos.
+				'''
+		}
 	}
 }
 
 Items: {
+	CompactedHouse: {
+		DisplayName: Casa Compactada
+		Tooltip:
+			'''
+			Constrói uma pequena casa de madeira no cursor: paredes de madeira, porta, mesa, cadeira e duas tochas
+			Moradia válida para um morador; a porta fica virada para você
+			Só onde nada estiver no caminho: nunca quebra blocos nem paredes naturais
+			'''
+	}
+
+	CompactedBridge: {
+		DisplayName: Ponte Compactada
+		Tooltip:
+			'''
+			Coloca 50 plataformas de madeira em fila a partir do cursor, na direção em que você olha
+			Só onde nada estiver no caminho: nunca quebra blocos
+			'''
+	}
+
 	RustedScrap: {
 		DisplayName: Sucata Enferrujada
 		Tooltip: Lixo compactado. Algo útil ainda pode estar enterrado aí dentro.
@@ -159,7 +201,7 @@ Items: {
 
 	OldPlating: {
 		DisplayName: Blindagem Velha
-		Tooltip: Reduz em {0}% o dano de ataques de inimigos mecânicos após a defesa
+		Tooltip: Reduz o dano recebido de inimigos mecânicos
 	}
 
 	Tetanus: {
@@ -378,8 +420,9 @@ Items: {
 		DisplayName: Gota Serena
 		Tooltip:
 			'''
-			Paga custos de mana com vapor primeiro e permite que armas a vapor usem mana ao esvaziar
-			Imunidade a Superaquecido
+			Paga custos de mana com vapor primeiro
+			Usa {0} de mana por ponto de vapor quando o reservatório não cobre o custo
+			Permite ataques com mana durante o superaquecimento
 			'Não caiu de olho nenhum. Foi o piche que a chorou'
 			'''
 	}
@@ -931,6 +974,7 @@ Items: {
 		Tooltip:
 			'''
 			{0} de dano de marcação para invocações
+			Aplica a Maldição de Jade
 			Suas invocações vão focar nos inimigos atingidos
 			Causa {1}% a mais de dano a inimigos transformados em jade
 			'''
@@ -1306,6 +1350,31 @@ Items: {
 			'Arrancado direto do bico de um perfurador das cavernas'
 			'''
 	}
+
+	MechactusBag: {
+		DisplayName: Bolsa de Tesouro (Mechactus)
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	MeteorCactusPod: {
+		DisplayName: Cápsula de Cacto Meteórico
+		Tooltip:
+			'''
+			Invoca o Mechactus
+			Só funciona no Deserto
+			'Escória quente de meteorito vibrando dentro de uma casca de ferro'
+			'''
+	}
+
+	CactusSchematic: {
+		DisplayName: Esquema do Cacto
+		Tooltip:
+			'''
+			Plantas chamuscadas retiradas do núcleo blindado do Mechactus
+			Estude-o para guardar seu conhecimento
+			'Certas artes só se aprendem, nunca se encontram'
+			'''
+	}
 }
 
 Buffs: {
@@ -1341,7 +1410,7 @@ Buffs: {
 
 	Overheat: {
 		DisplayName: Superaquecido
-		Description: Sua caldeira está soltando vapor! O uso de itens fica bloqueado até o vapor encher de novo. O superaquecimento normalmente obriga você a continuar se movendo.
+		Description: Sua caldeira está soltando vapor! O superaquecimento normalmente bloqueia o uso de itens e obriga você a continuar se movendo. A Gota Serena permite ataques com mana.
 	}
 
 	AlarmoboBuff: {
@@ -1713,6 +1782,12 @@ NPCs: {
 	FloatyMushroom.DisplayName: Cogumelo Flutuante
 	OrbitMushroom.DisplayName: Ovo de Sapo-Cogumelo
 	ChannelMushroom.DisplayName: Cogumelo Arco-Íris
+
+	Mechactus: {
+		DisplayName: Mechactus
+		Epithet: O Saguaro de Ferro
+		Bestiary: Um colosso orbital revestido de aço canelado do deserto, chamado dos céus sempre que o ferro meteórico ressoa contra o solitário cacto metálico das dunas. Metralhadoras giratórias gêmeas trituram a areia em farpas, tubos dorsais lançam mísseis que explodem em domos de espinhos, e um canhão de ombro perfura qualquer armadura assim que trava a mira. Quando acuado, aciona foguetes nos pés e ergue um escudo esmeralda até sobrecarregar.
+	}
 }
 
 Junkyard.TarDeath: "{0} afundou no piche."
@@ -1817,6 +1892,10 @@ Projectiles: {
 	HandMadeBullet.DisplayName: Balote Caseiro
 	DrillerExtractorProjectile.DisplayName: Extrator Perfurador
 	// WishTransform.DisplayName: Wish Transform
+	MechactusSpike.DisplayName: Espinho de Cacto
+	MechactusMissile.DisplayName: Míssil de Cacto
+	MechactusRollingCactus.DisplayName: Cacto Rolante
+	MechactusPressurizedSpike.DisplayName: Espinho Pressurizado
 }
 
 Tiles: {
@@ -1950,6 +2029,7 @@ Conditions: {
 	DownedCursedConductor: Depois que o Condutor Amaldiçoado for derrotado
 	DownedJadey: Depois que Jadey for derrotada
 	DownedFungimancer: Depois que o Fungimante for derrotado
+	DownedMechactus: Depois que o Mechactus for derrotado
 }
 
 DropConditions: {
@@ -2122,6 +2202,7 @@ Research: {
 		OreTiers: Minérios básicos coletados: cobre ou estanho ({0}), ferro ou chumbo ({1}), prata ou tungstênio ({2}), ouro ou platina ({3})
 		WorkBench: Uma bancada de trabalho obtida, por você ou por qualquer um neste mundo ({0})
 		Edges: Bordas do mundo alcançadas: o oceano ({0}), o Ferro-Velho ({1})
+		Buffet: Todas as estações de bônus ao seu redor: {0}
 	}
 
 	Costs: {
@@ -2523,6 +2604,11 @@ Research: {
 			Description: Morrer não deixa mais uma lápide para trás
 		}
 
+		Buffet: {
+			DisplayName: Bufê
+			Description: Os bônus das estações de bônus continuam quando você morre (Bola de Cristal, Mesa de Feitiçaria, Estação de Afiar, Caixa de Munição, Mesa de Guerra, Fatia de Bolo e Injetor de Vapor)
+		}
+
 		AManOfPrinciples: {
 			DisplayName: Um Homem de Princípios
 			Description: Desbloqueia a criação do conjunto de armadura da Lei
@@ -2672,3 +2758,14 @@ Equipment: {
 }
 
 Elites.Dodged: Esquivou!
+
+Construction: {
+	Blocked: Algo está no caminho
+	TooFar: Longe demais
+	Refunded: Não deu para construir ali: algo entrou no caminho. O item foi devolvido.
+}
+
+SharedChests: {
+	Waiting: Reservando espaços do baú…
+	Ready: Pronto. Clique novamente para mover os itens
+}

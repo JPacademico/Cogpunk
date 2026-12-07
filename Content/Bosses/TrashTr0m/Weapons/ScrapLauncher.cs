@@ -54,7 +54,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 		/// <summary>Attacks made since the last ball (0, 1, 2): the next is the ball at <see cref="BallEvery"/> - 1.</summary>
 		private int shots;
 
-		public override int SteamCost => Steam;
+		public override decimal SteamCost => Steam;
 
 		/// <summary>Whether the attack <paramref name="player"/> makes next (or is making) is the big ball.</summary>
 		public bool NextIsBall(Player player) => player.whoAmI == Main.myPlayer && shots >= BallEvery - 1;

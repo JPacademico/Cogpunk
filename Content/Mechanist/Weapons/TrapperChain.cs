@@ -21,7 +21,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public const int MinCycleTicks = 20;
 		public const float ThrowSpeed = 15f;
 
-		public override int SteamCost => Cost;
+		public override decimal SteamCost => Cost;
 
 		public override void SetDefaults() {
 			Item.damage = Damage;

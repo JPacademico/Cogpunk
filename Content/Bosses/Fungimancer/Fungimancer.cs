@@ -46,7 +46,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 	[AutoloadBossHead]
 	public class Fungimancer : BossNPC
 	{
-		public enum Phase { Intro, Idle, Spores, Orbit, Channel, Fan, Missile, Stunned, Leave, Dying, Prism }
+		public enum Phase { Intro, Idle, Spores, Orbit, Channel, Fan, Missile, Stunned, Leave, Dying, Prism, Teleport }
 
 		// stats (Expert)
 		public const int ExpertLife = 105300;                             // Duke Fishron's Expert 78000 + 35%
@@ -84,6 +84,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public const int PrismEvery = 3;                                  // at most once in four attacks
 		public const int PrismEyesIn = 8, PrismLower = 8;
 		public const float PrismConfusionRange = 150f * 16f;              // the fight's reach (FightRange)
+		// 0.23.0 (user: "make so fungimancer quickly teleports randomly during the fight every 3 attacks (iddle attacks dont count).
+		// The teleport animation should be a spore puff (like the one when he dies).")
+		public const int AttacksPerTeleport = 3;
+		public const int TeleportTicks = 28, TeleportJumpTick = 8, TeleportShowTick = 14, TeleportPuffFrameTicks = 3;
+		public const float TeleportMinX = 10f * 16f, TeleportMaxX = 22f * 16f, TeleportMinMove = 10f * 16f;
 
 		// the float
 		public const float HoverX = 20f * 16f, HoverY = 8f * 16f;
@@ -111,6 +116,8 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		private byte lastAttack = 255;
 		private byte attacksSinceChannel = 9;
 		private byte attacksSincePrism = 9;
+		private byte attacksSinceTeleport;
+		private Vector2 teleportDest;
 		private int rainClock, laserClock, burpClock, downtime;
 		private int burpTick = -1;
 		private int channelNpc = -1;
@@ -122,6 +129,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		// clients' own
 		private int lastOnce = -1;
 		private bool titleShown, frogged;
+		private Vector2 teleportFrom;
 
 		protected override int DyingState => (int)Phase.Dying;
 		protected override int DeathAnimationTicks => DeathTicks;
@@ -229,6 +237,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			writer.Write((short)Math.Clamp(downtime, 0, short.MaxValue));
 			writer.Write((short)Math.Clamp(channelNpc, -1, Main.maxNPCs));
 			writer.Write(attacksSincePrism);
+			writer.Write(attacksSinceTeleport);
+			writer.Write(teleportDest.X);
+			writer.Write(teleportDest.Y);
 			WriteDrift(writer);
 		}
 
@@ -244,6 +255,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			downtime = reader.ReadInt16();
 			channelNpc = reader.ReadInt16();
 			attacksSincePrism = reader.ReadByte();
+			attacksSinceTeleport = reader.ReadByte();
+			float tx = reader.ReadSingle();
+			float ty = reader.ReadSingle();
+			teleportDest = float.IsFinite(tx) && float.IsFinite(ty) ? new Vector2(tx, ty) : Vector2.Zero;
 			ReadDrift(reader);
 			if (lifeMax > 0 && lifeMax != NPC.lifeMax) {
 				NPC.lifeMax = lifeMax;
@@ -279,7 +294,8 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		}
 
 		public override void BossHeadSlot(ref int index) {
-			if (frogged || CurrentPhase == Phase.Leave || (CurrentPhase == Phase.Dying && Timer >= HideTick)) {
+			if (frogged || CurrentPhase == Phase.Leave || (CurrentPhase == Phase.Dying && Timer >= HideTick)
+				|| (CurrentPhase == Phase.Teleport && Timer >= TeleportJumpTick && Timer < TeleportShowTick)) {
 				index = -1;
 			}
 		}
@@ -299,7 +315,8 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 
 		// The state machine (every side; only the server changes state)
 
-		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.Leave || CurrentPhase == Phase.Dying;
+		private bool Untouchable => CurrentPhase == Phase.Intro || CurrentPhase == Phase.Leave || CurrentPhase == Phase.Dying
+			|| (CurrentPhase == Phase.Teleport && Timer >= TeleportJumpTick - 2 && Timer < TeleportShowTick);
 
 		/// <summary>The rig's origin in the world: under the seat's stalk.</summary>
 		public Vector2 Origin => NPC.Bottom;
@@ -396,6 +413,20 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 						if (t >= PrismTicks) {
 							EndAttack();
 						}
+					}
+					break;
+				case Phase.Teleport:
+					NPC.velocity *= 0.7f;
+					if (t == TeleportJumpTick && teleportDest != Vector2.Zero) {
+						NPC.Bottom = teleportDest;
+						NPC.velocity = Vector2.Zero;
+						FaceTarget();
+						if (IsAuthority) {
+							NPC.netUpdate = true;
+						}
+					}
+					if (IsAuthority && t >= TeleportTicks) {
+						ChangeState((int)Phase.Idle);
 					}
 					break;
 				case Phase.Leave:
@@ -636,7 +667,41 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		private void EndAttack() {
 			downtime = Enraged ? DowntimeEnraged : Downtime;
 			channelNpc = -1;
+			if (CurrentPhase != Phase.Teleport && ++attacksSinceTeleport >= AttacksPerTeleport && EnsureTarget()) {
+				attacksSinceTeleport = 0;
+				teleportDest = PickTeleportSpot();
+				downtime = Math.Max(30, downtime - TeleportTicks);
+				ChangeState((int)Phase.Teleport);
+				return;
+			}
 			ChangeState((int)Phase.Idle);
+		}
+
+		/// <summary>Server: picks a clear random spot in the air around the current target, at least <see cref="TeleportMinMove"/>
+		/// away from where he hovers now so every 3-attack teleport creates a crisp reposition.</summary>
+		private Vector2 PickTeleportSpot() {
+			Player target = CurrentTarget;
+			if (target == null) {
+				return Origin;
+			}
+			for (int attempt = 0; attempt < 14; attempt++) {
+				float side = Main.rand.NextBool() ? 1f : -1f;
+				float dx = side * Main.rand.NextFloat(TeleportMinX, TeleportMaxX);
+				float dy = Main.rand.NextFloat(-12f * 16f, 2f * 16f);
+				Vector2 wantCenter = target.Center + new Vector2(dx, dy);
+				if (Vector2.DistanceSquared(wantCenter, NPC.Center) < TeleportMinMove * TeleportMinMove) {
+					continue;
+				}
+				if (Core.Safety.SpawnSpots.TryFindClear(wantCenter, NPC.width, NPC.height, 4, out Vector2 clearCenter)) {
+					return clearCenter + new Vector2(0f, NPC.height * 0.5f);
+				}
+			}
+			float flipSide = NPC.Center.X < target.Center.X ? 1f : -1f;
+			Vector2 fallback = target.Center + new Vector2(flipSide * 14f * 16f, -5f * 16f);
+			if (Core.Safety.SpawnSpots.TryFindClear(fallback, NPC.width, NPC.height, Core.Safety.SpawnSpots.MaxRadius, out Vector2 clearFallback)) {
+				return clearFallback + new Vector2(0f, NPC.height * 0.5f);
+			}
+			return Origin;
 		}
 
 		/// <summary>The tick a delayed spell's attack ends: its last spell has left the hand.</summary>
@@ -998,6 +1063,17 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 						prism.velocity = new Vector2(0f, -1.5f);
 					}
 					break;
+				case Phase.Teleport:
+					if (t <= 1 && Once(t)) {
+						teleportFrom = Origin;
+						SoundEngine.PlaySound(SoundID.Item6 with { Pitch = 0.35f, Volume = 0.9f }, NPC.Center);
+						Spores(NPC.Center, 22, 5f);
+					}
+					if (Once(TeleportJumpTick)) {
+						SoundEngine.PlaySound(SoundID.Item8 with { Pitch = 0.25f, Volume = 0.85f }, NPC.Center);
+						Spores(NPC.Center, 26, 5.5f);
+					}
+					break;
 				case Phase.Dying:
 					DeathEffects(t);
 					break;
@@ -1065,7 +1141,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			bool flip = NPC.spriteDirection == 1;                  // the art faces left
 			int t = (int)Timer;
 			bool dying = !dummy && CurrentPhase == Phase.Dying;
-			if (!(dying && t >= HideTick) && !frogged) {
+			bool teleporting = !dummy && CurrentPhase == Phase.Teleport;
+			bool hideBody = (dying && t >= HideTick) || frogged || (teleporting && t >= TeleportJumpTick - 1 && t < TeleportShowTick);
+			if (!hideBody) {
 				DrawBody(spriteBatch, anchor, flip, dummy, NPC.GetAlpha(drawColor));
 			}
 			if (dying && t >= PuffTick && puffSheet?.IsLoaded == true) {
@@ -1073,6 +1151,22 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 				if (f < R.PuffFrames) {
 					DepthLayers.DrawCell(spriteBatch, puffSheet.Value, f, 1, R.PuffCellW, R.PuffCellH, 2, R.PuffOriginX, R.PuffOriginY, anchor, 0,
 						Color.White * NPC.Opacity, false);
+				}
+			}
+			if (teleporting && puffSheet?.IsLoaded == true) {
+				int fDep = t / TeleportPuffFrameTicks;
+				if (fDep >= 0 && fDep < R.PuffFrames && teleportFrom != Vector2.Zero) {
+					Vector2 depAnchor = teleportFrom - screenPos + new Vector2(0f, NPC.gfxOffY);
+					depAnchor = new Vector2(MathF.Round(depAnchor.X), MathF.Round(depAnchor.Y));
+					DepthLayers.DrawCell(spriteBatch, puffSheet.Value, fDep, 1, R.PuffCellW, R.PuffCellH, 2, R.PuffOriginX, R.PuffOriginY,
+						depAnchor, 0, Color.White, false);
+				}
+				if (t >= TeleportJumpTick) {
+					int fArr = (t - TeleportJumpTick) / TeleportPuffFrameTicks;
+					if (fArr >= 0 && fArr < R.PuffFrames) {
+						DepthLayers.DrawCell(spriteBatch, puffSheet.Value, fArr, 1, R.PuffCellW, R.PuffCellH, 2, R.PuffOriginX, R.PuffOriginY,
+							anchor, 0, Color.White, false);
+					}
 				}
 			}
 			return false;

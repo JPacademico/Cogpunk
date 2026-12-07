@@ -41,6 +41,7 @@ namespace Cogpunk.Content.Mechanist.Stations
 			TileObjectData.addTile(Type);
 
 			AddMapEntry(new Color(184, 138, 51), CreateMapEntryName());
+			Furniture.BuffStationRules.RegisterStation(Type, ModContent.ItemType<SteamInjector>());   // Buffet's reveal looks for it (0.22.0)
 		}
 
 		public override bool HasSmartInteract(int i, int j, SmartInteractScanSettings settings) => true;

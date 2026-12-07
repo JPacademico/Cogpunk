@@ -42,10 +42,10 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		private static readonly SoundStyle RevSound = SoundID.Item22 with { Pitch = -0.1f, Volume = 0.45f, PitchVariance = 0.2f, MaxInstances = 2 };
 		private static readonly SoundStyle FireSound = SoundID.Item34 with { Volume = 0.45f, PitchVariance = 0.2f, MaxInstances = 2 };
 
-		public override int SteamCost => Steam;
+		public override decimal SteamCost => Steam;
 
 		/// <summary>The right click infuses the blade with fire: <see cref="FireSteam"/> instead of <see cref="Steam"/>.</summary>
-		public override int SteamCostFor(Player player) => player.altFunctionUse == 2 ? FireSteam : Steam;
+		public override decimal SteamCostFor(Player player) => player.altFunctionUse == 2 ? FireSteam : Steam;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(FireSteam, OnFireTicks / 60);
 

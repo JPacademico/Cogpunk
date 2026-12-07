@@ -30,7 +30,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		/// <c>HoldoutOffset</c>).</summary>
 		public static readonly Vector2 Holdout = new(-8f, 2f);
 
-		public override int SteamCost => Cost;
+		public override decimal SteamCost => Cost;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(DiamondCutterBeam.MaxTargets,
 			(int)System.Math.Round(DiamondCutterBeam.ArmorIgnore * 100f));

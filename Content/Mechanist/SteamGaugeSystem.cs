@@ -30,7 +30,8 @@ namespace Cogpunk.Content.Mechanist
 		private static LegacyGameInterfaceLayer layer;
 		private static LocalizedText hoverFormat;
 		private static string hoverText = "";
-		private static int shownSteam = -1, shownMax = -1;
+		private static decimal shownSteam = -1;
+		private static int shownMax = -1;
 
 		public override void Load() {
 			const string path = "Cogpunk/Content/Mechanist/SteamGauge";
@@ -71,7 +72,7 @@ namespace Cogpunk.Content.Mechanist
 			}
 			SpriteBatch sb = Main.spriteBatch;
 			sb.Draw(tex, new Vector2(x, y), new Rectangle(0, 0, Width, Height), Color.White);
-			float fill = steam.SteamMax > 0 ? MathHelper.Clamp(steam.Steam / (float)steam.SteamMax, 0f, 1f) : 0f;
+			float fill = steam.SteamMax > 0 ? MathHelper.Clamp((float)steam.Steam / steam.SteamMax, 0f, 1f) : 0f;
 			int inside = FillBottom - FillTop;
 			int level = (int)(inside * fill * 0.5f) * 2;     // whole art pixels
 			if (level > 0) {
@@ -95,7 +96,7 @@ namespace Cogpunk.Content.Mechanist
 			if (steam.Steam != shownSteam || steam.SteamMax != shownMax) {
 				shownSteam = steam.Steam;
 				shownMax = steam.SteamMax;
-				hoverText = hoverFormat?.Format(shownSteam, shownMax) ?? "";
+				hoverText = hoverFormat?.Format(SteamPlayer.FormatAmount(shownSteam), shownMax) ?? "";
 			}
 			return hoverText;
 		}

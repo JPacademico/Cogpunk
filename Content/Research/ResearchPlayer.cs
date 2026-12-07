@@ -712,7 +712,8 @@ namespace Cogpunk.Content.Research
 				FindStations();
 			}
 			ResearchNode secret = ResearchNodes.Get(ResearchNodes.ThatsPunk);
-			if (!Has(secret) && ModContent.GetInstance<MetalCactusSystem>().CanDiscover(Player)) {
+			if (!Has(secret) && (Bosses.Mechactus.MechactusSystem.Triggered || Bosses.Mechactus.MechactusSystem.Downed
+				|| ModContent.GetInstance<MetalCactusSystem>().CanDiscover(Player))) {
 				DiscoverSecret(secret);
 			}
 			ResearchNode trio = ResearchNodes.Get(ResearchNodes.TrioParadaDura);
@@ -1006,13 +1007,6 @@ namespace Cogpunk.Content.Research
 		private void DiscoverSecret(ResearchNode node) {
 			if (Player.whoAmI == Main.myPlayer && UnlockRecord(node)) {
 				Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.SecretDiscovered", node.DisplayName.Value), new Color(223, 185, 78));
-			}
-		}
-
-		internal void RevealSteamDash() {
-			ResearchNode node = ResearchNodes.Get(ResearchNodes.SteamDash);
-			if (node != null && !Has(node)) {
-				Remember(node, announce: true);
 			}
 		}
 

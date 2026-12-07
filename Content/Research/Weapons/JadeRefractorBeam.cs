@@ -114,7 +114,7 @@ namespace Cogpunk.Content.Research.Weapons
 			if (Projectile.owner == Main.myPlayer) {
 				Idle = owner.itemAnimation > 0 ? 0f : Idle + 1f;
 				bool firing = owner.channel && owner.HeldItem?.ModItem is JadeRefractor && !owner.noItems && !owner.CCed
-					&& !owner.GetModPlayer<SteamPlayer>().Overheated && Idle <= GraceTicks;
+					&& Idle <= GraceTicks;
 				if (!firing) {
 					Projectile.Kill();
 					return;

@@ -1232,22 +1232,61 @@ def claw_frames(s=1.0, cw=CLAW_W, ch=CLAW_H, seq=CLAW_SEQ):
     return [to_image({q: c for q, c in cv.px.items() if q in clip}, 0, 0, cw, ch) for cv in out]
 
 
-WARN_W, WARN_H = 10, 16
+WARN_W, WARN_H = 16, 28   # 0.22.0 (user: "increase the exclamation size"): was 10x16; the old one is in previous/*_2026-12-07.py
+
+
+# The "!" drawn by hand (0.22.0): each row's [x0, x1] span. The bar tapers 8 -> 6 -> 4 px in whole-pixel steps (a
+# polygon at this size rasterised into a lopsided step), the dot is a round 6x6.
+WARN_BAR = [(5, 10)] + [(4, 11)] * 7 + [(5, 10)] * 6 + [(6, 9)] * 5          # rows 0..18
+WARN_DOT_TOP = 21
+WARN_DOT = [(6, 9), (5, 10), (5, 10), (5, 10), (5, 10), (6, 9)]               # rows 21..26
 
 
 def warn_frames():
-    """The "!" over a claw's target (10x16, 4 frames): an ember sign that pulses (hostile colours, D3)."""
+    """The "!" over a claw's target (16x28, 4 frames): an ember sign that pulses (hostile colours, D3). 0.22.0 (user:
+    "increase the exclamation size"): 1.6x the old 10x16 one, drawn by hand: an ember-0 outline, the lit left column a
+    step lighter, the right column and the bottom row a step darker, a gloss streak that turns white on the bright beats."""
+    def body(rows, top):
+        cells = set()
+        for r, (x0, x1) in enumerate(rows):
+            for x in range(x0, x1 + 1):
+                cells.add((x, top + r))
+        return cells
+
     out = []
     for k in range(4):
         cv = Canvas()
         hot = k in (1, 2)
-        bar = cv.part(Xf(), Poly([(2.6, 0.6), (7.4, 0.6), (6.4, 10.0), (3.6, 10.0)]), "ember", flat(3 if hot else 2, bevel=True, hi=3), rust=0.0)
-        cv.part(Xf(), Ellipse(5.0, 13.2, 2.2, 2.2), "ember", flat(3 if hot else 2, bevel=True, hi=3), rust=0.0)
-        for (x, y) in ((4, 2), (4, 3)):
-            if (x, y) in bar:
-                cv.put(x, y, S[3] if hot else E[3])
+        base, light, dark = (E[3], S[2], E[2]) if hot else (E[2], E[3], E[1])
+        for cells in (body(WARN_BAR, 0), body(WARN_DOT, WARN_DOT_TOP)):
+            for (x, y) in cells:
+                edge = any((x + dx, y + dy) not in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                if edge:
+                    cv.put(x, y, E[0])
+                    continue
+                left = (x - 1, y) not in cells or (x - 2, y) not in cells
+                right = (x + 1, y) not in cells or (x + 2, y) not in cells
+                bottom = (x, y + 1) not in cells or (x, y + 2) not in cells
+                cv.put(x, y, light if left and not bottom else dark if right or bottom else base)
+        for (x, y) in ((6, 2), (6, 3), (6, 4), (6, 5)):                       # the gloss streak, under the light
+            cv.put(x, y, S[3] if hot else E[3])
         out.append(to_image(cv.px, 0, 0, WARN_W, WARN_H))
     return out
+
+
+def export_warning_only():
+    """Only the "!" sheet, and its size in TarTyrantRigData.cs (the line write_rig_data writes), so a change to the sign
+    doesn't re-render the whole boss."""
+    import re
+    export(vertical(warn_frames()), OUT + "Projectiles/TarTyrantClaw_Warning.png")
+    path = os.path.join(ROOT, OUT + "TarTyrantRigData.cs")
+    src = open(path, encoding="utf-8").read()
+    line = "public const int WarnWidth = %d, WarnHeight = %d, WarnFrameCount = 4;" % (WARN_W * 2, WARN_H * 2)
+    src, n = re.subn(r"public const int WarnWidth = \d+, WarnHeight = \d+, WarnFrameCount = 4;", line, src)
+    assert n == 1, "the Warn line wasn't found in TarTyrantRigData.cs"
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(src)
+    print("wrote", OUT + "TarTyrantRigData.cs (Warn line)")
 
 
 # --- the bones it flings out of its back (user, 2026-10-29: "bones should automatically fly out of his upper back") ------
@@ -1665,8 +1704,11 @@ if __name__ == "__main__":
     ap.add_argument("--preview")
     ap.add_argument("--frames")
     ap.add_argument("--cols", type=int, default=8)
+    ap.add_argument("--only", choices=["warning"], help="export only one sheet (warning: the claw's \"!\")")
     a = ap.parse_args()
     if a.preview:
         preview(a.preview, a.frames.split(",") if a.frames else None, a.cols)
+    elif a.only == "warning":
+        export_warning_only()
     else:
         export_all()

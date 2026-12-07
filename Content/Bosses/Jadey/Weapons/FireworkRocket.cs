@@ -27,10 +27,11 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	/// </summary>
 	public class FireworkRocket : CogpunkProjectile
 	{
-		public const int RangeTiles = 22;
+		public const int RangeTiles = 32;
 		public const float RangePx = RangeTiles * 16f;
 		public const float ContactShare = 0.3f;
-		public const float BurstRadius = 44f;              // a burst about 5.5 tiles across
+		public const float BurstRadius = 76.21f;           // Three times the area of the old 44 px radius.
+		private const float BurstScale = BurstRadius / 44f;
 		public const int StunOneIn = 4;
 		public const int StunTicks = 60;
 		public const int HurtTicks = 2;
@@ -133,7 +134,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			for (int i = 0; i < 16; i++) {
 				int dust = (i % 3) switch { 0 => DustID.GoldFlame, 1 => DustID.GemEmerald, _ => DustID.PurpleTorch };
 				if (SafeSpawn.TryNewDust(Projectile.Center - new Vector2(4f), 8, 8, dust, out Dust star)) {
-					star.velocity = Main.rand.NextVector2CircularEdge(1f, 1f) * Main.rand.NextFloat(2.5f, 5f);
+					star.velocity = Main.rand.NextVector2CircularEdge(1f, 1f) * (Main.rand.NextFloat(2.5f, 5f) * BurstScale);
 					star.noGravity = true;
 					star.scale = 1.3f;
 				}
@@ -200,7 +201,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 				Rectangle frame = new(0, f * (BurstCell + Gap), BurstCell, BurstCell);
 				float fade = f < BurstFrames - 2 ? 1f : 0.6f;
 				if (frame.Bottom <= b.Height) {
-					Main.EntitySpriteDraw(b, at, frame, new Color(255, 255, 255, 0) * fade, 0f, new Vector2(BurstCell / 2f), 1f, SpriteEffects.None);
+					Main.EntitySpriteDraw(b, at, frame, new Color(255, 255, 255, 0) * fade, 0f, new Vector2(BurstCell / 2f), BurstScale, SpriteEffects.None);
 				}
 			}
 			return false;

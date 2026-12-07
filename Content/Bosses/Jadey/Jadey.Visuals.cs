@@ -98,6 +98,9 @@ namespace Cogpunk.Content.Bosses.Jadey
 					if (t > 6 && t < SpinTicks && t % 6 == 0) {
 						SoundEngine.PlaySound(SoundID.Item7 with { Pitch = 0.1f, Volume = 0.6f, MaxInstances = 3 }, NearPawWorld);
 					}
+					if (Once(WhipAimLockTick)) {
+						SoundEngine.PlaySound(SoundID.Item27 with { Pitch = 0.2f, Volume = 0.65f }, WhipLaunchPoint);
+					}
 					if (Once(SpinTicks)) {
 						SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.4f }, NPC.Center);                         // the throw
 					}
@@ -333,7 +336,8 @@ namespace Cogpunk.Content.Bosses.Jadey
 			int t = (int)Timer;
 			Texture2D dot = TextureAssets.MagicPixel.Value;
 			if (CurrentPhase == Phase.Whip && t >= 8 && t < SpinTicks && aim != Vector2.Zero) {
-				DrawDots(dot, NearPawWorld, aim, 0.5f + 0.5f * t / SpinTicks);
+				float strength = t >= WhipAimLockTick ? 1f : 0.35f + 0.3f * t / WhipAimLockTick;
+				DrawDots(dot, WhipLaunchPoint, aim, strength);
 			}
 			if (CurrentPhase == Phase.Laser && aim != Vector2.Zero) {
 				for (int k = 0; k < LaserShots; k++) {

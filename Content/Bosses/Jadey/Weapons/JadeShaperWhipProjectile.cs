@@ -54,6 +54,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			target.AddBuff(ModContent.BuffType<JadeShaperWhipDebuff>(), JadeShaperWhipDebuff.TagTicks);
+			JadeCurseNPC.Hit(target);
 			Main.player[Projectile.owner].MinionAttackTargetNPC = target.whoAmI;
 			Projectile.damage = (int)(Projectile.damage * MultihitFactor);
 			if (!Main.dedServ && JadeCurseNPC.Petrified(target) && CogpunkClientConfig.RollEffect()) {

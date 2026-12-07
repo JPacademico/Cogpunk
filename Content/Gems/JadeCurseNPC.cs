@@ -25,7 +25,7 @@ namespace Cogpunk.Content.Gems
 	{
 		public const int CurseTicks = 300;
 		public const int Stacks = 3, BossStacks = 6;
-		public const int PetrifyTicks = 150;
+		public const int PetrifyTicks = 120;
 		public const int WardTicks = 600;
 		public const int BossPetrifyLimit = 5;
 		public const int BossWardTicks = 15 * 60, BossWardStepTicks = 5 * 60;

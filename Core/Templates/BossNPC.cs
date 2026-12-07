@@ -18,9 +18,8 @@ namespace Cogpunk.Core.Templates
 	/// <c>NPC.StrikeInstantKill</c> (sent to clients as a strike), and <see cref="CheckDead"/> lets that one
 	/// through. A client whose copy is still a few ticks behind accepts it too (<see cref="FinishGrace"/>), and the
 	/// server follows the kill with a SyncNPC so no client keeps a ghost.</para>
-	/// <para><b>Defeat card</b>: every boss's death shows the same card, its name and "Defeated" and nothing else
-	/// (<see cref="BossTitleSystem.ShowDefeated"/>), at <see cref="DefeatCardTick"/> for players within <see
-	/// cref="DefeatCardRange"/>.</para>
+	/// <para><b>No defeat title text</b> (user, 2026-12-07): boss intros show their title card, while death cinematics
+	/// lock the camera without any defeat label or title card.</para>
 	/// <para><b>No natural spawns during a boss fight</b>: every living boss reports itself each tick (<see
 	/// cref="IsFightNear"/>), and <c>Core/Systems/BossFightSpawnRule</c> stops natural spawns for players within
 	/// <see cref="SpawnBlockRange"/> of it. Minions a boss spawns itself are not natural spawns and still
@@ -63,7 +62,6 @@ namespace Cogpunk.Core.Templates
 		public const float DamageDecay = 0.891f;
 
 		private bool finishing;
-		private bool defeatCardShown;
 		private float[] damageBy;                          // server: recent damage per player
 		private int targetTicks;                           // server: ticks on the current target
 
@@ -354,17 +352,10 @@ namespace Cogpunk.Core.Templates
 		protected virtual void OnDeathStarted() {
 		}
 
-		/// <summary>Call every tick while dying. Keeps the boss untouchable, shows the defeat card on clients and ends
-		/// the cinematic on the server.</summary>
+		/// <summary>Call every tick while dying. Keeps the boss untouchable and ends the cinematic on the server (no defeat
+		/// title text is shown during death cinematics, user 2026-12-07).</summary>
 		protected void UpdateDeath() {
 			NPC.dontTakeDamage = true;
-			if (!Main.dedServ && !defeatCardShown && Timer >= DefeatCardTick) {
-				defeatCardShown = true;
-				Player viewer = Main.LocalPlayer;
-				if (viewer != null && viewer.active && Vector2.DistanceSquared(viewer.Center, NPC.Center) <= DefeatCardRange * DefeatCardRange) {
-					BossTitleSystem.ShowDefeated(DisplayName, DefeatCardHold);
-				}
-			}
 			if (!IsAuthority || finishing || Timer < DeathAnimationTicks) {
 				return;
 			}

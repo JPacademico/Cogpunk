@@ -72,7 +72,7 @@ namespace Cogpunk.Content.Mechanist
 			if (item.ModItem is not MechanistWeapon weapon) {
 				return false;
 			}
-			int cost = weapon.CombinedSteamCost > 0 ? weapon.CombinedSteamCost : weapon.SteamCost;
+			decimal cost = weapon.CombinedSteamCost > 0 ? weapon.CombinedSteamCost : weapon.SteamCost;
 			return cost > 0 && MechanistWeapon.ApplyPrefix(cost, Steam) != cost;
 		}
 

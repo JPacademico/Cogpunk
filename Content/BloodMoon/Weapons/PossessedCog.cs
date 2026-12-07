@@ -15,7 +15,7 @@ namespace Cogpunk.Content.BloodMoon.Weapons
 	/// </summary>
 	public class PossessedCog : CogpunkItem
 	{
-		public const int Damage = 28;                            // 0.18.0: 17 -> 28 (the Amarok's single-target pace)
+		public const int Damage = 56;
 		public const float Knockback = 2f;                       // a weak push: it stays in the enemy it grinds
 		public const int UseTime = 25;                           // every vanilla yoyo's (ExampleMod 1.4.4)
 		public const float ShootSpeed = 16f;

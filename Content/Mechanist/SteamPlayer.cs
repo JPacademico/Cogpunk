@@ -26,7 +26,7 @@ namespace Cogpunk.Content.Mechanist
 	/// -10%). Tuned: refill doubled, delay 2 s -> 1.5 s, base capacity 100 -> 0.</para>
 	/// <para>Steam as mana: with <see cref="SteamAsMana"/> a mana cost the tank can cover is paid in steam instead
 	/// (<see cref="ModifyManaCost"/> zeroes it, <see cref="OnConsumeMana"/> takes the steam), and mana pays once the
-	/// steam runs short; <see cref="OverheatImmune"/> turns an overheat into a plain refusal to fire; <see
+	/// steam runs short, including during Overheat. <see
 	/// cref="SteamRegenMultiplier"/> scales the refill (the fraction carries over to the next refill).</para>
 	/// <para>Steam-costing skills of other classes pay through <see cref="TryPayAttack"/>, by the same rules as a
 	/// Mechanist weapon. <see cref="SteamForUse"/> tells what a use takes from the tank, which is what the Spring
@@ -41,10 +41,10 @@ namespace Cogpunk.Content.Mechanist
 		public const int NoTankHintTicks = 60;           // the "no tank" hint repeats at most once a second
 		public const int OverheatBuffTicks = 60 * 60 * 10;   // the buff only mirrors the state: cleared when the tank is full
 		public const int GaugeLingerTicks = 180;         // the gauge stays up this long after the last reason to show it
-		public const int ManaPerSteam = 2;               // the Serene Tear's fallback: mana at half the efficiency
+		public const int ManaPerSteam = 8;
 
 		/// <summary>Steam in the tank (owner only).</summary>
-		public int Steam = BaseSteamMax;
+		public decimal Steam = BaseSteamMax;
 
 		/// <summary>Capacity this tick: <see cref="BaseSteamMax"/> + <see cref="SteamMaxBonus"/> + <see cref="SteamMaxInnate"/>.</summary>
 		public int SteamMax = BaseSteamMax;
@@ -66,9 +66,6 @@ namespace Cogpunk.Content.Mechanist
 
 		/// <summary>Mana costs are paid from the steam tank first (the Serene Tear); reset every tick.</summary>
 		public bool SteamAsMana;
-
-		/// <summary>Never overheats: a Mechanist weapon without enough steam just doesn't fire (the Serene Tear); reset every tick.</summary>
-		public bool OverheatImmune;
 
 		// SetControls runs before the next equipment update and reads the last completed equipment pass.
 		internal bool CanStandStillWhileOverheated;
@@ -118,7 +115,6 @@ namespace Cogpunk.Content.Mechanist
 			SteamCostMultiplier = 1f;
 			SteamRegenMultiplier = 1f;
 			SteamAsMana = false;
-			OverheatImmune = false;
 			CanStandStillWhileOverheated = false;
 		}
 
@@ -136,15 +132,23 @@ namespace Cogpunk.Content.Mechanist
 			sinceAttack = RegenDelayTicks;
 		}
 
-		/// <summary>The cost of a Mechanist attack after <see cref="SteamCostMultiplier"/> (never negative; 1 minimum when
-		/// the base cost is above 0, so gear can't make a weapon free by rounding).</summary>
-		public int GetCost(int baseCost) {
-			if (baseCost <= 0) {
+		/// <summary>Whole-cost attacks use vanilla's integer rounding. Fractional costs keep up to two decimal places.</summary>
+		internal static decimal ScaleCost(decimal cost, float multiplier) {
+			if (cost <= 0) {
 				return 0;
 			}
-			float scaled = baseCost * Math.Max(0f, SteamCostMultiplier);
-			return Math.Max(1, (int)Math.Round(scaled));
+			if (multiplier == 1f) {
+				return Math.Max(1m, cost);
+			}
+			return decimal.Truncate(cost) == cost
+				? Math.Max(1, (int)Math.Round((float)cost * multiplier))
+				: Math.Max(1m, Math.Round(cost * (decimal)multiplier, 2));
 		}
+
+		public decimal GetCost(decimal baseCost) => ScaleCost(baseCost, Math.Max(0f, SteamCostMultiplier));
+		public int GetCost(int baseCost) => (int)GetCost((decimal)baseCost);
+
+		internal static string FormatAmount(decimal amount) => amount.ToString("0.##", Language.ActiveCulture.CultureInfo);
 
 		/// <summary>
 		/// Owner: a Mechanist attack happened (or was attempted): the refill waits another <see
@@ -167,11 +171,11 @@ namespace Cogpunk.Content.Mechanist
 		/// The mana a steam cost takes when the Serene Tear pays it in mana: <see cref="ManaPerSteam"/> a steam;
 		/// vanilla's mana cost multiplier applies on top in <c>Player.CheckMana</c>.
 		/// </summary>
-		public static int ManaFor(int steamCost) => Math.Max(0, steamCost) * ManaPerSteam;
+		public static int ManaFor(decimal steamCost) => (int)Math.Ceiling(Math.Max(0m, steamCost) * ManaPerSteam);
 
 		/// <summary>Whether mana alone covers <paramref name="steamCost"/> right now (no potion drunk: a plain comparison
 		/// with vanilla's <c>CheckMana</c> rounding, safe to ask from tooltips and damage hooks).</summary>
-		private bool ManaCovers(int steamCost) {
+		private bool ManaCovers(decimal steamCost) {
 			return steamCost > 0 && Player.statMana >= (int)(ManaFor(steamCost) * Player.manaCost);
 		}
 
@@ -180,45 +184,49 @@ namespace Cogpunk.Content.Mechanist
 		/// cref="SteamAsMana"/> (the Serene Tear), in mana at <see cref="ManaPerSteam"/> a steam. Never goes below
 		/// zero. The payment's kind is remembered for <see cref="SteamForUse"/>.
 		/// </summary>
-		public void Spend(int baseCost) {
-			int cost = GetCost(baseCost);
+		public void Spend(decimal baseCost) {
+			decimal cost = GetCost(baseCost);
 			lastPaidWithMana = false;
-			if (Steam >= cost) {
+			if (cost == 0 || (!Overheated && Steam >= cost)) {
 				Steam -= cost;
 			}
 			else if (SteamAsMana && cost > 0 && Player.CheckMana(ManaFor(cost), pay: true, blockQuickMana: true)) {
 				lastPaidWithMana = true;                   // CanPayAttack checked (and drank a potion if it had to)
+				if (!Overheated) {
+					TriggerOverheat();
+					return;
+				}
 			}
-			else {
+			else if (!Overheated) {
 				Steam = 0;
-				overheatPending = !OverheatImmune;
-				overheatQueuedTick = Main.GameUpdateCount;
+				QueueOverheat();
 			}
 			NoteAttack();
-			if (lastPaidWithMana) {
-				HoldManaRegen();                           // CheckMana(int) doesn't start vanilla's wait itself
-			}
+		}
+
+		private void QueueOverheat() {
+			overheatPending = true;
+			overheatQueuedTick = Main.GameUpdateCount;
 		}
 
 		/// <summary>Allows an attack if steam or fallback mana covers it. A tank large enough for the attack also allows one
-		/// final use on credit, which starts an overheat after the attack. Overheat immunity requires full payment.</summary>
-		public bool CanPayAttack(int baseCost) {
-			if (Overheated || overheatPending) {
+		/// final use on credit, which starts an overheat after the attack. Overheated attacks require the Serene Tear and mana.</summary>
+		public bool CanPayAttack(decimal baseCost) {
+			if (overheatPending || (Overheated && !SteamAsMana)) {
 				return false;
 			}
-			int cost = GetCost(baseCost);
-			if (Steam >= cost) {
+			decimal cost = GetCost(baseCost);
+			if (cost == 0 || (!Overheated && Steam >= cost)) {
 				return true;                               // Steam never exceeds SteamMax, so the tank holds the cost too
 			}
 			if (SteamAsMana && cost > 0 && Player.CheckMana(ManaFor(cost), pay: false)) {
 				return true;
 			}
-			if (SteamMax < cost) {
-				NoteNoTank();
+			if (Overheated) {
 				return false;
 			}
-			if (OverheatImmune) {
-				gaugeTimer = GaugeLingerTicks;
+			if (SteamMax < cost) {
+				NoteNoTank();
 				return false;
 			}
 			return true;
@@ -249,7 +257,7 @@ namespace Cogpunk.Content.Mechanist
 		/// first, then <c>ItemCheck_CheckCanUse</c> and its <c>ItemCheck_PayMana</c>), so a use about to start counts
 		/// what the tank would pay, and later ticks of the same use count what it did pay.
 		/// </summary>
-		public int SteamForUse(Item item) {
+		public decimal SteamForUse(Item item) {
 			if (item == null || item.IsAir) {
 				return 0;
 			}
@@ -262,7 +270,7 @@ namespace Cogpunk.Content.Mechanist
 			if (item.ModItem is MechanistWeapon weapon) {
 				return HalvedIfMana(GetCost(weapon.ItemSteamCost(Player)));
 			}
-			if (!SteamAsMana || item.mana <= 0 || item.DamageType.CountsAsClass(DamageClass.Summon)) {
+			if (!SteamAsMana || Overheated || item.mana <= 0 || item.DamageType.CountsAsClass(DamageClass.Summon)) {
 				return 0;
 			}
 			if (Player.ItemAnimationActive && item.type == paidItemType) {
@@ -277,12 +285,15 @@ namespace Cogpunk.Content.Mechanist
 		/// it in mana: the use under way by how it was paid (<see cref="Spend"/>), a use about to start by how it would
 		/// be.
 		/// </summary>
-		private int HalvedIfMana(int steam) {
+		private decimal HalvedIfMana(decimal steam) {
 			if (!SteamAsMana || steam <= 0) {
 				return steam;
 			}
-			bool viaMana = Player.ItemAnimationActive ? lastPaidWithMana : Steam < steam && ManaCovers(steam);
-			return viaMana ? steam / 2 : steam;
+			bool viaMana = Player.ItemAnimationActive ? lastPaidWithMana : (Overheated || Steam < steam) && ManaCovers(steam);
+			if (!viaMana) {
+				return steam;
+			}
+			return decimal.Truncate(steam) == steam ? decimal.Truncate(steam / 2) : steam / 2;
 		}
 
 		/// <summary>Owner: pays a flat <paramref name="amount"/> (no cost multiplier: not a weapon) if the tank holds it; false
@@ -298,10 +309,6 @@ namespace Cogpunk.Content.Mechanist
 
 		/// <summary>Owner: the last attack finished. Items lock until the tank is full again.</summary>
 		private void TriggerOverheat() {
-			if (OverheatImmune) {
-				gaugeTimer = GaugeLingerTicks;             // no vent and no extra wait: it fires again once the refill covers it
-				return;
-			}
 			NoteAttack();
 			if (Overheated) {
 				return;
@@ -336,7 +343,24 @@ namespace Cogpunk.Content.Mechanist
 			TriggerOverheat();
 		}
 
-		public override bool CanUseItem(Item item) => Player.whoAmI != Main.myPlayer || !overheatPending;
+		public override bool CanUseItem(Item item) {
+			if (Player.whoAmI != Main.myPlayer) {
+				return true;
+			}
+			if (overheatPending) {
+				return false;
+			}
+			if (!Overheated) {
+				return true;
+			}
+			if (!SteamAsMana) {
+				return false;
+			}
+			return item.healMana > 0 || IsManaAttack(item);
+		}
+
+		private bool IsManaAttack(Item item) => item.damage > 0 && (item.mana > 0 || item.ModItem is MechanistWeapon
+			|| (Player.altFunctionUse == 2 && item.ModItem is ISteamSkill));
 
 		/// <summary>Owner: tried to fire a weapon that costs more than the whole tank holds (no Mechanist gear yet).
 		/// Nothing fires and nothing overheats (a refill could never pay for it); a hint shows, at most once a second.</summary>
@@ -366,6 +390,9 @@ namespace Cogpunk.Content.Mechanist
 		public override void PostUpdateMiscEffects() {
 			SteamMax = Math.Max(0, BaseSteamMax + SteamMaxBonus + SteamMaxInnate);
 			if (Player.whoAmI != Main.myPlayer) {
+				if (!SteamAsMana && Player.HasBuff<Overheat>()) {
+					Player.noItems = true;
+				}
 				return;                                    // only the owner tracks its tank
 			}
 			if (noTankHintTimer > 0) {
@@ -375,7 +402,8 @@ namespace Cogpunk.Content.Mechanist
 				Steam = SteamMax;                          // Journey god mode: infinite steam, like infinite mana
 			}
 			Steam = Math.Clamp(Steam, 0, SteamMax);
-			if (Player.ItemAnimationActive && Player.HeldItem.ModItem is MechanistWeapon) {
+			if (Player.ItemAnimationActive && (Player.HeldItem.ModItem is MechanistWeapon
+				|| (Overheated && SteamAsMana && IsManaAttack(Player.HeldItem)))) {
 				sinceAttack = 0;                           // still swinging/firing: no refill yet
 			}
 			if (sinceAttack < RegenDelayTicks) {
@@ -392,8 +420,13 @@ namespace Cogpunk.Content.Mechanist
 			else {
 				regenCarry = 0f;
 			}
-			if (Overheated && (Steam >= SteamMax || OverheatImmune)) {
-				EndOverheat();
+			if (Overheated) {
+				if (Steam >= SteamMax && (SteamMax > 0 || sinceAttack >= RegenDelayTicks)) {
+					EndOverheat();
+				}
+				else if (!SteamAsMana) {
+					Player.noItems = true;
+				}
 			}
 			if (!Overheated || !Player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.LooseWires)) {
 				looseWiresTicks = 0;
@@ -419,7 +452,7 @@ namespace Cogpunk.Content.Mechanist
 		/// <c>Player.GetManaCost</c>: <c>(int)(item.mana * reduce * mult)</c>; <c>Player.CheckMana</c> then pays 0 and calls
 		/// <see cref="OnConsumeMana"/>, which takes the steam). A cost the tank can't cover is left alone: mana pays it.</summary>
 		public override void ModifyManaCost(Item item, ref float reduce, ref float mult) {
-			if (!SteamAsMana || measuringMana || Player.whoAmI != Main.myPlayer) {
+			if (!SteamAsMana || Overheated || measuringMana || Player.whoAmI != Main.myPlayer) {
 				return;
 			}
 			int cost = ManaCostWithoutSteam(item);
@@ -440,7 +473,7 @@ namespace Cogpunk.Content.Mechanist
 			if (!SteamAsMana || item == null) {
 				return;
 			}
-			if (manaConsumed > 0) {
+			if (manaConsumed > 0 || Overheated) {
 				NoteAttack();
 				return;
 			}

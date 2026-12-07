@@ -85,6 +85,63 @@ namespace Cogpunk.Core.Combat
 		public override void ClearWorld() {
 			cooldown = 0;
 		}
+
+		/// <summary>
+		/// 0.23.0 (user, 2026-12-07: "when a player is killed during a boss fight it should activate a slowmo (like the crit
+		/// kill one, but does not count cooldown)"): triggers the crit-kill slow-motion zone around a player who dies during an
+		/// active boss fight, ignoring and leaving untouched the world-wide crit-kill cooldown.
+		/// </summary>
+		public static void OnPlayerKilledInBossFight(Player dead, int hitDirection) {
+			if (dead == null || !CogpunkServerConfig.CritSlowMotionOn) {
+				return;
+			}
+			Vector2 at = dead.Center;
+			if (!float.IsFinite(at.X) || !float.IsFinite(at.Y) || !IsBossFightActive(at)) {
+				return;
+			}
+			if (!SlowMotion.ForceZone(at, ZoneHalf, Ticks)) {
+				return;
+			}
+			if (!Main.dedServ) {
+				SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -1f, Volume = 0.45f, MaxInstances = 2 }, at);
+				Vector2 blow = new Vector2(hitDirection == -1 ? -1f : 1f, -0.25f).SafeNormalize(Vector2.UnitX);
+				byte size = (byte)Math.Clamp(Math.Max(dead.width, dead.height), 1, 255);
+				KillSplatter.Burst(at, blow, KillSplatter.Kind.Flesh, size, Color.White);
+			}
+		}
+
+		private static bool IsBossFightActive(Vector2 at) {
+			if (Templates.BossNPC.IsFightNear(at, Templates.BossNPC.SpawnBlockRange)) {
+				return true;
+			}
+			foreach (NPC npc in Main.ActiveNPCs) {
+				if (npc.life <= 0 || (npc.ModNPC is Templates.BossNPC boss && boss.IsDying)) {
+					continue;
+				}
+				int t = npc.type;
+				if (npc.boss
+					|| (t > NPCID.None && t < NPCID.Sets.ShouldBeCountedAsBoss.Length && NPCID.Sets.ShouldBeCountedAsBoss[t])
+					|| t is NPCID.EaterofWorldsHead or NPCID.EaterofWorldsBody or NPCID.EaterofWorldsTail) {
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
+	/// <summary>Runs on every side when any player dies (<c>Player.KillMe</c> + message 118), triggering boss-fight death slowmo.</summary>
+	public sealed class BossFightDeathSlowMotionPlayer : ModPlayer
+	{
+		private uint lastSlowMoTick = uint.MaxValue;
+
+		public override void Kill(double damage, int hitDirection, bool pvp, Terraria.DataStructures.PlayerDeathReason damageSource) {
+			uint now = Main.GameUpdateCount;
+			if (lastSlowMoTick != uint.MaxValue && now - lastSlowMoTick < 5) {
+				return;
+			}
+			lastSlowMoTick = now;
+			CritKillSlowMotion.OnPlayerKilledInBossFight(Player, hitDirection);
+		}
 	}
 
 	/// <summary>Marks a crit kill where the strike is applied for real (the server, or singleplayer) and starts the slow

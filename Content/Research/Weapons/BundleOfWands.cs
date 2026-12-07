@@ -25,7 +25,7 @@ namespace Cogpunk.Content.Research.Weapons
 	/// </summary>
 	public class BundleOfWands : CogpunkItem
 	{
-		public const int Damage = 31, UseTime = 40, Mana = 29, Bolts = 6, RopeCost = 10;
+		public const int Damage = 27, UseTime = 40, Mana = 29, Bolts = 6, RopeCost = 10;
 		public const float Knockback = 4.5f, SpreadDegrees = 9f, AverageStaffDamage = 19f, MuzzleOffset = 48f;
 
 		private static readonly int[] staffItems = { ItemID.AmethystStaff, ItemID.TopazStaff, ItemID.SapphireStaff, ItemID.EmeraldStaff,

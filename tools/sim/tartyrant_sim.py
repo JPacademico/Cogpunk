@@ -467,11 +467,14 @@ def scene_attacks(out, font):
                 vy = ((G - fy) - 0.5 * KG["Gravity"] * ticks * ticks) / ticks
                 globs.append([fx, fy, vx, vy, 0])
         if state == "Summon" and t == K["SummonFieldTick"]:
+            # 0.22.0: stretches of KS["Bones"] bones, one per tile column (no gap), erupting as a wave from the boss
+            spacing = KS["Bones"] * KS["BoneSpacing"]
+            centre = round(px / 16.0) * 16.0
             for k in range(-K["SpikeHalfCount"], K["SpikeHalfCount"] + 1):
-                x = px + k * K["SpikeSpacing"]
-                if -40 < x < W + 40:
-                    rank = min(40, int(abs(x - bx) / K["SpikeSpacing"]))
-                    spikes.append([x, K["SummonEruptTick"] - K["SummonFieldTick"] + rank * K["SpikeStagger"], 0])
+                for b in range(KS["Bones"]):
+                    x = centre + k * spacing + (b - (KS["Bones"] - 1) * 0.5) * KS["BoneSpacing"]
+                    if -40 < x < W + 40:
+                        spikes.append([x, K["SummonEruptTick"] - K["SummonFieldTick"] + int(abs(x - bx) / K["SpikeWaveSpeed"]), 0])
         if vent.step(state):
             bones += volley(f, bx, G, flip, px, G, scatter=(-6.0, 9.0, -12.0))
         for b in bubbles:
@@ -540,8 +543,8 @@ def scene_attacks(out, font):
                       K["BurpTick"], K["Bubbles"], KB["SlimesPerBurst"], KB["GrowTicks"] / 60.0, KB["Life"]),
                   "Spit": "Spit: %d-tick rear-back, a fan of %d globs %d tiles apart; tar stays %.0f s (3 tiles, Tar Plague 1 s)" % (
                       K["SpitTick"], K["Globs"], K["GlobSpread"] // 16, KP["Lifetime"] / 60.0),
-                  "Summon": "Summon: claw up, tar boils every %d tiles across the screen (%d+ ticks), bones erupt nearest first" % (
-                      K["SpikeSpacing"] // 16, K["SummonEruptTick"] - K["SummonFieldTick"])}
+                  "Summon": "Summon: claw up, tar boils under every column across the screen (%d+ ticks), the bones erupt as a wave: jump it" % (
+                      K["SummonEruptTick"] - K["SummonFieldTick"])}
         gif.text(fr, (12, 8), labels[state], big=True)
         gif.text(fr, (12, 34), "Expert: glob %d, bone spike %d, flung bone %d, bubble %d contact, body %d contact; every hit: Tar Plague %.0f s" % (
             K["GlobDamage"], K["SpikeDamage"], K["BackBoneDamage"], KB["ContactDamage"], K["ExpertContactDamage"], K["PlagueTicks"] / 60.0))

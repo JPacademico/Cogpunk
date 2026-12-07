@@ -33,6 +33,8 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
+		private Vector2 WhipLaunchPoint => RigPoint(R.NearX[R.Whip + 4], R.NearY[R.Whip + 4]);
+
 		/// <summary>Her far paw now (coins leave it): the flick's frame while she flicks, else the body frame's own.</summary>
 		public Vector2 FarPawWorld {
 			get {
@@ -174,27 +176,21 @@ namespace Cogpunk.Content.Bosses.Jadey
 
 		// 1: the rope dart
 
-		/// <summary>The spin (the telegraph, <see cref="SpinTicks"/>), then the throw at where the target will be; the cord is held
-		/// while the dart flies and comes home.</summary>
+		/// <summary>Track during the spin, then commit to the telegraphed line before throwing.</summary>
 		private void DoWhip() {
 			int t = (int)Timer;
-			if (IsAuthority && t >= 1 && t < SpinTicks && CurrentTarget is Player p) {
-				aim = Lead(p, NearPawWorld);                      // the aim line follows the lead while she spins
-				if (t % 6 == 0) {
+			if (IsAuthority && t >= 1 && t <= WhipAimLockTick && CurrentTarget is Player p) {
+				aim = Lead(p, WhipLaunchPoint);
+				if (t == 1 || t % 6 == 0 || t == WhipAimLockTick) {
 					NPC.netUpdate = true;
 				}
 			}
-			if (IsAuthority && t == SpinTicks) {
-				Player target = CurrentTarget;
-				if (target != null) {
-					Vector2 from = NearPawWorld;
-					aim = Lead(target, from);
-					Vector2 dir = (aim - from).SafeNormalize(new Vector2(NPC.spriteDirection, 0f));
-					int damage = ExpertStats.HostileProjectile(NPC, DartDamage);
-					SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), from, dir * (JadeyRopeDart.Speed * 0.5f), ModContent.ProjectileType<JadeyRopeDart>(),
-						damage, 0f, out _, ai0: NPC.whoAmI);
-				}
-				NPC.netUpdate = true;
+			if (IsAuthority && t == SpinTicks && aim != Vector2.Zero) {
+				Vector2 from = WhipLaunchPoint;
+				Vector2 dir = (aim - from).SafeNormalize(new Vector2(NPC.spriteDirection, 0f));
+				int damage = ExpertStats.HostileProjectile(NPC, DartDamage);
+				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), from, dir * (JadeyRopeDart.Speed * 0.5f), ModContent.ProjectileType<JadeyRopeDart>(),
+					damage, 0f, out _, ai0: NPC.whoAmI);
 			}
 			if (t >= WhipTicks) {
 				EndAttack();
@@ -324,7 +320,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 					if (t < SpinTicks) {
 						return R.Whip + 2 + (t / 3) % 2;
 					}
-					return R.Whip + (t < SpinTicks + 16 ? 4 : t < WhipTicks - 10 ? 4 : 5);
+					return R.Whip + (t < WhipTicks - 10 ? 4 : 5);
 				case Phase.Zone:
 					if (t < 10) {
 						return R.Zone;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -24,6 +25,20 @@ namespace Cogpunk.Content.Furniture
 			BuffID.Clairvoyance, BuffID.Bewitched, BuffID.Sharpened, BuffID.AmmoBox, BuffID.WarTable, BuffID.SugarRush,
 		};
 
+		/// <summary>Vanilla's station tiles and the items that place them, in <see cref="VanillaStationBuffs"/>' order.</summary>
+		private static readonly int[] VanillaStationTiles = {
+			TileID.CrystalBall, TileID.BewitchingTable, TileID.SharpeningStation, TileID.AmmoBox, TileID.WarTable, TileID.SliceOfCake,
+		};
+		private static readonly int[] VanillaStationItems = {
+			ItemID.CrystalBall, ItemID.BewitchingTable, ItemID.SharpeningStation, ItemID.AmmoBox, ItemID.WarTable, ItemID.SliceOfCake,
+		};
+
+		/// <summary>Every station buff, vanilla's and modded ones (<see cref="MakeUntilDeath"/>): what Buffet keeps through death (0.22.0).</summary>
+		public static readonly List<int> StationBuffs = new();
+		/// <summary>Every buff station's tile and its item, vanilla's six and modded ones (<see cref="RegisterStation"/>):
+		/// what Buffet's reveal looks for around the player (0.22.0).</summary>
+		public static readonly List<(int Tile, int Item)> Stations = new();
+
 		private static readonly bool[] savedNoDecrease = new bool[VanillaStationBuffs.Length];
 		private static readonly bool[] savedNoTime = new bool[VanillaStationBuffs.Length];
 		private static bool applied;
@@ -35,10 +50,17 @@ namespace Cogpunk.Content.Furniture
 				savedNoTime[k] = Main.buffNoTimeDisplay[type];
 				MakeUntilDeath(type);
 			}
+			for (int k = VanillaStationTiles.Length - 1; k >= 0; k--) {
+				if (!Stations.Contains((VanillaStationTiles[k], VanillaStationItems[k]))) {
+					Stations.Insert(0, (VanillaStationTiles[k], VanillaStationItems[k]));   // vanilla's first, then modded ones
+				}
+			}
 			applied = true;
 		}
 
 		public override void Unload() {
+			StationBuffs.Clear();
+			Stations.Clear();
 			if (!applied) {
 				return;
 			}
@@ -54,13 +76,27 @@ namespace Cogpunk.Content.Furniture
 			applied = false;
 		}
 
-		/// <summary>A buff that never counts down and shows no clock: it lasts until the player dies.</summary>
+		/// <summary>A buff that never counts down and shows no clock: it lasts until the player dies. It counts as a
+		/// station buff (<see cref="StationBuffs"/>).</summary>
 		public static void MakeUntilDeath(int type) {
 			if (type <= 0 || type >= BuffID.Sets.TimeLeftDoesNotDecrease.Length || type >= Main.buffNoTimeDisplay.Length) {
 				return;
 			}
 			BuffID.Sets.TimeLeftDoesNotDecrease[type] = true;
 			Main.buffNoTimeDisplay[type] = true;
+			if (!StationBuffs.Contains(type)) {
+				StationBuffs.Add(type);
+			}
 		}
+
+		/// <summary>A modded buff station: its tile (placed) and its item (named in Buffet's progress line).</summary>
+		public static void RegisterStation(int tileType, int itemType) {
+			if (tileType > 0 && itemType > 0 && !Stations.Contains((tileType, itemType))) {
+				Stations.Add((tileType, itemType));
+			}
+		}
+
+		/// <summary>Whether <paramref name="type"/> is a station buff.</summary>
+		public static bool IsStationBuff(int type) => type > 0 && StationBuffs.Contains(type);
 	}
 }

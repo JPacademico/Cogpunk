@@ -47,8 +47,9 @@ namespace Cogpunk.Content.Bosses.Jadey
 		public const int FlickTicks = 18;                                   // the far paw's flick (6 frames x 3)
 
 		// the attacks
-		public const int SpinTicks = 24;
-		public const int WhipTicks = 90;
+		public const int WhipAimLockTick = 24;
+		public const int SpinTicks = 42;
+		public const int WhipTicks = 108;
 		public const float LeadMax = 12f * 16f;                             // the most it leads a running target
 		public const int ZoneTicks = Projectiles.JadePetrifyZone.SnapTick + 18;
 		public const int ZoneGroundScan = 24;
@@ -323,7 +324,12 @@ namespace Cogpunk.Content.Bosses.Jadey
 					DoStatue();
 					break;
 				case Phase.Whip:
-					Float(AttackSpeed);
+					if (Timer >= WhipAimLockTick && Timer <= SpinTicks) {
+						NPC.velocity = Vector2.Zero;
+					}
+					else {
+						Float(AttackSpeed);
+					}
 					DoWhip();
 					break;
 				case Phase.Zone:

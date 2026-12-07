@@ -99,7 +99,7 @@ namespace Cogpunk.Content.Combinator.Combination
 		}
 
 		/// <summary>A Mechanist weapon's own steam cost (0 for anything else).</summary>
-		public static int SteamOf(Item sample) => sample?.ModItem is MechanistWeapon w ? w.SteamCost : 0;
+		public static decimal SteamOf(Item sample) => sample?.ModItem is MechanistWeapon w ? w.SteamCost : 0;
 
 		/// <summary>Half the sum, rounded half up.</summary>
 		public static int Half(int a, int b) => (Math.Max(0, a) + Math.Max(0, b) + 1) / 2;
@@ -163,8 +163,12 @@ namespace Cogpunk.Content.Combinator.Combination
 			target.value = a.value + b.value;
 			target.rare = Math.Max(a.rare, b.rare);
 			if (target.ModItem is MechanistWeapon weapon) {
-				int steam = Half(SteamOf(a), SteamOf(b));
-				weapon.CombinedSteamCost = SteamOf(a) > 0 || SteamOf(b) > 0 ? Math.Max(1, steam) : 0;
+				decimal steamA = SteamOf(a), steamB = SteamOf(b);
+				decimal average = (steamA + steamB) / 2;
+				if (decimal.Truncate(steamA) == steamA && decimal.Truncate(steamB) == steamB) {
+					average = Math.Ceiling(average);
+				}
+				weapon.CombinedSteamCost = average > 0 ? Math.Max(1m, average) : 0m;
 				weapon.PrefixSteamMultiplier = 1f;
 			}
 			return true;

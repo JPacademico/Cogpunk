@@ -37,10 +37,10 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public const float AuraRadius = AuraRadiusTiles * 16f;
 		public const float DamageBonus = 0.10f, SpeedBonus = 0.10f;
 
-		public override int SteamCost => SwingSteam;
+		public override decimal SteamCost => SwingSteam;
 		public override bool IsMelee => true;
 
-		public override int SteamCostFor(Player player) => player.altFunctionUse == 2 ? AuraSteam : SwingSteam;
+		public override decimal SteamCostFor(Player player) => player.altFunctionUse == 2 ? AuraSteam : SwingSteam;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs((int)AuraRadiusTiles, (int)System.Math.Round(DamageBonus * 100f),
 			BlessingTicks / 60, CooldownTicks / 60, AuraSteam);

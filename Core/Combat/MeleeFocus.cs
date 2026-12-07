@@ -183,18 +183,12 @@ namespace Cogpunk.Core.Combat
 		public override void Receive(BinaryReader reader, int sender) {
 			int player = reader.ReadByte();
 			bool focus = reader.ReadBoolean();
-			if (player < 0 || player >= Main.maxPlayers) {
-				return;
-			}
-			if (Main.netMode == NetmodeID.Server && player != sender) {
-				return;                                          // a client speaks only for its own player
-			}
-			Player p = Main.player[player];
-			if (p == null || (Main.netMode == NetmodeID.Server && !p.active)) {
+			// A client speaks only for its own player, heard while still joining (0.22.0, Networking/PlayerStateSync).
+			if (!Networking.PlayerStateSync.TryAccept(player, sender, out Player p)) {
 				return;
 			}
 			p.GetModPlayer<MeleeFocusPlayer>().MeleeFocus = focus;
-			if (Main.netMode == NetmodeID.Server) {
+			if (Networking.PlayerStateSync.ShouldRelay(p)) {
 				Send(player, focus, -1, sender);                 // tell everyone else
 			}
 		}

@@ -13,6 +13,11 @@ namespace Cogpunk.Core.Hooks
 	/// Skipping <c>DropTombstone</c> at entry spawns zero projectiles, works in Singleplayer, Host+Client, Dedicated
 	/// Server (via synced <see cref="ResearchPlayer"/> bits), and <c>getGoodWorld</c> alike, and never interferes
 	/// with enemy grave projectiles.</para>
+	/// <para>In multiplayer this runs on the server (vanilla spawns the tombstone only where <c>Main.netMode != 1</c>),
+	/// so it reads the server's copy of the dying player's bits. Until 0.22.0 the server dropped the bits a client
+	/// sends while joining (the player isn't active yet then), so after leaving and rejoining a world the node was
+	/// unknown to the server and a grave dropped; the join-time sync is accepted now
+	/// (<see cref="Networking.PlayerStateSync"/>).</para>
 	/// </summary>
 	public sealed class TombstoneHooks : ModSystem
 	{

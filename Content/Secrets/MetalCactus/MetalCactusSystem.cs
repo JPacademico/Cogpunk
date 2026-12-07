@@ -59,6 +59,76 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 
 		public override void NetReceive(BinaryReader reader) => location = new Point(reader.ReadInt32(), reader.ReadInt32());
 
+		/// <summary>
+		/// Server or singleplayer: clears the Metal Cactus tiles when struck with a Meteor Hamaxe to summon Mechactus.
+		/// </summary>
+		internal static void ChopCactusAt(int hitX, int fallbackBaseY) {
+			if (Main.netMode == NetmodeID.MultiplayerClient) {
+				return;
+			}
+			MetalCactusSystem sys = ModContent.GetInstance<MetalCactusSystem>();
+			Point site = sys != null && sys.location != Point.Zero && Math.Abs(sys.location.X - hitX) <= 3
+				? sys.location
+				: new Point(hitX, fallbackBaseY);
+			ushort type = (ushort)ModContent.TileType<MetalCactusTile>();
+			int x0 = site.X - 2, x1 = site.X + 2;
+			int y0 = site.Y - MetalCactusTile.Rows, y1 = site.Y + 1;
+			bool changed = false;
+			for (int y = y0; y <= y1; y++) {
+				for (int x = x0; x <= x1; x++) {
+					if (TileSafety.TryGetTile(x, y, out Tile t, 2) && t.HasTile && t.TileType == type) {
+						t.ClearTile();
+						changed = true;
+					}
+				}
+			}
+			if (!changed) {
+				return;
+			}
+			if (TileSafety.InWorld(x0 - 1, y0 - 1, 2) && TileSafety.InWorld(x1 + 1, y1 + 1, 2)) {
+				WorldGen.RangeFrame(x0 - 1, y0 - 1, x1 + 1, y1 + 1);
+				if (Main.netMode == NetmodeID.Server) {
+					NetMessage.SendTileSquare(-1, x0 - 1, y0 - 1, x1 - x0 + 3, y1 - y0 + 3);
+				}
+			}
+		}
+
+		public override void PostUpdateWorld() {
+			if (Main.netMode == NetmodeID.MultiplayerClient || Main.GameUpdateCount % 120 != 0) {
+				return;
+			}
+			// Anti-softlock: if the party wiped before defeating Mechactus, regrow the Metal Cactus once no boss is active.
+			if (location == Point.Zero || Bosses.Mechactus.MechactusSystem.Downed
+				|| NPC.AnyNPCs(ModContent.NPCType<Bosses.Mechactus.Mechactus>())) {
+				return;
+			}
+			ushort type = (ushort)ModContent.TileType<MetalCactusTile>();
+			if (TileSafety.TryGetTile(location.X, location.Y, out Tile trunk) && trunk.HasTile && trunk.TileType == type) {
+				return;
+			}
+			if (!TileSafety.TryGetTile(location.X, location.Y + 1, out Tile ground) || !ground.HasUnactuatedTile || !Main.tileSolid[ground.TileType]) {
+				return;
+			}
+			int topOffset = -(MetalCactusTile.Rows - 1);
+			for (int row = 0; row < MetalCactusTile.Rows; row++) {
+				for (int column = 0; column < MetalCactusTile.Columns; column++) {
+					if (!MetalCactusTile.Occupies(column, row)) {
+						continue;
+					}
+					int tx = location.X + column - 1;
+					int ty = location.Y + topOffset + row;
+					if (!TileSafety.TryGetTile(tx, ty, out Tile cell, 2) || (cell.HasTile && cell.TileType != type)) {
+						return;
+					}
+				}
+			}
+			StampPlantTiles(location);
+			int x0 = location.X - 2, y0 = location.Y - MetalCactusTile.Rows;
+			if (Main.netMode == NetmodeID.Server && TileSafety.InWorld(x0, y0, 2) && TileSafety.InWorld(x0 + 5, y0 + 7, 2)) {
+				NetMessage.SendTileSquare(-1, x0, y0, 6, 8);
+			}
+		}
+
 		/// <summary>The highest intact trunk tile at the saved location, including the shorter cactus in older worlds.</summary>
 		internal bool TryGetCrown(out Point crown) {
 			crown = Point.Zero;

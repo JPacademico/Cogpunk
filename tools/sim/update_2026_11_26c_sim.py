@@ -48,16 +48,16 @@ def load(rel):
 
 
 def consts(*rels):
-    """`const int/float NAME = value;` from C# files (the sims' reader, as stage.consts)."""
+    """Read numeric constants from C# files."""
     out = {}
     for rel in rels:
         src = open(os.path.join(ROOT, rel), encoding="utf-8").read()
-        for m in re.finditer(r"const (?:int|float|double) ([^;]+);", src):
+        for m in re.finditer(r"const (?:int|float|double|decimal) ([^;]+);", src):
             for part in m.group(1).split(","):
                 if "=" in part:
                     k, v = (x.strip() for x in part.split("=", 1))
                     v = re.sub(r"//.*", "", v)
-                    v = re.sub(r"(\d+(?:\.\d+)?)f\b", r"\1", v)
+                    v = re.sub(r"(\d+(?:\.\d+)?)[fm]\b", r"\1", v)
                     v = re.sub(r"\b[A-Za-z_]\w*\.([A-Za-z_]\w*)\b", r"\1", v)
                     v = v.replace("(int)", "int")
                     try:
@@ -497,7 +497,7 @@ def refractor_gif(path):
 
         if firing:
             draw_beam(1.0, True)
-            label(img, "the laser: 1 steam a use from here", 4, 4)
+            label(img, f"the laser: {c['Cost']:g} steam per use", 4, 4)
         else:
             mote = spark.crop((0, (sframes - 1) * sstride, ss, (sframes - 1) * sstride + ss))
             for m in range(motes):

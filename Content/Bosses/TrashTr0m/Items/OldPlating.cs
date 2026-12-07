@@ -4,7 +4,6 @@ using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Bosses.TrashTr0m.Items
@@ -13,8 +12,6 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Items
 	public sealed class OldPlating : CogpunkItem
 	{
 		public const int DamageReductionPercent = 10;
-
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(DamageReductionPercent);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;

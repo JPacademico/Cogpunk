@@ -670,7 +670,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const int SpikeWarn0 = 0, SpikeWarnFrames = 3, SpikeRise0 = 3, SpikeRiseFrames = 4, SpikeHold0 = 7, SpikeHoldFrames = 2, SpikeSink0 = 9, SpikeSinkFrames = 3;
 		public const int ClawWidth = 144, ClawHeight = 192, ClawFrameCount = 15, ClawRows = 8;
 		public const int ClawWarn0 = 0, ClawWarnFrames = 4, ClawRise0 = 4, ClawRiseFrames = 4, ClawGrab0 = 8, ClawGrabFrames = 3, ClawSink0 = 11, ClawSinkFrames = 4;
-		public const int WarnWidth = 20, WarnHeight = 32, WarnFrameCount = 4;
+		public const int WarnWidth = 32, WarnHeight = 56, WarnFrameCount = 4;
 		/// <summary>The bones it flings out of its back: BoneKinds kinds of BoneTurns turns each (kind k's turn t is frame k x BoneTurns + t).</summary>
 		public const int BoneCell = 32, BoneTurns = 8, BoneKinds = 2, BoneFrameCount = 16;
 		/// <summary>The vent overlay (TarTyrant_Vent.png): its origin sits on the Vent point.</summary>

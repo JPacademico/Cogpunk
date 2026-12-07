@@ -93,18 +93,13 @@ namespace Cogpunk.Content.Equipment
 		public override void Receive(BinaryReader reader, int sender) {
 			int player = reader.ReadByte();
 			bool unlocked = reader.ReadBoolean();
-			if (player < 0 || player >= Main.maxPlayers) {
-				return;
-			}
-			if (Main.netMode == NetmodeID.Server && player != sender) {
-				return;
-			}
-			Player p = Main.player[player];
-			if (p == null || (Main.netMode == NetmodeID.Server && !p.active)) {
+			// Heard while the sender is still joining (0.22.0, Core/Networking/PlayerStateSync: the join-time sync used to be
+			// dropped, so the server forgot the slot after every rejoin).
+			if (!Core.Networking.PlayerStateSync.TryAccept(player, sender, out Player p)) {
 				return;
 			}
 			p.GetModPlayer<CogpunkSlotPlayer>().Unlocked = unlocked;
-			if (Main.netMode == NetmodeID.Server) {
+			if (Core.Networking.PlayerStateSync.ShouldRelay(p)) {
 				Send(player, unlocked, -1, sender);
 			}
 		}

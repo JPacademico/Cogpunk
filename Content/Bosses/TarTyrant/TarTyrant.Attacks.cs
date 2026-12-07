@@ -41,9 +41,9 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 
 		// summon
 		public const int SummonFieldTick = 30, SummonPlungeTick = 72, SummonEruptTick = 78, SummonTicks = 130;
-		public const int SpikeHalfCount = 11;              // 23 bones: 66 tiles each way covers the screen
-		public const float SpikeSpacing = 6f * 16f;
-		public const int SpikeStagger = 2;                 // ticks between a bone and the next one out
+		public const int SpikeHalfCount = 11;              // 23 stretches of 6 bones: 69 tiles each way covers the screen
+		public const float SpikeSpacing = TarTyrantBoneSpike.Bones * TarTyrantBoneSpike.BoneSpacing;   // one stretch: 96 px, no gap
+		public const float SpikeWaveSpeed = 16f;           // the eruption runs out from the boss a tile a tick (0.22.0)
 
 		// flung bones (automatic, all fight long)
 		public const int VentInterval = 210;
@@ -144,10 +144,12 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 
 		// melt
 
+		private bool TeleportBehind => NPC.ai[2] == 1f;
+
 		private void DoMelt() {
 			int t = (int)Timer;
 			if (t == MeltUnderTick && IsAuthority) {
-				destination = PredictSpot(TargetPlayer);
+				destination = TeleportBehind ? BehindSpot(TargetPlayer) : PredictSpot(TargetPlayer);
 				NPC.netUpdate = true;
 			}
 			if (ShouldRiseAt(t, MeltRiseTick)) {
@@ -156,6 +158,30 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			if (t >= MeltTicks) {
 				EndAttack();
 			}
+		}
+
+		/// <summary>0.23.0 (user: "make so tar tyrant teleports (melt and regrow animation that he already has) behind the
+		/// targeted player after 3 attacks. so theres more motion to the fight"): lands <see cref="TeleportBehindDistance"/>
+		/// behind the target's facing direction, flipping to the opposite side if already standing there so every teleport moves.</summary>
+		private Vector2 BehindSpot(Player target) {
+			if (target == null) {
+				return RigOrigin;
+			}
+			int facing = target.direction == -1 ? -1 : 1;
+			float minX = 60f * 16f, maxX = (Main.maxTilesX - 60) * 16f;
+			float behindX = target.Center.X - facing * TeleportBehindDistance;
+			if (Math.Abs(behindX - RigOrigin.X) < 8f * 16f) {
+				behindX = target.Center.X + facing * TeleportBehindDistance;
+			}
+			behindX = MathHelper.Clamp(behindX, minX, maxX);
+			if (TryGround(behindX, target.Bottom.Y, out Vector2 ground)) {
+				return ground;
+			}
+			float altX = MathHelper.Clamp(target.Center.X + facing * TeleportBehindDistance, minX, maxX);
+			if (TryGround(altX, target.Bottom.Y, out ground)) {
+				return ground;
+			}
+			return PredictSpot(target);
 		}
 
 		/// <summary>Server: the ground the target will be standing on in <see cref="MeltLeadTicks"/> at its current speed (at
@@ -185,23 +211,39 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		/// <summary>Server: one bone under the target and one every <see cref="SpikeSpacing"/> each way across the screen,
-		/// erupting nearest-first from <see cref="SummonEruptTick"/> (each shows its boiling patch until then: 48 ticks at the
-		/// least). A column with no ground near the target's height gets none.</summary>
+		/// <summary>
+		/// Server: a row of bones across the screen with no gap (0.22.0, user: "should cover all the ground (no free spaces)
+		/// to force the player to dodge by jumping"): <see cref="SpikeHalfCount"/> stretches each way of the target, each
+		/// <see cref="TarTyrantBoneSpike.Bones"/> bones on <see cref="TarTyrantBoneSpike.BoneSpacing"/> (one per tile
+		/// column), all boiling from now and erupting as a wave from the boss at <see cref="SpikeWaveSpeed"/> once
+		/// <see cref="SummonEruptTick"/> comes (48 ticks of warning at the least). A stretch with no ground near the
+		/// target's height in any of its columns is skipped; the bones of the others find their own ground.
+		/// </summary>
 		private void SpawnSpikes(Player target) {
 			int type = ModContent.ProjectileType<TarTyrantBoneSpike>();
 			int damage = ExpertStats.HostileProjectile(NPC, SpikeDamage);
 			float boss = RigOrigin.X;
+			float feet = target.Bottom.Y;
+			float centre = MathF.Round(target.Center.X / 16f) * 16f;          // a tile edge: every bone stands on a column's middle
 			for (int k = -SpikeHalfCount; k <= SpikeHalfCount; k++) {
-				float x = target.Center.X + k * SpikeSpacing;
-				if (!TryGround(x, target.Bottom.Y, out Vector2 ground)) {
+				float x = centre + k * SpikeSpacing;
+				if (!AnyGround(x, feet)) {
 					continue;
 				}
-				int rank = Math.Min(40, (int)(Math.Abs(x - boss) / SpikeSpacing));
-				int delay = SummonEruptTick - SummonFieldTick + rank * SpikeStagger;
-				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), ground - new Vector2(0f, TarTyrantBoneSpike.HitboxHeight * 0.5f), Vector2.Zero, type,
-					damage, 2f, out _, ai0: delay);
+				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), new Vector2(x, feet - TarTyrantBoneSpike.HitboxHeight * 0.5f), Vector2.Zero, type,
+					damage, 2f, out _, ai0: SummonEruptTick - SummonFieldTick, ai1: feet, ai2: boss);
 			}
+		}
+
+		/// <summary>Any of a stretch's columns has ground near <paramref name="feet"/> (the bones' own search).</summary>
+		private static bool AnyGround(float centreX, float feet) {
+			for (int b = 0; b < TarTyrantBoneSpike.Bones; b++) {
+				float x = centreX + (b - (TarTyrantBoneSpike.Bones - 1) * 0.5f) * TarTyrantBoneSpike.BoneSpacing;
+				if (FindSurface(x, feet, TarTyrantBoneSpike.SearchUp, TarTyrantBoneSpike.SearchDown, out _) != float.MaxValue) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		// flung bones

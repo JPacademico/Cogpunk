@@ -26,7 +26,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Projectiles
 	/// </summary>
 	public class JadeyRopeDart : CogpunkProjectile
 	{
-		public const float Speed = 20f;                         // px a tick (two updates of 10): "fast speed"
+		public const float Speed = 16f;                         // px per tick, split across two updates
 		public const int MaxFlyTicks = 70, StuckTicks = 24, ReturnTicks = 14;
 		public const int MaxLinks = 200;
 		private const float LinkStep = 4f, TipReach = 8f;

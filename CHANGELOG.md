@@ -4,6 +4,50 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.23.0 (2026-12-07)
+
+- **Mechactus (Tier 5 Desert secret boss — `thats punk!`)** — Striking the Desert's Metal Cactus with a Meteor Hamaxe now calls down **Mechactus** (`31,680` Expert HP, `38` defense, ~4x player height): crashes from the sky like a blazing meteor and ignites its visor eyes for battle, walks deliberately one step at a time during its `2.0 s` downtime and mobile attacks, lobs passive back Cactus Missiles every `4 s` onto an `8`-tile `!` zone (`1.5 s` impact, brief slow-motion gap-read pulse, `6` upper-dome spikes; paused during minigun sweeps and barrages, active during shield hover), fires sequential `120°` bottom-up / `0.7 s` / top-down minigun sweeps, leaps around players dropping `3` bursting Rolling Cacti, spin-charges `1.0 s` into a `3.5 s` `140°` rapid spike barrage with shifting safe corridors, charges `0.8 s` into a full-screen (`1920 px`) steam ram, deploys a pop-up shoulder railgun (`1.2 s` perfect tracking + `0.3 s` locked aim -> piercing hitkill pressurized spike), and at `30%` life hovers on foot rockets inside a `90%` DR shield that shatters after losing `5%` max life into a `3.0 s` ground stun. Completes the `thats punk!` secret quest, regrows the Metal Cactus if the party wipes before defeating him, drops `MechactusBag` + `CactusSchematic`, and unlocks `MeteorCactusPod` at the Last Ghedalari for refights. Proofs: `docs/media/2026-12-07_boss-mechactus-intro-fight.gif`.
+- **Tar Tyrant 3-attack behind-player teleport** — Every `3` main attacks (`Burp`, `Spit`, `Summon`), Tar Tyrant melts into the ground and regrows `12` tiles behind the targeted player (flipping sides if already behind them). Proof: `docs/media/2026-12-07_boss-teleports.gif`.
+- **Fungimancer 3-attack spore-puff teleport** — Every `3` main spells (idle mushroom rain, lasers, and burps excluded), Fungimancer vanishes in a `Fungimancer_Puff` spore cloud and reappears in another clear air spot around the target. Proof: `docs/media/2026-12-07_boss-teleports.gif`.
+- **Boss-fight player death slow motion** — Whenever a player is killed while any boss is active, triggers the local slow-motion zone + splatter chime without checking or consuming the critical-kill slow-motion cooldown (`Core/Combat/CritKillSlowMotion`).
+- **Boss death cutscenes without defeat labels** — Removed `BossTitleSystem.ShowDefeated` from `BossNPC.UpdateDeath` so boss intros display their title card while death cutscenes play cleanly without text overlays.
+
+## 0.22.1 (2026-12-07)
+
+- Shared chests let players edit different slots concurrently. A server reservation hides one slot while it is being edited. Bulk transfers and crafting from the chest reserve all slots for the duration of the action. The offline chest protocol check passed 10,000 randomized runs with two to four players.
+- Unrestricted pylons work without nearby town NPCs. Vanilla biomes retain their matching-pylon rules, and Cogpunk biomes accept any pylon.
+- The first Jaeger defeat reveals Steam Dash for everyone in the world, including players who join later. Characters still purchase it with Rusted Cogs and Rusted Metal.
+
+## 0.22.0 (2026-12-07)
+
+- **Unrestricted pylons** (server setting, on by default) — Teleport to any pylon from the map without standing near another pylon. No town NPCs are needed at the destination, and any pylon inside a Cogpunk biome (Junkyard, Coghaven, Westworld, Fundamental Ruins) passes the biome check; danger and early Lihzahrd Temple access still block it. The Merchant always sells every pylon townsfolk can sell; the Universal Pylon once the Bestiary is complete (vanilla's gate). Detour on `IsPlayerNearAPylon` (Core/Hooks/PylonHooks) plus `GlobalPylon` checks (Content/QualityOfLife/UnrestrictedPylons).
+- **Shared chests** (server setting, on by default) — Several players can open the same chest and see each other's changes live. The server reserves slots: players can move different stacks at once, a slot another player has reserved is hidden until it is free, and multi-slot actions (Loot All, Deposit All, Quick Stack, Restock, Sort, crafting from the chest) take turns with the whole chest. The server writes every accepted slot itself, refuses writes outside a player's reservation and sends the truth back; an open chest can't be broken. `tools/sim/shared_chest_protocol.py` (directed contention, bulk and switch checks, 10,000 random runs with 2–4 clients) passes.
+- **Tar Tyrant** — The pike row covers every tile column (23 stretches of 6 bones) and erupts as a wave from the boss at 1 tile/tick; each bone stands 9 ticks (was 36), so a jump timed 7–18 ticks before it erupts clears it (proof: `docs/media/2026-12-07_boss-tartyrant-bone-row.gif`, `tools/sim/tartyrant_bone_row_sim.py`). The enrage claw kills on hit, its "!" is 1.6x bigger and its warning 72 ticks, was 90 (`docs/media/2026-12-07_boss-tartyrant-claw-warning.gif`).
+- **Buff icons** — Every Cogpunk buff icon sits on a vanilla-style backdrop (blue buffs, red debuffs): `Core/UI/BuffBackdrop`. Proof: `docs/media/2026-12-07_ui-buff-icon-backdrops.png`.
+- **Jade Coin golem arm** — Idle, it points ahead the way its owner faces instead of hanging down, floating behind and above them so the hand clears their head (`docs/media/2026-12-07_summon-jade-coin-arm-idle.png`).
+- **Research: Buffet** (hidden, 3 points) — Revealed and unlockable with every buff station around you; station buffs are kept through death.
+- **Rest in Peace fix** — In multiplayer the server dropped the research bits a client sends while joining, so after a rejoin it dropped graves. Join-time syncs are now accepted (`Core/Networking/PlayerStateSync`; also fixes the Cogpunk slot and melee focus after a rejoin).
+- **Compacted House / Compacted Bridge** — A valid 10x6 wooden NPC house (51 Wood + 2 Torches at a Work Bench) and 50 wood platforms (25 Wood). Built by the server only where nothing blocks them; never breaks blocks or natural walls; a brass/ember preview shows blocked cells, and a blocked use doesn't consume the item. `tools/sim/construction_sim.py` replays vanilla's room check on the house both ways round: valid housing (`docs/media/2026-12-07_qol-compacted-house-bridge.png`).
+
+## 0.21.4 (2026-12-07)
+
+- **Serene Tear** — Paying for a steam attack with mana triggers Overheat. The player can continue attacking with mana while the boiler vents. Mana-powered attacks delay steam recovery.
+
+## 0.21.3 (2026-12-07)
+
+- **Serene Tear** — Fallback mana cost rises from 5 to 8 mana per steam.
+
+## 0.21.2 (2026-12-07)
+
+- **Weapons** — Bundle of Wands base damage drops from 31 to 27. The Jade-shaper Whip applies Jade Curse on hit.
+  The Jade Refractor spends 1.5 steam per firing use. Firework Cannon rockets fly up to 32 tiles and cover three times
+  the previous blast area. Possessed Cog base damage doubles to 56.
+- **Accessories and curse** — When the tank cannot cover a steam cost, Serene Tear can pay the full cost at 5 mana per steam. Fractional mana
+  rounds up to whole mana. Old Plating has a shorter tooltip. Jade Curse petrifies for 2 seconds.
+- **Bosses** — Tar Tyrant has 15,730 Expert health. Jadey's coin summons have 20% more health before rounding.
+  Jadey spends 0.7 seconds winding up the whip, locks aim 0.3 seconds before release and throws a slower dart.
+- **Previews** — Added `docs/media/2026-12-07_boss-jadey-whip.gif`. Re-rendered the Firework Cannon and Jade Refractor previews.
+
 ## 0.21.1 (2026-12-06)
 
 - **Rocket Boots** — Restored vanilla flight behavior and tooltips. Flying uses no steam.
