@@ -1081,10 +1081,12 @@ class JadeyShot(BossShot):
         self.cg.draw(v)
         if f < 8:
             fr = k["Whip"] + (0 if f < 4 else 1)
+        elif f < 13:
+            fr = k["Whip"] + 2
         elif f < tf:
-            fr = k["Whip"] + 2 + (f // 3) % 2
+            fr = k["Whip"] + 3 + ((f - 13) // 4) % 2
         else:
-            fr = k["Whip"] + 4
+            fr = k["Whip"] + (5 if f < tf + 8 else 6)
         v.sheet(self.boss, fr, x, y)
         paw = (x + self.near["NearX"][fr], y + self.near["NearY"][fr])
         if 8 <= f < tf:                                                                    # the rope dart whirling round her paw

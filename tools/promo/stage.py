@@ -155,9 +155,14 @@ class Sheet:
         key = (i, flip, far_i, glow)
         if key not in self._cache:
             out = Image.new("RGBA", (self.cw, self.ch), (0, 0, 0, 0))
-            if self.far is not None:
-                out.alpha_composite(darkened(self.cell(self.far, i if far_i is None else far_i), 0.88))
-            out.alpha_composite(self.cell(self.mid, i))
+            if self.base.endswith("/Jadey"):
+                out.alpha_composite(self.cell(self.mid, i))
+                if self.far is not None:
+                    out.alpha_composite(self.cell(self.far, i if far_i is None else far_i))
+            else:
+                if self.far is not None:
+                    out.alpha_composite(darkened(self.cell(self.far, i if far_i is None else far_i), 0.88))
+                out.alpha_composite(self.cell(self.mid, i))
             if self.near is not None:
                 out.alpha_composite(self.cell(self.near, i))
             if self.glow is not None and glow > 0:

@@ -42,7 +42,6 @@ namespace Cogpunk.Content.Town
 		/// <summary>His lines as chat text in the Ghedalari script (<see cref="Secrets.GhedalariScript.Phrases"/>), built once.</summary>
 		private static string[] lines;
 		private static string witchDoctorLine, dryadLine;
-		private static readonly string[] LoreKeys = { "Lore.Youth", "Lore.Gold", "Lore.SpiritMagic" };
 		private static readonly string[] GoreNames = { "Friendobo_GoreHead", "Friendobo_GoreArm", "Friendobo_GoreLeg" };
 		/// <summary>The party hat sits on his gold crest: vanilla puts it at the hitbox's top plus this (down); the crest rises
 		/// over his hitbox as the old top hat did.</summary>
@@ -139,8 +138,7 @@ namespace Cogpunk.Content.Town
 
 		/// <summary>
 		/// He speaks only Ghedalari: each line is a phrase of runes drawn by the <c>[ghd]</c> chat tag (<see
-		/// cref="Secrets.GhedalariTagHandler"/>). The first three phrases show a translation after the player completes
-		/// Who is he? Learned runes still show their pictograms on hover.
+		/// cref="Secrets.GhedalariTagHandler"/>). Learned runes show their pictograms on hover.
 		/// </summary>
 		public override string GetChat() {
 			if (lines == null) {
@@ -153,11 +151,8 @@ namespace Cogpunk.Content.Town
 				dryadLine = Secrets.GhedalariScript.ChatTag(Secrets.GhedalariScript.DryadPhrase);
 			}
 			WeightedRandom<string> chat = new();
-			bool canTranslate = Main.LocalPlayer.GetModPlayer<Research.ResearchPlayer>().Has(Research.ResearchNodes.WhoIsHe);
-			for (int k = 0; k < lines.Length; k++) {
-				chat.Add(canTranslate && k < LoreKeys.Length
-					? lines[k] + "\n" + Language.GetTextValue(this.GetLocalizationKey(LoreKeys[k]))
-					: lines[k]);
+			foreach (string line in lines) {
+				chat.Add(line);
 			}
 			if (NPC.FindFirstNPC(NPCID.WitchDoctor) >= 0) {
 				chat.Add(witchDoctorLine, 0.6);

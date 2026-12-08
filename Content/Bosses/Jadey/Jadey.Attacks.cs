@@ -33,7 +33,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		private Vector2 WhipLaunchPoint => RigPoint(R.NearX[R.Whip + 4], R.NearY[R.Whip + 4]);
+		private Vector2 WhipLaunchPoint => RigPoint(R.NearX[R.Whip + R.WhipThrowOffset], R.NearY[R.Whip + R.WhipThrowOffset]);
 
 		/// <summary>Her far paw now (coins leave it): the flick's frame while she flicks, else the body frame's own.</summary>
 		public Vector2 FarPawWorld {
@@ -309,55 +309,88 @@ namespace Cogpunk.Content.Bosses.Jadey
 			int t = (int)Timer;
 			switch (CurrentPhase) {
 				case Phase.Intro:
-					return R.Intro + (t < 50 ? 0 : t < 70 ? 1 : t < 100 ? 2 : 3);
+					return R.Intro + (t < 35 ? 0 : t < 55 ? 1 : t < 75 ? 2 : t < 110 ? 3 : 4);
 				case Phase.Whip:
-					if (t < 6) {
+					if (t < 4) {
 						return R.Whip;
 					}
-					if (t < 12) {
+					if (t < 8) {
 						return R.Whip + 1;
 					}
-					if (t < SpinTicks) {
-						return R.Whip + 2 + (t / 3) % 2;
+					if (t < 13) {
+						return R.Whip + 2;
 					}
-					return R.Whip + (t < WhipTicks - 10 ? 4 : 5);
+					if (t < SpinTicks) {
+						return R.Whip + 3 + ((t - 13) / 4) % 2;
+					}
+					if (t < SpinTicks + 8) {
+						return R.Whip + 5;
+					}
+					if (t < WhipTicks - 22) {
+						return R.Whip + 6;
+					}
+					if (t < WhipTicks - 14) {
+						return R.Whip + 7;
+					}
+					return R.Whip + (t < WhipTicks - 7 ? 8 : 9);
 				case Phase.Zone:
-					if (t < 10) {
+					if (t < 6) {
 						return R.Zone;
 					}
-					if (t < 20) {
+					if (t < 12) {
 						return R.Zone + 1;
 					}
-					if (t < JadePetrifyZone.SnapTick) {
-						return R.Zone + 2 + (t / 6) % 2;
+					if (t < 19) {
+						return R.Zone + 2;
 					}
-					return R.Zone + (t < JadePetrifyZone.SnapTick + 10 ? 4 : 5);
+					if (t < 27) {
+						return R.Zone + 3;
+					}
+					if (t < JadePetrifyZone.SnapTick - 6) {
+						return R.Zone + 4 + ((t - 27) / 6) % 2;
+					}
+					if (t < JadePetrifyZone.SnapTick) {
+						return R.Zone + 5;
+					}
+					return R.Zone + (t < JadePetrifyZone.SnapTick + 10 ? 6 : 7);
 				case Phase.Channel:
-					if (t < 10) {
+					if (t < 6) {
 						return R.Channel;
 					}
-					if (t < 20) {
+					if (t < 12) {
 						return R.Channel + 1;
 					}
-					if (t < ChannelTicks) {
-						return R.Channel + 2 + (t / 6) % 2;
+					if (t < 19) {
+						return R.Channel + 2;
 					}
-					return R.Channel + (t < ChannelTicks + 9 ? 1 : 0);
+					if (t < ChannelTicks) {
+						return R.Channel + 3 + ((t - 19) / 8) % 2;
+					}
+					if (t < ChannelTicks + 7) {
+						return R.Channel + 5;
+					}
+					return R.Channel + (t < ChannelTicks + 13 ? 1 : 0);
 				case Phase.Laser:
-					if (t < 8) {
+					if (t < 5) {
 						return R.Laser;
 					}
-					if (t >= LaserTick(LaserShots - 1) + 8) {
-						return R.Laser + 3;
+					if (t < 11) {
+						return R.Laser + 1;
+					}
+					if (t >= LaserTick(LaserShots - 1) + 12) {
+						return R.Laser + 5;
+					}
+					if (t >= LaserTick(LaserShots - 1) + 6) {
+						return R.Laser + 4;
 					}
 					for (int k = 0; k < LaserShots; k++) {
 						if (t >= LaserTick(k) && t < LaserTick(k) + 6) {
-							return R.Laser + 2;                      // the flash of a shot
+							return R.Laser + 3;                      // the flash of a shot
 						}
 					}
-					return R.Laser + 1;
+					return R.Laser + 2;
 				case Phase.Leave:
-					return R.Intro + (t < 20 ? 3 : 1);
+					return R.Intro + (t < 20 ? 4 : 2);
 				case Phase.Dying:
 					if (t < 100) {
 						return R.Death + Math.Min(4, t / 20);         // the jade creeps up her

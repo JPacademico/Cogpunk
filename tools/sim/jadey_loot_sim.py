@@ -480,9 +480,10 @@ def jadey_sheet():
 def jadey_frames_gif(path):
     """Every sequence of hers in order (the new body), and the statue's frames as the fight plays them."""
     sheet, k = jadey_sheet()
-    seqs = [("IDLE", k["Idle"], 6, 2), ("ROPE DART", k["Whip"], 6, 1), ("PETRIFYING SEAL", k["Zone"], 6, 1), ("CHANNEL", k["Channel"], 4, 2),
-            ("LASERS", k["Laser"], 4, 2), ("INTRO", k["Intro"], 4, 1), ("STATUE", k["Death"], 7, 1),
-            ("DEATH", k["Death"], 8, 1)]
+    seqs = [("IDLE", k["Idle"], k["IdleFrames"], 2), ("ROPE DART", k["Whip"], k["WhipFrames"], 1),
+            ("PETRIFYING SEAL", k["Zone"], k["ZoneFrames"], 1), ("CHANNEL", k["Channel"], k["ChannelFrames"], 1),
+            ("LASERS", k["Laser"], k["LaserFrames"], 1), ("INTRO", k["Intro"], k["IntroFrames"], 1),
+            ("STATUE", k["Death"], 7, 1), ("DEATH", k["Death"], k["DeathFrames"], 1)]
     frames = []
     for name, first, n, loops in seqs:
         for _ in range(loops):
@@ -503,8 +504,9 @@ def jadey_whip_gif(path):
     size, headings = rig["DartCell"], rig["DartHeadings"]
     whip, release = rig["Whip"], k["SpinTicks"]
     lock, end = k["WhipAimLockTick"], k["WhipTicks"]
-    jx, jy, floor = 405, 212, 212
-    launch = (jx + paw["NearX"][whip + 4], jy + paw["NearY"][whip + 4])
+    jx, jy, floor = 405, 204, 214
+    throw_off = rig.get("WhipThrowOffset", 5)
+    launch = (jx + paw["NearX"][whip + throw_off], jy + paw["NearY"][whip + throw_off])
     bg = backdrop(W, H, floor)
     tx, feet, vy = 143, floor, 0.0
     locked_aim, flight, landed = (tx, feet - 21), None, None
@@ -534,7 +536,8 @@ def jadey_whip_gif(path):
         img = bg.copy()
         v = S.View(W / 2, H / 2)
         v.img, v.x0, v.y0 = img, 0, 0
-        f = (0 if t < 6 else 1 if t < 12 else 2 + (t // 3) % 2 if t < release else 4 if t < end - 10 else 5)
+        f = (0 if t < 4 else 1 if t < 8 else 2 if t < 13 else 3 + ((t - 13) // 4) % 2 if t < release
+             else 5 if t < release + 8 else 6 if t < end - 22 else 7 if t < end - 14 else 8 if t < end - 7 else 9)
         body = whip + f if t < end else rig["Idle"] + (t // 9) % rig["IdleFrames"]
         v.sheet(sheet, body, jx, jy)
         M.put_player(v, tx, feet, frame=(t // 6) % 12, flip=True)
@@ -612,7 +615,8 @@ def jadey_statue_gif(path):
                 flick = t - at
         if t >= end:
             ct = t - end
-            body = kr["Channel"] + (0 if ct < 10 else 1 if ct < 20 else 2 + (ct // 6) % 2 if ct < k["ChannelTicks"] else 1)
+            body = kr["Channel"] + (0 if ct < 6 else 1 if ct < 12 else 2 if ct < 19 else 3 + ((ct - 19) // 8) % 2 if ct < k["ChannelTicks"]
+                                    else 5 if ct < k["ChannelTicks"] + 7 else 1 if ct < k["ChannelTicks"] + 13 else 0)
         elif t < petrify:
             body = kr["Idle"] + (t // 9) % kr["IdleFrames"]
         elif t < petrify + k["PetrifyTurnTicks"]:

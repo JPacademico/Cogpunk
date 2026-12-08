@@ -35,7 +35,11 @@ Configs: {
 	CogpunkServerConfig: {
 		DisplayName: Cogpunk: World Settings
 		HostOnly: Only the world's host can change Cogpunk's world settings.
-		Headers.Gameplay: Gameplay
+
+		Headers: {
+			Gameplay: Gameplay
+			QualityOfLife: Quality of Life
+		}
 
 		CritKillSlowMotion: {
 			Label: Slow motion on critical kills
@@ -45,8 +49,6 @@ Configs: {
 				Each player can trigger it once every 12 seconds. Set by the world's host for everyone.
 				'''
 		}
-
-		Headers.QualityOfLife: Quality of Life
 
 		UnrestrictedPylons: {
 			Label: Unrestricted pylons
@@ -1375,9 +1377,33 @@ Items: {
 			'Some crafts can only be learned, never found'
 			'''
 	}
+
+	MechactusCore: {
+		DisplayName: Mechactus Core
+		Tooltip:
+			'''
+			Press its key to become a Mechactus for {0} seconds, or until its {1} plating breaks
+			Hold left click to fire twin Cak-ti miniguns, right click to launch a cactus nuke
+			Damage you take hits the plating instead of you
+			Recharges for {2} seconds afterwards
+			'''
+		Bound: Transform key: {0}
+		Unbound: Transform key: not bound. Set 'Mechactus Transform' in Settings > Controls
+	}
 }
 
 Buffs: {
+	MechactusFormBuff: {
+		DisplayName: Mechactus
+		Description: You are a Mechactus: left click fires the Cak-ti miniguns, right click launches a cactus nuke
+		Plating: Plating: {0}/{1}
+	}
+
+	MechactusCooldownBuff: {
+		DisplayName: Mechactus Core Recharging
+		Description: The core can't power a Mechactus yet
+	}
+
 	ScrappybotBuff: {
 		DisplayName: Scrappybot
 		Description: A rusty little robot is following you
@@ -1644,12 +1670,6 @@ NPCs: {
 		DisplayName: Last Ghedalari
 		Bestiary: The last known Ghedalari is still young. An adult would stand taller than a human. His spear and adornments are made of Ghedalar gold, a metal once used in the halls of a people renowned for their warriors and spirit magic.
 
-		Lore: {
-			Youth: I'm still young. A grown Ghedalari would have to duck through your doorways.
-			Gold: This spear is Ghedalar gold. We used it in our halls and jewelry too. No veins of it remain.
-			SpiritMagic: Our warriors trained with spears and drew on the magic of spirits. I still have much to learn about both.
-		}
-
 		TownNPCMood: {
 			Content: I am content.
 			NoHome: I hate not having a home.
@@ -1786,7 +1806,7 @@ NPCs: {
 	Mechactus: {
 		DisplayName: Mechactus
 		Epithet: The Iron Saguaro
-		Bestiary: An orbital war-walker plated in ribbed desert steel, called down from the heavens whenever meteoric iron rings against the desert's lone metal cactus. Twin rotary cactus miniguns chew the dunes to splinters, back tubes lob cluster warheads that burst into domes of spines, and a shoulder-mounted railgun punches straight through armor once its sight locks. Cornered, it fires foot thrusters and raises an emerald barrier until the generator overloads.
+		Bestiary: A hunched war-walker of white plating and cactus-flower lights that falls from the heavens whenever meteoric iron rings against the desert's lone metal cactus. Its twin Cak-ti miniguns spin up until their ribs glow, a saguaro-shaped nuke rides the rack on its back, and its long arm tracks a target before firing a pressurized spike through any armor. Cornered, it lifts off on foot rockets behind a hexagonal shield until the generator overloads.
 	}
 }
 
@@ -1893,9 +1913,12 @@ Projectiles: {
 	DrillerExtractorProjectile.DisplayName: Driller Extractor
 	WishTransform.DisplayName: Wish Transform
 	MechactusSpike.DisplayName: Cactus Spike
-	MechactusMissile.DisplayName: Cactus Missile
+	MechactusMissile.DisplayName: Cactus Nuke
 	MechactusRollingCactus.DisplayName: Rolling Cactus
 	MechactusPressurizedSpike.DisplayName: Pressurized Spike
+	MechactusCoreSpike.DisplayName: Cak-ti Spike
+	MechactusCoreNuke.DisplayName: Cactus Nuke
+	MechactusFormBurst.DisplayName: Mechactus Wreckage
 }
 
 Tiles: {
@@ -2062,7 +2085,10 @@ Events: {
 	}
 }
 
-Keybinds.SteamDash.DisplayName: Steam Dash
+Keybinds: {
+	SteamDash.DisplayName: Steam Dash
+	MechactusTransform.DisplayName: Mechactus Transform
+}
 
 Secrets: {
 	GateOpened: The sealed gate of the Fundamental Ruins grinds open!
@@ -2232,6 +2258,7 @@ Research: {
 		NinjaPants: "{0} Ninja Pants"
 		BugCritter: "{0} bug critter of any kind (a firefly, butterfly, dragonfly, grasshopper, ladybug...)"
 		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
+		FallenStar: "{0} {$ItemName.FallenStar}"
 	}
 
 	Nodes: {
@@ -2356,8 +2383,13 @@ Research: {
 		}
 
 		Mandacaru: {
-			DisplayName: Mandacaru
-			Description: Unlocks crafting the Cak-ti
+			DisplayName: Cactus Handling
+			Description: Cactus projectiles deal 10% more damage, and worn cactus armor grants 10% more defense, rounded up
+		}
+
+		PenetratingThorns: {
+			DisplayName: Penetrating Thorns
+			Description: Your cactus projectiles can pierce one more enemy and gain 5 armor penetration
 		}
 
 		CausesAutism: {
@@ -2443,6 +2475,11 @@ Research: {
 		GreenDiamond: {
 			DisplayName: Green Diamond
 			Description: Unlocks crafting the Jade Refractor
+		}
+
+		JadeInfusedThorns: {
+			DisplayName: Jade Infused Thorns
+			Description: Every second cactus spike hit on the same enemy applies one stack of Jade Curse
 		}
 
 		MadScience: {
@@ -2604,6 +2641,11 @@ Research: {
 			Description: Dying no longer leaves a gravestone behind
 		}
 
+		SecondWind: {
+			DisplayName: Second Wind
+			Description: Respawn with full life and mana
+		}
+
 		Buffet: {
 			DisplayName: Buffet
 			Description: Buff station buffs are kept when you die (Crystal Ball, Bewitching Table, Sharpening Station, Ammo Box, War Table, Slice of Cake and Steam Injector)
@@ -2739,6 +2781,11 @@ Artifacts: {
 			'''
 			A platinum coin, wished into jade by the koi of Coghaven's pond.
 			Every spirit it calls was somebody's wish once.
+			'''
+		ArtifactMechactusCore:
+			'''
+			The cactus-flower heart of a war-walker that fell from the sky.
+			It still remembers how to be a Mechactus.
 			'''
 	}
 }

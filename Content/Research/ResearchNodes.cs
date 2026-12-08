@@ -121,7 +121,7 @@ namespace Cogpunk.Content.Research
 	public sealed class ResearchNodes : ModSystem
 	{
 		public const string TheBasics = "TheBasics", MineAndCraft = "MineAndCraft", Jogger = "Jogger", Cogpunker = "Cogpunker",
-			GemPower = "GemPower", InACaveWithScraps = "InACaveWithScraps", HitTheJoints = "HitTheJoints", Mandacaru = "Mandacaru",
+			GemPower = "GemPower", InACaveWithScraps = "InACaveWithScraps", HitTheJoints = "HitTheJoints",
 			CausesAutism = "CausesAutism", Squire = "Squire", JustTheTip = "JustTheTip", BundleUp = "BundleUp",
 			BringAKnife = "BringAKnife", TriggerFinger = "TriggerFinger", DilatedPupils = "DilatedPupils",
 			Slimed = "Slimed", Calcified = "Calcified",
@@ -208,6 +208,10 @@ namespace Cogpunk.Content.Research
 		public const int SlimedGel = 200;
 		public const int SlimedTicks = 300;
 		public const int CalcifiedDamage = 40;
+		// Keep the former recipe node's saved name and position in the sync mask.
+		public const string CactusHandling = "Mandacaru", PenetratingThorns = "PenetratingThorns",
+			JadeInfusedThorns = "JadeInfusedThorns", SecondWind = "SecondWind";
+
 		public const int MaxNodes = 256;                       // the sync carries at most this many bits
 
 		private static readonly List<ResearchNode> all = new();
@@ -279,9 +283,9 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.ScrapManual)),
 			});
 			Add(new ResearchNode {
-				Name = Mandacaru, Branch = ResearchBranch.Cactus, Column = -3, Row = 0, Cost = 1, IconItem = ModContent.ItemType<Desert.Weapons.Cakti>(),
+				Name = CactusHandling, Branch = ResearchBranch.Cactus, Column = -3, Row = 0, Cost = 1, IconItem = ItemID.Cactus,
 				Requires = new[] { TheBasics }, Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
-				Recipes = new[] { ModContent.ItemType<Desert.Weapons.Cakti>() },
+				Passive = CactusResearch.ApplyArmorDefense,
 			});
 			// Appended (a node's index is its sync bit)
 			Add(new ResearchNode {
@@ -657,7 +661,7 @@ namespace Cogpunk.Content.Research
 			// weapon obtained via a new secret quest called "make a wish" ... jade coin artifact node chain: 1 - "jademancy 1"
 			// unlocks with 10 jades + any bug critter ... 2 - "jademancy 2" unlocks with 20 jades and a crystal heart ... 3 - "green
 			// target" costs a knowledge point". The coin's record, its chain under it, and the quest in the Secrets tab.
-			AddArtifactRecords(2, Artifacts.ArtifactSystem.Names.Length);
+			AddArtifactRecords(2, 3);   // the Jade Coin's record (0.24.0: bounded, so a later artifact's record lands at the end)
 			AddJadeCoinChain();
 			Add(new ResearchNode {
 				// "it should unlock after the player finds the coghaven pond and completes when a player throws a platinum coin in
@@ -732,6 +736,27 @@ namespace Cogpunk.Content.Research
 				Reveal = static p => ResearchBuffet.AllStationsNearby(p),
 				Condition = static p => ResearchBuffet.AllStationsNearby(p),
 				ConditionText = static p => ResearchBuffet.StationsText(p),
+			});
+			// 0.24.0: the Mechactus Core's record (Mechactus's artifact), appended at the end: a node's index is its sync bit.
+			AddArtifactRecords(3, Artifacts.ArtifactSystem.Names.Length);
+			Add(new ResearchNode {
+				Name = PenetratingThorns, Branch = ResearchBranch.Cactus, Column = -4, Row = 0, Cost = 1,
+				IconItem = ModContent.ItemType<Desert.Weapons.Cakti>(), Requires = new[] { CactusHandling }, Links = new[] { CactusHandling },
+				Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
+			});
+			Add(new ResearchNode {
+				Name = JadeInfusedThorns, Branch = ResearchBranch.Gems, Column = -6, Row = 3, Cost = 2,
+				IconItem = ModContent.ItemType<Manuals.Items.JadeShaperManual>(), Requires = new[] { TheBasics },
+				Reveal = static p => ReadManual(p, nameof(Manuals.Items.JadeShaperManual)),
+			});
+			Add(new ResearchNode {
+				Name = SecondWind, Branch = ResearchBranch.Utility, Column = -2, Row = 3, Cost = 0,
+				IconItem = ItemID.HeartLantern, Requires = new[] { TheBasics },
+				Reveal = static p => Math.Max(p.statLifeMax, p.statLifeMax2) >= ResearchRespawnPlayer.RequiredLife,
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal"),
+					new ResearchItemCost(static item => item.type == ItemID.FallenStar, 1, "FallenStar"),
+				},
 			});
 		}
 

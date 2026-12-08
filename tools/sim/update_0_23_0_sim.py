@@ -1,6 +1,6 @@
 """D5 visual proof simulator for Cogpunk 0.23.0:
-1. docs/media/2026-12-07_boss-mechactus-intro-fight.gif
-   Replays Mechactus from the real multiplane sprite sheets and C# constants:
+1. (removed in 0.24.0: the Mechactus redesign; its proofs are made by tools/sim/update_0_24_0_sim.py)
+   Replayed Mechactus v1 from its multiplane sprite sheets and C# constants:
    - Meteor-fall intro onto the chopped Metal Cactus (eyes OFF -> crater slam -> hydraulic rise -> visor eyes ON + title card)
    - Deliberate step-by-step walk + Attack 2 (120-deg sequential bottom->up, 0.7 s pause, up->down minigun sweeps)
    - Attack 1 passive Back Cactus Missile (8-tile '!' zone, 1.5 s arc, slow-motion burst, 6 upper-dome spikes with dodge gaps)
@@ -45,17 +45,9 @@ def load_rgba(p):
     return Image.open(p).convert("RGBA")
 
 
-M_FAR = load_rgba(MB + "Mechactus_Far.png")
-M_MID = load_rgba(MB + "Mechactus.png")
-M_NEAR = load_rgba(MB + "Mechactus_Near.png")
-M_GLOW = load_rgba(MB + "Mechactus_Glow.png")
-M_SG = load_rgba(MB + "Mechactus_ShoulderGun.png")
-M_SHIELD = load_rgba(MB + "Mechactus_Shield.png")
-M_SPIKE = load_rgba(MB + "Projectiles/MechactusSpike.png")
-M_PSPIKE = load_rgba(MB + "Projectiles/MechactusPressurizedSpike.png")
-M_MISSILE = load_rgba(MB + "Projectiles/MechactusMissile.png")
-M_WARN = load_rgba(MB + "Projectiles/MechactusMissile_Warning.png")
-M_RCACTUS = load_rgba(MB + "Projectiles/MechactusRollingCactus.png")
+# 0.24.0: Mechactus was redrawn (60% size, Cak-ti arm overlays, the back nuke): its v1 sheets (the shoulder gun among them)
+# are gone, so sim_mechactus below no longer runs; the boss's proofs come from tools/sim/update_0_24_0_sim.py.
+M_FAR = M_MID = M_NEAR = M_GLOW = M_SG = M_SHIELD = M_SPIKE = M_PSPIKE = M_MISSILE = M_WARN = M_RCACTUS = None
 
 F_FAR = load_rgba(FB + "Fungimancer_Far.png")
 F_MID = load_rgba(FB + "Fungimancer.png")
@@ -508,15 +500,12 @@ def sim_teleports(out_gif, contact_png=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mechactus-out", default="docs/media/2026-12-07_boss-mechactus-intro-fight.gif")
     ap.add_argument("--teleports-out", default="docs/media/2026-12-07_boss-teleports.gif")
     ap.add_argument("--contact-dir", default="")
     a = ap.parse_args()
 
-    c1 = os.path.join(a.contact_dir, "mechactus_contact.png") if a.contact_dir else None
     c2 = os.path.join(a.contact_dir, "teleports_contact.png") if a.contact_dir else None
-    sim_mechactus(a.mechactus_out, c1)
-    sim_teleports(a.teleports_out, c2)
+    sim_teleports(a.teleports_out, c2)                 # Mechactus: tools/sim/update_0_24_0_sim.py (0.24.0 redesign)
 
 
 if __name__ == "__main__":

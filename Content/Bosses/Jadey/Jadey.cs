@@ -117,9 +117,9 @@ namespace Cogpunk.Content.Bosses.Jadey
 			NPCID.Sets.SpecificDebuffImmunity[Type][ModContent.BuffType<JadeWard>()] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() {
-				Scale = 0.8f,
-				PortraitScale = 0.9f,
-				PortraitPositionYOverride = 8f,
+				Scale = 0.52f,
+				PortraitScale = 0.65f,
+				PortraitPositionYOverride = 24f,
 			});
 			epithet = this.GetLocalization("Epithet");
 			LoadVisuals();

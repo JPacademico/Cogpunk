@@ -23,7 +23,7 @@ namespace Cogpunk.Content.Artifacts
 	public sealed class ArtifactSystem : ModSystem
 	{
 		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one; a new one goes at the end).</summary>
-		public static readonly string[] Names = { "JadeCursedGlaives", "StarOfHonor", "JadeCoin" };   // 0.19.0: the Jade Coin (the wishing pond's)
+		public static readonly string[] Names = { "JadeCursedGlaives", "StarOfHonor", "JadeCoin", "MechactusCore" };   // 0.19.0: the Jade Coin (the wishing pond's); 0.24.0: the Mechactus Core
 
 		private static int[] flags = Array.Empty<int>();
 		private static int[] types = Array.Empty<int>();

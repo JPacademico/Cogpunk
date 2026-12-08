@@ -9,8 +9,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Desert.Weapons
 {
 	/// <summary>
-	/// Cak-ti: a rapid-fire cactus gun on an oak stock with a rusted cog joint, unlocked via the <c>Mandacaru</c>
-	/// research node (revealed upon obtaining a Cactus block). Fires dead-straight <see cref="CaktiSpike"/>s that
+	/// Cak-ti: a rapid-fire cactus gun on an oak stock with a rusted cog joint, crafted at a Work Bench.
+	/// Fires dead-straight <see cref="CaktiSpike"/>s that
 	/// stay embedded in the struck enemy without expiring after 5 seconds: reaching <see
 	/// cref="CaktiSpike.BurstCount"/> (7) spikes on the same enemy causes all stuck spikes to burst outward in every
 	/// direction and deals bonus damage to the host. Killing an enemy before 7 stacks still flings its embedded spikes.

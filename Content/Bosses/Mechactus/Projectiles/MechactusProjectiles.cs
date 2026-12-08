@@ -74,7 +74,8 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 	}
 
 	/// <summary>
-	/// Attack 1 (Idle / Passive Back Cactus Missile): launches from Mechactus's back pod onto an 8-tile (128 px) target
+	/// Attack 1 (Idle / Passive Back Cactus Nuke; 0.24.0: the saguaro nuke from the back rack, Mechactus_Nuke's look in
+	/// flight): launches from Mechactus's back rack onto an 8-tile (128 px) target
 	/// zone marked with a bold "!" warning cue, impacts after 1.5 seconds (90 ticks) for massive area damage, triggers a
 	/// short slow-motion pulse so players can read the gaps, and bursts into 6 spikes across the upper dome.
 	/// <para><c>ai[0]</c>, <c>ai[1]</c>: target ground X, Y. <c>ai[2]</c>: synced dome angle offset (-0.14..+0.14 rad).</para>
@@ -272,7 +273,7 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 			// 3. The arcing Cactus Missile itself.
 			Texture2D tex = TextureAssets.Projectile[Type].Value;
 			int mFrame = (age / 4) % 2;
-			int mfh = (tex.Height - 2) / 2;
+			int mfh = tex.Height / 2 - 2;                    // two frames, a 2 px gap under each (the generator's pack)
 			Rectangle mSrc = new(0, mFrame * (mfh + 2), tex.Width, mfh);
 			Vector2 mPos = MissileWorldPos(age, out float rot) - Main.screenPosition;
 			mPos = new Vector2(MathF.Round(mPos.X), MathF.Round(mPos.Y));

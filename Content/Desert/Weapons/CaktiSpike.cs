@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -30,6 +31,7 @@ namespace Cogpunk.Content.Desert.Weapons
 		private ref float Heading => ref Projectile.ai[2];
 		private ref float VictimType => ref Projectile.localAI[0];
 		private int weaponDamage = Cakti.Damage;
+		private bool flungPierced;
 
 		public override void SetDefaults() {
 			Projectile.width = 8;
@@ -49,6 +51,9 @@ namespace Cogpunk.Content.Desert.Weapons
 		public override void OnSpawn(IEntitySource source) {
 			if (source is EntitySource_ItemUse itemUse) {
 				weaponDamage = itemUse.Player.GetWeaponDamage(itemUse.Item);
+			}
+			else if (source is EntitySource_Parent { Entity: Projectile { ModProjectile: CaktiSpike earlier } }) {
+				weaponDamage = earlier.weaponDamage;
 			}
 		}
 
@@ -95,17 +100,36 @@ namespace Cogpunk.Content.Desert.Weapons
 			Projectile.netUpdate = true;
 		}
 
-		public override bool? CanHitNPC(NPC target) => State == Stuck ? false : null;
+		public override bool? CanHitNPC(NPC target) => State == Stuck
+			|| (State == Flying && Victim < 0 && RootEnemyIndex(target.whoAmI) == -(int)Victim - 1) ? false : null;
 
 		public override bool? CanDamage() => State == Stuck ? false : null;
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
-			if (State == Flung) {
-				Projectile.Kill();
+			if (Projectile.owner != Main.myPlayer || (uint)Projectile.owner >= Main.maxPlayers) {
 				return;
 			}
-			if (State != Flying || Projectile.owner != Main.myPlayer || (uint)Projectile.owner >= Main.maxPlayers) {
+			ResearchPlayer research = CactusResearch.OwnerResearch(Projectile);
+			bool extraPierce = research?.Has(ResearchNodes.PenetratingThorns) == true;
+			if (State == Flung) {
+				if (extraPierce && !flungPierced) {
+					flungPierced = true;
+				}
+				else {
+					Projectile.Kill();
+				}
 				return;
+			}
+			if (State != Flying) {
+				return;
+			}
+			int root = RootEnemyIndex(target.whoAmI);
+			if (extraPierce && Victim >= 0 && root >= 0
+				&& SafeSpawn.TryNewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Projectile.velocity, Type,
+					Projectile.damage, Projectile.knockBack, out Projectile continuation, Projectile.owner, ai1: -root - 1)) {
+				// The first needle can still embed even against a lone target. The continuation ignores that enemy
+				// and has only the original flight's remaining time.
+				continuation.timeLeft = Projectile.timeLeft;
 			}
 			if (!target.active || target.life <= 0) {
 				Projectile.Kill();
@@ -120,11 +144,11 @@ namespace Cogpunk.Content.Desert.Weapons
 			Projectile.tileCollide = false;
 			Projectile.netUpdate = true;
 
-			int root = RootEnemyIndex(target.whoAmI);
 			int stuckCount = CountStuckOnEnemy(root);
 			if (stuckCount >= BurstCount) {
 				BurstAllOnEnemy(root, stuckCount, target.Center);
-				int burstDamage = (int)Math.Min((long)weaponDamage * BurstDamageMultiplier, int.MaxValue);
+				double bonus = research?.Has(ResearchNodes.CactusHandling) == true ? CactusResearch.DamageMultiplier : 1d;
+				int burstDamage = (int)Math.Min(Math.Round((double)weaponDamage * BurstDamageMultiplier * bonus), int.MaxValue);
 				Main.player[Projectile.owner].ApplyDamageToNPC(target, burstDamage, 0f, hit.HitDirection, false, DamageClass.Ranged);
 			}
 		}

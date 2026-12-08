@@ -59,6 +59,15 @@ RAMP = {
     # 2026-11-23 (the sprite-quality study): hue-shifted ramps for the Fungimancer's skin (teal shadows, yellow-green light)
     "frog": [(18, 38, 40), (22, 58, 52), (30, 82, 58), (46, 108, 60), (72, 136, 62), (106, 162, 66), (148, 188, 84), (190, 212, 120)],
     "belly": [(58, 72, 70), (94, 114, 94), (136, 154, 118), (176, 190, 142), (210, 220, 168), (236, 238, 200)],
+    # Bloom (2026-12-07, 0.24.0, the Mechactus redesign: the user's reference mech's hot pink lights, read as cactus
+    # flowers; the palette had magenta (amethyst, purple) and red (crimson) but no hot pink). Purple-wine shadows, a warm
+    # pink-white top for glow cores.
+    "bloom": [(42, 14, 36), (86, 22, 62), (138, 30, 86), (194, 44, 112), (234, 76, 140), (250, 150, 178), (255, 214, 214)],
+    # Jadey (2026-12-07): the user's own Jadey boss redesign (neutral charcoal fur/qipao, carmine silk/blush, antique gold, jade brocade)
+    "charcoal": [(22, 24, 24), (42, 44, 44), (59, 62, 62), (66, 68, 69), (72, 74, 74)],
+    "carmine": [(104, 28, 27), (158, 55, 56), (185, 68, 69), (232, 86, 86), (234, 139, 139)],
+    "jadey_gold": [(39, 29, 20), (137, 113, 55), (164, 133, 52), (191, 154, 64), (223, 185, 78), (230, 213, 150), (246, 231, 161)],
+    "jadey_jade": [(7, 48, 37), (18, 70, 58), (61, 162, 122), (93, 201, 140), (123, 217, 167), (196, 250, 214)],
 }
 WHITE = RAMP["steam"][3]
 COLOR_INDEX = {}

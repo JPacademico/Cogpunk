@@ -147,4 +147,4 @@ Drawn with `art/templates/sculpt.py` (section 6's method); earlier versions kept
 | Jadey | 35 colours, edge 0.50, patches 4.3 px | 34 colours, edge 0.64, patches 2.6 px |
 | jade fox | 13 colours, L* 75, dL* 32 | 18 colours, edge 0.61, patches 2.4 px, dL* 30 |
 
-Proofs: `docs/media/2026-11-23_boss-fungimancer-*`, `2026-11-23_boss-jadey-*`, `2026-11-23_pet-jade-fox*`.
+Proofs: `docs/media/2026-11-23_boss-fungimancer-*`, `2026-12-07_boss-jadey-*`, `2026-11-23_pet-jade-fox*`.

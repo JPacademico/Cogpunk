@@ -35,7 +35,11 @@ Configs: {
 	CogpunkServerConfig: {
 		DisplayName: Cogpunk: Configurações do Mundo
 		HostOnly: Só o anfitrião do mundo pode mudar as configurações de mundo do Cogpunk.
-		Headers.Gameplay: Jogabilidade
+
+		Headers: {
+			Gameplay: Jogabilidade
+			QualityOfLife: Qualidade de Vida
+		}
 
 		CritKillSlowMotion: {
 			Label: Câmera lenta em abates críticos
@@ -45,8 +49,6 @@ Configs: {
 				Cada jogador pode ativar isso uma vez a cada 12 segundos. Definido pelo anfitrião do mundo para todos.
 				'''
 		}
-
-		Headers.QualityOfLife: Qualidade de Vida
 
 		UnrestrictedPylons: {
 			Label: Pilares sem restrição
@@ -1375,9 +1377,33 @@ Items: {
 			'Certas artes só se aprendem, nunca se encontram'
 			'''
 	}
+
+	MechactusCore: {
+		DisplayName: Núcleo Mechactus
+		Tooltip:
+			'''
+			Pressione a tecla dele para virar um Mechactus por {0} segundos, ou até a blindagem de {1} quebrar
+			Segure o clique esquerdo para disparar as metralhadoras Cak-ti gêmeas, clique direito para lançar uma bomba nuclear de cacto
+			O dano que você recebe atinge a blindagem no seu lugar
+			Recarrega por {2} segundos depois
+			'''
+		Bound: Tecla de transformação: {0}
+		Unbound: Tecla de transformação: sem tecla. Defina 'Transformação Mechactus' em Configurações > Controles
+	}
 }
 
 Buffs: {
+	MechactusFormBuff: {
+		DisplayName: Mechactus
+		Description: Você é um Mechactus: clique esquerdo dispara as metralhadoras Cak-ti, clique direito lança uma bomba nuclear de cacto
+		Plating: Blindagem: {0}/{1}
+	}
+
+	MechactusCooldownBuff: {
+		DisplayName: Núcleo Mechactus Recarregando
+		Description: O núcleo ainda não consegue mover um Mechactus
+	}
+
 	ScrappybotBuff: {
 		DisplayName: Scrappybot
 		Description: Um robozinho enferrujado está seguindo você
@@ -1644,12 +1670,6 @@ NPCs: {
 		DisplayName: Último Ghedalari
 		Bestiary: O último ghedalari conhecido ainda é jovem. Um adulto seria mais alto que um humano. Sua lança e seus adornos são de ouro de Ghedalar, metal que revestia os salões de um povo conhecido por seus guerreiros e pela magia dos espíritos.
 
-		Lore: {
-			Youth: Ainda sou jovem. Um ghedalari adulto teria que se abaixar para passar pelas suas portas.
-			Gold: Esta lança é de ouro de Ghedalar. Também usávamos esse metal nos salões e nos adornos. Já não restam veios desse ouro.
-			SpiritMagic: Nossos guerreiros treinavam com lanças e recorriam à magia dos espíritos. Ainda tenho muito a aprender sobre os dois.
-		}
-
 		TownNPCMood: {
 			// Content: I am content.
 			// NoHome: I hate not having a home.
@@ -1786,7 +1806,7 @@ NPCs: {
 	Mechactus: {
 		DisplayName: Mechactus
 		Epithet: O Saguaro de Ferro
-		Bestiary: Um colosso orbital revestido de aço canelado do deserto, chamado dos céus sempre que o ferro meteórico ressoa contra o solitário cacto metálico das dunas. Metralhadoras giratórias gêmeas trituram a areia em farpas, tubos dorsais lançam mísseis que explodem em domos de espinhos, e um canhão de ombro perfura qualquer armadura assim que trava a mira. Quando acuado, aciona foguetes nos pés e ergue um escudo esmeralda até sobrecarregar.
+		Bestiary: Um colosso de guerra corcunda, de blindagem branca e luzes de flor de cacto, que cai dos céus sempre que o ferro meteórico ressoa contra o solitário cacto metálico do deserto. Suas metralhadoras Cak-ti gêmeas giram até as nervuras brilharem, uma bomba nuclear em forma de saguaro viaja no suporte das costas, e seu braço longo rastreia um alvo antes de disparar um espinho pressurizado que atravessa qualquer armadura. Quando acuado, decola em foguetes nos pés atrás de um escudo hexagonal até o gerador sobrecarregar.
 	}
 }
 
@@ -1893,9 +1913,12 @@ Projectiles: {
 	DrillerExtractorProjectile.DisplayName: Extrator Perfurador
 	// WishTransform.DisplayName: Wish Transform
 	MechactusSpike.DisplayName: Espinho de Cacto
-	MechactusMissile.DisplayName: Míssil de Cacto
+	MechactusMissile.DisplayName: Bomba Nuclear de Cacto
 	MechactusRollingCactus.DisplayName: Cacto Rolante
 	MechactusPressurizedSpike.DisplayName: Espinho Pressurizado
+	MechactusCoreSpike.DisplayName: Espinho Cak-ti
+	MechactusCoreNuke.DisplayName: Bomba Nuclear de Cacto
+	MechactusFormBurst.DisplayName: Destroços de Mechactus
 }
 
 Tiles: {
@@ -2062,7 +2085,10 @@ Events: {
 	}
 }
 
-Keybinds.SteamDash.DisplayName: Investida a Vapor
+Keybinds: {
+	SteamDash.DisplayName: Investida a Vapor
+	MechactusTransform.DisplayName: Transformação Mechactus
+}
 
 Secrets: {
 	GateOpened: O portão selado das Ruínas Fundamentais se abre rangendo!
@@ -2232,6 +2258,7 @@ Research: {
 		NinjaPants: "{0} Calças Ninja"
 		BugCritter: "{0} inseto de qualquer tipo (vaga-lume, borboleta, libélula, gafanhoto, joaninha...)"
 		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
+		FallenStar: "{0} {$ItemName.FallenStar}"
 	}
 
 	Nodes: {
@@ -2356,8 +2383,13 @@ Research: {
 		}
 
 		Mandacaru: {
-			DisplayName: Mandacaru
-			Description: Libera a fabricação do Cak-ti
+			DisplayName: Manejo de Cactos
+			Description: Projéteis de cacto causam 10% a mais de dano e a armadura de cacto equipada concede 10% a mais de defesa, arredondada para cima
+		}
+
+		PenetratingThorns: {
+			DisplayName: Espinhos Perfurantes
+			Description: Seus projéteis de cacto atravessam mais um inimigo e ganham 5 de penetração de armadura
 		}
 
 		CausesAutism: {
@@ -2443,6 +2475,11 @@ Research: {
 		GreenDiamond: {
 			DisplayName: Diamante Verde
 			Description: Desbloqueia a criação do Refrator de Jade
+		}
+
+		JadeInfusedThorns: {
+			DisplayName: Espinhos Imbuídos de Jade
+			Description: A cada dois acertos de espinhos de cacto no mesmo inimigo, aplica uma carga da Maldição de Jade
 		}
 
 		MadScience: {
@@ -2604,6 +2641,11 @@ Research: {
 			Description: Morrer não deixa mais uma lápide para trás
 		}
 
+		SecondWind: {
+			DisplayName: Segundo Fôlego
+			Description: Renasça com vida e mana cheias
+		}
+
 		Buffet: {
 			DisplayName: Bufê
 			Description: Os bônus das estações de bônus continuam quando você morre (Bola de Cristal, Mesa de Feitiçaria, Estação de Afiar, Caixa de Munição, Mesa de Guerra, Fatia de Bolo e Injetor de Vapor)
@@ -2739,6 +2781,11 @@ Artifacts: {
 			'''
 			Uma moeda de platina transformada em jade por um pedido às carpas do lago de Coghaven.
 			Cada espírito que ela chama já foi o pedido de alguém.
+			'''
+		ArtifactMechactusCore:
+			'''
+			O coração de flor de cacto de um colosso de guerra que caiu do céu.
+			Ele ainda se lembra de como ser um Mechactus.
 			'''
 	}
 }

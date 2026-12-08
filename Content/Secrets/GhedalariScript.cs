@@ -66,7 +66,7 @@ namespace Cogpunk.Content.Secrets
 
 		private static short W(Word w) => (short)w;
 
-		// The first three lines go with the youth, gold and spirit-magic translations in Friendobo.GetChat.
+		// The first three lines describe his youth, Ghedalar gold, and how his people trained with spears and spirit magic.
 		public static readonly short[][] Phrases = {
 			new[] { W(Word.Ghedalari), W(Word.One), Gap, W(Word.Dot), Gap, W(Word.Many), W(Word.Not) },
 			new[] { W(Word.Ghedalari), W(Word.Gold), Gap, W(Word.Stone), Gap, W(Word.Arrow), Gap, W(Word.Dot), Gap, W(Word.Gold), W(Word.Not) },

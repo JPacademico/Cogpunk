@@ -39,6 +39,7 @@ namespace Cogpunk.Content.Gems
 		private float skip;
 		private bool wasPetrified;
 		private byte halfHits;                         // the hitter's client: hits of the Jade Cursed Glaives on this enemy (HalfHit)
+		private byte thornHalfHits;                    // Jade Infused Thorns uses a separate pair of hits
 		private Rectangle petrifyFrame;
 
 		public override bool InstancePerEntity => true;
@@ -71,18 +72,18 @@ namespace Cogpunk.Content.Gems
 		}
 
 		/// <summary>
-		/// The Jade Cursed Glaives' curse (0.18.0, user: "the weapon should aly jade curse at half efficiency (1 stack every 2
-		/// hits) since it attacks fast"): every second hit on the same enemy (the root of a body in parts) lays a stack (<see
-		/// cref="Hit"/>). Counted on the hitter's client, where vanilla works out a player's hit, so each player counts their own.
+		/// Every second hit on the same enemy (the root of a body in parts) lays a stack (<see cref="Hit"/>).
+		/// Each attacker tracks their own hits, with separate counters for Jade Cursed Glaives and Jade Infused Thorns.
 		/// </summary>
-		public static void HalfHit(NPC npc) {
+		public static void HalfHit(NPC npc, bool fromThorns = false) {
 			if (npc == null || !npc.active || !Root(npc).TryGetGlobalNPC(out JadeCurseNPC jade)) {
 				return;
 			}
-			if (++jade.halfHits < 2) {
+			ref byte half = ref (fromThorns ? ref jade.thornHalfHits : ref jade.halfHits);
+			if (++half < 2) {
 				return;
 			}
-			jade.halfHits = 0;
+			half = 0;
 			Hit(npc);
 		}
 

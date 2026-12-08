@@ -240,7 +240,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 			string[] gores = { "Jadey_GoreHead", "Jadey_GoreBody", "Jadey_GoreCushion" };
 			for (int k = 0; k < gores.Length; k++) {
 				if (Mod.TryFind(gores[k], out ModGore gore)) {
-					Vector2 at = Origin + new Vector2(-20f, -70f + k * 26f);
+					Vector2 at = Origin + new Vector2(-24f, -152f + k * 58f);
 					SafeSpawn.TryNewGore(NPC.GetSource_Death(), at, new Vector2(Main.rand.NextFloat(-3f, 3f), Main.rand.NextFloat(-5f, -2f)), gore.Type, out _);
 				}
 			}
@@ -290,16 +290,15 @@ namespace Cogpunk.Content.Bosses.Jadey
 			Color light = NPC.GetAlpha(drawColor);
 			int body = dummy ? R.Idle : frame, far = dummy ? R.Idle : farFrame;
 			float shift = dummy ? 0f : MaxParallax;
-			Vector2 farShift = new(DepthLayers.Shift(anchor, DepthLayers.Far, shift).X, 0f);
-			Vector2 nearShift = new(DepthLayers.Shift(anchor, DepthLayers.Near, shift).X, 0f);
+			Vector2 armShift = new(DepthLayers.Shift(anchor, DepthLayers.Near, shift).X, 0f);
+			DepthLayers.DrawCell(spriteBatch, middle, body, R.Columns, R.CellWidth, R.CellHeight, 2, R.OriginX, R.OriginY, anchor, 0, light, flip);
 			if (farSheet?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, farSheet.Value, far, R.Columns, R.CellWidth, R.CellHeight, 2, R.OriginX, R.OriginY,
-					anchor + farShift, 0, DepthLayers.Tint(light, DepthLayers.Far), flip);
+					anchor + armShift, 0, light, flip);
 			}
-			DepthLayers.DrawCell(spriteBatch, middle, body, R.Columns, R.CellWidth, R.CellHeight, 2, R.OriginX, R.OriginY, anchor, 0, light, flip);
 			if (nearSheet?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, nearSheet.Value, body, R.Columns, R.CellWidth, R.CellHeight, 2, R.OriginX, R.OriginY,
-					anchor + nearShift, 0, light, flip);
+					anchor + armShift, 0, light, flip);
 			}
 			if (glowSheet?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, glowSheet.Value, body, R.Columns, R.CellWidth, R.CellHeight, 2, R.OriginX, R.OriginY,
