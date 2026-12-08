@@ -43,6 +43,7 @@ namespace Cogpunk.Content.MechArmy.Minions
 		public const float RunAnimDistance = 4f;
 		public const int BeaconTicks = 4;
 		public const float MaxParallax = 2f;
+		private const int AuraUpdateInterval = 15;
 
 		private static Asset<Texture2D> far, near, glow, beacon, beaconGlow;
 
@@ -134,21 +135,30 @@ namespace Cogpunk.Content.MechArmy.Minions
 			if (!MathSafety.IsFinite(Projectile.position)) {
 				Projectile.Center = owner.Center;
 			}
-			SoundTheAlarm();
+			SoundTheAlarm(owner, isOwner);
 			UpdateFrame(grounded);
 			if (!Main.dedServ) {
 				Effects();
 			}
 		}
 
-		/// <summary>Every client: the local player hears it if within range (its own client applies the bonus).</summary>
-		private void SoundTheAlarm() {
+		/// <summary>The owner syncs the aura strength, then each player in range applies it locally.</summary>
+		private void SoundTheAlarm(Player owner, bool isOwner) {
 			if (Main.dedServ) {
 				return;
 			}
+			if (isOwner && Main.GameUpdateCount % AuraUpdateInterval == 0) {
+				int scalePercent = AlarmPlayer.ScalePercent(owner.GetTotalDamage(DamageClass.Summon));
+				if (Projectile.ai[1] != scalePercent) {
+					Projectile.ai[1] = scalePercent;
+					Projectile.netUpdate = true;
+				}
+			}
 			Player local = Main.LocalPlayer;
 			if (local.active && !local.dead && Vector2.DistanceSquared(local.Center, Projectile.Center) <= NPCs.AnnoyOTron.AlarmRange * NPCs.AnnoyOTron.AlarmRange) {
-				local.GetModPlayer<AlarmPlayer>().Hear();
+				float scale = Projectile.ai[1];
+				int percent = float.IsFinite(scale) ? (int)MathHelper.Clamp(scale, 0f, AlarmPlayer.MaxScalePercent) : 0;
+				local.GetModPlayer<AlarmPlayer>().Hear(percent);
 			}
 		}
 

@@ -19,7 +19,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	/// </summary>
 	public class FireworkCannon : CogpunkItem
 	{
-		public const int Damage = 30;                      // the burst's (the contact deals ContactShare of it); 28 until the user's
+		public const int Damage = 39;                      // the burst's (the contact deals ContactShare of it)
 		public const int UseTime = 30;
 		public const int ManaCost = 21;
 		public const float Knockback = 4f;

@@ -14,6 +14,7 @@ namespace Cogpunk.Content.Research
 		public const float DamageMultiplier = 1.1f;
 		public const float DefenseBonus = 0.1f;
 		public const int ArmorPenetration = 5;
+		public const int PoisonTicks = 2 * 60;
 
 		public static void ApplyArmorDefense(Player player) {
 			int defense = 0;
@@ -62,8 +63,15 @@ namespace Cogpunk.Content.Research
 		}
 
 		public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone) {
-			if (projectile.owner == Main.myPlayer && damageDone > 0 && projectile.ModProjectile is CaktiSpike or MechactusCoreSpike
-				&& CactusResearch.OwnerResearch(projectile)?.Has(ResearchNodes.JadeInfusedThorns) == true) {
+			if (projectile.owner != Main.myPlayer || damageDone <= 0
+				|| projectile.ModProjectile is not (CaktiSpike or MechactusCoreSpike)) {
+				return;
+			}
+			ResearchPlayer research = CactusResearch.OwnerResearch(projectile);
+			if (research?.Has(ResearchNodes.ToxicSpikes) == true) {
+				target.AddBuff(BuffID.Poisoned, CactusResearch.PoisonTicks);
+			}
+			if (research?.Has(ResearchNodes.JadeInfusedThorns) == true) {
 				JadeCurseNPC.HalfHit(target, fromThorns: true);
 			}
 		}

@@ -66,8 +66,14 @@ GEMS = (
 )
 TAIL_W, TAIL_H, TAIL_OX, TAIL_OY = 26, 10, 2, 7                       # the dropped tail's cell (art px) and its base point
 SKIN = DN                                                                # a blue-grey hide (denim): one body under the crystals
-S = 1.4                                                                  # the model's scale (it was too small to read)
+S = 1.2                                                                  # the model's scale: 1.4 at first (it was too small to read);
+                                                                         # 1.2 since 0.28.0 (user, 2026-12-08: "decrease the size of the cristal lizards a bit")
 W, H, OX, OY = 50, 24, 22, 22
+# 0.28.0, the smaller model: legs, the tail's end and its tip a little thicker so they stay two pixels wide (D4: thin pixels
+# at most 3%), and the belly's highlight step back (it held 18 colours at 1.4)
+LIMB, TIP, BELLY_HI = 1.15, 1.4, 5
+BELLY_RY, SHARD_W = 1.25, 1.15                                           # a fuller belly and wider shards keep their shadow steps
+JAW_HI = 3                                                                # the throat in shadow: the belly ramp's dark steps show
 
 
 class Pose:
@@ -109,30 +115,31 @@ def parts(p, crystal=CRYSTAL, with_tail=True):
         if p.dig > 0.3:
             fx += -1.0 + (k * 2 - 1) * 0.8 * math.sin(p.dig * 9.0)        # scrabbling
         out.append(Part("leg_far%d" % k, Tube(sc([(hx - 1.4, -3.0 + b), (rest + fx + 1.0, -1.6 - lift), (rest + fx, -0.4 - lift)]),
-                                              [1.0 * S, 0.8 * S, 0.7 * S]), SKIN, 0, None, lo=1, hi=3, plane="far"))
+                                              [LIMB * 1.0 * S, LIMB * 0.8 * S, LIMB * 0.7 * S]), SKIN, 0, None, lo=1, hi=3, plane="far"))
     # the tail (a long taper, swaying)
     sway = p.tail
     if with_tail:
         out.append(Part("tail", Tube([(0.0, 0.0), (5.0, 0.6 + 0.4 * sway), (10.0, 1.4 + 1.0 * sway), (14.0, 1.8 + 1.6 * sway)],
-                                     [2.2, 1.6, 1.0, 0.5]), SKIN, 1, tailf, lo=1, hi=5,
+                                     [2.2, 1.6, 1.0 * LIMB, 0.5 * TIP]), SKIN, 1, tailf, lo=1, hi=5,
                         bumps=((3.0, -0.8, 0.8), (7.0, 0.0, 0.7))))
     out.append(Part("body", Ell(0.0, 0.0, 6.8, 3.2), SKIN, 2, body, lo=1, hi=5,
                     bumps=((-3.0, -1.6, 1.0), (1.0, -2.0, 1.0), (4.0, -1.2, 0.9))))
-    out.append(Part("belly", Ell(-0.6, 1.7, 5.8, 1.4, 0.4), IV, 3, body, lo=1, hi=4))
+    out.append(Part("belly", Ell(-0.6, 1.7, 5.8, 1.4 * BELLY_RY, 0.4), IV, 3, body, lo=1, hi=BELLY_HI))
     out.append(Part("head", Poly([(-4.4, 0.4), (-3.0, -1.8), (0.8, -2.4), (2.6, -1.0), (2.4, 1.6), (-1.2, 1.8), (-4.0, 1.2)], tilt=(0.0, -0.25)),
                     SKIN, 4, headf, lo=1, hi=5, dither=0.0))
     out.append(Part("jaw", Poly([(-4.2, 0.8), (-0.6, 1.4), (2.0, 1.6), (-1.0, 2.2), (-3.6, 1.6)], tilt=(0.0, 0.4)), IV, 5, headf,
-                    lo=1, hi=4, dither=0.0))
+                    lo=1, hi=JAW_HI, dither=0.0))
     # near legs
     for k, (hx, rest) in enumerate(((-4.6, -7.0), (2.8, 1.6))):
         fx, lift = feet[k]
         if p.dig > 0.3:
             fx += -1.0 + (k * 2 - 1) * 0.8 * math.sin(p.dig * 9.0 + 1.5)
         out.append(Part("leg%d" % k, Tube(sc([(hx, -2.6 + b), (rest + fx + 1.2, -1.4 - lift), (rest + fx, -0.2 - lift)]),
-                                          [1.1 * S, 0.9 * S, 0.8 * S]), SKIN, 6, None, lo=1, hi=5))
+                                          [LIMB * 1.1 * S, LIMB * 0.9 * S, LIMB * 0.8 * S]), SKIN, 6, None, lo=1, hi=5))
     # the crystals: faceted shards along the back, each two flat facets (lit and shadowed), tallest in the middle
     shards = ((-4.6, -2.0, 2.0, 3.4, -0.25), (-1.4, -2.8, 2.4, 4.8, -0.08), (2.0, -2.6, 2.2, 4.2, 0.12), (4.8, -1.6, 1.7, 3.0, 0.3))
     for i, (sx, sy, half, height, lean) in enumerate(shards):
+        half *= SHARD_W
         tip = (sx + lean * height, sy - height)
         left = Poly([(sx - half, sy + 0.6), tip, (sx + 0.2, sy + 0.8)], tilt=(-0.7, -0.5))
         right = Poly([(sx + 0.2, sy + 0.8), tip, (sx + half, sy + 0.4)], tilt=(0.8, 0.1))
@@ -162,14 +169,23 @@ def frame(p, crystal=CRYSTAL, with_tail=True):
     if g in mid and owner.get(g, "").startswith("shard"):
         mid[g] = crystal[6] if crystal is not CRYSTAL else STM[3]
         glow[g] = mid[g]
+    # 0.28.0: the belly's underside, a shadow band over its outline (the smaller model lost it): the chest a step darker than
+    # the rear (a fixed split, two pixels behind the origin); it rides the body by whole pixels
+    for q, name in owner.items():
+        below = (q[0], q[1] + 1)
+        if name == "belly" and q in mid and mid[q] in IV[1:] and (owner.get(below) != "belly" or mid.get(below) == IV[0]):
+            mid[q] = IV[1] if q[0] < OX - 2 else IV[2]
     if p.dig > 0.0:                                                    # dirt kicked up by the claws as it digs in
         oak = RAMP["oak"]
         k = int(round(p.dig * 4))
         for i, (dx, dy) in enumerate(((-13, -2), (-15, -4), (-12, -5), (-16, -1), (-14, -6), (-11, -3))):
             if (i + k) % 3 != 0:
                 q = (OX + dx - (k % 2), OY + dy - (k // 2))
-                if q not in mid:
-                    mid[q] = oak[1 + (i + k) % 3]
+                clod = (q, (q[0] + 1, q[1]), (q[0], q[1] + 1), (q[0] + 1, q[1] + 1))   # 0.28.0: 2 x 2 clods, never lone pixels
+                if not any(c in mid for c in clod):
+                    shade = 1 + (i + k) % 3
+                    for j, c in enumerate(clod):
+                        mid[c] = oak[min(len(oak) - 1, shade + (1 if j == 0 else 0))]
     return far, mid, glow
 
 

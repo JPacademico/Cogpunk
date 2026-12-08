@@ -59,7 +59,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		// --- Balance (Expert-first, docs/balance/bosses.csv) ---
-		public const int ExpertLife = 31680;
+		public const int ExpertLife = 34214;                       // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 31680
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 38;
 		public const int ExpertContactDamage = 110;

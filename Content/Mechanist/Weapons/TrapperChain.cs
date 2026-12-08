@@ -14,7 +14,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// </summary>
 	public class TrapperChain : MechanistWeapon
 	{
-		public const int Cost = 5;
+		public const int Cost = 4;
 		public const int Damage = 35;
 		/// <summary>The fastest a throw can follow the last one (a bite at point-blank range): the cycle is otherwise the
 		/// trap's round trip.</summary>

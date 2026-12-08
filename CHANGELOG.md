@@ -4,6 +4,84 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.28.0 (2026-12-08)
+
+- **Hidden Grotto** (user: "add a new structure for our mod called "hidden grotto" it should allways spawn under the right
+  ocean biome ... a long underwater tunel that ends in a grotto under the beach (after the sand layer so no sand falls on
+  the grotto). Inside of this grotto there should be a fundamental stone ... Verify for seamless generation with no
+  conflict") — A long, water-filled tunnel dives from the right ocean's floor under the shore and rises into a domed grotto
+  under the beach, below its sand. The grotto holds a pool, kelp, coralstone and a dais of the ruins' unbreakable brick with
+  the fifth Fundamental Stone, the wave sigil (stones 4 and 5 were missing; the wave suits the sea). Every falling block
+  over the carving turns to its hardened kind, and solid rock seals the tunnel from dry caves so the sea never drains.
+  Generation avoids protected structures, the Dungeon (always on this side in Cogpunk worlds), objects, other liquids and
+  dry caves. It joins vanilla's ocean cave only when no other spot fits. Older worlds get the grotto once on load, and
+  only in natural ground. The generator was ported to a simulation and checked on nine synthetic coasts.
+- **The grotto's Fundamental Stone** (user: "For this fundamental stone shield disable the player has to first defeat duke
+  fishroom and then to activate it the player has to give it one of any pet iten") — Its shield falls with Duke Fishron.
+  It takes any vanity or light pet's item dropped beside it, and wakes, when its turn in the stones' order comes, as
+  Westworld's stone takes a Honeyfin. Its runes read "happy one -> stone".
+- **Fundamental Ruins: a Hardmode place** (user: "make so the fundamental ruins are a hard mode intended place now, add a
+  shader light (cool repel effect) forcefield that blocks the entrances until a hardmode boss is killed") — A curtain of
+  aether light (a new shader, `RuinsWard.fx`) stands in both entrances and throws anyone coming in back out with a ripple.
+  It is one-way, so players already inside can leave. The Rod of Discord and the Rod of Harmony can't jump in. The wards
+  shatter for good once a Hardmode boss is down: Queen Slime, a mechanical boss, Plantera, Golem, Duke Fishron, the
+  Empress of Light, the Lunatic Cultist, Moon Lord, Mechactus or the Fungimancer.
+- **Boss life +8%** (user: "increase all bosses health by 8% (except worm bosses and moonlord)") — Vanilla bosses now
+  have x1.2096 of their base life (x1.12 before); the Eater of Worlds, the Destroyer and Moon Lord keep x1.12. Damage is
+  unchanged. Cogpunk's six bosses gain 8% Expert life: Trash-Tr0m 6372, Tar Tyrant 16988, the Cursed Conductor 12468,
+  Jadey 14612, Mechactus 34214, the Fungimancer 113724.
+- **Crystal Lizard** (user: "decrease the size of the cristal lizards a bit") — Drawn 14% smaller (hitbox 52 x 20 px), with
+  a shaded belly and 2 x 2 dirt clods so the smaller sprite keeps its detail.
+- **Preview** — `docs/media/2026-12-08_world-hidden-grotto.png`, `docs/media/2026-12-08_ruins-ward.gif`,
+  `docs/media/2026-12-08_mob-crystal-lizard-size.png` (the old lizard proofs were removed).
+
+## 0.27.2 (2026-12-08)
+
+- **Hellsparkler** — Each spark deals 26 base damage, up from 24, and each burst costs 5 Steam, up from 3.
+  Its bayonet slash scales to 78 base damage through the existing 3× multiplier.
+- **Trapper Chain** — Base Steam cost dropped from 5 to 4 per throw.
+
+## 0.27.1 (2026-12-08)
+
+- **Hellsparkler redesign** (user: "redesign hellsparkler weapon as it is bellow average in quality when compared to other base terraria weapons, also reduce the size a bit") — Redrawn pixel by pixel at `34x16` art px (`68x32` game px, down from `84x42`, ~20% shorter and ~24% trimmer vertically so it sits naturally in the player's hands like vanilla Hardmode guns): angled blued-slate grip with diagonal gilt wire bands, trigger guard and sculpted gold pommel; ornate gilt flintlock lockplate with teal scroll inlay, bezel-set blazing Hellstone gem, upturned steel frizzen and 4-beat animated S-curved striker hammer; deep royal cobalt-violet pressure sleeve under a low-profile slotted steel heat shroud; compact beveled brass furnace lantern cradling a glowing molten hellstone core; cylindrical brass barrel with two diagonal heat-vent louvers (flaring hot on strike) widening into an 8-px trumpet blunderbuss bell; and a forward-sweeping curved steel gunblade bayonet bound under the double gold collar by a tight 3-turn teal cord wrap. Upgraded `HellsparklerSlashTrail.png` (`76x68`) with a richer 5-step Aether-Amethyst phantom crescent and updated `Hellsparkler.cs` / `SparklerLayer.cs` holdout, muzzle and slash pivots. Proofs re-rendered in place: `docs/media/2026-12-08_weapon-hellsparkler.gif`, `docs/media/2026-12-08_weapon-hellsparkler-sprites.png`.
+
+## 0.27.0 (2026-12-08)
+
+- **Hellsparkler** (user: "add a new weapon that is a direct upgrade of the sparkler for hardmode. it should be crafted
+  using sparkler + cobalt and hellbars. It should shoot a burst of 5 sparks with a slightly better fire rate (and hardmode
+  intended damage) than sparkler and perform a slash with the right click (just like bandit's dream) that destroy enemy
+  projectiles and cost 10 steam") — A Mechanist spark blunderbuss with a bayonet, drawn from the user's reference picture
+  (`art/mechanist/make_hellsparkler_art.py`): a flared brass barrel, a purple sleeve under a slotted shroud, a gem, a
+  glowing hellstone lantern and a teal-wrapped bayonet. Made from the Sparkler, 10 Cobalt or Palladium Bars and 10
+  Hellstone Bars at an Anvil. Its flintlock cock strikes like the Sparkler's hammer: each blast throws 5 sparks of 24
+  damage in a 30-degree cone every 42 ticks for 3 steam (the Sparkler: 3 of 16 every 48, 2 steam). Right click is the
+  Bandit's Dream's slash made with the bayonet: 3x the weapon's damage for 10 steam, cutting down enemy projectiles.
+  Balanced against the Breaker Blade (+3.8% at middle range) and the vanilla Shotgun for the spread.
+- **Cut explosives still explode** (user: "if a projectile is explosive than destroying with any weapon skill still
+  explodes it and deals damage (so the skill isnt too strong)") — When a weapon skill cuts an explosive enemy projectile,
+  it blows up where it was cut with its full damage, and the blast always reaches the player who cut it. This covers
+  vanilla bombs, rockets, cannonballs, saucer missiles and the Lunatic Cultist's fireballs, the Fungimancer's mushroom
+  missile, and the Mechactus cactus nuke, which also throws its 6 spikes. Explosions themselves can no longer be cut. The
+  Bandit's Dream's slash now shares one implementation with the Hellsparkler's, with its numbers unchanged.
+- **Recipes take either ore** (user: "make so the glass container does not require specifically tin, and could use copper
+  aswell. Verify if theres other recipes require only one specifique ore and add the counterpart option") — The Glass
+  Container takes any Copper Bar (Copper or Tin). It was the only recipe naming one ore of a pair.
+- **Preview** — `docs/media/2026-12-08_weapon-hellsparkler.gif` (bursts, the bayonet slash, a cut spike and a cut cactus
+  nuke) and `docs/media/2026-12-08_weapon-hellsparkler-sprites.png`.
+
+## 0.26.0 (2026-12-08)
+
+- **Alarmobô** — Each aura scales with its summoner's summon damage. The extra aura strength has diminishing returns
+  and is capped at 25% of the base bonus. At +50% summon damage, one Alarmobô grants 21.6% movement and 10.8% attack speed.
+- **Research** — Toxic Spikes follows Penetrating Thorns and costs 2 Knowledge Points. Cactus spikes apply Poisoned for
+  2 seconds. Induced Combustion now costs 2 Knowledge Points.
+- **Cogwhip** — Early summon whip made with 8 Rusted Cogs and 20 Rope at a Work Bench. It hits for 15 base damage and
+  uses the Leather Whip's 4-point summon tag, range and swing speed.
+- **Weapon balance** — Tar-Shower base damage rises from 8 to 24. Firework Cannon base damage rises from 30 to 39.
+  Cogspring Sword's charged attack deals 20% more damage at every charge level, up to 144 base damage at full charge.
+- **Jadey** — Expert base life rises from 12,300 to 13,530. The Jade-shaper Pendant restores up to 50 life when its statue breaks.
+- **Preview** — `docs/media/2026-12-08_weapon-cogwhip.gif` shows the Cogwhip using tModLoader's whip motion.
+
 ## 0.25.1 (2026-12-07)
 
 - **Jadey boss redesign & animation rework** (user: "implement the Redesign of Jadey boss base sprite and style to the ones i made (the sprites are on this prompt), then adapt/rework all her animations to fit the new jadey design i provided. You can add/build intermediary frames and create more to ensure animation quality and properly and integrate seamlessly to jadey attack animations but has to ensure no visual glitchs and follow the new design for every complementary frame") — Replaced Jadey's base sprite and style with the user's exact 1:1 pixel-art redesign (`53x96` art px -> `106x192` game px; hitbox `84x170` px): jade-beaded top bun, golden tiara with bezel-set brow gem, expressive panda face with eyelashes and rosy blush, charcoal-black qipao with diagonal carmine frog buttons, gold stardust and mint-jade dragon brocade, woven red/dark-jade/gold obi sash and lap tab, long charcoal sleeves with gravity-draped woven brocade cuffs, slender white panda forearms and articulated hands, lotus-crossed legs with white toe-bean feet, and floating carmine-and-gold silk cushion with swaying golden tassels. Registered Jadey's neutral charcoal, carmine, antique gold, and mint-jade shades in `art/palettes/cogpunk.gpl`. Reworked and expanded every boss animation (`49` body frames + `6` far-arm coin-flick frames) with smooth intermediary transitions, foreshortened hip sweeps, overhead spin orbits, outstretched whip throw & follow-through hold, ritual wingspan & ground slam, wide meditative channel, two-finger brow-laser mudra, sculpted closed-lid intro awakening, unified multiplane jade petrification wave, new `Jadey_Head_Boss` map icon, and full-statue gores. Updated `Jadey.Visuals.cs` so both foreground arm planes draw cleanly over her torso without parallax hand-tearing or darkening mismatch. Proofs: `docs/media/2026-12-07_boss-jadey-animations.gif`, `docs/media/2026-12-07_boss-jadey-whip.gif`, `docs/media/2026-12-07_boss-jadey-redesign-frames.png` (removed outdated `2026-11-23_boss-jadey-*` proofs).

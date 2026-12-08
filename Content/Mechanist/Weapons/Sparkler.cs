@@ -58,25 +58,37 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			Vector2 dir = velocity.SafeNormalize(Vector2.UnitX * player.direction);
-			Vector2 muzzle = dir * MuzzleDistance;
+			ShowerSparks(player, source, position, dir, dir * MuzzleDistance, velocity.Length(), SparkCount, SpreadDegrees, damage, knockback,
+				LocalImmunityTicks, 6);
+			return false;
+		}
+
+		/// <summary>
+		/// The spark shower (the Sparkler's, and since 0.27.0 the <see cref="Hellsparkler"/>'s): from <paramref
+		/// name="position"/> moved out to the muzzle (<paramref name="muzzle"/>, unless a wall is in the way), <paramref
+		/// name="count"/> Wand of Sparking sparks fanned evenly across <paramref name="spreadDegrees"/> with a little jitter,
+		/// Mechanist damage, each with its own immunity (<paramref name="localImmunityTicks"/>) so all can hit one enemy; a puff
+		/// of <paramref name="dust"/> flames (clients). The owner's (vanilla calls <c>Shoot</c> on the owner only).
+		/// </summary>
+		public static void ShowerSparks(Player player, IEntitySource source, Vector2 position, Vector2 dir, Vector2 muzzle, float baseSpeed,
+			int count, float spreadDegrees, int damage, float knockback, int localImmunityTicks, int dust) {
 			if (Collision.CanHit(position, 0, 0, position + muzzle, 0, 0)) {
 				position += muzzle;
 			}
-			float halfSpread = MathHelper.ToRadians(SpreadDegrees * 0.5f);
-			float baseSpeed = velocity.Length();
-			for (int i = 0; i < SparkCount; i++) {
-				float fraction = SparkCount > 1 ? (i / (float)(SparkCount - 1)) * 2f - 1f : 0f;
+			float halfSpread = MathHelper.ToRadians(spreadDegrees * 0.5f);
+			for (int i = 0; i < count; i++) {
+				float fraction = count > 1 ? (i / (float)(count - 1)) * 2f - 1f : 0f;
 				float angle = fraction * halfSpread + Main.rand.NextFloat(-0.035f, 0.035f);
 				float speed = baseSpeed * Main.rand.NextFloat(0.92f, 1.08f);
 				Vector2 sparkVel = dir.RotatedBy(angle) * speed;
 				if (SafeSpawn.TryNewProjectile(source, position, sparkVel, ProjectileID.WandOfSparkingSpark, damage, knockback, out Projectile proj, player.whoAmI)) {
 					proj.DamageType = ModContent.GetInstance<MechanistDamage>();
 					proj.usesLocalNPCImmunity = true;
-					proj.localNPCHitCooldown = LocalImmunityTicks;
+					proj.localNPCHitCooldown = localImmunityTicks;
 				}
 			}
 			if (!Main.dedServ && CogpunkClientConfig.RollEffect()) {
-				for (int i = 0; i < 6; i++) {
+				for (int i = 0; i < dust; i++) {
 					if (SafeSpawn.TryNewDust(position - new Vector2(4f), 8, 8, DustID.Torch, out Dust d)) {
 						d.velocity = dir.RotatedByRandom(0.5f) * Main.rand.NextFloat(1.5f, 4f);
 						d.noGravity = true;
@@ -84,7 +96,6 @@ namespace Cogpunk.Content.Mechanist.Weapons
 					}
 				}
 			}
-			return false;
 		}
 
 		public override void AddRecipes() {

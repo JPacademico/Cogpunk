@@ -20,13 +20,18 @@ namespace Cogpunk.Content.Secrets
 	{
 		public const int Count = 5;
 		public const int TarPit = 0, Westworld = 1, Ruins = 2;
+		/// <summary>The fifth stone (the wave's sigil), in the Hidden Grotto under the right beach (0.28.0).</summary>
+		public const int Grotto = 4;
 
 		/// <summary>True once stone <paramref name="style"/>'s guardian (its area's boss) has been killed in this world: the
-		/// Tar Tyrant for the tar pit's, the Cursed Conductor for Westworld's; the others have no guardian yet.</summary>
+		/// Tar Tyrant for the tar pit's, the Cursed Conductor for Westworld's, Duke Fishron for the Hidden Grotto's (0.28.0,
+		/// user: "For this fundamental stone shield disable the player has to first defeat duke fishroom"); the others have no
+		/// guardian yet.</summary>
 		public static bool GuardianDefeated(int style) => style switch {
 			TarPit => TarTyrantSystem.Downed,
 			Westworld => CursedConductorSystem.Downed,
-			_ => false,                                         // the ruins' boss and stones 4-5: to come
+			Grotto => NPC.downedFishron,
+			_ => false,                                         // the ruins' boss and the fourth stone: to come
 		};
 
 		/// <summary>The stone wears its shield and can't be read yet.</summary>

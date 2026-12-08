@@ -49,7 +49,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 	{
 		public enum Phase { Emerge, Idle, Burp, Spit, Melt, Summon, Rage, Retreat, Dying }
 
-		public const int ExpertLife = 15730;
+		public const int ExpertLife = 16988;                       // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 15730
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 12;
 		public const int ExpertContactDamage = 50;

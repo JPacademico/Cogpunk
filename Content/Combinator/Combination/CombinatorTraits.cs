@@ -125,6 +125,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			Register(ModContent.ItemType<FireworkCannon>(), new CombinatorTrait(TraitKind.AreaBurst, FireworkRocket.BurstRadius, 0.5f),
 				new CombinatorTrait(TraitKind.Stun, 1f / FireworkRocket.StunOneIn, d: FireworkRocket.StunTicks));          // its fireworks burst and stun
 			Register(ModContent.ItemType<Sparkler>(), Debuff(BuffID.OnFire, 120, 0.5f));
+			Register(ModContent.ItemType<Hellsparkler>(), Debuff(BuffID.OnFire, 120, 0.5f));                           // the same sparks
 			Register(ModContent.ItemType<Flintsword>(), Debuff(BuffID.OnFire, 120, 0.5f));
 
 			// every other weapon, of any mod: its own declaration, else what its projectile tells

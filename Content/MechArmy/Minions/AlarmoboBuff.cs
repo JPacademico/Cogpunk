@@ -24,8 +24,8 @@ namespace Cogpunk.Content.MechArmy.Minions
 		}
 
 		public override void ModifyBuffText(ref string buffName, ref string tip, ref int rare) {
-			int alarms = Main.LocalPlayer.GetModPlayer<AlarmPlayer>().Alarms;
-			tip = Description.Format(alarms, alarms * AlarmPlayer.MoveSpeedPerAlarm, alarms * AlarmPlayer.AttackSpeedPerAlarm);
+			AlarmPlayer alarm = Main.LocalPlayer.GetModPlayer<AlarmPlayer>();
+			tip = Description.Format(alarm.Alarms, alarm.MovementPercent, alarm.AttackPercent);
 		}
 	}
 }

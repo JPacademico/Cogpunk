@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using System.IO;
+using Cogpunk.Content.Secrets.Generation;
+using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
+using Cogpunk.Core.WorldGeneration;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+using Terraria.Utilities;
+using Terraria.WorldBuilding;
+
+namespace Cogpunk.Content.Secrets
+{
+	/// <summary>
+	/// Where the Hidden Grotto is (<see cref="HiddenGrottoBuilder"/>): its chamber, its whole footprint and the fifth Fundamental
+	/// Stone's top-left tile. A new world builds it after vanilla's last pass (<see cref="HiddenGrottoPass"/>); a world made
+	/// before 0.28.0 builds it on its first load (the server or a single player, before anyone joins), once: a world flag
+	/// remembers the try, fitted or not, and the build refuses any footprint that isn't natural ground there (no player's
+	/// work is ever carved). Saved by name with defaults, sent with the world data.
+	/// </summary>
+	public sealed class HiddenGrottoSystem : ModSystem
+	{
+		private const string AfterEverything = "Final Cleanup";
+		private const int RetrofitSalt = 0x47524F54;              // "GROT": the older world's own stream of the seed
+
+		private static int triedFlag = -1;
+
+		public static Rectangle Chamber { get; private set; }
+		public static Rectangle Footprint { get; private set; }
+		public static Point Stone { get; private set; }
+		public static bool Exists => Chamber.Width > 0 && Chamber.Height > 0;
+
+		internal static void Set(HiddenGrottoBuilder.Result result) {
+			Chamber = result.Chamber;
+			Footprint = result.Footprint;
+			Stone = result.Stone;
+		}
+
+		public static bool Contains(Vector2 world) => Exists && Chamber.Contains(world.ToTileCoordinates());
+
+		public override void Load() {
+			triedFlag = WorldFlagSystem.Register("HiddenGrottoTried");
+		}
+
+		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {
+			GenPassUtils.InsertAfter(tasks, AfterEverything, new HiddenGrottoPass(), ref totalWeight);
+		}
+
+		public override void PostWorldGen() {
+			if (triedFlag >= 0) {
+				WorldFlagSystem.Flag(triedFlag) = true;            // a new world built it in its pass: never again on load
+			}
+		}
+
+		public override void ClearWorld() {
+			Chamber = default;
+			Footprint = default;
+			Stone = default;
+		}
+
+		/// <summary>An older world, first loaded with 0.28.0: build it once (the server or a single player, before anyone joins).</summary>
+		public override void PostWorldLoad() {
+			if (Main.netMode == NetmodeID.MultiplayerClient || Exists || triedFlag < 0 || WorldFlagSystem.Get(triedFlag)) {
+				return;
+			}
+			WorldFlagSystem.Flag(triedFlag) = true;
+			try {
+				if (HiddenGrottoBuilder.TryBuild(new UnifiedRandom(Main.worldID ^ RetrofitSalt), retrofit: true, out HiddenGrottoBuilder.Result result)) {
+					Set(result);
+				}
+			}
+			catch (System.Exception e) {
+				SafeLog.Warn("Grotto.Retrofit", "Hidden Grotto: the older world's build failed ({0}); the world is unchanged past that point.", e.Message);
+			}
+		}
+
+		public override void SaveWorldData(TagCompound tag) {
+			if (Exists) {
+				tag["grottoChamber"] = new[] { Chamber.X, Chamber.Y, Chamber.Width, Chamber.Height };
+				tag["grottoFootprint"] = new[] { Footprint.X, Footprint.Y, Footprint.Width, Footprint.Height };
+				tag["grottoStone"] = new[] { Stone.X, Stone.Y };
+			}
+		}
+
+		public override void LoadWorldData(TagCompound tag) {
+			Chamber = Rect(tag, "grottoChamber");
+			Footprint = Rect(tag, "grottoFootprint");
+			int[] s = tag.ContainsKey("grottoStone") ? tag.GetIntArray("grottoStone") : null;
+			Stone = s != null && s.Length == 2 ? new Point(s[0], s[1]) : default;
+		}
+
+		private static Rectangle Rect(TagCompound tag, string key) {
+			int[] r = tag.ContainsKey(key) ? tag.GetIntArray(key) : null;
+			return r != null && r.Length == 4 && r[2] > 0 && r[3] > 0 ? new Rectangle(r[0], r[1], r[2], r[3]) : default;
+		}
+
+		public override void NetSend(BinaryWriter writer) {
+			writer.Write(Chamber.X);
+			writer.Write(Chamber.Y);
+			writer.Write(Chamber.Width);
+			writer.Write(Chamber.Height);
+			writer.Write(Stone.X);
+			writer.Write(Stone.Y);
+		}
+
+		public override void NetReceive(BinaryReader reader) {
+			int x = reader.ReadInt32(), y = reader.ReadInt32(), w = reader.ReadInt32(), h = reader.ReadInt32();
+			int sx = reader.ReadInt32(), sy = reader.ReadInt32();
+			Chamber = w > 0 && h > 0 ? new Rectangle(x, y, w, h) : default;
+			Stone = new Point(sx, sy);
+		}
+	}
+}

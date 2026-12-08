@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Content.Underground.NPCs;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
@@ -22,7 +23,7 @@ namespace Cogpunk.Content.Underground.Projectiles
 	/// faded in code. Hostile effects in the ember and steam ramps.
 	/// </summary>
 	[LegacyName("CogbatBlast")]
-	public class BoombatBlast : CogpunkProjectile
+	public class BoombatBlast : CogpunkProjectile, IBlastProjectile
 	{
 		public const float Radius = 32f;
 		public const int HurtTicks = 3;

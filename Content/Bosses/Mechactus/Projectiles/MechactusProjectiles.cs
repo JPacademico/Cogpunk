@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
@@ -80,7 +81,7 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 	/// short slow-motion pulse so players can read the gaps, and bursts into 6 spikes across the upper dome.
 	/// <para><c>ai[0]</c>, <c>ai[1]</c>: target ground X, Y. <c>ai[2]</c>: synced dome angle offset (-0.14..+0.14 rad).</para>
 	/// </summary>
-	public class MechactusMissile : CogpunkProjectile
+	public class MechactusMissile : CogpunkProjectile, ICutDetonation
 	{
 		public const int BlastWidth = 8 * 16;          // 8 tiles = 128 px
 		public const int BlastHeight = 6 * 16;         // 96 px above ground
@@ -92,6 +93,7 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 		public const float DomeSpikeSpeed = 9.2f;
 		public const float ArcPeakHeight = 360f;
 		public const float SignHeight = 76f;
+		public const int CutHalf = 12;                   // the drawn nuke's half size, for a blade (SkillCut)
 
 		// 6 upward dome angles (degrees, strictly in [-164, -16], never into the ground, with ~30-deg dodge gaps).
 		private static readonly float[] DomeAnglesDeg = { -162f, -131f, -102f, -78f, -49f, -18f };
@@ -151,6 +153,40 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 
 		public override bool CanHitPlayer(Player target) => Age >= FlightTicks;
 
+		private int DomeSpikeDamage() => MechactusSystem.TryGetBoss(out Mechactus b)
+			? ExpertStats.HostileProjectile(b.NPC, Mechactus.SpikeDamage)
+			: Math.Max(1, (int)Math.Round(Projectile.damage * (Mechactus.SpikeDamage / (float)Mechactus.MissileBlastDamage)));
+
+		/// <summary>0.27.0 (user, 2026-12-08: "if a projectile is explosive than destroying with any weapon skill still explodes it
+		/// and deals damage (so the skill isnt too strong)"): a weapon skill may cut the nuke in flight (<see cref="SkillCut"/>);
+		/// its box is the drawn nuke, not the blast zone its hitbox marks on the ground. Landed, it is the blast.</summary>
+		public bool CanBeCut => Age < FlightTicks;
+
+		public Rectangle CutBox {
+			get {
+				Vector2 at = MissileWorldPos(Math.Clamp(Age, 0, FlightTicks), out _);
+				return new Rectangle((int)at.X - CutHalf, (int)at.Y - CutHalf, CutHalf * 2, CutHalf * 2);
+			}
+		}
+
+		/// <summary>Server or singleplayer, cut in flight: the nuke goes off where it is, its full blast (<see cref="BlastWidth"/>
+		/// across, its own damage, reaching the cutter) and its <see cref="DomeSpikes"/> spikes thrown all round (in the air there
+		/// is no ground to shield the lower half).</summary>
+		public void DetonateWhenCut(Player cutter) {
+			Vector2 at = MissileWorldPos(Math.Clamp(Age, 0, FlightTicks), out _);
+			SkillCut.SpawnBlast(Projectile, at, Projectile.damage, BlastWidth * 0.5f, cutter);
+			if (Main.netMode != NetmodeID.MultiplayerClient) {
+				int spikeType = ModContent.ProjectileType<MechactusSpike>();
+				int spikeDamage = DomeSpikeDamage();
+				float offsetRad = MathHelper.Clamp(Projectile.ai[2], -0.14f, 0.14f);
+				for (int i = 0; i < DomeSpikes; i++) {
+					Vector2 vel = (offsetRad + MathHelper.TwoPi * i / DomeSpikes).ToRotationVector2() * DomeSpikeSpeed;
+					SafeSpawn.TryNewProjectile(Projectile.GetSource_FromAI(), at, vel, spikeType, spikeDamage, 1.5f, out _);
+				}
+			}
+			Projectile.Kill();
+		}
+
 		private Vector2 MissileWorldPos(int age, out float rotation) {
 			Vector2 dest = TargetGround;
 			Vector2 start = launchInitialized ? launchOrigin : dest - new Vector2(0f, ArcPeakHeight);
@@ -208,9 +244,7 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 
 				if (Main.netMode != NetmodeID.MultiplayerClient) {
 					int spikeType = ModContent.ProjectileType<MechactusSpike>();
-					int spikeDamage = MechactusSystem.TryGetBoss(out Mechactus b)
-						? ExpertStats.HostileProjectile(b.NPC, Mechactus.SpikeDamage)
-						: Math.Max(1, (int)Math.Round(Projectile.damage * (Mechactus.SpikeDamage / (float)Mechactus.MissileBlastDamage)));
+					int spikeDamage = DomeSpikeDamage();
 					float offsetRad = MathHelper.Clamp(Projectile.ai[2], -0.14f, 0.14f);
 					Vector2 spawnAt = ground - new Vector2(0f, 14f);
 					for (int i = 0; i < DomeSpikes; i++) {

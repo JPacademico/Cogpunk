@@ -15,8 +15,9 @@ namespace Cogpunk.Content.Bosses.Jadey.Items
 	{
 		public const int StatueTicks = 150;
 		public const int CooldownTicks = 3 * 60 * 60;
+		public const int RecoveryHeal = 50;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(StatueTicks / 60f, CooldownTicks / 3600);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(StatueTicks / 60f, CooldownTicks / 3600, RecoveryHeal);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;

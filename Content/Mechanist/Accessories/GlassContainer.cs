@@ -1,3 +1,4 @@
+using Cogpunk.Core.Systems;
 using Terraria;
 using Terraria.ID;
 
@@ -13,7 +14,7 @@ namespace Cogpunk.Content.Mechanist.Accessories
 	{
 		public const int Capacity = 15;
 		public const int ChestChance = 10;               // percent of plain Wooden Chests
-		public const int GlassCost = 8, TinCost = 2;
+		public const int GlassCost = 8, BarCost = 2;      // 0.27.0: any Copper Bar, Copper or Tin (was Tin only)
 
 		public override int SteamCapacity => Capacity;
 
@@ -28,7 +29,7 @@ namespace Cogpunk.Content.Mechanist.Accessories
 		public override void AddRecipes() {
 			CreateRecipe()
 				.AddIngredient(ItemID.Glass, GlassCost)
-				.AddIngredient(ItemID.TinBar, TinCost)
+				.AddRecipeGroup(VanillaRecipeGroups.CopperBar, BarCost)
 				.AddTile(TileID.WorkBenches)
 				.Register();
 		}

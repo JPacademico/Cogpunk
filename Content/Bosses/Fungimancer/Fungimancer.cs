@@ -49,7 +49,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public enum Phase { Intro, Idle, Spores, Orbit, Channel, Fan, Missile, Stunned, Leave, Dying, Prism, Teleport }
 
 		// stats (Expert)
-		public const int ExpertLife = 105300;                             // Duke Fishron's Expert 78000 + 35%
+		public const int ExpertLife = 113724;                             // Duke Fishron's Expert 78000 + 35% = 105300; 0.28.0: +8% (user: "increase all bosses health by 8%")
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 50;                                // Duke Fishron's
 		public const int RainDamage = 50, CloudDamage = 40, LaserDamage = 110, BurpDamage = 70, SporeDamage = 140, FanDamage = 120,

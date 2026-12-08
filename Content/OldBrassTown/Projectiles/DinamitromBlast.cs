@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -20,7 +21,7 @@ namespace Cogpunk.Content.OldBrassTown.Projectiles
 	/// from its centre, then <see cref="R.BlastFrames"/> frames of fireball, splinters of stave and hoop, and smoke,
 	/// faded in code. Hostile effects in the Ember and Steam ramps. Built like the Boombot's blast.
 	/// </summary>
-	public class DinamitromBlast : CogpunkProjectile
+	public class DinamitromBlast : CogpunkProjectile, IBlastProjectile
 	{
 		public const float Radius = 64f;
 		public const int HurtTicks = 3;

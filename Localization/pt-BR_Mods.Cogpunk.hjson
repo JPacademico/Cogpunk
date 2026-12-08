@@ -345,8 +345,8 @@ Items: {
 		Tooltip:
 			'''
 			Invoca um Alarmobô que segue você e nunca para de tocar
-			Todo jogador a até {2} blocos dele ganha {0}% de velocidade de movimento e {1}% de velocidade de ataque
-			Vários Alarmobôs se acumulam
+			Jogadores a até {2} blocos ganham {0}% de velocidade de movimento e {1}% de velocidade de ataque por Alarmobô
+			O dano de invocação do invocador fortalece cada bônus em até {3}%
 			'Ele só queria avisar alguém'
 			'''
 	}
@@ -504,6 +504,15 @@ Items: {
 			'''
 			Usa gel como munição para borrifar piche desacelerador
 			Segure o botão direito para carregar uma bola de piche perfurante
+			'''
+	}
+
+	Cogwhip: {
+		DisplayName: Chicote de Engrenagem
+		Tooltip:
+			'''
+			{0} de dano de marcação para invocações
+			Suas invocações vão focar nos inimigos atingidos
 			'''
 	}
 
@@ -958,6 +967,7 @@ Items: {
 			'''
 			Um golpe que mataria você o transforma numa estátua de jade por {0} segundos
 			A estátua não sofre dano, mas os golpes ainda a empurram
+			Restaura {2} de vida quando a estátua se quebra
 			Recarrega por {1} minutos depois de salvar você
 			'''
 	}
@@ -1124,6 +1134,7 @@ Items: {
 			'''
 			Dispara balas de latão ricocheteantes e recarrega a cada {0} tiros, ou se completa após {4} segundos sem atirar
 			Botão direito para cortar e destruir projéteis inimigos
+			Explosivos cortados ainda explodem
 			'O sonho de todo fora da lei: nunca ficar sem balas'
 			'''
 	}
@@ -1132,7 +1143,7 @@ Items: {
 		DisplayName: Espada Molamecânica
 		Tooltip:
 			'''
-			Segure o botão direito para dar corda num golpe pesado
+			Segure o botão direito para carregar um golpe pesado de até {1:0.#}× o dano
 			Abates totalmente carregados desaceleram o tempo
 			'Cada engrenagem bem apertada, cada dente afiado'
 			'''
@@ -1293,6 +1304,17 @@ Items: {
 		Tooltip: Dispara {0} faíscas vivas em um cone curto
 	}
 
+	Hellsparkler: {
+		DisplayName: Espalha-Faísca Infernal
+		Tooltip:
+			'''
+			Dispara {0} faíscas vivas em um cone curto
+			Botão direito para cortar com a baioneta e destruir projéteis inimigos por {1} de vapor
+			Explosivos cortados ainda explodem
+			'A lanterna queima pedra infernal'
+			'''
+	}
+
 	Flintsword: {
 		DisplayName: Espada de Pederneira
 		Tooltip: Solta uma faísca viva sempre que a lâmina acerta um inimigo
@@ -1441,7 +1463,7 @@ Buffs: {
 
 	AlarmoboBuff: {
 		DisplayName: Alarmobô
-		Description: "{0} Alarmobô por perto: +{1}% de velocidade de movimento, +{2}% de velocidade de ataque"
+		Description: "{0} Alarmobô por perto: +{1:0.#}% de velocidade de movimento, +{2:0.#}% de velocidade de ataque"
 	}
 
 	TarSlimeBuff: {
@@ -1859,6 +1881,7 @@ Projectiles: {
 	TarShowerBigGlob.DisplayName: Bolotona de Piche
 	TarStain.DisplayName: Mancha de Piche
 	TarWhipProjectile.DisplayName: Chicote de Piche
+	CogwhipProjectile.DisplayName: Chicote de Engrenagem
 	SplasherWater.DisplayName: Água
 	SpringPunch.DisplayName: Soco de Mola
 	RustyBullet.DisplayName: Bala Enferrujada
@@ -1893,6 +1916,8 @@ Projectiles: {
 	JadeFoxPet.DisplayName: Espírito de Jade
 	CalcifiedBone.DisplayName: Osso
 	BanditsSlash.DisplayName: Sonho do Bandido
+	HellsparklerSlash.DisplayName: Espalha-Faísca Infernal
+	SkillCutBlast.DisplayName: Explosivo Cortado
 	CogspringSlam.DisplayName: Golpe Molamecânico
 	SmokerSmoke.DisplayName: Fuligem
 	JadeRefractorBeam.DisplayName: Refrator de Jade
@@ -2009,6 +2034,7 @@ WorldGen: {
 	Coghaven: Erguendo um palácio de jade nas nuvens
 	Jade: Escondendo jade nas cavernas
 	FundamentalRuins: Afundando as Ruínas Fundamentais num ninho de aranhas
+	HiddenGrotto: Escavando uma gruta escondida sob a praia
 	SmokerBooks: Escondendo livros fumegantes no Submundo
 }
 
@@ -2096,6 +2122,8 @@ Secrets: {
 	RubbleClearedLeft: Escombros distantes cedem a oeste...
 	StonesAsleep: As Pedras Fundamentais voltam a adormecer...
 	StonesAligned: As cinco Pedras Fundamentais estão despertas.
+	RuinsWardsFall: As barreiras sobre as Ruínas Fundamentais caíram...
+	RuinsWardSay: Selado até que um guardião do Hardmode caia
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
 
@@ -2390,6 +2418,11 @@ Research: {
 		PenetratingThorns: {
 			DisplayName: Espinhos Perfurantes
 			Description: Seus projéteis de cacto atravessam mais um inimigo e ganham 5 de penetração de armadura
+		}
+
+		ToxicSpikes: {
+			DisplayName: Espinhos Tóxicos
+			Description: Projéteis de espinhos de cacto envenenam inimigos por 2 segundos
 		}
 
 		CausesAutism: {

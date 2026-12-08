@@ -210,7 +210,7 @@ namespace Cogpunk.Content.Research
 		public const int CalcifiedDamage = 40;
 		// Keep the former recipe node's saved name and position in the sync mask.
 		public const string CactusHandling = "Mandacaru", PenetratingThorns = "PenetratingThorns",
-			JadeInfusedThorns = "JadeInfusedThorns", SecondWind = "SecondWind";
+			JadeInfusedThorns = "JadeInfusedThorns", SecondWind = "SecondWind", ToxicSpikes = "ToxicSpikes";
 
 		public const int MaxNodes = 256;                       // the sync carries at most this many bits
 
@@ -539,7 +539,7 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				// Spark chain 3/3: "induced combustion that makes so enemies burst sparks when killed (2-4 sparks arround it at random)"
-				Name = InducedCombustion, Branch = ResearchBranch.Sparks, Column = 5, Row = 0, Cost = 1, IconItem = ItemID.LivingFireBlock,
+				Name = InducedCombustion, Branch = ResearchBranch.Sparks, Column = 5, Row = 0, Cost = 2, IconItem = ItemID.LivingFireBlock,
 				Requires = new[] { BetterSparks }, Links = new[] { BetterSparks },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledWithSpark,
 			});
@@ -757,6 +757,11 @@ namespace Cogpunk.Content.Research
 					new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal"),
 					new ResearchItemCost(static item => item.type == ItemID.FallenStar, 1, "FallenStar"),
 				},
+			});
+			Add(new ResearchNode {
+				Name = ToxicSpikes, Branch = ResearchBranch.Cactus, Column = -5, Row = 0, Cost = 2, IconItem = ItemID.Stinger,
+				Requires = new[] { PenetratingThorns }, Links = new[] { PenetratingThorns },
+				Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
 			});
 		}
 

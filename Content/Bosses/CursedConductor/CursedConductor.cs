@@ -48,7 +48,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 
 		// 0.10.1 (user, 2026-12-02: "nerf cursed conductor as it should have a bit less health than wall of flesh (1000 less
 		// health)"): the Wall of Flesh's Expert life with Cogpunk's boost (11200 x VanillaBossScaling.Boost = 12544) less 1000
-		public const int ExpertLife = 11544;
+		public const int ExpertLife = 12468;                       // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 11544
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 14;
 		// 0.10.1 (user, 2026-12-02: "reduce a bit the damage from the projectiles and ghost as the train has to be the main

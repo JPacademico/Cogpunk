@@ -34,7 +34,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 	{
 		public enum Phase { Intro, Idle, Whip, Zone, Channel, Laser, Leave, Dying, Statue }
 
-		public const int ExpertLife = 12300;
+		public const int ExpertLife = 14612;                       // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 13530
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 14;
 		public const int DartDamage = 90, LaserDamage = 30;                 // "high damage", "small damage" (Expert)

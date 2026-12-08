@@ -21,6 +21,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	/// </summary>
 	public class TarShower : CogpunkItem, ISteamSkill
 	{
+		public const int Damage = 24;
 		public const int UseTime = 8, UseAnimationTicks = 32;
 		public const int MaxChargeTicks = 150;
 		public const float MaxChargeMultiplier = 3f;
@@ -43,7 +44,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		}
 
 		public override void SetDefaults() {
-			Item.damage = 8;
+			Item.damage = Damage;
 			Item.knockBack = 0.5f;
 			Item.DamageType = DamageClass.Ranged;
 			Item.useStyle = ItemUseStyleID.Shoot;

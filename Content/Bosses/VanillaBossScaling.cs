@@ -19,10 +19,16 @@ namespace Cogpunk.Content.Bosses
 	/// <see cref="VanillaBossProjectileScaling"/> boosts each hostile projectile a boosted boss part spawns.</para>
 	/// <para>Scope: the main progression bosses and the parts that hit or take their damage (King Slime to Moon Lord,
 	/// Deerclops and Queen Slime included); not their minions (Servants, Probes, Bees, the Hungry) nor event bosses.</para>
+	/// <para>0.28.0 (user, 2026-12-08: "increase all bosses health by 8% (except worm bosses and moonlord)"): life takes <see
+	/// cref="LifeExtra"/> more on top of <see cref="Boost"/> (x1.2096 of vanilla's), except the worms (the Eater of Worlds, the
+	/// Destroyer) and Moon Lord's parts, which keep x1.12; damage stays at <see cref="Boost"/>. Cogpunk's own bosses carry the
+	/// 8% in their Expert life.</para>
 	/// </summary>
 	public class VanillaBossScaling : GlobalNPC
 	{
 		public const float Boost = 1.12f;
+		/// <summary>0.28.0: the extra life every boss gets, the worms and Moon Lord excepted (<see cref="NoExtraLife"/>).</summary>
+		public const float LifeExtra = 1.08f;
 
 		private static readonly int[] BoostedTypes = {
 			NPCID.KingSlime, NPCID.EyeofCthulhu, NPCID.EaterofWorldsHead, NPCID.EaterofWorldsBody, NPCID.EaterofWorldsTail,
@@ -35,26 +41,42 @@ namespace Cogpunk.Content.Bosses
 			NPCID.MoonLordFreeEye,
 		};
 
+		/// <summary>The parts that keep x1.12 life (0.28.0): the worm bosses and Moon Lord.</summary>
+		private static readonly int[] NoExtraLife = {
+			NPCID.EaterofWorldsHead, NPCID.EaterofWorldsBody, NPCID.EaterofWorldsTail, NPCID.TheDestroyer, NPCID.TheDestroyerBody,
+			NPCID.TheDestroyerTail, NPCID.MoonLordCore, NPCID.MoonLordHead, NPCID.MoonLordHand, NPCID.MoonLordFreeEye,
+		};
+
 		private static bool[] boosted;
+		private static bool[] extraLife;
 
 		/// <summary>True for a vanilla boss part this boost covers (any id is safe to ask).</summary>
 		public static bool Boosts(int type) => boosted != null && type >= 0 && type < boosted.Length && boosted[type];
 
 		public override void Load() {
 			boosted = new bool[NPCID.Count];
+			extraLife = new bool[NPCID.Count];
 			foreach (int type in BoostedTypes) {
 				boosted[type] = true;
+				extraLife[type] = true;
+			}
+			foreach (int type in NoExtraLife) {
+				extraLife[type] = false;
 			}
 		}
 
 		public override void Unload() {
 			boosted = null;
+			extraLife = null;
 		}
+
+		/// <summary>The life multiplier of a boosted part: x1.12, and x1.08 more unless it is a worm's or Moon Lord's.</summary>
+		public static float LifeBoost(int type) => extraLife != null && type >= 0 && type < extraLife.Length && extraLife[type] ? Boost * LifeExtra : Boost;
 
 		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) => Boosts(entity.type);
 
 		public override void SetDefaults(NPC npc) {
-			npc.lifeMax = Math.Max(1, (int)Math.Round(npc.lifeMax * Boost));
+			npc.lifeMax = Math.Max(1, (int)Math.Round(npc.lifeMax * LifeBoost(npc.type)));
 			npc.damage = (int)Math.Round(npc.damage * Boost);
 		}
 	}

@@ -15,8 +15,8 @@ namespace Cogpunk.Content.MechArmy.Minions
 	/// dropped in the world): a summon item for an <see cref="AlarmoboMinion"/>, one minion slot. The little alarm
 	/// box follows its owner and never fights; every player within <see cref="NPCs.AnnoyOTron.AlarmRange"/> of it
 	/// moves <see cref="AlarmPlayer.MoveSpeedPerAlarm"/>% faster and attacks <see
-	/// cref="AlarmPlayer.AttackSpeedPerAlarm"/>% faster, stacking with every Alarmobô in range (<see
-	/// cref="AlarmPlayer"/>). Set up like the Mice-bot (ExampleMod 1.4.4 <c>ExampleSimpleMinionItem</c>), spawned
+	/// cref="AlarmPlayer.AttackSpeedPerAlarm"/>% faster before scaling. Auras scale from their summoners' summon
+	/// damage and stack within range (<see cref="AlarmPlayer"/>). Set up like the Mice-bot (ExampleMod 1.4.4 <c>ExampleSimpleMinionItem</c>), spawned
 	/// through SafeSpawn. No damage: it is pure support.
 	/// </summary>
 	public class AlarmHead : CogpunkItem
@@ -27,7 +27,7 @@ namespace Cogpunk.Content.MechArmy.Minions
 		public static int DroppedFlag { get; private set; } = -1;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(AlarmPlayer.MoveSpeedPerAlarm, AlarmPlayer.AttackSpeedPerAlarm,
-			(int)(NPCs.AnnoyOTron.AlarmRange / 16f));
+			(int)(NPCs.AnnoyOTron.AlarmRange / 16f), AlarmPlayer.MaxScalePercent);
 
 		public override void Load() {
 			DroppedFlag = WorldFlagSystem.Register("DroppedAlarmHead");
@@ -66,7 +66,8 @@ namespace Cogpunk.Content.MechArmy.Minions
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			player.AddBuff(Item.buffType, 2);
-			SafeSpawn.TryNewProjectile(source, position, velocity, type, 0, 0f, out _, player.whoAmI);
+			SafeSpawn.TryNewProjectile(source, position, velocity, type, 0, 0f, out _, player.whoAmI,
+				ai1: AlarmPlayer.ScalePercent(player.GetTotalDamage(DamageClass.Summon)));
 			return false;
 		}
 	}

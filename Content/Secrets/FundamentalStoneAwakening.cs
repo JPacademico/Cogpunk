@@ -20,6 +20,9 @@ namespace Cogpunk.Content.Secrets
 	/// <para>The server decides (a client's touch is a <see cref="StoneTouchPacket"/>, checked: that stone at that
 	/// spot, the sender alive within reach); the stones' states are world flags (saved by name, sent with the world
 	/// data).</para>
+	/// <para>Offerings: a Honeyfin lying by Westworld's stone; any pet's item (a vanity or a light pet) lying by the Hidden
+	/// Grotto's (0.28.0, user: "then to activate it the player has to give it one of any pet iten"). Each is taken only
+	/// when its stone is the next to wake (unsealed, asleep): out of turn it is left where it lies, as the fish is.</para>
 	/// </summary>
 	public sealed class FundamentalStoneAwakening : ModSystem
 	{
@@ -144,20 +147,20 @@ namespace Cogpunk.Content.Secrets
 			}
 		}
 
-		/// <summary>Server or singleplayer: a Honeyfin lying next to Westworld's stone (unsealed, asleep) is taken, and the
-		/// stone wakes.</summary>
+		/// <summary>Server or singleplayer: the offering lying next to the stone that wakes next (unsealed, asleep) is taken,
+		/// and the stone wakes: a Honeyfin for Westworld's, a pet's item for the Hidden Grotto's.</summary>
 		public override void PostUpdateWorld() {
 			if (++scanTimer < ScanTicks) {
 				return;
 			}
 			scanTimer = 0;
-			int sun = FundamentalStones.Westworld;
-			if (Awake(sun) || FundamentalStones.Sealed(sun) || Next != sun) {
+			int next = Next;
+			if ((next != FundamentalStones.Westworld && next != FundamentalStones.Grotto) || Awake(next) || FundamentalStones.Sealed(next)) {
 				return;
 			}
 			for (int i = 0; i < Main.maxItems; i++) {
 				Item item = Main.item[i];
-				if (!item.active || item.type != ItemID.Honeyfin || item.stack <= 0 || !StoneNear(item.Center, sun)) {
+				if (!item.active || item.stack <= 0 || !IsOffering(item, next) || !StoneNear(item.Center, next)) {
 					continue;
 				}
 				if (--item.stack <= 0) {
@@ -166,9 +169,22 @@ namespace Cogpunk.Content.Secrets
 				if (Main.netMode == NetmodeID.Server) {
 					NetMessage.SendData(MessageID.SyncItem, -1, -1, null, i);
 				}
-				TryWake(sun);
+				TryWake(next);
 				return;
 			}
+		}
+
+		/// <summary>What stone <paramref name="stone"/> takes: a Honeyfin (Westworld's), any pet's item (the grotto's: an item
+		/// that gives a vanity or light pet's buff).</summary>
+		public static bool IsOffering(Item item, int stone) => stone switch {
+			FundamentalStones.Westworld => item.type == ItemID.Honeyfin,
+			FundamentalStones.Grotto => IsPetItem(item),
+			_ => false,
+		};
+
+		public static bool IsPetItem(Item item) {
+			int buff = item.buffType;
+			return buff > 0 && buff < Main.vanityPet.Length && buff < Main.lightPet.Length && (Main.vanityPet[buff] || Main.lightPet[buff]);
 		}
 
 		/// <summary>Stone <paramref name="stone"/> stands within <see cref="FishReachX"/> x <see cref="FishReachY"/> tiles of

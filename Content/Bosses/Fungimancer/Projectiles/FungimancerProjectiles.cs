@@ -1,5 +1,6 @@
 using System;
 using Cogpunk.Content.Bosses.Fungimancer.Polymorph;
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -126,7 +127,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// <see cref="MushroomBlast"/> of its own damage. The fuse is its last <see cref="FuseTicks"/> ticks: it slows to a
 	/// hover, flashes and shows the blast's reach (a dashed ring in the hostile ember colours) before it goes.</para>
 	/// </summary>
-	public class MushroomMissile : CogpunkProjectile
+	public class MushroomMissile : CogpunkProjectile, ICutDetonation
 	{
 		public const int Life = 360, MaxBounces = 3, Headings = 16, Cell = 32, Stride = 34;
 		public const float Speed = 12f;
@@ -222,6 +223,18 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		/// <summary>Its touch is the blast's (it bursts on contact): never a hit of its own.</summary>
 		public override bool CanHitPlayer(Player target) => false;
 
+		/// <summary>0.27.0 (user, 2026-12-08: "if a projectile is explosive than destroying with any weapon skill still explodes it
+		/// and deals damage"): a weapon skill that cuts it (<see cref="SkillCut"/>) sets it off where it is, fired or still at her
+		/// hand: it counts as fired, so its death's blast goes off (<see cref="OnKill"/>).</summary>
+		public bool CanBeCut => true;
+
+		public Rectangle CutBox => Projectile.Hitbox;
+
+		public void DetonateWhenCut(Player cutter) {                     // its blast's 125 px take in any cutter
+			Projectile.ai[0] = 0f;
+			Projectile.Kill();
+		}
+
 		public override bool OnTileCollide(Vector2 oldVelocity) {
 			Projectile.ai[2]++;
 			if (Projectile.ai[2] > MaxBounces) {
@@ -304,7 +317,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// (<c>MushroomBlast.png</c>, <see cref="Frames"/> frames of <see cref="FrameTicks"/> ticks, 2 columns), the bang,
 	/// a shake for whoever is near and a flash of light. Spawned by the server with the missile's damage.
 	/// </summary>
-	public class MushroomBlast : CogpunkProjectile
+	public class MushroomBlast : CogpunkProjectile, IBlastProjectile
 	{
 		public const float Radius = 125f;
 		public const int Frames = 6, FrameTicks = 3, Life = Frames * FrameTicks + 2, HurtTicks = 5;
@@ -562,7 +575,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// cref="StunTicks"/>. Each client near it sees the white flash (<see cref="ScreenFlash"/>) and hears the
 	/// ringing over muffled sound (<see cref="SoundMuffle"/>).
 	/// </summary>
-	public class ChannelBlast : CogpunkProjectile
+	public class ChannelBlast : CogpunkProjectile, IBlastProjectile
 	{
 		public const int Life = 8, StunTicks = 90;
 		public const float HalfWidth = 1000f, HalfHeight = 640f;

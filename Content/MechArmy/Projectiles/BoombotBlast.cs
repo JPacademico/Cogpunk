@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -20,7 +21,7 @@ namespace Cogpunk.Content.MechArmy.Projectiles
 	/// throws them away from its centre. Then <see cref="R.BlastFrames"/> frames of fireball and smoke, fading in
 	/// code. Hostile effects in the ember and steam ramps.
 	/// </summary>
-	public class BoombotBlast : CogpunkProjectile
+	public class BoombotBlast : CogpunkProjectile, IBlastProjectile
 	{
 		public const float Radius = 48f;
 		public const int HurtTicks = 3;

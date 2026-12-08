@@ -31,6 +31,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public const int SlamSteam = 10;
 		public const int ChargeTicks = 120;
 		public const float MaxMultiplier = 4f;
+		public const float ChargedDamageMultiplier = 1.2f;
 		public const int BarCost = 12, CogCost = 18, ChainCost = 8;
 
 		// the sprite (CogspringSword.png, 80x80; the grip on the blade's axis)
@@ -43,7 +44,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override decimal SteamCost => Steam;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(ChargeTicks / 60, (int)MaxMultiplier, SlamSteam);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(ChargeTicks / 60, MaxMultiplier * ChargedDamageMultiplier, SlamSteam);
 
 		public override void ModifyItemScale(Player player, ref float scale) => scale *= SwingPose.SwordScale;
 
@@ -172,7 +173,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// ai[2] the ticks since the slam began. The projectile's velocity carries the cursor direction while charging and
 	/// holds that direction through the strike. Charging: the blade rises behind the head (to <see cref="ChargeTo"/>), the core
 	/// brightens, and at full charge it flashes once and trembles; the owner lets go (or after <see cref="MaxHoldTicks"/>)
-	/// and its damage becomes the sword's times 1 + 3 x the charge. The slam: <see cref="SlamTicks"/> ticks from there to
+	/// and its damage becomes 120% of the sword's damage scaled by the charge (up to 4.8 times base damage).
+	/// The slam: <see cref="SlamTicks"/> ticks from there to
 	/// <see cref="SlamTo"/>, eased in (it gathers speed: faster than a swing's slash), every enemy the blade crosses hit once;
 	/// then it rests <see cref="SettleTicks"/> ticks. A fully charged slam that kills drops a <see cref="MetalClash"/> in boss
 	/// mode on the body: the clang, the camera punch and the slow motion on every side.
@@ -314,7 +316,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Item item = owner.HeldItem;
 			State = 1f;
 			Timer = 0f;
-			Projectile.damage = (int)Math.Round(owner.GetWeaponDamage(item) * (1f + (CogspringSword.MaxMultiplier - 1f) * c));
+			Projectile.damage = (int)Math.Round(owner.GetWeaponDamage(item)
+				* (1f + (CogspringSword.MaxMultiplier - 1f) * c) * CogspringSword.ChargedDamageMultiplier);
 			Projectile.knockBack = owner.GetWeaponKnockback(item) * (1f + c);
 			Projectile.CritChance = owner.GetWeaponCrit(item);
 			Projectile.netUpdate = true;

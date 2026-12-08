@@ -53,6 +53,8 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
+		public override void UpdateDead() => wasStatue = false;
+
 		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) => !dodgeable && Statue;
 
 		public override bool FreeDodge(Player.HurtInfo info) {
@@ -125,6 +127,12 @@ namespace Cogpunk.Content.Bosses.Jadey
 				return;
 			}
 			wasStatue = stone;
+			if (!stone && !Player.dead && Player.whoAmI == Main.myPlayer) {
+				int heal = Math.Min(JadeShaperPendant.RecoveryHeal, Player.statLifeMax2 - Player.statLife);
+				if (heal > 0) {
+					Player.Heal(heal);
+				}
+			}
 			if (Main.dedServ) {
 				return;
 			}

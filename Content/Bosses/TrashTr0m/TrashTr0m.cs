@@ -63,7 +63,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			Dying,
 		}
 
-		public const int ExpertLife = 5900;
+		public const int ExpertLife = 6372;                        // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 5900
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 12;
 		public const int ExpertContactDamage = 25;
