@@ -8,8 +8,9 @@ using Terraria.ModLoader.IO;
 namespace Cogpunk.Core.Systems
 {
 	/// <summary>
-	/// The world point the Mysterious Map's arrow leads to (player guidance towards a structure added in a later
-	/// update).
+	/// A saved world point for guidance arrows. Since 0.29.0 the Mysterious Map no longer reads it (it leads to the Fundamental
+	/// Ruins' own saved area, <c>Content/Junkyard/Map/MysteriousMapTarget</c>, because worlds without a saved target fell back
+	/// to the placeholder below, often Westworld's spot); the ruins' generation still records its arena here.
 	/// <para>The structure's own world generation will call <see cref="SetTarget"/> (server or world generation)
 	/// once it exists; until then, and in worlds made before it, <see cref="Target"/> is a <b>placeholder</b>
 	/// computed from the world's size alone: the cavern layer, <see cref="PlaceholderX"/> of the way across from the

@@ -68,6 +68,9 @@ RAMP = {
     "carmine": [(104, 28, 27), (158, 55, 56), (185, 68, 69), (232, 86, 86), (234, 139, 139)],
     "jadey_gold": [(39, 29, 20), (137, 113, 55), (164, 133, 52), (191, 154, 64), (223, 185, 78), (230, 213, 150), (246, 231, 161)],
     "jadey_jade": [(7, 48, 37), (18, 70, 58), (61, 162, 122), (93, 201, 140), (123, 217, 167), (196, 250, 214)],
+    # Rogue (2026-12-09, 0.29.0, the rat thief's cloak from the user's reference: a dusky violet the palette lacked; aether is
+    # too saturated, denim too blue, plum too red). Blue-violet shadows warming towards a mauve top.
+    "rogue": [(24, 19, 38), (40, 32, 62), (58, 47, 88), (84, 70, 120), (116, 100, 150), (152, 136, 176)],
 }
 WHITE = RAMP["steam"][3]
 COLOR_INDEX = {}

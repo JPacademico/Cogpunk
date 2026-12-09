@@ -59,8 +59,30 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 
 		public override void NetReceive(BinaryReader reader) => location = new Point(reader.ReadInt32(), reader.ReadInt32());
 
+		/// <summary>The trunk's bottom tile while the cactus stands there (0.29.0: it stands through the fight and goes up in
+		/// <see cref="MetalCactusDetonation"/> once Mechactus is dead). Every side: the location and the tiles are synced.</summary>
+		internal static bool TryGetStanding(out Point baseTile) {
+			MetalCactusSystem sys = ModContent.GetInstance<MetalCactusSystem>();
+			baseTile = sys?.location ?? Point.Zero;
+			return baseTile != Point.Zero && TileSafety.TryGetTile(baseTile.X, baseTile.Y, out Tile trunk, 2) && trunk.HasTile
+				&& trunk.TileType == ModContent.TileType<MetalCactusTile>();
+		}
+
+		/// <summary>True while the Metal Cactus stands (<see cref="TryGetStanding"/>).</summary>
+		internal static bool Standing => TryGetStanding(out _);
+
+		/// <summary>Server or singleplayer: the cactus is blown away (its tiles cleared and sent); its location stays, so it never
+		/// regrows (Mechactus is down by then).</summary>
+		internal static void Destroy() {
+			if (TryGetStanding(out Point baseTile)) {
+				ChopCactusAt(baseTile.X, baseTile.Y);
+			}
+		}
+
 		/// <summary>
-		/// Server or singleplayer: clears the Metal Cactus tiles when struck with a Meteor Hamaxe to summon Mechactus.
+		/// Server or singleplayer: clears the Metal Cactus tiles round <paramref name="hitX"/> (the saved trunk when it is within
+		/// 3 tiles). Before 0.29.0 a strike with the Meteor Hamaxe did this to summon Mechactus; now only
+		/// <see cref="Destroy"/> does, when the cactus blows up after the fight.
 		/// </summary>
 		internal static void ChopCactusAt(int hitX, int fallbackBaseY) {
 			if (Main.netMode == NetmodeID.MultiplayerClient) {
@@ -97,7 +119,8 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			if (Main.netMode == NetmodeID.MultiplayerClient || Main.GameUpdateCount % 120 != 0) {
 				return;
 			}
-			// Anti-softlock: if the party wiped before defeating Mechactus, regrow the Metal Cactus once no boss is active.
+			// Anti-softlock: if the party wiped before defeating Mechactus, regrow the Metal Cactus once no boss is active (worlds
+			// from before 0.29.0, where striking it chopped it down; it stands through the fight now).
 			if (location == Point.Zero || Bosses.Mechactus.MechactusSystem.Downed
 				|| NPC.AnyNPCs(ModContent.NPCType<Bosses.Mechactus.Mechactus>())) {
 				return;

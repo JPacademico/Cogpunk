@@ -724,6 +724,10 @@ namespace Cogpunk.Content.Research
 			if (wish != null && !Has(wish) && Coghaven.MakeAWishSystem.FoundPond(Player)) {
 				DiscoverSecret(wish);                                // 0.19.0: Make a Wish, found at Coghaven's koi pond
 			}
+			ResearchNode rat = ResearchNodes.Get(ResearchNodes.LootStolen);
+			if (rat != null && !Has(rat) && Secrets.RatThief.RatQuestSystem.Unlocked) {
+				DiscoverSecret(rat);                                 // 0.29.0: Loot Stolen, the Rat Note read in this world
+			}
 			CheckReveals();
 			if (Main.mouseItem != null && !Main.mouseItem.IsAir) {
 				Collected(Main.mouseItem.type);                      // items crafted or bought onto the cursor (bench, Dynasty Wood, etc.)

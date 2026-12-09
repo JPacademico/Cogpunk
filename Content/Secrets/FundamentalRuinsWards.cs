@@ -123,6 +123,22 @@ namespace Cogpunk.Content.Secrets
 			return geometry = true;
 		}
 
+		/// <summary>Tiles outside the ruins' boundary that <see cref="TryGetEntrance"/> puts its point (the doorway's mouth).</summary>
+		public const int EntranceLead = 3;
+
+		/// <summary>
+		/// The middle of entrance <paramref name="k"/> (0: the left, 1: the right) in world px, <see cref="EntranceLead"/> tiles
+		/// outside the ruins, where the way in starts (0.29.0: the Mysterious Map leads there). False without ruins.
+		/// </summary>
+		public static bool TryGetEntrance(int k, out Vector2 world) {
+			world = default;
+			if (k < 0 || k >= Count || !Geometry()) {
+				return false;
+			}
+			world = new Vector2((wardX[k] - wardIn[k] * EntranceLead) * 16f, (wardTop[k] + wardBottom[k]) * 8f);
+			return true;
+		}
+
 		/// <summary>The owner's client, after the player moved (<see cref="FundamentalRuinsWardPlayer"/>): a player who was outside
 		/// ward <paramref name="k"/>'s plane last tick and has reached it is thrown back out (one-way: coming from inside, it lets
 		/// them go). <paramref name="at"/>: where they touched it.</summary>

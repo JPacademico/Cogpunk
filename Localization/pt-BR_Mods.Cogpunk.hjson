@@ -1400,6 +1400,11 @@ Items: {
 			'''
 	}
 
+	RatNote: {
+		DisplayName: Bilhete do Rato
+		Tooltip: Um rato roubou seu saque! Talvez você consiga atraí-lo e pegá-lo
+	}
+
 	MechactusCore: {
 		DisplayName: Núcleo Mechactus
 		Tooltip:
@@ -1719,6 +1724,10 @@ NPCs: {
 		Bestiary: Um robô fora da lei de latão empoeirado que ainda assalta as ruas de Westworld. Atira assim que te vê, esvazia as seis câmaras do revólver enferrujado e depois foge para recarregar. Até um bandido sabe quando as balas acabaram.
 	}
 
+	RatThief: {
+		DisplayName: Rato Ladrão
+	}
+
 	WantedBandit: {
 		DisplayName: Bandido Procurado
 		Bestiary: O líder de um trio de foras da lei cujos rostos estampam cartazes de procurado. Nunca é visto no mesmo lugar dois dias seguidos.
@@ -1828,7 +1837,7 @@ NPCs: {
 	Mechactus: {
 		DisplayName: Mechactus
 		Epithet: O Saguaro de Ferro
-		Bestiary: Um colosso de guerra corcunda, de blindagem branca e luzes de flor de cacto, que cai dos céus sempre que o ferro meteórico ressoa contra o solitário cacto metálico do deserto. Suas metralhadoras Cak-ti gêmeas giram até as nervuras brilharem, uma bomba nuclear em forma de saguaro viaja no suporte das costas, e seu braço longo rastreia um alvo antes de disparar um espinho pressurizado que atravessa qualquer armadura. Quando acuado, decola em foguetes nos pés atrás de um escudo hexagonal até o gerador sobrecarregar.
+		Bestiary: Um colosso de guerra corcunda, de blindagem branca e luzes de flor de cacto, que cai dos céus sempre que o ferro meteórico ressoa contra o solitário cacto metálico do deserto. Suas metralhadoras Cak-ti gêmeas giram até as nervuras brilharem, uma bomba nuclear em forma de saguaro viaja no suporte das costas, e seu braço longo rastreia um alvo antes de disparar um espinho pressurizado letal. Quando acuado, decola em foguetes nos pés atrás de um escudo hexagonal até o gerador sobrecarregar.
 	}
 }
 
@@ -2036,6 +2045,7 @@ WorldGen: {
 	FundamentalRuins: Afundando as Ruínas Fundamentais num ninho de aranhas
 	HiddenGrotto: Escavando uma gruta escondida sob a praia
 	SmokerBooks: Escondendo livros fumegantes no Submundo
+	RatNote: Escondendo o bilhete de um rato na Masmorra
 }
 
 UI.BossDefeated: Derrotado
@@ -2126,6 +2136,13 @@ Secrets: {
 	RuinsWardSay: Selado até que um guardião do Hardmode caia
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
+
+	RatThief: {
+		Unlocked: "{0} leu o Bilhete do Rato. Missão secreta desbloqueada: Saque Roubado!"
+		Done: O rato ladrão foi pego! Missão secreta concluída: Saque Roubado.
+		RatKing: Em algum lugar lá embaixo, o Rei Rato ouviu falar de você...
+		Stole: O rato ladrão fugiu com {0}!
+	}
 
 	Wanted: {
 		Taken: "{0} arrancou um cartaz de procurado: Procurado: Trio Parada Dura!"
@@ -2333,6 +2350,11 @@ Research: {
 		GreenTarget: {
 			DisplayName: Alvo Verde
 			Description: Os espíritos da Moeda de Jade causam 50% a mais de dano a inimigos transformados em jade
+		}
+
+		LootStolen: {
+			DisplayName: Saque Roubado
+			Description: Um rato roubou seu saque! Talvez você consiga atraí-lo e pegá-lo
 		}
 
 		MakeAWish: {

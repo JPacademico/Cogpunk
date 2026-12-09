@@ -420,8 +420,7 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 	}
 
 	/// <summary>
-	/// Attack 6: Hyper-velocity piercing pressurized rail-spike fired from Mechactus's pop-up shoulder gun after
-	/// 1.2 s of perfect tracking + 0.3 s of locked aim. Deals hitkill if it connects (respecting dodges &amp; death-saves).
+	/// Attack 6: a lethal pressurized spike from Mechactus's far Cak-ti arm, after 1.2 s of tracking and 0.3 s of locked aim.
 	/// </summary>
 	public class MechactusPressurizedSpike : CogpunkProjectile
 	{

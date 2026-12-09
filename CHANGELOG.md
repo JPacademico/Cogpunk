@@ -4,6 +4,52 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.29.0 (2026-12-09)
+
+- **Mysterious Map** (user: "make so the misterious map now points to the fundamental ruins instead of westworld") — Its
+  arrow now reads the Fundamental Ruins' own saved area. Outside them it points at the nearer of their two entrances (the
+  wards' doorways), so the way leads to a door and not into their unbreakable walls; inside, at the sealed gate over the
+  arena. Before, any world without a saved map target fell back to a placeholder in the caverns, often Westworld's spot. In a
+  world without the ruins the arrow now turns slowly round the dial, lost.
+- **The Metal Cactus blows up after Mechactus** (user: "make so the metal cactus explodes after mechactus is defeated, and
+  when the smoke of the explosion settles it reveals the mechactus artifact accessory (ensure cool sharder animation for
+  this). this scene should happen right after mechactus defeat scene") — Striking the cactus with the Meteor Hamaxe no
+  longer chops it down: the meteor lands 12 tiles beside it, away from the striker, and the cactus stands through the
+  fight. When the death cinematic ends, the camera glides to the cactus; it heats from grey to glowing, shakes and beeps
+  faster for 1.6 s, then blows: a flash, a ring, its metal pieces flying (new gores cut from its own tile sheet) and a
+  pixel-art cloud of fire turning into desert dust (a new shader, `CactusBlast.fx`, drawn over everything so nothing shows
+  through it). The dust settles from the middle out, the Mechactus Core floats where the cactus stood, and rays of gold
+  and jade break out round it. The boss drops the core itself only when no cactus is standing (pod refights, older worlds).
+  A scene cut short by closing the world replays when a player next comes near.
+- **Secret quest chain, part one: Loot Stolen** (user: "add the first secret quest chain for our mod, one part on pre
+  hardmode, and last part on hardmode") —
+  - **The Rat Note**: one per world, alone in one untouched Locked Gold Chest of the Dungeon (never a biome chest, never the
+    chest holding the Shadow Key). Older worlds get it once, in a chest nobody has unlocked yet. Reading it (a consumable)
+    unlocks the quest for the world; its tooltip: "A rat stole your loot! Maybe you can lure and get him". The quest
+    appears in the Secrets tab of every character's research.
+  - **The lure**: a chest worth 1 platinum or more (coins at face value, items at their sell price) with every player
+    within 20 tiles invisible (the Invisibility buff, or vanilla stealth from Shroomite or Vortex armor or the Psycho
+    Knife). Held 3 s, it brings the **Rat Thief** (new, 0.75 of a player, drawn from the user's reference) digging out of
+    the floor beside the chest. He sneaks over and rummages.
+  - **Caught**: hit him within 8 s and he spins on you, stamps and shakes his fist under a bubble of grawlix, then digs
+    away and leaves 5 Platinum Coins: the quest is done and part two, **The Rat King** (Hardmode, a later update), is
+    unlocked. **Not caught**: he takes the chest's most valuable stack over his head and digs away with it; it is kept
+    in the rat's stash (saved, 40 at most) for The Rat King. The lure can be set again 20 s later.
+- **Palette**: a new "Rogue" ramp (the rat's dusky violet cloak).
+- **Previews**: `docs/media/2026-12-09_mechactus-cactus-reveal.gif`, `2026-12-09_quest-rat-thief.gif`,
+  `2026-12-09_quest-rat-thief-frames.png`.
+
+## 0.28.2 (2026-12-08)
+
+- **Mechactus** — The pressurized sniper spike is lethal on a landed hit again.
+
+## 0.28.1 (2026-12-08)
+
+- **Mechactus** — Reduced to 10,687 base Expert HP and 13 defense. The hover shield blocks 50% of incoming
+  damage, putting effective HP near 11,221 before defense, about 10% below the Cursed Conductor's 12,468.
+  Regular contact and rolling cacti deal 66 Expert damage, minigun spikes deal 42, and the ram deals 135.
+  The nuke and pressurized sniper spike deal 134 Expert damage, with the sniper hit now respecting armor.
+
 ## 0.28.0 (2026-12-08)
 
 - **Hidden Grotto** (user: "add a new structure for our mod called "hidden grotto" it should allways spawn under the right

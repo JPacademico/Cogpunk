@@ -6,8 +6,8 @@ namespace Cogpunk.Content.Junkyard.Map
 {
 	/// <summary>
 	/// Mysterious Map: found in the Junkyard Cache. While it is the held item, a brass compass arrow circles the player and
-	/// points the way to a structure that a later update adds (<see cref="Core.Systems.MapTargetSystem"/>; drawn by
-	/// <see cref="MysteriousMapArrowLayer"/>). It does nothing else.
+	/// points the way to the Fundamental Ruins (0.29.0: <see cref="MysteriousMapTarget"/>, their nearer entrance, or inside
+	/// them the sealed gate; drawn by <see cref="MysteriousMapArrowLayer"/>). It does nothing else.
 	/// </summary>
 	public class MysteriousMap : CogpunkItem
 	{

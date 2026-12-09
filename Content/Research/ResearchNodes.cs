@@ -144,6 +144,8 @@ namespace Cogpunk.Content.Research
 		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const string EliteSlayer = "EliteSlayer";
 		public const string TrioParadaDura = "TrioParadaDura";
+		// 0.29.0: the first secret quest chain, part one (Secrets.RatThief.RatQuestSystem); part two, The Rat King, comes later
+		public const string LootStolen = "LootStolen";
 		public const string Manamaxxing = "Manamaxxing";
 		// 0.18.0: the Jade Cursed Glaives' artifact chain (Bosses.Jadey.Weapons.JadeGlaiveResearch)
 		public const string Lapidate = "Lapidate", ThrowProficiency = "ThrowProficiency", JadeTreatment = "JadeTreatment";
@@ -671,6 +673,15 @@ namespace Cogpunk.Content.Research
 				Name = MakeAWish, Tab = SecretsTab, Column = 2, Row = 0, Record = true, IconItem = ItemID.PlatinumCoin,
 				Reveal = static _ => false,
 				Completed = static () => Coghaven.MakeAWishSystem.Done,
+			});
+			Add(new ResearchNode {
+				// 0.29.0 (user, 2026-12-08): "add the first secret quest chain for our mod ... to unlock this quest the player has to
+				// find a rat note inside a dungeon chest and use it ... the tootip should say "A rat stole your loot! Maybe you can lure
+				// and get him"". Filled in for every character of the world once the note is read (ResearchPlayer,
+				// Secrets.RatThief.RatQuestSystem.Unlocked); done when the rat thief is caught. Appended: an index is a sync bit.
+				Name = LootStolen, Tab = SecretsTab, Column = 3, Row = 0, Record = true,
+				IconItem = ModContent.ItemType<Secrets.RatThief.RatNote>(), Reveal = static _ => false,
+				Completed = static () => Secrets.RatThief.RatQuestSystem.Done,
 			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();

@@ -58,6 +58,9 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
 		public override bool Slope(int i, int j) => false;
 
+		/// <summary>0.29.0: while it blows up after Mechactus, <see cref="MetalCactusDetonation"/> draws it (shaking, glowing).</summary>
+		public override bool PreDraw(int i, int j, Microsoft.Xna.Framework.Graphics.SpriteBatch spriteBatch) => !MetalCactusDetonation.HidesCactus;
+
 		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
 			blockDamaged = false;
 			return false;

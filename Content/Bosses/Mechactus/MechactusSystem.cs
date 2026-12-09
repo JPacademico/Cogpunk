@@ -91,6 +91,8 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		public const int ScanUp = 20, ScanDown = 36;
 		public const float MeteorDropHeight = 860f;
 		public const float MeteorDropSlant = 200f;
+		public const int LandOffset = 12;      // tiles from the Metal Cactus to where the meteor lands (0.29.0)
+		public const int LandScan = 10;        // rows over and under the cactus's ground searched for that spot
 		private static readonly Color AwokenColor = new(175, 75, 255);
 
 		private static uint lastRequest;
@@ -148,7 +150,11 @@ namespace Cogpunk.Content.Bosses.Mechactus
 				}
 			}
 
-			MetalCactusSystem.ChopCactusAt(x, groundY - 1);
+			// 0.29.0 (user: "make so the metal cactus explodes after mechactus is defeated"): the cactus is no longer chopped down;
+			// it stands through the fight and blows up after it (MetalCactusDetonation). The meteor lands beside it, on the side
+			// away from the striker, so it neither buries the cactus nor lands on them.
+			int away = player.Center.X <= x * 16 + 8 ? 1 : -1;
+			FindLanding(x, groundY, away, out int landX, out int landY);
 			if (!MechactusSystem.Triggered) {
 				MechactusSystem.TriggeredFlag = true;
 				if (Main.netMode == NetmodeID.Server) {
@@ -157,7 +163,26 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			}
 
 			var source = new EntitySource_TileInteraction(player, x, y);
-			return SpawnMeteorDrop(source, x * 16 + 8, groundY * 16, playerIndex);
+			return SpawnMeteorDrop(source, landX * 16 + 8, landY * 16, playerIndex);
+		}
+
+		/// <summary>Ground <see cref="LandOffset"/> tiles from the cactus on side <paramref name="dir"/> (then the other side), the
+		/// first surface within <see cref="LandScan"/> rows of the cactus's ground; none: the cactus's own spot (before 0.29.0's).</summary>
+		private static bool FindLanding(int cactusX, int groundY, int dir, out int landX, out int landY) {
+			for (int side = 0; side < 2; side++) {
+				int lx = cactusX + (side == 0 ? dir : -dir) * LandOffset;
+				for (int k = 0; k <= LandScan * 2; k++) {
+					int y = groundY + (k % 2 == 0 ? k / 2 : -(k + 1) / 2);
+					if (TileSafety.InWorld(lx, y, 50) && IsSolidGround(lx, y) && !IsSolidGround(lx, y - 1)) {
+						landX = lx;
+						landY = y;
+						return true;
+					}
+				}
+			}
+			landX = cactusX;
+			landY = groundY;
+			return false;
 		}
 
 		public static bool CanUsePod(Player player) {

@@ -1,5 +1,4 @@
 using System;
-using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -11,13 +10,15 @@ namespace Cogpunk.Content.Junkyard.Map
 {
 	/// <summary>
 	/// The Mysterious Map's guidance arrow. Every player holding one shows it (the held item is synced); it is a
-	/// draw layer, so nothing runs on a dedicated server.
+	/// draw layer, so nothing runs on a dedicated server. It points where <see cref="MysteriousMapTarget"/> says (0.29.0: the
+	/// Fundamental Ruins); in a world without them it turns slowly round the dial, lost.
 	/// </summary>
 	public sealed class MysteriousMapArrowLayer : PlayerDrawLayer
 	{
 		public const int Directions = 16;
 		public const float Radius = 46f;
 		public const int FrameSize = 40, FrameStride = 42;
+		public const float LostSpin = 3f;                // headings a second while there is nothing to point at
 		private const float NearDistance = 60f * 16f;    // the pulse quickens inside this
 
 		private static Asset<Texture2D> arrow;
@@ -55,10 +56,18 @@ namespace Cogpunk.Content.Junkyard.Map
 			}
 			Player player = drawInfo.drawPlayer;
 			Vector2 centre = player.MountedCenter;
-			Vector2 toTarget = MapTargetSystem.TargetWorld - centre;
-			float distance = toTarget.Length();
-			float angle = distance > 1f ? MathF.Atan2(toTarget.Y, toTarget.X) : MathHelper.PiOver2;
-			int heading = ((int)MathF.Round(angle / MathHelper.TwoPi * Directions) % Directions + Directions) % Directions;
+			float distance;
+			int heading;
+			if (MysteriousMapTarget.TryGet(player, out Vector2 target)) {
+				Vector2 toTarget = target - centre;
+				distance = toTarget.Length();
+				float angle = distance > 1f ? MathF.Atan2(toTarget.Y, toTarget.X) : MathHelper.PiOver2;
+				heading = ((int)MathF.Round(angle / MathHelper.TwoPi * Directions) % Directions + Directions) % Directions;
+			}
+			else {
+				distance = float.MaxValue;
+				heading = (int)(Main.GlobalTimeWrappedHourly * LostSpin) % Directions;
+			}
 			float snapped = heading * MathHelper.TwoPi / Directions;
 			Vector2 world = centre + new Vector2(MathF.Cos(snapped), MathF.Sin(snapped)) * Radius;
 			Vector2 at = world - Main.screenPosition;

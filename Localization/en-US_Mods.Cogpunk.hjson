@@ -1400,6 +1400,11 @@ Items: {
 			'''
 	}
 
+	RatNote: {
+		DisplayName: Rat Note
+		Tooltip: A rat stole your loot! Maybe you can lure and get him
+	}
+
 	MechactusCore: {
 		DisplayName: Mechactus Core
 		Tooltip:
@@ -1719,6 +1724,10 @@ NPCs: {
 		Bestiary: An outlaw robot of dusty brass that still holds up the streets of Westworld. It shoots on sight, fans all six chambers of its rusty revolver, then turns tail and runs to reload. Even a bandit knows when it is out of bullets.
 	}
 
+	RatThief: {
+		DisplayName: Rat Thief
+	}
+
 	WantedBandit: {
 		DisplayName: Wanted Bandit
 		Bestiary: The leader of a trio of outlaws whose faces hang on wanted posters. Never seen in the same place two days running.
@@ -1828,7 +1837,7 @@ NPCs: {
 	Mechactus: {
 		DisplayName: Mechactus
 		Epithet: The Iron Saguaro
-		Bestiary: A hunched war-walker of white plating and cactus-flower lights that falls from the heavens whenever meteoric iron rings against the desert's lone metal cactus. Its twin Cak-ti miniguns spin up until their ribs glow, a saguaro-shaped nuke rides the rack on its back, and its long arm tracks a target before firing a pressurized spike through any armor. Cornered, it lifts off on foot rockets behind a hexagonal shield until the generator overloads.
+		Bestiary: A hunched war-walker of white plating and cactus-flower lights that falls from the heavens whenever meteoric iron rings against the desert's lone metal cactus. Its twin Cak-ti miniguns spin up until their ribs glow, a saguaro-shaped nuke rides the rack on its back, and its long arm tracks a target before firing a lethal pressurized spike. Cornered, it lifts off on foot rockets behind a hexagonal shield until the generator overloads.
 	}
 }
 
@@ -2036,6 +2045,7 @@ WorldGen: {
 	FundamentalRuins: Sinking the Fundamental Ruins into a spider nest
 	HiddenGrotto: Hollowing a hidden grotto under the shore
 	SmokerBooks: Hiding smoky books in the Underworld
+	RatNote: Hiding a rat's note in the Dungeon
 }
 
 UI.BossDefeated: Defeated
@@ -2126,6 +2136,13 @@ Secrets: {
 	RuinsWardSay: Sealed until a Hardmode guardian falls
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Ghedalari script. Some Fundamental Stone may teach you this word.
+
+	RatThief: {
+		Unlocked: "{0} read the Rat Note. Secret quest unlocked: Loot Stolen!"
+		Done: The rat thief was caught! Secret quest complete: Loot Stolen.
+		RatKing: Somewhere deep below, the Rat King has heard of you...
+		Stole: The rat thief made off with {0}!
+	}
 
 	Wanted: {
 		Taken: "{0} tore down a wanted poster: Procurado: Trio Parada Dura!"
@@ -2333,6 +2350,11 @@ Research: {
 		GreenTarget: {
 			DisplayName: Green Target
 			Description: The Jade Coin's spirits deal 50% more damage to enemies turned to jade
+		}
+
+		LootStolen: {
+			DisplayName: Loot Stolen
+			Description: A rat stole your loot! Maybe you can lure and get him
 		}
 
 		MakeAWish: {

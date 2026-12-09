@@ -62,8 +62,9 @@ namespace Cogpunk.Content.Dungeon
 			int placed = 0;
 			for (int i = 0; i < Main.maxChests; i++) {
 				Chest chest = Main.chest[i];
-				if (chest?.item == null || !IsLockedGold(chest.x, chest.y) || next(BagOfCogs.ChestOneIn) != 0) {
-					continue;
+				if (chest?.item == null || !IsLockedGold(chest.x, chest.y) || Secrets.RatThief.RatQuestSystem.HoldsNote(chest)
+					|| next(BagOfCogs.ChestOneIn) != 0) {
+					continue;                                              // 0.29.0: the Rat Note's chest holds the note alone
 				}
 				int count = Math.Min(chest.item.Length, Chest.maxItems);
 				for (int s = 0; s < count; s++) {

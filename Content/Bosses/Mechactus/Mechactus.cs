@@ -36,7 +36,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 	/// <item>Leap around a player dropping 3 rolling cacti.</item>
 	/// <item>1.0 s spin-up and 3.5 s barrage with two drifting safe corridors; ends in a 0.5 s vent (0.24.0).</item>
 	/// <item>0.8 s steam charge, then a one-screen ram.</item>
-	/// <item>The far Cak-ti arm tracks the target for 1.2 s, locks 0.3 s, fires the pressurized spike (hitkill).</item>
+	/// <item>The far Cak-ti arm tracks the target for 1.2 s, locks 0.3 s, and fires a lethal pressurized spike.</item>
 	/// <item>At 30% life: the shield hover; losing 5% max life breaks it into a 3 s stun.</item>
 	/// </list></para>
 	/// </summary>
@@ -58,16 +58,17 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			Dying,
 		}
 
-		// --- Balance (Expert-first, docs/balance/bosses.csv) ---
-		public const int ExpertLife = 34214;                       // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 31680
+		// Expert benchmark: roughly 90% of the Conductor's effective life and comparable attack damage.
+		// At 50% reduction, the shield adds about 5% of base life to the fight.
+		public const int ExpertLife = 10687;
 		public const float LifePerExtraPlayer = 0.35f;
-		public const int BaseDefense = 38;
-		public const int ExpertContactDamage = 110;
-		public const int DashContactDamage = 180;
-		public const int MissileBlastDamage = 180;
-		public const int SpikeDamage = 96;
-		public const int RollingCactusDamage = 140;
-		public const int PressurizedSpikeBaseDamage = 300;     // ModifyHitPlayer adds +999999 flat for hitkill
+		public const int BaseDefense = 13;
+		public const int ExpertContactDamage = 66;
+		public const int DashContactDamage = 135;
+		public const int MissileBlastDamage = 134;
+		public const int SpikeDamage = 42;
+		public const int RollingCactusDamage = 66;
+		public const int PressurizedSpikeBaseDamage = 134;
 
 		// --- Sizing & Pacing (0.24.0: the rig is 60% of v1's) ---
 		public const int HitboxWidth = R.BodyRight - R.BodyLeft;
@@ -132,17 +133,17 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		public const int DashBrakeTicks = 18;
 		public const int DashTotalTicks = DashChargeTicks + DashRamTicks + DashBrakeTicks;
 
-		// --- Attack 6: the far Cak-ti arm (1.2 s Perfect Tracking + 0.3 s Lock + Hitkill Spike) ---
+		// --- Attack 6: the far Cak-ti arm (1.2 s tracking, 0.3 s lock, pressurized spike) ---
 		public const int SniperTrackTicks = 72;
 		public const int SniperLockTicks = 18;
 		public const int SniperFireTick = SniperTrackTicks + SniperLockTicks;
 		public const int SniperTotalTicks = SniperFireTick + 22;
 		public const float PressurizedSpikeSpeed = 22f; // x3 updates/tick = 66 px/tick
 
-		// --- Attack 7: <=30% Life Shield Hover (90% DR, -5% HP break -> 3.0 s Stun) ---
+		// --- Attack 7: <=30% Life Shield Hover (50% DR, -5% HP break -> 3.0 s Stun) ---
 		public const float ShieldTriggerFraction = 0.30f;
 		public const float ShieldBreakFraction = 0.05f;
-		public const float ShieldDamageReduction = 0.90f;
+		public const float ShieldDamageReduction = 0.50f;
 		public const float HoverAltitude = 76f;        // 0.24.0: 112 -> 76 with the smaller body
 		public const int HoverRiseTicks = 30;
 		public const int StunDurationTicks = 180;
@@ -339,8 +340,12 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<MechactusBag>()));
 			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.CactusSchematic>());
 			// 0.24.0 (user: "once it is killed it should drop the mechactus artifact accessory"): once per world, like
-			// every artifact (ArtifactDropRule: never while one exists or lies dropped in the world).
-			npcLoot.Add(new Artifacts.ArtifactDropRule(ModContent.ItemType<MechactusCore>(), 1));
+			// every artifact (ArtifactDropRule: never while one exists or lies dropped in the world). 0.29.0 (user: "make so the
+			// metal cactus explodes after mechactus is defeated, and when the smoke of the explosion settles it reveals the
+			// mechactus artifact accessory"): while the Metal Cactus stands, the core comes out of it instead
+			// (Secrets.MetalCactus.MetalCactusDetonation, from OnKill); the boss drops it only when there is no cactus to blow.
+			npcLoot.Add(new Artifacts.ArtifactDropRule(ModContent.ItemType<MechactusCore>(), 1,
+				static _ => !Secrets.MetalCactus.MetalCactusSystem.Standing));
 			LeadingConditionRule classic = new(new Conditions.NotExpert());
 			MechactusBag.AddContents(classic);
 			npcLoot.Add(classic);
@@ -352,6 +357,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 
 		public override void OnKill() {
 			NPC.SetEventFlagCleared(ref MechactusSystem.DownedFlag, -1);
+			Secrets.MetalCactus.MetalCactusDetonation.Begin(NPC.Center);   // 0.29.0: right after the death cinematic
 		}
 
 		public override void BossHeadSlot(ref int index) {
@@ -890,7 +896,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		// =========================================================================
-		// Attack 6: the far Cak-ti arm (1.2 s Perfect Track + 0.3 s Lock + Hitkill)
+		// Attack 6: the far Cak-ti arm (1.2 s tracking, 0.3 s lock, pressurized spike)
 		// =========================================================================
 		private void UpdateSniperTracking() {
 			Player target = TargetPlayer;
@@ -956,7 +962,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		// =========================================================================
-		// Attack 7: <=30% Life Overdrive Shield Hover (90% DR, -5% HP break -> 3.0 s Stun)
+		// Attack 7: <=30% Life Overdrive Shield Hover (50% DR, -5% HP break -> 3.0 s Stun)
 		// =========================================================================
 		private void RunShieldHover(int t) {
 			NPC.velocity = Vector2.Zero;
