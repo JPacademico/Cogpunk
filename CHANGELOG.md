@@ -4,6 +4,26 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.33.0 (2026-12-09)
+
+- **Honey Gelly** — Combine Royal Gel and Hive Pack at a Tinkerer's Workshop. Keeps Hive Pack's bee buffs and makes Royal Gel's slimes, ordinary bees, and hornets docile toward the wearer.
+
+## 0.32.2 (2026-12-09)
+
+- Fixed four tModLoader analyzer warnings by naming the existing tile, wall, and projectile ID boundaries.
+- The boss-loot check now recognizes the Trash-Tr0m bag's existing custom gold payout.
+- Kept the December 7–9 visual previews in `docs/media` and removed older exports. Older changelog entries may still name the previews they originally shipped with.
+
+## 0.32.1 (2026-12-09)
+
+- **Cogspring Whip** — Base damage rises from 23 to 28. Its cogs scale with the stronger lash.
+- **Tar Whip** — Base damage drops from 29 to 23 after rounding a 20% reduction. Each lash still applies Tar Plague for 2 seconds.
+
+## 0.32.0 (2026-12-09)
+
+- **Cogspring Whip** — After defeating Skeletron, combine the Cogwhip, 8 Tarnished Brass Bars and 25 Bones at an Anvil. The whip fires one randomly sized bouncing cog for every enemy struck.
+- **Smoker Book** — Base damage rises from 36 to 50 after rounding the 40% increase. Steam cost rises from 4 to 5 per cast.
+
 ## 0.31.3 (2026-12-09)
 
 - **Just the Tip** — Whip hits that connect with the final segment now get the same 25% damage bonus as spear-tip hits.

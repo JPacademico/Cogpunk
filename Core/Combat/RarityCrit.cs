@@ -36,7 +36,7 @@ namespace Cogpunk.Core.Combat
 		/// <summary>Deals damage when used: damage above 0 and a use style; not ammo, gear or something placed.</summary>
 		public static bool IsWeapon(Item item) {
 			return item.damage > 0 && item.useStyle != ItemUseStyleID.None && item.ammo == AmmoID.None && !item.accessory
-				&& item.headSlot < 0 && item.bodySlot < 0 && item.legSlot < 0 && item.createTile < 0 && item.createWall < 0;
+				&& item.headSlot < 0 && item.bodySlot < 0 && item.legSlot < 0 && item.createTile < TileID.Dirt && item.createWall < 0;
 		}
 
 		/// <summary>The base crit chance in percent (the player's Generic 4% included) for an item of this rarity.</summary>

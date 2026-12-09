@@ -23,7 +23,7 @@ Checks (FAIL exits 1; WARN is informational):
 3. FAIL: Item.NewItem / TryNewItem / QuickSpawnItem / DropItemInstanced in a boss's folder (outside world generation).
 4. FAIL: code anywhere in Content or Core assigning lastInteraction or playerInteraction.
 5. FAIL: a boss without NPCID.Sets.MPAllowedEnemies[Type] = true (it could not be summoned by a multiplayer client).
-6. WARN: no Classic drops under Conditions.NotExpert, or a bag without the boss's coins (CoinsBasedOnNPCValue).
+6. WARN: no Classic drops under Conditions.NotExpert, or a bag without a coin payout rule.
 """
 import argparse
 import os
@@ -33,6 +33,7 @@ import sys
 BOSS_RE = re.compile(r"NPC\.boss\s*=\s*true")
 CLASS_RE = re.compile(r"\bclass\s+(\w+)\b")
 BAG_RE = re.compile(r"ItemDropRule\.BossBag\s*\(\s*ModContent\.ItemType<(\w+)>\s*\(\s*\)\s*\)")
+COIN_PAYOUT_RE = re.compile(r"\b(?:ItemDropRule\.CoinsBasedOnNPCValue|EnemyCoinPayout\.HalfGoldRoll)\s*\(")
 SPAWN_RE = re.compile(r"\b(Item\.NewItem|TryNewItem|QuickSpawnItem|DropItemInstanced)\s*\(")
 INTERACTION_RE = re.compile(r"\b(lastInteraction|playerInteraction\s*\[[^\]]*\])\s*=[^=]")
 
@@ -95,8 +96,8 @@ def main():
                                         (r"ModifyItemLoot\s*\(", "ModifyItemLoot")):
                     if not re.search(pattern, bag_src):
                         fails.append("%s: bag %s lacks %s" % (name, bag.group(1), what))
-                if "CoinsBasedOnNPCValue" not in loot_text(bag_src, files_by_class):
-                    warns.append("%s: bag %s has no CoinsBasedOnNPCValue (the bag drop zeroes the boss's own coins; check its gold)"
+                if not COIN_PAYOUT_RE.search(loot_text(bag_src, files_by_class)):
+                    warns.append("%s: bag %s has no recognized coin payout rule (the bag drop zeroes the boss's own coins)"
                                  % (name, bag.group(1)))
         if not re.search(r"NPCID\.Sets\.MPAllowedEnemies\[Type\]\s*=\s*true", src):
             fails.append("%s: NPCID.Sets.MPAllowedEnemies[Type] is not set (a multiplayer client could not summon it)" % name)

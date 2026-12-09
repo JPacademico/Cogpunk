@@ -10,7 +10,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Scrap.Weapons
 {
 	/// <summary>A rope lash with a brass grip, collars and a weighted cog tip. Uses Terraria's whip motion and collision.</summary>
-	public sealed class CogwhipProjectile : CogpunkProjectile
+	public class CogwhipProjectile : CogpunkProjectile
 	{
 		public const int Segments = 20, TagTicks = 240;
 		public const float RangeMultiplier = 0.75f, MultihitFactor = 0.5f;
@@ -19,20 +19,24 @@ namespace Cogpunk.Content.Scrap.Weapons
 		private static readonly Vector2 Grip = new(8f, 8f);
 		private static readonly List<Vector2> points = new(Segments + 2);
 
+		protected virtual float LashRange => RangeMultiplier;
+		protected virtual float LashFalloff => MultihitFactor;
+		protected virtual int TagBuff => BuffID.BlandWhipEnemyDebuff;
+		protected virtual Color LashColor => RopeColor;
+
 		public override void SetStaticDefaults() => ProjectileID.Sets.IsAWhip[Type] = true;
 
 		public override void SetDefaults() {
 			Projectile.DefaultToWhip();
 			Projectile.WhipSettings.Segments = Segments;
-			Projectile.WhipSettings.RangeMultiplier = RangeMultiplier;
+			Projectile.WhipSettings.RangeMultiplier = LashRange;
 		}
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			Player owner = Main.player[Projectile.owner];
-			// Share the Leather Whip's tag and refresh its duration when swapping between the two whips.
-			target.AddBuff(BuffID.BlandWhipEnemyDebuff, TagTicks);
+			target.AddBuff(TagBuff, TagTicks);
 			owner.MinionAttackTargetNPC = target.whoAmI;
-			Projectile.damage = (int)(Projectile.damage * MultihitFactor);
+			Projectile.damage = (int)(Projectile.damage * LashFalloff);
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
@@ -43,11 +47,12 @@ namespace Cogpunk.Content.Scrap.Weapons
 			}
 			Texture2D sheet = TextureAssets.Projectile[Type].Value;
 			Texture2D pixel = TextureAssets.MagicPixel.Value;
+			Color lashColor = LashColor;
 			for (int i = 0; i < points.Count - 1; i++) {
 				Vector2 a = points[i];
 				Vector2 step = points[i + 1] - a;
 				Main.EntitySpriteDraw(pixel, a - Main.screenPosition, new Rectangle(0, 0, 1, 1),
-					Lighting.GetColor(a.ToTileCoordinates(), RopeColor), step.ToRotation() - MathHelper.PiOver2,
+					Lighting.GetColor(a.ToTileCoordinates(), lashColor), step.ToRotation() - MathHelper.PiOver2,
 					new Vector2(0.5f, 0f), new Vector2(2f, step.Length() + 1f), SpriteEffects.None);
 			}
 			int tip = points.Count - 1;

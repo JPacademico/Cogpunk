@@ -32,7 +32,7 @@ IL edits, detours or reflection (D0 rule 14, SKILL §3.8), so a vanilla or tModL
 Recommended next step: phase A of §6, with the switch defaulting to on. It is a server-side config option, so a server
 can turn it off.
 
-![The proposal: vanilla's arc and the same arc turned to the cursor](../media/2026-11-05_design-directional-melee-arcs.png)
+The [directional melee simulation](../../tools/sim/update_2026_11_05b_sim.py) can regenerate the comparison between vanilla's arc and the cursor-directed arc using `--only arcs`.
 
 ## 1. How vanilla melee works
 

@@ -64,6 +64,7 @@ def player():
 def scene_smoke(font):
     src = "Content/Mechanist/Weapons/SmokerBook.cs"
     speed, range_tiles = const(src, "Speed"), const(src, "RangeTiles")
+    damage, steam = const(src, "Damage"), const(src, "Steam")
     band_new, fade, spacing = const(src, "BandHeight"), const(src, "FadeTicks"), const(src, "PuffSpacing")
     young_ticks = const(src, "YoungTicks")
     move_ticks = int((range_tiles * 16 + speed - 1) // speed)
@@ -121,7 +122,7 @@ def scene_smoke(font):
                     img.alpha_composite(cell, (int(ax - cell.width / 2), int(ay - cell.height / 2)))
             text(img, (10, y0), label, f_big)
             text(img, (W - 120, ground + 3), "player 42 px", f_small, (140, 228, 88))
-        text(img, (10, 6), "Smoker Book 0.15.0: 4 steam (was 8), smoke ~ player height", f_big, (223, 185, 78))
+        text(img, (10, 6), f"Smoker Book: {damage:g} damage, {steam:g} steam per cast", f_big, (223, 185, 78))
         frames.append(img.resize((W * 2, H * 2), Image.NEAREST).convert("RGB"))
     out = OUT + "2026-12-03_weapon-smoker-book-smoke.gif"
     pal = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for f in frames]

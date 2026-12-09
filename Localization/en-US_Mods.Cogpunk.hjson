@@ -389,6 +389,15 @@ Items: {
 		Tooltip: "{0}% increased mechanist damage"
 	}
 
+	HoneyGelly: {
+		DisplayName: Honey Gelly
+		Tooltip:
+			'''
+			Makes most slimes, bees, and hornets docile toward you
+			Increases the strength of friendly bees
+			'''
+	}
+
 	StickySandals: {
 		DisplayName: Sticky Sandals
 		Tooltip:
@@ -529,6 +538,16 @@ Items: {
 			'''
 			{0} summon tag damage
 			Your summons will focus struck enemies
+			'''
+	}
+
+	CogspringWhip: {
+		DisplayName: Cogspring Whip
+		Tooltip:
+			'''
+			{0} summon tag damage
+			Your summons will focus struck enemies
+			Fires a bouncing cog of random size for each enemy struck
 			'''
 	}
 
@@ -1948,6 +1967,8 @@ Projectiles: {
 	MushroomBlast.DisplayName: Mushroom Blast
 	StarOfHonorStar.DisplayName: Sheriff's Star
 	BagOfCogsCog.DisplayName: Rusted Cog
+	CogspringWhipProjectile.DisplayName: Cogspring Whip
+	CogspringWhipCog.DisplayName: Rusted Cog
 	HandMadeBullet.DisplayName: Hand-made Slug
 	DrillerExtractorProjectile.DisplayName: Driller Extractor
 	WishTransform.DisplayName: Wish Transform

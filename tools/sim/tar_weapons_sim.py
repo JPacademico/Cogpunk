@@ -21,7 +21,7 @@ Writes:
                                         the full rim), the big glob arcing through both enemies, its 6-tile stain, a third
                                         enemy walking into it.
     <date>_weapon-tar-whip.gif          (2026-11-03, the set's numbers 2026-11-06) the Tar Whip's lash
-                                        (Projectile.FillWhipControlPoints replayed) on three walkers: 29, then -10% each, 2 s
+                                        (Projectile.FillWhipControlPoints replayed) on three walkers: 23, then -10% each, 2 s
                                         of Tar Plague; then in the Tyrant set: the cape's +12% faster lashes (the timers
                                         over enemies still show the weapon's 2 s plague).
 
@@ -632,7 +632,7 @@ def draw_whip(img, sheet_img, pts, sprite_dir):
 
 
 def scene_whip(out, font):
-    """Lashes at three walkers: 29 damage, -10% for each further enemy in one lash, the tag (+7 for minions), 2 s of Tar
+    """Lashes at three walkers with the current base damage, -10% for each further enemy, a +7 tag and 2 s of Tar
     Plague a lash. The Tyrant Cape makes whips 12% faster (27 ticks a lash instead of 30)."""
     import tartyrant_sim as tts
     sheet_img = load(D + "TarWhipProjectile.png")

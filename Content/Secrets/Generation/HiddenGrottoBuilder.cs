@@ -168,7 +168,7 @@ namespace Cogpunk.Content.Secrets.Generation
 
 		/// <summary>An older world: natural ground only (no player-placed wall, no block outside the natural ones).</summary>
 		private static bool Natural(Tile t) {
-			if (t.WallType > 0 && t.WallType < Main.wallHouse.Length && Main.wallHouse[t.WallType]) {
+			if (t.WallType != WallID.None && t.WallType < Main.wallHouse.Length && Main.wallHouse[t.WallType]) {
 				return false;
 			}
 			if (!t.HasTile) {

@@ -58,7 +58,7 @@ KW = consts(JUNK + "MetalWrench.cs", "Core/Combat/SlamSwing.cs")   # the slam an
 KF = consts(BOSS + "Projectiles/ConductorFlame.cs")
 _hold = re.search(r"Holdout = new\(([-\d.]+)f, ([-\d.]+)f\)", open(MECH + "CogLauncher.cs", encoding="utf-8").read())
 HOLDOUT = (float(_hold.group(1)), float(_hold.group(2)))
-_op = re.search(r"Opacity = \{([^}]*)\}", open(JUNK + "MetalWrenchSmearLayer.cs", encoding="utf-8").read())
+_op = re.search(r"Opacity = \{([^}]*)\}", open("Core/Combat/SlamSwing.cs", encoding="utf-8").read())
 SMEAR = [float(v.strip().rstrip("f")) for v in _op.group(1).split(",")]
 AETHER = (198, 189, 255)
 GHOST = (140, 201, 176)

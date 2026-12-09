@@ -205,7 +205,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 			for (int dy = 0; dy < 2; dy++) {
 				for (int dx = 0; dx < 2; dx++) {
 					Tile t = Main.tile[x + dx, y + dy];
-					if (t.HasTile || t.LiquidAmount > 0 || t.WallType <= 0 || t.WallType >= Main.wallHouse.Length || !Main.wallHouse[t.WallType]) {
+					if (t.HasTile || t.LiquidAmount > 0 || t.WallType == WallID.None || t.WallType >= Main.wallHouse.Length || !Main.wallHouse[t.WallType]) {
 						return false;
 					}
 				}

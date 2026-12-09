@@ -28,8 +28,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// </summary>
 	public class SmokerBook : MechanistWeapon
 	{
-		public const int Damage = 36, UseTime = 26;
-		public const int Steam = 4;
+		public const int Damage = 50, UseTime = 26;
+		public const int Steam = 5;
 		public const float Speed = 20f;                           // px a tick: "quick"
 		public const int RangeTiles = 22;
 		public const float MuzzleDistance = 18f;

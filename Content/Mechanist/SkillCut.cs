@@ -68,7 +68,7 @@ namespace Cogpunk.Content.Mechanist
 				return true;
 			}
 			bool[] set = ProjectileID.Sets.Explosive;
-			return p.type >= 0 && p.type < set.Length && set[p.type];
+			return p.type >= ProjectileID.None && p.type < set.Length && set[p.type];
 		}
 
 		/// <summary>An enemy projectile a skill may cut: active, hostile, harmful, not an explosion.</summary>

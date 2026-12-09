@@ -389,6 +389,15 @@ Items: {
 		Tooltip: "{0}% de dano de mecanista"
 	}
 
+	HoneyGelly: {
+		DisplayName: Gelatina de Mel
+		Tooltip:
+			'''
+			A maioria dos slimes, abelhas e vespas fica dócil perto de você
+			Fortalece as abelhas aliadas
+			'''
+	}
+
 	StickySandals: {
 		DisplayName: Sandálias Grudentas
 		Tooltip:
@@ -529,6 +538,16 @@ Items: {
 			'''
 			{0} de dano de marcação para invocações
 			Suas invocações vão focar nos inimigos atingidos
+			'''
+	}
+
+	CogspringWhip: {
+		DisplayName: Chicote de Mola Dentada
+		Tooltip:
+			'''
+			{0} de dano de marcação para invocações
+			Suas invocações vão focar nos inimigos atingidos
+			Dispara uma engrenagem ricocheteante de tamanho aleatório a cada inimigo atingido
 			'''
 	}
 
@@ -1948,6 +1967,8 @@ Projectiles: {
 	MushroomBlast.DisplayName: Explosão de Cogumelo
 	StarOfHonorStar.DisplayName: Estrela de Xerife
 	BagOfCogsCog.DisplayName: Engrenagem Enferrujada
+	CogspringWhipProjectile.DisplayName: Chicote de Mola Dentada
+	CogspringWhipCog.DisplayName: Engrenagem Enferrujada
 	HandMadeBullet.DisplayName: Balote Caseiro
 	DrillerExtractorProjectile.DisplayName: Extrator Perfurador
 	// WishTransform.DisplayName: Wish Transform
