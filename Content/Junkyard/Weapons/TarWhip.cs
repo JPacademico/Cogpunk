@@ -1,5 +1,4 @@
 using Cogpunk.Content.Junkyard.Items;
-using Cogpunk.Content.Junkyard.Tar;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ID;
@@ -15,7 +14,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	/// better than the Spinal Tap (decompiled 1.4.4 <c>Item.SetDefaults</c> case 5074: <c>DefaultToWhip(952, 27, 2f,
 	/// 5f)</c>; its whip: range x0.95, -10% per extra enemy, +7 tag damage): <see cref="Damage"/> damage, range x1,
 	/// the same tag (<see cref="TarWhipDebuff"/>) and every lash coats the enemy in the Tar Plague for <see
-	/// cref="TarWhipProjectile.PlagueTicks"/> ticks (the Tyrant set adds 1.5 s, <see cref="TarPlague.InflictOn"/>).
+	/// cref="TarWhipProjectile.PlagueTicks"/> ticks.
 	/// Set up like ExampleMod 1.4.4's <c>ExampleWhip</c> (DefaultToWhip, melee prefixes).
 	/// </summary>
 	public class TarWhip : CogpunkItem

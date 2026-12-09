@@ -166,16 +166,6 @@ Items: {
 			'''
 	}
 
-	Screwdriver: {
-		DisplayName: Screwdriver
-		Tooltip:
-			'''
-			Hits on the thrust and again on the way back
-			{0}% more damage to mechanical enemies
-			'Righty-tighty, lefty-loosey, stabby-stabby'
-			'''
-	}
-
 	ScrappyWand: {
 		DisplayName: Scrappy Wand
 		Tooltip: Fires an inaccurate burst of bolts that turn into sparks dealing {0}% less damage
@@ -184,6 +174,15 @@ Items: {
 	ScrappyBow: {
 		DisplayName: Scrappy Bow
 		Tooltip: Fires an inaccurate volley of arrows from a single arrow
+	}
+
+	CogspringBow: {
+		DisplayName: Cogspring Bow
+		Tooltip:
+			'''
+			Fires a burst of {0} arrows, using only one
+			'Wound tight on brass and bone'
+			'''
 	}
 
 	MiceBot: {
@@ -385,6 +384,11 @@ Items: {
 			'''
 	}
 
+	MechanistEmblem: {
+		DisplayName: Mechanist Emblem
+		Tooltip: "{0}% increased mechanist damage"
+	}
+
 	StickySandals: {
 		DisplayName: Sticky Sandals
 		Tooltip:
@@ -439,8 +443,8 @@ Items: {
 		SetBonus:
 			'''
 			Periodically erupts a tar claw under the closest enemy
-			{2}% increased summon and magic critical strike chance
-			Extends Tar Plague duration on enemies
+			The claw scales with magic and summon damage
+			{0}% increased summon and magic critical strike chance
 			'''
 	}
 
@@ -464,8 +468,20 @@ Items: {
 		Tooltip:
 			'''
 			Your first strike on each enemy deals {0}x damage ({1}x if it crits)
+			Slams down towards the cursor
 			Used to craft a stronger blade
 			'Obsidian bites deepest the first time'
+			'''
+	}
+
+	JadeMacuahuitl: {
+		DisplayName: Jade Macuahuitl
+		Tooltip:
+			'''
+			Slams down towards the cursor
+			Every hit lays the jade curse
+			Striking an enemy turned to jade heals you for {0} health
+			'The green stone forgives its wielder'
 			'''
 	}
 
@@ -1845,7 +1861,6 @@ Projectiles: {
 	ScrappybotPet.DisplayName: Scrappybot
 	ScrapBombProjectile.DisplayName: Scrap Bomb
 	ScrapCogProjectile.DisplayName: Scrap Cog
-	ScrewdriverProjectile.DisplayName: Screwdriver
 	ScrappyWandBolt.DisplayName: Scrappy Spark
 	MiceBotMinion.DisplayName: Mice-bot
 	TrashTr0mShockwave.DisplayName: Shockwave
@@ -2448,7 +2463,7 @@ Research: {
 
 		JustTheTip: {
 			DisplayName: Just the Tip
-			Description: Spears deal greatly increased damage at the tip of the thrust
+			Description: Spears and whips deal greatly increased damage with their tips
 		}
 
 		BundleUp: {
@@ -2478,7 +2493,7 @@ Research: {
 
 		Calcified: {
 			DisplayName: Calcified
-			Description: Defeated enemies fling a damaging bone at nearby foes
+			Description: Taking damage throws out a bone that hovers for a few seconds and heals you when you grab it
 		}
 
 		AlchemyInitiate: {
@@ -2599,6 +2614,16 @@ Research: {
 		CrateExpectations: {
 			DisplayName: Crate Expectations
 			Description: Unlocks crafting crate equipment from crates at a demon altar
+		}
+
+		GoldenHour: {
+			DisplayName: Golden Hour
+			Description: Greatly increases the chance for gold critters to appear around you
+		}
+
+		Usurper: {
+			DisplayName: Usurper
+			Description: Every 1.5 seconds in combat, you release a bee that scales with your strongest damage type
 		}
 
 		WhoIsHe: {

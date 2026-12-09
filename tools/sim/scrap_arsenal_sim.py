@@ -2,10 +2,8 @@
 
     python -P tools/sim/scrap_arsenal_sim.py --which all --out-dir docs/media --date <date>
 
-Writes <date>_scrap-screwdriver.gif, -wand.gif, -bow.gif and -mice-bot.gif (3 game ticks per GIF frame, 20 fps).
-* Screwdriver (Screwdriver.cs / ScrewdriverProjectile.cs): two thrusts over 31 ticks each; the tip eases from 40 to
-  104 px = 6.5 tiles (SmoothStep), the shaft (grip to tip, 10 px wide) is the hitbox, and local immunity is cleared at the turn, so
-  each dummy is hit once going out and once coming back. The second dummy is in the Mechanical set: +50%.
+Writes <date>_scrap-wand.gif, -bow.gif and -mice-bot.gif (3 game ticks per GIF frame, 20 fps). (The Screwdriver's scene was
+removed with the weapon in 0.31.0.)
 * Scrappy Wand (ScrappyWand.cs / ScrappyWandBolt.cs): three bursts; bolts at ticks 0, 4 and 8 of each 26-tick cycle,
   13 px per update with 2 updates per tick; bolts 2 and 3 stray up to 9 degrees; 9 mana per burst.
 * Scrappy Bow (ScrappyBow.cs): four volleys every 30 ticks of 1-5 arrows (rolled), extras stray up to 5 degrees at
@@ -84,64 +82,6 @@ def rect_hits_line(rect, a, b, width):
         if x0 - width / 2 <= px <= x1 + width / 2 and y0 - width / 2 <= py <= y1 + width / 2:
             return True
     return False
-
-
-# ------------------------------------------------------------------------------------------------------------------
-def sim_screwdriver(out):
-    W, H, G = 480, 150, 126
-    proj = Image.open("Content/Scrap/Weapons/ScrewdriverProjectile.png").convert("RGBA")
-    px = 240.0
-    centre = (px, G - 21)
-    dummies = [dict(rect=(330, G - 40, 350, G), mech=False, label="dummy"),           # right: 5.6-6.9 tiles
-               dict(rect=(130, G - 40, 150, G), mech=True, label="mechanical")]        # left
-    plan = [(0, 1), (SD_USE + 20, -1)]                                                 # (start tick, direction)
-    total = 2 * SD_USE + 50
-    popups, frames, hits = [], [], []
-    for tick in range(total):
-        active = None
-        for (start, direction) in plan:
-            if start <= tick < start + SD_USE:
-                active = (start, direction)
-        img, d = scene(W, H, G)
-        for dm in dummies:
-            x0, y0, x1, y1 = dm["rect"]
-            d.rectangle([x0, y0, x1, y1], fill=(79, 85, 98) if dm["mech"] else (138, 90, 60), outline=INK)
-            d.text((x0 - 10, y1 + 6), dm["label"], fill=(238, 241, 243))
-        facing = active[1] if active else 1
-        img.alpha_composite(player_sprite(3 if active else 0, flip=facing < 0), (int(px) - 20, G - 56))
-        if active:
-            start, direction = active
-            time_left = SD_USE - (tick - start)            # Projectile.timeLeft after the clamp
-            half = SD_USE / 2
-            returning = time_left < half
-            key = (start, returning)
-            progress = time_left / half if returning else (SD_USE - time_left) / half
-            tip_d = smoothstep(SD_REACH_MIN, SD_REACH_MAX, progress)
-            mid = (centre[0] + direction * (tip_d - SD_LENGTH / 2), centre[1])
-            tip = (centre[0] + direction * tip_d, centre[1])
-            grip = (centre[0] + direction * (tip_d - SD_LENGTH + SD_GRIP), centre[1])
-            spr = proj if direction > 0 else proj.transpose(Image.FLIP_LEFT_RIGHT)
-            img.alpha_composite(spr, (int(mid[0] - spr.width / 2), int(mid[1] - spr.height / 2)))
-            for dm in dummies:
-                if key not in dm.setdefault("hit", set()) and rect_hits_line(dm["rect"], grip, tip, SD_WIDTH):
-                    dm["hit"].add(key)
-                    dmg = int(SD_DAMAGE * (1 + SD_MECH / 100)) if dm["mech"] else SD_DAMAGE
-                    popups.append(((dm["rect"][0] + dm["rect"][2]) / 2 - (8 if returning else 0), dm["rect"][1] - (20 if returning else 6),
-                                   f"{dmg} {'back' if returning else 'out'}", tick, GOLD))
-                    hits.append((tick, dm["label"], "back" if returning else "out", dmg))
-            d.text((6, 18), f"tip {tip_d / 16:.1f} tiles ({'returning' if returning else 'thrusting'})", fill=SUB)
-        # 6.5-tile ruler
-        for k in range(7):
-            x = centre[0] + facing * k * 16
-            d.line([x, G + 14, x, G + 18], fill=(238, 241, 243))
-        d.line([centre[0], G + 16, centre[0] + facing * SD_REACH_MAX, G + 16], fill=(238, 241, 243))
-        d.text((centre[0] + facing * SD_REACH_MAX - (40 if facing < 0 else 0), G + 20), "6.5 tiles", fill=(238, 241, 243))
-        popup(d, popups, tick)
-        d.text((6, 4), "Screwdriver: 31-tick thrust to 6.5 tiles, hits going out and coming back", fill=INK)
-        if tick % TPF == 0:
-            frames.append(img)
-    save(frames, out)
-    print(out, len(frames), "frames; hits:", hits)
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -344,15 +284,13 @@ def sim_mice(out):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--which", default="all", choices=["all", "screwdriver", "wand", "bow", "mice"])
+    a.add_argument("--which", default="all", choices=["all", "wand", "bow", "mice"])
     a.add_argument("--out-dir", default="docs/media")
     a.add_argument("--date", required=True)
     a.add_argument("--seed", type=int, default=4)
     args = a.parse_args()
     rng = random.Random(args.seed)
     path = lambda name: os.path.join(args.out_dir, f"{args.date}_scrap-{name}.gif")  # noqa: E731
-    if args.which in ("all", "screwdriver"):
-        sim_screwdriver(path("screwdriver"))
     if args.which in ("all", "wand"):
         sim_wand(path("wand"), rng)
     if args.which in ("all", "bow"):

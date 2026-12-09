@@ -147,6 +147,12 @@ namespace Cogpunk.Content.Research
 		// 0.29.0: the first secret quest chain, part one (Secrets.RatThief.RatQuestSystem); part two, The Rat King, comes later
 		public const string LootStolen = "LootStolen";
 		public const string Manamaxxing = "Manamaxxing";
+		public const string GoldenHour = "GoldenHour";
+		// Usurper (ResearchUsurper): periodically releases a bee in combat after the Queen Bee
+		public const string Usurper = "Usurper";
+		public const int UsurperBeeDamage = 11;                // "the bee should deal 11 base damage and scale with any damage type"
+		public const int UsurperIntervalTicks = 90;            // 1.5 seconds at 60 ticks per second
+		public const int UsurperCombatTicks = 180;             // my call: "in combat" = a hit dealt or taken in the last 3 s
 		// 0.18.0: the Jade Cursed Glaives' artifact chain (Bosses.Jadey.Weapons.JadeGlaiveResearch)
 		public const string Lapidate = "Lapidate", ThrowProficiency = "ThrowProficiency", JadeTreatment = "JadeTreatment";
 		public const float LapidateBonus = 0.20f;              // "the weapon deals 20% more damage to petrified enemies"
@@ -209,7 +215,12 @@ namespace Cogpunk.Content.Research
 		public const float DilatedPupilsCrit = 5f;
 		public const int SlimedGel = 200;
 		public const int SlimedTicks = 300;
-		public const int CalcifiedDamage = 40;
+		// 0.31.0 (user, 2026-12-09): "the flying bone ... should now hover in the air for 3 seconds and heal the player by 10 health
+		// when touched instead of dealing damage to enemies. it should also now come from the player when the player takes damage"
+		// (ResearchPlayer.OnHurt, CalcifiedBone); 40 damage to the next enemy, thrown out of every kill, until then
+		public const int CalcifiedHeal = 10;
+		public const int CalcifiedHoverTicks = 180;
+		public const int CalcifiedMaxBones = 3;                // my call: at most this many of a player's bones at once
 		// Keep the former recipe node's saved name and position in the sync mask.
 		public const string CactusHandling = "Mandacaru", PenetratingThorns = "PenetratingThorns",
 			JadeInfusedThorns = "JadeInfusedThorns", SecondWind = "SecondWind", ToxicSpikes = "ToxicSpikes";
@@ -311,6 +322,7 @@ namespace Cogpunk.Content.Research
 			eyeKey = KnowledgeTasks.Boss(NPCID.EyeofCthulhu);
 			slimeKey = KnowledgeTasks.Boss(NPCID.KingSlime);
 			skeletronKey = KnowledgeTasks.Boss(NPCID.SkeletronHead);
+			queenBeeKey = KnowledgeTasks.Boss(NPCID.QueenBee);
 			Add(new ResearchNode {
 				Name = BringAKnife, Branch = ResearchBranch.Combat, Column = 3, Row = -5, Cost = 1, IconItem = ModContent.ItemType<Weapons.BanditsDream>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.SheriffsLawBook)),
@@ -683,6 +695,17 @@ namespace Cogpunk.Content.Research
 				IconItem = ModContent.ItemType<Secrets.RatThief.RatNote>(), Reveal = static _ => false,
 				Completed = static () => Secrets.RatThief.RatQuestSystem.Done,
 			});
+			Add(new ResearchNode {
+				Name = GoldenHour, Branch = ResearchBranch.Exploration, Column = -2, Row = -3, Cost = 1,
+				IconItem = ItemID.GoldBunny, Requires = new[] { TheBasics },
+			});
+			Add(new ResearchNode {
+				// 0.31.0 (user, 2026-12-09): "add a node that reveals after killing queen bee (globaly) called "Usurper" that costs 2
+				// knowledge points". A boss teaser like Dilated Pupils, Slimed! and Calcified, beside them in the combat corner; the
+				// world's flag or the character's own Queen Bee task reveals it (BossDown). The bees: ResearchUsurper.
+				Name = Usurper, Branch = ResearchBranch.Combat, Column = 6, Row = -2, Cost = 2, IconItem = ItemID.BeeGun, Teaser = true,
+				Requires = new[] { TheBasics }, Reveal = static p => BossDown(p, NPC.downedQueenBee, queenBeeKey),
+			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -837,7 +860,7 @@ namespace Cogpunk.Content.Research
 		private static bool ReadManual(Player p, string manual) => p.GetModPlayer<Manuals.ManualPlayer>().Knows(manual);
 
 		// The vanilla bosses' task keys, built once
-		private static string eyeKey, slimeKey, skeletronKey;
+		private static string eyeKey, slimeKey, skeletronKey, queenBeeKey;
 
 		/// <summary>A vanilla boss down for this player: the world has it (<paramref name="downed"/>), or the character was
 		/// paid for its first kill somewhere (<see cref="KnowledgeTasks.Boss"/>).</summary>

@@ -344,7 +344,8 @@ def scene_claw(out, font):
     me = tyrant_player()
     rng = random.Random(6)
     px = 150.0
-    damage = int(KA["ClawDamage"] * (1 + KA["Damage"] / 100.0))
+    # The skull contributes its damage bonus once to each class. The preview uses the skull alone.
+    damage = KA["ClawDamage"] * (100 + 2 * KA["Damage"]) // 100
     enemies = [{"x": x, "life": KT["Life"], "hop": rng.randrange(40)} for x in (420.0, 560.0, 690.0)]
     claws, pops, notes, splashes = [], [], [], []
     timer = KA["ClawInterval"] - 60                       # the charge is a second from full as the scene opens
@@ -409,8 +410,8 @@ def scene_claw(out, font):
         bar = int(120 * min(1.0, timer / KA["ClawInterval"]))
         d.rectangle([px - 60, G - 78, px + 60, G - 74], fill=(21, 22, 28, 255))
         d.rectangle([px - 60, G - 78, px - 60 + bar, G - 74], fill=(91, 54, 38, 255) if bar < 120 else (138, 90, 60, 255))
-        gif.text(img, (10, 8), "Tyrant set bonus, restored: the tar claw every %d s, %d magic (%d with the skull's +%d%%), 5 tiles wide" % (
-            KA["ClawInterval"] // 60, KA["ClawDamage"], damage, KA["Damage"]))
+        gif.text(img, (10, 8), "Tar claw every %d s: %d base damage, %d after the skull's magic and summon bonuses" % (
+            KA["ClawInterval"] // 60, KA["ClawDamage"], damage))
         gif.text(img, (10, 28), "set: +%d%% summon and magic crit; skull: +%d%% summon and magic damage, +1 minion" % (KA["SetCrit"], KA["Damage"]))
         gif.text(img, (10, 48), "cape: +12% whip speed, -10% mana cost; sandals: immunity to fall damage")
         pops_and_notes(gif, img, pops, notes, tick, y=68)

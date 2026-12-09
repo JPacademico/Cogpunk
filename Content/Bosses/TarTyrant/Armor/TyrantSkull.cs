@@ -1,4 +1,3 @@
-using Cogpunk.Content.Junkyard.Tar;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ID;
@@ -12,9 +11,8 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 	/// cref="TarTyrantLoot"/>). a summoner-mage set: <see cref="Defense"/> defense, +<see cref="Damage"/>% summon
 	/// and magic damage, +<see cref="MinionSlots"/> minion slot.
 	/// <para>Owns the set bonus: the tar claw (<see cref="TyrantArmorPlayer"/>: every 4 s a claw erupts under the
-	/// closest enemy for 100 magic damage), +<see cref="SetCrit"/>% summon and magic critical strike chance (summon
-	/// crit counts for minions that can crit: Cogpunk's own, or any with the Cursed Conductor's Bottle of Lost
-	/// Souls), and the Tar Plague the wearer gives enemies lasts <see cref="PlagueBonusTicks"/> ticks longer.
+	/// closest enemy and scales with magic and summon damage), and +<see cref="SetCrit"/>% summon and magic critical
+	/// strike chance. Summon crit applies to minions that can crit, including minions empowered by the Bottle of Lost Souls.
 	/// </para>
 	/// </summary>
 	[AutoloadEquip(EquipType.Head)]
@@ -23,16 +21,14 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 		public const int Defense = 5;
 		public const int Damage = 12;
 		public const int MinionSlots = 1;
-		public const int SetCrit = 6;
-		public const int PlagueBonusTicks = 90;
+		public const int SetCrit = 5;
 
 		public static LocalizedText SetBonusText { get; private set; }
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(Damage, MinionSlots);
 
 		public override void SetStaticDefaults() {
-			SetBonusText = this.GetLocalization("SetBonus").WithFormatArgs(TyrantArmorPlayer.ClawInterval / 60, TyrantArmorPlayer.ClawDamage,
-				SetCrit, PlagueBonusTicks / 60f);
+			SetBonusText = this.GetLocalization("SetBonus").WithFormatArgs(SetCrit);
 		}
 
 		public override void Unload() {
@@ -62,7 +58,6 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 			player.GetModPlayer<TyrantArmorPlayer>().ClawSet = true;
 			player.GetCritChance(DamageClass.Summon) += SetCrit;
 			player.GetCritChance(DamageClass.Magic) += SetCrit;
-			player.GetModPlayer<TarPlayer>().PlagueBonusTicks += PlagueBonusTicks;
 		}
 	}
 }

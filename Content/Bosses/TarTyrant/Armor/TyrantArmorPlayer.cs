@@ -1,3 +1,4 @@
+using System;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -10,8 +11,8 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 	/// own (<see cref="TyrantClaw"/>, 5 tiles wide) erupts from the ground under the closest enemy within <see
 	/// cref="ClawRange"/> that the wearer can see and that stands within <see cref="GroundReach"/> tiles of the
 	/// ground (the claw comes out of it, so a bird high overhead is passed over for the next enemy). It deals <see
-	/// cref="ClawDamage"/> magic damage to every enemy in it, scaled by the wearer's magic damage and rolling their
-	/// magic crit. With no such enemy it waits, charged, and erupts as soon as one comes; taking the set off empties
+	/// cref="ClawDamage"/> base magic damage to every enemy in it, scaled by both magic and summon damage. It rolls magic
+	/// crit. With no such enemy it waits, charged, and erupts as soon as one comes; taking the set off empties
 	/// the charge.
 	/// </summary>
 	public sealed class TyrantArmorPlayer : ModPlayer
@@ -44,7 +45,9 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 			if (Player.CCed || !FindTarget(out Vector2 ground)) {
 				return;                                     // charged: it waits for an enemy
 			}
-			int damage = (int)Player.GetTotalDamage(DamageClass.Magic).ApplyTo(ClawDamage);
+			// Magic already inherits generic damage, so combine only the summon-specific modifiers with it.
+			StatModifier damageModifier = Player.GetTotalDamage(DamageClass.Magic).CombineWith(Player.GetDamage(DamageClass.Summon));
+			int damage = (int)MathF.Round(damageModifier.ApplyTo(ClawDamage), MidpointRounding.AwayFromZero);
 			float knockback = Player.GetTotalKnockback(DamageClass.Magic).ApplyTo(ClawKnockback);
 			// a projectile parented to the player takes the player's crit for its class (decompiled Projectile.ApplyStatsFromSource)
 			if (SafeSpawn.TryNewProjectile(Player.GetSource_FromThis("SetBonus_TyrantArmor"), ground - new Vector2(0f, TyrantClaw.HitboxHeight * 0.5f),

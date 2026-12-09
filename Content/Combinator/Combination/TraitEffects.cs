@@ -57,7 +57,7 @@ namespace Cogpunk.Content.Combinator.Combination
 						}
 						break;
 					case TraitKind.TarPlague:
-						TarPlague.InflictOn(target, player, t.D);
+						TarPlague.InflictOn(target, t.D);
 						break;
 					case TraitKind.JadeCurse:
 						JadeCurseNPC.Hit(target);

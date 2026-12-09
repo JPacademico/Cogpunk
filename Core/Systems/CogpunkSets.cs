@@ -14,7 +14,7 @@ namespace Cogpunk.Core.Systems
 	public static class CogpunkSets
 	{
 		/// <summary>
-		/// Robots, machines and mechanical constructs, for effects that hurt machines more (the Screwdriver). Vanilla
+		/// Robots, machines and mechanical constructs, for effects that hurt machines more (the Metal Wrench). Vanilla
 		/// members: the three mechanical bosses with every part and their Probes, the Martian Madness machines and the
 		/// Elf Copter. Multi-part bosses are listed part by part, so no <c>realLife</c> lookup is needed.
 		/// </summary>

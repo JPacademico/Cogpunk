@@ -79,7 +79,6 @@ namespace Cogpunk.Content.Junkyard.Weapons
 				return;
 			}
 			int plague = ModContent.BuffType<TarPlague>();
-			Player owner = Main.player[Projectile.owner];
 			Rectangle area = Projectile.Hitbox;
 			foreach (NPC npc in Main.ActiveNPCs) {
 				if (npc.friendly || npc.townNPC || npc.dontTakeDamage || npc.lifeMax <= 5 || !npc.Hitbox.Intersects(area)) {
@@ -87,7 +86,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 				}
 				int index = npc.FindBuffIndex(plague);
 				if (index < 0 || npc.buffTime[index] < RefreshBelow) {
-					TarPlague.InflictOn(npc, owner, PlagueTicks);
+					TarPlague.InflictOn(npc, PlagueTicks);
 				}
 			}
 		}

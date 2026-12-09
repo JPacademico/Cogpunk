@@ -54,7 +54,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 
 		public override void SetStaticDefaults() {
 			Main.npcFrameCount[Type] = FrameCount;
-			CogpunkSets.Mechanical[Type] = true;          // half machine: the Screwdriver bonus applies
+			CogpunkSets.Mechanical[Type] = true;          // half machine: the Metal Wrench's bonus applies
 			CogpunkSets.SelfHasting[Type] = true;         // Walk applies the Annoy-o-tron's alarm (NPCHaste)
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() { Velocity = 1f });
 		}

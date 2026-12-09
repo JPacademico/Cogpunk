@@ -22,8 +22,8 @@ Writes:
                                         enemy walking into it.
     <date>_weapon-tar-whip.gif          (2026-11-03, the set's numbers 2026-11-06) the Tar Whip's lash
                                         (Projectile.FillWhipControlPoints replayed) on three walkers: 29, then -10% each, 2 s
-                                        of Tar Plague; then in the Tyrant set: the cape's +12% faster lashes and 3.5 s of
-                                        plague (the timers over the enemies).
+                                        of Tar Plague; then in the Tyrant set: the cape's +12% faster lashes (the timers
+                                        over enemies still show the weapon's 2 s plague).
 
 Leaves out: lighting, vanilla's exact item and arm drawing (the player is a standing sprite, the swing is the item sprite
 turned about the hand by vanilla's style-1 formula), tile collision beyond a flat floor, enemy AI (they walk), defense,
@@ -42,7 +42,7 @@ from trashtr0m_loot_sim import Gif, backdrop, consts, load, frames, player_sprit
 
 D = "Content/Junkyard/Weapons/"
 # one table per class: several of them share names (Lifetime, Frames, Gravity, UseTime...)
-KW = consts(D + "MetalWrench.cs")
+KW = consts(D + "MetalWrench.cs", "Core/Combat/SlamSwing.cs")   # the slam moved to SlamSwing in 0.31.0
 KG = consts(D + "MetalWrench.cs", D + "MetalWrenchGuard.cs")
 KC = consts(D + "MetalClash.cs")
 KM = consts(D + "TarSlimeMinion.cs")
@@ -633,8 +633,7 @@ def draw_whip(img, sheet_img, pts, sprite_dir):
 
 def scene_whip(out, font):
     """Lashes at three walkers: 29 damage, -10% for each further enemy in one lash, the tag (+7 for minions), 2 s of Tar
-    Plague a lash. Then the same in the Tyrant set: whips 12% faster (the cape's, 27 ticks a lash instead of 30) and the
-    plague 1.5 s longer (3.5 s, the set bonus); the timers over the enemies show it."""
+    Plague a lash. The Tyrant Cape makes whips 12% faster (27 ticks a lash instead of 30)."""
     import tartyrant_sim as tts
     sheet_img = load(D + "TarWhipProjectile.png")
     W, H, G = 700, 300, 250
@@ -648,7 +647,6 @@ def scene_whip(out, font):
     plan = [("plain", 3, use), ("set", 4, int(round(use / (1 + KTY["WhipSpeed"] / 100.0))))]
     tick = 0
     for mode, lashes, anim in plan:
-        bonus = KTY["PlagueBonusTicks"] if mode == "set" else 0
         for f in foes:
             f.plague_until = -1
         for lash in range(lashes):
@@ -667,7 +665,7 @@ def scene_whip(out, font):
                             if any(bx[0] - 9 < p[0] < bx[2] + 9 and bx[1] - 9 < p[1] < bx[3] + 9 for p in pts):
                                 hit.add(f.name)
                                 f.hit(tick, dmg, EMBER)
-                                f.plague(tick, KWH["PlagueTicks"] + bonus)
+                                f.plague(tick, KWH["PlagueTicks"])
                                 dmg = int(dmg * KWH["MultihitFactor"])
                 for f in foes:
                     f.walk(tick, move=False)
@@ -679,7 +677,7 @@ def scene_whip(out, font):
                         left = max(0, f.plague_until - tick)
                         if left:
                             bx = f.box
-                            d.rectangle([bx[0], bx[1] - 8, bx[0] + 40 * left / (KWH["PlagueTicks"] + KTY["PlagueBonusTicks"]), bx[1] - 5], fill=PLAGUE + (255,))
+                            d.rectangle([bx[0], bx[1] - 8, bx[0] + 40 * left / KWH["PlagueTicks"], bx[1] - 5], fill=PLAGUE + (255,))
                             gif.text(img, (int(bx[0]), int(bx[1]) - 26), "%.1f s" % (left / 60.0), fill=PLAGUE)
                     spr = armored if mode == "set" else plain
                     img.alpha_composite(spr, (int(pc[0] - spr.width / 2), int(G - spr.height + (4 if mode == "set" else 0))) if mode == "set"
@@ -691,8 +689,8 @@ def scene_whip(out, font):
                             KWH["Damage"], KWH["TagDamage"], anim))
                         gif.text(img, (10, 28), "every lash: Tar Plague %.1f s (%d every 0.5 s, brown), half speed" % (KWH["PlagueTicks"] / 60, KP["TickDamage"]))
                     else:
-                        gif.text(img, (10, 8), "In the Tyrant set: whips +%d%% speed (%d-tick lash), the plague +%.1f s (%.1f s)" % (
-                            KTY["WhipSpeed"], anim, KTY["PlagueBonusTicks"] / 60, (KWH["PlagueTicks"] + KTY["PlagueBonusTicks"]) / 60), fill=AETHER)
+                        gif.text(img, (10, 8), "Tyrant Cape: +%d%% whip speed (%d-tick lash), Tar Plague for %.1f s" % (
+                            KTY["WhipSpeed"], anim, KWH["PlagueTicks"] / 60), fill=AETHER)
                         gif.text(img, (10, 28), "Tyrant set: +%d%% summon and magic damage, +1 minion, the tar claw, 17 defense" % KTY["Damage"])
                     gif.push(img)
                 tick += 1

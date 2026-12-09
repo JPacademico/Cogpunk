@@ -4,6 +4,73 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.31.3 (2026-12-09)
+
+- **Just the Tip** — Whip hits that connect with the final segment now get the same 25% damage bonus as spear-tip hits.
+
+## 0.31.2 (2026-12-09)
+
+- **Tyrant armor** — The full set grants 5 percentage points of magic and summon crit and loses the Tar Plague duration bonus. The automatic tar claw scales with both magic and summon damage, counting generic damage bonuses once.
+
+## 0.31.1 (2026-12-09)
+
+- **Cogspring Bow** — Base damage per arrow rises from 18 to 25. The balance-sheet DPS is 150.5, 39.1% above the Handgun. With Wooden Arrows against Musket Balls, the lead is 31.5%.
+- **Jade Macuahuitl** — Base damage per slam rises from 52 to 61. The balance-sheet DPS is 108.8, 30.7% above the Muramasa on the same base-hit comparison.
+- **Usurper** — Releases a bee every 1.5 seconds in combat.
+
+## 0.31.0 (2026-12-09)
+
+- **Cogspring Bow** (user: "add two new weapons: 1 - "cogspring bow" it should be a evolution of scrappy bow (scrappy bow + brass
+  bar + bones) and shoot a sequence burst of 3 arrows per attack (consuming only one)", with a reference render of a gold
+  compound bow) — A brass compound bow on two cog cams, drawn from the reference. Each use fires 3 arrows 6 ticks apart, each
+  aimed at the cursor as it leaves, then reloads for 14 ticks; only the first arrow is taken (vanilla's own burst, the Clockwork
+  Assault Rifle's). 18 damage an arrow, Orange, auto-fire; crafted from the Scrappy Bow, 8 Tarnished Brass Bars and 25 Bones at
+  an Anvil (the amounts are my call). Balanced against the Handgun (+0.1%).
+- **Jade Macuahuitl** (user: ""Jade Macuhatil" evolution of macuhatil (makuhatil + jade + bones) dealing heavy damage with slightly
+  bigger range, aplying jade curse and healing when it hits a jade petrified enemy (10 health per hit). design referance on image
+  of the prompt") — The Macuahuitl rebuilt from the reference: jade teeth on a brass and blued-steel paddle, a red-wrapped grip
+  with a trailing ribbon, a lotus pommel. 52 damage a slam over 36 ticks (the Macuahuitl's 30 over 25), Orange; its head ends
+  88 px from the hand (the Macuahuitl's 79: +11%). Every hit lays a jade curse stack (three turn an enemy to jade, six a boss);
+  hitting an enemy already turned to jade heals 10. It doesn't keep the Macuahuitl's first-cut doubling (my call). Crafted from
+  the Macuahuitl, 12 Jade and 25 Bones at an Anvil (my call). Balanced against the Muramasa (+11.4%).
+- **The Macuahuitls slam** (user: "the macuhatil weapons should use slam attack animation now (like the wrench)") — The Macuahuitl
+  and the Jade Macuahuitl now swing as the Metal Wrench does: lifted overhead and brought down to the ground in front, turning to
+  the cursor's side as each swing starts, with the wrench's smear, thud and whiff. The slam moved out of the wrench into one
+  shared piece (`Core/Combat/SlamSwing`); the wrench plays exactly as before. The Macuahuitl's numbers are unchanged.
+- **Screwdriver removed** (user: "remove the screwdriver weapon.") — Its item, thrust, recipe and Combinator passive are gone;
+  copies already owned load as unloaded items. Its sprites and proofs were deleted.
+- **Usurper** (user: "add a node that reveals after killing queen bee (globaly) called "Usurper" that costs 2 knowledge points and
+  makes so every second while in combat the player generates a small bee to attack enemies (same bee of the bee gun, but just one
+  per second), the bee should deal 11 base damage and scale with any damage type (so every class can use)") — A new combat node
+  beside the other boss teasers, a question mark until the Queen Bee has been killed in the world (or by the character), 2
+  Knowledge Points. While in combat (a hit dealt or taken in the last 3 s: my reading of "in combat"; the bees' own hits don't
+  count) a vanilla bee flies out every second. Its 11 damage is scaled by the player's strongest damage class (any class, other
+  mods' included), with that class's crit chance and armor penetration.
+- **Calcified reworked** (user: "the flying bone on kill effect that the skeleton node unlocks should now hover in the air for 3
+  seconds and heal the player by 10 health when touched instead of dealing damage to enemies. it should also now come from the
+  player when the player takes damage (make security measures so it isnt instanteneouly touched by the player on spawn, to
+  prevent instant heal on hit) instead of on enemy kill") — Taking a hit throws a bone up out of the player; it slows to a
+  stop, hovers 3 s and heals 10 when grabbed, then crumbles if nobody took it. It deals no damage. Guards: it can be taken only
+  0.5 s after the throw and once it has been clear of the player, only below full life, and at most 3 of a player's bones are
+  out at once.
+- **Mechanist Emblem** (user: "add the mechanist emblem to drop from the wall of flesh (just like all other classes)") — +15%
+  mechanist damage, Light Red, sells for 2 gold, like vanilla's four. It joins the Wall of Flesh's own emblem roll (Classic) and
+  its Treasure Bag's (Expert and Master), so one emblem still drops and each of the five comes 1 time in 5. It makes the Avenger
+  Emblem like the other emblems (5 Souls of Might, Sight and Fright at a Tinkerer's Workshop).
+- **Previews**: `docs/media/2026-12-09_weapon-macuahuitl-slams.gif`, `2026-12-09_weapon-cogspring-bow.gif`,
+  `2026-12-09_research-usurper-bees.gif`, `2026-12-09_research-calcified-bone.gif`, `2026-12-09_items-0.31.0.png`
+  (simulations: `tools/sim/update_0_31_0_sim.py`).
+
+## 0.30.1 (2026-12-09)
+
+- **Golden Hour** — The relative gold critter chance bonus rises from 10% to 50%.
+- **Incense Mace** — Restored to 38 base damage.
+
+## 0.30.0 (2026-12-09)
+
+- **Golden Hour** — An Exploration node that costs 1 Knowledge Point after The Basics. Gold critter rolls for the character are 10% more likely, including those from shaking trees and breaking vegetation.
+- **Incense Mace** — Base damage drops from 38 to 30 after rounding a 20% reduction.
+
 ## 0.29.1 (2026-12-09)
 
 - **The Mechactus Core comes only from the cactus** (user: "the boss should not drop it anymore since it is a artifact

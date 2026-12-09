@@ -15,8 +15,7 @@ namespace Cogpunk.Content.Junkyard.Tar
 	/// vanilla way, <c>player.buffImmune[ModContent.BuffType&lt;TarPlague&gt;] = true</c> in its equip
 	/// update.</para>
 	/// <para>Enemies get it too: half speed and, 7.2 life a second, with On Fire! and Hellfire doubled while it
-	/// lasts (<see cref="TarPlagueNPC"/>). Player weapons coat enemies through <see cref="InflictOn"/>, which adds
-	/// the wearer's <see cref="TarPlayer.PlagueBonusTicks"/>.</para>
+	/// lasts (<see cref="TarPlagueNPC"/>). Player weapons coat enemies through <see cref="InflictOn"/>.</para>
 	/// </summary>
 	public class TarPlague : CogpunkBuff
 	{
@@ -37,15 +36,8 @@ namespace Cogpunk.Content.Junkyard.Tar
 			player.moveSpeed *= MoveSpeedMultiplier;
 		}
 
-		/// <summary>A player's weapon coats <paramref name="target"/> for <paramref name="ticks"/> plus the player's
-		/// <see cref="TarPlayer.PlagueBonusTicks"/>. Called on the owner's client from a hit (vanilla syncs the NPC buff from
-		/// <c>NPC.AddBuff</c> there); the bonus field is set the same way on every side, so a stray call elsewhere agrees.</summary>
-		public static void InflictOn(NPC target, Player source, int ticks) {
-			if (source != null && source.active) {
-				ticks += source.GetModPlayer<TarPlayer>().PlagueBonusTicks;
-			}
-			target.AddBuff(ModContent.BuffType<TarPlague>(), ticks);
-		}
+		/// <summary>Coats the target in Tar Plague for the weapon's duration. Vanilla syncs the NPC buff.</summary>
+		public static void InflictOn(NPC target, int ticks) => target.AddBuff(ModContent.BuffType<TarPlague>(), ticks);
 
 		public override void Update(NPC npc, ref int buffIndex) {
 			if (npc.TryGetGlobalNPC(out TarPlagueNPC plague)) {

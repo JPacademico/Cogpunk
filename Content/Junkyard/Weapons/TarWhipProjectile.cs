@@ -51,7 +51,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			Player owner = Main.player[Projectile.owner];
 			target.AddBuff(ModContent.BuffType<TarWhipDebuff>(), TarWhipDebuff.TagTicks);
-			TarPlague.InflictOn(target, owner, PlagueTicks);
+			TarPlague.InflictOn(target, PlagueTicks);
 			owner.MinionAttackTargetNPC = target.whoAmI;
 			Projectile.damage = (int)(Projectile.damage * MultihitFactor);
 		}

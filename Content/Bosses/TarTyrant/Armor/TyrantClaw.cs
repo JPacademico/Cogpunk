@@ -17,8 +17,8 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 	/// <summary>
 	/// The Tyrant armor's set-bonus claw: Tar Tyrant's enrage claw cut down to a player's size, 5 tiles wide (<see
 	/// cref="HitboxWidth"/>). The ground boils for <see cref="WarnTicks"/>, the claw bursts up, snaps shut and
-	/// sinks; while it is out it hits every enemy in it once (magic, the damage <see cref="TyrantArmorPlayer"/> gave
-	/// it, the wearer's magic crit). (<see cref="TyrantClawRigData"/>).
+	/// sinks. It hits each enemy once, using the combined magic and summon damage from <see cref="TyrantArmorPlayer"/>
+	/// and the wearer's magic crit. See <see cref="TyrantClawRigData"/> for the animation.
 	/// </summary>
 	public class TyrantClaw : CogpunkProjectile
 	{

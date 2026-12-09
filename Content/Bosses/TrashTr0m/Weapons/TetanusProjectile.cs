@@ -17,7 +17,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 {
 	/// <summary>
 	/// The Tetanus lance, a held projectile (ExampleMod 1.4.4 <c>ExampleSpearProjectile</c>, like the
-	/// Screwdriver's). Every hit inflicts <see cref="TetanusDebuff"/>. In every mode the owner keeps the lance on
+	/// Screwdriver's was until 0.31.0). Every hit inflicts <see cref="TetanusDebuff"/>. In every mode the owner keeps the lance on
 	/// the cursor (any direction), synced only when the aim has moved more than <see cref="AimResync"/> radians.
 	/// <para><c>ai[0]</c> = mode, <c>ai[1]</c> = charge ticks, <c>ai[2]</c> = time in the current mode; every side
 	/// counts them, the owner decides the aim and the release and syncs only then (and when the aim moves).</para>

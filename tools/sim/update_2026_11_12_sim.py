@@ -620,7 +620,7 @@ def combinator_png(out):
     aug_img, base_img = load(aug_p), load(base_p)
     product = combine(aug_img, base_img, True)
     m = consts("Content/Junkyard/Weapons/Macuahuitl.cs")
-    w = consts("Content/Junkyard/Weapons/MetalWrench.cs")
+    w = consts("Content/Junkyard/Weapons/MetalWrench.cs", "Core/Combat/SlamSwing.cs")
     stats = ((m["Damage"] + w["Damage"] + 1) // 2, (m["UseTime"] + w["UseTime"] + 1) // 2)
     name = default_name("Macuahuitl", "Metal Wrench")
     sheet = Image.new("RGBA", (1340, 1300), BG_DARK)

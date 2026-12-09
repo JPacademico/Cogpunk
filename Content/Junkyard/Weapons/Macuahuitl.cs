@@ -13,18 +13,18 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
-	/// Macuahuitl, an obsidian-edged wooden war club. Swung like a sword: <see cref="Damage"/> a hit, <see
-	/// cref="UseTime"/> ticks a swing (the Metal Wrench's 30, faster), the Metal Wrench's 68x68 sprite (a swing
-	/// reaches as far as its sprite's frame, decompiled <c>Player.ItemCheck_GetMeleeHitbox</c>), its rarity's base crit
-	/// (<see cref="Core.Combat.RarityCrit"/>: Green, 6%; 12% until 0.15.0).
+	/// Macuahuitl, an obsidian-edged wooden war club: <see cref="Damage"/> a hit, <see cref="UseTime"/> ticks a swing (the
+	/// Metal Wrench's 30, faster), the Metal Wrench's 68x68 sprite, its rarity's base crit (<see cref="Core.Combat.RarityCrit"/>:
+	/// Green, 6%; 12% until 0.15.0). Since 0.31.0 it slams like the Metal Wrench (<see cref="SlamSwing"/>; user, 2026-12-09:
+	/// "the macuhatil weapons should use slam attack animation now (like the wrench)"): lifted overhead and brought down to the
+	/// foot line in front, the owner turned to the cursor's side as each swing starts. It swung as a directional sword before.
 	/// <para><b>The first cut</b>: the first time the wearer's club strikes an enemy it deals x<see
 	/// cref="FirstHitMultiplier"/> (a crit doubles that again: x4), with a crack of obsidian; every later hit on
 	/// that enemy is plain. Kept per enemy (the root of a worm's or a boss's linked parts) on the striker's own
-	/// client (<see cref="MacuahuitlStruck"/>), which is where vanilla works out a player's melee hits. The future
-	/// weapon it is a material for will list it in its recipe (tModLoader marks recipe ingredients as materials
-	/// itself).</para>
+	/// client (<see cref="MacuahuitlStruck"/>), which is where vanilla works out a player's melee hits. It is the base of the
+	/// <see cref="JadeMacuahuitl"/>.</para>
 	/// </summary>
-	public class Macuahuitl : CogpunkItem
+	public class Macuahuitl : CogpunkItem, ISlamWeapon
 	{
 		public const int Damage = 30;
 		public const int UseTime = 25;
@@ -50,43 +50,48 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			Item.useTime = UseTime;
 			Item.useAnimation = UseTime;
 			Item.autoReuse = true;
-			Item.UseSound = SoundID.Item1;
+			Item.UseSound = null;                          // the slam plays its whoosh as it comes down (SlamSwing.Pose)
 			Item.width = 40;
 			Item.height = 40;
 			Item.value = Item.sellPrice(silver: 40);
 			Item.rare = ItemRarityID.Green;
 		}
 
-		// the swing. The sprite measured along its diagonal from the corner the game draws it from (game px at scale
-		// 1): the wrapped handle and its strap loop to 26, the paddle and its obsidian teeth from 26 to the tip at 91,
-		// 15 px either side (Macuahuitl.png, 68 x 68)
-		public const float GripFromCorner = 12f, BladeFrom = 26f, BladeTo = 91f, BladeRadius = 15f;
+		// the slam. The sprite measured along its diagonal from the corner the game draws it from (game px at scale 1): the
+		// wrapped handle and its strap loop to 26 (the hand at 12, the ring pommel behind it), the paddle and its obsidian
+		// teeth from 26 to the tip at 91, 15 px either side (Macuahuitl.png, 68 x 68)
+		public const float GripFromCorner = 12f, BladeFrom = 26f, BladeTo = 91f, BladeRadius = 15f, HandleRadius = 5f;
+		private static readonly SlamShape Shape = new(GripFromCorner, BladeFrom, BladeTo, BladeRadius, GripFromCorner, 0f, HandleRadius, DustID.Obsidian);
 
-		/// <summary>Vanilla's arc turned to the cursor (<see cref="DirectionalSwing"/>): the wielder turned to the cursor's side as
-		/// each swing starts, the arm along the blade, the grip in the hand; the game still draws the sprite. Every side, from the
-		/// synced use and aim.</summary>
-		public override void UseStyle(Player player, Rectangle heldItemFrame) {
-			float aim = DirectionalSwing.Aim(player);
-			DirectionalSwing.PoseHeld(player, DirectionalSwing.VanillaArc(DirectionalSwing.Done(player)) + aim, GripFromCorner,
-				player.GetAdjustedItemScale(Item));
-			DirectionalSwing.Note(player);
+		/// <summary>The slam's shape (<see cref="SlamSwing"/>).</summary>
+		public SlamShape Slam => Shape;
+
+		/// <summary>The owner turns to the cursor's side as every swing starts (<see cref="SlamSwing.TurnToCursor"/>).</summary>
+		public override bool? UseItem(Player player) {
+			SlamSwing.TurnToCursor(player);
+			return null;
 		}
 
-		/// <summary>The drawn blade's bounds (vanilla cuts grass and pots with it); the hits are <see cref="CanMeleeAttackCollideWithNPC"/>.</summary>
+		/// <summary>The slam (<see cref="SlamSwing.Pose"/>): every side poses it from the synced use; the game still draws the
+		/// sprite, the grip in the hand.</summary>
+		public override void UseStyle(Player player, Rectangle heldItemFrame) {
+			SlamSwing.Pose(player, Shape, player.GetAdjustedItemScale(Item));
+		}
+
+		/// <summary>Only while it comes down and recoils: the paddle's bounds (vanilla cuts grass and pots with it); the hits are
+		/// <see cref="CanMeleeAttackCollideWithNPC"/>.</summary>
 		public override void UseItemHitbox(Player player, ref Rectangle hitbox, ref bool noHitbox) {
-			float scale = player.GetAdjustedItemScale(Item);
-			if (DirectionalSwing.HeldBladeBounds(player, BladeFrom * scale, BladeTo * scale, BladeRadius * scale, out Rectangle bounds)) {
-				hitbox = bounds;
+			if (SlamSwing.Hitbox(player, Shape, player.GetAdjustedItemScale(Item), out Rectangle box)) {
+				hitbox = box;
 			}
 			else {
 				noHitbox = true;
 			}
 		}
 
-		/// <summary>The blade as drawn, swept from the last tick.</summary>
+		/// <summary>The club as drawn (the handle and the paddle as two capsules), swept from the last tick.</summary>
 		public override bool? CanMeleeAttackCollideWithNPC(Rectangle meleeAttackHitbox, Player player, NPC target) {
-			float scale = player.GetAdjustedItemScale(Item);
-			return DirectionalSwing.HeldBladeSweepHits(player, BladeFrom * scale, BladeTo * scale, BladeRadius * scale, target.Hitbox);
+			return SlamSwing.Hits(player, Shape, player.GetAdjustedItemScale(Item), target.Hitbox);
 		}
 
 		public override void ModifyHitNPC(Player player, NPC target, ref NPC.HitModifiers modifiers) {

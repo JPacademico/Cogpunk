@@ -3,8 +3,6 @@
     python -P art/scrap/make_scrap_weapons.py
 
 Outputs (2x nearest-neighbour, next to their .cs files):
-    Content/Scrap/Weapons/Screwdriver.png            32x32 inventory icon, points top-right
-    Content/Scrap/Weapons/ScrewdriverProjectile.png  54x14 held thrust sprite, points right (rotated in code)
     Content/Scrap/Weapons/ScrappyWand.png            32x32 staff, points top-right (Item.staff)
     Content/Scrap/Weapons/ScrappyWandBolt.png        12x8 spark, points right
     Content/Scrap/Weapons/ScrappyBow.png             16x32 bow, faces right (string on the left)
@@ -12,7 +10,9 @@ Outputs (2x nearest-neighbour, next to their .cs files):
     Content/Scrap/Minions/MiceBot.png                32x32 item (the mouse, wound up)
     Content/Scrap/Minions/MiceBotBuff.png            32x32 buff icon
 
-Rods (screwdriver, wand) are rasterised from a profile along an axis: a pixel belongs to a segment when its distance
+(The Screwdriver and its thrust sprite were drawn here until it was removed in 0.31.0.)
+
+Rods (the wand) are rasterised from a profile along an axis: a pixel belongs to a segment when its distance
 across the axis is within the segment's half-width, and it is shaded by which side of the axis it sits on (lit from
 the top-left), so 45-degree icons come out as clean pixel staircases instead of rotated art.
 """
@@ -64,42 +64,10 @@ def draw_rod(c, origin, direction, segments):
 
 
 IRON = ("i", "j", "k", "q")
-SHAFT = ("i", "k", "q", "r")
-WOOD = ("l", "m", "n", "d")
 BRASS = ("C", "D", "E", "F")
 RUST = ("a", "b", "c", "d")
 
 DIAG = (1 / math.sqrt(2), -1 / math.sqrt(2))   # up-right
-
-
-# --------------------------------------------------------------------------------------------
-# Screwdriver: an old screwdriver ground to a sharp point - grooved wooden handle, brass ferrule, steel shaft.
-# The held sprite is hand-drawn (27x7 art -> 54x14, point at the right end, axis on row 3 so the point is one pixel).
-# --------------------------------------------------------------------------------------------
-SCREWDRIVER_HELD = [
-    # handle (10)  ferrule (2)  shaft (12)    point (3)
-    ".llllllll." + ".." + "............" + "...",
-    "lnndnndnnl" + "CC" + "iiiiiiiiiiii" + "i..",
-    "lnmlnmlnml" + "FE" + "rrrrrrrrrrrr" + "ri.",
-    "lmmlmmlmml" + "ED" + "qqqqqqqqqqqq" + "qri",
-    "lmmlmmlmml" + "ED" + "kkkkkkkkkkkk" + "ki.",
-    "lmmmmmmmml" + "CC" + "iiiiiiiiiiii" + "i..",
-    ".llllllll." + ".." + "............" + "...",
-]
-
-
-def make_screwdriver_projectile():
-    return Canvas.from_rows(SCREWDRIVER_HELD)
-
-
-def make_screwdriver_icon():
-    c = Canvas(16, 16)
-    # the last two segments taper the shaft to a one-pixel point
-    draw_rod(c, (1.5, 14.5), DIAG, [(6.0, 1.9, WOOD), (1.6, 1.6, BRASS), (7.4, 0.95, SHAFT), (1.0, 0.6, SHAFT), (1.2, 0.3, SHAFT)])
-    for (x, y) in ((3, 12), (5, 10)):           # handle grooves
-        if c.get(x, y) not in ".":
-            c.set(x, y, "l")
-    return c
 
 
 # --------------------------------------------------------------------------------------------
@@ -290,8 +258,6 @@ def make_mouse_icon(frame):
 
 
 if __name__ == "__main__":
-    export(make_screwdriver_icon(), "Content/Scrap/Weapons/Screwdriver.png")
-    export(make_screwdriver_projectile(), "Content/Scrap/Weapons/ScrewdriverProjectile.png")
     export(make_scrappy_wand(), "Content/Scrap/Weapons/ScrappyWand.png")
     export(make_wand_bolt(), "Content/Scrap/Weapons/ScrappyWandBolt.png")
     export(make_scrappy_bow(), "Content/Scrap/Weapons/ScrappyBow.png")

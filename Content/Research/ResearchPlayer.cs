@@ -475,9 +475,9 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>"Just the Tip". Runs where the hit is decided: the spear's owner.</summary>
+		/// <summary>"Just the Tip". Runs where the hit is decided: the projectile's owner.</summary>
 		public override void ModifyHitNPCWithProj(Projectile proj, NPC target, ref NPC.HitModifiers modifiers) {
-			if (Has(ResearchNodes.JustTheTip) && AtTheTip(proj, Player)) {
+			if (Has(ResearchNodes.JustTheTip) && (AtTheTip(proj, Player) || WhipTipHits(proj, target.Hitbox))) {
 				modifiers.SourceDamage *= 1f + ResearchNodes.JustTheTipBonus;
 			}
 			if (missStacks > 0 && proj.DamageType.CountsAsClass(DamageClass.Ranged) && Has(ResearchNodes.TriggerFinger)) {
@@ -489,7 +489,6 @@ namespace Cogpunk.Content.Research
 			if (damageDone > 0 && proj.DamageType.CountsAsClass(DamageClass.Ranged)) {
 				missStacks = 0;                                  // "the next successful hit": the stacks are spent
 			}
-			Calcify(target, proj.type);
 			GreenIsGoodKill(target);
 			ResearchSparks.BurstOnKill(Player, target, proj, damageDone);
 			CheckSparkKill(proj, target, damageDone);
@@ -497,7 +496,6 @@ namespace Cogpunk.Content.Research
 		}
 
 		public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone) {
-			Calcify(target, -1);
 			GreenIsGoodKill(target);
 			ResearchSparks.BurstOnKill(Player, target, null, damageDone);
 			CountKill(target, damageDone);
@@ -587,18 +585,20 @@ namespace Cogpunk.Content.Research
 		}
 
 		/// <summary>
-		/// "Calcified": the hit that killed <paramref name="target"/> throws a <see cref="CalcifiedBone"/> up out of
-		/// it. Never from a bone's own kill, nor from statue spawns, critters or dummies.
+		/// "Calcified" (0.31.0): a hit that hurts its player throws a <see cref="CalcifiedBone"/> up and out of them, a pickup that
+		/// heals (its rules there); the owner's client (vanilla calls <c>OnHurt</c> on every client that sees the hurt), alive, at
+		/// most <see cref="ResearchNodes.CalcifiedMaxBones"/> out at once. Damage over time never reaches <c>Hurt</c>.
 		/// </summary>
-		private void Calcify(NPC target, int projType) {
-			if (Player.whoAmI != Main.myPlayer || target == null || target.life > 0 || !Has(ResearchNodes.Calcified)
-				|| projType == ModContent.ProjectileType<CalcifiedBone>() || target.SpawnedFromStatue || target.friendly
-				|| target.lifeMax <= 5 || target.CountsAsACritter || target.immortal) {
+		public override void OnHurt(Player.HurtInfo info) {
+			if (Player.whoAmI != Main.myPlayer || Player.dead || Player.statLife <= 0 || info.Damage <= 0 || !Has(ResearchNodes.Calcified)) {
 				return;
 			}
-			Vector2 velocity = new(Main.rand.NextFloat(-3.5f, 3.5f), Main.rand.NextFloat(-8f, -5.5f));
-			Core.Safety.SafeSpawn.TryNewProjectile(Player.GetSource_OnHit(target), target.Center, velocity, ModContent.ProjectileType<CalcifiedBone>(),
-				ResearchNodes.CalcifiedDamage, 2f, out _, Player.whoAmI);
+			int bone = ModContent.ProjectileType<CalcifiedBone>();
+			if (Player.ownedProjectileCounts[bone] >= ResearchNodes.CalcifiedMaxBones) {
+				return;
+			}
+			Core.Safety.SafeSpawn.TryNewProjectile(Player.GetSource_OnHurt(null), Player.Center, CalcifiedBone.ThrowVelocity(), bone, 0, 0f, out _,
+				Player.whoAmI);
 		}
 
 		/// <summary>
@@ -618,9 +618,8 @@ namespace Cogpunk.Content.Research
 		/// <item>Vanilla's spears (<c>ProjAIStyleID.Spear</c>; decompiled 1.4.4 <c>Projectile.AI_019_Spears</c>: the reach is
 		/// set from the owner's <c>itemAnimation</c> each tick, growing while it is at least <c>itemAnimationMax / 3</c>,
 		/// largest exactly there, shrinking after). The jousting lances share that AI but don't thrust: left out.</item>
-		/// <item>Cogpunk's Screwdriver (<see cref="Scrap.Weapons.ScrewdriverProjectile"/>): out over the first half of its life
-		/// and back, the turn at <c>timeLeft == duration / 2</c>.</item>
 		/// </list>
+		/// (Cogpunk's Screwdriver, the one spear of its own, was removed in 0.31.0.)
 		/// Other mods' spears with their own AI can't be read and get nothing.
 		/// </summary>
 		public static bool AtTheTip(Projectile proj, Player owner) {
@@ -635,10 +634,23 @@ namespace Cogpunk.Content.Research
 				int a = owner.itemAnimation;
 				return a >= turn - ResearchNodes.TipReturnFrames && a < turn + ResearchNodes.TipThrustFrames;
 			}
-			if (proj.type == ModContent.ProjectileType<Scrap.Weapons.ScrewdriverProjectile>()) {
-				int half = Math.Max(2, owner.itemAnimationMax) / 2;
-				int t = proj.timeLeft;
-				return t >= half - ResearchNodes.TipReturnFrames && t < half + ResearchNodes.TipThrustFrames;
+			return false;
+		}
+
+		private static bool WhipTipHits(Projectile proj, Rectangle target) {
+			if ((uint)proj.type >= (uint)ProjectileID.Sets.IsAWhip.Length || !ProjectileID.Sets.IsAWhip[proj.type]) {
+				return false;
+			}
+			// Terraria populates these points during hit detection. The final segment is between the last two points.
+			List<Vector2> points = proj.WhipPointsForCollision;
+			Rectangle hitbox = proj.Hitbox;
+			for (int i = Math.Max(1, points.Count - 2); i < points.Count; i++) {
+				Point center = points[i].ToPoint();
+				hitbox.X = center.X - hitbox.Width / 2;
+				hitbox.Y = center.Y - hitbox.Height / 2;
+				if (hitbox.Intersects(target)) {
+					return true;
+				}
 			}
 			return false;
 		}

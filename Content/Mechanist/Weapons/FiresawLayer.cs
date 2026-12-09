@@ -15,7 +15,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// (<c>FiresawSwing.png</c>, <see cref="Firesaw.Frames"/> frames, one every <see cref="Firesaw.FrameTicks"/>
 	/// ticks), its fire on top while it burns (<c>FiresawFire.png</c>, at full brightness), and through the slash a
 	/// smear: the saw again where it was the last <see cref="Ghosts"/> ticks, fainter each tick back, under the real
-	/// one (the Metal Wrench's smear, <c>MetalWrenchSmearLayer</c>).
+	/// one (the slam's smear, <c>Core.Combat.SlamSmearLayer</c>).
 	/// <para>Under it all, the phantom slash: a crescent over the arc the blade swept in the last <see
 	/// cref="TrailTicks"/> ticks, round the shoulder (vanilla's arm points along the blade, so the blade's line runs
 	/// through the shoulder: the hand <see cref="ArmReach"/> px out, decompiled <c>Player.GetFrontHandPosition</c>),

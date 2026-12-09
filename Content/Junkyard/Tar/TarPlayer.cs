@@ -28,10 +28,6 @@ namespace Cogpunk.Content.Junkyard.Tar
 		/// <summary>Set every tick by <see cref="TarPlague.Update"/>; read by the damage tick and the draw tint.</summary>
 		public bool Plagued;
 
-		/// <summary>Extra ticks of Tar Plague this player's hits give enemies (<see cref="TarPlague.InflictOn"/>); gear adds to
-		/// it every tick (the Tyrant set: +90) and it resets in <see cref="ResetEffects"/>.</summary>
-		public int PlagueBonusTicks;
-
 		private int tickTimer;
 
 		public override void SetStaticDefaults() {
@@ -44,7 +40,6 @@ namespace Cogpunk.Content.Junkyard.Tar
 
 		public override void ResetEffects() {
 			Plagued = false;
-			PlagueBonusTicks = 0;
 		}
 
 		// After the equip updates, so an item's buffImmune[TarPlague] (the future diving gear) is already set and AddBuff

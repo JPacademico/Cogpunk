@@ -93,9 +93,9 @@ namespace Cogpunk.Content.Combinator.Combination
 			Register(ItemID.Flymeal, Debuff(BuffID.Stinky, 300, 1f));
 
 			// Cogpunk (each weapon's own numbers)
-			Register(ModContent.ItemType<Screwdriver>(), new CombinatorTrait(TraitKind.BonusVsMechanical, 1f + Screwdriver.MechanicalBonus / 100f));
 			Register(ModContent.ItemType<MetalWrench>(), new CombinatorTrait(TraitKind.BonusVsMechanical, 1f + MetalWrench.MechanicalBonus / 100f));
 			Register(ModContent.ItemType<Macuahuitl>(), new CombinatorTrait(TraitKind.FirstStrike, Macuahuitl.FirstHitMultiplier));
+			Register(ModContent.ItemType<JadeMacuahuitl>(), new CombinatorTrait(TraitKind.JadeCurse));                     // its jade teeth curse
 			Register(ModContent.ItemType<Tetanus>(), Debuff(ModContent.BuffType<TetanusDebuff>(), Tetanus.DebuffTicks, 1f));
 			Register(ModContent.ItemType<BagOfCogs>(), Debuff(ModContent.BuffType<TetanusDebuff>(), RustedCogTetanus.EnemyTicks, 1f));   // its rusted cogs
 			Register(ModContent.ItemType<TarShower>(), new CombinatorTrait(TraitKind.TarPlague, d: TarSpray.PlagueTicks));
@@ -177,7 +177,7 @@ namespace Cogpunk.Content.Combinator.Combination
 		/// armor penetration, auto swing and range.
 		/// </summary>
 		public static readonly string[] NoPassives = {
-			nameof(JadePhaseblade), nameof(JadePhasesaber), nameof(ScrappyBow), nameof(ScrappyWand), nameof(TrapperChain),
+			nameof(JadePhaseblade), nameof(JadePhasesaber), nameof(ScrappyBow), nameof(CogspringBow), nameof(ScrappyWand), nameof(TrapperChain),
 			nameof(PossessedCog),
 			nameof(JadeShaperWhip),
 			nameof(IncenseMace),

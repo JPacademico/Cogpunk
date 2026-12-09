@@ -166,16 +166,6 @@ Items: {
 			'''
 	}
 
-	Screwdriver: {
-		DisplayName: Chave de Fenda
-		Tooltip:
-			'''
-			Acerta na estocada e de novo na volta
-			{0}% de dano a mais contra inimigos mecânicos
-			'Aperta pra direita, solta pra esquerda, espeta pra frente'
-			'''
-	}
-
 	ScrappyWand: {
 		DisplayName: Varinha de Sucata
 		Tooltip: Dispara uma rajada imprecisa de projéteis que viram faíscas com {0}% a menos de dano
@@ -184,6 +174,15 @@ Items: {
 	ScrappyBow: {
 		DisplayName: Arco de Sucata
 		Tooltip: Dispara uma salva imprecisa de flechas gastando só uma
+	}
+
+	CogspringBow: {
+		DisplayName: Arco de Mola e Engrenagem
+		Tooltip:
+			'''
+			Dispara uma rajada de {0} flechas gastando só uma
+			'Bem tensionado em latão e osso'
+			'''
 	}
 
 	MiceBot: {
@@ -385,6 +384,11 @@ Items: {
 			'''
 	}
 
+	MechanistEmblem: {
+		DisplayName: Emblema do Mecanista
+		Tooltip: "{0}% de dano de mecanista"
+	}
+
 	StickySandals: {
 		DisplayName: Sandálias Grudentas
 		Tooltip:
@@ -439,8 +443,8 @@ Items: {
 		SetBonus:
 			'''
 			Faz irromper periodicamente uma garra de piche sob o inimigo mais próximo
-			{2}% de chance de acerto crítico de invocação e mágico
-			Aumenta a duração da Praga do Piche nos inimigos
+			A garra escala com o dano mágico e de invocação
+			Aumenta em {0}% a chance de acerto crítico mágico e de invocação
 			'''
 	}
 
@@ -464,8 +468,20 @@ Items: {
 		Tooltip:
 			'''
 			Seu primeiro golpe em cada inimigo causa {0}x de dano ({1}x se for crítico)
+			Golpeia o chão na direção do cursor
 			Usado para forjar uma lâmina mais forte
 			'A obsidiana morde mais fundo na primeira vez'
+			'''
+	}
+
+	JadeMacuahuitl: {
+		DisplayName: Macuahuitl de Jade
+		Tooltip:
+			'''
+			Golpeia o chão na direção do cursor
+			Cada golpe aplica a maldição de jade
+			Acertar um inimigo transformado em jade cura {0} de vida
+			'A pedra verde perdoa quem a empunha'
 			'''
 	}
 
@@ -1845,7 +1861,6 @@ Projectiles: {
 	ScrappybotPet.DisplayName: Scrappybot
 	ScrapBombProjectile.DisplayName: Bomba de Sucata
 	ScrapCogProjectile.DisplayName: Engrenagem de Sucata
-	ScrewdriverProjectile.DisplayName: Chave de Fenda
 	ScrappyWandBolt.DisplayName: Faísca de Sucata
 	MiceBotMinion.DisplayName: Rato-Robô
 	TrashTr0mShockwave.DisplayName: Onda de Choque
@@ -2448,7 +2463,7 @@ Research: {
 
 		JustTheTip: {
 			DisplayName: Só a Pontinha
-			Description: Lanças causam muito mais dano na ponta da estocada
+			Description: Lanças e chicotes causam muito mais dano com suas pontas
 		}
 
 		BundleUp: {
@@ -2478,7 +2493,7 @@ Research: {
 
 		Calcified: {
 			DisplayName: Calcificado
-			Description: Inimigos derrotados arremessam um osso contra inimigos próximos
+			Description: Sofrer dano lança um osso que flutua por alguns segundos e cura você quando é pego
 		}
 
 		AlchemyInitiate: {
@@ -2599,6 +2614,16 @@ Research: {
 		CrateExpectations: {
 			DisplayName: Grandes Caixas-pectativas
 			Description: Desbloqueia a criação de equipamentos de caixas num altar demoníaco
+		}
+
+		GoldenHour: {
+			DisplayName: Hora Dourada
+			Description: Aumenta bastante a chance de bichinhos dourados aparecerem perto de você
+		}
+
+		Usurper: {
+			DisplayName: Usurpador
+			Description: A cada 1,5 s em combate, você solta uma abelha que escala com seu tipo de dano mais forte
 		}
 
 		WhoIsHe: {

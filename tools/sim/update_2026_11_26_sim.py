@@ -271,7 +271,7 @@ def glaives_gif(path):
 
 # ================================================================================================
 def wrench_gif(path):
-    w = S.consts("Content/Junkyard/Weapons/MetalWrench.cs")
+    w = S.consts("Content/Junkyard/Weapons/MetalWrench.cs", "Core/Combat/SlamSwing.cs")
     sprite = S.load("Content/Junkyard/Weapons/MetalWrench.png")
     use = int(w["UseTime"])
     ground = 0.95

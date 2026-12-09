@@ -54,7 +54,7 @@ TOWN = "Content/OldBrassTown/"
 MECH = "Content/Mechanist/Weapons/"
 JUNK = "Content/Junkyard/Weapons/"
 KL = consts(MECH + "CogLauncher.cs", MECH + "CogLauncherCog.cs", MECH + "CogLauncherLayer.cs")
-KW = consts(JUNK + "MetalWrench.cs", JUNK + "MetalWrenchSmearLayer.cs")
+KW = consts(JUNK + "MetalWrench.cs", "Core/Combat/SlamSwing.cs")   # the slam and its smear: SlamSwing since 0.31.0
 KF = consts(BOSS + "Projectiles/ConductorFlame.cs")
 _hold = re.search(r"Holdout = new\(([-\d.]+)f, ([-\d.]+)f\)", open(MECH + "CogLauncher.cs", encoding="utf-8").read())
 HOLDOUT = (float(_hold.group(1)), float(_hold.group(2)))

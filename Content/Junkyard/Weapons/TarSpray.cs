@@ -61,7 +61,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		}
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
-			TarPlague.InflictOn(target, Main.player[Projectile.owner], PlagueTicks);
+			TarPlague.InflictOn(target, PlagueTicks);
 		}
 
 		public override bool OnTileCollide(Vector2 oldVelocity) {
