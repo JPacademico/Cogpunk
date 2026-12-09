@@ -2328,6 +2328,7 @@ Research: {
 		NinjaPants: "{0} Calças Ninja"
 		BugCritter: "{0} inseto de qualquer tipo (vaga-lume, borboleta, libélula, gafanhoto, joaninha...)"
 		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
+		Bones: "{0} Ossos"
 		FallenStar: "{0} {$ItemName.FallenStar}"
 	}
 

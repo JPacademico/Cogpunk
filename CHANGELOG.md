@@ -4,6 +4,10 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.33.1 (2026-12-09)
+
+- **Jade Coin research** — After Jademancy 1, Green Target costs 20 Jade and 1 Life Crystal. Jademancy 2 follows and costs 20 Jade and 25 Bones. Characters keep nodes they already researched.
+
 ## 0.33.0 (2026-12-09)
 
 - **Honey Gelly** — Combine Royal Gel and Hive Pack at a Tinkerer's Workshop. Keeps Hive Pack's bee buffs and makes Royal Gel's slimes, ordinary bees, and hornets docile toward the wearer.

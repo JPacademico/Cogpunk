@@ -163,7 +163,7 @@ namespace Cogpunk.Content.Research
 		// 0.22.0: Buffet (ResearchBuffet): hidden until every buff station is around the player; station buffs survive death
 		public const string Buffet = "Buffet";
 		public const int BuffetCost = 3;                       // "it should cost 3 research points"
-		public const int Jademancy1Jade = 10, Jademancy2Jade = 20;   // "unlocks with 10 jades + any bug critter", "unlocks with 20 jades and a crystal heart"
+		public const int Jademancy1Jade = 10, GreenTargetJade = 20, Jademancy2Jade = 20, Jademancy2Bones = 25;
 		public const float GreenTargetBonus = 0.50f;           // "jade summons deal 50% more damage to petrified enemies"
 		public const int ManamaxxingMana = 200;               // "reveals after the player reaches 200 max mana"
 		public const int ManamaxxingBonus = 20;               // "increase the mana restored by mana potions in 20"
@@ -734,9 +734,7 @@ namespace Cogpunk.Content.Research
 			});
 		}
 
-		/// <summary>The Jade Coin's chain (0.19.0), straight down from its record: Jademancy 1 (10 Jade and a bug critter: its spirits
-		/// grow into the jade beetle after the bat), Jademancy 2 (20 Jade and a Life Crystal, the user's "crystal heart": then the
-		/// jade golem's arm), Green Target (1 point: +50% on enemies turned to jade). The loong waits for future nodes.</summary>
+		/// <summary>The Jade Coin's chain runs from its record to Jademancy 1, Green Target, then Jademancy 2.</summary>
 		private static void AddJadeCoinChain() {
 			int coin = ModContent.ItemType<Summons.JadeCoin>();
 			string record = ArtifactNode(nameof(Summons.JadeCoin));
@@ -748,17 +746,22 @@ namespace Cogpunk.Content.Research
 					new ResearchItemCost(static item => ResearchItems.IsBugCritter(item), 1, "BugCritter"),
 				},
 			});
+			// Keep the registration order so the existing research sync bits still identify the same nodes.
 			Add(new ResearchNode {
-				Name = Jademancy2, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 2, Cost = 0, IconItem = ItemID.GolemFist,
-				Requires = new[] { Jademancy1 }, Links = new[] { Jademancy1 },
+				Name = Jademancy2, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 3, Cost = 0, IconItem = ItemID.GolemFist,
+				Requires = new[] { GreenTarget }, Links = new[] { GreenTarget },
 				Items = new[] {
 					new ResearchItemCost(static item => item.type == ModContent.ItemType<Gems.Items.Jade>(), Jademancy2Jade, "Jade"),
-					new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal"),
+					new ResearchItemCost(static item => item.type == ItemID.Bone, Jademancy2Bones, "Bones"),
 				},
 			});
 			Add(new ResearchNode {
-				Name = GreenTarget, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 3, Cost = 1, IconItem = ItemID.TargetDummy,
-				Requires = new[] { Jademancy2 }, Links = new[] { Jademancy2 },
+				Name = GreenTarget, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 2, Cost = 0, IconItem = ItemID.TargetDummy,
+				Requires = new[] { Jademancy1 }, Links = new[] { Jademancy1 },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<Gems.Items.Jade>(), GreenTargetJade, "Jade"),
+					new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal"),
+				},
 			});
 			// 0.22.0 (user: "add a hidden node that requires all buff stations to be arround the player, and makes so all buff
 			// stattions buff are permanent (keep even after the player dies). it should cost 3 research points"): hidden until

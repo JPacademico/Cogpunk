@@ -2328,6 +2328,7 @@ Research: {
 		NinjaPants: "{0} Ninja Pants"
 		BugCritter: "{0} bug critter of any kind (a firefly, butterfly, dragonfly, grasshopper, ladybug...)"
 		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
+		Bones: "{0} Bones"
 		FallenStar: "{0} {$ItemName.FallenStar}"
 	}
 

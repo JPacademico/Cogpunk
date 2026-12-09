@@ -13,8 +13,7 @@ Writes to docs/media/:
               the core, the turning rays, the ripples running along the water and the light's reflection under it; the dynamic
               light on the tiles round it, per tile as vanilla lights them), flashes into the Jade Coin (FlashTick), settles,
               and is put out where it hung (Lifetime).
-    2026-12-04_research-jade-coin-chain.png  the Artifacts tab with the Jade Coin picked (its record, Jademancy 1, Jademancy 2,
-              Green Target; Jademancy 1's tooltip and its costs) and the Secrets tab with Make a Wish and its hint.
+    2026-12-09_research-jade-coin-chain.png  the current Jade Coin chain in the Artifacts tab, with each node's costs.
 
 A simulation: stand-in lighting (vanilla's per-tile light, roughly), no netcode; the shader re-evaluated in Python.
 """
@@ -465,7 +464,6 @@ def scene_research(font, small):
     coin = U.load("Content/Research/Summons/JadeCoin.png")
     R = U.consts("Content/Research/ResearchNodes.cs")
     W, H = 640, 600
-    img = Image.new("RGBA", (W * 2 + 10, H), (12, 12, 20, 255))
     # the Artifacts tab, the coin picked
     left = Image.new("RGBA", (W, H), (12, 12, 20, 255))
     d = ImageDraw.Draw(left)
@@ -484,9 +482,9 @@ def scene_research(font, small):
         icon_into(left, icon, px0 + 17 + 27, y0 + 27)
     cx, origin, step = (field[0] + field[2]) // 2, field[3] - 64, 108
     chain = [("record", 2, coin, "Jade Coin"),
-             ("Jademancy1", 1, vanilla("Item_2218"), node_text("Jademancy1")[0] + " (10 Jade + a bug critter)"),
-             ("Jademancy2", 0, vanilla("Item_1297"), node_text("Jademancy2")[0] + " (20 Jade + a Life Crystal)"),
-             ("GreenTarget", 0, vanilla("Item_3202"), node_text("GreenTarget")[0] + " (1 knowledge point)")]
+             ("Jademancy1", 1, vanilla("Item_2218"), f"{node_text('Jademancy1')[0]} ({R['Jademancy1Jade']} Jade + 1 bug critter)"),
+             ("GreenTarget", 0, vanilla("Item_3202"), f"{node_text('GreenTarget')[0]} ({R['GreenTargetJade']} Jade + 1 Life Crystal)"),
+             ("Jademancy2", 0, vanilla("Item_1297"), f"{node_text('Jademancy2')[0]} ({R['Jademancy2Jade']} Jade + {R['Jademancy2Bones']} Bones)")]
     centres = [(cx, origin - row * step) for row in range(len(chain))]
     for i, (a, b) in enumerate(zip(centres, centres[1:])):
         d.line([a[0], a[1] - 30, b[0], b[1] + 30], fill=(21, 22, 28, 255), width=5)
@@ -500,30 +498,8 @@ def scene_research(font, small):
     takes = "Takes: " + cost_text("Jade", int(R["Jademancy1Jade"])) + ", " + cost_text("BugCritter", 1)
     lines = [title] + textwrap.wrap(desc, 36) + textwrap.wrap(takes, 36) + ["Needs: Jade Coin"]
     tooltip(left, d, cx + 36, centres[1][1] + 22, lines, small, px0 - cx - 42)
-    U.text(left, (22, H - 32), "the Artifacts tab with the Jade Coin picked: its record and its chain (the loong waits for a future node)",
-           small, (160, 160, 180))
-    img.alpha_composite(left, (0, 0))
-    # the Secrets tab: the three quests, Make a Wish's hint
-    right = Image.new("RGBA", (W, H), (12, 12, 20, 255))
-    d = ImageDraw.Draw(right)
-    frame_tab(d, right, W, small, font, "Secrets")
-    for _ in range(90):
-        d.point((rnd.randrange(20, W - 20), rnd.randrange(66, H - 20)), fill=(200, 200, 230, 255))
-    icons = [U.load("Content/Secrets/MetalCactus/MetalCactusIcon.png"), U.load("Content/Secrets/Wanted/WantedPosterIcon.png"),
-             vanilla("Item_74")]
-    names = [node_text("ThatsPunk")[0], node_text("TrioParadaDura")[0], node_text("MakeAWish")[0]]
-    y0 = H // 2 - 40
-    for k in range(3):
-        x0 = W // 2 + (k - 1) * 116
-        right.alpha_composite(node[2], (x0 - 28, y0 - 28))
-        icon_into(right, icons[k], x0, y0)
-        U.text(right, (x0 - int(d.textlength(names[k], font=small)) // 2, y0 + 32), names[k], small, (238, 241, 243))
-    title, desc = node_text("MakeAWish")
-    tooltip(right, d, W // 2 + 116 - 60, y0 + 54, [title, desc, "Secret quest"], small, 170)
-    U.text(right, (22, H - 32), "the Secrets tab: Make a Wish, found at the koi pond; its description is the hint", small, (160, 160, 180))
-    img.alpha_composite(right, (W + 10, 0))
-    path = OUT + "2026-12-04_research-jade-coin-chain.png"
-    img.save(path)
+    path = OUT + "2026-12-09_research-jade-coin-chain.png"
+    left.save(path)
     print("wrote", path)
 
 
