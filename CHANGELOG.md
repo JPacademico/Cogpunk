@@ -4,6 +4,21 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.29.1 (2026-12-09)
+
+- **The Mechactus Core comes only from the cactus** (user: "the boss should not drop it anymore since it is a artifact
+  (only one per world). it now should only drop from the cactus explosion after defeating mechactus") — Mechactus no longer
+  drops the core in any case; it only floats out of the Metal Cactus's explosion after his defeat. It can't be lost on the
+  way: a drop that fails is tried again, and if the world closes before the dust settles, the cactus grows back and blows
+  again when a player next comes near. Worlds where Mechactus was beaten before the core existed get it the same way.
+- **Mechactus comes only from the cactus** (user: "mechactus should still only spawn after hitting the cactus with a
+  meteorite axe, also if the players loose he should just despawn and need to be summoned again (hiting the metal cactus
+  again)") — Striking the Metal Cactus with the Meteor Hamaxe is the one way to call him. The **Meteor Cactus Pod** (the
+  Last Ghedalari's Desert refight after his defeat) is removed; pods already owned load as unloaded items. A party that
+  loses sees him fly off and despawn as before (every player dead or more than 250 tiles away); the cactus still stands, so
+  they strike it again. Once beaten he is gone for that world: the cactus blows up. Striking it while it overheats calls
+  nothing.
+
 ## 0.29.0 (2026-12-09)
 
 - **Mysterious Map** (user: "make so the misterious map now points to the fundamental ruins instead of westworld") — Its

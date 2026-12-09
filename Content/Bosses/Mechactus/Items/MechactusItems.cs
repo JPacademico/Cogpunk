@@ -1,9 +1,5 @@
-using Cogpunk.Core.Configs;
-using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
-using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Audio;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -51,49 +47,7 @@ namespace Cogpunk.Content.Bosses.Mechactus.Items
 		}
 	}
 
-	/// <summary>
-	/// Meteor Cactus Pod: sold by the Last Ghedalari after Mechactus has been defeated so players can refight
-	/// Mechactus in the Desert at any time.
-	/// </summary>
-	public class MeteorCactusPod : CogpunkItem
-	{
-		public override void SetStaticDefaults() {
-			Item.ResearchUnlockCount = 3;
-			ItemID.Sets.SortingPriorityBossSpawns[Type] = 12;
-		}
-
-		public override void SetDefaults() {
-			Item.width = 28;
-			Item.height = 32;
-			Item.maxStack = 20;
-			Item.value = Item.buyPrice(gold: 5);
-			Item.rare = ItemRarityID.LightRed;
-			Item.useAnimation = 30;
-			Item.useTime = 30;
-			Item.useStyle = ItemUseStyleID.HoldUp;
-			Item.consumable = true;
-		}
-
-		public override void ModifyResearchSorting(ref ContentSamples.CreativeHelper.ItemGroup itemGroup) {
-			itemGroup = ContentSamples.CreativeHelper.ItemGroup.BossSpawners;
-		}
-
-		public override bool CanUseItem(Player player) => MechactusSummon.CanUsePod(player);
-
-		public override bool? UseItem(Player player) {
-			if (!Main.dedServ) {
-				SoundEngine.PlaySound(SoundID.Item52 with { Pitch = 0.1f, Volume = 0.85f }, player.Center);
-				if (CogpunkClientConfig.RollEffect()) {
-					for (int i = 0; i < 14; i++) {
-						if (SafeSpawn.TryNewDust(player.Top, 4, 4, i % 2 == 0 ? DustID.Meteorite : DustID.OasisCactus, out Dust d)) {
-							d.velocity = Main.rand.NextVector2Circular(2.6f, 2.6f) - Vector2.UnitY * 1.4f;
-							d.noGravity = true;
-						}
-					}
-				}
-			}
-			MechactusSummon.RequestFromPod(player);
-			return true;
-		}
-	}
+	// 0.29.1: the Meteor Cactus Pod (a Desert refight sold by the Last Ghedalari after Mechactus's defeat) is removed (user:
+	// "mechactus should still only spawn after hitting the cactus with a meteorite axe"). Pods already owned load as
+	// tModLoader's unloaded items.
 }

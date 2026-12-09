@@ -17,8 +17,9 @@ namespace Cogpunk.Content.Bosses.Mechactus
 {
 	/// <summary>
 	/// Mechactus's world progression flags and O(1) active-boss lookup.
-	/// <para><see cref="Downed"/> completes the <c>thats punk!</c> secret quest, stops the Metal Cactus from regrowing,
-	/// and unlocks <see cref="Items.MeteorCactusPod"/> in the Last Ghedalari's shop for desert refights.</para>
+	/// <para><see cref="Downed"/> completes the <c>thats punk!</c> secret quest; from then on the Metal Cactus calls nothing (it
+	/// blows up after the fight and gives the Mechactus Core: <see cref="MetalCactusDetonation"/>), so Mechactus is fought until
+	/// he is beaten once in a world (0.29.1: the Meteor Cactus Pod refights are gone).</para>
 	/// <para><see cref="Triggered"/> records that the Metal Cactus has been struck with a Meteor Hamaxe at least once in
 	/// this world so every player discovers the <c>thats punk!</c> secret node.</para>
 	/// </summary>
@@ -77,18 +78,16 @@ namespace Cogpunk.Content.Bosses.Mechactus
 	}
 
 	/// <summary>
-	/// Validated summon paths for <see cref="Mechactus"/>:
-	/// <list type="bullet">
-	/// <item>Striking <see cref="MetalCactusTile"/> with <see cref="ItemID.MeteorHamaxe"/>.</item>
-	/// <item>Using <see cref="Items.MeteorCactusPod"/> in the Desert for refights.</item>
-	/// </list>
+	/// The one validated summon of <see cref="Mechactus"/> (0.29.1, user: "mechactus should still only spawn after hitting the
+	/// cactus with a meteorite axe, also if the players loose he should just despawn and need to be summoned again (hiting
+	/// the metal cactus again)"): striking <see cref="MetalCactusTile"/> with <see cref="ItemID.MeteorHamaxe"/>, while he
+	/// is not about, not yet beaten in this world and the cactus is not blowing up. The Meteor Cactus Pod (a Desert refight
+	/// sold after his defeat) is removed.
 	/// </summary>
 	public static class MechactusSummon
 	{
 		public const float MaxReach = 18f * 16f;
 		public const int RequestCooldown = 45;
-		public const int PodSpawnDistance = 16;
-		public const int ScanUp = 20, ScanDown = 36;
 		public const float MeteorDropHeight = 860f;
 		public const float MeteorDropSlant = 200f;
 		public const int LandOffset = 12;      // tiles from the Metal Cactus to where the meteor lands (0.29.0)
@@ -111,8 +110,10 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			return false;
 		}
 
+		/// <summary>The striker's side: no call once Mechactus is beaten or while the cactus blows up (the server checks again).</summary>
 		public static void RequestFromCactus(Player player, int x, int y) {
-			if (player == null || !player.active || NPC.AnyNPCs(ModContent.NPCType<Mechactus>())) {
+			if (player == null || !player.active || MechactusSystem.Downed || MetalCactusDetonation.HidesCactus
+				|| NPC.AnyNPCs(ModContent.NPCType<Mechactus>())) {
 				return;
 			}
 			if (CoolingDown()) {
@@ -123,12 +124,14 @@ namespace Cogpunk.Content.Bosses.Mechactus
 				TrySpawnFromCactus(player.whoAmI, x, y);
 			}
 			else if (player.whoAmI == Main.myPlayer) {
-				ModContent.GetInstance<MechactusSummonPacket>().Send(fromItem: false, x, y);
+				ModContent.GetInstance<MechactusSummonPacket>().Send(x, y);
 			}
 		}
 
+		/// <summary>Server or singleplayer. Refused once Mechactus is beaten (after him the cactus stands only while its core is
+		/// still owed, and then it blows: <see cref="MetalCactusDetonation"/>) and while it is blowing up.</summary>
 		internal static bool TrySpawnFromCactus(int playerIndex, int x, int y) {
-			if (!ValidPlayer(playerIndex, out Player player)) {
+			if (MechactusSystem.Downed || MetalCactusDetonation.Running || !ValidPlayer(playerIndex, out Player player)) {
 				return false;
 			}
 			int cactusType = ModContent.TileType<MetalCactusTile>();
@@ -185,56 +188,6 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			return false;
 		}
 
-		public static bool CanUsePod(Player player) {
-			return player != null && player.active && player.ZoneDesert && !NPC.AnyNPCs(ModContent.NPCType<Mechactus>())
-				&& FindPodGround(player, out _, out _);
-		}
-
-		public static void RequestFromPod(Player player) {
-			if (player == null || player.whoAmI != Main.myPlayer) {
-				return;
-			}
-			if (Main.netMode == NetmodeID.SinglePlayer) {
-				TrySpawnFromPod(player.whoAmI);
-			}
-			else if (!CoolingDown()) {
-				ModContent.GetInstance<MechactusSummonPacket>().Send(fromItem: true, 0, 0);
-			}
-		}
-
-		internal static bool TrySpawnFromPod(int playerIndex) {
-			if (!ValidPlayer(playerIndex, out Player player) || !player.ZoneDesert) {
-				return false;
-			}
-			if (!FindPodGround(player, out int gx, out int gy)) {
-				return false;
-			}
-			if (!MechactusSystem.Triggered) {
-				MechactusSystem.TriggeredFlag = true;
-				if (Main.netMode == NetmodeID.Server) {
-					NetMessage.SendData(MessageID.WorldData);
-				}
-			}
-			return SpawnMeteorDrop(player.GetSource_ItemUse(player.HeldItem), gx * 16 + 8, gy * 16, playerIndex);
-		}
-
-		public static bool FindPodGround(Player player, out int x, out int ground) {
-			int px = (int)(player.Center.X / 16f);
-			int py = (int)(player.Bottom.Y / 16f);
-			int dir = player.direction >= 0 ? 1 : -1;
-			for (int i = 0; i < 3; i++) {
-				x = px + (i == 0 ? dir * PodSpawnDistance : i == 1 ? -dir * PodSpawnDistance : 0);
-				for (int y = py - ScanUp; y <= py + ScanDown; y++) {
-					if (IsSolidGround(x, y) && !IsSolidGround(x, y - 1) && TileSafety.InWorld(x, y, 50)) {
-						ground = y;
-						return true;
-					}
-				}
-			}
-			x = ground = 0;
-			return false;
-		}
-
 		private static bool IsSolidGround(int x, int y) {
 			return TileSafety.TryGetTile(x, y, out Tile tile, 2) && tile.HasTile && !tile.IsActuated
 				&& (Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]);
@@ -269,30 +222,24 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 	}
 
-	/// <summary>Client -> server summon request for <see cref="Mechactus"/>.</summary>
+	/// <summary>Client -> server: "I struck the Metal Cactus at this tile" (<see cref="MechactusSummon.TrySpawnFromCactus"/>
+	/// validates the sender, the tile and the reach).</summary>
 	public sealed class MechactusSummonPacket : CogpunkPacket
 	{
-		public void Send(bool fromItem, int x, int y) {
+		public void Send(int x, int y) {
 			ModPacket packet = Begin();
-			packet.Write(fromItem);
 			packet.Write((short)x);
 			packet.Write((short)y);
 			packet.Send();
 		}
 
 		public override void Receive(BinaryReader reader, int sender) {
-			bool fromItem = reader.ReadBoolean();
 			short x = reader.ReadInt16();
 			short y = reader.ReadInt16();
 			if (Main.netMode != NetmodeID.Server) {
 				return;
 			}
-			if (fromItem) {
-				MechactusSummon.TrySpawnFromPod(sender);
-			}
-			else {
-				MechactusSummon.TrySpawnFromCactus(sender, x, y);
-			}
+			MechactusSummon.TrySpawnFromCactus(sender, x, y);
 		}
 	}
 }

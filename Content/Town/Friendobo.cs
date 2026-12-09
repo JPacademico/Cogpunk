@@ -179,7 +179,7 @@ namespace Cogpunk.Content.Town
 			Condition cursedConductor = new(Mod.GetLocalization("Conditions.DownedCursedConductor"), () => CursedConductorSystem.Downed);
 			Condition jadey = new(Mod.GetLocalization("Conditions.DownedJadey"), () => Bosses.Jadey.JadeySystem.Downed);
 			Condition fungimancer = new(Mod.GetLocalization("Conditions.DownedFungimancer"), () => Bosses.Fungimancer.FungimancerSystem.Downed);
-			Condition mechactus = new(Mod.GetLocalization("Conditions.DownedMechactus"), () => Bosses.Mechactus.MechactusSystem.Downed);
+			// 0.29.1: no Mechactus summon here any more (the Meteor Cactus Pod is gone: he comes only from the Metal Cactus).
 			new NPCShop(Type, ShopName)
 				.Add(new Item(ModContent.ItemType<RustedCog>()) { shopCustomPrice = Item.buyPrice(copper: ScrapPrice) })
 				.Add(new Item(ModContent.ItemType<RustedScrap>()) { shopCustomPrice = Item.buyPrice(copper: ScrapPrice) })
@@ -188,7 +188,6 @@ namespace Cogpunk.Content.Town
 				.Add<CursedWhistle>(cursedConductor)
 				.Add<Bosses.Jadey.Items.JadeIncense>(jadey)
 				.Add<Bosses.Fungimancer.Items.RainbowMushroom>(fungimancer)
-				.Add<Bosses.Mechactus.Items.MeteorCactusPod>(mechactus)
 				.Add<Mechanist.Stations.SteamInjector>()
 				.Register();
 		}

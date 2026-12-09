@@ -1380,16 +1380,6 @@ Items: {
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
-	MeteorCactusPod: {
-		DisplayName: Meteor Cactus Pod
-		Tooltip:
-			'''
-			Summons Mechactus
-			Only works in the Desert
-			'Warm meteorite slag humming inside a ribbed iron husk'
-			'''
-	}
-
 	CactusSchematic: {
 		DisplayName: Cactus Schematic
 		Tooltip:
@@ -2088,7 +2078,6 @@ Conditions: {
 	DownedCursedConductor: After the Cursed Conductor has been defeated
 	DownedJadey: After Jadey has been defeated
 	DownedFungimancer: After the Fungimancer has been defeated
-	DownedMechactus: After Mechactus has been defeated
 }
 
 DropConditions: {

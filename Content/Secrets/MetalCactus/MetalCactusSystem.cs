@@ -68,11 +68,8 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 				&& trunk.TileType == ModContent.TileType<MetalCactusTile>();
 		}
 
-		/// <summary>True while the Metal Cactus stands (<see cref="TryGetStanding"/>).</summary>
-		internal static bool Standing => TryGetStanding(out _);
-
-		/// <summary>Server or singleplayer: the cactus is blown away (its tiles cleared and sent); its location stays, so it never
-		/// regrows (Mechactus is down by then).</summary>
+		/// <summary>Server or singleplayer: the cactus is blown away (its tiles cleared and sent); its location stays, and it
+		/// grows back there only if its core never comes out (<see cref="PostUpdateWorld"/>).</summary>
 		internal static void Destroy() {
 			if (TryGetStanding(out Point baseTile)) {
 				ChopCactusAt(baseTile.X, baseTile.Y);
@@ -119,9 +116,11 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			if (Main.netMode == NetmodeID.MultiplayerClient || Main.GameUpdateCount % 120 != 0) {
 				return;
 			}
-			// Anti-softlock: if the party wiped before defeating Mechactus, regrow the Metal Cactus once no boss is active (worlds
-			// from before 0.29.0, where striking it chopped it down; it stands through the fight now).
-			if (location == Point.Zero || Bosses.Mechactus.MechactusSystem.Downed
+			// Anti-softlock: the cactus grows back where it stood while it is still owed, once no Mechactus is about and it isn't
+			// blowing up: before Mechactus is beaten (worlds from before 0.29.0, where striking it chopped it down; it stands
+			// through the fight now), and after, while the Mechactus Core has never come out (0.29.1: it comes only from the
+			// cactus's explosion, so a scene cut short by closing the world plays again: MetalCactusDetonation.CheckOwed).
+			if (location == Point.Zero || !Owed() || MetalCactusDetonation.HoldsCore
 				|| NPC.AnyNPCs(ModContent.NPCType<Bosses.Mechactus.Mechactus>())) {
 				return;
 			}
@@ -151,6 +150,11 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 				NetMessage.SendTileSquare(-1, x0, y0, 6, 8);
 			}
 		}
+
+		/// <summary>Is the cactus still to stand? Until Mechactus is beaten, and after while the Mechactus Core is still available (never
+		/// dropped, taken or claimed in this world: <see cref="Artifacts.ArtifactSystem.Available"/>).</summary>
+		private static bool Owed() => !Bosses.Mechactus.MechactusSystem.Downed
+			|| Artifacts.ArtifactSystem.Available(ModContent.ItemType<Bosses.Mechactus.Items.MechactusCore>());
 
 		/// <summary>The highest intact trunk tile at the saved location, including the shorter cactus in older worlds.</summary>
 		internal bool TryGetCrown(out Point crown) {

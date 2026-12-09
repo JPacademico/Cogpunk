@@ -19,8 +19,11 @@ using R = Cogpunk.Content.Bosses.Mechactus.MechactusRigData;
 namespace Cogpunk.Content.Bosses.Mechactus
 {
 	/// <summary>
-	/// Mechactus, the Desert secret boss of <c>thats punk!</c> (Tier 5, early Hardmode), summoned by striking the desert
-	/// <see cref="Secrets.MetalCactus.MetalCactusTile"/> with a Meteor Hamaxe (or a <see cref="MeteorCactusPod"/> for refights).
+	/// Mechactus, the Desert secret boss of <c>thats punk!</c> (Tier 5, early Hardmode), summoned only by striking the desert
+	/// <see cref="Secrets.MetalCactus.MetalCactusTile"/> with a Meteor Hamaxe (0.29.1, user: "mechactus should still only spawn
+	/// after hitting the cactus with a meteorite axe"; the Meteor Cactus Pod refights are gone). A party that loses sees him
+	/// fly off and despawn (<see cref="Phase.Retreat"/>); the cactus still stands, so they strike it again. Beaten, he never
+	/// comes back: the cactus blows up and gives the Mechactus Core (<see cref="Secrets.MetalCactus.MetalCactusDetonation"/>).
 	/// <para><b>0.24.0 redesign</b> (user, 2026-12-07: "Redesign Mechactus boss based on the video ... make it as similar as
 	/// possible. it should be a mecha with Cak-ti minuguns (instead of normal miniguns) and a Cactus nuke missile on its back
 	/// ... Lower his size in 40%"): a hunched white armoured walker (52 art px, 60% of v1) carrying two Cak-ti miniguns, each
@@ -339,13 +342,9 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<MechactusBag>()));
 			npcLoot.Add(Manuals.ManualDrop.Of<Manuals.Items.CactusSchematic>());
-			// 0.24.0 (user: "once it is killed it should drop the mechactus artifact accessory"): once per world, like
-			// every artifact (ArtifactDropRule: never while one exists or lies dropped in the world). 0.29.0 (user: "make so the
-			// metal cactus explodes after mechactus is defeated, and when the smoke of the explosion settles it reveals the
-			// mechactus artifact accessory"): while the Metal Cactus stands, the core comes out of it instead
-			// (Secrets.MetalCactus.MetalCactusDetonation, from OnKill); the boss drops it only when there is no cactus to blow.
-			npcLoot.Add(new Artifacts.ArtifactDropRule(ModContent.ItemType<MechactusCore>(), 1,
-				static _ => !Secrets.MetalCactus.MetalCactusSystem.Standing));
+			// No Mechactus Core here. 0.24.0 had the boss drop it; 0.29.1 (user: "the boss should not drop it anymore since it is
+			// a artifact (only one per world). it now should only drop from the cactus explosion after defeating mechactus"):
+			// it comes only out of the Metal Cactus's explosion (Secrets.MetalCactus.MetalCactusDetonation, from OnKill).
 			LeadingConditionRule classic = new(new Conditions.NotExpert());
 			MechactusBag.AddContents(classic);
 			npcLoot.Add(classic);

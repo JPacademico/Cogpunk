@@ -39,8 +39,14 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 	/// <item><see cref="EndTick"/>: the camera goes back.</item>
 	/// </list>
 	/// The server decides (its own clock, the tiles, the item); clients play the visuals from <see cref="CactusDetonationPacket"/>
-	/// on their own clock. A scene cut short (the world closed in it) is owed: once Mechactus is down and the cactus still stands,
-	/// it starts when a player comes within <see cref="OwedRange"/>. Without the shader the rest still plays.
+	/// on their own clock. Without the shader the rest still plays.
+	/// <para><b>The only source of the core</b> (0.29.1, user: "the boss should not drop it anymore since it is a artifact (only
+	/// one per world). it now should only drop from the cactus explosion after defeating mechactus"), so it can't be lost
+	/// on the way: a drop that fails (item spawns blocked or cached: decompiled <c>Item.NewItem_Inner</c> then returns the dummy
+	/// slot 400; a full item array only reuses its oldest item's slot) is tried again every <see cref="RevealRetryTicks"/>
+	/// to the end of the scene, then quietly every <see cref="OwedCheckEvery"/> (<see cref="corePending"/>); a scene cut short
+	/// (the world closed before the reveal) is owed: while the core has never come out the cactus grows back
+	/// (<see cref="MetalCactusSystem"/>), and with Mechactus down it blows when a player comes within <see cref="OwedRange"/>.</para>
 	/// </summary>
 	public sealed class MetalCactusDetonation : ModSystem
 	{
@@ -54,6 +60,7 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		public const float CameraRange = 120f * 16f;
 		public const float OwedRange = 80f * 16f;
 		public const int OwedCheckEvery = 120;
+		public const int RevealRetryTicks = 15;                                // a failed drop is tried again this often in the scene
 		public const int QuadHalfWidth = 184, QuadAbove = 312, QuadBelow = 24;   // the cloud's quad round the cactus's foot
 		public const float CoreLift = 28f;                                     // px over the ground where the core floats
 		public const float FocusLift = 48f;                                    // the camera's point over the cactus's foot
@@ -66,6 +73,8 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		private static bool serverActive;
 		private static int serverTick;
 		private static Point serverBase;
+		private static bool coreOut;          // this scene's core is out (or there was none to give)
+		private static bool corePending;      // the scene ended with its drop failing: tried again at serverBase
 		private static bool clientActive;
 		private static int clientTick;
 		private static Point clientBase;
@@ -74,6 +83,13 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 
 		/// <summary>Clients: the scene owns the cactus's look (its tiles aren't drawn: <see cref="MetalCactusTile"/>).</summary>
 		public static bool HidesCactus => clientActive;
+
+		/// <summary>Server or singleplayer: the scene is on (the cactus can't call Mechactus meanwhile).</summary>
+		internal static bool Running => serverActive;
+
+		/// <summary>Server or singleplayer: the scene is on or its core is still to come out at its spot (the cactus mustn't grow
+		/// back meanwhile: <see cref="MetalCactusSystem"/>).</summary>
+		internal static bool HoldsCore => serverActive || corePending;
 
 		public override void Load() {
 			if (Main.dedServ) {
@@ -94,7 +110,7 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		}
 
 		public override void ClearWorld() {
-			serverActive = clientActive = false;
+			serverActive = clientActive = coreOut = corePending = false;
 			serverTick = clientTick = 0;
 		}
 
@@ -106,6 +122,7 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			serverActive = true;
 			serverTick = 0;
 			serverBase = baseTile;
+			coreOut = corePending = false;
 			if (!MathSafety.IsFinite(deathCentre)) {
 				deathCentre = Focus(baseTile);
 			}
@@ -139,7 +156,12 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		public override void PostUpdateWorld() {
 			if (!serverActive) {
 				if (Main.GameUpdateCount % OwedCheckEvery == 0) {
-					CheckOwed();
+					if (corePending) {
+						corePending = !TryRevealCore();
+					}
+					else {
+						CheckOwed();
+					}
 				}
 				return;
 			}
@@ -147,15 +169,18 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			if (serverTick == ExplodeTick) {
 				MetalCactusSystem.Destroy();
 			}
-			if (serverTick == RevealTick) {
-				DropCore();
+			if (serverTick >= RevealTick && !coreOut && (serverTick - RevealTick) % RevealRetryTicks == 0) {
+				coreOut = TryRevealCore();
 			}
 			if (serverTick >= EndTick) {
 				serverActive = false;
+				corePending = !coreOut;
 			}
 		}
 
-		/// <summary>A scene owed (Mechactus down, the cactus standing, no Mechactus about): it starts once a player comes near.</summary>
+		/// <summary>A scene owed (Mechactus down, the cactus standing, no Mechactus about): it starts once a player comes near.
+		/// After Mechactus the cactus stands only while the core has never come out (<see cref="MetalCactusSystem"/> grows it
+		/// back), so this is the core still to give.</summary>
 		private static void CheckOwed() {
 			if (!MechactusSystem.Downed || !MetalCactusSystem.TryGetStanding(out Point baseTile)) {
 				return;
@@ -173,16 +198,18 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			}
 		}
 
-		/// <summary>Server: the core, floating still in the opening (an artifact's own drop: once per world).</summary>
-		private static void DropCore() {
+		/// <summary>Server: the core, floating still in the opening (an artifact's own drop: once per world). True when it is
+		/// out or there is none to give (it came out before, or someone holds it); false only when the drop failed
+		/// (<see cref="SafeSpawn.TryNewItem(IEntitySource, Rectangle, int, int, out Item)"/>: vanilla refused the spawn).</summary>
+		private static bool TryRevealCore() {
 			int type = ModContent.ItemType<MechactusCore>();
 			if (!ArtifactSystem.Available(type)) {
-				return;
+				return true;
 			}
 			Vector2 at = CoreSpot(serverBase);
 			Rectangle area = new((int)at.X - 8, (int)at.Y - 8, 16, 16);
 			if (!SafeSpawn.TryNewItem(new EntitySource_WorldEvent(), area, type, 1, out Item core)) {
-				return;
+				return false;
 			}
 			core.velocity = Vector2.Zero;
 			core.Center = at;
@@ -190,6 +217,7 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			if (Main.netMode == NetmodeID.Server) {
 				NetMessage.SendData(MessageID.SyncItem, -1, -1, null, core.whoAmI, 1f);
 			}
+			return true;
 		}
 
 		// clients

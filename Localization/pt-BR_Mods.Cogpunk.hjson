@@ -1380,16 +1380,6 @@ Items: {
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
-	MeteorCactusPod: {
-		DisplayName: Cápsula de Cacto Meteórico
-		Tooltip:
-			'''
-			Invoca o Mechactus
-			Só funciona no Deserto
-			'Escória quente de meteorito vibrando dentro de uma casca de ferro'
-			'''
-	}
-
 	CactusSchematic: {
 		DisplayName: Esquema do Cacto
 		Tooltip:
@@ -2088,7 +2078,6 @@ Conditions: {
 	DownedCursedConductor: Depois que o Condutor Amaldiçoado for derrotado
 	DownedJadey: Depois que Jadey for derrotada
 	DownedFungimancer: Depois que o Fungimante for derrotado
-	DownedMechactus: Depois que o Mechactus for derrotado
 }
 
 DropConditions: {
