@@ -71,6 +71,9 @@ RAMP = {
     # Rogue (2026-12-09, 0.29.0, the rat thief's cloak from the user's reference: a dusky violet the palette lacked; aether is
     # too saturated, denim too blue, plum too red). Blue-violet shadows warming towards a mauve top.
     "rogue": [(24, 19, 38), (40, 32, 62), (58, 47, 88), (84, 70, 120), (116, 100, 150), (152, 136, 176)],
+    # Jadestone (2026-12-10, 0.34.0, the Jade Behemoth's stone from the user's reference: a cool grey-green the palette lacked;
+    # Charcoal is neutral, Belly too warm, Frog and Verdigris too saturated). Teal shadows warming to a sage top; outline Charcoal 0.
+    "jadestone": [(30, 38, 35), (45, 58, 53), (66, 84, 75), (96, 124, 108), (140, 164, 132)],
 }
 WHITE = RAMP["steam"][3]
 COLOR_INDEX = {}

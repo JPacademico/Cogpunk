@@ -1,0 +1,120 @@
+{
+  "runs": [
+    {
+      "date": "2026-10-21T18:21:50.393771+00:00",
+      "input_tokens": 194150,
+      "output_tokens": 0,
+      "files": 67
+    },
+    {
+      "date": "2026-10-22T17:14:03.102857+00:00",
+      "input_tokens": 296766,
+      "output_tokens": 0,
+      "files": 73
+    },
+    {
+      "date": "2026-10-23T12:49:45.726146+00:00",
+      "input_tokens": 390217,
+      "output_tokens": 0,
+      "files": 66
+    },
+    {
+      "date": "2026-10-28T13:08:59.660740+00:00",
+      "input_tokens": 828957,
+      "output_tokens": 0,
+      "files": 168
+    },
+    {
+      "date": "2026-10-30T14:58:59.046069+00:00",
+      "input_tokens": 452806,
+      "output_tokens": 0,
+      "files": 539
+    },
+    {
+      "date": "2026-11-03T14:12:48.221685+00:00",
+      "input_tokens": 524376,
+      "output_tokens": 0,
+      "files": 71
+    },
+    {
+      "date": "2026-11-04T11:40:00.404951+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 138
+    },
+    {
+      "date": "2026-11-06T13:44:30.050971+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 236
+    },
+    {
+      "date": "2026-11-10T11:48:27.000161+00:00",
+      "input_tokens": 425818,
+      "output_tokens": 0,
+      "files": 228
+    },
+    {
+      "date": "2026-11-12T12:04:58.168764+00:00",
+      "input_tokens": 643864,
+      "output_tokens": 0,
+      "files": 186
+    },
+    {
+      "date": "2026-11-16T12:25:35.556070+00:00",
+      "input_tokens": 389131,
+      "output_tokens": 0,
+      "files": 129
+    },
+    {
+      "date": "2026-11-24T10:56:45.971047+00:00",
+      "input_tokens": 501510,
+      "output_tokens": 0,
+      "files": 323
+    },
+    {
+      "date": "2026-11-24T19:04:37.954803+00:00",
+      "input_tokens": 398041,
+      "output_tokens": 0,
+      "files": 104
+    },
+    {
+      "date": "2026-11-26T12:34:18.814844+00:00",
+      "input_tokens": 812917,
+      "output_tokens": 0,
+      "files": 227
+    },
+    {
+      "date": "2026-11-30T11:38:24.895738+00:00",
+      "input_tokens": 986767,
+      "output_tokens": 0,
+      "files": 311
+    },
+    {
+      "date": "2026-12-03T11:28:30.968982+00:00",
+      "input_tokens": 473393,
+      "output_tokens": 0,
+      "files": 679
+    },
+    {
+      "date": "2026-12-07T12:04:59.985276+00:00",
+      "input_tokens": 529629,
+      "output_tokens": 0,
+      "files": 316
+    },
+    {
+      "date": "2026-12-07T18:24:54.085818+00:00",
+      "input_tokens": 420472,
+      "output_tokens": 0,
+      "files": 95
+    },
+    {
+      "date": "2026-12-09T11:20:23.798779+00:00",
+      "input_tokens": 623256,
+      "output_tokens": 0,
+      "files": 170
+    }
+  ],
+  "total_input_tokens": 8892070,
+  "total_output_tokens": 0
+}

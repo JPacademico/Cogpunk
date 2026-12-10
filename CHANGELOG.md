@@ -4,6 +4,49 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.34.2 (2026-12-10)
+
+- **Jade Behemoth visual & animation rework** (user: "reduce 'bluryness' feel of its current sprite model and rework animations so they are good quality (seamless) and dont cause visual disruption (no curved pixels or cropping animations). also make so its laser is thicker and comes from the middle of his glowing core face"):
+  - Replaced the 2×-downsampled JPEG trace with a structured, layered 1× pixel-art model (`144×98` game px, 24 Cogpunk palette colours): crisp selective outlines, 7 beveled Jadestone armor plates with carved meander reliefs, gleaming gold sockets/cuffs/brackets, 6 faceted dorsal Fel-jade crystal pillars, 4 articulated sweeping legs with perspective-stepped 3-clawed paws, and a symmetrical `15×15` recessed glowing core seal.
+  - Replaced the 4-frame scanline-cropped animation with 20 seamless articulated frames (6-frame idle breath, airborne leap tuck, 3-frame siege brace charge-up, 6-frame anchored firing loop with hydraulic recoil & plasma pulse, and 4-frame cooldown recovery) with 0.00% loop flicker and no scanline cuts or curved pixels.
+  - Added dedicated heavy core-laser sheets (`JadeBehemothBeam.png` at `22` game px tall, `JadeBehemothSpark.png` at `38×38` with brace charge orbs), widened the laser capsule radius (`8` → `12` px) and shader aura (`40` → `68` px), and moved beam drawing over the Behemoth sprite locked to `CoreX + CoreDX[frame]` / `CoreY + CoreDY[frame]` so the beam visibly blasts straight from the middle of the glowing core face.
+
+## 0.34.1 (2026-12-10)
+
+- Doubled the Jade Loong's bite damage from 75 to 150 and the Jade Behemoth's beam damage from 30 to 60 per hit.
+
+## 0.34.0 (2026-12-10)
+
+- **The Jade Coin's chain grows** (user: "add more nodes to the jade coin artifact chain") — five nodes up from Jademancy 2 in
+  the Artifacts tab:
+  - **Healing Properties** (25 Jade, 15 Crystal Shards; the amounts are my call) — while the Jade Coin's summon is out, +1 life
+    regeneration per level of its strongest form: bat +1, beetle +2, golem arm +3, the fourth form +4.
+  - **Jade Loong** or **Jade Behemoth** (2 Knowledge Points and 10 Souls of Might, or of Sight) — a fork (user: "one blocks
+    when the other is unlocked, then the paths unite on the following node"): the coin's fourth form after the golem arm. Each
+    node's tooltip warns that researching it seals the other path, and the sealed one says so.
+    - The **loong** (drawn since 0.19.0, now reachable) bites with its whole body and heals 20 for every bite on an enemy turned
+      to jade; it lays no curse (user). Its bite goes from 58 to 75 so it is worth more per slot than the arm (my call).
+    - The **Jade Behemoth** (new, from the user's reference image) is a jade construct. Its coin bursts over the player; it leaps
+      to a spot behind them, lands, braces and holds a jade beam on its target for 5 seconds, then recharges for 1.5 (user). It
+      finds targets within 60 tiles ("one screen") and keeps a locked one to 75 tiles. The beam runs to the first block through
+      every enemy on it, 30 a hit six times a second, and lays the jade curse every third hit. Its heat carries over from one
+      target to the next. If the player gets more than 35 tiles away it turns back into its coin and follows.
+  - **Jade Nova** (2 Knowledge Points, 10 Ectoplasm) — a skill on its own key, unbound until set in Settings > Controls (user:
+    "has to choose button on mod controll config"). With the Jade Coin's summon out, it bursts a jade shockwave to 20 tiles (the
+    elites' aura range). Every enemy the wave reaches turns to jade at once, bosses included, past their wards; a boss's counts
+    towards its limit of five. It recharges for 120 seconds (a buff that survives death). The burst is a new shader
+    (`JadeNova.fx`), checked through tModLoader's own FNA as the skill asks.
+  - **Jade Menagerie** (3 Knowledge Points, 20 Stardust Fragments) — each use of the Jade Coin summons the next form beside the
+    others instead of evolving them (bat, beetle, arm, the fourth form, then a bat again), so every form fights at once (user).
+    The spirits' cap rises from 10 to 16. Saved as `JadeMenagerie2`: the 0.19.0 node of that name is retired and refunded on
+    load.
+- **Palette**: a new "Jadestone" ramp for the Behemoth's grey-green stone, taken from the user's reference.
+- **Tools**: `tools/compile_fx.py` compiles `.fx` shaders with Windows' own `d3dcompiler_47.dll`, giving output byte-identical to
+  `fxc.exe`, which this machine doesn't have.
+- **Previews**: `docs/media/2026-12-10_summon-jade-behemoth.gif`, `2026-12-10_research-jade-nova.gif`,
+  `2026-12-10_summon-jade-behemoth-frames.png` (simulations: `tools/sim/update_0_34_0_sim.py`; the nova's frames rendered
+  through FNA).
+
 ## 0.33.1 (2026-12-09)
 
 - **Jade Coin research** — After Jademancy 1, Green Target costs 20 Jade and 1 Life Crystal. Jademancy 2 follows and costs 20 Jade and 25 Bones. Characters keep nodes they already researched.

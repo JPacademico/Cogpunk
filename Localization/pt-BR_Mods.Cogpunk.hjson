@@ -1456,6 +1456,11 @@ Buffs: {
 		Description: O núcleo ainda não consegue mover um Mechactus
 	}
 
+	JadeNovaCooldown: {
+		DisplayName: Nova de Jade Recarregando
+		Description: O jade precisa se assentar antes de explodir de novo
+	}
+
 	ScrappybotBuff: {
 		DisplayName: Scrappybot
 		Description: Um robozinho enferrujado está seguindo você
@@ -1948,6 +1953,7 @@ Projectiles: {
 	IncenseAura.DisplayName: Aura de Incenso
 	JadeFoxPet.DisplayName: Espírito de Jade
 	CalcifiedBone.DisplayName: Osso
+	JadeNovaBurst.DisplayName: Nova de Jade
 	BanditsSlash.DisplayName: Sonho do Bandido
 	HellsparklerSlash.DisplayName: Espalha-Faísca Infernal
 	SkillCutBlast.DisplayName: Explosivo Cortado
@@ -2149,6 +2155,12 @@ Events: {
 Keybinds: {
 	SteamDash.DisplayName: Investida a Vapor
 	MechactusTransform.DisplayName: Transformação Mechactus
+	JadeNova.DisplayName: Nova de Jade
+}
+
+JadeNova: {
+	NoSummon: Nenhuma invocação de jade!
+	Recharging: A Nova de Jade está recarregando
 }
 
 Secrets: {
@@ -2284,6 +2296,8 @@ Research: {
 	Cost: Custa {0} ponto(s) de conhecimento (você tem {1})
 	Requires: Pesquise {0} antes
 	RequiresEither: Pesquise {0} ou {1} antes
+	ForkWarning: Pesquisar isto sela o caminho de {0}
+	ForkSealed: "Selado: o caminho de {0} foi escolhido"
 	EvilSpreadOn: Sua opção está ativada
 	EvilSpreadOff: Sua opção está desativada
 	EvilSpreadToggle: Clique para alternar. A propagação continua mais lenta enquanto algum jogador mantiver esta opção ativada.
@@ -2330,6 +2344,11 @@ Research: {
 		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
 		Bones: "{0} Ossos"
 		FallenStar: "{0} {$ItemName.FallenStar}"
+		CrystalShards: "{0} {$ItemName.CrystalShard}"
+		SoulsOfMight: "{0} {$ItemName.SoulofMight}"
+		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
+		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
+		StardustFragments: "{0} {$ItemName.FragmentStardust}"
 	}
 
 	Nodes: {
@@ -2646,6 +2665,31 @@ Research: {
 		Usurper: {
 			DisplayName: Usurpador
 			Description: A cada 1,5 s em combate, você solta uma abelha que escala com seu tipo de dano mais forte
+		}
+
+		HealingProperties: {
+			DisplayName: Propriedades Curativas
+			Description: Enquanto tiver uma invocação de jade, ganhe +1 de regeneração de vida por nível da sua forma de jade mais forte (morcego +1, besouro +2, braço do golem +3, a quarta forma +4)
+		}
+
+		JadeLoong: {
+			DisplayName: Loong de Jade
+			Description: A Moeda de Jade gera um loong de jade depois do braço do golem. Suas mordidas curam 20 de vida em inimigos transformados em jade, mas não aplicam a maldição
+		}
+
+		JadeBehemoth: {
+			DisplayName: Behemoth de Jade
+			Description: A Moeda de Jade gera um behemoth de jade depois do braço do golem. Ele pousa e mantém um raio de jade no alvo por 5 segundos, depois recarrega por 1,5; o raio aplica a maldição de jade
+		}
+
+		JadeNova: {
+			DisplayName: Nova de Jade
+			Description: Aperte a tecla da Nova de Jade (defina em Controles) com uma invocação de jade ativa para explodir numa nova de jade que transforma em jade, na hora, todo inimigo a até 20 blocos, chefes incluídos, ignorando a proteção. Recarrega em 120 segundos
+		}
+
+		JadeMenagerie2: {
+			DisplayName: Menagerie de Jade
+			Description: Cada uso da Moeda de Jade invoca a próxima forma ao lado das que você já tem, em vez de evoluí-las, para todas as formas de jade lutarem juntas
 		}
 
 		WhoIsHe: {

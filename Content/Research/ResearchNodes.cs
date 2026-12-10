@@ -150,6 +150,16 @@ namespace Cogpunk.Content.Research
 		public const string GoldenHour = "GoldenHour";
 		// Usurper (ResearchUsurper): periodically releases a bee in combat after the Queen Bee
 		public const string Usurper = "Usurper";
+		// 0.34.0: the Jade Coin chain's second half (Summons.JadeSpirit, Summons.JadeNova). The menagerie is saved as "JadeMenagerie2":
+		// "JadeMenagerie" is a node retired in 0.19.0 whose point is refunded whenever a character loads (ResearchPlayer).
+		public const string HealingProperties = "HealingProperties", JadeLoong = "JadeLoong", JadeBehemoth = "JadeBehemoth",
+			JadeNova = "JadeNova", JadeMenagerie = "JadeMenagerie2";
+		public const int HealingPropertiesRegen = 1;               // "the bonus increases in +1 for every summon level"
+		public const int HealingPropertiesJade = 25, HealingPropertiesShards = 15;   // "costs jade + cristal shards" (my amounts)
+		public const int JadeForkCost = 2, JadeForkSouls = 10;     // "costs 2 knowledge points and soul of might" / "of vision" (10: mine)
+		public const int JadeNovaCost = 2, JadeNovaEctoplasm = 10; // "costs 2 knowledge points and ectoplasm" (10: mine)
+		public const int JadeNovaCooldownTicks = 120 * 60;          // "it should have a 120 seconds cooldown"
+		public const int JadeMenagerieCost = 3, JadeMenagerieFragments = 20;   // "costs 3 knowledge points and stardust fragments" (20: mine)
 		public const int UsurperBeeDamage = 11;                // "the bee should deal 11 base damage and scale with any damage type"
 		public const int UsurperIntervalTicks = 90;            // 1.5 seconds at 60 ticks per second
 		public const int UsurperCombatTicks = 180;             // my call: "in combat" = a hit dealt or taken in the last 3 s
@@ -706,6 +716,7 @@ namespace Cogpunk.Content.Research
 				Name = Usurper, Branch = ResearchBranch.Combat, Column = 6, Row = -2, Cost = 2, IconItem = ItemID.BeeGun, Teaser = true,
 				Requires = new[] { TheBasics }, Reveal = static p => BossDown(p, NPC.downedQueenBee, queenBeeKey),
 			});
+			AddJadeCoinChain2();                             // 0.34.0, appended: an index is a sync bit
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -800,6 +811,66 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { PenetratingThorns }, Links = new[] { PenetratingThorns },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().FoundCactusBlock,
 			});
+		}
+
+		/// <summary>
+		/// The Jade Coin's chain, second half (0.34.0, user, 2026-12-10: "add more nodes to the jade coin artifact chain"), up from
+		/// Jademancy 2: Healing Properties (25 Jade and 15 Crystal Shards: regeneration with a jade summon, <see
+		/// cref="Summons.JadeSpirit.HealingProperties"/>); the fork, the Jade Loong (2 points and Souls of Might) or the Jade Behemoth
+		/// (2 points and Souls of Sight), "one blocks when the other is unlocked, then the paths unite on the following node"; the
+		/// Jade Nova (2 points and Ectoplasm, <see cref="Summons.JadeNovaPlayer"/>); the Jade Menagerie (3 points and Stardust
+		/// Fragments: every form at once, <see cref="Summons.JadeSpirit.Menagerie"/>). The item amounts are mine.
+		/// </summary>
+		private static void AddJadeCoinChain2() {
+			int coin = ModContent.ItemType<Summons.JadeCoin>();
+			Add(new ResearchNode {
+				Name = HealingProperties, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 4, Cost = 0, IconItem = ItemID.RegenerationPotion,
+				Requires = new[] { Jademancy2 }, Links = new[] { Jademancy2 },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<Gems.Items.Jade>(), HealingPropertiesJade, "Jade"),
+					new ResearchItemCost(static item => item.type == ItemID.CrystalShard, HealingPropertiesShards, "CrystalShards"),
+				},
+				Passive = Summons.JadeSpirit.HealingProperties,
+			});
+			Add(new ResearchNode {
+				Name = JadeLoong, Tab = ArtifactsTab, ArtifactItemType = coin, Column = -1, Row = 5, Cost = JadeForkCost, IconItem = ItemID.SoulofMight,
+				Requires = new[] { HealingProperties }, Links = new[] { HealingProperties },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.SoulofMight, JadeForkSouls, "SoulsOfMight") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(JadeBehemoth),
+				ConditionText = static p => ForkText(p, JadeBehemoth),
+			});
+			Add(new ResearchNode {
+				Name = JadeBehemoth, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 1, Row = 5, Cost = JadeForkCost, IconItem = ItemID.SoulofSight,
+				Requires = new[] { HealingProperties }, Links = new[] { HealingProperties },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.SoulofSight, JadeForkSouls, "SoulsOfSight") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(JadeLoong),
+				ConditionText = static p => ForkText(p, JadeLoong),
+			});
+			Add(new ResearchNode {
+				Name = JadeNova, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 6, Cost = JadeNovaCost, IconItem = ItemID.Ectoplasm,
+				Links = new[] { JadeLoong, JadeBehemoth },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, JadeNovaEctoplasm, "Ectoplasm") },
+				Condition = static p => {
+					ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
+					return research.Has(JadeLoong) || research.Has(JadeBehemoth);
+				},
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(JadeLoong).DisplayName.Value,
+					Get(JadeBehemoth).DisplayName.Value),
+			});
+			Add(new ResearchNode {
+				Name = JadeMenagerie, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 7, Cost = JadeMenagerieCost,
+				IconItem = ItemID.FragmentStardust, Requires = new[] { JadeNova }, Links = new[] { JadeNova },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.FragmentStardust, JadeMenagerieFragments, "StardustFragments") },
+			});
+		}
+
+		/// <summary>The fork's line: a warning that researching this seals the other path, or, once the other was taken, that this one
+		/// is sealed.</summary>
+		private static string ForkText(Player p, string other) {
+			string name = Get(other)?.DisplayName.Value ?? other;
+			return p.GetModPlayer<ResearchPlayer>().Has(other)
+				? Language.GetTextValue("Mods.Cogpunk.Research.ForkSealed", name)
+				: Language.GetTextValue("Mods.Cogpunk.Research.ForkWarning", name);
 		}
 
 		public override void PostAddRecipes() {

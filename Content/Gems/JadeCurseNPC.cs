@@ -126,6 +126,42 @@ namespace Cogpunk.Content.Gems
 			}
 		}
 
+		/// <summary>
+		/// Server or singleplayer: the Jade Nova (0.34.0, user: "instantly petrifiyng enemies and bosses (bypasses petrification
+		/// cooldown)"): the whole body turns to jade now, whatever its stacks, its ward (the curse's own, broken first) or a boss's
+		/// fight ward; then warded as by any petrification (a boss's counts towards its limit, <see cref="JadeCurseFights"/>).
+		/// What is immune to the jade stays immune, and a body already of jade is left as it is (one count per body, however many
+		/// of its parts the burst reaches). Synced as <see cref="Apply"/> syncs.
+		/// </summary>
+		public static void ForcePetrify(NPC npc) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || npc == null || !npc.active) {
+				return;
+			}
+			NPC root = Root(npc);
+			int curse = ModContent.BuffType<JadeCurse>(), stone = ModContent.BuffType<JadePetrified>(), ward = ModContent.BuffType<JadeWard>();
+			if (!root.active || root.buffImmune[stone] || root.HasBuff(stone) || !root.TryGetGlobalNPC(out JadeCurseNPC jade)) {
+				return;
+			}
+			int index = root.FindBuffIndex(ward);
+			if (index >= 0) {
+				root.DelBuff(index);                             // the nova breaks the ward
+			}
+			index = root.FindBuffIndex(curse);
+			if (index >= 0) {
+				root.DelBuff(index);
+			}
+			jade.JadeStacks = 0;
+			root.AddBuff(stone, PetrifyTicks, quiet: true);
+			if (root.HasBuff(stone)) {
+				int wardTime = CogpunkSets.IsBossOrMiniboss(root) ? JadeCurseFights.For(root).RecordPetrification(Main.GameUpdateCount) : WardTicks;
+				Turn(root, stone, ward, wardTime);
+			}
+			if (Main.netMode == NetmodeID.Server) {
+				NetMessage.SendData(MessageID.NPCBuffs, number: root.whoAmI);
+				ModContent.GetInstance<JadeCursePacket>().SendStacks(root.whoAmI, jade.JadeStacks);
+			}
+		}
+
 		/// <summary>The root has turned to jade. Apply its ward and freeze and ward its linked parts.</summary>
 		private static void Turn(NPC root, int stone, int ward, int wardTime) {
 			if (wardTime > 0) {

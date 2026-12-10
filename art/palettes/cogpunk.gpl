@@ -223,3 +223,11 @@ Columns: 6
  84  70 120	Rogue 3 #544678
 116 100 150	Rogue 4 #746496
 152 136 176	Rogue 5 #9888b0
+#
+# Jadestone (2026-12-10, 0.34.0): the Jade Behemoth's grey-green stone, from the user's reference (Charcoal is neutral, Belly
+# too warm, Frog and Verdigris too saturated); cool teal shadows warming to a sage-green top. Its outline is Charcoal 0.
+ 30  38  35	Jadestone 0 #1e2623
+ 45  58  53	Jadestone 1 #2d3a35
+ 66  84  75	Jadestone 2 #42544b
+ 96 124 108	Jadestone 3 #607c6c
+140 164 132	Jadestone 4 #8ca484

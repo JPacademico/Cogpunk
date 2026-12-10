@@ -1456,6 +1456,11 @@ Buffs: {
 		Description: The core can't power a Mechactus yet
 	}
 
+	JadeNovaCooldown: {
+		DisplayName: Jade Nova Recharging
+		Description: The jade must settle before it can burst again
+	}
+
 	ScrappybotBuff: {
 		DisplayName: Scrappybot
 		Description: A rusty little robot is following you
@@ -1948,6 +1953,7 @@ Projectiles: {
 	IncenseAura.DisplayName: Incense Aura
 	JadeFoxPet.DisplayName: Jade Spirit
 	CalcifiedBone.DisplayName: Bone
+	JadeNovaBurst.DisplayName: Jade Nova
 	BanditsSlash.DisplayName: Bandit's Dream
 	HellsparklerSlash.DisplayName: Hellsparkler
 	SkillCutBlast.DisplayName: Cut Explosive
@@ -2149,6 +2155,12 @@ Events: {
 Keybinds: {
 	SteamDash.DisplayName: Steam Dash
 	MechactusTransform.DisplayName: Mechactus Transform
+	JadeNova.DisplayName: Jade Nova
+}
+
+JadeNova: {
+	NoSummon: No jade summon!
+	Recharging: The Jade Nova is recharging
 }
 
 Secrets: {
@@ -2284,6 +2296,8 @@ Research: {
 	Cost: Costs {0} knowledge point(s) (you have {1})
 	Requires: Research {0} first
 	RequiresEither: Research either {0} or {1} first
+	ForkWarning: Researching this seals the {0} path
+	ForkSealed: Sealed: the {0} path was chosen
 	EvilSpreadOn: Your setting is on
 	EvilSpreadOff: Your setting is off
 	EvilSpreadToggle: Click to toggle. Spread stays slower while any player has this on.
@@ -2330,6 +2344,11 @@ Research: {
 		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
 		Bones: "{0} Bones"
 		FallenStar: "{0} {$ItemName.FallenStar}"
+		CrystalShards: "{0} {$ItemName.CrystalShard}"
+		SoulsOfMight: "{0} {$ItemName.SoulofMight}"
+		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
+		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
+		StardustFragments: "{0} {$ItemName.FragmentStardust}"
 	}
 
 	Nodes: {
@@ -2646,6 +2665,31 @@ Research: {
 		Usurper: {
 			DisplayName: Usurper
 			Description: Every 1.5 seconds in combat, you release a bee that scales with your strongest damage type
+		}
+
+		HealingProperties: {
+			DisplayName: Healing Properties
+			Description: While you have a jade summon, gain +1 life regeneration for each level of your strongest jade form (bat +1, beetle +2, golem arm +3, the fourth form +4)
+		}
+
+		JadeLoong: {
+			DisplayName: Jade Loong
+			Description: The Jade Coin grows a jade loong after the golem arm. Its bites heal you for 20 health on enemies turned to jade, but lay no curse
+		}
+
+		JadeBehemoth: {
+			DisplayName: Jade Behemoth
+			Description: The Jade Coin grows a jade behemoth after the golem arm. It lands and holds a jade beam on its target for 5 seconds, then recharges for 1.5; the beam lays the jade curse
+		}
+
+		JadeNova: {
+			DisplayName: Jade Nova
+			Description: Press the Jade Nova key (set it in Controls) while you have a jade summon to burst into a jade nova that turns every enemy within 20 tiles to jade at once, bosses included, past their wards. Recharges for 120 seconds
+		}
+
+		JadeMenagerie2: {
+			DisplayName: Jade Menagerie
+			Description: Each use of the Jade Coin summons the next form beside the ones you have instead of evolving them, so every jade form can fight at once
 		}
 
 		WhoIsHe: {
