@@ -1,22 +1,31 @@
+using System;
 using Cogpunk.Content.Gems;
 using Cogpunk.Content.Research;
+using Cogpunk.Core.Safety;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.GameInput;
+using Terraria.ID;
+using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Bosses.Jadey.Weapons
 {
-	/// <summary>
-	/// The Jade Cursed Glaives' research chain, its first artifact chain (0.18.0, user: "Now artifact weapons should have their
-	/// on chain of nodes ... first artifact node chain should be for the jade cursed blade (should only affect this weapon, like an
-	/// updgrade): 1 - "lapidate" costs 1 knowledge point and makes so the weapon deals 20% more damage to petrified enemies. 2 -
-	/// "throw proficiency" costs a full set of ninja armor and increases damage for the right mouse click throw attack by 20%. 3 -
-	/// "jade treatment" costs a knowledge point and makes so it heals 5 health per hit on petrified enemies, and heals 10 if it
-	/// kills a petrified enemy"). The nodes are in the Artifacts tab under the glaives' record (<see cref="ResearchNodes"/>); their
-	/// effects only touch the glaives' own slash and throw (<see cref="JadeGlaiveSlash"/>, <see cref="JadeGlaiveThrown"/>), read
-	/// on the owner's client, where vanilla works out a player's hit.
-	/// </summary>
 	internal static class JadeGlaiveResearch
 	{
-		/// <summary>Lapidate (on an enemy turned to jade) and Throw Proficiency (the throw), before the hit.</summary>
+		public const int FellBaseDamage = 25;
+		public const int InfusionTicks = 5 * 60;
+		public const float InfusionMultiplier = 1.10f;
+
+		internal static bool IsInfused(Player owner) => owner.HasBuff(ModContent.BuffType<JadeGlaiveInfusion>());
+
+		internal static bool HasFellEnergy(Player owner) => IsInfused(owner) &&
+			owner.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.FellEnergy);
+
+		internal static void Infuse(Player owner) => owner.AddBuff(ModContent.BuffType<JadeGlaiveInfusion>(), InfusionTicks);
+
+		internal static int ScaleDamage(int damage, float factor) => Math.Max(1, (int)MathF.Round(damage * factor));
+
 		public static void Modify(Player owner, NPC target, bool thrown, ref NPC.HitModifiers modifiers) {
 			ResearchPlayer research = owner.GetModPlayer<ResearchPlayer>();
 			if (research.Has(ResearchNodes.Lapidate) && JadeCurseNPC.Petrified(target)) {
@@ -25,15 +34,85 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			if (thrown && research.Has(ResearchNodes.ThrowProficiency)) {
 				modifiers.SourceDamage *= 1f + ResearchNodes.ThrowProficiencyBonus;
 			}
+			if (IsInfused(owner)) {
+				modifiers.SourceDamage *= InfusionMultiplier;
+			}
 		}
 
-		/// <summary>Jade Treatment, after the hit: <paramref name="wasPetrified"/> read before this hit's own curse stack. The kill's
-		/// heal replaces the hit's (10, not 15). Vanilla's <c>Player.Heal</c>: the green number, capped at full life.</summary>
-		public static void Treat(Player owner, NPC target, bool wasPetrified) {
-			if (!wasPetrified || owner.whoAmI != Main.myPlayer || owner.dead || !owner.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.JadeTreatment)) {
+		/// <summary>The petrification state is captured before the attack applies its own curse.</summary>
+		public static void AfterHit(Player owner, NPC target, bool wasPetrified) {
+			if (!wasPetrified || owner.whoAmI != Main.myPlayer || owner.dead) {
 				return;
 			}
-			owner.Heal(target.life <= 0 || !target.active ? ResearchNodes.JadeTreatmentKillHeal : ResearchNodes.JadeTreatmentHeal);
+			bool killed = target.life <= 0 || !target.active;
+			ResearchPlayer research = owner.GetModPlayer<ResearchPlayer>();
+			if (research.Has(ResearchNodes.JadeTreatment)) {
+				owner.Heal(killed ? ResearchNodes.JadeTreatmentKillHeal : ResearchNodes.JadeTreatmentHeal);
+			}
+			if (killed && research.Has(ResearchNodes.Lapidate)) {
+				Infuse(owner);
+			}
+		}
+	}
+
+	public sealed class FellLinkSystem : ModSystem
+	{
+		internal static ModKeybind Key { get; private set; }
+
+		public override void Load() => Key = KeybindLoader.RegisterKeybind(Mod, "FellLink", "None");
+
+		public override void Unload() => Key = null;
+	}
+
+	public sealed class FellLinkPlayer : ModPlayer
+	{
+		public const int CooldownTicks = 8 * 60;
+		public const int LandingSearchRadius = 3;
+		private const int RodTeleportStyle = 1;
+
+		public override void ProcessTriggers(TriggersSet triggersSet) {
+			if (FellLinkSystem.Key?.JustPressed != true || Player.whoAmI != Main.myPlayer || Player.dead || Player.CCed
+				|| Player.HasBuff(ModContent.BuffType<FellLinkCooldown>())
+				|| !Player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.FellLink)) {
+				return;
+			}
+			int throwType = ModContent.ProjectileType<JadeGlaiveThrown>();
+			foreach (Projectile glaive in Main.ActiveProjectiles) {
+				if (glaive.owner != Player.whoAmI || glaive.type != throwType) {
+					continue;
+				}
+				// The returning glaive can cross blocks, so look for the nearest place that fits the player.
+				Vector2 wantBottom = glaive.Center + new Vector2(0f, Player.height / 2f);
+				if (SpawnSpots.TryFindClear(wantBottom, Player.width, Player.height, LandingSearchRadius, out Vector2 bottom)) {
+					Vector2 destination = bottom - new Vector2(Player.width / 2f, Player.height);
+					Player.Teleport(destination, RodTeleportStyle);
+					if (Main.netMode == NetmodeID.MultiplayerClient) {
+						NetMessage.SendData(MessageID.TeleportEntity, number: 0, number2: Player.whoAmI,
+							number3: destination.X, number4: destination.Y, number5: RodTeleportStyle);
+					}
+					JadeGlaiveResearch.Infuse(Player);
+					Player.AddBuff(ModContent.BuffType<FellLinkCooldown>(), CooldownTicks);
+				}
+				return;
+			}
+		}
+	}
+
+	public sealed class JadeGlaiveInfusion : CogpunkBuff
+	{
+		public override string Texture => $"Terraria/Images/Buff_{BuffID.WeaponImbueCursedFlames}";
+
+		public override void SetStaticDefaults() => Main.buffNoSave[Type] = true;
+	}
+
+	public sealed class FellLinkCooldown : CogpunkBuff
+	{
+		public override string Texture => "Cogpunk/Content/Research/Summons/JadeNovaCooldown";
+
+		public override void SetStaticDefaults() {
+			Main.debuff[Type] = true;
+			Main.persistentBuff[Type] = true;
+			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
 		}
 	}
 }

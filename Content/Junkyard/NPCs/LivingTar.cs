@@ -74,6 +74,8 @@ namespace Cogpunk.Content.Junkyard.NPCs
 
 		public override bool PreKill() => !FromBoss;      // no coins, items or hearts (decompiled NPC.NPCLoot: PreKill gates them all)
 
+		internal static bool IsDocileTo(Player player) => player.npcTypeNoAggro[ModContent.NPCType<LivingTar>()];
+
 		public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo) {
 			target.AddBuff(ModContent.BuffType<TarPlague>(), TarTicks);
 		}
@@ -83,7 +85,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 			// It faces its target: vanilla's slime AI never sets the sprite's direction (its slimes look the same both
 			// ways), and vanilla draws a sheet that faces left flipped only for spriteDirection 1. Every side, from the
 			// synced target: visual only.
-			if (NPC.HasValidTarget) {
+			if (NPC.HasValidTarget && !IsDocileTo(Main.player[NPC.target])) {
 				NPC.spriteDirection = Main.player[NPC.target].Center.X >= NPC.Center.X ? 1 : -1;
 			}
 			else if (NPC.direction != 0) {
@@ -112,7 +114,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 				return;
 			}
 			Player target = Main.player[NPC.target];
-			if (Vector2.DistanceSquared(target.Center, NPC.Center) > ShootRange * ShootRange
+			if (IsDocileTo(target) || Vector2.DistanceSquared(target.Center, NPC.Center) > ShootRange * ShootRange
 				|| !Collision.CanHitLine(NPC.Top, 1, 1, target.position, target.width, target.height)) {
 				return;
 			}

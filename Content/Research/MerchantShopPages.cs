@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -19,7 +20,7 @@ namespace Cogpunk.Content.Research
 	/// Multi-tab pagination with navigation arrows for the Merchant NPC's shop.
 	/// <para>How it works: when the Merchant's shop opens (<see cref="BuildMerchantPages"/>, called from <see
 	/// cref="Economy.ShopPrices.ModifyActiveShop"/>), all base Merchant stock and all unlocked <see
-	/// cref="ResearchConsumerism"/> exploration accessories are priced once and distributed across at least <see
+	/// cref="ResearchConsumerism"/> items are priced once and distributed across at least <see
 	/// cref="MinTabs"/> 36-item tabs (leaving 4 free slots on every tab so the player can always sell items and buy
 	/// them back). Player-sold buyback items on any tab are preserved across tab switches.</para>
 	/// <para>Verified UI placement (decompiled <c>Main.DrawInventory</c>): Shop 10x4 grid occupies <c>x = 73.493, y
@@ -39,12 +40,14 @@ namespace Cogpunk.Content.Research
 		private const int ArrowW = 24, ArrowH = 26;
 		private const int TabW = 32, TabH = 26;
 		private const int Gap = 6;
+		private static readonly int MirrorPrice = Item.buyPrice(gold: 26);
 
 		private static Asset<Texture2D> arrowsTex, tabTex;
 		private static readonly List<Item[]> pages = new();
 		private static readonly List<int> pylonScratch = new();
 		private static int currentPage;
 		private static bool merchantShopActive;
+		private static bool mirrorInStock;
 		private static int lastHoverControl = -1;
 
 		public override void Load() {
@@ -53,6 +56,12 @@ namespace Cogpunk.Content.Research
 			}
 			arrowsTex = ModContent.Request<Texture2D>("Cogpunk/Content/Research/MerchantShopArrows");
 			tabTex = ModContent.Request<Texture2D>("Cogpunk/Content/Research/MerchantShopTab");
+			try {
+				On_Player.GetItemExpectedPrice += ApplyMirrorPrice;
+			}
+			catch (Exception e) {
+				SafeLog.Error("MerchantShopPages.MirrorPrice", e);
+			}
 		}
 
 		public override void Unload() {
@@ -61,6 +70,7 @@ namespace Cogpunk.Content.Research
 			pylonScratch.Clear();
 			currentPage = 0;
 			merchantShopActive = false;
+			mirrorInStock = false;
 			lastHoverControl = -1;
 		}
 
@@ -68,6 +78,7 @@ namespace Cogpunk.Content.Research
 			pages.Clear();
 			currentPage = 0;
 			merchantShopActive = false;
+			mirrorInStock = false;
 		}
 
 		/// <summary>Populates the Merchant's multi-tab pages when his shop opens and loads Tab 0 into <paramref name="shopItems"/>.</summary>
@@ -75,6 +86,8 @@ namespace Cogpunk.Content.Research
 			pages.Clear();
 			currentPage = 0;
 			merchantShopActive = true;
+			uint mask = ResearchConsumerism.GetActiveMask();
+			mirrorInStock = (mask & ResearchConsumerism.BitsForItem(ItemID.MagicMirror)) != 0u;
 
 			List<Item> allStock = new(80);
 			HashSet<int> presentTypes = new();
@@ -87,7 +100,9 @@ namespace Cogpunk.Content.Research
 				}
 				ApplyPriceFactor(it, priceFactor);
 				allStock.Add(it.Clone());
-				presentTypes.Add(it.type);
+				if (!mirrorInStock || it.type != ItemID.MagicMirror || UsesFixedMirrorPrice(it)) {
+					presentTypes.Add(it.type);
+				}
 			}
 
 			// 1b. Unrestricted pylons (0.22.0): every pylon townsfolk can sell, always (QualityOfLife.UnrestrictedPylonStock);
@@ -111,26 +126,25 @@ namespace Cogpunk.Content.Research
 				}
 			}
 
-			// 2. Append every Consumerism exploration accessory unlocked in this world (no 40-slot truncation!)
-			uint mask = ResearchConsumerism.GetActiveMask();
+			// 2. Append every Consumerism item unlocked in this world.
 			if (mask != 0u) {
 				for (int i = 0; i < ResearchConsumerism.StockItems.Length; i++) {
 					if ((mask & (1u << i)) == 0) {
 						continue;
 					}
-					int accType = ResearchConsumerism.StockItems[i];
-					if (presentTypes.Contains(accType)) {
+					int stockType = ResearchConsumerism.StockItems[i];
+					if (presentTypes.Contains(stockType)) {
 						continue;
 					}
-					Item acc = new();
-					acc.SetDefaults(accType);
-					if (acc.value <= 0) {
-						acc.value = Item.buyPrice(gold: 5);
+					Item stock = new();
+					stock.SetDefaults(stockType);
+					if (stock.value <= 0) {
+						stock.value = Item.buyPrice(gold: 5);
 					}
-					acc.isAShopItem = true;
-					ApplyPriceFactor(acc, priceFactor);
-					allStock.Add(acc);
-					presentTypes.Add(accType);
+					stock.isAShopItem = true;
+					ApplyPriceFactor(stock, priceFactor);
+					allStock.Add(stock);
+					presentTypes.Add(stockType);
 				}
 			}
 
@@ -153,7 +167,22 @@ namespace Cogpunk.Content.Research
 			CopyPageInto(0, shopItems);
 		}
 
+		private static bool UsesFixedMirrorPrice(Item item) =>
+			mirrorInStock && item.type == ItemID.MagicMirror && !item.buyOnce && item.shopSpecialCurrency == -1;
+
+		private static void ApplyMirrorPrice(On_Player.orig_GetItemExpectedPrice orig, Player player, Item item,
+			out long calcForSelling, out long calcForBuying) {
+			orig(player, item, out calcForSelling, out calcForBuying);
+			// Terraria also uses calcForBuying for immediate refunds, including mirrors already in the player's inventory.
+			if (UsesFixedMirrorPrice(item) && IsMerchantShopOpen()) {
+				calcForBuying = MirrorPrice;
+			}
+		}
+
 		private static void ApplyPriceFactor(Item item, double factor) {
+			if (UsesFixedMirrorPrice(item)) {
+				return;
+			}
 			if (Math.Abs(factor - 1.0) < 1e-6 || item.shopSpecialCurrency != -1) {
 				return;
 			}

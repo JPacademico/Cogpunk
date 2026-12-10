@@ -52,7 +52,7 @@ namespace Cogpunk.Content.Research
 		private byte found2;
 		private const byte FoundPiggy = 1, FoundReforge = 2, FoundLizard = 4, FoundBench = 8, FoundSparkKill = 16, FoundCactus = 32, FoundSheriff = 64;
 		private byte mechKills;
-		private uint consumerismSeen;                            // 0.4.0: Consumerism accessories obtained by this character (saved by name)
+		private uint consumerismSeen;                            // 0.4.0: Consumerism items obtained by this character (saved by name)
 		private uint reportedConsumerism;                        // this session: bits already reported to ResearchWorld
 		private int incomeTicks;                                 // Passive Income: ticks towards the next copper coin (owner)
 		private bool artifactFound;                              // a record of the Artifacts tab is filled (or its task earned)

@@ -38,7 +38,7 @@ namespace Cogpunk.Content.Research
 		private static int gemStaffsFlag = -1, stoneTouchedFlag = -1, ghedalariFlag = -1, benchFlag = -1, consumerismFlag = -1;
 		private static int jaegerDownedFlag = -1;
 		private static string jaegerKillKey;
-		/// <summary>Consumerism accessories unlocked in this world (bit k: <see cref="ResearchConsumerism.StockItems"/>[k]; saved by name).</summary>
+		/// <summary>Consumerism items unlocked in this world (bit k: <see cref="ResearchConsumerism.StockItems"/>[k]; saved by name).</summary>
 		private static uint consumerismMask;
 		/// <summary>Every kind of town NPC that has lived in this world (by type; saved by name): a respawn is never "new".</summary>
 		private static bool[] townSeen = Array.Empty<bool>();
@@ -65,7 +65,7 @@ namespace Cogpunk.Content.Research
 		public static bool WorkBench => WorldFlagSystem.Get(benchFlag);
 
 		/// <summary>
-		/// Someone in this world has researched Consumerism: accessories obtained by players in this world stock the
+		/// Someone in this world has researched Consumerism: items obtained by players in this world stock the
 		/// Merchant's shop for everyone here.
 		/// </summary>
 		public static bool ConsumerismActive => WorldFlagSystem.Get(consumerismFlag);
@@ -139,7 +139,7 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>The owner's client: reports Consumerism accessories this character has obtained.</summary>
+		/// <summary>The owner's client: reports Consumerism items this character has obtained.</summary>
 		public static void ReportConsumerism(uint mask) {
 			mask &= ResearchConsumerism.ValidMask;
 			if (mask == 0u) {
@@ -152,7 +152,7 @@ namespace Cogpunk.Content.Research
 			UnlockConsumerism(mask);
 		}
 
-		/// <summary>The server (or singleplayer): adds newly unlocked Consumerism accessories and syncs world data on change.</summary>
+		/// <summary>The server (or singleplayer): adds newly unlocked Consumerism items and syncs world data on change.</summary>
 		public static void UnlockConsumerism(uint mask) {
 			if (Main.netMode == NetmodeID.MultiplayerClient) {
 				return;
@@ -375,7 +375,7 @@ namespace Cogpunk.Content.Research
 			if (!ConsumerismActive) {
 				foreach (Player player in Main.ActivePlayers) {
 					if (player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.Consumerism)) {
-						SetFlag(consumerismFlag);                    // Consumerism researched: accessories stock the Merchant
+						SetFlag(consumerismFlag);                    // Consumerism researched: items stock the Merchant
 						break;
 					}
 				}

@@ -4,6 +4,21 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.35.0 (2026-12-10)
+
+- The Jade Cursed Glaives research order is Throw Proficiency, Terapeutic Stones, Lapidate, Fell Energy, and Fell Link. Existing unlocks carry over.
+- Lapidate keeps its bonus against petrified enemies and now infuses the glaives after a petrified kill for 5 seconds of 10% more damage and attack speed.
+- Fell Energy adds 25 permanent base damage. Infused swings emit a jade cursing slash for 80% weapon damage, and infused throws gain a spinning aura that hits each enemy for 50% once every half second.
+- Fell Link adds an unbound control to teleport to the thrown glaive and infuse the blades, with an 8-second cooldown.
+
+## 0.34.4 (2026-12-10)
+
+- With Consumerism, finding a Magic Mirror or Ice Mirror permanently adds the reusable Magic Mirror to the Merchant's shop for everyone in that world. It costs 26 gold.
+
+## 0.34.3 (2026-12-10)
+
+- Royal Gel and Honey Gelly now pacify Living Tar. Wearers are protected from slime contact and tar globs, including those from the Tar Tyrant's slimes.
+
 ## 0.34.2 (2026-12-10)
 
 - **Jade Behemoth visual & animation rework** (user: "reduce 'bluryness' feel of its current sprite model and rework animations so they are good quality (seamless) and dont cause visual disruption (no curved pixels or cropping animations). also make so its laser is thicker and comes from the middle of his glowing core face"):

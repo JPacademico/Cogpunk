@@ -1456,6 +1456,16 @@ Buffs: {
 		Description: O núcleo ainda não consegue mover um Mechactus
 	}
 
+	JadeGlaiveInfusion: {
+		DisplayName: Infusão Vil
+		Description: As glaives golpeiam com mais força e velocidade
+	}
+
+	FellLinkCooldown: {
+		DisplayName: Vínculo Vil Recarregando
+		Description: Você poderá se vincular a outro arremesso quando a energia voltar
+	}
+
 	JadeNovaCooldown: {
 		DisplayName: Nova de Jade Recarregando
 		Description: O jade precisa se assentar antes de explodir de novo
@@ -1946,6 +1956,8 @@ Projectiles: {
 	JadePetrifyZone.DisplayName: Selo Petrificante
 	JadeShaperWhipProjectile.DisplayName: Chicote da Molda-Jade
 	JadeGlaiveSlash.DisplayName: Glaive de Jade
+	JadeFellSlash.DisplayName: Corte de Jade Vil
+	JadeFellThrowAura.DisplayName: Aura de Jade Vil
 	JadeGlaiveThrown.DisplayName: Glaive de Jade
 	FireworkRocket.DisplayName: Fogos de Artifício
 	CaktiSpike.DisplayName: Espinho de Cacto
@@ -2153,6 +2165,7 @@ Events: {
 }
 
 Keybinds: {
+	FellLink.DisplayName: Vínculo Vil
 	SteamDash.DisplayName: Investida a Vapor
 	MechactusTransform.DisplayName: Transformação Mechactus
 	JadeNova.DisplayName: Nova de Jade
@@ -2345,6 +2358,7 @@ Research: {
 		Bones: "{0} Ossos"
 		FallenStar: "{0} {$ItemName.FallenStar}"
 		CrystalShards: "{0} {$ItemName.CrystalShard}"
+		SoulsOfNight: "{0} {$ItemName.SoulofNight}"
 		SoulsOfMight: "{0} {$ItemName.SoulofMight}"
 		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
 		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
@@ -2369,7 +2383,7 @@ Research: {
 
 		Lapidate: {
 			DisplayName: Lapidar
-			Description: As Glaives Amaldiçoadas de Jade causam 20% a mais de dano a inimigos transformados em jade
+			Description: As Glaives Amaldiçoadas de Jade causam 20% a mais de dano a inimigos transformados em jade. Matar um deles imbui as glaives por 5 segundos, aumentando o dano e a velocidade de ataque.
 		}
 
 		ThrowProficiency: {
@@ -2378,8 +2392,18 @@ Research: {
 		}
 
 		JadeTreatment: {
-			DisplayName: Tratamento de Jade
+			DisplayName: Pedras Terapêuticas
 			Description: Cada acerto das Glaives Amaldiçoadas de Jade num inimigo transformado em jade cura 5 de vida; um acerto que o mata cura 10
+		}
+
+		FellEnergy: {
+			DisplayName: Energia Vil
+			Description: Aumenta muito o dano base das glaives. Enquanto imbuídas, os golpes lançam um corte que aplica a Maldição de Jade, e os arremessos ganham uma aura giratória que pode acertar cada inimigo a cada meio segundo.
+		}
+
+		FellLink: {
+			DisplayName: Vínculo Vil
+			Description: Configure Vínculo Vil nos Controles para se teleportar até a glaive arremessada e imbuir as lâminas. Recarga de 8 segundos.
 		}
 
 		Jademancy1: {
@@ -2758,7 +2782,7 @@ Research: {
 
 		Consumerism: {
 			DisplayName: Consumismo
-			Description: Obter acessórios raros que não vêm de chefes faz o Mercador passar a vendê-los para todos no mundo
+			Description: Obter acessórios raros que não vêm de chefes faz o Mercador vendê-los a todos no mundo. Encontrar um Espelho Mágico ou de Gelo libera o Espelho Mágico por 26 moedas de ouro.
 		}
 
 		RealEstateSpeculation: {

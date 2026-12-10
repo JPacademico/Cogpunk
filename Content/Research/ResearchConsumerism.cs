@@ -32,6 +32,7 @@ namespace Cogpunk.Content.Research
 			ItemID.FeralClaws,
 			ItemID.BandofRegeneration,
 			ItemID.CobaltShield,
+			ItemID.MagicMirror,
 		};
 
 		public static uint ValidMask => (1u << StockItems.Length) - 1u;
@@ -69,6 +70,7 @@ namespace Cogpunk.Content.Research
 				ItemID.CharmofMyths => BitOf(ItemID.BandofRegeneration),
 				ItemID.ObsidianShield or ItemID.AnkhShield => BitOf(ItemID.CobaltShield),
 				ItemID.ObsidianHorseshoe => BitOf(ItemID.LuckyHorseshoe),
+				ItemID.IceMirror => BitOf(ItemID.MagicMirror),
 				_ => 0u,
 			};
 		}
@@ -119,7 +121,7 @@ namespace Cogpunk.Content.Research
 			return mask & ValidMask;
 		}
 
-		/// <summary>Inserts unlocked Consumerism accessories into free slots of the Merchant's active shop before pricing runs.</summary>
+		/// <summary>Inserts unlocked Consumerism items into free slots of the Merchant's active shop before pricing runs.</summary>
 		public static void FillMerchantShop(Item[] items) {
 			uint mask = GetActiveMask();
 			if (mask == 0u || items == null) {
@@ -159,7 +161,7 @@ namespace Cogpunk.Content.Research
 		}
 	}
 
-	/// <summary>Client -> Server: reports newly obtained Consumerism accessory bits so the Merchant stocks them for all players.</summary>
+	/// <summary>Client -> Server: reports newly obtained Consumerism item bits so the Merchant stocks them for all players.</summary>
 	public sealed class ConsumerismPacket : CogpunkPacket
 	{
 		public void Send(uint mask) {

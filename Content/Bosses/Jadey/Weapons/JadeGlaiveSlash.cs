@@ -55,7 +55,9 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public const float AimSyncTilt = 0.04f;            // radians
 		private static Asset<Texture2D> trail;
 
-		private int Kind => Projectile.ai[0] >= 0.5f ? 1 : 0;
+		internal const int InfusedPoseBit = 2;
+		private int Kind => (int)Projectile.ai[0] & 1;
+		private bool InfusedAtLaunch => ((int)Projectile.ai[0] & InfusedPoseBit) != 0;
 		private float Length => Math.Max(1f, Projectile.ai[1]);
 		private ref float Age => ref Projectile.localAI[0];
 		private ref float SinceSync => ref Projectile.localAI[1];
@@ -218,11 +220,11 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			JadeGlaiveResearch.Modify(Main.player[Projectile.owner], target, thrown: false, ref modifiers);   // the artifact's chain (0.18.0)
 		}
 
-		/// <summary>The curse at half rate (0.18.0): a stack every second hit on this enemy; Jade Treatment's heal.</summary>
+		/// <summary>The curse at half rate (0.18.0): a stack every second hit on this enemy; Terapeutic Stones' heal.</summary>
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			bool petrified = JadeCurseNPC.Petrified(target);
 			JadeCurseNPC.HalfHit(target);
-			JadeGlaiveResearch.Treat(Main.player[Projectile.owner], target, petrified);
+			JadeGlaiveResearch.AfterHit(Main.player[Projectile.owner], target, petrified);
 			if (Main.dedServ || !CogpunkClientConfig.RollEffect()) {
 				return;
 			}
@@ -259,7 +261,8 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			Rectangle frame = new(Kind * (R.CellWidth + R.Gap), f % R.FramesPerSlash * (R.CellHeight + R.Gap), R.CellWidth, R.CellHeight);   // a column a kind
 			SpriteEffects flip = left ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 			if (trail?.IsLoaded == true && frame.Bottom <= trail.Value.Height) {
-				Main.EntitySpriteDraw(trail.Value, at, frame, new Color(255, 255, 255, 0) * 0.85f, rotation, origin, 1f, flip);
+				Color glow = InfusedAtLaunch ? new Color(140, 228, 88, 0) : new Color(255, 255, 255, 0);
+				Main.EntitySpriteDraw(trail.Value, at, frame, glow * 0.85f, rotation, origin, 1f, flip);
 			}
 			if (frame.Bottom <= sheet.Height) {
 				Color light = Lighting.GetColor(Projectile.Center.ToTileCoordinates());

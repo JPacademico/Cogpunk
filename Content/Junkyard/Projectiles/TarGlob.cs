@@ -73,6 +73,8 @@ namespace Cogpunk.Content.Junkyard.Projectiles
 			return ((k % Headings) + Headings) % Headings;
 		}
 
+		public override bool CanHitPlayer(Player target) => !LivingTar.IsDocileTo(target);
+
 		public override void OnHitPlayer(Player target, Player.HurtInfo info) {
 			target.AddBuff(ModContent.BuffType<TarPlague>(), LivingTar.TarTicks);
 		}

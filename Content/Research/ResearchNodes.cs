@@ -164,7 +164,8 @@ namespace Cogpunk.Content.Research
 		public const int UsurperIntervalTicks = 90;            // 1.5 seconds at 60 ticks per second
 		public const int UsurperCombatTicks = 180;             // my call: "in combat" = a hit dealt or taken in the last 3 s
 		// 0.18.0: the Jade Cursed Glaives' artifact chain (Bosses.Jadey.Weapons.JadeGlaiveResearch)
-		public const string Lapidate = "Lapidate", ThrowProficiency = "ThrowProficiency", JadeTreatment = "JadeTreatment";
+		public const string Lapidate = "Lapidate", ThrowProficiency = "ThrowProficiency", JadeTreatment = "JadeTreatment",
+			FellEnergy = "FellEnergy", FellLink = "FellLink";
 		public const float LapidateBonus = 0.20f;              // "the weapon deals 20% more damage to petrified enemies"
 		public const float ThrowProficiencyBonus = 0.20f;      // "increases damage for the right mouse click throw attack by 20%"
 		public const int JadeTreatmentHeal = 5, JadeTreatmentKillHeal = 10;   // "heals 5 health per hit on petrified enemies, and heals 10 if it kills a petrified enemy"
@@ -717,31 +718,51 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { TheBasics }, Reveal = static p => BossDown(p, NPC.downedQueenBee, queenBeeKey),
 			});
 			AddJadeCoinChain2();                             // 0.34.0, appended: an index is a sync bit
+			AddFellGlaiveNodes();                            // New research sync bits are always appended.
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
 
-		/// <summary>The Jade Cursed Glaives' chain (0.18.0): Lapidate (1 point), Throw Proficiency (a set of Ninja armor), Jade
-		/// Treatment (1 point), straight down from its record.</summary>
+		private static ResearchItemCost GlaiveJadeCost(int amount) =>
+			new(static item => item.type == ModContent.ItemType<Gems.Items.Jade>(), amount, "Jade");
+
 		private static void AddGlaiveChain() {
 			int glaives = ModContent.ItemType<Bosses.Jadey.Weapons.JadeCursedGlaives>();
 			string record = ArtifactNode(nameof(Bosses.Jadey.Weapons.JadeCursedGlaives));
+			// Keep the original registration order and saved names. Rows and prerequisites set the visible order.
 			Add(new ResearchNode {
-				Name = Lapidate, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 1, Cost = 1, IconItem = ItemID.Emerald,
-				Requires = new[] { record }, Links = new[] { record },
+				Name = Lapidate, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 3, IconItem = ItemID.Emerald,
+				Requires = new[] { JadeTreatment }, Links = new[] { JadeTreatment },
+				Items = new[] { GlaiveJadeCost(20), new ResearchItemCost(static item => item.type == ItemID.Bone, 15, "Bones") },
 			});
 			Add(new ResearchNode {
-				Name = ThrowProficiency, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 2, Cost = 0, IconItem = ItemID.NinjaHood,
-				Requires = new[] { Lapidate }, Links = new[] { Lapidate },
+				Name = ThrowProficiency, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 1, IconItem = ItemID.NinjaHood,
+				Requires = new[] { record }, Links = new[] { record },
 				Items = new[] {
+					GlaiveJadeCost(10),
 					new ResearchItemCost(static item => item.type == ItemID.NinjaHood, 1, "NinjaHood"),
 					new ResearchItemCost(static item => item.type == ItemID.NinjaShirt, 1, "NinjaShirt"),
 					new ResearchItemCost(static item => item.type == ItemID.NinjaPants, 1, "NinjaPants"),
 				},
 			});
 			Add(new ResearchNode {
-				Name = JadeTreatment, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 3, Cost = 1, IconItem = ItemID.LifeCrystal,
+				Name = JadeTreatment, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 2, IconItem = ItemID.LifeCrystal,
 				Requires = new[] { ThrowProficiency }, Links = new[] { ThrowProficiency },
+				Items = new[] { GlaiveJadeCost(15), new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal") },
+			});
+		}
+
+		private static void AddFellGlaiveNodes() {
+			int glaives = ModContent.ItemType<Bosses.Jadey.Weapons.JadeCursedGlaives>();
+			Add(new ResearchNode {
+				Name = FellEnergy, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 4, IconItem = ItemID.SoulofNight,
+				Requires = new[] { Lapidate, JadeTreatment, ThrowProficiency }, Links = new[] { Lapidate },
+				Items = new[] { GlaiveJadeCost(25), new ResearchItemCost(static item => item.type == ItemID.SoulofNight, 10, "SoulsOfNight") },
+			});
+			Add(new ResearchNode {
+				Name = FellLink, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 5, IconItem = ItemID.RodofDiscord,
+				Requires = new[] { FellEnergy }, Links = new[] { FellEnergy },
+				Items = new[] { GlaiveJadeCost(30), new ResearchItemCost(static item => item.type == ItemID.SoulofMight, 1, "SoulsOfMight") },
 			});
 		}
 

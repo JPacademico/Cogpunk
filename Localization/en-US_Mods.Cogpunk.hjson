@@ -1456,6 +1456,16 @@ Buffs: {
 		Description: The core can't power a Mechactus yet
 	}
 
+	JadeGlaiveInfusion: {
+		DisplayName: Fell Infusion
+		Description: The glaives strike harder and faster
+	}
+
+	FellLinkCooldown: {
+		DisplayName: Fell Link Recharging
+		Description: You can link to another throw when the energy returns
+	}
+
 	JadeNovaCooldown: {
 		DisplayName: Jade Nova Recharging
 		Description: The jade must settle before it can burst again
@@ -1946,6 +1956,8 @@ Projectiles: {
 	JadePetrifyZone.DisplayName: Petrifying Seal
 	JadeShaperWhipProjectile.DisplayName: Jade-shaper Whip
 	JadeGlaiveSlash.DisplayName: Jade Glaive
+	JadeFellSlash.DisplayName: Fell Jade Slash
+	JadeFellThrowAura.DisplayName: Fell Jade Aura
 	JadeGlaiveThrown.DisplayName: Jade Glaive
 	FireworkRocket.DisplayName: Firework
 	CaktiSpike.DisplayName: Cactus Spike
@@ -2153,6 +2165,7 @@ Events: {
 }
 
 Keybinds: {
+	FellLink.DisplayName: Fell Link
 	SteamDash.DisplayName: Steam Dash
 	MechactusTransform.DisplayName: Mechactus Transform
 	JadeNova.DisplayName: Jade Nova
@@ -2345,6 +2358,7 @@ Research: {
 		Bones: "{0} Bones"
 		FallenStar: "{0} {$ItemName.FallenStar}"
 		CrystalShards: "{0} {$ItemName.CrystalShard}"
+		SoulsOfNight: "{0} {$ItemName.SoulofNight}"
 		SoulsOfMight: "{0} {$ItemName.SoulofMight}"
 		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
 		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
@@ -2369,7 +2383,7 @@ Research: {
 
 		Lapidate: {
 			DisplayName: Lapidate
-			Description: The Jade Cursed Glaives deal 20% more damage to enemies turned to jade
+			Description: The Jade Cursed Glaives deal 20% more damage to enemies turned to jade. Killing one infuses the glaives for 5 seconds, increasing damage and attack speed.
 		}
 
 		ThrowProficiency: {
@@ -2378,8 +2392,18 @@ Research: {
 		}
 
 		JadeTreatment: {
-			DisplayName: Jade Treatment
+			DisplayName: Terapeutic Stones
 			Description: Each hit of the Jade Cursed Glaives on an enemy turned to jade heals you 5 life; a hit that kills it heals 10
+		}
+
+		FellEnergy: {
+			DisplayName: Fell Energy
+			Description: Greatly increases the glaives' base damage. While infused, slashes launch a jade crescent that applies Jade Curse, and throws carry a spinning aura that can hit each enemy every half second.
+		}
+
+		FellLink: {
+			DisplayName: Fell Link
+			Description: Bind Fell Link in Controls to teleport to your thrown glaive and infuse the blades. Recharges in 8 seconds.
 		}
 
 		Jademancy1: {
@@ -2758,7 +2782,7 @@ Research: {
 
 		Consumerism: {
 			DisplayName: Consumerism
-			Description: Obtaining rare non-boss exploration accessories adds them to the Merchant's shop for everyone in this world
+			Description: Obtaining rare non-boss exploration accessories adds them to the Merchant's shop for everyone in this world. Finding either mirror unlocks the Magic Mirror for 26 gold.
 		}
 
 		RealEstateSpeculation: {

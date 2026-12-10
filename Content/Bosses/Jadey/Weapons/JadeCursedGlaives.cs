@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Cogpunk.Content.Gems;
 using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
@@ -80,6 +81,15 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			SteamSkillTooltip.AddNoTankLine(Mod, tooltips, ThrowSteamCost);
 		}
 
+		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) {
+			if (player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.FellEnergy)) {
+				damage.Base += JadeGlaiveResearch.FellBaseDamage;
+			}
+		}
+
+		public override float UseSpeedMultiplier(Player player) =>
+			JadeGlaiveResearch.IsInfused(player) ? JadeGlaiveResearch.InfusionMultiplier : 1f;
+
 		public override float UseTimeMultiplier(Player player) => player.altFunctionUse == 2 ? ThrowTimeMultiplier : 1f;
 
 		public override float UseAnimationMultiplier(Player player) => player.altFunctionUse == 2 ? ThrowTimeMultiplier : 1f;
@@ -98,8 +108,13 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			int kind = player.GetModPlayer<JadeGlavePlayer>().NextSlash(player.ownedProjectileCounts[ModContent.ProjectileType<JadeGlaiveThrown>()] > 0);
 			// aimed at the cursor: vanilla's shot gives the direction to the mouse (Shoot use style); the slash keeps it
 			// in its synced ai[2]
-			SafeSpawn.TryNewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback, out _, player.whoAmI, kind, player.itemAnimationMax,
-				JadeGlaiveSlash.PackAim(velocity));
+			int slashPose = kind | (JadeGlaiveResearch.IsInfused(player) ? JadeGlaiveSlash.InfusedPoseBit : 0);
+			if (SafeSpawn.TryNewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback, out _, player.whoAmI,
+					slashPose, player.itemAnimationMax, JadeGlaiveSlash.PackAim(velocity)) && JadeGlaiveResearch.HasFellEnergy(player)) {
+				Vector2 aim = velocity.SafeNormalize(new Vector2(player.direction, 0f));
+				SafeSpawn.TryNewProjectile(source, player.MountedCenter, aim * JadeFellSlash.Speed, ModContent.ProjectileType<JadeFellSlash>(),
+					JadeGlaiveResearch.ScaleDamage(damage, JadeFellSlash.DamageScale), knockback, out _, player.whoAmI, kind);
+			}
 			return false;
 		}
 	}

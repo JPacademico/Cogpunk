@@ -42,12 +42,18 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public const int HitSize = 96;
 		public const int TileSize = 20;
 
+		private bool spawnedFellAura;
+		private int auraRetryTicks;
+
+		internal bool FellAuraActive => Projectile.ai[2] == 2f;
+
 		private ref float Phase => ref Projectile.ai[0];
 		private ref float PhaseHits => ref Projectile.ai[1];
 		private ref float Travelled => ref Projectile.localAI[0];
 		private ref float Spin => ref Projectile.localAI[1];
 
 		public override void SetStaticDefaults() {
+			ProjectileID.Sets.NeedsUUID[Type] = true;
 			ProjectileID.Sets.TrailCacheLength[Type] = 6;
 			ProjectileID.Sets.TrailingMode[Type] = 0;
 		}
@@ -71,11 +77,16 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 				Projectile.Kill();
 				return;
 			}
+			if (Projectile.owner == Main.myPlayer) {
+				UpdateFellAura(owner);
+			}
 			Spin++;
 			if (!Main.dedServ && (int)Spin % WhooshTicks == 1) {
 				SoundEngine.PlaySound(SoundID.Item7 with { Pitch = 0.2f, Volume = 0.6f }, Projectile.Center);
 			}
-			Lighting.AddLight(Projectile.Center, 0.25f, 0.6f, 0.4f);
+			if (!Main.dedServ) {
+				Lighting.AddLight(Projectile.Center, 0.25f, 0.6f, Projectile.ai[2] != 0f ? 0.12f : 0.4f);
+			}
 			if (Phase < 0.5f) {
 				Travelled += Projectile.velocity.Length();
 				if (Projectile.owner == Main.myPlayer && Travelled >= RangePx) {
@@ -92,6 +103,21 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			}
 			Vector2 want = home / distance * ReturnSpeed;
 			Projectile.velocity = Vector2.Lerp(Projectile.velocity, want, ReturnTurn);
+		}
+
+		private void UpdateFellAura(Player owner) {
+			bool active = JadeGlaiveResearch.HasFellEnergy(owner);
+			float fellState = active ? 2f : JadeGlaiveResearch.IsInfused(owner) ? 1f : 0f;
+			if (fellState != Projectile.ai[2]) {
+				Projectile.ai[2] = fellState;
+				Projectile.netUpdate = true;
+			}
+			if (active && !spawnedFellAura && --auraRetryTicks <= 0) {
+				spawnedFellAura = SafeSpawn.TryNewProjectile(Projectile.GetSource_FromAI(), Projectile.Center, Vector2.Zero,
+					ModContent.ProjectileType<JadeFellThrowAura>(), JadeGlaiveResearch.ScaleDamage(Projectile.damage, JadeFellThrowAura.DamageScale),
+					0f, out _, Projectile.owner, Projectile.projUUID);
+				auraRetryTicks = 10;
+			}
 		}
 
 		/// <summary>The owner: it turns for home; the enemies hit going out may be hit again coming back.</summary>
@@ -139,7 +165,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			Projectile.netUpdate = true;
 			bool petrified = JadeCurseNPC.Petrified(target);
 			JadeCurseNPC.HalfHit(target);
-			JadeGlaiveResearch.Treat(Main.player[Projectile.owner], target, petrified);
+			JadeGlaiveResearch.AfterHit(Main.player[Projectile.owner], target, petrified);
 			if (Main.dedServ || !CogpunkClientConfig.RollEffect()) {
 				return;
 			}
@@ -163,7 +189,8 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 				return false;
 			}
 			Vector2 origin = new(R.SpinCell / 2f);
-			Color lit = Color.Lerp(Lighting.GetColor(Projectile.Center.ToTileCoordinates()), Color.White, 0.35f);
+			Color highlight = Projectile.ai[2] != 0f ? new Color(196, 246, 48) : Color.White;
+			Color lit = Color.Lerp(Lighting.GetColor(Projectile.Center.ToTileCoordinates()), highlight, 0.35f);
 			for (int k = 2; k >= 1; k--) {
 				Vector2 old = Projectile.oldPos[Math.Min(k * 2, Projectile.oldPos.Length - 1)];
 				if (old == Vector2.Zero) {

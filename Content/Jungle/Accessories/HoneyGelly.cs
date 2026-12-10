@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Cogpunk.Content.Junkyard.NPCs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Terraria;
@@ -58,6 +59,15 @@ namespace Cogpunk.Content.Jungle.Accessories
 				.AddTile(TileID.TinkerersWorkbench)
 				.Register();
 		}
+	}
+
+	internal sealed class LivingTarGelProtection : GlobalItem
+	{
+		public override bool AppliesToEntity(Item entity, bool lateInstantiation) =>
+			entity.type == ItemID.RoyalGel || entity.type == ModContent.ItemType<HoneyGelly>();
+
+		public override void UpdateAccessory(Item item, Player player, bool hideVisual) =>
+			player.npcTypeNoAggro[ModContent.NPCType<LivingTar>()] = true;
 	}
 
 	internal sealed class HoneyGellyPlayer : ModPlayer
