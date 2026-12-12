@@ -8,10 +8,10 @@ namespace Cogpunk.Content.Secrets
 	/// <summary>
 	/// The Fundamental Ruins' spawns: no natural spawn in the ruins' box. vanilla's (pool entry 0, decompiled
 	/// <c>NPCLoader.ChooseSpawn</c>: "let vanilla choose") and Cogpunk's own enemies of other places (the
-	/// Underground's) are removed; other mods' are left alone, as Coghaven's rule does. The ruins have no enemy of
-	/// their own again: the Rhino Beetle moved to the Hardmode jungle the same day; an enemy added for the ruins
-	/// later asks <see cref="SpawnWeight"/> and must be kept out of the removal below. Invasions and the lunar
-	/// pillars are kept. O(1) box test on the spawn tile, on the server or in singleplayer.
+	/// Underground's) are removed; other mods' are left alone, as Coghaven's rule does. The ruins' own enemies are the
+	/// Nagas (0.37.0, Hardmode: <see cref="Nagas.NagaSystem.IsNaga"/>): they ask <see cref="SpawnWeight"/> and are kept out
+	/// of the removal below. Invasions and the lunar pillars are kept. O(1) box test on the spawn tile, on the server or
+	/// in singleplayer.
 	/// </summary>
 	public sealed class FundamentalRuinsSpawnRules : GlobalNPC
 	{
@@ -26,7 +26,9 @@ namespace Cogpunk.Content.Secrets
 			}
 			pool.Remove(VanillaPoolEntry);
 			foreach (ModNPC npc in Mod.GetContent<ModNPC>()) {
-				pool.Remove(npc.Type);                             // the ruins' own enemies are still to come
+				if (!Nagas.NagaSystem.IsNaga(npc.Type)) {
+					pool.Remove(npc.Type);                         // the ruins' own enemies (the Nagas) stay
+				}
 			}
 		}
 

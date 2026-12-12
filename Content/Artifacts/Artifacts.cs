@@ -765,8 +765,9 @@ namespace Cogpunk.Content.Artifacts
 			Vector2 centre = item.Center - Main.screenPosition;
 			centre = new Vector2(MathF.Round(centre.X), MathF.Round(centre.Y) + ArtifactAura.Bob(whoAmI));
 			Main.instance.LoadItem(item.type);
-			Microsoft.Xna.Framework.Graphics.Texture2D t = Terraria.GameContent.TextureAssets.Item[item.type].Value;
-			Rectangle frame = Main.itemAnimations[item.type] != null ? Main.itemAnimations[item.type].GetFrame(t, Main.itemFrameCounter[whoAmI]) : t.Frame();
+			Microsoft.Xna.Framework.Graphics.Texture2D look = (item.ModItem as IArtifactLook)?.LookTexture();
+			Microsoft.Xna.Framework.Graphics.Texture2D t = look ?? Terraria.GameContent.TextureAssets.Item[item.type].Value;
+			Rectangle frame = look == null && Main.itemAnimations[item.type] != null ? Main.itemAnimations[item.type].GetFrame(t, Main.itemFrameCounter[whoAmI]) : t.Frame();
 			spriteBatch.Draw(t, centre, frame, Color.White, 0f, frame.Size() * 0.5f, 1f, Microsoft.Xna.Framework.Graphics.SpriteEffects.None, 0f);
 			return false;
 		}

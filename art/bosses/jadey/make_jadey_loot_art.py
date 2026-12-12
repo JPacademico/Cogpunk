@@ -154,8 +154,28 @@ def emblem(pix, hx, hy):
         pix[(hx + dx, hy + dy)] = c
 
 
+def glaive_from_icon():
+    """The glaive rebuilt from its committed icon (0.36.0: the reference is gitignored, so a machine without it still runs
+    this generator): the icon is the 1x bitmap exported 2x (icon()), and the gem's bottom-right pixel, FEL[5] under FEL[7]
+    and beside FEL[6] (emblem()), is (0, 0)."""
+    im = Image.open(os.path.join(ROOT, OUT + "Weapons/JadeCursedGlaives.png")).convert("RGBA")
+    px = im.load()
+    pix = {}
+    for y in range(0, im.height, 2):
+        for x in range(0, im.width, 2):
+            r, g, b, a = px[x, y]
+            if a:
+                pix[(x // 2, y // 2)] = (r, g, b)
+    for (x, y), c in pix.items():
+        if c == FEL[5] and pix.get((x - 1, y - 1)) == FEL[7] and pix.get((x, y - 1)) == FEL[6] and pix.get((x - 1, y)) == FEL[6]:
+            return {(i - x, j - y): col for (i, j), col in pix.items()}
+    raise SystemExit("the glaive icon has no gem: can't rebuild the glaive without its reference")
+
+
 def glaive_bitmap():
     """{(i, j): colour}: the glaive at 1x, (0, 0) the gem's pixel, j down (local u = i + 0.5, v = -(j + 0.5))."""
+    if not os.path.exists(os.path.join(ROOT, GLAIVE_REF)):
+        return glaive_from_icon()
     rows = user_art.native(GLAIVE_REF, user_art.GRIDS["glaive"])
     pix = user_art.to_palette(rows, FEL + PLUM + G + ST, (26, 27, 36))
     x0, y0 = min(x for x, _ in pix), min(y for _, y in pix)
@@ -183,13 +203,25 @@ def epx(pix):
     return out
 
 
+class GlaiveArt:
+    """A glaive bitmap ready to pose (0.36.0: the transformations, make_glaive_forms_art.py, pose their own through the same
+    3D swing and spin): its 1x pixels ((0, 0) the hub the hand holds, j down), its 4x EPX copy and its bounds."""
+
+    def __init__(self, pix):
+        self.pix = pix
+        self.x4 = epx(epx(pix))
+        self.u_min = min(i for i, _ in pix)
+        self.u_max = max(i for i, _ in pix) + 1
+        self.v_min = -(max(j for _, j in pix) + 1)
+        self.v_max = -min(j for _, j in pix)
+        self.half_span = max(-self.u_min, self.u_max)
+
+
 GLAIVE = glaive_bitmap()
-GLAIVE_X4 = epx(epx(GLAIVE))
-U_MIN = min(i for i, _ in GLAIVE)
-U_MAX = max(i for i, _ in GLAIVE) + 1
-V_MIN = -(max(j for _, j in GLAIVE) + 1)
-V_MAX = -min(j for _, j in GLAIVE)
-HALF_SPAN = max(-U_MIN, U_MAX)                     # the gem to the farther blade tip (1x px along u)
+BASE = GlaiveArt(GLAIVE)
+GLAIVE_X4 = BASE.x4
+U_MIN, U_MAX, V_MIN, V_MAX = BASE.u_min, BASE.u_max, BASE.v_min, BASE.v_max
+HALF_SPAN = BASE.half_span                         # the gem to the farther blade tip (1x px along u)
 
 
 def _darker(c):
@@ -197,13 +229,14 @@ def _darker(c):
     return RAMP[ramp][k - 1] if ramp is not None and k > 0 else c
 
 
-def draw_glaive(cv, xf, far=0):
+def draw_glaive(cv, xf, far=0, art=None):
     """The user's glaive placed by xf (local u, v -> rig px), sampled back pixel by pixel from its 4x EPX copy; far: a ramp
-    step darker (behind the wielder). Returns the gem's rig px."""
+    step darker (behind the wielder); art: another glaive (a transformation), the base by default. Returns the gem's rig px."""
+    art = art or BASE
     det = xf.a * xf.d - xf.b * xf.c
     if abs(det) < 1e-4:
         return xf.fwd((0.0, 0.0))
-    corners = [xf.fwd((u, v)) for u in (U_MIN, U_MAX) for v in (V_MIN, V_MAX)]
+    corners = [xf.fwd((u, v)) for u in (art.u_min, art.u_max) for v in (art.v_min, art.v_max)]
     x0, x1 = int(math.floor(min(p[0] for p in corners))) - 1, int(math.ceil(max(p[0] for p in corners))) + 1
     y0, y1 = int(math.floor(min(p[1] for p in corners))) - 1, int(math.ceil(max(p[1] for p in corners))) + 1
     for y in range(y0, y1 + 1):
@@ -212,7 +245,7 @@ def draw_glaive(cv, xf, far=0):
             for sy in (1.0 / 6, 0.5, 5.0 / 6):                 # 3 x 3 samples a pixel, the majority wins (no sparkle)
                 for sx in (1.0 / 6, 0.5, 5.0 / 6):
                     u, v = xf.inv((x + sx, y + sy))
-                    c = GLAIVE_X4.get((int(math.floor(u * SUPER)), int(math.floor(-v * SUPER))))
+                    c = art.x4.get((int(math.floor(u * SUPER)), int(math.floor(-v * SUPER))))
                     if c is None:
                         clear += 1
                     else:
@@ -301,7 +334,7 @@ def projected(kind, theta, r):
     return CENTRE[0] + (p[0] - CENTRE[0]) * sc, CENTRE[1] + (p[1] - CENTRE[1]) * sc
 
 
-def slash_frame(kind, f):
+def slash_frame(kind, f, art=None):
     """The glaive at the frame's swing angle and ONE slash (user, 2026-11-18): a single crescent in the swing plane over the
     last TRAIL_SPAN degrees along the reach (where the blade's tip and the attack's +3 tiles cut), SLASH_THICK deep right
     behind the blade and thinning to its tail, its outer (cutting) edge a bright line, fading with age. Every pixel is the swing plane inverted (the
@@ -338,7 +371,7 @@ def slash_frame(kind, f):
                 if col is not None:
                     trail.put(px, py, col)
         soften_orphans(trail, 30.0)
-    draw_glaive(cv, plane_xf(hub, eu, ev, s), far)
+    draw_glaive(cv, plane_xf(hub, eu, ev, s), far, art)
     return cv, trail, far == 0
 
 
@@ -355,14 +388,14 @@ SPIN_FRAMES, SPIN_TILT = 16, 38.0
 SPIN_ROWS = 8                                      # the spin sheet in columns of 8 (2026-11-18: under the 2048 px limit)
 
 
-def spin_frame(k):
+def spin_frame(k, art=None):
     cv = Canvas()
     phi = math.radians(k * 360.0 / SPIN_FRAMES)
     tilt = math.radians(SPIN_TILT)
     X, Y = (1.0, 0.0, 0.0), (0.0, math.cos(tilt), math.sin(tilt))
     eu = add(mul(X, math.cos(phi)), mul(Y, math.sin(phi)))
     ev = add(mul(X, -math.sin(phi)), mul(Y, math.cos(phi)))
-    draw_glaive(cv, plane_xf((0.0, 0.0), eu, ev, 1.0), 0)
+    draw_glaive(cv, plane_xf((0.0, 0.0), eu, ev, 1.0), 0, art)
     return cv
 
 

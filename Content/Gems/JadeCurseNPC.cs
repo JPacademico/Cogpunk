@@ -58,6 +58,14 @@ namespace Cogpunk.Content.Gems
 
 		public static bool Petrified(NPC npc) => npc.HasBuff(ModContent.BuffType<JadePetrified>()) || Root(npc).HasBuff(ModContent.BuffType<JadePetrified>());
 
+		/// <summary>Under the jade curse (0.36.0, the Jade Demon Glaive's share): a stack on the body's root, the curse's buff, or
+		/// turned to jade. Every side: the buffs and the stacks are synced from the server.</summary>
+		public static bool Cursed(NPC npc) {
+			NPC root = Root(npc);
+			return (root.TryGetGlobalNPC(out JadeCurseNPC jade) && jade.JadeStacks > 0) || root.HasBuff(ModContent.BuffType<JadeCurse>())
+				|| Petrified(npc);
+		}
+
 		/// <summary>The bolt's owner, as it hits: the server counts it (directly in singleplayer).</summary>
 		public static void Hit(NPC npc) {
 			if (npc == null || !npc.active) {

@@ -27,7 +27,8 @@ namespace Cogpunk.Content.Banners
 		public static readonly string[] Enemies = {
 			"Toadstool", "Cogscorpion", "FlyingBuddhaHead", "JadeGolem", "Coghawk", "BeatBoxer", "RhinoBeetle", "Trapper", "LivingTar",
 			"RustCollector", "AnnoyOTron", "Boombot", "RogueMiceBot", "Cogtuna", "BrassBandit", "Dinamitrom", "MechanicalBull",
-			"Splasher", "DeliveryDrone", "CrystalLizard", "Driller", "PuxaFrango", "DragoneteMiudo", "Boombat",
+			"Splasher", "DeliveryDrone", "CrystalLizard", "Driller", "PuxaFrango", "DragoneteMiudo", "Boombat", "NagaMage",
+			"NagaRaider",
 		};
 
 		/// <summary>Rare enemies: their banner drops every 10 kills (vanilla's rare enemies, decompiled <c>KillsToBanner</c>).</summary>

@@ -38,11 +38,12 @@ ENEMIES = [
     ("BrassBandit", "Content/OldBrassTown/NPCs"), ("Dinamitrom", "Content/OldBrassTown/NPCs"), ("MechanicalBull", "Content/OldBrassTown/NPCs"),
     ("Splasher", "Content/Rain/NPCs"), ("DeliveryDrone", "Content/Scrap/NPCs"), ("CrystalLizard", "Content/Underground/NPCs"),
     ("Driller", "Content/Underground/NPCs"), ("PuxaFrango", "Content/Underground/NPCs"), ("DragoneteMiudo", "Content/Underworld/NPCs"),
-    ("Boombat", "Content/Underground/NPCs"),
+    ("Boombat", "Content/Underground/NPCs"), ("NagaMage", "Content/Secrets/Nagas"), ("NagaRaider", "Content/Secrets/Nagas"),
 ]
 
 
 SHARED_RIG = {"AnnoyOTron": "Annoy", "Boombot": "Boombot", "RogueMiceBot": "Mice"}     # MechArmyRigData's prefixes
+RIG_FILE = {"NagaMage": "NagaRigData.cs", "NagaRaider": "NagaRigData.cs"}              # one rig shared by a family
 
 
 def frame_box(name, folder):
@@ -54,7 +55,7 @@ def frame_box(name, folder):
         w = int(re.search(pre + r"CellWidth = (\d+)", src).group(1))
         h = int(re.search(pre + r"CellHeight = (\d+)", src).group(1))
         return (0, 0, w, h)
-    rig = os.path.join(folder, name + "RigData.cs")
+    rig = os.path.join(folder, RIG_FILE.get(name, name + "RigData.cs"))
     if os.path.exists(rig):
         src = open(rig, encoding="utf-8").read()
         w = int(re.search(r"CellWidth = (\d+)", src).group(1))

@@ -21,26 +21,24 @@ namespace Cogpunk.Content.Research.Weapons
 {
 	/// <summary>
 	/// Bandit's Dream, the Sheriff's Revolver with a sabre's blade along its barrel. Its recipe is locked until the
-	/// node (the Sheriff's Law Book reveals it).
+	/// node (the Sheriff's Law Book reveals it). 0.36.0 (user, 2026-12-10: "remove the steam cost for every weapon that isnt a
+	/// mechanist class weapon"): its slash is free (10 steam before); its pause still spaces the slashes.
 	/// </summary>
-	public class BanditsDream : CogpunkItem, ISteamSkill, IGunbladeSlash
+	public class BanditsDream : CogpunkItem, IGunbladeSlash
 	{
 		public const int Damage = 30, UseTime = 23;               // 0.10.0: 34 -> 30 (user, 2026-12-02: "decrease the base damage ... by 4")
-		public const int SlashSteamCost = 10;
 		public const float SlashMultiplier = 3.0f;                // 0.10.0: 6 -> 4.2 (user, 2026-12-02: the slash "by 30%"); 0.18.0: 4.2 -> 3 (user: 'reduce damage for the right click')
 		public const float AimSpread = 1f, ShotSpeed = 16f, MuzzleDistance = 44f;   // the muzzle: 44 px from the hand (the sprite)
 		public const int TarCost = 8, BarCost = 10;
 		public const int PauseTicks = 10;                         // 0.10.0: 6 -> 10, the faster sweep's 4 ticks: a slash every 18 still
 
-		public int SkillSteamCost => SlashSteamCost;
-
-		int IGunbladeSlash.SlashSteamCost => SlashSteamCost;
+		int IGunbladeSlash.SlashSteamCost => 0;
 		float IGunbladeSlash.SlashMultiplier => SlashMultiplier;
 		int IGunbladeSlash.SlashPauseTicks => PauseTicks;
 		int IGunbladeSlash.SlashProjectile => ModContent.ProjectileType<BanditsSlash>();
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(GunCylinderPlayer.Chambers, GunCylinderPlayer.ReloadTicks / 60f,
-			SlashMultiplier, SlashSteamCost, GunCylinderPlayer.AutoReloadDelay / 60f);
+			SlashMultiplier, GunCylinderPlayer.AutoReloadDelay / 60f);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
@@ -91,7 +89,6 @@ namespace Cogpunk.Content.Research.Weapons
 		}
 
 		public override void ModifyTooltips(List<TooltipLine> tooltips) {
-			SteamSkillTooltip.AddNoTankLine(Mod, tooltips, SlashSteamCost);
 			GunCylinderPlayer cylinder = Main.LocalPlayer.GetModPlayer<GunCylinderPlayer>();
 			int index = tooltips.FindIndex(static line => line.Mod == "Terraria" && line.Name == "Knockback");
 			TooltipLine rounds = new(Mod, "Rounds", Language.GetTextValue("Mods.Cogpunk.Items.SheriffsRevolver.Rounds", cylinder.Rounds(Type), GunCylinderPlayer.Chambers));

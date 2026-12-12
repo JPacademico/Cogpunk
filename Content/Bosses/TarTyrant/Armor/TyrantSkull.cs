@@ -1,3 +1,4 @@
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ID;
@@ -50,7 +51,8 @@ namespace Cogpunk.Content.Bosses.TarTyrant.Armor
 		}
 
 		public override bool IsArmorSet(Item head, Item body, Item legs) {
-			return body.type == ModContent.ItemType<TyrantCape>() && legs.type == ModContent.ItemType<TyrantSandals>();
+			return legs.type == ModContent.ItemType<TyrantSandals>()
+				&& (body.type == ModContent.ItemType<TyrantCape>() || ResearchRecipes.IsGemRobeForArmorSet(body.type));
 		}
 
 		public override void UpdateArmorSet(Player player) {

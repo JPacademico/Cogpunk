@@ -304,14 +304,31 @@ def main():
     ap.add_argument("--only")
     a = ap.parse_args()
     rows = []
+    classes = {}                                   # every Content class: (path, base, body, file text), for inherited sizes
     for path in sorted(glob.glob(os.path.join(ROOT, "Content", "**", "*.cs"), recursive=True)):
         text = open(path, encoding="utf-8").read()
-        if "NPC.width" not in text:
-            continue
         for name, base, body in class_blocks(text):
-            if "NPC.width" not in body or (a.only and a.only != name):
+            classes.setdefault(name, (path, base, body, text))
+    for path in sorted(glob.glob(os.path.join(ROOT, "Content", "**", "*.cs"), recursive=True)):
+        text = open(path, encoding="utf-8").read()
+        for name, base, body in class_blocks(text):
+            if a.only and a.only != name:
                 continue
-            r = check(path, name, base, body, text)
+            if re.search(r"NPC\.width\s*=(?!=)", body):
+                r = check(path, name, base, body, text)
+            else:
+                # 0.37.0: a family sharing a base (the Nagas): the size set in an ancestor's body (its constants with it), the
+                # sheet and the rig the class's own
+                chain, b, seen = [], base, set()
+                while b in classes and b not in seen and len(chain) < 6:
+                    seen.add(b)
+                    chain.append(classes[b])
+                    if re.search(r"NPC\.width\s*=(?!=)", classes[b][2]):
+                        break
+                    b = classes[b][1]
+                if not chain or not re.search(r"NPC\.width\s*=(?!=)", chain[-1][2]) or re.search(r"\babstract\s+class\s+" + name + r"\b", text):
+                    continue
+                r = check(path, name, base, body + "".join(c[2] for c in chain), text + "".join(c[3] for c in chain))
             if r:
                 rows.append(r)
     projectiles = []

@@ -74,6 +74,15 @@ RAMP = {
     # Jadestone (2026-12-10, 0.34.0, the Jade Behemoth's stone from the user's reference: a cool grey-green the palette lacked;
     # Charcoal is neutral, Belly too warm, Frog and Verdigris too saturated). Teal shadows warming to a sage top; outline Charcoal 0.
     "jadestone": [(30, 38, 35), (45, 58, 53), (66, 84, 75), (96, 124, 108), (140, 164, 132)],
+    # Olive and fellfire (2026-12-10, 0.36.0, the user's Jade Demon Glaive and Fellflame Glaive references): the demon's
+    # horns are a muted army green (cactus is too saturated, jadestone too blue), and the fellflame's fire runs from pure
+    # greens to a hot yellow core (fel's greens lean blue). Fellfire also gives the demon its lime edges.
+    "olive": [(22, 28, 14), (36, 46, 24), (50, 62, 34), (64, 78, 44), (82, 96, 56), (108, 122, 74)],
+    "fellfire": [(10, 40, 16), (4, 78, 16), (6, 108, 14), (30, 160, 6), (62, 214, 2), (118, 228, 0), (178, 240, 0),
+                 (228, 242, 10)],
+    # Naga scale (2026-12-12, 0.37.0, the user's Naga reference): a dusky mauve-brown the palette lacked (plum is too dark and
+    # purple, hide too orange, rogue too blue); plum-cool shadows warming to a rose-tan top.
+    "nagascale": [(30, 16, 24), (48, 26, 36), (66, 38, 50), (84, 52, 62), (104, 66, 76), (124, 84, 90), (148, 106, 106)],
 }
 WHITE = RAMP["steam"][3]
 COLOR_INDEX = {}

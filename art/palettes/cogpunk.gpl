@@ -231,3 +231,31 @@ Columns: 6
  66  84  75	Jadestone 2 #42544b
  96 124 108	Jadestone 3 #607c6c
 140 164 132	Jadestone 4 #8ca484
+#
+# Olive and Fellfire (2026-12-10, 0.36.0): the Jade Cursed Glaives' transformations from the user's references. Olive: the
+# Jade Demon Glaive's muted army-green horns (Cactus too saturated, Jadestone too blue). Fellfire: the Fellflame Glaive's
+# fire, pure greens up to a hot yellow core (Fel's greens lean blue); also the demon glaive's lime edges.
+ 22  28  14	Olive 0 #161c0e
+ 36  46  24	Olive 1 #242e18
+ 50  62  34	Olive 2 #323e22
+ 64  78  44	Olive 3 #404e2c
+ 82  96  56	Olive 4 #526038
+108 122  74	Olive 5 #6c7a4a
+ 10  40  16	Fellfire 0 #0a2810
+  4  78  16	Fellfire 1 #044e10
+  6 108  14	Fellfire 2 #066c0e
+ 30 160   6	Fellfire 3 #1ea006
+ 62 214   2	Fellfire 4 #3ed602
+118 228   0	Fellfire 5 #76e400
+178 240   0	Fellfire 6 #b2f000
+228 242  10	Fellfire 7 #e4f20a
+#
+# Naga scale (2026-12-12, 0.37.0): the Nagas' dusky mauve-brown scales from the user's reference (Plum too dark and purple,
+# Hide too orange, Rogue too blue); plum-cool shadows warming to a rose-tan top.
+ 30  16  24	NagaScale 0 #1e1018
+ 48  26  36	NagaScale 1 #301a24
+ 66  38  50	NagaScale 2 #422632
+ 84  52  62	NagaScale 3 #54343e
+104  66  76	NagaScale 4 #68424c
+124  84  90	NagaScale 5 #7c545a
+148 106 106	NagaScale 6 #946a6a

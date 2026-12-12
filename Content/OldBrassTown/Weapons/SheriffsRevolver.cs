@@ -22,23 +22,19 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 	/// damage was the user's 33 with no ammo; it is <see cref="Damage"/> now, so a Musket Ball (+7, the anchor's
 	/// own) gives the same 33 and better bullets more, as vanilla's guns.
 	/// </summary>
-	public class SheriffsRevolver : CogpunkItem, ISteamSkill
+	public class SheriffsRevolver : CogpunkItem
 	{
 		public const int Damage = 26, UseTime = 23;
-		public const int BurstSteamCost = 15;                        // 0.17.0 (user: 'the spray skill from sheriff revolver should cost 15 steam now'; 20 before)
+		// 0.36.0 (user, 2026-12-10: "remove the steam cost for every weapon that isnt a mechanist class weapon"): the burst is free
+		// (15 steam since 0.17.0, 20 before); the cylinder still limits it (every round left, then the reload)
 		public const int BurstInterval = 4;
 		public const float AimSpread = 1f;
 		public const float ShotSpeed = 16f;                         // px per update: 32 px/tick (the bullet updates twice a tick)
 		public const float BurstSpread = 0.05f;                     // radians each way: a fanned hammer isn't a rifle
 		public const float MuzzleDistance = 34f;
 
-		public int SkillSteamCost => BurstSteamCost;
-
-		/// <summary>The alt use is the burst: its shots count its steam for the Spring Gloves.</summary>
-		public int SteamForUse(Player player) => player.altFunctionUse != 0 ? player.GetModPlayer<SteamPlayer>().GetCost(BurstSteamCost) : 0;
-
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(GunCylinderPlayer.Chambers, GunCylinderPlayer.ReloadTicks / 60f,
-			BurstSteamCost, GunCylinderPlayer.AutoReloadDelay / 60f);
+			GunCylinderPlayer.AutoReloadDelay / 60f);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
@@ -67,15 +63,7 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 
 		public override bool AltFunctionUse(Player player) => true;
 
-		public override bool CanUseItem(Player player) {
-			if (!player.GetModPlayer<GunCylinderPlayer>().CanFire(Type)) {
-				return false;
-			}
-			if (player.altFunctionUse == 2 && player.whoAmI == Main.myPlayer) {
-				return player.GetModPlayer<SteamPlayer>().CanPayAttack(BurstSteamCost);   // the hint or the overheat when it can't
-			}
-			return true;
-		}
+		public override bool CanUseItem(Player player) => player.GetModPlayer<GunCylinderPlayer>().CanFire(Type);
 
 		// The burst: every round left, one every BurstInterval ticks, in one use (vanilla fires a use's shots each time its
 		// useTime runs out within its useAnimation, decompiled Player.ItemCheck_OwnerOnlyCode).
@@ -98,9 +86,6 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 			}
 			bool burst = player.altFunctionUse == 2;
 			type = ModContent.ProjectileType<SheriffsBullet>();     // any bullet: the magnum's own round, the bullet's damage added
-			if (burst && player.ItemUsesThisAnimation == 1) {
-				player.GetModPlayer<SteamPlayer>().Spend(BurstSteamCost);   // CanUseItem checked it as the burst began
-			}
 			Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);
 			Vector2 muzzle = direction * MuzzleDistance;
 			if (Collision.CanHit(position, 0, 0, position + muzzle, 0, 0)) {
@@ -121,7 +106,6 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 		}
 
 		public override void ModifyTooltips(List<TooltipLine> tooltips) {
-			SteamSkillTooltip.AddNoTankLine(Mod, tooltips, BurstSteamCost);
 			GunCylinderPlayer cylinder = Main.LocalPlayer.GetModPlayer<GunCylinderPlayer>();
 			int index = tooltips.FindIndex(static line => line.Mod == "Terraria" && line.Name == "Knockback");
 			TooltipLine rounds = new(Mod, "Rounds", Language.GetTextValue("Mods.Cogpunk.Items.SheriffsRevolver.Rounds", cylinder.Rounds(Type), GunCylinderPlayer.Chambers));

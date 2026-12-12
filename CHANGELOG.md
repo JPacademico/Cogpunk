@@ -4,6 +4,117 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.37.2 (2026-12-12)
+
+- **The Nagas redrawn** (user: "rework the design to match the prompt model as close as possible as a base model and then
+  redesign/rebuild the animation frames to match. Ensure good quality and no visual disruption, glitches or cropping. dont
+  change any other propperty of the enemy this is a visual update"): a new base model rebuilt pixel for pixel from the
+  user's reference (52 x 61 art px, 104 x 122 in game, in the Cogpunk palette): the jutting cobra snout and glowing eye, the
+  swept mauve hood with its ribbed tan inside, the segmented throat and chest with three glowing bars, bare shoulders with
+  gold arm bands and wrapped bracers, the V belt with its gem, the long gold-bordered tabard with a glowing crystal,
+  digitigrade legs in greaves, and a tall S-curved tail. It is rigged in 17 parts over the far, middle and near planes and
+  posed by edge-preserving rotation (no blended colours); every frame is rebuilt: idle, walk (a 6 px planted step), the
+  Mage's cast with an open conjuring palm and the Raider's coil, two-claw leap, raking strike and skid. Gores and banners
+  redrawn from it. Stats, hitbox and behaviour unchanged.
+- **The lightning shield round a Naga** (found in the release check: the new art reaches well past the 40 x 84 hitbox, so
+  the hood, the tail and the leaping head poked out of the bubble): round a Naga the bubble is now drawn round its whole
+  sprite, the ellipse the art generator measures over every frame (`NagaRigData.Bubble*`: 164 x 174, one size so it never
+  jumps); other enemies keep the hitbox-sized bubble. The shield's hitbox is unchanged.
+- Checks: `check_sprite` passes on every sheet, gore and icon; `check_flicker` 0.00% on every sequence; `check_hitboxes`
+  passes (noting the art is over twice the hitbox's width: the tail); `check_detail` in band (the Raider's neighbour
+  contrast, 32.3 against a 16-32 target, is a warning). Proofs regenerated in a wider hall so the Mage's tail stays in
+  frame: `docs/media/2026-12-12_npc-nagas.gif` / `.png`.
+
+## 0.37.1 (2026-12-12)
+
+- The Fundamental Ruins' Nagas are stronger than typical post-mechanical-boss enemies. In Expert, the **Naga Mage** now has
+  1,280 life, 34 defense, and 112 damage per lightning ray. The **Naga Raider** goes from 800 to
+  1,480 life, 34 to 40 defense, and 110 to 160 contact damage. The Mage now gets the normal life multipliers for Expert
+  and Master, which Terraria was skipping because its contact damage is zero.
+
+## 0.37.0 (2026-12-12)
+
+The Fundamental Ruins get their own enemies: the **Nagas** (user: "Nagas are the ancestrals of the lizhard and are serpent
+ancestral warriors with great magical affinity and resistance due to their magic absorbing scales. They are comming to the
+present world through time distorting propperties of the ruins fundamental stone. They are very territorialists and devout
+to their queen."). Hardmode only, in the ruins only; the ruins' spawn rule now keeps them in its pool.
+
+- **Both Nagas** ("50% magic resistance and resist most debuffs (except tar and tetanus), they should be 2x the player in
+  size"): magic hits deal half; every debuff of every mod is refused except the Tar Plague and Tetanus (whip tags still
+  land); a 40 x 84 box and a 112 px sprite, modelled on the user's reference (cobra hood, ridged tan throat, gold pauldrons,
+  bracers and belt, the dark panel with its jade gem, digitigrade legs, the curling tail). Far, middle and near planes, a
+  glow, 18 frames (idle, walk, the action); they shimmer in through the stones' time distortion. Banners at 50 kills.
+- **Naga Mage** (760 life, 26 defense, no contact damage; targets through walls): far off, it conjures a **lightning orb**
+  that charges, then fires three rays (vanilla's Storm Spear bolt, 80 each in Expert, through walls), each after a 20-tick
+  aim line. Within 30 tiles it raises a **barrier** between itself and its target, floor to ceiling, with the ruins' ward
+  look: 500 life, gone after 8 s, players thrown back from either side. Once in its life it puts a **lightning shield** on
+  another enemy nearby (a Naga first): a 700 life bubble that takes every hit meant for the ally, whose touch deals 80 more.
+- **Naga Raider** (800 life, 34 defense, 110 contact): runs its target down and lunges: a 24-tick coil with a hiss, then a
+  leap that lands just past the target. The lunge lays **Infused Poison** for 6 s: 8 life and 8 mana a second, mana refill
+  held, and the life it takes heals the Raider (the server learns who bit from one validated message).
+- **Shaders** (user: "aply shader effects when necessary (coolnes purpose)"): `NagaStorm.fx` draws the orb (a core, banded
+  halo and zigzag bolts reaching out as it charges) and the shield (a film, a rim and bolts crawling under it, flaring on
+  hits); the barrier uses the ruins' `RuinsWard` shader. Both checked through tModLoader's own FNA.
+- **Tools**: `check_hitboxes.py` follows a size set in a base class (the Nagas share `NagaBase`); the naga generator evens out
+  one-frame colour pops so every sequence passes `check_flicker.py` with 0.00%.
+- Balance rows: `docs/balance/npcs.csv` (NagaMage, NagaRaider, NagaBarrier, NagaShield), `docs/balance/hazards.csv` (Infused
+  Poison). Proofs: `docs/media/2026-12-12_npc-nagas.gif` / `.png`.
+
+## 0.36.2 (2026-12-10)
+
+- All seven vanilla gem robes, the Jade Robe, and the Rainbow Robe can substitute for the chest piece of a Terraria mage
+  set or Cogpunk's Tyrant set. Equip the matching head and legs to get the original set bonus with the robe's own stats.
+  Wizard Hat and Magic Hat still give their usual two-piece bonuses.
+
+## 0.36.1 (2026-12-10)
+
+- **Fellflame Glaive** (user: "should only shoot the beam when infused, without infusion it should throw like the others"): it
+  throws its glaive when not infused (Throw Proficiency, the fan and Fell Link work as on the other forms) and fires the jade
+  beam only while infused. The tooltip shows both.
+- **Fell Link** (user: "should not activate on beam only on throw"): it only teleports to a thrown glaive.
+- **Glaive node damage** (user: "hardmode nodes should increase damage by 10 instead of 4, and the transformation should
+  increase in 20"): +4 for Throw Proficiency, Terapeutic Stones and Lapidate; +10 for Fell Energy, Fell Link and the Curse of
+  the Fell Omen; +20 for the Jade Demon or Fellflame Glaive. 36 base, 98 with every node.
+- **Transformation reach** (user: "verify if you increased the range since you increased the size"): it hadn't been; the bigger
+  blades' tips went past the hits. Each form now cuts as far past its tips as the base glaive does (x1.19, +18 px), with its own
+  phantom slash drawn at that reach, and its thrown glaive hits with a 120 px box (96 for the base).
+- Preview regenerated: `docs/media/2026-12-10_weapon-jade-glaive-forms.gif` / `.png`.
+
+## 0.36.0 (2026-12-10)
+
+- **Jade Cursed Glaives damage** (user: "the initial base damage of the weapon should be 36 and it should increase in 4 points
+  every unlocked node"): 36 base (41 before), +4 for every node of its research chain, up to 64 with all seven. Fell Energy's
+  flat +25 is replaced by this rule, so a character with the first four nodes goes from 66 to 52.
+- **Fell Energy's slashes** (user: "decrease the size of the slash projectiles (also make them cooler, and make so they pierce
+  once) to match the phanton slash effect"): the infused swing's crescent is now pixel art in the phantom slash's own style
+  (fel bands, one bright cutting edge, pointed tips; 32 headings, so it is never rotated in game), two thirds the size (48 px
+  across, was 66), with a fading wake and sparks. It pierces once: the second enemy ends it.
+- **The throw's fan** (user: "improve the slash fan aura visuals"): three jade crescents chasing round the thrown glaive in its
+  own tilted spin plane, turning with it, instead of the old drawn arcs. Same hits.
+- **Infused glow** (user: "when the glaive is infused it has a cool faint shader glow on the blades"): a new shader
+  (`JadeGlaiveGlow.fx`) gives the blades a faint halo and a band of light sweeping across them while infused, on the swings
+  and the thrown glaive. Checked through tModLoader's own FNA.
+- **New research nodes**, the end of the glaives' chain:
+  - **Jade Demon Glaive** or **Fellflame Glaive** (2 Knowledge Points and 10 Ectoplasm each; a fork: the other is sealed for
+    good). Each transforms the glaives into the user's design (name, inventory icon, swing and throw sprites, research icon),
+    keeping the 3D swing.
+    - **Jade Demon Glaive**: when a hit lands on a jade-cursed enemy, every other cursed enemy within a screen of it takes 50%
+      of that damage. Every hit steals 5 life (through vanilla's life-steal limit). The throw passes through terrain.
+    - **Fellflame Glaive**: hits inflict Cursed Inferno, infusions last 2.5 seconds longer, and while infused the right click
+      fires a quick jade beam instead of the throw: 45 tiles, pierces one enemy, triple damage to enemies turned to jade,
+      recharging in 0.6 seconds. Fell Link teleports to where the last beam stopped.
+  - **Curse of the Fell Omen** (3 Knowledge Points and 20 Solar Fragments; after either fork): while infused you burn with
+    Cursed Inferno even if immune; when the infusion ends you heal 5% of all the damage you dealt during it.
+- **No steam for non-Mechanist weapons** (user: "remove the steam cost for every weapon that isnt a mechanist class weapon"):
+  the Jade Cursed Glaives' throw, the Bandit's Dream's slash, the Tar-Shower's charge and the Sheriff's Revolver's fan are
+  free. Mechanist weapons keep their costs (the Hellsparkler's slash too).
+- **Palette**: two ramps from the user's references, Olive (the demon glaive's horns) and Fellfire (the fellflame glaive's fire).
+- **Art pipeline**: `art/bosses/jadey/make_glaive_forms_art.py` traces the two references (cached in `glaive_forms_trace.txt`)
+  and renders the forms through the base glaive's own 3D swing; `make_jadey_loot_art.py` now runs without its gitignored
+  reference.
+- **Previews**: `docs/media/2026-12-10_weapon-jade-glaive-forms.gif` and `2026-12-10_weapon-jade-glaive-forms.png`. The 0.35.0
+  Fell Energy preview showed the old crescent and fan and was removed.
+
 ## 0.35.0 (2026-12-10)
 
 - The Jade Cursed Glaives research order is Throw Proficiency, Terapeutic Stones, Lapidate, Fell Energy, and Fell Link. Existing unlocks carry over.

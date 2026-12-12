@@ -169,6 +169,11 @@ namespace Cogpunk.Content.Research
 		public const float LapidateBonus = 0.20f;              // "the weapon deals 20% more damage to petrified enemies"
 		public const float ThrowProficiencyBonus = 0.20f;      // "increases damage for the right mouse click throw attack by 20%"
 		public const int JadeTreatmentHeal = 5, JadeTreatmentKillHeal = 10;   // "heals 5 health per hit on petrified enemies, and heals 10 if it kills a petrified enemy"
+		// 0.36.0: the Jade Cursed Glaives' last nodes (Bosses.Jadey.Weapons.JadeGlaiveResearch): a fork ("the player can only choose
+		// one and the other gets locked forever") and the node past it
+		public const string JadeDemonGlaive = "JadeDemonGlaive", FellflameGlaive = "FellflameGlaive", CurseOfTheFellOmen = "CurseOfTheFellOmen";
+		public const int GlaiveForkCost = 2, GlaiveForkEctoplasm = 10;   // "costs 2 knowledge points and ectoplasm" (10: mine, the Jade Nova's)
+		public const int FellOmenCost = 3, FellOmenFragments = 20;       // "costs 3 knowledge points and solar fragments" (20: mine, the Menagerie's)
 		// 0.19.0: the Jade Coin's artifact chain (Summons.JadeSpirit.StagesFor, JadeSpirit.GreenTarget) and its quest (Coghaven.MakeAWishSystem)
 		public const string Jademancy1 = "Jademancy1", Jademancy2 = "Jademancy2", GreenTarget = "GreenTarget", MakeAWish = "MakeAWish";
 		// 0.22.0: Buffet (ResearchBuffet): hidden until every buff station is around the player; station buffs survive death
@@ -719,6 +724,7 @@ namespace Cogpunk.Content.Research
 			});
 			AddJadeCoinChain2();                             // 0.34.0, appended: an index is a sync bit
 			AddFellGlaiveNodes();                            // New research sync bits are always appended.
+			AddGlaiveForkNodes();                            // 0.36.0, appended
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -763,6 +769,44 @@ namespace Cogpunk.Content.Research
 				Name = FellLink, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 5, IconItem = ItemID.RodofDiscord,
 				Requires = new[] { FellEnergy }, Links = new[] { FellEnergy },
 				Items = new[] { GlaiveJadeCost(30), new ResearchItemCost(static item => item.type == ItemID.SoulofMight, 1, "SoulsOfMight") },
+			});
+		}
+
+		/// <summary>
+		/// The Jade Cursed Glaives' last nodes (0.36.0, user, 2026-12-10), up from Fell Link: "1a - "jade demon glaive" costs 2
+		/// knowledge points and ectoplasm" or "1b - "fellflame glaive" (same cost as 1a)", a fork ("the player can only choose one
+		/// and the other gets locked forever": each branch's condition is "not the other", as the Jade Coin's loong and behemoth),
+		/// each transforming the glaives for good (<see cref="Bosses.Jadey.Weapons.GlaiveForm"/>); then "2 - "curse of the fell
+		/// omen" costs 3 knowledge points and solar fragments", reached from either branch. The item amounts are mine.
+		/// </summary>
+		private static void AddGlaiveForkNodes() {
+			int glaives = ModContent.ItemType<Bosses.Jadey.Weapons.JadeCursedGlaives>();
+			Add(new ResearchNode {
+				Name = JadeDemonGlaive, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = -1, Row = 6, Cost = GlaiveForkCost,
+				IconTexture = "Cogpunk/Content/Bosses/Jadey/Weapons/JadeDemonGlaive_Node",
+				Requires = new[] { FellLink }, Links = new[] { FellLink },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, GlaiveForkEctoplasm, "Ectoplasm") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(FellflameGlaive),
+				ConditionText = static p => ForkText(p, FellflameGlaive),
+			});
+			Add(new ResearchNode {
+				Name = FellflameGlaive, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 1, Row = 6, Cost = GlaiveForkCost,
+				IconTexture = "Cogpunk/Content/Bosses/Jadey/Weapons/FellflameGlaive_Node",
+				Requires = new[] { FellLink }, Links = new[] { FellLink },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, GlaiveForkEctoplasm, "Ectoplasm") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(JadeDemonGlaive),
+				ConditionText = static p => ForkText(p, JadeDemonGlaive),
+			});
+			Add(new ResearchNode {
+				Name = CurseOfTheFellOmen, Tab = ArtifactsTab, ArtifactItemType = glaives, Column = 0, Row = 7, Cost = FellOmenCost,
+				IconItem = ItemID.FragmentSolar, Links = new[] { JadeDemonGlaive, FellflameGlaive },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.FragmentSolar, FellOmenFragments, "SolarFragments") },
+				Condition = static p => {
+					ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
+					return research.Has(JadeDemonGlaive) || research.Has(FellflameGlaive);
+				},
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(JadeDemonGlaive).DisplayName.Value,
+					Get(FellflameGlaive).DisplayName.Value),
 			});
 		}
 

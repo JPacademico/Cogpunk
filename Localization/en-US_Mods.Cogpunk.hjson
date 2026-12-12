@@ -639,7 +639,7 @@ Items: {
 		Tooltip:
 			'''
 			Fires brass rounds that ricochet toward nearby foes for extra damage
-			Reloads every {0} shots, or tops itself up after {3} seconds without firing
+			Reloads every {0} shots, or tops itself up after {2} seconds without firing
 			Right click to fan the cylinder
 			'In this town, the law shoots first'
 			'''
@@ -1032,9 +1032,15 @@ Items: {
 		Tooltip:
 			'''
 			Crossing slashes cut one wide jade arc
-			Right click to throw the glaive up to {0} tiles for {1} steam; it comes back to your hand
+			Right click to throw the glaive up to {0} tiles; it comes back to your hand
 			Slashes and throws lay the jade curse: a stack every second hit on an enemy
 			'''
+		DemonName: Jade Demon Glaive
+		FellflameName: Fellflame Glaive
+		DemonTooltip: Hits steal {0} life, and every other cursed enemy within a screen takes {1}% of the damage; the throw passes through terrain
+		FellflameTooltip: Hits inflict Cursed Inferno, and infusions last {0} seconds longer
+		BeamLine: While infused, right click to fire a jade beam up to {0} tiles that pierces one enemy and deals {1}x damage to enemies turned to jade
+		OmenLine: Curse of the Fell Omen: infusions burn you, then heal you for {0}% of the damage you dealt
 	}
 
 	FireworkCannon: {
@@ -1167,7 +1173,7 @@ Items: {
 		DisplayName: Bandit's Dream
 		Tooltip:
 			'''
-			Fires ricocheting brass rounds and reloads every {0} shots, or tops itself up after {4} seconds without firing
+			Fires ricocheting brass rounds and reloads every {0} shots, or tops itself up after {3} seconds without firing
 			Right click to slash and cut down enemy projectiles
 			Cut explosives still blow up
 			'Every outlaw's dream: never run out of bullets'
@@ -1648,6 +1654,11 @@ Buffs: {
 		DisplayName: Shell-Shocked
 		Description: Your ears are ringing and you can't move
 	}
+
+	InfusedPoison: {
+		DisplayName: Infused Poison
+		Description: Losing life and mana; the Naga that bit you drinks them
+	}
 }
 
 NPCs: {
@@ -1764,9 +1775,7 @@ NPCs: {
 		Bestiary: An outlaw robot of dusty brass that still holds up the streets of Westworld. It shoots on sight, fans all six chambers of its rusty revolver, then turns tail and runs to reload. Even a bandit knows when it is out of bullets.
 	}
 
-	RatThief: {
-		DisplayName: Rat Thief
-	}
+	RatThief.DisplayName: Rat Thief
 
 	WantedBandit: {
 		DisplayName: Wanted Bandit
@@ -1870,6 +1879,18 @@ NPCs: {
 		Bestiary: A clockwork bat of rusted iron with a lit fuse and a belly full of blasting powder. It flits like any cave bat, ticks faster the closer it gets, and goes off the moment it touches you. Shot down first, it only pops.
 	}
 
+	NagaMage: {
+		DisplayName: Naga Mage
+		Bestiary: An ancestor of the Lihzahrds from an age before their temple: a serpent warrior whose scales drink magic, drawn into the present through the time-warping stone of the Fundamental Ruins. Devout to their queen and jealous of her ground, its mages call down lightning on trespassers from afar, wall them off with conjured barriers and wrap their kin in storm.
+	}
+
+	NagaRaider: {
+		DisplayName: Naga Raider
+		Bestiary: A warrior of the old serpent line, sworn to its queen and fiercely territorial. It runs intruders down and lunges fangs first; its venom is steeped in magic, burning away life and mana alike and feeding both back to the raider.
+	}
+
+	NagaBarrier.DisplayName: Naga Barrier
+	NagaShield.DisplayName: Lightning Shield
 	FloatyMushroom.DisplayName: Drifting Mushroom
 	OrbitMushroom.DisplayName: Toadstool Egg
 	ChannelMushroom.DisplayName: Rainbow Mushroom
@@ -1958,6 +1979,7 @@ Projectiles: {
 	JadeGlaiveSlash.DisplayName: Jade Glaive
 	JadeFellSlash.DisplayName: Fell Jade Slash
 	JadeFellThrowAura.DisplayName: Fell Jade Aura
+	JadeFellBeam.DisplayName: Fell Jade Beam
 	JadeGlaiveThrown.DisplayName: Jade Glaive
 	FireworkRocket.DisplayName: Firework
 	CaktiSpike.DisplayName: Cactus Spike
@@ -1997,6 +2019,8 @@ Projectiles: {
 	MechactusCoreSpike.DisplayName: Cak-ti Spike
 	MechactusCoreNuke.DisplayName: Cactus Nuke
 	MechactusFormBurst.DisplayName: Mechactus Wreckage
+	NagaLightningOrb.DisplayName: Lightning Orb
+	NagaLightning.DisplayName: Naga Lightning
 }
 
 Tiles: {
@@ -2363,6 +2387,7 @@ Research: {
 		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
 		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
 		StardustFragments: "{0} {$ItemName.FragmentStardust}"
+		SolarFragments: "{0} {$ItemName.FragmentSolar}"
 	}
 
 	Nodes: {
@@ -2398,12 +2423,27 @@ Research: {
 
 		FellEnergy: {
 			DisplayName: Fell Energy
-			Description: Greatly increases the glaives' base damage. While infused, slashes launch a jade crescent that applies Jade Curse, and throws carry a spinning aura that can hit each enemy every half second.
+			Description: While infused, slashes launch a jade crescent that applies Jade Curse and pierces one enemy, and throws carry a spinning fan of slashes that can hit each enemy every half second.
 		}
 
 		FellLink: {
 			DisplayName: Fell Link
 			Description: Bind Fell Link in Controls to teleport to your thrown glaive and infuse the blades. Recharges in 8 seconds.
+		}
+
+		JadeDemonGlaive: {
+			DisplayName: Jade Demon Glaive
+			Description: Transforms the glaives for good into the Jade Demon Glaive. Every other jade-cursed enemy within a screen of the one you hit takes half the damage, each hit steals 5 life, and the throw passes through terrain.
+		}
+
+		FellflameGlaive: {
+			DisplayName: Fellflame Glaive
+			Description: Transforms the glaives for good into the Fellflame Glaive. Hits inflict Cursed Inferno and infusions last 2.5 seconds longer. While infused, the right click fires a quick jade beam instead of the throw: it pierces one enemy, reaches 45 tiles, recharges faster and deals triple damage to enemies turned to jade.
+		}
+
+		CurseOfTheFellOmen: {
+			DisplayName: Curse of the Fell Omen
+			Description: While the glaives are infused, cursed flames burn you, past any immunity. When the infusion ends, you heal 5% of all the damage you dealt during it.
 		}
 
 		Jademancy1: {

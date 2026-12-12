@@ -86,6 +86,10 @@ namespace Cogpunk.Content.Research
 			return false;
 		}
 
+		/// <summary>Gem robes that can stand in for a mage chest piece, including the crafted Rainbow Robe.</summary>
+		public static bool IsGemRobeForArmorSet(int type) =>
+			type != ItemID.None && (IsGemRobe(type) || type == ModContent.ItemType<Armor.RainbowRobe>());
+
 		public override void AddRecipeGroups() {
 			int[] robes = new int[VanillaGemRobes.Length + 1];
 			VanillaGemRobes.CopyTo(robes, 0);

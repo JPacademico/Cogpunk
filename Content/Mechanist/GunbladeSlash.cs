@@ -15,7 +15,7 @@ namespace Cogpunk.Content.Mechanist
 	/// <summary>
 	/// A gun with a blade whose right click is a quick slash (the Bandit's Dream's, 2026-11-19; the Hellsparkler's,
 	/// 2026-12-08: "perform a slash with the right click (just like bandit's dream)"): <see cref="GunbladeSlashPlayer"/>
-	/// pays <see cref="SlashSteamCost"/> steam and throws <see cref="SlashProjectile"/> (a <see cref="GunbladeSlash"/>) at the
+	/// pays <see cref="SlashSteamCost"/> steam (none when it is 0: the Bandit's Dream, not a Mechanist weapon, since 0.36.0) and throws <see cref="SlashProjectile"/> (a <see cref="GunbladeSlash"/>) at the
 	/// cursor for <see cref="SlashMultiplier"/>x the weapon's damage; the gun waits out the slash and <see
 	/// cref="SlashPauseTicks"/> more.
 	/// </summary>
@@ -60,7 +60,7 @@ namespace Cogpunk.Content.Mechanist
 				return true;
 			}
 			Main.mouseRightRelease = false;                 // the click is used up, as vanilla does with its own
-			if (!Player.GetModPlayer<SteamPlayer>().TryPayAttack(blade.SlashSteamCost, out _)) {
+			if (blade.SlashSteamCost > 0 && !Player.GetModPlayer<SteamPlayer>().TryPayAttack(blade.SlashSteamCost, out _)) {
 				return true;
 			}
 			Vector2 aim = (Main.MouseWorld - Player.MountedCenter).SafeNormalize(Vector2.UnitX * Player.direction);

@@ -27,6 +27,9 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	/// old 60 px box reached under the wielder's feet and bounced off the floor at once.</para>
 	/// <para>The owner's projectile: the owner turns it (wall, range) and counts its hits (<c>ai[0]</c> phase,
 	/// <c>ai[1]</c> hits, synced with <c>netUpdate</c>); every side flies it home the same way.</para>
+	/// <para>0.36.0: free (it cost 10 steam); the Jade Demon Glaive's flies through terrain both ways (<see
+	/// cref="ThroughTerrain"/>), and each form spins its own sheet (<see cref="JadeGlaiveArt.SpinSheet"/>), glowing while
+	/// infused. The Fellflame Glaive fires <see cref="JadeFellBeam"/> instead while infused (0.36.1), and throws otherwise.</para>
 	/// </summary>
 	public class JadeGlaiveThrown : CogpunkProjectile
 	{
@@ -71,6 +74,10 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			Projectile.timeLeft = 300;
 		}
 
+		/// <summary>The Jade Demon Glaive's throw goes through terrain (0.36.0, user: "it should also make so the throw can go
+		/// trhough terrain now"): every side reads the owner's synced research, so every side flies it the same way.</summary>
+		internal bool ThroughTerrain => JadeGlaiveResearch.FormOf(Main.player[Projectile.owner]) == GlaiveForm.Demon;
+
 		public override void AI() {
 			Player owner = Main.player[Projectile.owner];
 			if (!owner.active || owner.dead) {
@@ -79,6 +86,15 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			}
 			if (Projectile.owner == Main.myPlayer) {
 				UpdateFellAura(owner);
+			}
+			if (Phase < 0.5f) {
+				Projectile.tileCollide = !ThroughTerrain;
+			}
+			// 0.36.1: the longer forms' spinning blades reach farther: their box grows with the sprite (every side: the form is
+			// the owner's synced research), round its centre; walls still meet only TileSize
+			int size = JadeGlaiveArt.ThrowHitSize(JadeGlaiveResearch.FormOf(owner));
+			if (Projectile.width != size) {
+				Projectile.Resize(size, size);
 			}
 			Spin++;
 			if (!Main.dedServ && (int)Spin % WhooshTicks == 1) {
@@ -163,9 +179,9 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			PhaseHits = 1f;
 			Projectile.netUpdate = true;
-			bool petrified = JadeCurseNPC.Petrified(target);
+			bool petrified = JadeCurseNPC.Petrified(target), cursed = JadeCurseNPC.Cursed(target);
 			JadeCurseNPC.HalfHit(target);
-			JadeGlaiveResearch.AfterHit(Main.player[Projectile.owner], target, petrified);
+			JadeGlaiveResearch.OnHit(Main.player[Projectile.owner], target, hit, damageDone, petrified, cursed);
 			if (Main.dedServ || !CogpunkClientConfig.RollEffect()) {
 				return;
 			}
@@ -180,15 +196,17 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
-			Texture2D sheet = TextureAssets.Projectile[Type].Value;
+			Player owner = Main.player[Projectile.owner];
+			GlaiveForm form = JadeGlaiveResearch.FormOf(owner);
+			Texture2D sheet = JadeGlaiveArt.SpinSheet(form, out int cell);   // 0.36.0: the form's own spin, its own cell
 			int frames = Math.Max(1, R.SpinFrames);
 			int spin = Projectile.velocity.X < 0f ? -1 : 1;       // it spins the way it flies
 			int f = SpinFrame((int)Spin * SpinFramesPerTick * spin, frames);
-			Rectangle frame = SpinRect(f);
-			if (frame.Bottom > sheet.Height) {
+			Rectangle frame = SpinRect(f, cell);
+			if (frame.Bottom > sheet.Height || frame.Right > sheet.Width) {
 				return false;
 			}
-			Vector2 origin = new(R.SpinCell / 2f);
+			Vector2 origin = new(cell / 2f);
 			Color highlight = Projectile.ai[2] != 0f ? new Color(196, 246, 48) : Color.White;
 			Color lit = Color.Lerp(Lighting.GetColor(Projectile.Center.ToTileCoordinates()), highlight, 0.35f);
 			for (int k = 2; k >= 1; k--) {
@@ -203,21 +221,24 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			Vector2 snapped = new(MathF.Round(at.X), MathF.Round(at.Y));
 			// the fan: the turns it passed through this tick and the last, fainter the further back (a blurred disc of blades)
 			for (int k = BlurFrames; k >= 1; k--) {
-				Rectangle blur = SpinRect(SpinFrame(f - spin * k, frames));
+				Rectangle blur = SpinRect(SpinFrame(f - spin * k, frames), cell);
 				if (blur.Bottom <= sheet.Height) {
 					Main.EntitySpriteDraw(sheet, snapped, blur, lit * (0.5f / (k + 1)), 0f, origin, 1f, SpriteEffects.None);
 				}
 			}
 			Main.EntitySpriteDraw(sheet, snapped, frame, lit, 0f, origin, 1f, SpriteEffects.None);
+			if (JadeGlaiveResearch.IsInfused(owner)) {
+				JadeGlaiveArt.DrawGlow(sheet, snapped, frame, 0f, origin, SpriteEffects.None, form, JadeGlaiveArt.InfusedStrength());
+			}
 			return false;
 		}
 
 		private static int SpinFrame(int f, int frames) => (f % frames + frames) % frames;
 
-		/// <summary>A turn's cell: the sheet is in columns of <see cref="R.SpinRows"/>.</summary>
-		private static Rectangle SpinRect(int f) {
+		/// <summary>A turn's cell: the sheet is in columns of <see cref="R.SpinRows"/>; <paramref name="cell"/> is the form's.</summary>
+		private static Rectangle SpinRect(int f, int cell) {
 			int rows = Math.Max(1, R.SpinRows);
-			return new Rectangle(f / rows * (R.SpinCell + R.Gap), f % rows * (R.SpinCell + R.Gap), R.SpinCell, R.SpinCell);
+			return new Rectangle(f / rows * (cell + R.Gap), f % rows * (cell + R.Gap), cell, cell);
 		}
 	}
 }

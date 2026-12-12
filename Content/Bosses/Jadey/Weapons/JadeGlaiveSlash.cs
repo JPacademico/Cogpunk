@@ -202,11 +202,13 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			if (Progress < 1f / R.FramesPerSlash) {
 				return false;                                   // the wind-up, behind the wielder: no hits yet
 			}
-			Aim(Main.player[Projectile.owner], out int dir, out float tilt);
+			Player owner = Main.player[Projectile.owner];
+			Aim(owner, out int dir, out float tilt);
+			float reach = JadeGlaiveArt.ReachScale(JadeGlaiveResearch.FormOf(owner));   // 0.36.1: the longer forms cut farther
 			float p = Progress, step = 1f / Length;
 			for (int k = 0; k < 3; k++) {
 				Sample(p - step * k * 0.5f, out Vector2 hub, out Vector2 tip);
-				Vector2 blade = Turn(tip - hub, tilt, dir);
+				Vector2 blade = Turn((tip - hub) * reach, tilt, dir);
 				if (SwingPose.CapsuleHitsRect(Projectile.Center, Projectile.Center + blade, BladeRadius, targetHitbox)) {
 					return true;
 				}
@@ -220,11 +222,12 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			JadeGlaiveResearch.Modify(Main.player[Projectile.owner], target, thrown: false, ref modifiers);   // the artifact's chain (0.18.0)
 		}
 
-		/// <summary>The curse at half rate (0.18.0): a stack every second hit on this enemy; Terapeutic Stones' heal.</summary>
+		/// <summary>The curse at half rate (0.18.0): a stack every second hit on this enemy; the chain's and the form's effects
+		/// (<see cref="JadeGlaiveResearch.OnHit"/>), judged on the enemy as it was before this hit cursed it.</summary>
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
-			bool petrified = JadeCurseNPC.Petrified(target);
+			bool petrified = JadeCurseNPC.Petrified(target), cursed = JadeCurseNPC.Cursed(target);
 			JadeCurseNPC.HalfHit(target);
-			JadeGlaiveResearch.AfterHit(Main.player[Projectile.owner], target, petrified);
+			JadeGlaiveResearch.OnHit(Main.player[Projectile.owner], target, hit, damageDone, petrified, cursed);
 			if (Main.dedServ || !CogpunkClientConfig.RollEffect()) {
 				return;
 			}
@@ -247,27 +250,53 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			}
 		}
 
+		/// <summary>
+		/// The phantom slash (the trail, shared by every form, on the base glaive's cells) under the glaive (its form's own
+		/// sheet and cells, 0.36.0), both turned by the aim about the hub in the hand; while infused, the blades' glow over it.
+		/// </summary>
 		public override bool PreDraw(ref Color lightColor) {
-			Texture2D sheet = TextureAssets.Projectile[Type].Value;
+			Player owner = Main.player[Projectile.owner];
+			GlaiveForm form = JadeGlaiveResearch.FormOf(owner);
+			Texture2D sheet = JadeGlaiveArt.SlashSheet(form, out int cw, out int ch, out int ox, out int oy);
 			int f = Frame;
 			int s = Math.Clamp(Kind * R.SamplesPerSlash + f % R.FramesPerSlash * 2, 0, R.HubX.Length - 1);
-			Aim(Main.player[Projectile.owner], out int dir, out float tilt);
+			Aim(owner, out int dir, out float tilt);
 			bool left = dir == -1;                                  // the aim's side
 			float rotation = left ? -tilt : tilt;                    // the mirrored sweep turns the other way to tilt down
-			// the cell's origin is the wielder's centre; the hub (in the hand) is HubX/HubY from it
-			Vector2 origin = new(left ? R.CellWidth - (R.OriginX + R.HubX[s]) : R.OriginX + R.HubX[s], R.OriginY + R.HubY[s]);
 			Vector2 at = Projectile.Center - Main.screenPosition;
 			at = new Vector2(MathF.Round(at.X), MathF.Round(at.Y));
-			Rectangle frame = new(Kind * (R.CellWidth + R.Gap), f % R.FramesPerSlash * (R.CellHeight + R.Gap), R.CellWidth, R.CellHeight);   // a column a kind
 			SpriteEffects flip = left ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-			if (trail?.IsLoaded == true && frame.Bottom <= trail.Value.Height) {
-				Color glow = InfusedAtLaunch ? new Color(140, 228, 88, 0) : new Color(255, 255, 255, 0);
-				Main.EntitySpriteDraw(trail.Value, at, frame, glow * 0.85f, rotation, origin, 1f, flip);
+			int row = f % R.FramesPerSlash;
+			Texture2D own = JadeGlaiveArt.FormTrail(form);
+			if (own != null) {
+				// 0.36.1: the form's phantom slash, at its own reach, on its own cells
+				Rectangle tf = new(Kind * (cw + R.Gap), row * (ch + R.Gap), cw, ch);
+				Vector2 to = new(left ? cw - (ox + R.HubX[s]) : ox + R.HubX[s], oy + R.HubY[s]);
+				if (tf.Bottom <= own.Height && tf.Right <= own.Width) {
+					Color glow = form == GlaiveForm.Fellflame ? new Color(255, 255, 120, 0)
+						: InfusedAtLaunch ? new Color(140, 228, 88, 0) : new Color(255, 255, 255, 0);
+					Main.EntitySpriteDraw(own, at, tf, glow * 0.85f, rotation, to, 1f, flip);
+				}
 			}
-			if (frame.Bottom <= sheet.Height) {
+			else if (trail?.IsLoaded == true) {
+				// the trail's cells are the base glaive's; the cell's origin is the wielder's centre, the hub HubX/HubY from it
+				Rectangle tf = new(Kind * (R.CellWidth + R.Gap), row * (R.CellHeight + R.Gap), R.CellWidth, R.CellHeight);
+				Vector2 to = new(left ? R.CellWidth - (R.OriginX + R.HubX[s]) : R.OriginX + R.HubX[s], R.OriginY + R.HubY[s]);
+				if (tf.Bottom <= trail.Value.Height) {
+					Color glow = form == GlaiveForm.Fellflame ? new Color(255, 255, 120, 0)
+						: InfusedAtLaunch ? new Color(140, 228, 88, 0) : new Color(255, 255, 255, 0);
+					Main.EntitySpriteDraw(trail.Value, at, tf, glow * 0.85f, rotation, to, 1f, flip);
+				}
+			}
+			Rectangle frame = new(Kind * (cw + R.Gap), row * (ch + R.Gap), cw, ch);   // a column a kind
+			Vector2 origin = new(left ? cw - (ox + R.HubX[s]) : ox + R.HubX[s], oy + R.HubY[s]);
+			if (frame.Bottom <= sheet.Height && frame.Right <= sheet.Width) {
 				Color light = Lighting.GetColor(Projectile.Center.ToTileCoordinates());
 				Color lit = Color.Lerp(light, Color.White, 0.35f);       // jade catches the light
 				Main.EntitySpriteDraw(sheet, at, frame, lit, rotation, origin, 1f, flip);
+				if (JadeGlaiveResearch.IsInfused(owner)) {
+					JadeGlaiveArt.DrawGlow(sheet, at, frame, rotation, origin, flip, form, JadeGlaiveArt.InfusedStrength());
+				}
 			}
 			return false;
 		}

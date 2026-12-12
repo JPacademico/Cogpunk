@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Cogpunk.Content.Junkyard.Items;
-using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
@@ -17,9 +16,10 @@ namespace Cogpunk.Content.Junkyard.Weapons
 	/// Tar-Shower: a polished-metal tar sprayer, flamethrower-like. Gel is its ammo, one per use like vanilla's
 	/// flamethrowers (decompiled 1.4.4 <c>Item.SetDefaults</c> case 506: useAnimation 30, useTime 6,
 	/// <c>consumeAmmoOnFirstShotOnly</c>); its bursts are fewer and harder (<see cref="UseTime"/> 8, four a use), so
-	/// the charge's is worth having. Only the owner fires.
+	/// the charge's is worth having. Only the owner fires. 0.36.0 (user, 2026-12-10: "remove the steam cost for every weapon
+	/// that isnt a mechanist class weapon"): the charge is free (10 steam before); one charge at a time still.
 	/// </summary>
-	public class TarShower : CogpunkItem, ISteamSkill
+	public class TarShower : CogpunkItem
 	{
 		public const int Damage = 24;
 		public const int UseTime = 8, UseAnimationTicks = 32;
@@ -28,16 +28,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		public const float SpraySpeed = 9.3f;
 		public const float SpraySpread = 0.07f;           // radians each way
 		public const float MuzzleDistance = 36f;          // from the hand to the nozzle
-		public const int ChargeSteamCost = 10;
-
-		public int SkillSteamCost => ChargeSteamCost;
-
-		/// <summary>The alt use is the charge (vanilla turns a pending right click into <c>altFunctionUse</c> 1, then 2 once
-		/// the use starts, back to 0 when it ends), so its damage counts the charge's steam for the Spring Gloves.</summary>
-		public int SteamForUse(Player player) => player.altFunctionUse != 0 ? player.GetModPlayer<SteamPlayer>().GetCost(ChargeSteamCost) : 0;
-
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MaxChargeTicks / 60f, (int)(MaxChargeMultiplier * 100f), TarStain.WidthTiles,
-			ChargeSteamCost, TarStain.Lifetime / 60f);
+			TarStain.Lifetime / 60f);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
@@ -65,19 +57,9 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		public override bool AltFunctionUse(Player player) => true;
 
 		// One charge at a time; the alt use only spawns it (one shot a use, see UseTimeMultiplier) and the charge holds
-		// the gun. The owner decides whether the steam covers it.
+		// the gun.
 		public override bool CanUseItem(Player player) {
-			if (player.altFunctionUse != 2) {
-				return true;
-			}
-			if (player.ownedProjectileCounts[ModContent.ProjectileType<TarShowerCharge>()] >= 1) {
-				return false;
-			}
-			return player.whoAmI != Main.myPlayer || player.GetModPlayer<SteamPlayer>().CanPayAttack(ChargeSteamCost);
-		}
-
-		public override void ModifyTooltips(List<TooltipLine> tooltips) {
-			SteamSkillTooltip.AddNoTankLine(Mod, tooltips, ChargeSteamCost);
+			return player.altFunctionUse != 2 || player.ownedProjectileCounts[ModContent.ProjectileType<TarShowerCharge>()] < 1;
 		}
 
 		public override float UseTimeMultiplier(Player player) => player.altFunctionUse == 2 ? UseAnimationTicks / (float)UseTime : 1f;
@@ -89,11 +71,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			Vector2 direction = velocity.SafeNormalize(Vector2.UnitX * player.direction);
 			if (player.altFunctionUse == 2) {
-				// the steam is paid as the charge starts (CanUseItem checked it this tick); a refused spawn costs nothing
-				if (SafeSpawn.TryNewProjectile(source, player.MountedCenter, direction, ModContent.ProjectileType<TarShowerCharge>(), damage, knockback,
-					out _, player.whoAmI)) {
-					player.GetModPlayer<SteamPlayer>().Spend(ChargeSteamCost);
-				}
+				SafeSpawn.TryNewProjectile(source, player.MountedCenter, direction, ModContent.ProjectileType<TarShowerCharge>(), damage, knockback,
+					out _, player.whoAmI);
 				return false;
 			}
 			Vector2 muzzle = direction * MuzzleDistance;
