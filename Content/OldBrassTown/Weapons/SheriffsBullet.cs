@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.OldBrassTown.Accessories;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -104,7 +105,7 @@ namespace Cogpunk.Content.OldBrassTown.Weapons
 					bestSq = sq;
 				}
 			}
-			Vector2 heading = best >= 0 ? Main.npc[best].Center - Projectile.Center : fallback;
+			Vector2 heading = best >= 0 ? StarPlatinumHoming.AimPoint(Projectile, Main.npc[best]) - Projectile.Center : fallback;
 			Projectile.velocity = heading.SafeNormalize(-Projectile.velocity.SafeNormalize(Vector2.UnitX)) * speed;
 			if (Projectile.owner == Main.myPlayer) {
 				Projectile.netUpdate = true;

@@ -1,0 +1,5 @@
+C:\tML\ModSources\Cogpunk\.claude\skills\cogpunk-dev\SKILL.md
+C:\tML\ModSources\Cogpunk\CHANGELOG.md
+C:\tML\ModSources\Cogpunk\art\bosses\jadey\glaive_forms_trace.txt
+C:\tML\ModSources\Cogpunk\build.txt
+C:\tML\ModSources\Cogpunk\docs\design\melee-mechanics-study.md

@@ -15,8 +15,9 @@ tapered bar over a round dot, crusted in verdigris with the copper rubbed bare o
 top-left, its outline its own ramps; frame 0 at rest, frames 1-3 a glint running down the worn edge (the C# plays them every
 so often and bobs it a pixel, drawn after the solid tiles so no block hides it).
 
-Outputs: Content/Secrets/Wanted/WantedPosterTile.png (the 2 x 2 tile sheet, 18 px stride), Content/Secrets/Wanted/
-WantedPosterIcon.png (the whole poster, the research node's icon), Content/Secrets/Wanted/QuestMarker.png.
+Outputs: Content/Secrets/Wanted/WantedPosterTile.png (the 2 x 2 tile sheet, 18 px stride, one style a quest side by side: the
+bandit, the Emperor Scorpion since 0.38.0), Content/Secrets/Wanted/WantedPosterIcon.png and WantedScorpionIcon.png (the whole
+posters, the research records' icons), Content/Secrets/Wanted/QuestMarker.png.
 """
 import argparse
 import os
@@ -34,7 +35,23 @@ OUT = "Content/Secrets/Wanted/"
 IVORY, OAK, IRON, GILT, BRASS = RAMP["ivory"], RAMP["oak"], RAMP["iron"], RAMP["gilt"], RAMP["brass"]
 
 
-def poster():
+# The portraits, one a quest (0.38.0, the Wanted pattern: WantedQuest.Style is the poster's style, its column in the tile sheet):
+# the bandit (a wide-brimmed hat, a bandana over the face, shoulders) and the Emperor Scorpion (side on: a claw raised in front, the
+# tail arching over its back, the sting over its head). '#' is ink, '.' the paper.
+BANDIT = ("..##..",
+          "######",
+          ".#..#.",
+          ".####.",
+          "######")
+SCORPION = ("....##",            # side on, facing left: the sting at the top, the tail arching down behind, a claw in front, the
+            "#....#",            # body and its legs
+            "##..#.",
+            ".####.",
+            "#.#.#.")
+PORTRAITS = (BANDIT, SCORPION)
+
+
+def poster(face=BANDIT):
     p = Pix(16, 16)
     # the paper, lit from the top-left: a light corner, the body, a shade down the right and along the bottom
     for y in range(1, 16):
@@ -63,11 +80,6 @@ def poster():
     for y in range(6, 12):
         p.put(4, y, OAK, 2)
         p.put(11, y, OAK, 2)
-    face = ("..##..",
-            "######",
-            ".#..#.",
-            ".####.",
-            "######")
     for dy, row in enumerate(face):
         for dx, ch in enumerate(row):
             if ch == "#":
@@ -87,12 +99,14 @@ def poster():
     return p
 
 
-def tile_sheet(img):
-    """The 16 x 16 poster cut into its four tiles on vanilla's 18 px stride (9 px at 1x, a 1 px gap)."""
-    out = Image.new("RGBA", (17, 17), (0, 0, 0, 0))
-    for ty in range(2):
-        for tx in range(2):
-            out.alpha_composite(img.crop((tx * 8, ty * 8, tx * 8 + 8, ty * 8 + 8)), (tx * 9, ty * 9))
+def tile_sheet(imgs):
+    """Each 16 x 16 poster cut into its four tiles on vanilla's 18 px stride (9 px at 1x, a 1 px gap), the styles side by side
+    (WantedPosterTile.StyleWidth: 36 px in game, 18 at 1x)."""
+    out = Image.new("RGBA", (18 * len(imgs) - 1, 17), (0, 0, 0, 0))
+    for k, img in enumerate(imgs):
+        for ty in range(2):
+            for tx in range(2):
+                out.alpha_composite(img.crop((tx * 8, ty * 8, tx * 8 + 8, ty * 8 + 8)), (k * 18 + tx * 9, ty * 9))
     return out
 
 
@@ -159,13 +173,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview")
     a = ap.parse_args()
-    poster_img = poster().image()
-    export(tile_sheet(poster_img), OUT + "WantedPosterTile.png")
+    posters = [poster(face).image() for face in PORTRAITS]
+    poster_img = posters[0]
+    export(tile_sheet(posters), OUT + "WantedPosterTile.png")
     export(poster_img, OUT + "WantedPosterIcon.png")
+    export(posters[1], OUT + "WantedScorpionIcon.png")
     frames = [marker(k).image() for k in range(4)]
     export(sheet(frames), OUT + "QuestMarker.png")
     if a.preview:
-        preview([poster_img] + frames, a.preview, scale=8)
+        preview(posters + frames, a.preview, scale=8)
 
 
 if __name__ == "__main__":

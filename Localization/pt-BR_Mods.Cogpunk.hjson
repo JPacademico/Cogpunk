@@ -561,6 +561,47 @@ Items: {
 			'''
 	}
 
+	Deathsting: {
+		DisplayName: Ferrão Mortal
+		Tooltip:
+			'''
+			Todos os seus ataques envenenam os inimigos por {0} segundos
+			'Cortado da cauda de um guardião do palácio'
+			'''
+	}
+
+	Stingwhip: {
+		DisplayName: Chicote-Ferrão
+		Tooltip:
+			'''
+			{0} de dano de marcação para invocações
+			Suas invocações vão focar nos inimigos atingidos
+			Golpes com a ponta causam {1}% mais dano
+			Envenena os inimigos atingidos por {2} segundos
+			'''
+	}
+
+	Stingspear: {
+		DisplayName: Lança-Ferrão
+		Tooltip:
+			'''
+			Acerta na ida e na volta, envenenando
+			Golpes com a ponta causam {0}% mais dano
+			Segure o clique direito para carregar uma estocada mais forte: {1}% mais dano por etapa, até {2}%
+			'''
+	}
+
+	CactiWhip: {
+		DisplayName: Chicote de Cacto
+		Tooltip:
+			'''
+			{0} de dano de marcação para invocações
+			Suas invocações vão focar nos inimigos atingidos
+			Os inimigos atingidos soltam {1} espinhos de cacto através de si
+			'Pescado do oásis, com espinhos e tudo'
+			'''
+	}
+
 	RustedNail: {
 		DisplayName: Prego Enferrujado
 		Tooltip:
@@ -827,7 +868,7 @@ Items: {
 		Tooltip:
 			'''
 			Uma estrela de xerife flutua atrás da sua cabeça e voa contra os inimigos causando 50 de dano à distância
-			Ela se crava onde acerta; tiros que acertam perto dela causam 20% a mais de dano naquele inimigo
+			Ela se crava onde acerta. Seus projéteis que atingem o ponto marcado causam 20% a mais de dano
 			Ela volta para buscar um novo alvo quando o inimigo morre ou quando você a deixa para trás
 			'Use-a com orgulho, ou não use'
 			'''
@@ -1451,6 +1492,11 @@ Items: {
 }
 
 Buffs: {
+	Honored: {
+		DisplayName: Honrado
+		Description: Imune a efeitos negativos de combate e sofre 10% menos dano
+	}
+
 	MechactusFormBuff: {
 		DisplayName: Mechactus
 		Description: Você é um Mechactus: clique esquerdo dispara as metralhadoras Cak-ti, clique direito lança uma bomba nuclear de cacto
@@ -1535,6 +1581,21 @@ Buffs: {
 	TarWhipDebuff: {
 		DisplayName: Chicoteado com Piche
 		Description: Invocações causam mais dano a este inimigo
+	}
+
+	StingwhipDebuff: {
+		DisplayName: Ferroado
+		Description: Invocações causam mais dano a este inimigo
+	}
+
+	CactiWhipDebuff: {
+		DisplayName: Espetado
+		Description: Invocações causam mais dano a este inimigo
+	}
+
+	LethalDose: {
+		DisplayName: Dose Letal
+		Description: O veneno nele causa o dobro de dano
 	}
 
 	ConductorCurse: {
@@ -1782,6 +1843,11 @@ NPCs: {
 		Bestiary: O líder de um trio de foras da lei cujos rostos estampam cartazes de procurado. Nunca é visto no mesmo lugar dois dias seguidos.
 	}
 
+	EmperorScorpion: {
+		DisplayName: Escorpião Imperador
+		Bestiary: O Escorpião-Engrenagem a quem todo guardião do palácio se curva, o rosto num cartaz de procurado. Nunca é visto no mesmo lugar dois dias seguidos.
+	}
+
 	Sheriff: {
 		DisplayName: Xerife
 		Bestiary: O último homem da lei de Westworld, mantendo a paz muito depois de os moradores irem embora. Três estrelas de xerife flutuam sobre o chapéu; ele as arremessa uma por vez contra quem desrespeita a lei, e as que erram se cravam nas paredes até ele chamá-las de volta, atravessando quem estiver no caminho. O revólver dele é a única coisa limpa que restou na cidade. Ele nunca foge, nem para recarregar.
@@ -1813,6 +1879,11 @@ NPCs: {
 	RhinoBeetle: {
 		DisplayName: Besouro-Rinoceronte
 		Bestiary: Um besouro-rinoceronte gigante das profundezas da selva, raro e de couraça pesada, com esporos brilhando nos veios da carapaça. Quando ele abaixa o chifre e raspa o chão, vai investir, e o que o chifre pegar ele arremessa longe e para o alto. Subir para longe não adianta: ele sabe voar.
+	}
+
+	ArmoredBeetle: {
+		DisplayName: Besouro Blindado
+		Bestiary: Um besouro-rinoceronte das Ruínas Fundamentais, preso em placas lamelares de aço e ouro por construtores há muito desaparecidos, um glifo antigo ainda brilhando nas costas. Flechas e balas ricocheteiam nas placas uma vez a cada duas e voltam por onde vieram. Ele caça as Nagas que andam pelas ruínas, e elas o caçam.
 	}
 
 	DragoneteMiudo: {
@@ -1904,7 +1975,10 @@ NPCs: {
 
 Junkyard.TarDeath: "{0} afundou no piche."
 
+DamageClasses.HolyDamageClass.DisplayName: Dano Sagrado
+
 Projectiles: {
+	ShiningStarBurst.DisplayName: Estrela Brilhante
 	EliteDeathBlast.DisplayName: Explosão de Elite
 	EliteBouncingCog.DisplayName: Engrenagem Saltitante de Elite
 	EliteImp.DisplayName: Diabrete de Elite
@@ -1950,6 +2024,10 @@ Projectiles: {
 	TarShowerBigGlob.DisplayName: Bolotona de Piche
 	TarStain.DisplayName: Mancha de Piche
 	TarWhipProjectile.DisplayName: Chicote de Piche
+	StingwhipProjectile.DisplayName: Chicote-Ferrão
+	StingspearProjectile.DisplayName: Lança-Ferrão
+	CactiWhipProjectile.DisplayName: Chicote de Cacto
+	CactiWhipSpike.DisplayName: Espinho de Cacto
 	CogwhipProjectile.DisplayName: Chicote de Engrenagem
 	SplasherWater.DisplayName: Água
 	SpringPunch.DisplayName: Soco de Mola
@@ -2219,8 +2297,16 @@ Secrets: {
 	}
 
 	Wanted: {
-		Taken: "{0} arrancou um cartaz de procurado: Procurado: Trio Parada Dura!"
-		Done: O Bandido Procurado foi levado à justiça! Procurado: Trio Parada Dura chegou ao fim.
+		TrioParadaDura: {
+			Taken: "{0} arrancou um cartaz de procurado: Procurado: Trio Parada Dura!"
+			Done: O Bandido Procurado foi levado à justiça! Procurado: Trio Parada Dura chegou ao fim.
+		}
+
+		EmperorScorpion: {
+			Taken: "{0} arrancou um cartaz de procurado: Procura-se: Escorpião Imperador!"
+			Done: O Escorpião Imperador está morto! Procura-se: Escorpião Imperador chegou ao fim.
+		}
+
 		LastSeen: Visto pela última vez em: {0}
 		TakeDown: Cartaz de Procurado (clique direito para arrancá-lo)
 
@@ -2386,6 +2472,9 @@ Research: {
 		SoulsOfMight: "{0} {$ItemName.SoulofMight}"
 		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
 		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
+		TarnishedBrassBars: "{0} Barras de Latão Manchado"
+		EarlyHardmodeBars: "{0} barras de Cobalto ou Paládio, em qualquer combinação"
+		VortexFragments: "{0} {$ItemName.FragmentVortex}"
 		StardustFragments: "{0} {$ItemName.FragmentStardust}"
 		SolarFragments: "{0} {$ItemName.FragmentSolar}"
 	}
@@ -2399,6 +2488,16 @@ Research: {
 		TrioParadaDura: {
 			DisplayName: Procurado: Trio Parada Dura
 			Description: Um cartaz de procurado arrancado da parede de um morador: um líder de bandidos e seus dois capangas rondam a região, nunca dois dias no mesmo lugar. Rastreie o líder e leve-o à justiça.
+		}
+
+		WantedEmperorScorpion: {
+			DisplayName: "Procura-se: Escorpião Imperador"
+			Description: Um cartaz de procurado arrancado da parede de um morador: o imperador dos escorpiões ronda as terras quentes, nunca dois dias no mesmo lugar. Encontre-o e dê cabo dele.
+		}
+
+		TheDoseMakesThePoison: {
+			DisplayName: A Dose Faz o Veneno
+			Description: Todo veneno (Envenenado, Peçonha, Praga do Piche, Veneno Infundido) causa o dobro de dano, nos seus inimigos e em você
 		}
 
 		Manamaxxing: {
@@ -2446,6 +2545,41 @@ Research: {
 			Description: Enquanto as glaives estão imbuídas, chamas amaldiçoadas queimam você, ignorando qualquer imunidade. Quando a infusão termina, você cura 5% de todo o dano que causou durante ela.
 		}
 
+		BlindSpot: {
+			DisplayName: Ponto Cego
+			Description: Acertos no ponto fraco ignoram 25% da defesa do inimigo
+		}
+
+		ThatHitTheSpot: {
+			DisplayName: Acertou em Cheio
+			Description: Acertar um ponto fraco restaura 3 de vida e 3 de mana a quem disparou
+		}
+
+		SharedHonor: {
+			DisplayName: Honra Compartilhada
+			Description: Projéteis aliados podem ativar o ponto fraco da sua Estrela de Honra e seus efeitos pesquisados
+		}
+
+		BadCop: {
+			DisplayName: Policial Mau
+			Description: Acertos críticos dobram os bônus e efeitos de acerto do ponto fraco
+		}
+
+		GoodCop: {
+			DisplayName: Policial Bom
+			Description: Invoca mais duas estrelas. Elas buscam inimigos diferentes sempre que possível
+		}
+
+		ShiningStar: {
+			DisplayName: Estrela Reluzente
+			Description: Matar com um acerto no ponto fraco causa dano Sagrado ao redor do alvo igual ao dano do golpe final. Quem disparou se livra dos efeitos negativos e recebe Honrado por 5 segundos, ficando imune a efeitos negativos e sofrendo 10% menos dano
+		}
+
+		StarPlatinum: {
+			DisplayName: Estrela de Platina
+			Description: Cada terceiro acerto num ponto fraco dobra seus bônus e todos os efeitos de acerto (seus debuffs duram o dobro). Projéteis teleguiados, inclusive os do jogo base, têm 50% de chance de seguir o ponto fraco
+		}
+
 		Jademancy1: {
 			DisplayName: Jademancia 1
 			Description: Os espíritos da Moeda de Jade aprendem a crescer em um besouro de jade depois do morcego
@@ -2488,7 +2622,7 @@ Research: {
 
 		SteamDash: {
 			DisplayName: Investida a Vapor
-			Description: Aumenta levemente o vapor máximo e libera uma investida que atravessa projéteis. Use a tecla da Investida a Vapor ou toque duas vezes na direção desejada.
+			Description: Aumenta levemente o vapor máximo e libera uma investida gratuita que atravessa inimigos e projéteis (recarga de 5 segundos). Use a tecla da Investida a Vapor ou toque duas vezes na direção desejada.
 		}
 
 		StopRightThere: {

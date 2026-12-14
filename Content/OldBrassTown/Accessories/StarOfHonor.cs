@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -20,9 +21,9 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 	/// gets stuck in him on the place that it hits, shooting at the area were the star is lodged on the enemy deals 20% more
 	/// damage to that enemy. The star returns to the player to find another target when the enemy is killed or when the
 	/// player is too far (out of screen range)"). An artifact (once per world; the Wanted Bandit's only drop that matters).
-	/// <para>Worn, it keeps one <see cref="StarOfHonorStar"/> (the owner's client spawns it when there is none); the star's
+	/// <para>Worn, it keeps a <see cref="StarOfHonorStar"/> (three with Good Cop). The star's
 	/// hit is <see cref="StarDamage"/> ranged damage scaled by the wearer's ranged bonuses, its crit the wearer's ranged
-	/// crit plus the artifacts' 8% base (D3 rule 9), and any player's projectile that strikes within <see
+	/// crit plus the artifacts' 8% base (D3 rule 9), and a permitted projectile that strikes within <see
 	/// cref="WeakSpotRadius"/> px of a lodged star deals <see cref="WeakSpotBonus"/> more to that enemy (<see
 	/// cref="StarOfHonorWeakSpot"/>).</para>
 	/// </summary>
@@ -48,28 +49,60 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 		}
 
 		public override void UpdateAccessory(Player player, bool hideVisual) {
-			player.GetModPlayer<StarOfHonorPlayer>().Worn = true;
-			if (player.whoAmI == Main.myPlayer && player.ownedProjectileCounts[ModContent.ProjectileType<StarOfHonorStar>()] == 0) {
-				SafeSpawn.TryNewProjectile(player.GetSource_Accessory(Item), player.Top, Vector2.Zero, ModContent.ProjectileType<StarOfHonorStar>(),
-					StarOfHonorStar.DamageFor(player), StarKnockback, out _, player.whoAmI);
+			StarOfHonorPlayer wearer = player.GetModPlayer<StarOfHonorPlayer>();
+			wearer.Worn = true;
+			if (player.whoAmI != Main.myPlayer) {
+				return;
+			}
+			int starType = ModContent.ProjectileType<StarOfHonorStar>();
+			int count = wearer.StarCount;
+			for (int slot = 0; slot < count; slot++) {
+				if (wearer.FindStar(slot) != null) {
+					continue;
+				}
+				if (!SafeSpawn.TryNewProjectile(player.GetSource_Accessory(Item), player.Top, Vector2.Zero, starType,
+						StarOfHonorStar.DamageFor(player), StarKnockback, out Projectile star, player.whoAmI,
+						ai0: slot * StarOfHonorStar.SlotStride)) {
+					break;
+				}
+				wearer.RememberStar(slot, star.whoAmI);
 			}
 		}
 	}
 
-	/// <summary>The wearer's star: worn this tick (reset each tick) and the star's projectile index (written by the star on every
-	/// side, so the weak spot finds it without a search).</summary>
+	/// <summary>Per-player state for the equipped stars and the local player's weak-spot hits.</summary>
 	public sealed class StarOfHonorPlayer : ModPlayer
 	{
-		public bool Worn;
-		public int StarIndex = -1;
+		internal const int MaxStars = 3;
+		private readonly int[] stars = { -1, -1, -1 };
+		internal bool Worn;
+		internal int PlatinumHits;
+		internal HonorContact PendingContact;
 
-		public override void ResetEffects() {
-			Worn = false;
+		internal int StarCount => Player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.GoodCop) ? MaxStars : 1;
+
+		internal StarOfHonorStar FindStar(int slot) {
+			int index = stars[slot];
+			if ((uint)index >= Main.maxProjectiles) {
+				return null;
+			}
+			Projectile projectile = Main.projectile[index];
+			return projectile.active && projectile.owner == Player.whoAmI && projectile.ModProjectile is StarOfHonorStar star
+				&& star.Slot == slot ? star : null;
+		}
+
+		internal void RememberStar(int slot, int index) => stars[slot] = index;
+
+		public override void ResetEffects() => Worn = false;
+
+		public override void UpdateDead() {
+			PlatinumHits = 0;
+			PendingContact = default;
 		}
 	}
 
 	/// <summary>
-	/// The sheriff's star. <c>ai[0]</c> its mode, <c>ai[1]</c> its target NPC, <c>ai[2]</c> the target's facing when it
+	/// The sheriff's star. <c>ai[0]</c> its mode and formation slot, <c>ai[1]</c> its target NPC, <c>ai[2]</c> the target's facing when it
 	/// lodged; lodged, <c>velocity</c> holds its offset from the target's centre (synced with the rest: the way vanilla's
 	/// javelins keep theirs, decompiled <c>Projectile.AI_113</c>: <c>Center = npc.Center - velocity * 2f</c>), mirrored when the
 	/// target turns round so it stays on the same spot of its body.
@@ -84,7 +117,7 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 	/// <item><b>Return</b>: back to its spot (<see cref="ReturnSpeed"/>), then Idle.</item>
 	/// </list>
 	/// It lives while the accessory is worn (the owner keeps <c>timeLeft</c> up; other clients keep their copy until the kill
-	/// arrives); one per player. A suction never takes it (<see cref="CogpunkSets.SuctionProof"/>).
+	/// arrives). Good Cop separates their targets where possible. A suction never takes it (<see cref="CogpunkSets.SuctionProof"/>).
 	/// <para>0.17.1 (user: "the lodged star of honor need a sharder light visual queue to show the player the area that has to be
 	/// hit for the damage increase bonus. Also add a diferent sound queue for when the player hits the area so its gives more
 	/// sensorial pleasure"): lodged, it draws its weak spot (<c>Assets/Effects/StarWeakSpot</c>, additive: a lens of gold
@@ -96,6 +129,7 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 	public class StarOfHonorStar : CogpunkProjectile
 	{
 		public enum Mode { Idle, Seek, Lodged, Return }
+		internal const int SlotStride = 4;                       // one synchronized value holds both slot and mode
 
 		public const int Frames = 6, SpinTicks = 2, GlintEvery = 150, GlintTicks = 12;
 		public const int SearchInterval = 10, MaxSeekTicks = 150;
@@ -115,9 +149,11 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 
 		private static Asset<Effect> zoneShader;
 
+		internal int Slot => (int)Projectile.ai[0] / SlotStride;
+
 		private Mode State {
-			get => (Mode)Math.Clamp((int)Projectile.ai[0], 0, 3);
-			set => Projectile.ai[0] = (int)value;
+			get => (Mode)((int)Projectile.ai[0] & (SlotStride - 1));
+			set => Projectile.ai[0] = Slot * SlotStride + (int)value;
 		}
 
 		private int TargetIndex => (int)Projectile.ai[1];
@@ -161,7 +197,14 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 		public static int DamageFor(Player player) => Math.Max(1, (int)player.GetTotalDamage(DamageClass.Ranged).ApplyTo(StarOfHonor.StarDamage));
 
 		/// <summary>This star is stuck in <paramref name="npc"/> (every side: the mode and target are synced).</summary>
-		public static bool IsLodgedIn(Projectile star, NPC npc) => (int)star.ai[0] == (int)Mode.Lodged && (int)star.ai[1] == npc.whoAmI;
+		public static bool IsLodgedIn(Projectile star, NPC npc) =>
+			star.ModProjectile is StarOfHonorStar honor && honor.IsLodgedIn(npc);
+
+		internal bool IsLodgedIn(NPC npc) => State == Mode.Lodged && TargetIndex == npc.whoAmI;
+
+		internal bool IsLodged => State == Mode.Lodged;
+
+		private int ClaimedTarget => State is Mode.Seek or Mode.Lodged && Target is NPC target ? EnemyGroup(target) : -1;
 
 		public override bool ShouldUpdatePosition() => State == Mode.Seek || State == Mode.Return;
 
@@ -174,7 +217,7 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 		private Vector2 IdleSpot(Player owner) {
 			float bob = MathF.Round(MathF.Sin(Main.GameUpdateCount * MathHelper.TwoPi / 120f)) * 2f;   // one art pixel up and down
 			Vector2 head = owner.Top + new Vector2(0f, owner.gfxOffY);
-			return head + new Vector2(IdleOffset.X * owner.direction, IdleOffset.Y * owner.gravDir + bob);
+			return head + new Vector2((IdleOffset.X - Slot * 12f) * owner.direction, (IdleOffset.Y + Slot * 7f) * owner.gravDir + bob);
 		}
 
 		private static bool InRange(Player owner, Vector2 at) => MathF.Abs(at.X - owner.Center.X) <= RangeX && MathF.Abs(at.Y - owner.Center.Y) <= RangeY;
@@ -189,12 +232,14 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 				return;
 			}
 			StarOfHonorPlayer wearer = owner.GetModPlayer<StarOfHonorPlayer>();
-			wearer.StarIndex = Projectile.whoAmI;
-			if (mine) {
-				if (!wearer.Worn) {
+			if ((uint)Slot >= StarOfHonorPlayer.MaxStars || (mine && (!wearer.Worn || Slot >= wearer.StarCount))) {
+				if (mine) {
 					Projectile.Kill();
-					return;
 				}
+				return;
+			}
+			wearer.RememberStar(Slot, Projectile.whoAmI);
+			if (mine) {
 				Projectile.damage = DamageFor(owner);
 				Projectile.CritChance = (int)owner.GetTotalCritChance(DamageClass.Ranged) + StarOfHonor.ArtifactCritBonus;
 			}
@@ -251,39 +296,94 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 			if (Vector2.DistanceSquared(Projectile.Center, spot) > 600f * 600f) {
 				Projectile.Center = spot;                                         // left behind (a teleport): catch up at once
 			}
-			if (mine && (Main.GameUpdateCount + (uint)Projectile.whoAmI) % SearchInterval == 0) {
+			if (mine && ShouldSearch) {
 				int found = FindTarget(owner);
 				if (found >= 0) {
-					State = Mode.Seek;
-					Projectile.ai[1] = found;
-					SeekTicks = 0f;
-					Projectile.velocity = (Main.npc[found].Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * SeekSpeed * 0.6f;
-					Projectile.netUpdate = true;
+					BeginSeek(found);
 				}
 			}
 		}
 
-		/// <summary>The owner: their minion target if it can be chased and is in range, else the nearest such enemy they can see.</summary>
-		private int FindTarget(Player owner) {
+		private bool ShouldSearch => (Main.GameUpdateCount + (uint)Projectile.whoAmI) % SearchInterval == 0;
+
+		private void BeginSeek(int target) {
+			State = Mode.Seek;
+			Projectile.ai[1] = target;
+			SeekTicks = 0f;
+			Projectile.velocity = (Main.npc[target].Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * SeekSpeed * 0.6f;
+			Projectile.netUpdate = true;
+		}
+
+		private static int EnemyGroup(NPC npc) =>
+			(uint)npc.realLife < Main.maxNPCs && Main.npc[npc.realLife].active ? npc.realLife : npc.whoAmI;
+
+		/// <summary>Prefer an unclaimed body, then reuse a target when the other stars already cover every option.</summary>
+		private int FindTarget(Player owner, bool unclaimedOnly = false) {
+			StarOfHonorPlayer wearer = owner.GetModPlayer<StarOfHonorPlayer>();
+			Span<int> occupied = stackalloc int[StarOfHonorPlayer.MaxStars];
+			int occupiedCount = 0;
+			if (wearer.StarCount > 1) {
+				for (int slot = 0; slot < StarOfHonorPlayer.MaxStars; slot++) {
+					if (slot != Slot && wearer.FindStar(slot) is StarOfHonorStar other && other.ClaimedTarget >= 0) {
+						occupied[occupiedCount++] = other.ClaimedTarget;
+					}
+				}
+			}
+			occupied = occupied[..occupiedCount];
 			float best = SearchRange * SearchRange;
-			int pick = -1;
+			float sharedDistance = best;
+			int pick = -1, fallback = -1;
+			bool markedFallback = false;
 			if (owner.HasMinionAttackTargetNPC) {
 				NPC marked = Main.npc[owner.MinionAttackTargetNPC];
 				if (marked.CanBeChasedBy(Projectile) && Vector2.DistanceSquared(marked.Center, owner.Center) < best) {
-					return marked.whoAmI;
+					if (!occupied.Contains(EnemyGroup(marked))) {
+						return marked.whoAmI;
+					}
+					fallback = marked.whoAmI;
+					markedFallback = true;
 				}
 			}
 			foreach (NPC npc in Main.ActiveNPCs) {
 				if (!npc.CanBeChasedBy(Projectile)) {
 					continue;
 				}
-				float d = Vector2.DistanceSquared(npc.Center, owner.Center);
-				if (d < best && Collision.CanHitLine(owner.position, owner.width, owner.height, npc.position, npc.width, npc.height)) {
-					best = d;
+				bool shared = occupied.Contains(EnemyGroup(npc));
+				float distance = Vector2.DistanceSquared(npc.Center, owner.Center);
+				if (shared && (unclaimedOnly || markedFallback || distance >= sharedDistance)
+					|| !shared && distance >= best
+					|| !Collision.CanHitLine(owner.position, owner.width, owner.height, npc.position, npc.width, npc.height)) {
+					continue;
+				}
+				if (shared) {
+					sharedDistance = distance;
+					fallback = npc.whoAmI;
+				}
+				else {
+					best = distance;
 					pick = npc.whoAmI;
 				}
 			}
-			return pick;
+			return pick >= 0 || unclaimedOnly ? pick : fallback;
+		}
+
+		private bool TrySplitTarget(Player owner, NPC target) {
+			if (Slot == 0 || !ShouldSearch) {
+				return false;
+			}
+			StarOfHonorPlayer wearer = owner.GetModPlayer<StarOfHonorPlayer>();
+			int group = EnemyGroup(target);
+			for (int slot = 0; slot < Slot; slot++) {
+				if (wearer.FindStar(slot)?.ClaimedTarget == group) {
+					int next = FindTarget(owner, unclaimedOnly: true);
+					if (next >= 0) {
+						BeginSeek(next);
+						return true;
+					}
+					break;
+				}
+			}
+			return false;
 		}
 
 		private void Seek(Player owner, bool mine) {
@@ -294,6 +394,9 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 					State = Mode.Return;
 					Projectile.netUpdate = true;
 				}
+				return;
+			}
+			if (mine && TrySplitTarget(owner, target)) {
 				return;
 			}
 			Vector2 want = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * SeekSpeed;
@@ -325,6 +428,9 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 					Projectile.velocity = Vector2.Zero;
 					Projectile.netUpdate = true;
 				}
+				return;
+			}
+			if (mine && TrySplitTarget(owner, target)) {
 				return;
 			}
 			Vector2 offset = Projectile.velocity;
@@ -429,39 +535,4 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 		}
 	}
 
-	/// <summary>
-	/// The lodged star's weak spot: a friendly projectile (any player's, not the star itself) whose box reaches within <see
-	/// cref="StarOfHonor.WeakSpotRadius"/> px of a star lodged in the enemy it hits deals <see
-	/// cref="StarOfHonor.WeakSpotBonus"/> more to it (one bonus however many stars). Judged where vanilla works out the hit
-	/// (the projectile owner's client), from each player's star index (<see cref="StarOfHonorPlayer.StarIndex"/>): no search.
-	/// </summary>
-	public sealed class StarOfHonorWeakSpot : GlobalNPC
-	{
-		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) => lateInstantiation && !entity.friendly && !entity.townNPC;
-
-		public override void ModifyHitByProjectile(NPC npc, Projectile projectile, ref NPC.HitModifiers modifiers) {
-			int star = ModContent.ProjectileType<StarOfHonorStar>();
-			if (!projectile.friendly || projectile.type == star) {
-				return;
-			}
-			float r2 = StarOfHonor.WeakSpotRadius * StarOfHonor.WeakSpotRadius;
-			foreach (Player p in Main.ActivePlayers) {
-				int index = p.GetModPlayer<StarOfHonorPlayer>().StarIndex;
-				if (index < 0 || index >= Main.maxProjectiles) {
-					continue;
-				}
-				Projectile s = Main.projectile[index];
-				if (!s.active || s.type != star || s.owner != p.whoAmI || !StarOfHonorStar.IsLodgedIn(s, npc)) {
-					continue;
-				}
-				Rectangle box = projectile.Hitbox;
-				float nx = MathHelper.Clamp(s.Center.X, box.Left, box.Right), ny = MathHelper.Clamp(s.Center.Y, box.Top, box.Bottom);
-				if (Vector2.DistanceSquared(s.Center, new Vector2(nx, ny)) <= r2) {
-					modifiers.FinalDamage *= 1f + StarOfHonor.WeakSpotBonus;
-					StarOfHonorStar.OnWeakSpotHit(s, new Vector2(nx, ny));      // 0.17.1: the flash, the sparks and the ping
-					return;
-				}
-			}
-		}
-	}
 }

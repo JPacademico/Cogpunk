@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -15,9 +17,12 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// <summary>
 	/// Infused Poison (0.37.0, user: "a more damaging poison version that also drains mana and restore health to the naga that
 	/// aplyed"), from a Naga Raider's lunge. Vanilla's Poisoned costs 2 life a second (-4 life regeneration, decompiled
-	/// <c>Player.UpdateLifeRegen</c>); this costs <see cref="InfusedPoisonPlayer.LifePerSecond"/>, drains <see
+	/// <c>Player.UpdateLifeRegen</c>); this costs <see cref="InfusedPoisonPlayer.TickDamage"/> life every <see
+	/// cref="InfusedPoisonPlayer.TickInterval"/> ticks (0.40.0, user: "make so the infused poison now deals 8 damage every 0.5 seconds
+	/// instead of 1, so it is more dangerous"; it was 8 a second through the life regeneration), drains <see
 	/// cref="InfusedPoisonPlayer.ManaPerSecond"/> mana a second and holds mana's refill, and gives the life it takes back to the
-	/// Raider that bit (<see cref="InfusedPoisonPlayer"/>). A player debuff; the Nurse can cure it.
+	/// Raider that bit (<see cref="InfusedPoisonPlayer"/>). A poison (<see cref="CogpunkSets.Poison"/>): The Dose Makes the Poison
+	/// doubles its chunks on its researcher. A player debuff; the Nurse can cure it.
 	/// </summary>
 	public sealed class InfusedPoison : CogpunkBuff
 	{
@@ -25,6 +30,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 			Main.debuff[Type] = true;
 			Main.pvpBuff[Type] = true;
 			Main.buffNoSave[Type] = true;
+			CogpunkSets.Poison[Type] = true;                     // 0.40.0: a poison: The Dose Makes the Poison doubles it
 		}
 
 		public override void Update(Player player, ref int buffIndex) {
@@ -33,14 +39,16 @@ namespace Cogpunk.Content.Secrets.Nagas
 	}
 
 	/// <summary>
-	/// The poison's work. Life: <c>UpdateBadLifeRegen</c> on every side (vanilla's own path: the owner's life is the one that
-	/// counts). Mana: the owner drains it and holds its refill. The heal: the server (or a single player) gives the bitten
+	/// The poison's work. Life: <c>UpdateBadLifeRegen</c> on every side, in chunks the way the Tar Plague's are (<c>TarPlayer</c>:
+	/// positive regeneration stops, a DoT number, only the owner kills, which syncs the death and the life total). Mana: the owner
+	/// drains it and holds its refill. The heal: the server (or a single player) gives the bitten
 	/// player's <see cref="LifePerSecond"/> to the Raider every second while the poison lasts and the Raider lives, near enough;
 	/// it learns which Raider from the bitten client (<see cref="InfusedPoisonPacket"/>: one message a bite, validated).
 	/// </summary>
 	public sealed class InfusedPoisonPlayer : ModPlayer
 	{
-		public const int LifePerSecond = 8;                   // -16 life regeneration (vanilla's Poisoned: -4, Venom: -30)
+		public const int TickDamage = 8, TickInterval = 30;   // 0.40.0 (user): "8 damage every 0.5 seconds instead of 1"
+		public const int LifePerSecond = TickDamage * 60 / TickInterval;   // 16: also what the Raider that bit drinks a second
 		public const int ManaPerSecond = 8;
 		public const float HealRange = 60f * 16f;
 
@@ -48,6 +56,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 		private int source = -1;                              // the server: the Raider that bit, else -1
 		private float manaOwed;
 		private int healClock;
+		private int tickTimer;
 
 		public override void ResetEffects() {
 			Poisoned = false;
@@ -72,14 +81,24 @@ namespace Cogpunk.Content.Secrets.Nagas
 		internal void SetSource(int npc) => source = npc;
 
 		public override void UpdateBadLifeRegen() {
-			if (!Poisoned) {
+			if (!Poisoned || Player.dead) {
+				tickTimer = 0;
 				return;
 			}
 			if (Player.lifeRegen > 0) {
 				Player.lifeRegen = 0;
 			}
 			Player.lifeRegenTime = 0f;
-			Player.lifeRegen -= LifePerSecond * 2;
+			if (++tickTimer < TickInterval) {
+				return;
+			}
+			tickTimer = 0;                                       // chunks, as the Tar Plague's: every side, the owner kills
+			int dealt = TickDamage * PoisonDose.Factor(Player);
+			Player.statLife -= dealt;
+			CombatText.NewText(Player.Hitbox, CombatText.LifeRegen, dealt, dramatic: false, dot: true);
+			if (Player.statLife <= 0 && Player.whoAmI == Main.myPlayer) {
+				Player.KillMe(PlayerDeathReason.ByOther(9), 10.0, 0);   // vanilla's poison death
+			}
 		}
 
 		public override void PostUpdate() {

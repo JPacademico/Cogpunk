@@ -259,3 +259,11 @@ Columns: 6
 104  66  76	NagaScale 4 #68424c
 124  84  90	NagaScale 5 #7c545a
 148 106 106	NagaScale 6 #946a6a
+#
+# Ruins water (2026-12-14, 0.40.0): the Fundamental Ruins' light cyan water (user: "add a light shader cyan color to fundamental
+# ruins area water so it looks a bit different from regular water"); the palette's cyans are the Fungimancer's vivid ones. Blue-teal
+# shadow warming to a pale mint glint.
+ 46 128 160	RuinsWater 0 #2e80a0
+ 96 196 212	RuinsWater 1 #60c4d4
+156 230 232	RuinsWater 2 #9ce6e8
+220 250 242	RuinsWater 3 #dcfaf2

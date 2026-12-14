@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.OldBrassTown.Accessories;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -82,7 +83,7 @@ namespace Cogpunk.Content.Gems.Projectiles
 			if (mark != null) {
 				float speed = course.Length();
 				float now = course.ToRotation();
-				float turn = MathHelper.Clamp(MathHelper.WrapAngle((mark.Center - line).ToRotation() - now), -HomingTurn, HomingTurn);
+				float turn = MathHelper.Clamp(MathHelper.WrapAngle((StarPlatinumHoming.AimPoint(Projectile, mark) - line).ToRotation() - now), -HomingTurn, HomingTurn);
 				Vector2 turned = (now + turn).ToRotationVector2() * speed;
 				if (MathSafety.IsFinite(turned)) {
 					course = turned;

@@ -26,11 +26,14 @@ namespace Cogpunk.Content.Secrets
 			}
 			pool.Remove(VanillaPoolEntry);
 			foreach (ModNPC npc in Mod.GetContent<ModNPC>()) {
-				if (!Nagas.NagaSystem.IsNaga(npc.Type)) {
-					pool.Remove(npc.Type);                         // the ruins' own enemies (the Nagas) stay
+				if (!IsNative(npc.Type)) {
+					pool.Remove(npc.Type);                         // the ruins' own enemies (the Nagas, the Armored Beetle) stay
 				}
 			}
 		}
+
+		/// <summary>One of the ruins' own enemies, kept in their pool: the Nagas, and since 0.38.0 the Armored Beetle.</summary>
+		public static bool IsNative(int type) => Nagas.NagaSystem.IsNaga(type) || type == ModContent.NPCType<Ruins.NPCs.ArmoredBeetle>();
 
 		/// <summary><paramref name="weight"/> for a spawn on a tile in the ruins (no invasion or pillar zone); 0 elsewhere.</summary>
 		public static float SpawnWeight(NPCSpawnInfo info, float weight) {

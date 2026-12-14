@@ -188,6 +188,19 @@ namespace Cogpunk.Core.Events
 			return false;
 		}
 
+		/// <summary>Client-side proximity check shared by invasion presentation such as the progress bar and music.</summary>
+		internal bool HasNearbyRoster() {
+			const int margin = 5000;                         // vanilla CheckInvasionProgressDisplay
+			Rectangle screen = new((int)Main.screenPosition.X - margin, (int)Main.screenPosition.Y - margin,
+				Main.screenWidth + margin * 2, Main.screenHeight + margin * 2);
+			foreach (NPC npc in Main.ActiveNPCs) {
+				if (screen.Contains(npc.Center.ToPoint()) && KillValue(npc.type) > 0) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		// Server: start, update, kills, end
 
 		/// <summary>

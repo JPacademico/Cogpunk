@@ -17,16 +17,17 @@ namespace Cogpunk.Content.Secrets.Wanted
 	/// cannot spawn anymore"; "infernal tier bandit should spawn alongside 2 normal bandits and allways drops a "star of
 	/// honor"").
 	/// <para>A Brass Bandit in every way (its AI, its sheets, its loot: it is one), with its own spawn rule (<see
-	/// cref="QuestSpawnWeight"/> in the day's place while the quest runs and he isn't about: <see cref="WantedPosterSystem"/>),
+	/// cref="QuestSpawnWeight"/> in the day's place while the quest runs and he isn't about: <see cref="TrioParadaDuraQuest"/>,
+	/// <see cref="WantedQuest.TargetSpawnChance"/>),
 	/// made Infernal on his first update on the server (<see cref="EliteNPC.TryMakeInfernal"/>: the quest-only rank, its
 	/// crown, rings and five powers) with two plain Brass Bandits beside him (<see cref="EliteEscortSource"/>: never
 	/// elites), set down in open air (<see cref="SpawnSpots"/>). His death ends the quest for the world (<see
-	/// cref="WantedPosterSystem.Complete"/>) and always leaves the Star of Honor (an artifact: <see
+	/// cref="WantedQuest.Complete"/>) and always leaves the Star of Honor (an artifact: <see
 	/// cref="ArtifactDropRule"/>). Hidden from the bestiary (the Brass Bandit's entry is his).</para>
 	/// </summary>
 	public class WantedBandit : BrassBandit
 	{
-		public const float QuestSpawnWeight = 0.1f;                        // "a 10% chance"
+		public const float QuestSpawnWeight = 0.1f;                        // "a 10% chance" (TrioParadaDuraQuest's TargetSpawnWeight)
 		public const int Escorts = 2;
 		public const int EscortSpread = 3;                                 // tiles each side
 
@@ -49,15 +50,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 		public static bool Alive => trackedIndex >= 0 && trackedIndex < Main.maxNPCs && Main.GameUpdateCount - trackedSeen <= 2
 			&& Main.npc[trackedIndex].active && Main.npc[trackedIndex].ModNPC is WantedBandit;
 
-		public override float SpawnChance(NPCSpawnInfo spawnInfo) {
-			Player player = spawnInfo.Player;
-			if (!WantedPosterSystem.QuestActive || Alive || player == null || spawnInfo.Water || spawnInfo.Invasion || spawnInfo.PlayerInTown
-				|| spawnInfo.PlayerSafe || player.ZoneDungeon || player.ZoneLihzhardTemple || player.ZoneTowerSolar || player.ZoneTowerVortex
-				|| player.ZoneTowerNebula || player.ZoneTowerStardust) {
-				return 0f;
-			}
-			return WantedPosterSystem.InBiome(player, WantedPosterSystem.Biome) ? QuestSpawnWeight : 0f;
-		}
+		public override float SpawnChance(NPCSpawnInfo spawnInfo) => WantedPosterSystem.TrioParadaDura.TargetSpawnChance(spawnInfo, Alive);
 
 		protected override void UpdateState() {
 			trackedIndex = NPC.whoAmI;
@@ -86,7 +79,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 		}
 
 		public override void OnKill() {
-			WantedPosterSystem.Complete();
+			WantedPosterSystem.TrioParadaDura.Complete();
 		}
 	}
 }

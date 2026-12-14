@@ -122,6 +122,7 @@ namespace Cogpunk.Content.Combinator.Combination
 				new CombinatorTrait(TraitKind.Pierce, d: DiamondCutterBeam.MaxTargets - 1),
 				new CombinatorTrait(TraitKind.JadeCurse));
 			Register(ModContent.ItemType<Cakti>(), Saver(Cakti.AmmoSaveChance));
+			Register(ModContent.ItemType<Stingspear>(), Debuff(BuffID.Poisoned, Stingspear.PoisonTicks, 1f));                 // its sting's poison
 			Register(ModContent.ItemType<FireworkCannon>(), new CombinatorTrait(TraitKind.AreaBurst, FireworkRocket.BurstRadius, 0.5f),
 				new CombinatorTrait(TraitKind.Stun, 1f / FireworkRocket.StunOneIn, d: FireworkRocket.StunTicks));          // its fireworks burst and stun
 			Register(ModContent.ItemType<Sparkler>(), Debuff(BuffID.OnFire, 120, 0.5f));

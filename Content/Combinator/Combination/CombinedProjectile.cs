@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Cogpunk.Content.OldBrassTown.Accessories;
 using Cogpunk.Core.Combat;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -44,6 +45,7 @@ namespace Cogpunk.Content.Combinator.Combination
 		/// <summary>A yoyo product's string reach from its yoyo base (px; 0: the yoyo's own). From the synced base type.</summary>
 		public float YoyoRange;
 		private int homingTarget = -1;
+		private bool weakSpotRoll;
 		private float savedRange;
 		private int swappedType = -1;
 
@@ -56,6 +58,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			BaseType = 0;
 			Generation = 0;
 			YoyoRange = 0f;
+			weakSpotRoll = false;
 			if (projectile.hostile || projectile.type == ModContent.ProjectileType<CombinatorBlast>()) {
 				return;
 			}
@@ -76,6 +79,9 @@ namespace Cogpunk.Content.Combinator.Combination
 				}
 				return;
 			}
+			if (CombinatorTraits.Has(Traits, TraitKind.Homing, out _) && !projectile.TryGetGlobalProjectile<StarPlatinumHoming>(out _)) {
+				weakSpotRoll = StarPlatinumHoming.RollAtSpawn(projectile);
+			}
 			if (CombinatorTraits.Has(Traits, TraitKind.Pierce, out CombinatorTrait pierce) && projectile.penetrate > 0) {
 				projectile.penetrate += Math.Max(0, pierce.D);
 				if (!projectile.usesLocalNPCImmunity && !projectile.usesIDStaticNPCImmunity) {
@@ -86,14 +92,17 @@ namespace Cogpunk.Content.Combinator.Combination
 		}
 
 		public override void SendExtraAI(Projectile projectile, BitWriter bitWriter, BinaryWriter binaryWriter) {
-			binaryWriter.Write7BitEncodedInt(Traits != null || YoyoRange > 0f ? BaseType : 0);
+			int type = Traits != null || YoyoRange > 0f ? BaseType : 0;
+			binaryWriter.Write7BitEncodedInt((type << 1) | (weakSpotRoll ? 1 : 0));
 		}
 
 		public override void ReceiveExtraAI(Projectile projectile, BitReader bitReader, BinaryReader binaryReader) {
-			int type = binaryReader.Read7BitEncodedInt();
+			int packed = binaryReader.Read7BitEncodedInt();
+			int type = packed >> 1;
 			BaseType = type > ItemID.None && type < ItemLoader.ItemCount ? type : 0;
 			CombinatorTrait[] traits = BaseType > 0 ? CombinatorTraits.Of(BaseType) : null;
 			Traits = traits != null && traits.Length > 0 ? traits : null;
+			weakSpotRoll = (packed & 1) != 0;
 			YoyoRange = BaseType > 0 ? YoyoRangeFor(projectile, BaseType) : 0f;
 		}
 
@@ -148,7 +157,7 @@ namespace Cogpunk.Content.Combinator.Combination
 				return;
 			}
 			float speed = projectile.velocity.Length();
-			Vector2 want = (Main.npc[homingTarget].Center - projectile.Center).SafeNormalize(Vector2.Zero) * speed;
+			Vector2 want = (StarPlatinumHoming.AimPoint(projectile, Main.npc[homingTarget], weakSpotRoll) - projectile.Center).SafeNormalize(Vector2.Zero) * speed;
 			Vector2 v = Vector2.Lerp(projectile.velocity, want, Math.Clamp(homing.B, 0.01f, 0.5f));
 			if (v.LengthSquared() > 0.0001f) {
 				projectile.velocity = Vector2.Normalize(v) * speed;

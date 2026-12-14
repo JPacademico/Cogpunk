@@ -32,10 +32,13 @@ namespace Cogpunk.Content.Secrets.Wanted
 	/// a custom solid point: a non-solid one is drawn before the blocks, which hid it when it bobbed into a ceiling). A right
 	/// click (within reach) takes it down: <see
 	/// cref="WantedPosterSystem.RequestTake"/>.</para>
+	/// <para>One style a quest (0.38.0, the Wanted pattern: <see cref="WantedQuest.Style"/>, its portrait; <see cref="StyleWidth"/>
+	/// px apart in the sheet: the bandit, the Emperor Scorpion).</para>
 	/// </summary>
 	public class WantedPosterTile : CogpunkTile
 	{
 		public const int Size = 2;
+		public const int StyleWidth = Size * 18;                                  // a style's frames, side by side
 		public const int MarkerFrames = 4, MarkerFrameTicks = 9, MarkerW = 20, MarkerH = 40;   // QuestMarker.png (game px, 2 px under each)
 		public const int MarkerGap = 6, BobTicks = 96;
 		public const float BobPixels = 2f;
@@ -58,6 +61,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 			TileObjectData.newTile.CoordinatePadding = 2;
 			TileObjectData.newTile.AnchorBottom = AnchorData.Empty;
 			TileObjectData.newTile.LavaDeath = false;
+			TileObjectData.newTile.StyleHorizontal = true;
 			TileObjectData.addTile(Type);
 
 			AddMapEntry(new Color(214, 178, 112), CreateMapEntryName());
@@ -88,23 +92,30 @@ namespace Cogpunk.Content.Secrets.Wanted
 			if (!TileSafety.TryGetTile(i, j, out Tile tile) || !tile.HasTile || tile.TileType != ModContent.TileType<WantedPosterTile>()) {
 				return false;
 			}
-			left = i - Math.Clamp(tile.TileFrameX / 18, 0, Size - 1);
+			left = i - Math.Clamp(tile.TileFrameX % StyleWidth / 18, 0, Size - 1);
 			top = j - Math.Clamp(tile.TileFrameY / 18, 0, Size - 1);
 			return true;
 		}
 
-		/// <summary>A whole poster has its top-left at (<paramref name="left"/>, <paramref name="top"/>).</summary>
-		public static bool IsPosterAt(int left, int top) {
+		/// <summary>A whole poster of <paramref name="style"/> has its top-left at (<paramref name="left"/>, <paramref name="top"/>).</summary>
+		public static bool IsPosterAt(int left, int top, int style) {
 			int type = ModContent.TileType<WantedPosterTile>();
 			for (int dy = 0; dy < Size; dy++) {
 				for (int dx = 0; dx < Size; dx++) {
 					if (!TileSafety.TryGetTile(left + dx, top + dy, out Tile t) || !t.HasTile || t.TileType != type
-						|| t.TileFrameX != dx * 18 || t.TileFrameY != dy * 18) {
+						|| t.TileFrameX != style * StyleWidth + dx * 18 || t.TileFrameY != dy * 18) {
 						return false;
 					}
 				}
 			}
 			return true;
+		}
+
+		/// <summary>The style of the whole poster whose top-left is (<paramref name="left"/>, <paramref name="top"/>); false when none.</summary>
+		public static bool StyleAt(int left, int top, out int style) {
+			style = TileSafety.TryGetTile(left, top, out Tile t) && t.HasTile && t.TileType == ModContent.TileType<WantedPosterTile>()
+				? t.TileFrameX / StyleWidth : -1;
+			return style >= 0 && IsPosterAt(left, top, style);
 		}
 
 		public override bool HasSmartInteract(int i, int j, SmartInteractScanSettings settings) => true;
@@ -125,7 +136,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 
 		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
 			Tile tile = Main.tile[i, j];
-			if (tile.TileFrameX == 0 && tile.TileFrameY == 0) {
+			if (tile.TileFrameX % StyleWidth == 0 && tile.TileFrameY == 0) {
 				r = 0.20f;                                                // the marker's faint brass glow: findable in a dark room
 				g = 0.15f;
 				b = 0.06f;
@@ -137,7 +148,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 		/// so no block it floats into can hide it.</summary>
 		public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData) {
 			Tile tile = Main.tile[i, j];
-			if (tile.TileFrameX == 0 && tile.TileFrameY == 0) {
+			if (tile.TileFrameX % StyleWidth == 0 && tile.TileFrameY == 0) {
 				Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomSolid);
 			}
 		}

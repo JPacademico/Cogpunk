@@ -20,7 +20,6 @@ namespace Cogpunk.Core.Events
 	{
 		public const int DisplayTicks = 160;               // vanilla ReportInvasionProgress
 		public const int NearCheckInterval = 15;
-		private const int NearRange = 5000;                // vanilla CheckInvasionProgressDisplay
 
 		private static GameInterfaceLayer layer;
 		private static string percentText = "";
@@ -47,7 +46,8 @@ namespace Cogpunk.Core.Events
 			for (int i = 0; i < all.Count; i++) {
 				CogpunkInvasion invasion = all[i];
 				if (check) {
-					invasion.Near = Main.invasionProgressMode == 2 && invasion.Active && NearRoster(invasion);
+					invasion.Near = Main.invasionProgressMode == 2 && invasion.Active
+						&& Main.LocalPlayer.position.Y <= Main.worldSurface * 16.0 && invasion.HasNearbyRoster();
 				}
 				if (Main.invasionProgressMode == 2 && invasion.Near && invasion.DisplayLeft < DisplayTicks) {
 					invasion.DisplayLeft = DisplayTicks;
@@ -61,21 +61,6 @@ namespace Cogpunk.Core.Events
 					invasion.Alpha = 0f;
 				}
 			}
-		}
-
-		private static bool NearRoster(CogpunkInvasion invasion) {
-			Player player = Main.LocalPlayer;                  // UI: the local player is the one to ask about
-			if (player.position.Y > Main.worldSurface * 16.0) {
-				return false;
-			}
-			Rectangle screen = new((int)Main.screenPosition.X - NearRange, (int)Main.screenPosition.Y - NearRange,
-				Main.screenWidth + NearRange * 2, Main.screenHeight + NearRange * 2);
-			foreach (NPC npc in Main.ActiveNPCs) {
-				if (invasion.KillValue(npc.type) > 0 && screen.Contains((int)npc.Center.X, (int)npc.Center.Y)) {
-					return true;
-				}
-			}
-			return false;
 		}
 
 		public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers) {

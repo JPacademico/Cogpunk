@@ -22,7 +22,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	/// </summary>
 	public class JadeShaperWhip : CogpunkItem
 	{
-		public const int Damage = 31;
+		public const int Damage = 36;
 		public const float Knockback = 2.75f;
 		public const float ShootSpeed = 5f;
 

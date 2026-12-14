@@ -21,6 +21,7 @@ namespace Cogpunk.Content.Mechanist.Armor
 		public const int Defense = 9;
 		public const int DamageBonus = 7;
 		public const int SteamCapacity = 45;
+		public const int BoneCost = 20;              // 0.38.0 (user: "make so tarnished brass armor now requires bones to craft"): my amount, as many as its bars
 		public const int BarCost = 20, MetalCost = 8;
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(DamageBonus, SteamCapacity);
@@ -46,6 +47,7 @@ namespace Cogpunk.Content.Mechanist.Armor
 			CreateRecipe()
 				.AddIngredient<TarnishedBrassBar>(BarCost)
 				.AddIngredient<PolishedMetal>(MetalCost)
+				.AddIngredient(ItemID.Bone, BoneCost)
 				.AddTile<RustPolisherTile>()
 				.Register();
 		}

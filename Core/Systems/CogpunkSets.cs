@@ -115,6 +115,19 @@ namespace Cogpunk.Core.Systems
 			.Description("Projectiles a suction never pulls or eats: companions that are not shots.")
 			.RegisterBoolSet(false);
 
+		/// <summary>
+		/// Poisons (0.40.0): debuffs whose damage over time a target's poison factor multiplies (<see
+		/// cref="Combat.PoisonDose"/>: The Dose Makes the Poison). Vanilla's Poisoned and Venom are listed here; a Cogpunk poison
+		/// adds itself in its <c>SetStaticDefaults</c>, <c>CogpunkSets.Poison[Type] = true;</c>, and multiplies its own damage by
+		/// <c>PoisonDose.Factor</c>.
+		/// </summary>
+		public static bool[] Poison = BuffID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Poison))
+			.Description("Poisons: debuffs whose damage over time a target's poison factor multiplies (The Dose Makes the Poison).")
+			.RegisterBoolSet(false, BuffID.Poisoned, BuffID.Venom);
+
+		/// <summary>Bounds-checked lookup of <see cref="Poison"/>.</summary>
+		public static bool IsPoison(int type) => type > 0 && type < Poison.Length && Poison[type];
+
 		/// <summary>Bounds-checked lookup of <see cref="SuctionProof"/>.</summary>
 		public static bool IsSuctionProof(int type) => type > ProjectileID.None && type < SuctionProof.Length && SuctionProof[type];
 

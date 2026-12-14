@@ -302,7 +302,7 @@ The structure was chosen after comparing Calamity (type-based, 60+ top-level fol
 - **Every Mechanist weapon inherits `MechanistWeapon`**, sets `SteamCost`, and overrides `CanUseMechanist` (never `CanUseItem`, which is sealed). It pays in `UseItem` (once per use, decompiled `Player.ApplyItemTime`) and adds the "Uses N steam" tooltip line. Using one without enough steam **overheats** the player (`Overheat` buff mirrors `SteamPlayer.Overheated`): `noItems`, forced movement in `SteamPlayer.SetControls`, until the tank is full. A weapon that costs more than the whole tank (no gear) can't be used and doesn't overheat (`SteamPlayer.NoteNoTank`: a click and a "No steam tank!" hint, at most once a second; a red tooltip line).
 - The gauge (`SteamGaugeSystem`, client-only) draws left of the hearts (`Main.screenWidth - 300`), hover shows the numbers; it only shows while steam matters (Mechanist weapon held, Mechanist gear, a tank that isn't full, an overheat).
 - A *Vent* keybind, if added later, is a `ModKeybind` handled in `ProcessTriggers` (owner only), and its world effect is an **owner-spawned projectile**, not a direct NPC hit.
-- **Permanent steam and the steam dash** (2026-10-28): the `CogpunkerManual` (Jaeger drop, once per character, saved by `SteamDashPlayer` as `CogpunkerManual`) adds +20 through `SteamPlayer.SteamMaxInnate` (re-added every tick in `PostUpdateEquips`; it alone doesn't keep the gauge up) and teaches the dash: `SteamDashSystem.Keybind` (default F) or a vanilla-style double tap when no other dash is equipped; 15 steam through `SteamPlayer.TrySpendFlat` (no weapon discount), 4 s cooldown; `CanBeHitByProjectile` false for the dash + 6 ticks (hostile projectiles are checked on the hit player's client, so it needs no sync); a contact hit ends the dash (`OnHitByNPC`) so the knockback lands. Looks: `armorEffectDrawShadowEOCShield` in `FrameEffects` (vanilla resets it in `PlayerFrame` just before), steam dust; a `SteamDashPacket` tells other clients to replay them.
+- **Permanent steam and the steam dash** (2026-10-28): the `CogpunkerManual` (Jaeger drop, once per character, saved by `SteamDashPlayer` as `CogpunkerManual`) adds +20 through `SteamPlayer.SteamMaxInnate` (re-added every tick in `PostUpdateEquips`; it alone doesn't keep the gauge up) and teaches the dash: `SteamDashSystem.Keybind` (default F) or a vanilla-style double tap when no other dash is equipped; since 0.40.0 (user: "the steam dash should now dont cost steam but have a cooldown of 5 seconds. make so it gives i frames and can go through projectiles and enemies (the eye frames end before the ending of the dash, so it isnt broken)") it is free with a 5 s cooldown (`CooldownTicks`), and for its first `IFrameTicks` (8) of its 12 ticks `CanBeHitByNPC` and `CanBeHitByProjectile` are false (contact and hostile projectiles are checked on the hit player's client, so it needs no sync), so it passes through bodies and shots; a body met in its last ticks hits and ends the dash (`OnHitByNPC`) so the knockback lands; still refused while overheated (it was 15, then 5 steam, a 4 s cooldown and projectile-only grace before). The research node keeps its +5 steam. Proof: `tools/sim/steam_dash_sim.py`. Looks: `armorEffectDrawShadowEOCShield` in `FrameEffects` (vanilla resets it in `PlayerFrame` just before), steam dust; a `SteamDashPacket` tells other clients to replay them.
 - **Steam paid in mana, mana in steam** (the Serene Tear, 2026-11-12): with `SteamAsMana`, `CanPayAttack` lets mana pay a steam cost the tank can't, at `SteamPlayer.ManaPerSteam` (2) a steam through vanilla's item-less `Player.CheckMana(int)` (no mana hook: no loop with the steam-pays-mana hook); `Spend` remembers how a use was paid, `SteamForUse` halves a mana-paid use for the steam-counting bonuses (the Spring Gloves); `NoteAttack` also holds vanilla's `manaRegenDelay` and `OnConsumeMana` holds the steam refill, so neither refills while either is spent.
 - **Mechanist reforges** (2026-11-12, `MechanistPrefix`): twelve `ModPrefix`es in the universal weapon category whose `CanRoll` is Mechanist weapons only, so they roll beside the 14 universal ones as the magic set rolls for spells (decompiled `PrefixLoader.Roll`); vanilla's magic set line for line with steam in mana's place (`docs/balance/prefixes.csv`). `Apply` sets `MechanistWeapon.PrefixSteamMultiplier`; every payment, check and tooltip asks `MechanistWeapon.ItemSteamCost(player)` (prefix and Combinator cost applied, vanilla's mana rounding), never `SteamCost` directly. pt-BR prefix names are masculine in parentheses: vanilla puts a "(...)" prefix after the name (decompiled `Item.AffixName`).
 - **Rocket Boots on steam** (2026-11-12, `SteamRocketPlayer`): only `Player.rocketBoots == 1` (the Rocket Boots item; vanilla's last-equipped boots win). `PostUpdateRunSpeeds` runs just before vanilla's jump/wing/rocket code and keeps `rocketTime` full while the tank can pay the next 0.1 s (empty otherwise); `PreUpdateMovement` runs just after and pays 2 steam a 6-tick window of thrust (`rocketFrame`) or of the boots' wing-time bonus above `wingTimeMax`, cutting it when the tank is dry.
@@ -575,6 +575,69 @@ When the user hands over a sprite ("just resize to match terraria but keep the d
 - **Healing the NPC that debuffed a player** (Infused Poison): lay the debuff on the hit player's client; tell the server the source in one small packet (validated: an active NPC of the right type, near the sender) and heal from the server's own update of that player's buffs (vanilla sends a client's buff list to the server whenever it changes: `Main` compares it with `clientPlayer`, message 50).
 - **A family of enemies on one rig** (the Nagas): one base class and one RigData; `check_hitboxes.py` follows a size set in the base class. Generated loops can flash where a shading band flips in place: the generator evens out one-frame colour pops (`make_naga_art.deflicker`, the inverse of `check_flicker.py`'s flash test, plane by plane, wrapping round loops).
 - **Art bigger than the hitbox** (the 0.37.2 Nagas: 104 x 122 of art on a 40 x 84 box): anything drawn round the NPC (the lightning shield's bubble) is sized from the art's bounds, which the generator measures over every frame and writes into the RigData (`NagaRigData.Bubble*`, one size for all frames so it never jumps), never from the hitbox; check it in the D5 simulation in the widest pose (the leap).
+
+### 3.19 The 0.38.0 batch's systems (2026-12-14)
+- **Enemies that fight each other** (the Nagas' feud, `Content/Secrets/Nagas/NagaFeud`): never vanilla's
+  `NPCID.Sets.TakesDamageFromHostilesWithoutBeingFriendly` (it adds the critters' slow regeneration and lets a side hurt itself) nor
+  its hostile-shot-on-NPC path (decompiled `Projectile.Damage`: in singleplayer an NPC's shot is "owned" by player 0, so
+  `CombinedHooks.OnHitNPCWithProj` runs the local player's on-hit hooks and sets the player's immunity slot). Instead the server
+  pairs the sides itself in `PostUpdateNPCs` (touch: vanilla's `BeHurtByOtherNPC` line for line, `NPCLoader.CanHitNPC` asked, a
+  30-tick `immune[255]`, `StrikeNPC(noPlayerInteraction: true)` + `SendStrikeNPC`) and `PostUpdateProjectiles` (shots tagged by side
+  where they spawn, `GlobalProjectile.OnSpawn` reading `EntitySource_Parent`). A fighter's rival rides a synced slot (an `ai` slot or
+  the extra AI) set by the server every retarget; every side aims from it (`Core/Templates/AimTarget`: a player or an NPC as one
+  struct). "Players first" = no rival while a living player is within range. Loot still drops (vanilla drops items without player
+  interaction; banners and bestiary kills need one).
+- **A Wanted quest** (the pattern: `Content/Secrets/Wanted/WantedQuest`): subclass `WantedQuest` (its `Key` for
+  `Mods.Cogpunk.Secrets.Wanted.<Key>.Taken / Done`, its saved flag names and save-key prefix, its research record `NodeName`, its
+  `Places`, `CanPost`), append an instance to `WantedPosterSystem.Quests` (its index is its poster's `Style`: a new column of
+  `WantedPosterTile.png`, a portrait in `art/secrets/make_wanted_art.py`'s `PORTRAITS`), give its target NPC
+  `SpawnChance => quest.TargetSpawnChance(spawnInfo, Alive)` and `OnKill => quest.Complete()` (the Wanted Bandit, the Emperor
+  Scorpion: a subclass of the enemy it is, made Infernal on its first server update), and append its record node to the Secrets
+  tab. `ResearchPlayer` discovers every quest's record by itself once its poster is taken.
+- **Charged lances** (`Core/Combat/ChargedLanceProjectile`): the Tetanus's moveset as a base (the item spawns it with
+  `ai0: Quick/Charging`); a lance gives its item, reach, charge numbers, glow and flash, and `ModifyLanceHit`/`OnLanceHit`;
+  `TipHit(target)` tells a hit by its point. Whips: `Core/Combat/WhipTip.Touches` (vanilla's whip box on the lash's last points).
+- **Doubling a debuff's damage on enemies a player affects** (The Dose Makes the Poison, `Content/Research/DosePoison`): NPC damage
+  over time is worked out on every side and has no owner, so the player's client lays a marker buff (synced by vanilla's buff
+  messages) for as long as the debuff lasts, re-laid only when it no longer covers it; a `GlobalNPC.UpdateLifeRegen` doubles while
+  the marker lasts. A player's own: `ModPlayer.UpdateBadLifeRegen` (after vanilla's debuffs).
+- **Effects on a back equip** (the Tyrant Cape's drips, `TyrantCapeDrips`): a `PlayerDrawLayer` after `PlayerDrawLayers.BackAcc`
+  with vanilla's back-equip transform (decompiled `DrawPlayer_10_BackAcc`), `colorArmorBody` and `cBack`; per-frame anchors from the
+  generator; the state in a `ModPlayer` whose arrays are made the first time the cape shows (never for the game's player clones).
+  The body covers the cape from about x 6 (1x) of a right-facing frame: put anything meant to be seen behind that.
+- **"Lower once one exists" catches** (the Cacti Whip): the catcher's client rolls in `CatchFish` against a world flag and tells the
+  server when it catches one (a packet: the flag only lowers odds, so no proof is needed).
+
+### 3.20 The 0.40.0 batch's systems (2026-12-14)
+
+- **A hit's on-hit effects can count more than once** (`Core/Combat/HitEffects`; user, of Star Platinum: "it should double all on
+  hit effects not just the weak spot hit effects (as we will add more contact effect itens on the future)"). Content that makes a
+  projectile hit count N times calls `HitEffects.Arm(projectile, npc, N)` from `ModifyHitByProjectile` on the shooter's client (Star
+  Platinum's every third weak-spot hit: 2). Debuffs need nothing: the NPC's buff timers are noted when armed and, after every on-hit
+  hook (`HitEffectsPlayer.OnHitNPCWithProj`, a `Cogpunk.Core` player: tModLoader loads a mod's types by full name, so it runs after
+  every `Cogpunk.Content` one; vanilla calls the projectile's, the NPC's, every player's `OnHitNPC` and then their
+  `OnHitNPCWithProj`), each debuff the hit put on or refreshed is set to N times what the hit set it to through vanilla's
+  `AddBuff` (synced; buff times travel as shorts, so capped at 32767; a modded buff whose `ReApply` is overridden is skipped).
+  **Every other on-hit effect** (a spawn, a heal, a stack) of a new weapon or contact item reads `HitEffects.Procs(projectile, npc)`
+  and does itself that many times (the Cacti Whip's spikes).
+- **Poisons** (`CogpunkSets.Poison` + `Core/Combat/PoisonDose`; user: "The Dose Makes the Poison should also aply to tar poisoning
+  and infused poison (and other future poison effects aswell.)"): a poison is a buff in the set (vanilla's Poisoned and Venom are
+  listed; the Tar Plague and Infused Poison add themselves). Every target has a poison factor for the tick (1; `PoisonDose.Dose`
+  raises it: The Dose Makes the Poison's passive on its researcher, its `LethalDose` mark's `Update(NPC)` on an enemy). Vanilla's two
+  poisons take their extra in `PoisonDoseNPC` / `PoisonDosePlayer`; **a new poison** adds `CogpunkSets.Poison[Type] = true;` and
+  multiplies its own damage by `PoisonDose.Factor(target)` where it deals it. The mark lasts as long as the enemy's longest poison
+  (`PoisonDose.LongestPoison`). Infused Poison now deals its life in chunks like the Tar Plague (8 every 30 ticks).
+- **Star Platinum steers every vanilla homing shot** (`StarPlatinumHoming`): vanilla's own list, `ProjectileID.Sets.
+  CultistIsResistantTo`, less minions, sentries, pets, whips, held weapons, cursor-guided missiles and the Baby Spider's walker.
+  Their AIs are left whole: `PreAI` turns the velocity back by the angle between the target's centre and the mark, `PostAI` turns it
+  forward again (and the sprite, if the AI points it along the velocity), so the AI's own homing steers at the mark at its own rate.
+  The target is the one the AI keeps (`ai[1]` for the arrow-style homing) or the nearest chaseable enemy; nothing turns while the
+  shot flies away, overlaps the target or crawls (beams, latched shots), and never more than `MaxSteer`. Cogpunk's homing shots
+  still ask `AimPoint`. Proof: `tools/sim/update_0_40_0_sim.py homing`.
+- **The Nagas' feud scales by side** (`NagaFeud.Strike`): x2 on other enemies, x0.5 on the Nagas (and their shield), after defense.
+- **The Fundamental Ruins' water** is a light cyan water style (`Content/Secrets/Water/RuinsWaterStyle`, its waterfall, droplet and
+  splash; `art/secrets/make_ruins_water_art.py` recolours the tar water's generator in the new RuinsWater ramp of
+  `cogpunk.gpl`), the third chooser of `WaterStyleHooks`. Proof: `tools/sim/update_0_40_0_sim.py water`.
 
 ### 3.8 Ready for the 1.4.5 port
 Prefer public tModLoader hooks. IL edits, `On_` detours and reflection on vanilla internals are a last resort. If you must use one, put it in `Core/Hooks/` with a comment saying why and which vanilla method it touches.

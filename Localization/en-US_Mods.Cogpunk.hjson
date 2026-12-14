@@ -561,6 +561,47 @@ Items: {
 			'''
 	}
 
+	Deathsting: {
+		DisplayName: Deathsting
+		Tooltip:
+			'''
+			All your attacks poison enemies for {0} seconds
+			'Cut from a palace guardian's tail'
+			'''
+	}
+
+	Stingwhip: {
+		DisplayName: Stingwhip
+		Tooltip:
+			'''
+			{0} summon tag damage
+			Your summons will focus struck enemies
+			Hits with the tip deal {1}% more damage
+			Poisons struck enemies for {2} seconds
+			'''
+	}
+
+	Stingspear: {
+		DisplayName: Stingspear
+		Tooltip:
+			'''
+			Hits going out and coming back, poisoning
+			Hits with the tip deal {0}% more damage
+			Hold right click to charge a stronger lunge: {1}% more damage a step, up to {2}%
+			'''
+	}
+
+	CactiWhip: {
+		DisplayName: Cacti Whip
+		Tooltip:
+			'''
+			{0} summon tag damage
+			Your summons will focus struck enemies
+			Struck enemies shed {1} cactus spikes through themselves
+			'Fished from the oasis, spines and all'
+			'''
+	}
+
 	RustedNail: {
 		DisplayName: Rusted Nail
 		Tooltip:
@@ -827,7 +868,7 @@ Items: {
 		Tooltip:
 			'''
 			A sheriff's star floats behind your head and flies into enemies for 50 ranged damage
-			It lodges where it strikes; shots that hit near it deal 20% more damage to that enemy
+			It lodges where it strikes. Your projectiles that hit the marked spot deal 20% more damage
 			It comes back for a new target when the enemy dies or you leave it behind
 			'Wear it with pride, or not at all'
 			'''
@@ -1451,6 +1492,11 @@ Items: {
 }
 
 Buffs: {
+	Honored: {
+		DisplayName: Honored
+		Description: Immune to combat debuffs and takes 10% less damage
+	}
+
 	MechactusFormBuff: {
 		DisplayName: Mechactus
 		Description: You are a Mechactus: left click fires the Cak-ti miniguns, right click launches a cactus nuke
@@ -1535,6 +1581,21 @@ Buffs: {
 	TarWhipDebuff: {
 		DisplayName: Tar-Whipped
 		Description: Summons deal more damage to this enemy
+	}
+
+	StingwhipDebuff: {
+		DisplayName: Stung
+		Description: Summons deal more damage to this enemy
+	}
+
+	CactiWhipDebuff: {
+		DisplayName: Prickled
+		Description: Summons deal more damage to this enemy
+	}
+
+	LethalDose: {
+		DisplayName: Lethal Dose
+		Description: Its poison deals double damage
 	}
 
 	ConductorCurse: {
@@ -1782,6 +1843,11 @@ NPCs: {
 		Bestiary: The leader of a trio of outlaws whose faces hang on wanted posters. Never seen in the same place two days running.
 	}
 
+	EmperorScorpion: {
+		DisplayName: Emperor Scorpion
+		Bestiary: The Cogscorpion every palace guardian bows to, its face on a wanted poster. Never seen in the same place two days running.
+	}
+
 	Sheriff: {
 		DisplayName: Sheriff
 		Bestiary: The last lawman of Westworld, still keeping the peace long after the townsfolk left. Three sheriff stars ride over his hat; he throws them one at a time at whoever breaks the law, and the ones that miss bite into the walls until he calls them home, straight through anyone in the way. His revolver is the only clean thing left in town. He never runs, not even to reload.
@@ -1813,6 +1879,11 @@ NPCs: {
 	RhinoBeetle: {
 		DisplayName: Rhino Beetle
 		Bestiary: A giant rhinoceros beetle of the deep jungle, rarely seen and heavily armoured, spores glowing in the veins of its shell. When it lowers its horn and scrapes the ground it will charge, and whatever its horn catches it hurls away and up into the air. Climbing out of reach will not save you: it can fly.
+	}
+
+	ArmoredBeetle: {
+		DisplayName: Armored Beetle
+		Bestiary: A rhinoceros beetle of the Fundamental Ruins, strapped into lamellar plates of steel and gilt by builders long gone, an old glyph still glowing on its back. Arrows and bullets glance off its plates as often as not and fly back the way they came. It hunts the Nagas that walk the ruins, and they hunt it.
 	}
 
 	DragoneteMiudo: {
@@ -1904,7 +1975,10 @@ NPCs: {
 
 Junkyard.TarDeath: "{0} sank into the tar."
 
+DamageClasses.HolyDamageClass.DisplayName: Holy Damage
+
 Projectiles: {
+	ShiningStarBurst.DisplayName: Shining Star
 	EliteDeathBlast.DisplayName: Elite Death Blast
 	EliteBouncingCog.DisplayName: Elite Bouncing Cog
 	EliteImp.DisplayName: Elite Imp
@@ -1950,6 +2024,10 @@ Projectiles: {
 	TarShowerBigGlob.DisplayName: Big Tar Glob
 	TarStain.DisplayName: Tar Stain
 	TarWhipProjectile.DisplayName: Tar Whip
+	StingwhipProjectile.DisplayName: Stingwhip
+	StingspearProjectile.DisplayName: Stingspear
+	CactiWhipProjectile.DisplayName: Cacti Whip
+	CactiWhipSpike.DisplayName: Cactus Spike
 	CogwhipProjectile.DisplayName: Cogwhip
 	SplasherWater.DisplayName: Water
 	SpringPunch.DisplayName: Spring Punch
@@ -2219,8 +2297,16 @@ Secrets: {
 	}
 
 	Wanted: {
-		Taken: "{0} tore down a wanted poster: Procurado: Trio Parada Dura!"
-		Done: The Wanted Bandit has been brought to justice! Procurado: Trio Parada Dura is over.
+		TrioParadaDura: {
+			Taken: "{0} tore down a wanted poster: Procurado: Trio Parada Dura!"
+			Done: The Wanted Bandit has been brought to justice! Procurado: Trio Parada Dura is over.
+		}
+
+		EmperorScorpion: {
+			Taken: "{0} tore down a wanted poster: Wanted: Emperor Scorpion!"
+			Done: The Emperor Scorpion is dead! Wanted: Emperor Scorpion is over.
+		}
+
 		LastSeen: Last seen at: {0}
 		TakeDown: Wanted Poster (right-click to take it down)
 
@@ -2386,6 +2472,9 @@ Research: {
 		SoulsOfMight: "{0} {$ItemName.SoulofMight}"
 		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
 		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
+		TarnishedBrassBars: "{0} Tarnished Brass Bars"
+		EarlyHardmodeBars: "{0} Cobalt or Palladium Bars, in any combination"
+		VortexFragments: "{0} {$ItemName.FragmentVortex}"
 		StardustFragments: "{0} {$ItemName.FragmentStardust}"
 		SolarFragments: "{0} {$ItemName.FragmentSolar}"
 	}
@@ -2399,6 +2488,16 @@ Research: {
 		TrioParadaDura: {
 			DisplayName: Procurado: Trio Parada Dura
 			Description: A wanted poster torn from a townsperson's wall: a bandit leader and his two henchmen roam the land, never two days in the same place. Track the leader down and bring him to justice.
+		}
+
+		WantedEmperorScorpion: {
+			DisplayName: "Wanted: Emperor Scorpion"
+			Description: A wanted poster torn from a townsperson's wall: the emperor of the scorpions roams the warm lands, never two days in the same place. Find it and put it down.
+		}
+
+		TheDoseMakesThePoison: {
+			DisplayName: The Dose Makes the Poison
+			Description: Every poison (Poisoned, Venom, Tar Plague, Infused Poison) deals double damage, to your enemies and to you
 		}
 
 		Manamaxxing: {
@@ -2446,6 +2545,41 @@ Research: {
 			Description: While the glaives are infused, cursed flames burn you, past any immunity. When the infusion ends, you heal 5% of all the damage you dealt during it.
 		}
 
+		BlindSpot: {
+			DisplayName: Blind Spot
+			Description: Weak spot hits ignore 25% of the enemy's defense
+		}
+
+		ThatHitTheSpot: {
+			DisplayName: That Hit the Spot
+			Description: Hitting a weak spot restores 3 life and 3 mana to the shooter
+		}
+
+		SharedHonor: {
+			DisplayName: Shared Honor
+			Description: Allied projectiles can trigger your Star of Honor's weak spot and its researched effects
+		}
+
+		BadCop: {
+			DisplayName: Bad Cop
+			Description: Critical hits double the weak spot's bonuses and on-hit effects
+		}
+
+		GoodCop: {
+			DisplayName: Good Cop
+			Description: Summons two extra stars. They seek different enemies when possible
+		}
+
+		ShiningStar: {
+			DisplayName: Shining Star
+			Description: Weak spot kills deal Holy damage around the target equal to the killing hit. The shooter is cleansed of debuffs and gains Honored for 5 seconds, preventing debuffs and reducing damage taken by 10%
+		}
+
+		StarPlatinum: {
+			DisplayName: Star Platinum
+			Description: Every third weak spot hit doubles its bonuses and every on-hit effect (its debuffs last twice as long). Homing projectiles, vanilla ones included, have a 50% chance to steer toward the weak spot
+		}
+
 		Jademancy1: {
 			DisplayName: Jademancy 1
 			Description: The Jade Coin's spirits learn to grow into a jade beetle after the bat
@@ -2488,7 +2622,7 @@ Research: {
 
 		SteamDash: {
 			DisplayName: Steam Dash
-			Description: Slightly increases maximum steam and unlocks a dash through projectiles. Use the Steam Dash key or double-tap a direction.
+			Description: Slightly increases maximum steam and unlocks a free dash that passes through enemies and projectiles (5 second cooldown). Use the Steam Dash key or double-tap a direction.
 		}
 
 		StopRightThere: {

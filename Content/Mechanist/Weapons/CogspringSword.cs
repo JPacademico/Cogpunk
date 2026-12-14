@@ -2,6 +2,7 @@ using System;
 using Cogpunk.Content.Junkyard.Weapons;
 using Cogpunk.Content.OldBrassTown.Items;
 using Cogpunk.Content.Scrap.Items;
+using Cogpunk.Content.Scrap.Weapons;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
@@ -130,6 +131,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override void AddRecipes() {
 			CreateRecipe()
+				.AddIngredient<Flintsword>()
 				.AddIngredient<TarnishedBrassBar>(BarCost)
 				.AddIngredient<RustedCog>(CogCost)
 				.AddIngredient(ItemID.Chain, ChainCost)

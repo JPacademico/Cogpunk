@@ -63,6 +63,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			Dying,
 		}
 
+		internal const string MusicPath = "Assets/Music/lixotr0m";
+
 		public const int ExpertLife = 6372;                        // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 5900
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 12;
@@ -182,7 +184,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			NPC.value = Item.buyPrice(gold: 3);
 			NPC.SpawnWithHigherTime(30);
 			if (!Main.dedServ) {
-				Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/lixotr0m");
+				Music = MusicLoader.GetMusicSlot(Mod, MusicPath);
 			}
 		}
 

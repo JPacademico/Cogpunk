@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.OldBrassTown.Accessories;
 using Cogpunk.Content.Junkyard.Tar;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
@@ -132,7 +133,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			if (Math.Abs(to.X) + Math.Abs(to.Y) >= KeepRange) {
 				return;
 			}
-			Vector2 desired = to.SafeNormalize(Vector2.Zero) * Speed;
+			Vector2 desired = (StarPlatinumHoming.AimPoint(Projectile, Main.npc[index]) - centre).SafeNormalize(Vector2.Zero) * Speed;
 			Projectile.velocity = (Projectile.velocity * (Steering - 1) + desired) / Steering;
 		}
 

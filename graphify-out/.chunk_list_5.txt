@@ -1,0 +1,13 @@
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-09_accessory-honey-gelly.png
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-09_items-0.31.0.png
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-09_research-calcified-bone.gif
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-09_research-jade-coin-chain.png
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-09_research-usurper-bees.gif
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-09_weapon-cogspring-bow.gif
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-09_weapon-cogspring-whip.gif
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-09_weapon-macuahuitl-slams.gif
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-10_research-jade-nova.gif
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-10_summon-jade-behemoth-frames.png
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-10_summon-jade-behemoth.gif
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-10_weapon-jade-glaive-forms.gif
+C:\tML\ModSources\Cogpunk\docs\media\2026-12-10_weapon-jade-glaive-forms.png

@@ -1,0 +1,500 @@
+{
+ "nodes": [
+  {
+   "id": "content_banners_enemybannertile_image",
+   "label": "Enemy Banner Tile Sheet",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\EnemyBannerTile.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_banners_items_armoredbeetlebanner_image",
+   "label": "Armored Beetle Banner Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\Items\\ArmoredBeetleBanner.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_banners_items_nagamagebanner_image",
+   "label": "Naga Mage Banner Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\Items\\NagaMageBanner.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_banners_items_nagaraiderbanner_image",
+   "label": "Naga Raider Banner Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\Items\\NagaRaiderBanner.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_bosses_tartyrant_armor_tyrantcapedrip_image",
+   "label": "Tyrant Cape Tar Drip Frames",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Bosses\\TarTyrant\\Armor\\TyrantCapeDrip.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_bosses_tartyrant_armor_tyrantcape_back_image",
+   "label": "Tyrant Cape Back Equip Sheet",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Bosses\\TarTyrant\\Armor\\TyrantCape_Back.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_items_deathsting_image",
+   "label": "Deathsting Material Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Items\\Deathsting.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_cactiwhip_image",
+   "label": "Cacti Whip Item Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\CactiWhip.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_cactiwhipdebuff_image",
+   "label": "Cacti Whip Debuff Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\CactiWhipDebuff.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_cactiwhipprojectile_image",
+   "label": "Cacti Whip Segment Sheet",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\CactiWhipProjectile.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_stingspear_image",
+   "label": "Stingspear Item Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\Stingspear.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_stingspearprojectile_image",
+   "label": "Stingspear Lance Projectile",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingspearProjectile.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_stingspearprojectile_glow_image",
+   "label": "Stingspear Projectile Glow Layer",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingspearProjectile_Glow.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_stingwhip_image",
+   "label": "Stingwhip Item Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\Stingwhip.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_stingwhipdebuff_image",
+   "label": "Stingwhip Debuff Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingwhipDebuff.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_desert_weapons_stingwhipprojectile_image",
+   "label": "Stingwhip Segment Sheet",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingwhipProjectile.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "content_research_lethaldose_image",
+   "label": "Lethal Dose Debuff Icon",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Research\\LethalDose.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  }
+ ],
+ "edges": [
+  {
+   "source": "content_banners_enemybannertile_image",
+   "target": "content_banners_enemybanners_enemybanners",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\EnemyBannerTile.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_banners_items_armoredbeetlebanner_image",
+   "target": "content_banners_enemybanners_enemybanners",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\Items\\ArmoredBeetleBanner.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_banners_items_nagamagebanner_image",
+   "target": "content_banners_enemybanners_enemybanners",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\Items\\NagaMageBanner.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_banners_items_nagaraiderbanner_image",
+   "target": "content_banners_enemybanners_enemybanners",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\Items\\NagaRaiderBanner.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_bosses_tartyrant_armor_tyrantcapedrip_image",
+   "target": "content_bosses_tartyrant_armor_tyrantcapedrips_tyrantcapedriplayer",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Bosses\\TarTyrant\\Armor\\TyrantCapeDrip.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_bosses_tartyrant_armor_tyrantcape_back_image",
+   "target": "content_bosses_tartyrant_armor_tyrantcape_tyrantcape",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Bosses\\TarTyrant\\Armor\\TyrantCape_Back.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_items_deathsting_image",
+   "target": "content_desert_items_deathsting_deathsting",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Items\\Deathsting.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_cactiwhip_image",
+   "target": "content_desert_weapons_cactiwhip_cactiwhip",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\CactiWhip.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_cactiwhipdebuff_image",
+   "target": "content_desert_weapons_cactiwhip_cactiwhipdebuff",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\CactiWhipDebuff.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_cactiwhipprojectile_image",
+   "target": "content_desert_weapons_cactiwhipprojectile_cactiwhipprojectile",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\CactiWhipProjectile.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingspear_image",
+   "target": "content_desert_weapons_stingspear_stingspear",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\Stingspear.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingspearprojectile_image",
+   "target": "content_desert_weapons_stingspearprojectile_stingspearprojectile",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingspearProjectile.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingspearprojectile_glow_image",
+   "target": "content_desert_weapons_stingspearprojectile_stingspearprojectile",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingspearProjectile_Glow.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingwhip_image",
+   "target": "content_desert_weapons_stingwhip_stingwhip",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\Stingwhip.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingwhipdebuff_image",
+   "target": "content_desert_weapons_stingwhip_stingwhipdebuff",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingwhipDebuff.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingwhipprojectile_image",
+   "target": "content_desert_weapons_stingwhipprojectile_stingwhipprojectile",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingwhipProjectile.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_research_lethaldose_image",
+   "target": "content_research_dosepoison_lethaldose",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Research\\LethalDose.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingspearprojectile_glow_image",
+   "target": "content_desert_weapons_stingspearprojectile_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingspearProjectile_Glow.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingwhip_image",
+   "target": "content_desert_items_deathsting_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\Stingwhip.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingspear_image",
+   "target": "content_desert_items_deathsting_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\Stingspear.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_stingwhipprojectile_image",
+   "target": "content_desert_items_deathsting_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\StingwhipProjectile.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_desert_weapons_cactiwhipprojectile_image",
+   "target": "content_desert_weapons_stingwhipprojectile_image",
+   "relation": "semantically_similar_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.75,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\CactiWhipProjectile.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_banners_items_nagamagebanner_image",
+   "target": "content_banners_items_nagaraiderbanner_image",
+   "relation": "semantically_similar_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\Items\\NagaMageBanner.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_banners_items_armoredbeetlebanner_image",
+   "target": "content_banners_enemybannertile_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\Items\\ArmoredBeetleBanner.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_bosses_tartyrant_armor_tyrantcapedrip_image",
+   "target": "content_bosses_tartyrant_armor_tyrantcape_back_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Bosses\\TarTyrant\\Armor\\TyrantCapeDrip.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "content_research_lethaldose_image",
+   "target": "content_desert_weapons_stingwhipdebuff_image",
+   "relation": "conceptually_related_to",
+   "confidence": "AMBIGUOUS",
+   "confidence_score": 0.3,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Research\\LethalDose.png",
+   "source_location": null,
+   "weight": 1.0
+  }
+ ],
+ "hyperedges": [
+  {
+   "id": "deathsting_crafted_sting_weapons",
+   "label": "Deathsting-crafted sting weapons",
+   "nodes": [
+    "content_desert_items_deathsting_image",
+    "content_desert_weapons_stingwhip_image",
+    "content_desert_weapons_stingspear_image"
+   ],
+   "relation": "participate_in",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Items\\Deathsting.png"
+  },
+  {
+   "id": "desert_whip_sprite_sets",
+   "label": "Desert whip sprite sets (item, segments, debuff)",
+   "nodes": [
+    "content_desert_weapons_cactiwhip_image",
+    "content_desert_weapons_cactiwhipprojectile_image",
+    "content_desert_weapons_cactiwhipdebuff_image",
+    "content_desert_weapons_stingwhip_image",
+    "content_desert_weapons_stingwhipprojectile_image",
+    "content_desert_weapons_stingwhipdebuff_image"
+   ],
+   "relation": "form",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Desert\\Weapons\\CactiWhip.png"
+  },
+  {
+   "id": "enemy_banner_sprites",
+   "label": "Enemy banner sprites",
+   "nodes": [
+    "content_banners_enemybannertile_image",
+    "content_banners_items_armoredbeetlebanner_image",
+    "content_banners_items_nagamagebanner_image",
+    "content_banners_items_nagaraiderbanner_image"
+   ],
+   "relation": "form",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\Content\\Banners\\EnemyBannerTile.png"
+  }
+ ],
+ "input_tokens": 0,
+ "output_tokens": 0
+}

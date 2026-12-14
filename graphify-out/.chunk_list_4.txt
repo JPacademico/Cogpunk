@@ -1,0 +1,11 @@
+C:\tML\ModSources\Cogpunk\Content\Jungle\Accessories\HoneyGelly.png
+C:\tML\ModSources\Cogpunk\Content\Junkyard\Weapons\JadeMacuahuitl.png
+C:\tML\ModSources\Cogpunk\Content\Mechanist\Accessories\MechanistEmblem.png
+C:\tML\ModSources\Cogpunk\Content\Research\Summons\JadeBehemoth.png
+C:\tML\ModSources\Cogpunk\Content\Research\Summons\JadeBehemothBeam.png
+C:\tML\ModSources\Cogpunk\Content\Research\Summons\JadeBehemothSpark.png
+C:\tML\ModSources\Cogpunk\Content\Research\Summons\JadeBehemoth_Glow.png
+C:\tML\ModSources\Cogpunk\Content\Research\Summons\JadeNovaCooldown.png
+C:\tML\ModSources\Cogpunk\Content\Scrap\Weapons\CogspringBow.png
+C:\tML\ModSources\Cogpunk\Content\Scrap\Weapons\CogspringWhip.png
+C:\tML\ModSources\Cogpunk\Content\Scrap\Weapons\CogspringWhipProjectile.png

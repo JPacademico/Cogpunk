@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.OldBrassTown.Accessories;
 using Cogpunk.Content.Mechanist.Buffs;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
@@ -90,7 +91,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
 			Vector2 want = dir * HomingSpeed;
 			if (slot >= 0 && slot < Main.maxNPCs && Main.npc[slot].active && Main.npc[slot].CanBeChasedBy(Projectile)) {
-				want = (Main.npc[slot].Center - Projectile.Center).SafeNormalize(dir) * HomingSpeed;
+				want = (StarPlatinumHoming.AimPoint(Projectile, Main.npc[slot]) - Projectile.Center).SafeNormalize(dir) * HomingSpeed;
 			}
 			Projectile.velocity = Vector2.Lerp(Projectile.velocity, want, HomingLerp);
 		}

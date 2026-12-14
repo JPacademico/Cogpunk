@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ModLoader;
+using TrashTr0mBoss = Cogpunk.Content.Bosses.TrashTr0m.TrashTr0m;
 
 namespace Cogpunk.Content.MechArmy
 {
@@ -58,6 +59,22 @@ namespace Cogpunk.Content.MechArmy
 			if (Progress >= JaegerFrom && !NPC.AnyNPCs(jaeger)) {
 				pool[jaeger] = total / (JaegerOdds - 1);       // 1 spawn in JaegerOdds
 			}
+		}
+	}
+
+	[Autoload(Side = ModSide.Client)]
+	public sealed class MechArmyMusic : ModSceneEffect
+	{
+		public override int Music => MusicLoader.GetMusicSlot(Mod, TrashTr0mBoss.MusicPath);
+
+		public override SceneEffectPriority Priority => SceneEffectPriority.Event;
+
+		public override bool IsSceneEffectActive(Player player) {
+			if (Main.gameMenu || !player.active || (!Main.remixWorld && player.position.Y >= Main.worldSurface * 16.0 + NPC.sHeight)) {
+				return false;
+			}
+			MechArmyInvasion invasion = ModContent.GetInstance<MechArmyInvasion>();
+			return invasion.Active && invasion.HasNearbyRoster();
 		}
 	}
 

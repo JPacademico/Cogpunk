@@ -29,10 +29,14 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// <item><b>Barrier</b> (target within <see cref="BarrierRange"/>, one at a time, <see cref="BarrierCooldown"/> after it
 	/// falls): <see cref="NagaBarrier"/>, floor to ceiling, between it and its target.</item>
 	/// <item><b>Lightning shield</b>, once in its life ("can only be used one", read as once): <see cref="NagaShield"/> round the
-	/// nearest other enemy within <see cref="BarrierRange"/> (a Naga first), never itself, a boss or a body part.</item>
+	/// nearest other Naga within <see cref="BarrierRange"/> (any enemy until 0.38.0: the others are the Nagas' rivals now),
+	/// never itself, a boss or a body part.</item>
 	/// </list>
-	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shield spent (synced); the server targets, decides and
-	/// conjures (through <see cref="SafeSpawn"/>); every side walks from the synced state.</para>
+	/// <para>The feud (0.38.0, <see cref="NagaFeud"/>): with no player near it fights the nearest other enemy, keeping <see
+	/// cref="RivalKeepAway"/> to <see cref="RivalApproach"/> from it and casting orbs at it at any range in sight (the barrier is for
+	/// players only); its rays hurt every rival they pass through.</para>
+	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the shield spent, <c>ai[3]</c> the rival (synced); the server
+	/// targets, decides and conjures (through <see cref="SafeSpawn"/>); every side walks from the synced state.</para>
 	/// </summary>
 	public class NagaMage : NagaBase
 	{
@@ -50,6 +54,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 		public const int ShieldCheckTicks = 30;
 		public const int RayDamage = 112;                                 // Expert, per ray
 		public const float OrbAhead = 30f, OrbAbove = 44f;              // the orb, from the casting hand: clear of the snout
+		public const float RivalKeepAway = 12f * 16f, RivalApproach = 25f * 16f;   // my calls: its spacing from a rival enemy (the feud)
 		public const float SpawnWeightRuins = 0.6f;
 
 		private static Asset<Texture2D> far, near, glow;
@@ -80,10 +85,10 @@ namespace Cogpunk.Content.Secrets.Nagas
 		protected override void UpdateState() {
 			TickAge();
 			Retarget();
-			Player target = Target;
-			float dx = target != null ? target.Center.X - NPC.Center.X : 0f;
-			int dir = target != null ? (dx >= 0f ? 1 : -1) : (NPC.direction == 0 ? -1 : NPC.direction);
-			float dist = target != null ? Vector2.Distance(target.Center, NPC.Center) : float.MaxValue;
+			AimTarget target = ChooseAim();                               // a player near, else a rival enemy (the feud), else its player
+			float dx = target.Valid ? target.Center.X - NPC.Center.X : 0f;
+			int dir = target.Valid ? (dx >= 0f ? 1 : -1) : (NPC.direction == 0 ? -1 : NPC.direction);
+			float dist = target.Valid ? Vector2.Distance(target.Center, NPC.Center) : float.MaxValue;
 			if (IsAuthority) {
 				if (orbCooldown > 0) {
 					orbCooldown--;
@@ -114,11 +119,11 @@ namespace Cogpunk.Content.Secrets.Nagas
 					break;
 				default:
 					int move = 0;
-					if (target != null) {
-						if (dist < BarrierRange && !(barrier >= 0)) {
+					if (target.Valid) {
+						if (dist < (target.IsPlayer ? BarrierRange : RivalKeepAway) && !(barrier >= 0)) {
 							move = -dir;                                  // too close and nothing between: back off
 						}
-						else if (dist > ApproachRange) {
+						else if (dist > (target.IsPlayer ? ApproachRange : RivalApproach)) {
 							move = dir;
 						}
 					}
@@ -129,30 +134,31 @@ namespace Cogpunk.Content.Secrets.Nagas
 					else {
 						Face(dir);
 					}
-					if (IsAuthority && target != null && Grounded && Timer > 20f) {
+					if (IsAuthority && target.Valid && Grounded && Timer > 20f) {
 						Decide(target, dist);
 					}
 					break;
 			}
 		}
 
-		/// <summary>Server: the next cast, if one is due: the shield (once), a barrier (close), an orb (far).</summary>
-		private void Decide(Player target, float dist) {
+		/// <summary>Server: the next cast, if one is due: the shield (once), a barrier (close: players only), an orb (far; at a rival
+		/// enemy at any range within sight: <see cref="NagaFeud"/>).</summary>
+		private void Decide(AimTarget target, float dist) {
 			if (ShieldSpent == 0f && Timer % ShieldCheckTicks == 0f && FindAlly() >= 0) {
 				ChangeState((int)Phase.CastShield);
 				return;
 			}
-			if (dist < BarrierRange && barrier < 0 && barrierCooldown <= 0) {
+			if (target.IsPlayer && dist < BarrierRange && barrier < 0 && barrierCooldown <= 0) {
 				ChangeState((int)Phase.CastBarrier);
 				return;
 			}
-			if (dist >= BarrierRange && dist <= SightRange && orbCooldown <= 0 && OrbsAlive() < MaxOrbs) {
+			if ((!target.IsPlayer || dist >= BarrierRange) && dist <= SightRange && orbCooldown <= 0 && OrbsAlive() < MaxOrbs) {
 				ChangeState((int)Phase.CastOrb);
 			}
 		}
 
 		/// <summary>The cast's moment (every side for the looks; the server conjures).</summary>
-		private void Conjure(Player target, int dir, float dist) {
+		private void Conjure(AimTarget target, int dir, float dist) {
 			Vector2 hand = CastHand(dir);
 			if (!Main.dedServ) {
 				SoundEngine.PlaySound(SoundID.Item94 with { Pitch = 0.3f, Volume = 0.6f, MaxInstances = 4 }, hand);
@@ -163,15 +169,16 @@ namespace Cogpunk.Content.Secrets.Nagas
 			}
 			switch (CurrentPhase) {
 				case Phase.CastOrb:
-					if (target != null) {
+					if (target.Valid) {
 						Vector2 at = hand + new Vector2(dir * OrbAhead, -OrbAbove);
 						SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), at, Vector2.Zero, ModContent.ProjectileType<NagaLightningOrb>(),
-							ExpertStats.HostileProjectile(NPC, RayDamage), 0f, out _, Main.myPlayer, target.whoAmI, NagaLightningOrb.NoAim);
+							ExpertStats.HostileProjectile(NPC, RayDamage), 0f, out _, Main.myPlayer, NagaLightningOrb.EncodeTarget(target),
+							NagaLightningOrb.NoAim);
 						orbCooldown = OrbCooldown;
 					}
 					break;
 				case Phase.CastBarrier:
-					if (target != null) {
+					if (target.IsPlayer) {
 						float gap = Math.Clamp(Math.Abs(target.Center.X - NPC.Center.X) * 0.5f, 3f * 16f, 7f * 16f);
 						if (NagaBarrier.TryRaise(NPC, NPC.Center.X + dir * gap, out int index)) {
 							barrier = index;
@@ -204,21 +211,18 @@ namespace Cogpunk.Content.Secrets.Nagas
 			return count;
 		}
 
-		/// <summary>Server: the nearest other enemy within <see cref="BarrierRange"/> to shield (a Naga first), or -1.</summary>
+		/// <summary>Server: the nearest other Naga within <see cref="BarrierRange"/> to shield, or -1. Nagas only since 0.38.0: the
+		/// other enemies are their rivals now (<see cref="NagaFeud"/>), and a shield on one would guard it from the Nagas.</summary>
 		private int FindAlly() {
 			int best = -1;
-			float bestScore = float.MaxValue;
+			float bestD = BarrierRange * BarrierRange;
 			foreach (NPC other in Main.ActiveNPCs) {
-				if (!NagaShield.CanGuard(other) || other.whoAmI == NPC.whoAmI) {
+				if (!NagaSystem.IsNaga(other.type) || other.whoAmI == NPC.whoAmI || !NagaShield.CanGuard(other)) {
 					continue;
 				}
 				float d = Vector2.DistanceSquared(other.Center, NPC.Center);
-				if (d > BarrierRange * BarrierRange) {
-					continue;
-				}
-				float score = d * (NagaSystem.IsNaga(other.type) ? 0.25f : 1f);
-				if (score < bestScore) {
-					bestScore = score;
+				if (d <= bestD) {
+					bestD = d;
 					best = other.whoAmI;
 				}
 			}

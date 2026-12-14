@@ -144,6 +144,9 @@ namespace Cogpunk.Content.Research
 		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const string EliteSlayer = "EliteSlayer";
 		public const string TrioParadaDura = "TrioParadaDura";
+		// 0.38.0: the second Wanted quest (Secrets.Wanted.EmperorScorpionQuest) and the node its end reveals (DosePoison)
+		public const string WantedEmperorScorpion = "WantedEmperorScorpion", TheDoseMakesThePoison = "TheDoseMakesThePoison";
+		public const int TheDoseMakesThePoisonCost = 2;        // "costs 2 knowledge points"
 		// 0.29.0: the first secret quest chain, part one (Secrets.RatThief.RatQuestSystem); part two, The Rat King, comes later
 		public const string LootStolen = "LootStolen";
 		public const string Manamaxxing = "Manamaxxing";
@@ -174,6 +177,8 @@ namespace Cogpunk.Content.Research
 		public const string JadeDemonGlaive = "JadeDemonGlaive", FellflameGlaive = "FellflameGlaive", CurseOfTheFellOmen = "CurseOfTheFellOmen";
 		public const int GlaiveForkCost = 2, GlaiveForkEctoplasm = 10;   // "costs 2 knowledge points and ectoplasm" (10: mine, the Jade Nova's)
 		public const int FellOmenCost = 3, FellOmenFragments = 20;       // "costs 3 knowledge points and solar fragments" (20: mine, the Menagerie's)
+		public const string BlindSpot = "BlindSpot", ThatHitTheSpot = "ThatHitTheSpot", SharedHonor = "SharedHonor",
+			BadCop = "BadCop", GoodCop = "GoodCop", ShiningStar = "ShiningStar", StarPlatinum = "StarPlatinum";
 		// 0.19.0: the Jade Coin's artifact chain (Summons.JadeSpirit.StagesFor, JadeSpirit.GreenTarget) and its quest (Coghaven.MakeAWishSystem)
 		public const string Jademancy1 = "Jademancy1", Jademancy2 = "Jademancy2", GreenTarget = "GreenTarget", MakeAWish = "MakeAWish";
 		// 0.22.0: Buffet (ResearchBuffet): hidden until every buff station is around the player; station buffs survive death
@@ -666,11 +671,12 @@ namespace Cogpunk.Content.Research
 				// Dura". It should be revealed and unlocked by finding and interacting (right mouse click) with a wanted poster ...
 				// the tooltip for the quest node should allways say the biome of the day (like: last seen at -> coghaven) ...
 				// completed secret quests should get a green checked mark on the node". Filled in for every character of the world
-				// once the poster is taken (ResearchPlayer, WantedPosterSystem.Taken); done when the Wanted Bandit dies.
+				// once the poster is taken (ResearchPlayer, WantedQuest.Taken); done when the Wanted Bandit dies.
 				Name = TrioParadaDura, Tab = SecretsTab, Column = 1, Row = 0, Record = true,
 				IconTexture = "Cogpunk/Content/Secrets/Wanted/WantedPosterIcon", Reveal = static _ => false,
-				Completed = static () => Secrets.Wanted.WantedPosterSystem.Done,
-				StatusText = static _ => Secrets.Wanted.WantedPosterSystem.Done ? null : Secrets.Wanted.WantedPosterSystem.LastSeenText(),
+				Completed = static () => Secrets.Wanted.WantedPosterSystem.TrioParadaDura.Done,
+				StatusText = static _ => Secrets.Wanted.WantedPosterSystem.TrioParadaDura.Done ? null
+					: Secrets.Wanted.WantedPosterSystem.TrioParadaDura.LastSeenText(),
 			});
 			Add(new ResearchNode {
 				// 0.17.0 (user, 2026-12-04): "add a node called "manamaxxing" that reveals after the player reaches 200 max mana, it
@@ -725,6 +731,8 @@ namespace Cogpunk.Content.Research
 			AddJadeCoinChain2();                             // 0.34.0, appended: an index is a sync bit
 			AddFellGlaiveNodes();                            // New research sync bits are always appended.
 			AddGlaiveForkNodes();                            // 0.36.0, appended
+			AddEmperorScorpionNodes();                       // 0.38.0, appended
+			AddStarOfHonorChain();                          // Append to preserve the existing research sync bits.
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -807,6 +815,30 @@ namespace Cogpunk.Content.Research
 				},
 				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(JadeDemonGlaive).DisplayName.Value,
 					Get(FellflameGlaive).DisplayName.Value),
+			});
+		}
+
+		/// <summary>
+		/// "Wanted: Emperor Scorpion" and its reward (0.38.0, user, 2026-12-14: "another "wanted" quest called "wanted: emperor
+		/// scorpion" (same stile as the other wanted quest ...) ... once killed it should reveal a secret node called "the dose makes
+		/// the poison" that costs 2 knowledge points and makes so poison effects deal 2x damage (also effects the player)"). The quest
+		/// is a record in the Secrets tab beside the other quests, filled in for every character of the world once its poster is
+		/// taken (ResearchPlayer), done when the Emperor Scorpion dies; the node is a secret of the combat corner (beside Usurper),
+		/// hidden until the quest is done in the world (and kept once seen). Its effect: <see cref="DosePoison"/>.
+		/// </summary>
+		private static void AddEmperorScorpionNodes() {
+			Add(new ResearchNode {
+				Name = WantedEmperorScorpion, Tab = SecretsTab, Column = 4, Row = 0, Record = true,
+				IconTexture = "Cogpunk/Content/Secrets/Wanted/WantedScorpionIcon", Reveal = static _ => false,
+				Completed = static () => Secrets.Wanted.WantedPosterSystem.EmperorScorpion.Done,
+				StatusText = static _ => Secrets.Wanted.WantedPosterSystem.EmperorScorpion.Done ? null
+					: Secrets.Wanted.WantedPosterSystem.EmperorScorpion.LastSeenText(),
+			});
+			Add(new ResearchNode {
+				Name = TheDoseMakesThePoison, Branch = ResearchBranch.Combat, Column = 6, Row = -3, Cost = TheDoseMakesThePoisonCost,
+				IconItem = ItemID.FlaskofPoison, Requires = new[] { TheBasics },
+				Reveal = static _ => Secrets.Wanted.WantedPosterSystem.EmperorScorpion.Done,
+				Passive = static p => p.GetModPlayer<DosePlayer>().Apply(),
 			});
 		}
 
@@ -926,6 +958,61 @@ namespace Cogpunk.Content.Research
 				Name = JadeMenagerie, Tab = ArtifactsTab, ArtifactItemType = coin, Column = 0, Row = 7, Cost = JadeMenagerieCost,
 				IconItem = ItemID.FragmentStardust, Requires = new[] { JadeNova }, Links = new[] { JadeNova },
 				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.FragmentStardust, JadeMenagerieFragments, "StardustFragments") },
+			});
+		}
+
+		private static ResearchItemCost HonorBrassCost(int amount) =>
+			new(static item => item.type == ModContent.ItemType<OldBrassTown.Items.TarnishedBrassBar>(), amount, "TarnishedBrassBars");
+
+		private static void AddStarOfHonorChain() {
+			int star = ModContent.ItemType<OldBrassTown.Accessories.StarOfHonor>();
+			string record = ArtifactNode(nameof(OldBrassTown.Accessories.StarOfHonor));
+			Add(new ResearchNode {
+				Name = BlindSpot, Tab = ArtifactsTab, ArtifactItemType = star, Column = 0, Row = 1, IconItem = ItemID.Blindfold,
+				Requires = new[] { record }, Links = new[] { record },
+				Items = new[] { HonorBrassCost(8), new ResearchItemCost(static item => item.type == ItemID.Bone, 15, "Bones") },
+			});
+			Add(new ResearchNode {
+				Name = ThatHitTheSpot, Tab = ArtifactsTab, ArtifactItemType = star, Column = 0, Row = 2, IconItem = ItemID.ManaPotion,
+				Requires = new[] { BlindSpot }, Links = new[] { BlindSpot },
+				Items = new[] { HonorBrassCost(10), new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal") },
+			});
+			Add(new ResearchNode {
+				Name = SharedHonor, Tab = ArtifactsTab, ArtifactItemType = star, Column = 0, Row = 3, IconItem = ItemID.PalladiumBar,
+				Requires = new[] { ThatHitTheSpot }, Links = new[] { ThatHitTheSpot },
+				Items = new[] {
+					HonorBrassCost(12),
+					new ResearchItemCost(static item => item.type is ItemID.CobaltBar or ItemID.PalladiumBar, 10, "EarlyHardmodeBars"),
+				},
+			});
+			ResearchItemCost[] copCost = { HonorBrassCost(15), new(static item => item.type == ItemID.SoulofSight, 10, "SoulsOfSight") };
+			Add(new ResearchNode {
+				Name = BadCop, Tab = ArtifactsTab, ArtifactItemType = star, Column = -1, Row = 4, IconItem = ItemID.Revolver,
+				Requires = new[] { SharedHonor }, Links = new[] { SharedHonor }, Items = copCost,
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(GoodCop),
+				ConditionText = static p => ForkText(p, GoodCop),
+			});
+			Add(new ResearchNode {
+				Name = GoodCop, Tab = ArtifactsTab, ArtifactItemType = star, Column = 1, Row = 4, IconItem = ItemID.CobaltShield,
+				Requires = new[] { SharedHonor }, Links = new[] { SharedHonor }, Items = copCost,
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(BadCop),
+				ConditionText = static p => ForkText(p, BadCop),
+			});
+			Add(new ResearchNode {
+				Name = ShiningStar, Tab = ArtifactsTab, ArtifactItemType = star, Column = 0, Row = 5, IconItem = ItemID.HolyArrow,
+				Links = new[] { BadCop, GoodCop },
+				Items = new[] { HonorBrassCost(18), new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, 12, "Ectoplasm") },
+				Condition = static p => {
+					ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
+					return research.Has(BadCop) || research.Has(GoodCop);
+				},
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(BadCop).DisplayName.Value,
+					Get(GoodCop).DisplayName.Value),
+			});
+			Add(new ResearchNode {
+				Name = StarPlatinum, Tab = ArtifactsTab, ArtifactItemType = star, Column = 0, Row = 6, IconItem = ItemID.FragmentVortex,
+				Requires = new[] { ShiningStar }, Links = new[] { ShiningStar },
+				Items = new[] { HonorBrassCost(24), new ResearchItemCost(static item => item.type == ItemID.FragmentVortex, 20, "VortexFragments") },
 			});
 		}
 

@@ -4,6 +4,108 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.40.0 (2026-12-14)
+
+Eight updates (user, 2026-12-14).
+
+- **The Nagas hit harder in their feud** ("make so nagas deal double damage to other enemies and only recieve 50% of the damage
+  from other enemies"): a Naga's touches and shots deal other enemies double, and other enemies' touches and shots deal the Nagas
+  (and a Naga's shield) half, after defense. Players' numbers are unchanged.
+- **Star Platinum** ("make so star platinum works with all vanilla homing projectiles too, not just chlorophyte bullets and book of
+  skulls. keep the 50% chance per shot ... Also it should double all on hit effects not just the weak spot hit effects (as we will
+  add more contact effect itens on the future)"):
+  - Every vanilla homing shot (vanilla's own list of homing projectiles, less minions, sentries, held weapons and cursor-guided
+    missiles) has its 50% roll to steer at a mark. Each keeps its own homing: its velocity is turned by the angle between the
+    target's centre and the mark around its AI, so it curves at its own rate.
+  - Its doubled hit doubles every on-hit effect: any debuff the hit inflicts lasts twice as long, whatever inflicted it (vanilla's
+    debuffs, flasks, the Magma Stone, the Deathsting, a future contact item), and other on-hit effects count twice (the Cacti
+    Whip's spikes: 6). New contact items get this through `Core/Combat/HitEffects`.
+- **Infused Poison** ("now deals 8 damage every 0.5 seconds instead of 1, so it is more dangerous"): 8 life every half second (16 a
+  second, shown as 8s like the Tar Plague's), the Raider that bit drinking 16 a second; mana drain unchanged.
+- **The Steam Dash** ("should now dont cost steam but have a cooldown of 5 seconds. make so it gives i frames and can go through
+  projectiles and enemies (the eye frames end before the ending of the dash, so it isnt broken)"): free, a 5 s cooldown, and for
+  its first 8 of 12 ticks no enemy or projectile can hit, so it passes through them; a body met in its last ticks still hits and
+  ends it. It still refuses while overheated, and the skill keeps its +5 steam.
+- **The Dose Makes the Poison** ("should also aply to tar poisoning and infused poison (and other future poison effects aswell.)"):
+  every poison now counts (Poisoned, Venom, the Tar Plague, Infused Poison, and any future poison through `CogpunkSets.Poison`),
+  double on the enemies you strike and on you.
+- **The Cacti Whip can be fished before Skeletron** ("its kind of a secret weapon so it makes sense that it is stronger, like the
+  shark pickaxe being stronger than other pre hardmod pickaxes"): from a world's start, same odds.
+- **Deathsting** ("too rare, make it 1 in 10"): 1 in 10 from Cogscorpions (was 1 in 25).
+- **The Fundamental Ruins' water is light cyan** ("add a light shader cyan color to fundamental ruins area water so it looks a bit
+  different from regular water"): its own water style, waterfall, drips and splashes in a new light cyan ramp (RuinsWater, added
+  to the palette) while you are in the ruins; a water fountain still wins.
+- Balance rows: `npcs.csv` (the Nagas, the Cogscorpion's drop), `hazards.csv` (Infused Poison), `research.csv` (Steam Dash, The Dose
+  Makes the Poison, Star Platinum; the Steam Dash row's unquoted comma fixed), `weapons.csv` (Cacti Whip, Stingwhip),
+  `accessories.csv` (Deathsting). Proofs: `docs/media/2026-12-14_mechanist-steam-dash.gif` (`tools/sim/steam_dash_sim.py`),
+  `_biome-ruins-water.gif` and `_accessory-star-platinum-homing.gif` (`tools/sim/update_0_40_0_sim.py`). Not tested in game.
+
+## 0.39.0 (2026-12-14)
+
+- The Star of Honor's weak spot starts wearer-only. Its new artifact chain adds Blind Spot, That Hit the Spot, Shared Honor, and the mutually exclusive Bad Cop and Good Cop upgrades, followed by Shining Star and Star Platinum.
+- Good Cop adds two stars that seek different enemies when possible. Shining Star bursts within eight tiles on a weak-spot kill and grants Honored. Star Platinum doubles every third qualifying hit and can steer supported homing shots toward existing marks.
+- Holy damage bypasses defense and damage reduction and uses light-violet combat text.
+
+## 0.38.0 (2026-12-14)
+
+Eight updates and additions (user, 2026-12-14).
+
+- **The Nagas fight other enemies** ("naga enemies should also attack other non naga enemies since they are territorialist, but
+  priotitize the players if possible. Other enemies also attack nagas"): with no living player within 50 tiles, a Naga goes for
+  the nearest other enemy within 30 tiles (the Raider runs and lunges at it, the Mage keeps its distance and casts its orbs at it;
+  the barrier stays for players); a player within 50 tiles is always the target. Every touch between a Naga and another enemy
+  strikes whichever has contact damage, both ways (vanilla's NPC-on-NPC hit: knockback 6, a 30-tick cooldown, no player credit),
+  and an enemy's shots hurt the Nagas they pass through as the Mage's rays hurt other enemies (once per enemy every 10 ticks).
+  Bosses, mini-bosses, critters, town NPCs and body parts stay out of it. The Mage's lightning shield now guards only Nagas. The
+  ruins' beetles hunt the Nagas the same way while no player is near (`NagaFeud`).
+- **Armored Beetle** ("a variant of the rhino beetle with some armor plates ... should spawn on the fundamental ruins. it should
+  have 50% chance to reflect ranged projectiles (it only takes 50% of the damage from the reflected shot) and a bit more armor than
+  the original"): the Rhino Beetle under riveted steel lamellae with gilt rims, a steel cap and horn collar, a glyph glowing the
+  ruins' violet; 55 defense (the beetle's 45), everything else the Rhino Beetle's. Half the ranged shots that vanilla's own
+  reflection can turn (arrows, bullets and the like) glance off: it takes half that hit and the shot flies back at its shooter at
+  half damage. Hardmode, in the Fundamental Ruins only (weight 0.4, at most 2 at once); its own banner.
+- **Cacti Whip** ("a small chance to be fished from the oasis ... (the chance is lower when one has already been fished). it
+  should be as strong as tar whip and shoot cactus spikes when hitting an enemy"): the Tar Whip's numbers (35 damage, +7 tag);
+  each of the first three enemies a lash strikes sheds three cactus spikes on through it (30% of the lash's damage each). Fished
+  from the Desert's surface water after Skeletron: 1 in 30 catches, 1 in 150 once one has been fished in the world.
+- **Tarnished brass armor needs bones**: the Brass Helmet, Chestplate and Greaves take 10, 20 and 15 Bones beside their bars.
+- **The Tyrant Cape drips tar**: a glossy run of tar slides down the cape, beads under its hem, stretches and falls, splashing
+  where it lands (visual only, every client; the cape's dye and light). The static drip the cape's frames carried is gone.
+- **Deathsting** ("a new rare drop from cogscorpion ... an accessory that makes so all user attacks aply poison. but also it
+  should be a material to craft two weapons"): 1 in 25 from Cogscorpions; worn, every hit of every class poisons for 5 s.
+  - **Stingwhip** ("as strong as tar whip and cause poison, it should also deal 50% more damage when hitting with the tip"): the
+    Tar Whip's numbers, 4 s of poison a lash, +50% when the lash's tip strikes.
+  - **Stingspear** ("aply poison and when hitting with the tip it deals 50% more damage, same moveset as "tetanus" spear (also
+    the charged attack)"): the Tetanus's moveset and numbers (27 damage, out and back, the x5 charge), 4 s of poison a hit, +50%
+    when its point strikes. The lance moveset now lives in `Core/Combat/ChargedLanceProjectile` (the Tetanus is unchanged).
+- **Cogscorpions only after Skeletron.**
+- **Wanted: Emperor Scorpion** ("another "wanted" quest ... make it a pattern since we are gonna add more of this quest tipe"): the
+  Wanted quests are a pattern now (`Secrets/Wanted/WantedQuest`: a quest names its flags, its poster's portrait, its places and
+  its target; `WantedPosterSystem` does the posters, the dawn rolls, saving and syncing for all). Once the world has seen a
+  Cogscorpion die, a poster with a scorpion's portrait can go up on a townsperson's wall; taking it down gives the world the quest
+  and the Emperor Scorpion (an Infernal Cogscorpion) roams one of eight places a day. Its death completes the quest and reveals
+  **The Dose Makes the Poison** (2 knowledge points): Poisoned and Venom on enemies you strike deal double damage, and your own
+  Poisoned, Venom and Infused Poison deal double to you. The first quest keeps its saves (its flags and keys by their 0.16.0 names).
+- Balance rows: `weapons.csv` (CactiWhip, Stingwhip, Stingspear), `accessories.csv` (Deathsting), `npcs.csv` (ArmoredBeetle,
+  EmperorScorpion, the Cogscorpion row's biome corrected), `armor.csv` (Brass), `research.csv`. Proofs:
+  `docs/media/2026-12-14_npc-armored-beetle.gif`, `_weapon-desert-whips.gif`, `_weapon-stingspear.gif`,
+  `_armor-tyrant-cape-drips.gif`, `_items-0-38-0.png` (`tools/sim/update_0_38_0_sim.py`).
+
+## 0.37.5 (2026-12-14)
+
+- Lava Slimes no longer spill lava when they die.
+- The Cogspring Sword recipe now consumes one Flintsword with the existing ingredients.
+- Nearby Mech Army invasions use Trash-Tr0m's music.
+
+## 0.37.4 (2026-12-14)
+
+- Jadey can be summoned before Skeletron, either at the sealed Jade Vault or with Jade Incense for a rematch. Her increased stats remain in effect.
+
+## 0.37.3 (2026-12-14)
+
+- Tar Whip moves to T4 power with 35 base damage. Jade-shaper Whip rises to 36 base damage.
+- Jadey now requires Skeletron's defeat. Her solo Expert life rises to 16,500, defense to 16, rope dart damage to 100, and jade laser damage to 32 per beam.
+
 ## 0.37.2 (2026-12-12)
 
 - **The Nagas redrawn** (user: "rework the design to match the prompt model as close as possible as a base model and then

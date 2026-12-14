@@ -40,6 +40,7 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 		protected override Asset<Texture2D> NearSheet => jadeNear;
 		protected override Asset<Texture2D> GlowSheet => jadeGlow;
 		protected override IBestiaryInfoElement BestiaryBiome => ModContent.GetInstance<CoghavenBiome>().ModBiomeBestiaryInfoElement;
+		protected override bool HuntsNagas => false;                // Jadey's minion stays on the players
 
 		protected override void LoadSheets() {
 			jadeFar = DepthLayers.RequestOptional(Texture + "_Far");

@@ -1,4 +1,5 @@
 using Cogpunk.Content.Secrets.Backgrounds;
+using Cogpunk.Content.Secrets.Water;
 using Cogpunk.Core.UI;
 using Terraria;
 using Terraria.ModLoader;
@@ -8,7 +9,8 @@ namespace Cogpunk.Content.Secrets
 	/// <summary>
 	/// The Fundamental Ruins. Built by <see cref="Generation.FundamentalRuinsPass"/>. Active in its box (<see
 	/// cref="FundamentalRuinsSystem.Contains"/>, O(1)); entering shows the biome title to the local player. High
-	/// priority: it sits in the caverns, among other underground biomes, and wins over them.
+	/// priority: it sits in the caverns, among other underground biomes, and wins over them. Its water is a light cyan (<see
+	/// cref="RuinsWaterStyle"/>, 0.40.0).
 	/// </summary>
 	public class FundamentalRuinsBiome : ModBiome
 	{
@@ -23,6 +25,8 @@ namespace Cogpunk.Content.Secrets
 		public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
 
 		public override ModUndergroundBackgroundStyle UndergroundBackgroundStyle => ModContent.GetInstance<FundamentalRuinsBackgroundStyle>();
+
+		public override ModWaterStyle WaterStyle => ModContent.GetInstance<RuinsWaterStyle>();
 
 		public override bool IsBiomeActive(Player player) => FundamentalRuinsSystem.Contains(player.Center);
 

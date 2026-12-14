@@ -14,7 +14,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Jadey
 {
 	/// <summary>
-	/// How Jadey wakes: right-clicking the sealed Jade Vault (<see cref="CoghavenChestTile"/>, style 2) before her
+	/// Right-clicking the sealed Jade Vault (<see cref="CoghavenChestTile"/>, style 2) wakes Jadey before her
 	/// first defeat. She appears <see cref="SpawnRows"/> tiles over the vault, in the middle of the arena, and plays
 	/// her intro.
 	/// <para>Tile reads bounds-checked; packet fields are shorts, validated.</para>

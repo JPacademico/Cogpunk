@@ -56,6 +56,28 @@ namespace Cogpunk.Content.Secrets.Nagas
 		/// <summary>Ticks since it appeared (client-side, visual: the arrival shimmer).</summary>
 		protected ref float Age => ref NPC.localAI[3];
 
+		/// <summary>The rival enemy it fights, as its index + 1 (0: none), set by the server (<see cref="ChooseAim"/>; synced).</summary>
+		protected ref float RivalSlot => ref NPC.ai[3];
+
+		/// <summary>
+		/// Every side, once a tick after <c>Retarget</c> (0.38.0, the feud: <see cref="NagaFeud"/>): what it goes for. The server
+		/// picks every <see cref="GridWalkerNPC.RetargetInterval"/> ticks (or when its rival is gone): with a living player within
+		/// <see cref="NagaFeud.PlayerPriorityRange"/> no rival at all ("prioritize the players"), else the nearest rival within
+		/// <see cref="NagaFeud.RivalRange"/>, kept in <see cref="RivalSlot"/>. Every side then aims at that rival while it lives,
+		/// else at its player target, so the walk follows synced data only.
+		/// </summary>
+		protected AimTarget ChooseAim() {
+			if (IsAuthority && (Timer % RetargetInterval == 1f || (RivalSlot > 0f && NagaFeud.RivalAt((int)RivalSlot - 1) == null))) {
+				int rival = NagaFeud.PlayerNear(NPC.Center) ? -1 : NagaFeud.NearestRival(NPC.Center, NagaFeud.RivalRange);
+				if (rival + 1 != (int)RivalSlot) {
+					RivalSlot = rival + 1;
+					NPC.netUpdate = true;
+				}
+			}
+			NPC rivalNpc = RivalSlot > 0f ? NagaFeud.RivalAt((int)RivalSlot - 1) : null;
+			return rivalNpc != null ? AimTarget.Of(rivalNpc) : AimTarget.Of(Target);
+		}
+
 		protected override void LoadSheets() {
 			FarField = DepthLayers.RequestOptional(Texture + "_Far");
 			NearField = DepthLayers.RequestOptional(Texture + "_Near");

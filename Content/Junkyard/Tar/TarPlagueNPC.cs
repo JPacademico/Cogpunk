@@ -1,3 +1,4 @@
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -47,7 +48,7 @@ namespace Cogpunk.Content.Junkyard.Tar
 			}
 			// 72 fifths: 15 on two ticks of every five, 14 on the other three (14.4 a tick on average: 7.2 life a second)
 			int loss = LifeRegenLossFifths / 5 + (Main.GameUpdateCount % 5 < (uint)(LifeRegenLossFifths % 5) ? 1 : 0);
-			npc.lifeRegen -= loss;
+			npc.lifeRegen -= loss * PoisonDose.Factor(npc);             // 0.40.0: a poison's dose
 			if (npc.onFire) {
 				npc.lifeRegen -= OnFireLifeRegen;                 // x2: vanilla's own burn taken again
 			}

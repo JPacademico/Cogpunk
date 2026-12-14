@@ -13,20 +13,25 @@ namespace Cogpunk.Content.Mechanist
 {
 	/// <summary>
 	/// Steam dash learned through the <see cref="ResearchNodes.SteamDash"/> skill.
-	/// <para>Hostile projectiles are checked on the hit player's own client (decompiled <c>Projectile.Damage</c>),
-	/// so the i-frames need no sync.</para>
+	/// <para>0.40.0 (user: "the steam dash should now dont cost steam but have a cooldown of 5 seconds. make so it gives i frames and
+	/// can go through projectiles and enemies (the eye frames end before the ending of the dash, so it isnt broken)"): free, <see
+	/// cref="CooldownTicks"/> between dashes, and for its first <see cref="IFrameTicks"/> of <see cref="DashTicks"/> ticks no enemy
+	/// and no projectile can hit its user (<see cref="CanBeHitByNPC"/>, <see cref="CanBeHitByProjectile"/>), so it passes through
+	/// bodies and shots; its last ticks are open again, and a body met then hits and ends it (<see cref="OnHitByNPC"/>). It still
+	/// refuses while the boiler is overheated (the overheat's own penalty).</para>
+	/// <para>Contact and hostile projectiles are checked on the hit player's own client (decompiled <c>Player.Update</c> and
+	/// <c>Projectile.Damage</c>), so the i-frames need no sync.</para>
 	/// </summary>
 	public sealed class SteamDashPlayer : ModPlayer
 	{
 		private const string LegacyManualKey = "CogpunkerManual";
 		public const int SkillSteamMax = 5;
-		public const int SteamCost = 5;
-		public const int CooldownTicks = 240;
+		public const int CooldownTicks = 300;             // 0.40.0 (user): "a cooldown of 5 seconds" (was 4 s and 5 steam)
 		public const int DashTicks = 12;
+		public const int IFrameTicks = 8;                 // 0.40.0: the first 8 of the 12 ticks ("the eye frames end before the ending of the dash")
 		public const int DashDistance = 164;              // 12 ticks at the old 15 px/tick, minus one 16 px tile
 		public const float DashSpeed = DashDistance / (float)DashTicks;
 		public const float EndSpeedFactor = 0.55f;        // the speed it keeps when the burst ends
-		public const int ProjectileGraceTicks = 6;
 		public const int DoubleTapWindow = 15;            // ticks (ExampleDashPlayer)
 		private const int TapRight = 2, TapLeft = 3;      // doubleTapCardinalTimer indices
 
@@ -37,7 +42,7 @@ namespace Cogpunk.Content.Mechanist
 		public int DashDirection { get; private set; } = 1;
 		public int Cooldown { get; private set; }
 
-		private int graceTimer;
+		private int iFrames;
 		private int clickTimer;
 		private int tapDirection;
 		private bool keyPressed;
@@ -106,10 +111,9 @@ namespace Cogpunk.Content.Mechanist
 			if (dir == 0) {
 				return;
 			}
-			SteamPlayer steam = Player.GetModPlayer<SteamPlayer>();
-			if (steam.Overheated || !steam.TrySpendFlat(SteamCost)) {
+			if (Player.GetModPlayer<SteamPlayer>().Overheated) {
 				if (!Main.dedServ) {
-					SoundEngine.PlaySound(SoundID.MenuTick with { Pitch = -0.6f }, Player.Center);   // a dry click: not enough steam
+					SoundEngine.PlaySound(SoundID.MenuTick with { Pitch = -0.6f }, Player.Center);   // a dry click: the boiler is overheated
 				}
 				clickTimer = 20;                             // no click spam
 				return;
@@ -126,7 +130,7 @@ namespace Cogpunk.Content.Mechanist
 		internal void StartDash(int dir) {
 			DashDirection = dir >= 0 ? 1 : -1;
 			DashTimer = DashTicks;
-			graceTimer = DashTicks + ProjectileGraceTicks;
+			iFrames = IFrameTicks;
 			Cooldown = CooldownTicks;
 			Player.direction = DashDirection;
 			if (!Main.dedServ) {
@@ -144,8 +148,8 @@ namespace Cogpunk.Content.Mechanist
 					Player.velocity.X *= EndSpeedFactor;
 				}
 			}
-			if (graceTimer > 0) {
-				graceTimer--;
+			if (iFrames > 0) {
+				iFrames--;
 			}
 			if (Cooldown > 0) {
 				Cooldown--;
@@ -155,17 +159,23 @@ namespace Cogpunk.Content.Mechanist
 			}
 		}
 
+		/// <summary>The dash's i-frames: no shot lands while they last.</summary>
 		public override bool CanBeHitByProjectile(Projectile proj) {
-			return graceTimer <= 0;
+			return iFrames <= 0;
+		}
+
+		/// <summary>The dash's i-frames: no body hits while they last, so the dash runs on through it.</summary>
+		public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) {
+			return iFrames <= 0;
 		}
 
 		public override void OnHitByNPC(NPC npc, Player.HurtInfo hurtInfo) {
-			DashTimer = 0;                                   // it hit a body: the knockback takes over
+			DashTimer = 0;                                   // a body met after the i-frames: the knockback takes over
 		}
 
 		public override void UpdateDead() {
 			DashTimer = 0;
-			graceTimer = 0;
+			iFrames = 0;
 		}
 
 		public override void FrameEffects() {

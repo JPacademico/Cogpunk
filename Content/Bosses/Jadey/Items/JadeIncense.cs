@@ -38,7 +38,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Items
 			itemGroup = ContentSamples.CreativeHelper.ItemGroup.BossSpawners;
 		}
 
-		/// <summary>Only in a vault's hall, and only while she isn't here.</summary>
+		/// <summary>Inside a vault's hall while Jadey is absent.</summary>
 		public override bool CanUseItem(Player player) {
 			return !NPC.AnyNPCs(ModContent.NPCType<Jadey>()) && JadeySummon.FindVault(player, out _, out _);
 		}

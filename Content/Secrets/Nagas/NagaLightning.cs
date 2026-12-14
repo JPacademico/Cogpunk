@@ -57,9 +57,28 @@ namespace Cogpunk.Content.Secrets.Nagas
 		public override bool? CanDamage() => false;
 		public override bool ShouldUpdatePosition() => false;
 
-		private Player Target() {
+		/// <summary><c>ai[0]</c> for a target: a player's index, or an NPC's as -(index + 1) (0.38.0: the feud's rivals).</summary>
+		public static float EncodeTarget(AimTarget target) => target.IsPlayer ? target.Index : -(target.Index + 1);
+
+		/// <summary>Where its target stands and how it moves: a living player, or a living NPC (encoded negative); false when gone.</summary>
+		private bool TryTarget(out Vector2 centre, out Vector2 velocity) {
 			int i = (int)TargetIndex;
-			return i >= 0 && i < Main.maxPlayers && Main.player[i].active && !Main.player[i].dead ? Main.player[i] : null;
+			centre = velocity = Vector2.Zero;
+			if (i >= 0) {
+				if (i >= Main.maxPlayers || !Main.player[i].active || Main.player[i].dead) {
+					return false;
+				}
+				centre = Main.player[i].Center;
+				velocity = Main.player[i].velocity;
+				return true;
+			}
+			int n = -i - 1;
+			if (n < 0 || n >= Main.maxNPCs || !Main.npc[n].active || Main.npc[n].life <= 0) {
+				return false;
+			}
+			centre = Main.npc[n].Center;
+			velocity = Main.npc[n].velocity;
+			return true;
 		}
 
 		/// <summary>The tick (of its age) the k-th ray fires.</summary>
@@ -70,13 +89,10 @@ namespace Cogpunk.Content.Secrets.Nagas
 			int age = (int)Age;
 			if (Main.netMode != NetmodeID.MultiplayerClient) {
 				for (int k = 0; k < Rays; k++) {
-					if (age == FireTick(k) - AimTicks) {
-						Player target = Target();
-						if (target != null) {
-							Vector2 to = target.Center + target.velocity * 6f - Projectile.Center;   // a little ahead of a runner
-							AimAngle = to.ToRotation();
-							Projectile.netUpdate = true;
-						}
+					if (age == FireTick(k) - AimTicks && TryTarget(out Vector2 centre, out Vector2 velocity)) {
+						Vector2 to = centre + velocity * 6f - Projectile.Center;   // a little ahead of a runner
+						AimAngle = to.ToRotation();
+						Projectile.netUpdate = true;
 					}
 					if (age == FireTick(k) && AimAngle != NoAim) {
 						Vector2 dir = AimAngle.ToRotationVector2();

@@ -728,9 +728,11 @@ namespace Cogpunk.Content.Research
 				|| ModContent.GetInstance<MetalCactusSystem>().CanDiscover(Player))) {
 				DiscoverSecret(secret);
 			}
-			ResearchNode trio = ResearchNodes.Get(ResearchNodes.TrioParadaDura);
-			if (trio != null && !Has(trio) && Secrets.Wanted.WantedPosterSystem.Taken) {
-				DiscoverSecret(trio);                                // the poster was taken in this world (by anyone, before or since)
+			foreach (Secrets.Wanted.WantedQuest quest in Secrets.Wanted.WantedPosterSystem.Quests) {
+				ResearchNode record = ResearchNodes.Get(quest.NodeName);
+				if (record != null && !Has(record) && quest.Taken) {
+					DiscoverSecret(record);                          // its poster was taken in this world (by anyone, before or since)
+				}
 			}
 			ResearchNode wish = ResearchNodes.Get(ResearchNodes.MakeAWish);
 			if (wish != null && !Has(wish) && Coghaven.MakeAWishSystem.FoundPond(Player)) {

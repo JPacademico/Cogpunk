@@ -1,0 +1,536 @@
+{
+ "nodes": [
+  {
+   "id": "docs_media_2026_12_09_accessory_honey_gelly_image",
+   "label": "Honey Gelly accessory sprite on dark and light backgrounds",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_accessory-honey-gelly.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_09_items_0_31_0_image",
+   "label": "0.31.0 item sprites: Jade Macuahuitl, Macuahuitl, Cogspring Bow, Scrappy Bow, Mechanist Emblem",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_items-0.31.0.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_09_research_calcified_bone_image",
+   "label": "Calcified research: hurt throws a bone that hovers 3 s and heals 10",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-calcified-bone.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_09_research_jade_coin_chain_image",
+   "label": "Artifacts research tab: Jade Coin -> Jademancy 1 -> Green Target -> Jademancy 2 chain",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-jade-coin-chain.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_09_research_usurper_bees_image",
+   "label": "Usurper research: a bee every 90 ticks while in combat, scaled by strongest class",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-usurper-bees.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_09_weapon_cogspring_bow_image",
+   "label": "Cogspring Bow 3-arrow burst, 6 ticks apart, 14-tick reload",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-cogspring-bow.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_09_weapon_cogspring_whip_image",
+   "label": "Cogspring Whip fires one randomly sized cog per enemy hit",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-cogspring-whip.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_09_weapon_macuahuitl_slams_image",
+   "label": "Macuahuitl and Jade Macuahuitl slam swings like the Metal Wrench",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-macuahuitl-slams.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_10_research_jade_nova_image",
+   "label": "Jade Nova burst turns enemies within 20 tiles to jade (JadeNova.fxc shader, 120 s recharge)",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_research-jade-nova.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_10_summon_jade_behemoth_frames_image",
+   "label": "Jade Behemoth reference concept and animation frames (idle, leap, charge, fire, cool) with glow layer",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_summon-jade-behemoth-frames.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_10_summon_jade_behemoth_image",
+   "label": "Jade Behemoth summon lands behind owner and fires a 5 s beam",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_summon-jade-behemoth.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_10_weapon_jade_glaive_forms_image",
+   "label": "Jade Demon Glaive infused form: hits on a cursed enemy share half damage to other cursed enemies",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_weapon-jade-glaive-forms.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "docs_media_2026_12_10_weapon_jade_glaive_forms_image",
+   "label": "Glaive forms sheet: base/Jade Demon/Fellflame inventory, research icons, fell crescent, throw fan, jade beam, infused glow",
+   "file_type": "image",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_weapon-jade-glaive-forms.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "honey_gelly_accessory",
+   "label": "Honey Gelly accessory",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_accessory-honey-gelly.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "calcified_bone_heal",
+   "label": "Calcified bone heal research node",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-calcified-bone.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "jade_coin_research_chain",
+   "label": "Jade Coin research chain (Jademancy)",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-jade-coin-chain.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "usurper_bees",
+   "label": "Usurper bees in-combat summon",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-usurper-bees.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "cogspring_bow_burst",
+   "label": "Cogspring Bow burst fire",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-cogspring-bow.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "cogspring_whip_cogs",
+   "label": "Cogspring Whip cog-on-hit",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-cogspring-whip.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "macuahuitl_slam_swing",
+   "label": "Macuahuitl SlamSwing",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-macuahuitl-slams.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "mechanist_emblem",
+   "label": "Mechanist Emblem",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_items-0.31.0.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "jade_nova",
+   "label": "Jade Nova shader burst",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_research-jade-nova.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "jade_behemoth_summon",
+   "label": "Jade Behemoth summon",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_summon-jade-behemoth-frames.png",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  },
+  {
+   "id": "jade_demon_glaive_forms",
+   "label": "Jade Demon / Fellflame glaive forms",
+   "file_type": "concept",
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_weapon-jade-glaive-forms.gif",
+   "source_location": null,
+   "source_url": null,
+   "captured_at": null,
+   "author": null,
+   "contributor": null
+  }
+ ],
+ "edges": [
+  {
+   "source": "docs_media_2026_12_09_accessory_honey_gelly_image",
+   "target": "honey_gelly_accessory",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_accessory-honey-gelly.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_research_calcified_bone_image",
+   "target": "calcified_bone_heal",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-calcified-bone.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_research_jade_coin_chain_image",
+   "target": "jade_coin_research_chain",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-jade-coin-chain.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_research_usurper_bees_image",
+   "target": "usurper_bees",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-usurper-bees.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_weapon_cogspring_bow_image",
+   "target": "cogspring_bow_burst",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-cogspring-bow.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_items_0_31_0_image",
+   "target": "cogspring_bow_burst",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_items-0.31.0.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_weapon_cogspring_whip_image",
+   "target": "cogspring_whip_cogs",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-cogspring-whip.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_weapon_macuahuitl_slams_image",
+   "target": "macuahuitl_slam_swing",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-macuahuitl-slams.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_items_0_31_0_image",
+   "target": "macuahuitl_slam_swing",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_items-0.31.0.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_items_0_31_0_image",
+   "target": "mechanist_emblem",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_items-0.31.0.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_research_jade_nova_image",
+   "target": "jade_nova",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_research-jade-nova.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_summon_jade_behemoth_frames_image",
+   "target": "jade_behemoth_summon",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_summon-jade-behemoth-frames.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_summon_jade_behemoth_image",
+   "target": "jade_behemoth_summon",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_summon-jade-behemoth.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_research_jade_nova_image",
+   "target": "jade_behemoth_summon",
+   "relation": "references",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_research-jade-nova.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_weapon_jade_glaive_forms_image",
+   "target": "jade_demon_glaive_forms",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_weapon-jade-glaive-forms.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_weapon_jade_glaive_forms_image",
+   "target": "jade_demon_glaive_forms",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_weapon-jade-glaive-forms.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_summon_jade_behemoth_frames_image",
+   "target": "docs_media_2026_12_10_summon_jade_behemoth_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_summon-jade-behemoth-frames.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_weapon_jade_glaive_forms_image",
+   "target": "docs_media_2026_12_10_weapon_jade_glaive_forms_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.95,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_weapon-jade-glaive-forms.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_items_0_31_0_image",
+   "target": "docs_media_2026_12_09_weapon_cogspring_bow_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_items-0.31.0.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_items_0_31_0_image",
+   "target": "docs_media_2026_12_09_weapon_macuahuitl_slams_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_items-0.31.0.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_10_research_jade_nova_image",
+   "target": "docs_media_2026_12_10_summon_jade_behemoth_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.75,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_research-jade-nova.gif",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_research_jade_coin_chain_image",
+   "target": "docs_media_2026_12_10_summon_jade_behemoth_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.65,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_research-jade-coin-chain.png",
+   "source_location": null,
+   "weight": 1.0
+  },
+  {
+   "source": "docs_media_2026_12_09_weapon_cogspring_bow_image",
+   "target": "docs_media_2026_12_09_weapon_cogspring_whip_image",
+   "relation": "conceptually_related_to",
+   "confidence": "INFERRED",
+   "confidence_score": 0.65,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_weapon-cogspring-bow.gif",
+   "source_location": null,
+   "weight": 1.0
+  }
+ ],
+ "hyperedges": [
+  {
+   "id": "release_0_31_0_proofs",
+   "label": "0.31.0 batch proofs (2026-12-09)",
+   "nodes": [
+    "docs_media_2026_12_09_accessory_honey_gelly_image",
+    "docs_media_2026_12_09_items_0_31_0_image",
+    "docs_media_2026_12_09_research_calcified_bone_image",
+    "docs_media_2026_12_09_research_jade_coin_chain_image",
+    "docs_media_2026_12_09_research_usurper_bees_image",
+    "docs_media_2026_12_09_weapon_cogspring_bow_image",
+    "docs_media_2026_12_09_weapon_cogspring_whip_image",
+    "docs_media_2026_12_09_weapon_macuahuitl_slams_image"
+   ],
+   "relation": "participate_in",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-09_items-0.31.0.png"
+  },
+  {
+   "id": "jade_coin_chain_proofs",
+   "label": "Jade Coin chain proofs",
+   "nodes": [
+    "docs_media_2026_12_09_research_jade_coin_chain_image",
+    "docs_media_2026_12_10_research_jade_nova_image",
+    "docs_media_2026_12_10_summon_jade_behemoth_image",
+    "docs_media_2026_12_10_summon_jade_behemoth_frames_image"
+   ],
+   "relation": "participate_in",
+   "confidence": "INFERRED",
+   "confidence_score": 0.75,
+   "source_file": "C:\\tML\\ModSources\\Cogpunk\\docs\\media\\2026-12-10_research-jade-nova.gif"
+  }
+ ],
+ "input_tokens": 0,
+ "output_tokens": 0
+}

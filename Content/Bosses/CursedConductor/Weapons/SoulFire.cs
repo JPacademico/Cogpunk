@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.OldBrassTown.Accessories;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -163,7 +164,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 				}
 			}
 			if (ValidTarget(Target)) {
-				Vector2 want = (Main.npc[Target].Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * ChaseSpeed;
+				Vector2 want = (StarPlatinumHoming.AimPoint(Projectile, Main.npc[Target]) - Projectile.Center).SafeNormalize(Vector2.UnitY) * ChaseSpeed;
 				Projectile.velocity = Vector2.Lerp(Projectile.velocity, want, Turn);
 				if (age < MaxChaseAge && Projectile.timeLeft < ChaseHold) {
 					Projectile.timeLeft = ChaseHold;          // it never runs out mid-chase (every side: the target is synced)

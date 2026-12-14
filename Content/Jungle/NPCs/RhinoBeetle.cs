@@ -30,9 +30,10 @@ namespace Cogpunk.Content.Jungle.NPCs
 	/// once over them. The charge hits for x<see cref="ChargeDamageMultiplier"/> its contact damage. Heavy armour:
 	/// <see cref="Defense"/> defense, and it shrugs off most knockback (<see cref="KnockbackResist"/>).
 	/// <para><c>ai[0]</c>/<c>ai[1]</c> state and timer, <c>ai[2]</c> the charge's direction (locked by the server
-	/// with the state change), <c>ai[3]</c> the charge's cooldown; the server decides every change (its stuck count
-	/// and flight cooldown are server-only); every side runs the movement, gravity and contact damage from the
-	/// synced state.</para>
+	/// with the state change), <c>ai[3]</c> the charge's cooldown, the Naga it hunts in the extra AI (0.38.0, <see
+	/// cref="HuntsNagas"/>: while no player is near it goes for the nearest Naga in the same way); the server decides every
+	/// change (its stuck count and flight cooldown are server-only); every side runs the movement, gravity and contact damage
+	/// from the synced state.</para>
 	/// </summary>
 	public class RhinoBeetle : GridWalkerNPC
 	{
@@ -99,11 +100,19 @@ namespace Cogpunk.Content.Jungle.NPCs
 		protected virtual void OnBeetleHit(Player target) {
 		}
 
+		/// <summary>
+		/// It goes for a Naga while no player is near (0.38.0, user: "Other enemies also attack nagas"; <see
+		/// cref="Secrets.Nagas.NagaFeud"/>): the same crawl, brace, charge and flight at the Naga, its ram hurting it through the
+		/// feud's touch. False for a boss's minion.
+		/// </summary>
+		protected virtual bool HuntsNagas => true;
+
 		private Phase CurrentPhase => (Phase)State;
 		private ref float ChargeDir => ref NPC.ai[2];
 		private ref float Cooldown => ref NPC.ai[3];
 		private float targetX;
 		private int stuck, flyCooldown;                                        // server-only
+		private int prey = -1;                                                 // the Naga it hunts (the server's; sent in the extra AI)
 
 		protected override int CellWidth => R.CellWidth;
 		protected override int CellHeight => R.CellHeight;
@@ -181,9 +190,9 @@ namespace Cogpunk.Content.Jungle.NPCs
 				flyCooldown--;
 			}
 			Retarget();
-			Player target = Target;
-			float dx = target != null ? target.Center.X - NPC.Center.X : 0f;
-			int dir = target != null ? (dx >= 0f ? 1 : -1) : (NPC.direction == 0 ? -1 : NPC.direction);
+			AimTarget target = ChooseAim();
+			float dx = target.Valid ? target.Center.X - NPC.Center.X : 0f;
+			int dir = target.Valid ? (dx >= 0f ? 1 : -1) : (NPC.direction == 0 ? -1 : NPC.direction);
 			// from the synced state, on every side (defDamage holds the mode-scaled contact damage)
 			NPC.damage = Ramming ? (int)(NPC.defDamage * ChargeDamageMultiplier) : (CurrentPhase == Phase.Dazed ? 0 : NPC.defDamage);
 			NPC.knockBackResist = Ramming ? 0f : Resist;
@@ -262,12 +271,40 @@ namespace Cogpunk.Content.Jungle.NPCs
 			}
 		}
 
+		/// <summary>
+		/// Every side, once a tick after <c>Retarget</c>: its player target, or the Naga it hunts (<see cref="HuntsNagas"/>). The
+		/// server picks every <see cref="GridWalkerNPC.RetargetInterval"/> ticks (or when the Naga is gone): no prey while a living
+		/// player is within <see cref="Secrets.Nagas.NagaFeud.PlayerPriorityRange"/>, else the nearest Naga within <see
+		/// cref="Secrets.Nagas.NagaFeud.RivalRange"/>, sent in the extra AI; every side then aims at that Naga while it lives.
+		/// </summary>
+		private AimTarget ChooseAim() {
+			if (HuntsNagas && IsAuthority && (Timer % RetargetInterval == 1f || (prey >= 0 && Secrets.Nagas.NagaFeud.NagaAt(prey) == null))) {
+				int next = Secrets.Nagas.NagaFeud.PlayerNear(NPC.Center) ? -1
+					: Secrets.Nagas.NagaFeud.NearestNaga(NPC.Center, Secrets.Nagas.NagaFeud.RivalRange);
+				if (next != prey) {
+					prey = next;
+					NPC.netUpdate = true;
+				}
+			}
+			NPC naga = prey >= 0 ? Secrets.Nagas.NagaFeud.NagaAt(prey) : null;
+			return naga != null ? AimTarget.Of(naga) : AimTarget.Of(Target);
+		}
+
+		public override void SendExtraAI(System.IO.BinaryWriter writer) {
+			writer.Write((short)prey);
+		}
+
+		public override void ReceiveExtraAI(System.IO.BinaryReader reader) {
+			int read = reader.ReadInt16();
+			prey = read >= 0 && read < Main.maxNPCs ? read : -1;
+		}
+
 		/// <summary>Crawls after the target; the server starts a brace when the target is level and in sight, or a take-off when
 		/// the target is far above it or a wall has stopped it a while.</summary>
-		private void Crawl(Player target, float dx, int dir) {
-			Run(target != null ? dir : 0, CrawlSpeed, CrawlAccel, JumpSpeed);
+		private void Crawl(AimTarget target, float dx, int dir) {
+			Run(target.Valid ? dir : 0, CrawlSpeed, CrawlAccel, JumpSpeed);
 			FaceMotion(dir);
-			if (!IsAuthority || target == null) {
+			if (!IsAuthority || !target.Valid) {
 				return;
 			}
 			// no headway: pressed against a wall it can't hop (Run's hops reset nothing here: they don't move it either)
@@ -279,7 +316,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 				return;
 			}
 			if (Grounded && Cooldown <= 0f && Math.Abs(dx) < ChargeRange && Math.Abs(dy) < ChargeHeight
-				&& Collision.CanHitLine(NPC.position, NPC.width, NPC.height, target.position, target.width, target.height)) {
+				&& Collision.CanHitLine(NPC.position, NPC.width, NPC.height, target.Position, target.Width, target.Height)) {
 				NPC.direction = NPC.spriteDirection = dir;
 				ChangeState((int)Phase.Brace);
 			}
@@ -288,10 +325,10 @@ namespace Cogpunk.Content.Jungle.NPCs
 		/// <summary>Straight along the locked direction, never turning; a wall at speed dazes it, a ram tosses the player and
 		/// ends it, overshooting the target (as it stood when the charge began) by <see cref="Overshoot"/> or running out of
 		/// time makes it skid (server).</summary>
-		private void DoCharge(Player target) {
+		private void DoCharge(AimTarget target) {
 			int dir = ChargeDir >= 0f ? 1 : -1;
 			if (Timer == 1f) {
-				targetX = target != null ? target.Center.X : NPC.Center.X + dir * ChargeRange;
+				targetX = target.Valid ? target.Center.X : NPC.Center.X + dir * ChargeRange;
 				if (!Main.dedServ) {
 					SoundEngine.PlaySound(Rush, NPC.Center);
 				}
@@ -312,7 +349,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 				}
 				return;
 			}
-			if (RammedSomeone()) {
+			if (RammedSomeone(target)) {
 				ChangeState((int)Phase.Toss);
 				return;
 			}
@@ -323,8 +360,8 @@ namespace Cogpunk.Content.Jungle.NPCs
 		}
 
 		/// <summary>Server: a ram ends the charge (the Mechanical Bull's test: player hitboxes as the server has them, a little
-		/// slack, since vanilla decides the contact hit on the hit player's own client).</summary>
-		private bool RammedSomeone() {
+		/// slack, since vanilla decides the contact hit on the hit player's own client; the hunted Naga's box too).</summary>
+		private bool RammedSomeone(AimTarget target) {
 			Rectangle box = NPC.Hitbox;
 			box.Inflate(4, 4);
 			foreach (Player player in Main.ActivePlayers) {
@@ -332,13 +369,13 @@ namespace Cogpunk.Content.Jungle.NPCs
 					return true;
 				}
 			}
-			return false;
+			return target.Valid && !target.IsPlayer && box.Intersects(target.Hitbox);
 		}
 
 		/// <summary>Flies towards a point <see cref="FlyHover"/> over the target (tile collision on); the server lands it once it
 		/// is over the target, when its time runs out or when the target is gone.</summary>
-		private void DoFly(Player target, int dir) {
-			Vector2 goal = target != null ? target.Center - new Vector2(0f, FlyHover) : NPC.Center + new Vector2(NPC.direction * 64f, -16f);
+		private void DoFly(AimTarget target, int dir) {
+			Vector2 goal = target.Valid ? target.Center - new Vector2(0f, FlyHover) : NPC.Center + new Vector2(NPC.direction * 64f, -16f);
 			Vector2 to = goal - NPC.Center;
 			Vector2 want = to.LengthSquared() > 64f ? to.SafeNormalize(Vector2.Zero) * FlySpeed : Vector2.Zero;
 			Vector2 step = want - NPC.velocity;
@@ -353,8 +390,8 @@ namespace Cogpunk.Content.Jungle.NPCs
 			if (!IsAuthority) {
 				return;
 			}
-			bool over = target != null && Math.Abs(target.Center.X - NPC.Center.X) < DropRangeX && NPC.Bottom.Y < target.Top.Y;
-			if (target == null || Timer >= FlyMaxTicks || (over && Timer > 30f)) {
+			bool over = target.Valid && Math.Abs(target.Center.X - NPC.Center.X) < DropRangeX && NPC.Bottom.Y < target.Top.Y;
+			if (!target.Valid || Timer >= FlyMaxTicks || (over && Timer > 30f)) {
 				ChangeState((int)Phase.Land);
 			}
 		}

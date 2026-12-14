@@ -19,8 +19,11 @@ namespace Cogpunk.Content.Coghaven.NPCs
 {
 	/// <summary>
 	/// Cogscorpion, an uncommon Underground Desert enemy built like a palace guardian, with bronze plates edged in
-	/// red lacquer, a jade head plate and a jade sting.
+	/// red lacquer, a jade head plate and a jade sting. It comes only after Skeletron (0.38.0).
 	/// <para>It skitters at its target and hurts by touch alone. Its sheet keeps the strike's frames, unused.</para>
+	/// <para>Its rare drop is the <see cref="Desert.Items.Deathsting"/> (1 in <see cref="DeathstingOdds"/>, 0.38.0); the world's first
+	/// kill of one opens the "Wanted: Emperor Scorpion" poster (<see cref="Secrets.Wanted.EmperorScorpionQuest"/>: vanilla's banner
+	/// kill count, kept with the world).</para>
 	/// <para>Vanilla's walker sync (ai[0]/ai[1], the template's state and timer).</para>
 	/// </summary>
 	public class Cogscorpion : GridWalkerNPC
@@ -28,6 +31,7 @@ namespace Cogpunk.Content.Coghaven.NPCs
 		public const int Life = 320, ContactDamage = 56, Defense = 10;
 		public const float WalkSpeed = 1.6f, WalkAccel = 0.08f, JumpSpeed = 6.5f;
 		public const int JadeOdds = 4, JadeMin = 1, JadeMax = 2;
+		public const int DeathstingOdds = 10;                // 0.40.0 (user: "dathsting is too rare, make it 1 in 10"; was 1 in 25)
 		public const float SpawnWeight = 0.12f;
 		public const float Value = 900f;
 
@@ -76,11 +80,13 @@ namespace Cogpunk.Content.Coghaven.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Gems.Items.Jade>(), JadeOdds, JadeMin, JadeMax));
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Desert.Items.Deathsting>(), DeathstingOdds));
 		}
 
+		/// <summary>Underground Desert caves, after Skeletron (0.38.0, user: "make so cogscorpions can only spawn after skeletron").</summary>
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) {
 			Point tile = new(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY);
-			return spawnInfo.DesertCave && tile.Y >= Main.worldSurface && !spawnInfo.PlayerInTown
+			return NPC.downedBoss3 && spawnInfo.DesertCave && tile.Y >= Main.worldSurface && !spawnInfo.PlayerInTown
 				&& !spawnInfo.Water && !spawnInfo.Invasion && !CoghavenSystem.ContainsTile(tile)
 				&& !OldBrassTown.OldBrassTownSystem.ContainsTile(tile)
 				? SpawnWeight : 0f;

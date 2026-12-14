@@ -17,98 +17,114 @@ using Terraria.ModLoader.IO;
 
 namespace Cogpunk.Content.Secrets.Wanted
 {
-	/// <summary>Where the wanted bandit is last seen: one a day (saved by name). The pre-Hardmode places a player can reach
-	/// after Skeletron, vanilla's and Cogpunk's.</summary>
+	/// <summary>Where a wanted target is last seen: one a day (saved by name). The places a player can reach after Skeletron,
+	/// vanilla's and Cogpunk's (append only: the byte goes over the network).</summary>
 	public enum WantedBiome : byte { Forest, Desert, Snow, Jungle, Ocean, Evil, Caverns, Mushroom, Coghaven, Junkyard, Westworld }
 
 	/// <summary>
-	/// The secret quest "Procurado: Trio Parada Dura" (0.16.0, user, 2026-12-03). The world's side of it:
+	/// The world's side of every "Wanted" quest (<see cref="WantedQuest"/>, the pattern since 0.38.0; first "Procurado: Trio Parada
+	/// Dura", 0.16.0, user, 2026-12-03):
 	/// <list type="bullet">
-	/// <item><b>The poster</b> (<see cref="WantedPosterTile"/>): once Skeletron is down, each dawn there is a 1 in <see
-	/// cref="PosterOdds"/> chance (my call for "spawns at random") that a small wanted poster is nailed to the wall of a town
-	/// NPC's house (a random housed townsperson; a 2x2 spot of empty tiles over house walls, above the room's floor, near its
-	/// home: <see cref="FindSpot"/>, a capped scan). Only one ever stands; it stays until someone right-clicks it, and never
-	/// comes back once taken.</item>
-	/// <item><b>Taking it</b> (the server, <see cref="Take"/>): the poster is gone (its tiles only: the wall stays), the quest
-	/// is the world's (<see cref="Taken"/>, a world flag sent with the world data), and every character in the world, now or
+	/// <item><b>The poster</b> (<see cref="WantedPosterTile"/>, its portrait the quest's <see cref="WantedQuest.Style"/>): each dawn,
+	/// for each quest whose poster isn't up and hasn't been taken, whose <see cref="WantedQuest.CanPost"/> holds, a 1 in <see
+	/// cref="WantedQuest.PosterOdds"/> chance that it is nailed to the wall of a town NPC's house (a random housed townsperson; a 2x2
+	/// spot of empty tiles over house walls, above the room's floor, near its home: <see cref="FindSpot"/>, a capped scan). It stays
+	/// until someone right-clicks it, and never comes back once taken.</item>
+	/// <item><b>Taking it</b> (the server, <see cref="Take"/>): the poster is gone (its tiles only: the wall stays), the quest is the
+	/// world's (<see cref="WantedQuest.Taken"/>, a world flag sent with the world data), and every character in the world, now or
 	/// joining later, finds it in the Secrets tab of their research (<c>ResearchPlayer</c>'s 30-tick check).</item>
-	/// <item><b>The chase</b>: the bandit leader is seen in one place a day (<see cref="Biome"/>, rolled at each dawn while
-	/// the quest runs, never the same twice in a row; sent with the world data); there he joins the spawns at 10% (<see
-	/// cref="WantedBandit"/>), never two at once.</item>
-	/// <item><b>The end</b> (<see cref="Complete"/>): his death finishes the quest for the world (<see cref="Done"/>); he
-	/// never spawns again, and the research node shows a green check.</item>
+	/// <item><b>The chase</b>: the target is seen in one of its quest's places a day (<see cref="WantedQuest.Biome"/>, rolled at each
+	/// dawn while the quest runs, never the same twice in a row; sent with the world data); there it joins the spawns (<see
+	/// cref="WantedQuest.TargetSpawnChance"/>), never two at once.</item>
+	/// <item><b>The end</b> (<see cref="Complete"/>): the target's death finishes the quest for the world (<see
+	/// cref="WantedQuest.Done"/>); it never spawns again, and the research node shows a green check.</item>
 	/// </list>
 	/// </summary>
 	public sealed class WantedPosterSystem : ModSystem
 	{
-		public const string TakenFlagName = "WantedPosterTaken", DoneFlagName = "TrioParadaDuraDone";
-		public const int PosterOdds = 2;
 		public const int SearchHalfWidth = 14, SearchUp = 12, FloorBelowMax = 6;   // tiles round a townsperson's home
 		public const int MaxHomesTried = 8;
 		public const float TakeReach = 12f * 16f;                                   // the server's check on a taker (lag included)
 		public const int BiomeCount = (int)WantedBiome.Westworld + 1;
 
-		private static int takenFlag = -1, doneFlag = -1;
-		private static Point poster;                                                // the top-left tile; (0, 0): none
-		private static byte biome;
-		private static bool wasDay, posterChecked;
+		/// <summary>Every Wanted quest, in poster-style order (append only: the style is saved in the placed tiles).</summary>
+		public static readonly WantedQuest[] Quests = { new TrioParadaDuraQuest(), new EmperorScorpionQuest() };
 
-		public static bool Taken => WorldFlagSystem.Get(takenFlag);
-		public static bool Done => WorldFlagSystem.Get(doneFlag);
-		public static bool QuestActive => Taken && !Done;
-		public static WantedBiome Biome => (WantedBiome)Math.Min(biome, (byte)(BiomeCount - 1));
-		public static bool PosterUp => poster != Point.Zero;
+		public static WantedQuest TrioParadaDura => Quests[0];
+		public static WantedQuest EmperorScorpion => Quests[1];
+
+		private static bool wasDay, postersChecked;
+
+		/// <summary>The quest whose poster has <paramref name="style"/>, or null.</summary>
+		public static WantedQuest OfStyle(int style) => style >= 0 && style < Quests.Length ? Quests[style] : null;
 
 		public override void Load() {
-			takenFlag = WorldFlagSystem.Register(TakenFlagName);
-			doneFlag = WorldFlagSystem.Register(DoneFlagName);
+			foreach (WantedQuest quest in Quests) {
+				quest.takenFlag = WorldFlagSystem.Register(quest.TakenFlagName);
+				quest.doneFlag = WorldFlagSystem.Register(quest.DoneFlagName);
+			}
 		}
 
 		public override void Unload() {
-			takenFlag = doneFlag = -1;
+			foreach (WantedQuest quest in Quests) {
+				quest.takenFlag = quest.doneFlag = -1;
+			}
 		}
 
 		public override void ClearWorld() {
-			poster = Point.Zero;
-			biome = 0;
+			foreach (WantedQuest quest in Quests) {
+				quest.poster = Point.Zero;
+				quest.place = 0;
+			}
 			wasDay = true;
-			posterChecked = false;
+			postersChecked = false;
 		}
 
 		public override void SaveWorldData(TagCompound tag) {
-			if (poster != Point.Zero) {
-				tag["WantedPosterX"] = poster.X;
-				tag["WantedPosterY"] = poster.Y;
+			foreach (WantedQuest quest in Quests) {
+				if (quest.poster != Point.Zero) {
+					tag[quest.SaveKey + "PosterX"] = quest.poster.X;
+					tag[quest.SaveKey + "PosterY"] = quest.poster.Y;
+				}
+				tag[quest.SaveKey + "Biome"] = quest.Biome.ToString();
 			}
-			tag["WantedBiome"] = Biome.ToString();
 		}
 
 		public override void LoadWorldData(TagCompound tag) {
-			poster = Point.Zero;
-			if (tag.ContainsKey("WantedPosterX")) {
-				Point p = new(tag.GetInt("WantedPosterX"), tag.GetInt("WantedPosterY"));
-				if (TileSafety.InWorld(p.X, p.Y) && TileSafety.InWorld(p.X + 1, p.Y + 1)) {
-					poster = p;
+			foreach (WantedQuest quest in Quests) {
+				quest.poster = Point.Zero;
+				string x = quest.SaveKey + "PosterX", y = quest.SaveKey + "PosterY", biome = quest.SaveKey + "Biome";
+				if (tag.ContainsKey(x) && tag.ContainsKey(y)) {
+					Point p = new(tag.GetInt(x), tag.GetInt(y));
+					if (TileSafety.InWorld(p.X, p.Y) && TileSafety.InWorld(p.X + 1, p.Y + 1)) {
+						quest.poster = p;
+					}
 				}
+				quest.place = tag.ContainsKey(biome) && Enum.TryParse(tag.GetString(biome), out WantedBiome saved) ? (byte)saved : (byte)0;
 			}
-			biome = tag.ContainsKey("WantedBiome") && Enum.TryParse(tag.GetString("WantedBiome"), out WantedBiome saved) ? (byte)saved : (byte)0;
 			wasDay = Main.dayTime;
 		}
 
 		public override void NetSend(BinaryWriter writer) {
-			writer.Write(biome);
+			foreach (WantedQuest quest in Quests) {
+				writer.Write(quest.place);
+			}
 		}
 
 		public override void NetReceive(BinaryReader reader) {
-			biome = (byte)Math.Min((int)reader.ReadByte(), BiomeCount - 1);
+			foreach (WantedQuest quest in Quests) {
+				quest.place = (byte)Math.Min((int)reader.ReadByte(), BiomeCount - 1);
+			}
 		}
 
-		/// <summary>Server or singleplayer, every tick: the saved poster checked once a world, and each dawn the day's roll.</summary>
+		/// <summary>Server or singleplayer, every tick: the saved posters checked once a world, and each dawn the day's rolls.</summary>
 		public override void PostUpdateWorld() {
-			if (!posterChecked) {
-				posterChecked = true;
-				if (poster != Point.Zero && !WantedPosterTile.IsPosterAt(poster.X, poster.Y)) {
-					poster = Point.Zero;                                            // gone some other way (another mod): it may come again
+			if (!postersChecked) {
+				postersChecked = true;
+				foreach (WantedQuest quest in Quests) {
+					if (quest.poster != Point.Zero && !WantedPosterTile.IsPosterAt(quest.poster.X, quest.poster.Y, quest.Style)) {
+						quest.poster = Point.Zero;                       // gone some other way (another mod): it may come again
+					}
 				}
 			}
 			bool day = Main.dayTime;
@@ -119,19 +135,19 @@ namespace Cogpunk.Content.Secrets.Wanted
 		}
 
 		private static void Dawn() {
-			if (QuestActive) {
-				RollBiome();
+			bool sync = false;
+			foreach (WantedQuest quest in Quests) {
+				if (quest.Active) {
+					quest.RollPlace();
+					sync = true;
+				}
+				if (!quest.Taken && quest.poster == Point.Zero && quest.CanPost && Main.rand.NextBool(Math.Max(1, quest.PosterOdds))) {
+					TryPlacePoster(quest);
+				}
+			}
+			if (sync) {
 				SyncWorld();
 			}
-			if (!Taken && poster == Point.Zero && NPC.downedBoss3 && Main.rand.NextBool(PosterOdds)) {
-				TryPlacePoster();
-			}
-		}
-
-		/// <summary>Server: a different place for the day (the quest's own clock).</summary>
-		private static void RollBiome() {
-			int next = Main.rand.Next(BiomeCount - 1);
-			biome = (byte)(next >= biome ? next + 1 : next);
 		}
 
 		private static void SyncWorld() {
@@ -141,11 +157,11 @@ namespace Cogpunk.Content.Secrets.Wanted
 		}
 
 		/// <summary>
-		/// Server: the poster on a random housed townsperson's wall (up to <see cref="MaxHomesTried"/> homes tried); false when no
-		/// home has room for it (the next dawn tries again).
+		/// Server: <paramref name="quest"/>'s poster on a random housed townsperson's wall (up to <see cref="MaxHomesTried"/> homes
+		/// tried); false when no home has room for it (the next dawn tries again).
 		/// </summary>
-		public static bool TryPlacePoster() {
-			if (Main.netMode == NetmodeID.MultiplayerClient || Taken || poster != Point.Zero) {
+		public static bool TryPlacePoster(WantedQuest quest) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || quest == null || quest.Taken || quest.poster != Point.Zero) {
 				return false;
 			}
 			int homes = 0;
@@ -164,7 +180,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 						continue;
 					}
 					if (FindSpot(npc.homeTileX, npc.homeTileY, out Point at)) {
-						Place(at);
+						Place(at, quest);
 						return true;
 					}
 					break;
@@ -219,19 +235,20 @@ namespace Cogpunk.Content.Secrets.Wanted
 			return false;
 		}
 
-		/// <summary>Server: writes the poster's four tiles (nothing was there: <see cref="Fits"/>) and sends them.</summary>
-		private static void Place(Point at) {
+		/// <summary>Server: writes the poster's four tiles in <paramref name="quest"/>'s style (nothing was there: <see cref="Fits"/>)
+		/// and sends them.</summary>
+		private static void Place(Point at, WantedQuest quest) {
 			ushort type = (ushort)ModContent.TileType<WantedPosterTile>();
 			for (int dy = 0; dy < 2; dy++) {
 				for (int dx = 0; dx < 2; dx++) {
 					Tile t = Main.tile[at.X + dx, at.Y + dy];
 					t.HasTile = true;
 					t.TileType = type;
-					t.TileFrameX = (short)(dx * 18);
+					t.TileFrameX = (short)(quest.Style * WantedPosterTile.StyleWidth + dx * 18);
 					t.TileFrameY = (short)(dy * 18);
 				}
 			}
-			poster = at;
+			quest.poster = at;
 			if (Main.netMode == NetmodeID.Server) {
 				NetMessage.SendTileSquare(-1, at.X, at.Y, 2, 2);
 			}
@@ -263,11 +280,15 @@ namespace Cogpunk.Content.Secrets.Wanted
 
 		/// <summary>
 		/// Server or singleplayer: the poster whose top-left is (<paramref name="left"/>, <paramref name="top"/>) is taken down by
-		/// <paramref name="taker"/>: its tiles cleared (the wall stays), the quest the world's, the day's place rolled, the world
+		/// <paramref name="taker"/>: its tiles cleared (the wall stays), its quest the world's, the day's place rolled, the world
 		/// data sent, the chat told.
 		/// </summary>
 		public static void Take(int left, int top, Player taker) {
-			if (Main.netMode == NetmodeID.MultiplayerClient || Taken || !WantedPosterTile.IsPosterAt(left, top)) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || !WantedPosterTile.StyleAt(left, top, out int style)) {
+				return;
+			}
+			WantedQuest quest = OfStyle(style);
+			if (quest == null || quest.Taken) {
 				return;
 			}
 			for (int dy = 0; dy < 2; dy++) {
@@ -278,21 +299,23 @@ namespace Cogpunk.Content.Secrets.Wanted
 			if (Main.netMode == NetmodeID.Server) {
 				NetMessage.SendTileSquare(-1, left, top, 2, 2);
 			}
-			poster = Point.Zero;
-			WorldFlagSystem.Flag(takenFlag) = true;
-			RollBiome();
+			if (quest.poster == new Point(left, top)) {
+				quest.poster = Point.Zero;
+			}
+			WorldFlagSystem.Flag(quest.takenFlag) = true;
+			quest.RollPlace();
 			SyncWorld();
-			Announce("Mods.Cogpunk.Secrets.Wanted.Taken", taker?.name ?? "");
+			Announce("Mods.Cogpunk.Secrets.Wanted." + quest.Key + ".Taken", taker?.name ?? "");
 		}
 
-		/// <summary>Server or singleplayer: the leader is dead; the quest is over for the world.</summary>
-		public static void Complete() {
-			if (Main.netMode == NetmodeID.MultiplayerClient || Done) {
+		/// <summary>Server or singleplayer: <paramref name="quest"/>'s target is dead; the quest is over for the world.</summary>
+		internal static void Complete(WantedQuest quest) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || quest == null || quest.Done) {
 				return;
 			}
-			WorldFlagSystem.Flag(doneFlag) = true;
+			WorldFlagSystem.Flag(quest.doneFlag) = true;
 			SyncWorld();
-			Announce("Mods.Cogpunk.Secrets.Wanted.Done", "");
+			Announce("Mods.Cogpunk.Secrets.Wanted." + quest.Key + ".Done", "");
 		}
 
 		private static void Announce(string key, string name) {
@@ -320,14 +343,10 @@ namespace Cogpunk.Content.Secrets.Wanted
 			WantedBiome.Westworld => player.InModBiome<OldBrassTownBiome>(),
 			_ => false,
 		};
-
-		/// <summary>"Last seen at: ..." (the research node's line while the quest runs).</summary>
-		public static string LastSeenText() => Language.GetTextValue("Mods.Cogpunk.Secrets.Wanted.LastSeen",
-			Language.GetTextValue("Mods.Cogpunk.Secrets.Wanted.Biomes." + Biome));
 	}
 
 	/// <summary>Client -> server: "I took the poster whose top-left is here." Checked: the sender alive and within <see
-	/// cref="WantedPosterSystem.TakeReach"/>, the tile the poster's top-left.</summary>
+	/// cref="WantedPosterSystem.TakeReach"/>, the tile a poster's top-left (any quest's: the server reads the style from it).</summary>
 	public sealed class WantedPosterPacket : CogpunkPacket
 	{
 		public void Send(int left, int top) {
@@ -346,7 +365,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 				return;
 			}
 			Player player = Main.player[sender];
-			if (!player.active || player.dead || !WantedPosterTile.IsPosterAt(left, top)) {
+			if (!player.active || player.dead || !WantedPosterTile.StyleAt(left, top, out _)) {
 				return;
 			}
 			Vector2 centre = new(left * 16f + 16f, top * 16f + 16f);

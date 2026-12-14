@@ -1,3 +1,4 @@
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
@@ -66,8 +67,9 @@ namespace Cogpunk.Content.Junkyard.Tar
 				return;
 			}
 			tickTimer = 0;
-			Player.statLife -= TickDamage;
-			CombatText.NewText(Player.Hitbox, CombatText.LifeRegen, TickDamage, dramatic: false, dot: true);
+			int dealt = TickDamage * PoisonDose.Factor(Player);         // 0.40.0: a poison's dose
+			Player.statLife -= dealt;
+			CombatText.NewText(Player.Hitbox, CombatText.LifeRegen, dealt, dramatic: false, dot: true);
 			if (Player.statLife <= 0 && Player.whoAmI == Main.myPlayer) {
 				Player.KillMe(PlayerDeathReason.ByCustomReason(deathMessage.ToNetworkText(Player.name)), 10.0, 0);
 			}

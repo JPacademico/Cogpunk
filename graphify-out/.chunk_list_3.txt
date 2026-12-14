@@ -1,0 +1,14 @@
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\FellflameGlaive.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\FellflameGlaive_Node.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\FellflameGlaive_Slash.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\FellflameGlaive_Thrown.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\FellflameGlaive_Trail.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeDemonGlaive.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeDemonGlaive_Node.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeDemonGlaive_Slash.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeDemonGlaive_Thrown.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeDemonGlaive_Trail.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeFellBeam.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeFellBeamSpark.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeFellSlash.png
+C:\tML\ModSources\Cogpunk\Content\Bosses\Jadey\Weapons\JadeFellThrowAura.png
