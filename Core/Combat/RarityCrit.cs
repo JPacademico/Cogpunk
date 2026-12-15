@@ -30,7 +30,8 @@ namespace Cogpunk.Core.Combat
 			if (!IsWeapon(item)) {
 				return;
 			}
-			item.crit = BaseCrit(item.type, item.rare) - MinCrit;
+			int crit = item.ModItem is IFixedBaseCrit fixedCrit ? fixedCrit.BaseCrit : BaseCrit(item.type, item.rare);
+			item.crit = Math.Max(MinCrit, crit) - MinCrit;
 		}
 
 		/// <summary>Deals damage when used: damage above 0 and a use style; not ammo, gear or something placed.</summary>

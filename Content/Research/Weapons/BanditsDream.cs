@@ -30,7 +30,7 @@ namespace Cogpunk.Content.Research.Weapons
 		public const float SlashMultiplier = 3.0f;                // 0.10.0: 6 -> 4.2 (user, 2026-12-02: the slash "by 30%"); 0.18.0: 4.2 -> 3 (user: 'reduce damage for the right click')
 		public const float AimSpread = 1f, ShotSpeed = 16f, MuzzleDistance = 44f;   // the muzzle: 44 px from the hand (the sprite)
 		public const int TarCost = 8, BarCost = 10;
-		public const int PauseTicks = 10;                         // 0.10.0: 6 -> 10, the faster sweep's 4 ticks: a slash every 18 still
+		public const int PauseTicks = 10;                         // firing lock after the sweep
 
 		int IGunbladeSlash.SlashSteamCost => 0;
 		float IGunbladeSlash.SlashMultiplier => SlashMultiplier;
@@ -38,7 +38,7 @@ namespace Cogpunk.Content.Research.Weapons
 		int IGunbladeSlash.SlashProjectile => ModContent.ProjectileType<BanditsSlash>();
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(GunCylinderPlayer.Chambers, GunCylinderPlayer.ReloadTicks / 60f,
-			SlashMultiplier, GunCylinderPlayer.AutoReloadDelay / 60f);
+			SlashMultiplier, GunCylinderPlayer.AutoReloadDelay / 60f, GunbladeSlashPlayer.SlashCooldownTicks / 60);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;
@@ -117,7 +117,7 @@ namespace Cogpunk.Content.Research.Weapons
 	/// Hellsparkler); these numbers are the Bandit's Dream's own.
 	/// <para>0.10.0 (user, 2026-12-02: "increase the speed (motion speed, not use time) of the bandit's dream weapon right
 	/// click slash and add a slash phanton trail effect to it"): <see cref="Ticks"/> 12 -> 8, the same arc half again as
-	/// fast; <see cref="BanditsDream.PauseTicks"/> takes the 4 ticks, so a slash still comes every 18.</para>
+	/// fast. The sweep plus <see cref="BanditsDream.PauseTicks"/> blocks firing for 18 ticks.</para>
 	/// </summary>
 	public class BanditsSlash : GunbladeSlash
 	{

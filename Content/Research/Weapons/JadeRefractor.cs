@@ -53,7 +53,7 @@ namespace Cogpunk.Content.Research.Weapons
 			if (player.whoAmI != Main.myPlayer || !JadeRefractorBeam.WindingUp(player)) {
 				return true;
 			}
-			return player.GetModPlayer<SteamPlayer>().CanPayAttack(PrimarySteamCost);
+			return player.GetModPlayer<SteamPlayer>().CanPayAttack(PrimarySteamCost, this);
 		}
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(DiamondCutterBeam.MaxTargets,

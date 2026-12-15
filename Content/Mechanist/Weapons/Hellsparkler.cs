@@ -28,7 +28,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// </summary>
 	public class Hellsparkler : MechanistWeapon, IGunbladeSlash, ISteamSkill
 	{
-		public const int Cost = 5;
+		public const int Cost = 8;
 		public const int Damage = 26;
 		public const int SparkCount = 5;
 		public const int UseTime = 42;                            // the Sparkler 48: "a slightly better fire rate"
@@ -42,7 +42,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public const int CobaltCost = 10, HellstoneCost = 10;
 		public const int SlashSteamCost = 10;
 		public const float SlashMultiplier = 3.0f;                // the Bandit's Dream's
-		public const int PauseTicks = 10;                         // the Bandit's Dream's: a slash every 18 ticks
+		public const int PauseTicks = 10;                         // firing lock after the sweep
 
 		/// <summary>The held sprite's pivot: 8 px into the 68 x 32 frame (the grip), 1 px under its middle.</summary>
 		public static readonly Vector2 Holdout = new(-8f, 1f);
@@ -56,7 +56,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		int IGunbladeSlash.SlashPauseTicks => PauseTicks;
 		int IGunbladeSlash.SlashProjectile => ModContent.ProjectileType<HellsparklerSlash>();
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(SparkCount, SlashSteamCost);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(SparkCount, SlashSteamCost, GunbladeSlashPlayer.SlashCooldownTicks / 60);
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
@@ -93,7 +93,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public override void ModifyTooltips(List<TooltipLine> tooltips) {
 			base.ModifyTooltips(tooltips);
 			if (!tooltips.Exists(static line => line.Name == "NoTank")) {
-				SteamSkillTooltip.AddNoTankLine(Mod, tooltips, SlashSteamCost);
+				SteamSkillTooltip.AddNoTankLine(Mod, tooltips, SlashSteamCost, this);
 			}
 		}
 

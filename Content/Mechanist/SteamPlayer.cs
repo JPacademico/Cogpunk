@@ -148,6 +148,14 @@ namespace Cogpunk.Content.Mechanist
 		public decimal GetCost(decimal baseCost) => ScaleCost(baseCost, Math.Max(0f, SteamCostMultiplier));
 		public int GetCost(int baseCost) => (int)GetCost((decimal)baseCost);
 
+		internal decimal GetCost(decimal baseCost, MechanistWeapon weapon) {
+			decimal cost = GetCost(baseCost);
+			// Apply the specialization after the ordinary cost is resolved so cheap whole-cost attacks still get a discount.
+			return weapon != null && Player.GetModPlayer<ResearchPlayer>().HasMechanistSpecialization(weapon)
+				? Math.Round(cost * ResearchNodes.MechanistSpecializationSteamMultiplier, 2)
+				: cost;
+		}
+
 		internal static string FormatAmount(decimal amount) => amount.ToString("0.##", Language.ActiveCulture.CultureInfo);
 
 		/// <summary>
@@ -184,8 +192,8 @@ namespace Cogpunk.Content.Mechanist
 		/// cref="SteamAsMana"/> (the Serene Tear), in mana at <see cref="ManaPerSteam"/> a steam. Never goes below
 		/// zero. The payment's kind is remembered for <see cref="SteamForUse"/>.
 		/// </summary>
-		public void Spend(decimal baseCost) {
-			decimal cost = GetCost(baseCost);
+		public void Spend(decimal baseCost, MechanistWeapon weapon = null) {
+			decimal cost = GetCost(baseCost, weapon);
 			lastPaidWithMana = false;
 			if (cost == 0 || (!Overheated && Steam >= cost)) {
 				Steam -= cost;
@@ -211,11 +219,11 @@ namespace Cogpunk.Content.Mechanist
 
 		/// <summary>Allows an attack if steam or fallback mana covers it. A tank large enough for the attack also allows one
 		/// final use on credit, which starts an overheat after the attack. Overheated attacks require the Serene Tear and mana.</summary>
-		public bool CanPayAttack(decimal baseCost) {
+		public bool CanPayAttack(decimal baseCost, MechanistWeapon weapon = null) {
 			if (overheatPending || (Overheated && !SteamAsMana)) {
 				return false;
 			}
-			decimal cost = GetCost(baseCost);
+			decimal cost = GetCost(baseCost, weapon);
 			if (cost == 0 || (!Overheated && Steam >= cost)) {
 				return true;                               // Steam never exceeds SteamMax, so the tank holds the cost too
 			}
@@ -247,6 +255,39 @@ namespace Cogpunk.Content.Mechanist
 			return true;
 		}
 
+		internal bool TryPayAttack(decimal baseCost, MechanistWeapon weapon) {
+			if (!CanPayAttack(baseCost, weapon)) {
+				return false;
+			}
+			Spend(baseCost, weapon);
+			return true;
+		}
+
+		/// <summary>What a mechanist summon's attack costs before the multiplier (0.41.0, the Builder node; user, 2026-12-15:
+		/// "mechanist summons should consume 1 steam every attack and stop attacking when overheated").</summary>
+		public const int SummonAttackSteam = 1;
+
+		/// <summary>
+		/// Owner: whether a mechanist summon (<see cref="Summons.MechanistSummons"/>) can attack now: not overheated, no overheat
+		/// queued, and the tank holds <see cref="SummonAttackSteam"/> after the cost multiplier. A summon pays from the tank only,
+		/// never in mana and never on credit, so it can't overheat its owner (my call).
+		/// </summary>
+		public bool CanPaySummonAttack() => !Overheated && !overheatPending && Steam >= GetCost((decimal)SummonAttackSteam);
+
+		/// <summary>
+		/// Owner: pays a mechanist summon's attack from the tank, if <see cref="CanPaySummonAttack"/>. It doesn't hold the refill back
+		/// (<see cref="NoteAttack"/>): a summon attacks on its own, and a refill that waited on every bite would never come back
+		/// between the player's own bursts (my call).
+		/// </summary>
+		public bool TrySpendSummonAttack() {
+			if (!CanPaySummonAttack()) {
+				return false;
+			}
+			Steam -= GetCost((decimal)SummonAttackSteam);
+			gaugeTimer = GaugeLingerTicks;
+			return true;
+		}
+
 		/// <summary>
 		/// Owner: the steam the use of <paramref name="item"/> that is starting or under way takes from the tank (what
 		/// the Spring Gloves count): a steam skill's cost during the skill (<see cref="ISteamSkill.SteamForUse"/>), a
@@ -268,7 +309,7 @@ namespace Cogpunk.Content.Mechanist
 				}
 			}
 			if (item.ModItem is MechanistWeapon weapon) {
-				return HalvedIfMana(GetCost(weapon.ItemSteamCost(Player)));
+				return HalvedIfMana(GetCost(weapon.ItemSteamCost(Player), weapon));
 			}
 			if (!SteamAsMana || Overheated || item.mana <= 0 || item.DamageType.CountsAsClass(DamageClass.Summon)) {
 				return 0;

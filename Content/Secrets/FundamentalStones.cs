@@ -1,3 +1,4 @@
+using Cogpunk.Content.Bosses.Bezorro;
 using Cogpunk.Content.Bosses.CursedConductor;
 using Cogpunk.Content.Bosses.TarTyrant;
 using Cogpunk.Core.Safety;
@@ -24,14 +25,15 @@ namespace Cogpunk.Content.Secrets
 		public const int Grotto = 4;
 
 		/// <summary>True once stone <paramref name="style"/>'s guardian (its area's boss) has been killed in this world: the
-		/// Tar Tyrant for the tar pit's, the Cursed Conductor for Westworld's, Duke Fishron for the Hidden Grotto's (0.28.0,
-		/// user: "For this fundamental stone shield disable the player has to first defeat duke fishroom"); the others have no
-		/// guardian yet.</summary>
+		/// Tar Tyrant for the tar pit's, the Cursed Conductor for Westworld's, Bezorro for the ruins' (0.44.0, his touch wakes
+		/// him), Duke Fishron for the Hidden Grotto's (0.28.0, user: "For this fundamental stone shield disable the player has
+		/// to first defeat duke fishroom"); the fourth stone has no guardian yet.</summary>
 		public static bool GuardianDefeated(int style) => style switch {
 			TarPit => TarTyrantSystem.Downed,
 			Westworld => CursedConductorSystem.Downed,
+			Ruins => BezorroSystem.Downed,
 			Grotto => NPC.downedFishron,
-			_ => false,                                         // the ruins' boss and the fourth stone: to come
+			_ => false,                                         // the fourth stone: to come
 		};
 
 		/// <summary>The stone wears its shield and can't be read yet.</summary>

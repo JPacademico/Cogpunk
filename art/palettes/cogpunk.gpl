@@ -267,3 +267,32 @@ Columns: 6
  96 196 212	RuinsWater 1 #60c4d4
 156 230 232	RuinsWater 2 #9ce6e8
 220 250 242	RuinsWater 3 #dcfaf2
+#
+# Bezorro (2026-12-15, 0.44.0): the Fundamental Ruins' guardian, the user's own design's colours (its violet chitin,
+# lilac-grey pewter and silver plate, blue-teal armour, lilac beads, lemon gold, ember and cream sword fittings).
+ 18   7  28	Bezorro 0 #12071c
+ 35  29  63	BezChitin 1 #231d3f
+ 62  56 116	BezChitin 2 #3e3874
+ 89  71 136	BezChitin 3 #594788
+ 94  92 175	BezChitin 4 #5e5caf
+111 107 187	BezChitin 5 #6f6bbb
+135 128 201	BezChitin 6 #8780c9
+ 46  46  57	BezPewter 1 #2e2e39
+ 74  65  96	BezPewter 2 #4a4160
+ 88  79 109	BezPewter 3 #584f6d
+130 121 147	BezPewter 4 #827993
+149 143 161	BezPewter 5 #958fa1
+165 156 184	BezPewter 6 #a59cb8
+172 171 178	BezSilver 1 #acabb2
+215 215 219	BezSilver 2 #d7d7db
+ 63  98 102	BezTeal 1 #3f6266
+ 79 118 120	BezTeal 2 #4f7678
+104 148 149	BezTeal 3 #689495
+150 114 180	BezLilac 1 #9672b4
+192 156 215	BezLilac 2 #c09cd7
+181 131  11	BezGold 1 #b5830b
+248 210  70	BezGold 2 #f8d246
+154  60  24	BezEmber 1 #9a3c18
+203  83  22	BezEmber 2 #cb5316
+161 124 116	BezCream 1 #a17c74
+226 190 169	BezCream 2 #e2bea9

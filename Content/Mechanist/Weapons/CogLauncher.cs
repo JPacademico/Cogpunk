@@ -20,11 +20,13 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// <para>While it fires the game draws <see cref="CogLauncherLayer"/>'s frames instead of the item sprite
 	/// (<c>noUseGraphic</c>): the ram punched forward through the empty cup, back with the next cog dropping in,
 	/// loaded.</para>
+	/// <para>0.44.0 (user: "add bone to the recipe of cog launcher and make it a bit stronger"): <see cref="Bones"/> Bones join
+	/// its recipe (the Dungeon's after Skeletron, or the Tar Tyrant's: a T3 gun now) and it hits for 35 (was 31).</para>
 	/// </summary>
 	public class CogLauncher : MechanistWeapon
 	{
-		public const int Cost = 4, Damage = 31, UseTime = 24;
-		public const int BrassBars = 8, PolishedMetals = 4, RustedCogs = 28;
+		public const int Cost = 4, Damage = 35, UseTime = 24;
+		public const int BrassBars = 8, PolishedMetals = 4, RustedCogs = 28, Bones = 15;
 		public const float ShotSpeed = 13f;
 		public const float MuzzleDistance = 34f;                   // the hand to the cog's hub in the cup
 
@@ -73,6 +75,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 				.AddIngredient<TarnishedBrassBar>(BrassBars)
 				.AddIngredient<PolishedMetal>(PolishedMetals)
 				.AddIngredient<RustedCog>(RustedCogs)
+				.AddIngredient(ItemID.Bone, Bones)
 				.AddTile(TileID.Anvils)
 				.Register();
 		}

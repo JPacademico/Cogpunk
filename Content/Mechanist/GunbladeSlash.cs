@@ -17,7 +17,7 @@ namespace Cogpunk.Content.Mechanist
 	/// 2026-12-08: "perform a slash with the right click (just like bandit's dream)"): <see cref="GunbladeSlashPlayer"/>
 	/// pays <see cref="SlashSteamCost"/> steam (none when it is 0: the Bandit's Dream, not a Mechanist weapon, since 0.36.0) and throws <see cref="SlashProjectile"/> (a <see cref="GunbladeSlash"/>) at the
 	/// cursor for <see cref="SlashMultiplier"/>x the weapon's damage; the gun waits out the slash and <see
-	/// cref="SlashPauseTicks"/> more.
+	/// cref="SlashPauseTicks"/> more. Both blades share the slash cooldown.
 	/// </summary>
 	public interface IGunbladeSlash
 	{
@@ -37,7 +37,10 @@ namespace Cogpunk.Content.Mechanist
 	/// </summary>
 	public sealed class GunbladeSlashPlayer : ModPlayer
 	{
-		/// <summary>Owner: ticks until the next slash may start (the slash and its pause; the gun doesn't fire meanwhile).</summary>
+		public const int SlashCooldownTicks = 5 * 60;
+		private uint? lastSlashTick;
+
+		/// <summary>Owner: the short firing lock during the sweep and its recovery.</summary>
 		public int SlashTicks;
 
 		public override void PostUpdate() {
@@ -60,7 +63,10 @@ namespace Cogpunk.Content.Mechanist
 				return true;
 			}
 			Main.mouseRightRelease = false;                 // the click is used up, as vanilla does with its own
-			if (blade.SlashSteamCost > 0 && !Player.GetModPlayer<SteamPlayer>().TryPayAttack(blade.SlashSteamCost, out _)) {
+			if (lastSlashTick is uint lastSlash && unchecked(Main.GameUpdateCount - lastSlash) < SlashCooldownTicks) {
+				return true;
+			}
+			if (blade.SlashSteamCost > 0 && !Player.GetModPlayer<SteamPlayer>().TryPayAttack(blade.SlashSteamCost, blade as MechanistWeapon)) {
 				return true;
 			}
 			Vector2 aim = (Main.MouseWorld - Player.MountedCenter).SafeNormalize(Vector2.UnitX * Player.direction);
@@ -70,6 +76,7 @@ namespace Cogpunk.Content.Mechanist
 			if (SafeSpawn.TryNewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.MountedCenter, aim, blade.SlashProjectile,
 				damage, knockback, out Projectile slash, Player.whoAmI, aim.ToRotation(), Player.direction)) {
 				GunbladeSlash sweep = slash.ModProjectile as GunbladeSlash;
+				lastSlashTick = Main.GameUpdateCount;
 				SlashTicks = (sweep?.SweepTicks ?? GunbladeSlash.DefaultSweepTicks) + Math.Max(0, blade.SlashPauseTicks);
 				SoundEngine.PlaySound(sweep?.SwingSound ?? SoundID.Item71, Player.Center);
 			}

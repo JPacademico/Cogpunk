@@ -30,7 +30,8 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 	/// be in a second; otherwise, at random and never twice in a row, it <b>burps</b> three bubbles that grow and
 	/// burst into Living Tar, <b>spits</b> a fan of three globs that leave tar on the ground, or raises its claw and
 	/// <b>summons</b> a screen-wide row of bone spikes out of the ground. All fight long, on its own, its back
-	/// heaves and <b>flings bones</b> every 3.5 s (<see cref="VentInterval"/>: three bones that bounce once). Every
+	/// heaves and <b>flings a tyrant skull</b> every 3.5 s (<see cref="VentInterval"/>; 0.44.0, three bones before it: the skull
+	/// homes a little and can be outrun, <see cref="Projectiles.TarTyrantSkull"/>). Every
 	/// telegraph is 30 ticks or more, and every hit it lands gives <see cref="PlagueTicks"/> of Tar Plague.</para>
 	/// <para><b>Shedding tar:</b> every 2% of its life lost a Living Tar splashes off it (<see
 	/// cref="SpawnLostTar"/>, at most <see cref="MaxSlimes"/> alive) and it shrinks by 1% (<see cref="Size"/>: half
@@ -53,7 +54,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 12;
 		public const int ExpertContactDamage = 50;
-		public const int GlobDamage = 50, SpikeDamage = 55, BackBoneDamage = 30, ClawDamage = 125;
+		public const int GlobDamage = 50, SpikeDamage = 55, SkullDamage = 52, ClawDamage = 125;
 		public const int PlagueTicks = 60;
 		public const float EnrageLifeFraction = 0.33f;
 

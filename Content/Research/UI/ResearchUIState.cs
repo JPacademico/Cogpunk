@@ -89,7 +89,7 @@ namespace Cogpunk.Content.Research.UI
 		}
 
 		public override void OnActivate() {
-			tree?.ResetView();
+			tree?.ResetView(resetZoom: true);
 		}
 	}
 
@@ -274,8 +274,8 @@ namespace Cogpunk.Content.Research.UI
 	/// to; the starry field behind drifts a little as the view is dragged. Dragging: hold the left button anywhere
 	/// in the field, a node too, and move past <see cref="DragThreshold"/> px; the view follows the mouse, kept so
 	/// some node stays in sight (<see cref="ClampPan"/>: the visible nodes' bounds), and the release doesn't count
-	/// as a click. Hover: the node's name, what it does and what it needs (met in green, missing in red); left
-	/// click: unlock it if it can be (<see cref="ResearchPlayer.TryUnlock"/>), with a chime and a flash, or a dull
+	/// as a click. The wheel zooms the graph around the pointer. Hover shows the node's name, effects and requirements.
+	/// Left click unlocks it if available (<see cref="ResearchPlayer.TryUnlock"/>), with a chime and a flash, or a dull
 	/// click if not.
 	/// <para>Drawn by hand (no element per node): the node squares are laid out every frame into a preallocated
 	/// array, the tooltip is rebuilt only when the hovered node or what the player has changes.</para>
@@ -286,7 +286,8 @@ namespace Cogpunk.Content.Research.UI
 		public const float SpacingX = 132f, SpacingY = 116f, BottomMargin = 64f;
 		public const int Stars = 260;
 		private const int StarField = 2048;
-		public const float DragThreshold = 6f, PanMargin = 24f;
+		public const float DragThreshold = 6f;
+		private const int DefaultZoomPercent = 100, MinZoomPercent = 50, MaxZoomPercent = 150, ZoomStepPercent = 10;
 
 		private static Asset<Texture2D> frames;                  // ResearchNode.png: locked, available, researched (56 x 56, 2 apart)
 		private static Asset<Texture2D> questionMark;            // ResearchQuestion.png: Cogpunk-stylized teaser '?' (24 x 32)
@@ -303,6 +304,7 @@ namespace Cogpunk.Content.Research.UI
 		public int ArtifactItemType { get; private set; }
 
 		private Vector2 pan;
+		private int zoomPercent = DefaultZoomPercent;
 		private bool pressing, moved;
 		private Vector2 pressAt, pressPan;
 		private Rectangle[] rects = Array.Empty<Rectangle>();
@@ -343,6 +345,8 @@ namespace Cogpunk.Content.Research.UI
 			|| (ArtifactItemType > ItemID.None && node.ArtifactItemType == ArtifactItemType));
 
 		private bool IsMainTab => Tab == ResearchNodes.MainTab;
+		private float Zoom => zoomPercent / 100f;
+		private int Scaled(int pixels) => (pixels * zoomPercent + 50) / 100;
 		private float ColumnStep(float width) => IsMainTab ? MathHelper.Clamp(width / 7.5f, 70f, 84f) : SpacingX;
 		private float RowStep(float height) => Tab switch {
 			ResearchNodes.MainTab => MathHelper.Clamp(height / 5f, 64f, 70f),
@@ -354,6 +358,7 @@ namespace Cogpunk.Content.Research.UI
 			ResearchNodes.MechanistTab => height * 0.5f + 1.5f * RowStep(height),
 			_ => height - BottomMargin,
 		};
+		private Vector2 TreeOrigin(CalculatedStyle d) => new(d.X + d.Width / 2f, d.Y + RowOrigin(d.Height));
 
 		public void SelectArtifact(int itemType) {
 			if (ArtifactItemType != itemType) {
@@ -362,7 +367,10 @@ namespace Cogpunk.Content.Research.UI
 			}
 		}
 
-		public void ResetView() {
+		public void ResetView(bool resetZoom = false) {
+			if (resetZoom) {
+				zoomPercent = DefaultZoomPercent;
+			}
 			pan = Vector2.Zero;
 			pressing = false;
 			moved = false;
@@ -380,14 +388,14 @@ namespace Cogpunk.Content.Research.UI
 				}
 			}
 			CalculatedStyle d = GetDimensions();
-			float cx = d.X + d.Width / 2f + pan.X;
-			float originY = d.Y + RowOrigin(d.Height) + pan.Y;
-			float columnStep = ColumnStep(d.Width), rowStep = RowStep(d.Height);
+			Vector2 origin = TreeOrigin(d) + pan;
+			int size = Scaled(NodeSize);
+			float columnStep = ColumnStep(d.Width) * Zoom, rowStep = RowStep(d.Height) * Zoom;
 			for (int k = 0; k < nodes.Count; k++) {
 				ResearchNode node = nodes[k];
-				int x = (int)MathF.Round(cx + node.Column * columnStep - NodeSize / 2f);
-				int y = (int)MathF.Round(originY - node.Row * rowStep - NodeSize / 2f);
-				rects[k] = new Rectangle(x, y, NodeSize, NodeSize);
+				int x = (int)MathF.Round(origin.X + node.Column * columnStep - size / 2f);
+				int y = (int)MathF.Round(origin.Y - node.Row * rowStep - size / 2f);
+				rects[k] = new Rectangle(x, y, size, size);
 			}
 		}
 
@@ -430,38 +438,66 @@ namespace Cogpunk.Content.Research.UI
 				maxR = Math.Max(maxR, nodes[k].Row);
 			}
 			CalculatedStyle d = GetDimensions();
-			float half = NodeSize / 2f;
-			float columnStep = ColumnStep(d.Width), rowStep = RowStep(d.Height);
+			float half = Scaled(NodeSize) / 2f;
+			float columnStep = ColumnStep(d.Width) * Zoom, rowStep = RowStep(d.Height) * Zoom;
 			float x0 = minC * columnStep - half, x1 = maxC * columnStep + half;
 			float yTop = RowOrigin(d.Height) - maxR * rowStep - half;
 			float yBottom = RowOrigin(d.Height) - minR * rowStep + half;
-			float a = d.Width / 2f - PanMargin - x1, b = -d.Width / 2f + PanMargin - x0;
-			float c = PanMargin - yTop, e = d.Height - PanMargin - yBottom;
-			pan.X = MathHelper.Clamp(pan.X, Math.Min(a, b), Math.Max(a, b));
-			pan.Y = MathHelper.Clamp(pan.Y, Math.Min(c, e), Math.Max(c, e));
+			// Keep the graph in reach without snapping the pan when its bounds grow past the viewport during zoom.
+			float overlapX = Math.Min(d.Width, x1 - x0) / 2f, overlapY = Math.Min(d.Height, yBottom - yTop) / 2f;
+			pan.X = MathHelper.Clamp(pan.X, overlapX - d.Width / 2f - x1, d.Width / 2f - overlapX - x0);
+			pan.Y = MathHelper.Clamp(pan.Y, overlapY - yBottom, d.Height - overlapY - yTop);
+		}
+
+		public override void ScrollWheel(UIScrollWheelEvent evt) {
+			base.ScrollWheel(evt);
+			if (Tab == ResearchNodes.ArtifactsTab && ArtifactItemType == ItemID.None) {
+				return;
+			}
+			int next = Math.Clamp(zoomPercent + Math.Sign(evt.ScrollWheelValue) * ZoomStepPercent, MinZoomPercent, MaxZoomPercent);
+			if (next == zoomPercent) {
+				return;
+			}
+			Vector2 anchor = evt.MousePosition - TreeOrigin(GetDimensions());
+			pan = anchor - (anchor - pan) * (next / (float)zoomPercent);
+			zoomPercent = next;
+			ClampPan();
+			if (pressing) {
+				// Anchor any continued drag to the zoomed position and suppress the pending click.
+				moved = true;
+				pressAt = evt.MousePosition;
+				pressPan = pan;
+			}
 		}
 
 		public override void LeftMouseDown(UIMouseEvent evt) {
 			base.LeftMouseDown(evt);
 			pressing = true;
 			moved = false;
-			pressAt = Main.MouseScreen;
+			pressAt = evt.MousePosition;
 			pressPan = pan;
 		}
 
 		public override void LeftClick(UIMouseEvent evt) {
 			base.LeftClick(evt);
-			if (moved) {
-				return;                                          // that was a drag, not a click
-			}
-			if (hovered < 0 || hovered >= ResearchNodes.All.Count) {
+			if (!pressing || moved || Vector2.DistanceSquared(evt.MousePosition, pressAt) > DragThreshold * DragThreshold
+				|| !ContainsPoint(evt.MousePosition)) {
 				return;
 			}
-			ResearchNode node = ResearchNodes.All[hovered];
-			if (!OnTab(node) || !rects[hovered].Contains(evt.MousePosition.ToPoint())) {
-				return;
-			}
+			Layout();
+			var nodes = ResearchNodes.All;
 			ResearchPlayer r = Main.LocalPlayer.GetModPlayer<ResearchPlayer>();
+			Point mouse = evt.MousePosition.ToPoint();
+			for (int k = nodes.Count - 1; k >= 0; k--) {
+				ResearchNode node = nodes[k];
+				if (OnTab(node) && rects[k].Contains(mouse) && (node.Teaser || r.Visible(node))) {
+					ClickNode(node, r);
+					return;
+				}
+			}
+		}
+
+		private void ClickNode(ResearchNode node, ResearchPlayer r) {
 			if (node.Name == ResearchNodes.StopRightThere) {
 				r.ToggleEvilSpread();
 				SoundEngine.PlaySound(SoundID.MenuTick);
@@ -471,7 +507,7 @@ namespace Cogpunk.Content.Research.UI
 			if (r.TryUnlock(node)) {
 				SoundEngine.PlaySound(SoundID.ResearchComplete);
 				Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.Unlocked", node.DisplayName.Value), new Color(223, 185, 78));
-				flashNode = hovered;
+				flashNode = node.Index;
 				flashTicks = 30;
 				tipFor = -2;
 			}
@@ -539,12 +575,10 @@ namespace Cogpunk.Content.Research.UI
 					}
 					DrawNode(sb, px, r, 0, overTeaser, 0);
 					if (questionMark?.IsLoaded == true) {
-						Texture2D qt = questionMark.Value;
-						Vector2 qAt = new((r.X + (r.Width - qt.Width) / 2) & ~1, (r.Y + (r.Height - qt.Height) / 2) & ~1);
-						sb.Draw(qt, qAt, overTeaser ? Color.White : new Color(232, 232, 240));
+						DrawCenteredIcon(sb, questionMark.Value, r, overTeaser ? Color.White : new Color(232, 232, 240));
 					}
 					else {
-						Utils.DrawBorderStringBig(sb, "?", r.Center.ToVector2(), new Color(223, 185, 78), 0.75f, 0.5f, 0.42f);
+						Utils.DrawBorderStringBig(sb, "?", r.Center.ToVector2(), new Color(223, 185, 78), 0.75f * Zoom, 0.5f, 0.42f);
 					}
 					continue;
 				}
@@ -564,7 +598,7 @@ namespace Cogpunk.Content.Research.UI
 				DrawNode(sb, px, r, state, over, k == flashNode ? flashTicks : 0);
 				Color tint = state == 0 ? new Color(120, 120, 130) : Color.White;
 				if (!DrawIconTexture(sb, k, r, tint) && !DrawGlyph(sb, node.IconGlyph, r, tint)) {
-					ItemSlot.DrawItemIcon(icons[k], ItemSlot.Context.InventoryItem, sb, r.Center.ToVector2(), 1f, 32f, tint);
+					ItemSlot.DrawItemIcon(icons[k], ItemSlot.Context.InventoryItem, sb, r.Center.ToVector2(), Zoom, 32f, tint);
 				}
 				if (state == 2 && node.Completed != null && node.Completed()) {
 					DrawCheck(sb, px, r);
@@ -611,9 +645,16 @@ namespace Cogpunk.Content.Research.UI
 
 		private static int Mod(int a, int m) => ((a % m) + m) % m;
 
+		private void DrawCenteredIcon(SpriteBatch sb, Texture2D texture, Rectangle r, Color tint, Rectangle? source = null, int nativeScale = 1) {
+			int width = Scaled((source?.Width ?? texture.Width) * nativeScale);
+			int height = Scaled((source?.Height ?? texture.Height) * nativeScale);
+			Rectangle destination = new(r.Center.X - width / 2, r.Center.Y - height / 2, width, height);
+			sb.Draw(texture, destination, source, tint);
+		}
+
 		/// <summary>A sigil from the Fundamental Stones' glyph sheet as a node's icon, at 2x (whole pixels), glowing pale blue like
 		/// the cuts in the slate; false when the node has none or the sheet is missing (the item icon is drawn instead).</summary>
-		private static bool DrawGlyph(SpriteBatch sb, int glyph, Rectangle r, Color tint) {
+		private bool DrawGlyph(SpriteBatch sb, int glyph, Rectangle r, Color tint) {
 			if (glyph < 0 || runes?.IsLoaded != true) {
 				return false;
 			}
@@ -621,17 +662,16 @@ namespace Cogpunk.Content.Research.UI
 			if (source.Right > runes.Value.Width || source.Bottom > runes.Value.Height) {
 				return false;
 			}
-			Vector2 at = new(r.Center.X - GlyphW, r.Center.Y - GlyphH);
-			sb.Draw(runes.Value, at, source, tint, 0f, Vector2.Zero, 2f, SpriteEffects.None, 0f);
+			DrawCenteredIcon(sb, runes.Value, r, tint, source, nativeScale: 2);
 			return true;
 		}
 
 		/// <summary>
-		/// A node's own icon texture (<see cref="ResearchNode.IconTexture"/>, 2x art, drawn at scale 1 on whole pixels
-		/// in the middle of its square); false when it has none or it is missing (the glyph or the item is drawn
+		/// A node's own icon texture (<see cref="ResearchNode.IconTexture"/>, 2x art, centered on whole pixels
+		/// in its square); false when it has none or it is missing (the glyph or the item is drawn
 		/// instead). Each is asked for once, on clients, only when it exists.
 		/// </summary>
-		private static bool DrawIconTexture(SpriteBatch sb, int k, Rectangle r, Color tint) {
+		private bool DrawIconTexture(SpriteBatch sb, int k, Rectangle r, Color tint) {
 			var nodes = ResearchNodes.All;
 			if (k < 0 || k >= nodes.Count || nodes[k].IconTexture == null || Main.dedServ) {
 				return false;
@@ -647,9 +687,7 @@ namespace Cogpunk.Content.Research.UI
 			if (icon?.IsLoaded != true) {
 				return false;
 			}
-			Texture2D t = icon.Value;
-			Vector2 at = new((int)(r.Center.X - t.Width / 2f) & ~1, (int)(r.Center.Y - t.Height / 2f) & ~1);
-			sb.Draw(t, at, tint);
+			DrawCenteredIcon(sb, icon.Value, r, tint);
 			return true;
 		}
 
@@ -662,19 +700,19 @@ namespace Cogpunk.Content.Research.UI
 
 		/// <summary>
 		/// A completed secret quest's green check (0.16.0, user: "completed secret quests should get a green checked mark on the
-		/// node"), at the node's bottom-right: the dark rim (each cell's square grown by one cell) under the green, on the 2 px
-		/// grid. 14 cells, no allocation.
+		/// node"), at the node's bottom-right: the dark rim (each cell's square grown by one cell) under the green. 14 cells, no allocation.
 		/// </summary>
-		private static void DrawCheck(SpriteBatch sb, Texture2D px, Rectangle r) {
-			int ox = (r.Right - 6 - 14) & ~1, oy = (r.Bottom - 6 - 12) & ~1;
+		private void DrawCheck(SpriteBatch sb, Texture2D px, Rectangle r) {
+			int cell = Scaled(2);
+			int ox = r.Right - Scaled(6) - 7 * cell, oy = r.Bottom - Scaled(6) - 6 * cell;
 			for (int pass = 0; pass < 2; pass++) {
 				foreach (Point c in CheckCells) {
-					int x = ox + c.X * 2, y = oy + c.Y * 2;
+					int x = ox + c.X * cell, y = oy + c.Y * cell;
 					if (pass == 0) {
-						sb.Draw(px, new Rectangle(x - 2, y - 2, 6, 6), CheckRim);
+						sb.Draw(px, new Rectangle(x - cell, y - cell, 3 * cell, 3 * cell), CheckRim);
 					}
 					else {
-						sb.Draw(px, new Rectangle(x, y, 2, 2), CheckInk);
+						sb.Draw(px, new Rectangle(x, y, cell, cell), CheckInk);
 					}
 				}
 			}
@@ -690,7 +728,8 @@ namespace Cogpunk.Content.Research.UI
 
 		/// <summary>A node's square: the generated frame for its state (or a drawn one if the art is missing), lit on hover,
 		/// a flash as it is researched.</summary>
-		private static void DrawNode(SpriteBatch sb, Texture2D px, Rectangle r, int state, bool over, int flash) {
+		private void DrawNode(SpriteBatch sb, Texture2D px, Rectangle r, int state, bool over, int flash) {
+			int stroke = Scaled(2);
 			if (frames?.IsLoaded == true) {
 				Rectangle src = new(0, state * (NodeSize + 2), NodeSize, NodeSize);
 				if (src.Bottom <= frames.Value.Height) {
@@ -699,75 +738,83 @@ namespace Cogpunk.Content.Research.UI
 			}
 			else {
 				Color rim = state == 2 ? new Color(223, 185, 78) : state == 1 ? new Color(140, 201, 176) : new Color(79, 85, 98);
+				Rectangle border = r, inner = r;
+				border.Inflate(-stroke, -stroke);
+				int inset = Scaled(6);
+				inner.Inflate(-inset, -inset);
 				sb.Draw(px, r, new Color(21, 22, 28));
-				sb.Draw(px, new Rectangle(r.X + 2, r.Y + 2, r.Width - 4, r.Height - 4), rim);
-				sb.Draw(px, new Rectangle(r.X + 6, r.Y + 6, r.Width - 12, r.Height - 12), new Color(30, 28, 44));
+				sb.Draw(px, border, rim);
+				sb.Draw(px, inner, new Color(30, 28, 44));
 			}
 			if (over) {
-				sb.Draw(px, new Rectangle(r.X, r.Y, r.Width, 2), Color.White);
-				sb.Draw(px, new Rectangle(r.X, r.Bottom - 2, r.Width, 2), Color.White);
-				sb.Draw(px, new Rectangle(r.X, r.Y, 2, r.Height), Color.White);
-				sb.Draw(px, new Rectangle(r.Right - 2, r.Y, 2, r.Height), Color.White);
+				DrawOutline(sb, px, r, stroke, Color.White);
 			}
 			if (flash > 0) {
 				sb.Draw(px, r, new Color(255, 250, 222) * (flash / 30f * 0.6f));
 			}
 		}
 
+		private static void DrawOutline(SpriteBatch sb, Texture2D px, Rectangle r, int stroke, Color ink) {
+			sb.Draw(px, new Rectangle(r.X, r.Y, r.Width, stroke), ink);
+			sb.Draw(px, new Rectangle(r.X, r.Bottom - stroke, r.Width, stroke), ink);
+			sb.Draw(px, new Rectangle(r.X, r.Y + stroke, stroke, r.Height - 2 * stroke), ink);
+			sb.Draw(px, new Rectangle(r.Right - stroke, r.Y + stroke, stroke, r.Height - 2 * stroke), ink);
+		}
+
 		/// <summary>
 		/// Ornate double-rimmed root frame and corner brackets around <see cref="ResearchNodes.TheBasics"/> so it
 		/// stands out as the keystone node of the tree.
 		/// </summary>
-		private static void DrawBasicsPedestal(SpriteBatch sb, Texture2D px, Rectangle r, int state) {
+		private void DrawBasicsPedestal(SpriteBatch sb, Texture2D px, Rectangle r, int state) {
 			float pulse = 0.65f + 0.35f * MathF.Sin(Main.GlobalTimeWrappedHourly * 4.5f);
 			Color outer = state == 2 ? new Color(223, 185, 78)
 				: state == 1 ? Color.Lerp(new Color(140, 201, 176), new Color(223, 185, 78), pulse)
 				: Color.Lerp(new Color(184, 138, 51), new Color(238, 210, 110), pulse);
-			Rectangle frame = new(r.X - 6, r.Y - 6, r.Width + 12, r.Height + 12);
+			int stroke = Scaled(2), rim = Scaled(6), cornerLength = Scaled(8);
+			Rectangle frame = r;
+			frame.Inflate(rim, rim);
 			if (state != 2) {
-				Rectangle halo = new(r.X - 10, r.Y - 10, r.Width + 20, r.Height + 20);
+				Rectangle halo = r;
+				int glow = Scaled(10);
+				halo.Inflate(glow, glow);
 				sb.Draw(px, halo, new Color(223, 185, 78, 0) * (0.18f + 0.18f * pulse));
 			}
 			sb.Draw(px, frame, new Color(21, 22, 28));
-			sb.Draw(px, new Rectangle(frame.X + 2, frame.Y + 2, frame.Width - 4, 2), outer);
-			sb.Draw(px, new Rectangle(frame.X + 2, frame.Bottom - 4, frame.Width - 4, 2), outer);
-			sb.Draw(px, new Rectangle(frame.X + 2, frame.Y + 2, 2, frame.Height - 4), outer);
-			sb.Draw(px, new Rectangle(frame.Right - 4, frame.Y + 2, 2, frame.Height - 4), outer);
-			// Corner brackets (6x6 brass accents)
+			Rectangle inset = frame;
+			inset.Inflate(-stroke, -stroke);
+			DrawOutline(sb, px, inset, stroke, outer);
+			// Brass corner brackets.
 			Color corner = new(238, 210, 110);
-			sb.Draw(px, new Rectangle(frame.X - 2, frame.Y - 2, 8, 2), corner);
-			sb.Draw(px, new Rectangle(frame.X - 2, frame.Y - 2, 2, 8), corner);
-			sb.Draw(px, new Rectangle(frame.Right - 6, frame.Y - 2, 8, 2), corner);
-			sb.Draw(px, new Rectangle(frame.Right, frame.Y - 2, 2, 8), corner);
-			sb.Draw(px, new Rectangle(frame.X - 2, frame.Bottom, 8, 2), corner);
-			sb.Draw(px, new Rectangle(frame.X - 2, frame.Bottom - 6, 2, 8), corner);
-			sb.Draw(px, new Rectangle(frame.Right - 6, frame.Bottom, 8, 2), corner);
-			sb.Draw(px, new Rectangle(frame.Right, frame.Bottom - 6, 2, 8), corner);
+			sb.Draw(px, new Rectangle(frame.X - stroke, frame.Y - stroke, cornerLength, stroke), corner);
+			sb.Draw(px, new Rectangle(frame.X - stroke, frame.Y - stroke, stroke, cornerLength), corner);
+			sb.Draw(px, new Rectangle(frame.Right - rim, frame.Y - stroke, cornerLength, stroke), corner);
+			sb.Draw(px, new Rectangle(frame.Right, frame.Y - stroke, stroke, cornerLength), corner);
+			sb.Draw(px, new Rectangle(frame.X - stroke, frame.Bottom, cornerLength, stroke), corner);
+			sb.Draw(px, new Rectangle(frame.X - stroke, frame.Bottom - rim, stroke, cornerLength), corner);
+			sb.Draw(px, new Rectangle(frame.Right - rim, frame.Bottom, cornerLength, stroke), corner);
+			sb.Draw(px, new Rectangle(frame.Right, frame.Bottom - rim, stroke, cornerLength), corner);
 		}
 
 		/// <summary>Bouncing pointer arrow and localized "START HERE" badge below <see cref="ResearchNodes.TheBasics"/> while it
 		/// has not yet been researched, so players immediately see it must be unlocked first.</summary>
-		private static void DrawBasicsCallout(SpriteBatch sb, Texture2D px, Rectangle r, bool ready) {
-			int bounce = ((int)(MathF.Sin(Main.GlobalTimeWrappedHourly * 5f) * 3f)) & ~1;
-			int tipX = r.Center.X & ~1;
-			int tipY = (r.Bottom + 10 + bounce) & ~1;
+		private void DrawBasicsCallout(SpriteBatch sb, Texture2D px, Rectangle r, bool ready) {
+			int stroke = Scaled(2);
+			int bounce = (int)MathF.Round(MathF.Sin(Main.GlobalTimeWrappedHourly * 5f) * 3f * Zoom);
+			int tipX = r.Center.X;
+			int tipY = r.Bottom + Scaled(10) + bounce;
 			Color arrowCol = ready ? new Color(140, 228, 88) : new Color(238, 210, 110);
 			for (int row = 0; row < 5; row++) {
-				int half = row * 2;
-				sb.Draw(px, new Rectangle(tipX - half - 2, tipY + row * 2, half * 2 + 4, 2), new Color(21, 22, 28));
-				sb.Draw(px, new Rectangle(tipX - half, tipY + row * 2, half * 2, 2), arrowCol);
+				int half = row * stroke;
+				sb.Draw(px, new Rectangle(tipX - half - stroke, tipY + half, (row + 1) * 2 * stroke, stroke), new Color(21, 22, 28));
+				sb.Draw(px, new Rectangle(tipX - half, tipY + half, Math.Max(stroke, half * 2), stroke), arrowCol);
 			}
 			string label = Language.GetTextValue("Mods.Cogpunk.Research.StartHere");
-			Vector2 size = Terraria.GameContent.FontAssets.MouseText.Value.MeasureString(label) * 0.78f;
-			int pillW = ((int)size.X + 16) & ~1;
-			int pillH = 22;
-			Rectangle pill = new(tipX - pillW / 2, tipY + 12, pillW, pillH);
+			float textScale = 0.78f * Zoom;
+			int pillW = (int)MathF.Ceiling(FontAssets.MouseText.Value.MeasureString(label).X * textScale) + Scaled(16);
+			Rectangle pill = new(tipX - pillW / 2, tipY + 6 * stroke, pillW, Scaled(22));
 			sb.Draw(px, pill, new Color(21, 22, 28) * 0.92f);
-			sb.Draw(px, new Rectangle(pill.X, pill.Y, pill.Width, 2), arrowCol);
-			sb.Draw(px, new Rectangle(pill.X, pill.Bottom - 2, pill.Width, 2), arrowCol);
-			sb.Draw(px, new Rectangle(pill.X, pill.Y, 2, pill.Height), arrowCol);
-			sb.Draw(px, new Rectangle(pill.Right - 2, pill.Y, 2, pill.Height), arrowCol);
-			Utils.DrawBorderString(sb, label, new Vector2(pill.Center.X, pill.Center.Y + 2f), arrowCol, 0.78f, 0.5f, 0.5f);
+			DrawOutline(sb, px, pill, stroke, arrowCol);
+			Utils.DrawBorderString(sb, label, new Vector2(pill.Center.X, pill.Center.Y + stroke), arrowCol, textScale, 0.5f, 0.5f);
 		}
 
 		/// <summary>
@@ -781,7 +828,7 @@ namespace Cogpunk.Content.Research.UI
 		/// the stars), then the ink; the caller draws every shadow first, so a crossing line never cuts another's ink. No
 		/// allocation; squares that land on the last one's grid cell are skipped; a line off the field isn't drawn.</para>
 		/// </summary>
-		private static void DrawLink(SpriteBatch sb, Texture2D px, Rectangle area, Rectangle a, Rectangle b, Color c, int seed, bool shadow) {
+		private void DrawLink(SpriteBatch sb, Texture2D px, Rectangle area, Rectangle a, Rectangle b, Color c, int seed, bool shadow) {
 			Vector2 p0, p2;
 			bool sideways = Math.Abs(b.Center.Y - a.Center.Y) < Math.Abs(b.Center.X - a.Center.X) / 2;
 			if (sideways) {
@@ -797,22 +844,24 @@ namespace Cogpunk.Content.Research.UI
 			Vector2 p1 = sideways
 				? new((p0.X + p2.X) / 2f, (p0.Y + p2.Y) / 2f - Math.Abs(p2.X - p0.X) * 0.25f)
 				: new((p0.X + p2.X) / 2f + (p2.Y - p0.Y) * 0.25f, (p0.Y + p2.Y) / 2f);
-			float minX = Math.Min(p0.X, Math.Min(p1.X, p2.X)) - LinkMargin, maxX = Math.Max(p0.X, Math.Max(p1.X, p2.X)) + LinkMargin;
-			float minY = Math.Min(p0.Y, Math.Min(p1.Y, p2.Y)) - LinkMargin, maxY = Math.Max(p0.Y, Math.Max(p1.Y, p2.Y)) + LinkMargin;
+			float scale = Zoom, margin = LinkMargin * scale;
+			float minX = Math.Min(p0.X, Math.Min(p1.X, p2.X)) - margin, maxX = Math.Max(p0.X, Math.Max(p1.X, p2.X)) + margin;
+			float minY = Math.Min(p0.Y, Math.Min(p1.Y, p2.Y)) - margin, maxY = Math.Max(p0.Y, Math.Max(p1.Y, p2.Y)) + margin;
 			if (maxX < area.Left || minX > area.Right || maxY < area.Top || minY > area.Bottom) {
 				return;
 			}
 			Color ink = shadow ? LinkShadow : c;
-			Vector2 offset = shadow ? new Vector2(2f, 2f) : Vector2.Zero;
+			int grid = Scaled(2), wide = grid * 2;
+			Vector2 offset = shadow ? new Vector2(grid, grid) : Vector2.Zero;
 			uint h = (uint)seed * 2654435761u;
 			h ^= h >> 15;
 			h *= 2246822519u;
 			h ^= h >> 13;
 			float phase = (h & 1023u) / 1023f * MathHelper.TwoPi;
 			float waves = 1f + ((h >> 10) & 3u) * 0.5f;                   // 1 to 2.5 half-waves along the line
-			float amp = LinkWander * (0.6f + ((h >> 12) & 3u) * 0.2f);      // 0.6 to 1.2 of the wander
+			float amp = LinkWander * scale * (0.6f + ((h >> 12) & 3u) * 0.2f);
 			float length = Vector2.Distance(p0, p1) + Vector2.Distance(p1, p2);
-			int steps = Math.Clamp((int)(length / 2f), 8, LinkMaxSteps);
+			int steps = Math.Clamp((int)(length / grid), 8, LinkMaxSteps);
 			int lastX = int.MinValue, lastY = int.MinValue, lastW = 0;
 			Vector2 q = p0, prev = p0;
 			for (int s = 0; s <= steps; s++) {
@@ -823,30 +872,30 @@ namespace Cogpunk.Content.Research.UI
 				float wander = MathF.Sin(t * waves * MathHelper.Pi + phase) * amp * MathF.Sin(t * MathHelper.Pi);
 				prev = q;
 				q = at + new Vector2(-tangent.Y, tangent.X) * wander + offset;
-				int w = s == 0 ? 4 : t < LinkTaperIn || t > LinkTaperOut ? 2 : 4;   // a blot as the pen lands, thin as it starts and lifts
-				Stamp(sb, px, q, w, ink, ref lastX, ref lastY, ref lastW);
+				int w = s == 0 || (t >= LinkTaperIn && t <= LinkTaperOut) ? wide : grid;
+				Stamp(sb, px, q, w, grid, ink, ref lastX, ref lastY, ref lastW);
 			}
 			// the head: two strokes flicked back from the tip, one a little longer, each kicking out as it ends
 			Vector2 dir = (q - prev).SafeNormalize(Vector2.UnitY);
 			for (int side = -1; side <= 1; side += 2) {
 				float spread = LinkHeadAngle + (side > 0 ? 0.06f : -0.05f);
-				float len = LinkHeadLength + (side > 0 ? 2f : 0f) + ((h >> 14) & 1u);
+				float len = (LinkHeadLength + (side > 0 ? 2f : 0f) + ((h >> 14) & 1u)) * scale;
 				Vector2 back = (-dir).RotatedBy(spread * side);
 				Vector2 kick = new Vector2(-back.Y, back.X) * side;
-				int barbSteps = (int)(len / 2f);
+				int barbSteps = (int)(len / grid);
 				for (int s = 1; s <= barbSteps; s++) {
 					float v = s / (float)barbSteps;
-					Vector2 at = q + back * (v * len) + kick * (v * v * 1.6f);
-					Stamp(sb, px, at, v < 0.45f ? 4 : 2, ink, ref lastX, ref lastY, ref lastW);
+					Vector2 at = q + back * (v * len) + kick * (v * v * 1.6f * scale);
+					Stamp(sb, px, at, v < 0.45f ? wide : grid, grid, ink, ref lastX, ref lastY, ref lastW);
 				}
 			}
 		}
 
-		/// <summary>A <paramref name="w"/> px square of the stroke centred on <paramref name="at"/>, snapped to the 2 px grid;
+		/// <summary>A <paramref name="w"/> px square of the stroke centred on <paramref name="at"/>, snapped to the current grid;
 		/// skipped when it would cover the last one exactly.</summary>
-		private static void Stamp(SpriteBatch sb, Texture2D px, Vector2 at, int w, Color c, ref int lastX, ref int lastY, ref int lastW) {
-			int x = (int)MathF.Floor((at.X - w * 0.5f) * 0.5f) * 2;
-			int y = (int)MathF.Floor((at.Y - w * 0.5f) * 0.5f) * 2;
+		private static void Stamp(SpriteBatch sb, Texture2D px, Vector2 at, int w, int grid, Color c, ref int lastX, ref int lastY, ref int lastW) {
+			int x = (int)MathF.Floor((at.X - w * 0.5f) / grid) * grid;
+			int y = (int)MathF.Floor((at.Y - w * 0.5f) / grid) * grid;
 			if (x == lastX && y == lastY && w == lastW) {
 				return;
 			}

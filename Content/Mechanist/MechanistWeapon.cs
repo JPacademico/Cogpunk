@@ -85,7 +85,7 @@ namespace Cogpunk.Content.Mechanist
 			if (player.whoAmI != Main.myPlayer) {
 				return true;                                   // the owner decided
 			}
-			return player.GetModPlayer<SteamPlayer>().CanPayAttack(ItemSteamCost(player));
+			return player.GetModPlayer<SteamPlayer>().CanPayAttack(ItemSteamCost(player), this);
 		}
 
 		/// <summary>
@@ -102,7 +102,7 @@ namespace Cogpunk.Content.Mechanist
 				return null;
 			}
 			if (player.whoAmI == Main.myPlayer) {
-				player.GetModPlayer<SteamPlayer>().Spend(ItemSteamCost(player));
+				player.GetModPlayer<SteamPlayer>().Spend(ItemSteamCost(player), this);
 			}
 			return swing ? true : null;
 		}
@@ -112,7 +112,7 @@ namespace Cogpunk.Content.Mechanist
 				return;
 			}
 			SteamPlayer steam = Main.LocalPlayer.GetModPlayer<SteamPlayer>();
-			decimal cost = steam.GetCost(PrimarySteamCost);
+			decimal cost = steam.GetCost(PrimarySteamCost, this);
 			int index = tooltips.FindIndex(static line => line.Mod == "Terraria" && line.Name == "Knockback");
 			TooltipLine line = new(Mod, "SteamCost", steamCostText.Format(SteamPlayer.FormatAmount(cost)));
 			if (index >= 0) {

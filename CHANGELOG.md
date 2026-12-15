@@ -4,6 +4,125 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.44.0 (2026-12-15)
+
+A new boss, the Fundamental Ruins' guardian, and three changes (user, 2026-12-15).
+
+- **Bezorro** ("add the boss of the fundamental ruins called "Bezorro" it should be a beetle knight/swordmaster (1.5x player
+  size)"): a rhinoceros-beetle samurai in teal and violet plate with a katana at his hip, drawn from the user's own design
+  ("use the exact model/sprite i provided as the base sprite"): the reference redrawn at half its cells (54 x 88 in game, 1.5
+  times a player), its layout, shapes and colours kept (its colours added to the palette as the Bezorro ramps), every pose
+  made by moving its own parts (43 frames: idle, walk, flight, the stances, the cuts, stun, the last bow and its dissolve).
+  T5, 31,700 life (Queen Slime's +10%), 26 defense, 100 contact; the "o_bezorro" track.
+  - **His wake and his intro** ("he should spawn once the player try to interact with the fundamental stone of the ruin and his
+    intro should be two nagas comming from a rift portal (cool effect) to attack the player but then bezorro comes with a very
+    quick anime slash (cool effect) that kills both nagas then the battle starts"): a touch on the ruins' sealed Fundamental
+    Stone (once a Hardmode guardian has opened the ruins) tears a rift open across the arena; a Naga Raider and a Naga Mage come
+    through it at the intruder (real Nagas, no loot); the rift flares and he is through both in one stroke, standing past them,
+    blade out, while the world slows; he sheathes, the click, they fall apart; his name. Nobody can be hurt meanwhile. His death
+    breaks the stone's shield for good.
+  - **Attacks** (one every 1.5 s): (1) a 1 s parry guard: a hit on it deals nothing and triggers a brief slow motion and a
+    counter slash wave (150) at the striker; (2) sheathed, 0.6 s marking a Z through his target in ember, then he is at its end
+    and everything along it is cut (150); (3) three dashes at his target like the Eye of Cthulhu's (140); (4) a 3 s flurry of 9
+    slash waves (96), each at a different player when there are more; (5) while idle, 1 in 5 shots turned back at 70% of their
+    speed and damage (he takes half of that hit); (6) blade raised behind a shield of 10% of his life, 4 s of charge with a haze
+    that bends the world round him harder and harder, then the path through every player (shown 0.4 s) and an almost instant
+    dash along it (230); breaking the shield stuns him 2 s and cancels it.
+  - **Between attacks** ("he should have 1.5 seconds of downtime beetween attacks and try to dodge projectiles with some not so
+    quick small dashes (brief after image effect like full set ninja armor) while on downtime. if he lands in the air with any of
+    his dashes or attacks he keeps flying/hovering with his back wings (like rhino beetles) but if lands on ground or platform he
+    should walk. he should not be able to go through walls"): he walks (or, left in the air, hovers on his hind wings under his
+    lifted shell), dashes aside from shots that would hit him (violet afterimages), lands when a hover brings him down on a floor
+    or platform, takes off when his target is far above; every blink and dash stops at walls.
+  - **The arena** ("the arena should be locked during bezorro fight (so players cant leave) and blocks cannot be placed inside
+    the arena unless its platforms"): while he fights, a ward of the ruins' light seals the gate and throws back anyone climbing
+    out; mirrors, recall and teleport potions, conches and the shellphones are refused, and anyone who ends up outside anyway is
+    pulled back (pylons are already refused while a boss lives). No solid block can be placed in the arena, ever (platforms,
+    furniture, torches and ropes can); the Compacted House can't be built there.
+  - The Last Ghedalari sells the **Rift Sigil** after his defeat (used in the arena, it calls him back the same way). His bag
+    (Expert and Master) holds Fundamental Bricks and Runes and his coins; he has no unique loot yet.
+- **The Tar Tyrant throws a skull** ("tar tyrant should shoot a slightly homing dodgeable skull (like the weapon he drops)
+  instead of a bone volley now (same frequency)"): every 3.5 s its hump heaves and a tyrant skull (the Tar Bone Staff's) flies
+  out of its back, rises, then turns towards its target at most 1.5 degrees a tick at 6 px a tick: it follows a player who
+  stands, one who keeps running across its line gets past it. 52 damage (the three bones dealt 30 each) and the Tar Plague.
+- **Star Platinum's doubled hit no longer stretches debuffs** ("it should not make so debuffs last twice as long it should only
+  make so the on hit effects added to a projectile are added twice (like a "heal 3 on hit" or "deal 20% more damage on hit" or
+  "aply a spike on the enemy on hit"). in the future i will add more on hit effects. also life steall should count as on hit but
+  only if it isnt based on the damage done"): every third weak-spot hit applies each on-hit effect twice: fixed heals and fixed
+  life steal (That Hit the Spot's 3, the Jade Demon Glaive's 5, Jade Treatment's, the jade loong's), the weak spot's damage
+  bonus, the Cacti Whip's spikes; debuffs last as usual, and life steal that is a share of the damage (the Vampire Knives',
+  Spectre's) doesn't count. New on-hit effects read `HitEffects.Times`.
+- **The Cog-launcher** ("add bone to the recipe of cog launcher and make it a bit stronger"): 15 Bones join its recipe and it
+  hits for 35 (was 31).
+- Balance rows: `bosses.csv` (Bezorro; the Tar Tyrant's skull), `weapons.csv` (Cog-launcher: +12.5% against the Muramasa now
+  that Bones make it T3), `research.csv` (Star Platinum). Proofs: `docs/media/2026-12-15_boss-bezorro-sprite.png`, `_intro.gif`,
+  `_moves.gif`, `_attacks.gif`, `_shield.gif`, `_death.gif` (`tools/sim/update_0_44_0_sim.py`) and
+  `_boss-tartyrant-skull.gif` (`tools/sim/tartyrant_sim.py`). Not tested in game.
+
+## 0.43.0 (2026-12-15)
+
+- Efficient Fuel costs 5 Condensed Tar and 10 Bones.
+- Scroll over the Ancient Research graph to zoom from 50% to 150% around the cursor. The artifact list keeps its own scrolling.
+
+## 0.42.2 (2026-12-15)
+
+- Efficient Fuel now increases Steam regeneration by 5%.
+
+## 0.42.1 (2026-12-15)
+
+- Efficient Fuel now appears in the Mechanist tab after the player reads the Tar Tyrant's Sticky Pages.
+
+## 0.42.0 (2026-12-15)
+
+- Advanced Container is a Hardmode Steam tank with +25 maximum Steam, +15% Mechanist damage, and +10% Steam regeneration. Combine a Brass Container, Polished Cog, Mechanist Emblem, and one each of the Souls of Sight, Might, and Fright at a Rust Polisher.
+- Incense Mace flail attacks now cost 6 Steam. Hellsparkler primary blasts now cost 8 Steam.
+- The Hellsparkler bayonet and Bandit's Dream slash share a 5-second cooldown. Their short firing recovery still ends after the swing and its existing pause.
+
+## 0.41.0 (2026-12-15)
+
+A new Mechanist weapon, and the Mechanist's third path: summons (user, 2026-12-15).
+
+- **Cogspring Crossbow** ("add a new mechanist weapon called "cogspring crossbow" crafted with rusted cogs tarnished brass and
+  chain. it should shoot a high speed arrow (consumes arrow) and cost 12 steam per attack. it should have a 32 use time deal 37
+  damage (+arrow damage) and 8% base crit"): a brass steam crossbow whose steel bow ends in two cog cams, the Cogspring Sword's
+  ranged sibling. It fires the arrow you load at 16 plus the arrow's own speed (the Cogspring Bow's is 9), from the drawn bolt;
+  37 damage plus the arrow's, a shot every 32 ticks, 12 steam a shot, 8% base crit (the user's, over the Orange step's 7%:
+  `Core/Combat/IFixedBaseCrit`). 12 Tarnished Brass Bars, 18 Rusted Cogs and 8 Chains at an Anvil. Backliner counts it. Without
+  arrows it doesn't fire or spend steam.
+- **Builder** ("add a new node to the mechanist bifurcation (the melee/ranged bifurcation) called "builder" that makes so the player
+  summons deal mechanist damage instead of summon damage and all mechanist weapon aply tag effect (10% of the weapon damage) but
+  the player only gains half of the minion slots from itens (so if an item gives +1 minion slot it gives only +0.5 instead)"): a
+  new node between Frontliner and Backliner, under Superhot, for 10 Demonite or Crimtane Bars like its siblings.
+  - A Builder's minions, sentries and their shots deal Mechanist damage: Mechanist bonuses and crits count, summon bonuses don't.
+    Summoning items show the Mechanist damage, crit and steam in their tooltip.
+  - A Mechanist weapon's hit tags the enemy for 10% of the hit (before defense) for 4 seconds; the Builder's summons add it to their
+    hits as a whip's tag does and turn to the tagged enemy.
+  - Minion slots from items and buffs count half: one +1 item gives +0.5. A half slot holds half-slot minions (the Mice Bot, the
+    Optic Staff's twins); whole-slot minions need a whole slot.
+- **Mechanist summons** ("mechanist summons should consume 1 steam every attack and stop attacking when overheated"): each attack
+  of a Builder's summon uses 1 steam: a shot as it fires, a body's strikes once every 20 ticks (the Stardust Dragon pays through
+  its head). They pay from the tank only: they never overheat you, never pay in mana, and never hold back the refill, so the tank
+  still refills between your own bursts while they fight. When the tank can't pay, their attacks fizzle. While you are overheated
+  they seize up where they stand, venting steam, until the tank is full again.
+- **The fork locks** ("Now picking any of the bifurcation option should lock the others"): Frontliner, Builder and Backliner each
+  seal the other two, so each now costs 10 bars (the second was 20). A character who already had both Frontliner and Backliner
+  keeps them. Loose Wires opens after any of the three.
+- Cogpunk's own summons (the Mice Bot, the Tar Slime's shots, the Ghost Train, Tr0mhead, the Jade spirits) roll their own crit only
+  while they deal summon damage, so a Builder's don't crit twice.
+- Balance rows: `weapons.csv` (Cogspring Crossbow: -10.0% against the Muramasa, the top of the far-range band), `research.csv`
+  (Builder; Frontliner and Backliner). Proofs: `docs/media/2026-12-15_weapon-cogspring-crossbow.png` and `.gif`,
+  `_mechanist-builder-summons.gif`, `_research-mechanist-fork.png` (`tools/sim/update_0_41_0_sim.py`). Not tested in game.
+
+## 0.40.2 (2026-12-15)
+
+- Frontliner and Backliner reduce the Steam cost of their respective Mechanist weapons by 5%.
+- Firesaw uses 3 Steam for a normal swing and 6 for a fiery swing, up from 2 and 5.
+
+## 0.40.1 (2026-12-15)
+
+- The full Brass armor set now reduces damage taken while overheated by 30%.
+- The full Polished armor set now also increases Mechanist damage by 6%.
+
 ## 0.40.0 (2026-12-14)
 
 Eight updates (user, 2026-12-14).

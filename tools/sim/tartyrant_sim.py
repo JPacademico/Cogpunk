@@ -2,7 +2,7 @@
 built from the real sprite sheets, the generated rig data and the constants parsed out of the C# files, replayed tick by
 tick (60 ticks = 1 s).
 
-    python -P tools/sim/tartyrant_sim.py --out docs/media --date 2026-10-29 [--only summon,attacks,bones,melt,rage,death,sprite,hitboxes,loot,
+    python -P tools/sim/tartyrant_sim.py --out docs/media --date 2026-10-29 [--only summon,attacks,skull,melt,rage,death,sprite,hitboxes,loot,
                                                                                 puxa]
 
 Writes:
@@ -12,9 +12,10 @@ Writes:
                                         Living Tar), spit (a fan of three globs, 3-tile puddles) and summon (a row of bone
                                         spikes 6 tiles apart, each warned by its boiling patch, erupting nearest first);
                                         the flung bones keep their own 3.5 s time through all of it.
-    <date>_boss-tartyrant-bones.gif     the flung bones up close (2026-10-29, in place of the femur throw): the hump heaves
-                                        and boils 30 ticks (the vent overlay), bursts, three bones lobbed at the player's
-                                        feet 4 tiles apart; each bounces once and shatters; every 3.5 s, enraged too.
+    <date>_boss-tartyrant-skull.gif     the flung skull up close (0.44.0, in place of the bone volley): the hump heaves and
+                                        boils 30 ticks (the vent overlay), bursts, a tyrant skull (the Tar Bone Staff's)
+                                        rises off its back and homes a little (1.5 degrees a tick at 6 px a tick): a player
+                                        who keeps running gets past it, one who stands is bitten; every 3.5 s.
     <date>_boss-tartyrant-melt.gif      the player runs: too far, it melts, the ground boils where the player will be in a
                                         second (its speed x 60 ticks), it rises there.
     <date>_boss-tartyrant-rage.gif      at a third of its life: growl, melt, claws out of the ground under the player ("!"
@@ -58,7 +59,7 @@ KB = consts(RIG, D + "NPCs/TarTyrantBubble.cs")
 KG = consts(D + "Projectiles/TarTyrantGlob.cs")
 KP = consts(RIG, D + "Projectiles/TarTyrantPuddle.cs")
 KS = consts(RIG, D + "Projectiles/TarTyrantBoneSpike.cs")
-KV = consts(RIG, D + "Projectiles/TarTyrantBackBone.cs")
+KV = consts(D + "Projectiles/TarTyrantSkull.cs")
 TABLES = arrays(D + "TarTyrant.Visuals.cs")
 TABLES.update(arrays(D + "TarTyrant.Attacks.cs"))
 KC = consts(RIG, D + "Projectiles/TarTyrantClaw.cs")
@@ -216,13 +217,13 @@ def resolve(state, t, moving=False):
 
 class Vent:
     """TarTyrant.UpdateVent / VentFrame, line for line: the count runs in the fighting states, the telegraph frames over
-    its last VentTelegraphTicks, the burst frames for VentBurstTicks after the volley."""
+    its last VentTelegraphTicks, the burst frames for VentBurstTicks after the skull."""
 
     def __init__(self):
         self.timer, self.burst = 0, 0
 
     def step(self, state):
-        """One tick; True on the tick the volley flies."""
+        """One tick; True on the tick the skull flies."""
         if self.burst > 0:
             self.burst -= 1
         if state not in VENT_STATES:
@@ -260,55 +261,74 @@ def draw_vent(dst, body_frame, k, ax, ay, flip, scale=1.0):
     paste(dst, im, round(x - ox * scale), round(y - R["VentOriginY"] * scale))
 
 
-class Bone:
-    """TarTyrantBackBone: a lob under Gravity, a bounce off the floor, shattered by the next contact."""
+SKULL_SHEET = None
+BLAST_SHEET = None
 
-    def __init__(self, x, y, vx, vy, kind):
-        self.x, self.y, self.vx, self.vy, self.kind, self.age, self.bounces, self.dead = x, y, vx, vy, kind, 0, 0, False
 
-    def step(self, G):
+class Skull:
+    """TarTyrantSkull, line for line: off the vent at Speed, turned towards its target at most Turn a tick (after 8 ticks),
+    walls from ArmTicks; it bursts on the player (the server sees the overlap) or the floor."""
+
+    def __init__(self, x, y, vx, vy):
+        self.x, self.y, self.vx, self.vy = x, y, vx, vy
+        self.age, self.burst, self.dead = 0, -1, False
+
+    def step(self, G, tx, ty, pbox):
+        if self.burst >= 0:
+            self.burst += 1
+            if self.burst >= KV["BlastTicks"] + 2:
+                self.dead = True
+            return None
         self.age += 1
-        self.vy = min(self.vy + KV["Gravity"], KV["MaxFallSpeed"])
+        if self.age > 8:
+            want = math.atan2(ty - self.y, tx - self.x)
+            now = math.atan2(self.vy, self.vx)
+            turn = (want - now + math.pi) % (2 * math.pi) - math.pi
+            turn = max(-KV["Turn"], min(KV["Turn"], turn))
+            a = now + turn
+            self.vx, self.vy = math.cos(a) * KV["Speed"], math.sin(a) * KV["Speed"]
         self.x += self.vx
         self.y += self.vy
-        half = KV["HitboxSize"] / 2
-        if self.y + half >= G:
-            if self.bounces >= KV["MaxBounces"]:
-                self.dead = True
-                return "shatter"
-            self.bounces += 1
-            self.y = G - half
-            self.vy = -self.vy * KV["BounceDamping"]
-            self.vx *= KV["BounceFriction"]
-            return "bounce"
+        x0, y0, x1, y1 = pbox
+        if x0 < self.x + 10 and self.x - 10 < x1 and y0 < self.y + 10 and self.y - 10 < y1:
+            self.burst = 0
+            return "bite"
+        if self.age >= KV["ArmTicks"] and self.y + 10 >= G:
+            self.y = G - 10
+            self.burst = 0
+            return "wall"
+        if self.age >= KV["Lifetime"]:
+            self.dead = True
         return None
 
     def sprite(self):
-        k = self.age // KV["SpinFrameTicks"] % R["BoneTurns"]
-        if self.vx < 0:
-            k = (R["BoneTurns"] - k) % R["BoneTurns"]
-        return cell(D + "Projectiles/TarTyrantBackBone.png", self.kind * R["BoneTurns"] + k, R["BoneCell"], R["BoneCell"])
+        global SKULL_SHEET, BLAST_SHEET
+        if SKULL_SHEET is None:
+            SKULL_SHEET = img("Content/Junkyard/Weapons/TyrantSkullBolt.png")
+            BLAST_SHEET = img("Content/Junkyard/Weapons/TyrantSkullBlast.png")
+        if self.burst >= 0:
+            k = min(KV["BlastFrames"] - 1, self.burst // KV["BlastFrameTicks"])
+            return BLAST_SHEET.crop((0, k * KV["BlastFrameStride"], KV["BlastFrameSize"], k * KV["BlastFrameStride"] + KV["BlastFrameSize"])), 0
+        k = self.age // KV["JawFrameTicks"] % KV["JawFrames"]
+        im = SKULL_SHEET.crop((0, k * KV["FrameStride"], KV["FrameWidth"], k * KV["FrameStride"] + KV["FrameHeight"]))
+        right = self.vx >= 0
+        if not right:
+            im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        ang = math.degrees(math.atan2(self.vy, self.vx)) if right else math.degrees(math.atan2(-self.vy, -self.vx))
+        return im.rotate(-ang, resample=Image.NEAREST, expand=True), 1
+
+    def draw(self, dst):
+        im, _ = self.sprite()
+        paste(dst, im, round(self.x - im.width / 2), round(self.y - im.height / 2))
 
 
-def lob(fx, fy, tx, ty, ticks):
-    """TarTyrantBackBone.LobVelocity."""
-    ticks = max(10.0, ticks)
-    vx = (tx - fx) / ticks
-    vy = (ty - fy - 0.5 * KV["Gravity"] * ticks * ticks) / ticks
-    return max(-12.0, min(12.0, vx)), max(-14.0, min(-2.0, vy))
-
-
-def volley(body_frame, bx, G, flip, px, pbottom, scale=1.0, scatter=(0.0, 0.0, 0.0)):
-    """TarTyrant.SpawnBackBones: VentBones bones from the Vent point at the target's feet, BoneSpread apart."""
+def throw_skull(body_frame, bx, G, flip, px, scale=1.0):
+    """TarTyrant.SpawnSkull: out of the vent, rising (SkullLaunchRise of its speed up) towards the target's side."""
     fx, fy = point("Vent", body_frame, bx, G, flip, scale)
-    out = []
-    for i in range(K["VentBones"]):
-        tx = px + (i - (K["VentBones"] - 1) * 0.5) * K["BoneSpread"] + scatter[i % len(scatter)]
-        ty = pbottom - 8
-        ticks = max(K["BoneMinFlight"], min(K["BoneMaxFlight"], abs(tx - fx) * K["BoneFlightPerPx"]))
-        vx, vy = lob(fx, fy, tx, ty, ticks)
-        out.append(Bone(fx, fy, vx, vy, i % R["BoneKinds"]))
-    return out
+    side = 1.0 if px >= fx else -1.0
+    vx, vy = side * (1.0 - K["SkullLaunchRise"]), -K["SkullLaunchRise"]
+    n = math.hypot(vx, vy)
+    return Skull(fx, fy, vx / n * KV["Speed"], vy / n * KV["Speed"])
 
 
 def pool_backdrop(W, H, G, pool_right):
@@ -476,7 +496,7 @@ def scene_attacks(out, font):
                     if -40 < x < W + 40:
                         spikes.append([x, K["SummonEruptTick"] - K["SummonFieldTick"] + int(abs(x - bx) / K["SpikeWaveSpeed"]), 0])
         if vent.step(state):
-            bones += volley(f, bx, G, flip, px, G, scatter=(-6.0, 9.0, -12.0))
+            bones.append(throw_skull(f, bx, G, flip, px))
         for b in bubbles:
             b.step(px, G - 21 - py, b.slot)
             if b.age >= KB["GrowTicks"]:
@@ -502,7 +522,7 @@ def scene_attacks(out, font):
             s[2] += 1
         spikes = [s for s in spikes if s[2] < s[1] + KS["RiseTicks"] + KS["HoldTicks"] + KS["SinkTicks"]]
         for b in bones:
-            b.step(G)
+            b.step(G, px, G - 21, (px - 10, G - 42, px + 10, G))
         bones = [b for b in bones if not b.dead]
         # the player sidesteps the bone coming up under it
         if state == "Summon" and K["SummonFieldTick"] + 6 <= t < K["SummonFieldTick"] + 22:
@@ -528,7 +548,7 @@ def scene_attacks(out, font):
         draw_boss(fr, f, round(bx), G, flip, W)
         draw_vent(fr, f, vent.frame(state), round(bx), G, flip)
         for b in bones:
-            paste(fr, b.sprite(), round(b.x - R["BoneCell"] / 2), round(b.y - R["BoneCell"] / 2))
+            b.draw(fr)
         for b in bubbles:
             paste(fr, cell(D + "NPCs/TarTyrantBubble.png", b.frame(), R["BubbleCell"], R["BubbleCell"]), b.x - R["BubbleCell"] / 2, b.y - R["BubbleCell"] / 2)
             gif.text(fr, (int(b.x) - 12, int(b.y) - 44), "%.1f" % ((KB["GrowTicks"] - b.age) / 60.0), fill=EMBER)
@@ -547,69 +567,75 @@ def scene_attacks(out, font):
                       K["SummonEruptTick"] - K["SummonFieldTick"])}
         gif.text(fr, (12, 8), labels[state], big=True)
         gif.text(fr, (12, 34), "Expert: glob %d, bone spike %d, flung bone %d, bubble %d contact, body %d contact; every hit: Tar Plague %.0f s" % (
-            K["GlobDamage"], K["SpikeDamage"], K["BackBoneDamage"], KB["ContactDamage"], K["ExpertContactDamage"], K["PlagueTicks"] / 60.0))
-        gif.text(fr, (12, 54), "and on its own time: bones out of its back every %.1f s (next in %.1f s)" % (
+            K["GlobDamage"], K["SpikeDamage"], K["SkullDamage"], KB["ContactDamage"], K["ExpertContactDamage"], K["PlagueTicks"] / 60.0))
+        gif.text(fr, (12, 54), "and on its own time: a homing skull out of its back every %.1f s (next in %.1f s)" % (
             K["VentInterval"] / 60.0, (K["VentInterval"] - vent.timer) / 60.0), fill=EMBER)
         gif.push(fr, scale=0.82)
     gif.save(out)
 
 
-def scene_bones(out, font):
-    """The flung bones up close: two volleys while it idles (the count kept through an attack in game), the second while
-    enraged at a third of its life (the same 3.5 s, drawn at its size then). The player stands, then steps back."""
+def scene_skull(out, font):
+    """The flung skull up close (0.44.0): two throws while it idles (the count kept through an attack in game). The first
+    time the player sprints across its line once it is close: the skull, turning at most Turn a tick, can't follow and
+    bursts on the floor; the second time the player stands: bitten (the Tar Plague)."""
     W, H, G = 1200, 520, 470
     gif = Gif(font)
     bg = pool_backdrop(W, H, G, 0)
     bx, flip = 300.0, True
-    px = 720.0
+    px, pv = 760.0, 0.0
     vent = Vent()
     vent.timer = K["VentInterval"] - K["VentTelegraphTicks"] - 20
-    bones, pops, chips = [], [], []
+    skulls, pops = [], []
     hurt = -99
-    total = 2 * K["VentInterval"] + 90
+    total = K["VentInterval"] + 170
+    thrown = 0
+    dodge_left = 0
     for tick in range(total):
-        enraged = tick >= K["VentInterval"] + 40
-        scale = size_of(0.33) if enraged else 1.0
         f = resolve("Idle", tick)
         if vent.step("Idle"):
-            bones += volley(f, bx, G, flip, px, G, scale, scatter=(-6.0, 9.0, -12.0) if not enraged else (10.0, -4.0, 7.0))
-        for b in bones:
-            ev = b.step(G)
-            if ev == "shatter":
-                chips.append([b.x, G - 6, 0])
-            if tick - hurt > 40 and abs(b.x - px) < 10 + KV["HitboxSize"] / 2 and G - 42 - KV["HitboxSize"] / 2 < b.y < G + KV["HitboxSize"] / 2:
+            skulls.append(throw_skull(f, bx, G, flip, px))
+            thrown += 1
+        # the player: the first skull, a sprint across its line once it is close (it can't turn tightly enough); the
+        # second, stands still
+        if thrown == 1 and skulls and skulls[0].burst < 0:
+            sk0 = skulls[0]
+            if sk0.age > 8 and math.hypot(sk0.x - px, sk0.y - (G - 21)) < 110:
+                dodge_left = 36
+        if dodge_left > 0:
+            dodge_left -= 1
+            pv = -5.0
+        else:
+            pv = 0.0
+        px = max(420.0, min(1120.0, px + pv))
+        for sk in skulls:
+            ev = sk.step(G, px, G - 21, (px - 10, G - 42, px + 10, G))
+            if ev == "bite":
                 hurt = tick
-                pops.append([px, G - 70, 0, "%d + Tar Plague" % K["BackBoneDamage"]])
-        bones = [b for b in bones if not b.dead]
-        chips = [[x, y, a + 1] for x, y, a in chips if a < 16]
-        pops = [[a, b2 - 0.6, c + 1, s] for a, b2, c, s in pops if c < 50]
-        if tick > K["VentInterval"] + 60 and tick < K["VentInterval"] + 110:
-            px += 2.0                                           # the player backs off before the next one
+                pops.append([px, G - 76, 0, "%d + Tar Plague" % K["SkullDamage"]])
+            elif ev == "wall":
+                pops.append([sk.x, G - 60, 0, "missed"])
+        skulls = [sk for sk in skulls if not sk.dead]
+        pops = [[a, b2 - 0.6, c + 1, t] for a, b2, c, t in pops if c < 50]
         if tick % TPF:
             continue
         fr = bg.copy()
-        d = ImageDraw.Draw(fr)
-        draw_boss(fr, f, round(bx), G, flip, W, scale=scale)
-        draw_vent(fr, f, vent.frame("Idle"), round(bx), G, flip, scale)
-        for b in bones:
-            paste(fr, b.sprite(), round(b.x - R["BoneCell"] / 2), round(b.y - R["BoneCell"] / 2))
-        for x, y, a in chips:
-            for k in range(4):
-                cx = x + (k - 1.5) * (2 + a * 0.6)
-                cy = y - 6 * math.sin(min(1.0, a / 8.0) * math.pi) - k % 2 * 2 + a * 0.4
-                d.rectangle([cx, cy, cx + 3, cy + 3], fill=(195, 200, 205, 255))
+        draw_boss(fr, f, round(bx), G, flip, W)
+        draw_vent(fr, f, vent.frame("Idle"), round(bx), G, flip)
+        for sk in skulls:
+            sk.draw(fr)
         draw_player(fr, px, G, flip=px < bx, hurt=0 <= tick - hurt < 40)
-        for a, b2, c, s in pops:
-            gif.text(fr, (int(a) - 40, int(b2)), s, fill=EMBER, big=True)
+        for a, b2, c, t in pops:
+            gif.text(fr, (int(a) - 40, int(b2)), t, fill=EMBER, big=True)
         t = vent.timer - (K["VentInterval"] - K["VentTelegraphTicks"])
         if 0 <= t < K["VentTelegraphTicks"]:
-            vx, vy = point("Vent", f, bx, G, flip, scale)
+            vx, vy = point("Vent", f, bx, G, flip)
             gif.text(fr, (int(vx) - 40, int(vy) - 70), "it heaves: %.2f s" % ((K["VentTelegraphTicks"] - t) / 60.0), fill=EMBER, big=True)
-        gif.text(fr, (12, 8), "Flung bones%s: every %.1f s its hump heaves and boils %d ticks, then %d bones fly out at the player's feet" % (
-            " (enraged: a third of its life, %d%% size)" % round(scale * 100) if enraged else "", K["VentInterval"] / 60.0, K["VentTelegraphTicks"],
-            K["VentBones"]), big=True)
-        gif.text(fr, (12, 34), "%d tiles apart, a high lob (%d-%d ticks); each bounces once and shatters on the next contact; %d damage + Tar Plague 1 s (Expert)" % (
-            K["BoneSpread"] // 16, K["BoneMinFlight"], K["BoneMaxFlight"], K["BackBoneDamage"]))
+        gif.text(fr, (12, 8), "Flung skull (0.44.0, was three bones): every %.1f s its hump heaves %d ticks, then a tyrant skull flies out" % (
+            K["VentInterval"] / 60.0, K["VentTelegraphTicks"]), big=True)
+        gif.text(fr, (12, 34), "it homes a little: %.1f px a tick, turning at most %.1f degrees a tick (it can't follow a player who runs across it)" % (
+            KV["Speed"], math.degrees(KV["Turn"])))
+        gif.text(fr, (12, 54), "%d damage + Tar Plague %.0f s (Expert); it bursts on a bite or the ground; first: the player sprints across it,"
+                 " then stands" % (K["SkullDamage"], K["PlagueTicks"] / 60.0))
         gif.push(fr, scale=0.8)
     gif.save(out)
 
@@ -896,12 +922,13 @@ def hitbox_png(out, font):
     claw = cell(D + "Projectiles/TarTyrantClaw.png", R["ClawGrab0"], R["ClawWidth"], R["ClawHeight"], R["ClawRows"])
     paste(att, claw, 260 - R["ClawWidth"] / 2, G - R["ClawHeight"] + 2)
     d.rectangle([260 - KC["HitboxWidth"] / 2, G - KC["HitboxHeight"], 260 + KC["HitboxWidth"] / 2 - 1, G - 1], outline=(255, 40, 40, 255))
-    for j in range(4):                                       # the flung bones: an 18 px box round each (two kinds, two turns)
-        bone = cell(D + "Projectiles/TarTyrantBackBone.png", (j // 2) * R["BoneTurns"] + (j % 2) * 2, R["BoneCell"], R["BoneCell"])
-        cx, cy = 420 + j * 50, 150
-        paste(att, bone, cx - R["BoneCell"] / 2, cy - R["BoneCell"] / 2)
-        h = KV["HitboxSize"] / 2
-        d.rectangle([cx - h, cy - h, cx + h - 1, cy + h - 1], outline=(255, 40, 40, 255))
+    for j in range(3):                                       # the flung skull (0.44.0): its 20 px box, three jaw frames
+        sk = Skull(0.0, 0.0, KV["Speed"], 0.0)
+        sk.age = j * KV["JawFrameTicks"]
+        im, _ = sk.sprite()
+        cx, cy = 440 + j * 60, 150
+        paste(att, im, cx - im.width / 2, cy - im.height / 2)
+        d.rectangle([cx - 10, cy - 10, cx + 9, cy + 9], outline=(255, 40, 40, 255))
     pud = cell(D + "Projectiles/TarTyrantPuddle.png", 0, R["PuddleWidth"], R["PuddleHeight"])
     paste(att, pud, 650 - R["PuddleWidth"] / 2, G - R["PuddleHeight"] + 2)
     d.rectangle([650 - KP["HitboxWidth"] / 2, G - KP["HitboxHeight"], 650 + KP["HitboxWidth"] / 2 - 1, G - 1], outline=(255, 200, 40, 255))
@@ -911,7 +938,7 @@ def hitbox_png(out, font):
         paste(att, bub, cx - R["BubbleCell"] / 2, cy - R["BubbleCell"] / 2)
         dia = int(RA["BubbleRadius"][step] * 2 * 0.85)
         d.rectangle([cx - dia / 2, cy - dia / 2, cx + dia / 2 - 1, cy + dia / 2 - 1], outline=(255, 40, 40, 255))
-    gif.text(att, (8, 6), "attack hitboxes (red; yellow: the puddle's Tar Plague area): spike, claw (8 tiles), flung bones, puddle (3 tiles), bubble small/burst")
+    gif.text(att, (8, 6), "attack hitboxes (red; yellow: the puddle's Tar Plague area): spike, claw (8 tiles), flung skull, puddle (3 tiles), bubble small/burst")
     base, ext = os.path.splitext(out)
     att.save(base + "-attacks" + ext)
     print(base + "-attacks" + ext, att.size)
@@ -1049,7 +1076,7 @@ def main():
     p = lambda name: os.path.join(args.out, args.date + "_" + name)   # noqa: E731
     jobs = [("summon", lambda: scene_summon(p("boss-tartyrant-summon.gif"), args.font)),
             ("attacks", lambda: scene_attacks(p("boss-tartyrant-attacks.gif"), args.font)),
-            ("bones", lambda: scene_bones(p("boss-tartyrant-bones.gif"), args.font)),
+            ("skull", lambda: scene_skull(p("boss-tartyrant-skull.gif"), args.font)),
             ("melt", lambda: scene_melt(p("boss-tartyrant-melt.gif"), args.font)),
             ("tail", lambda: scene_tail(p("boss-tartyrant-tail-fix.gif"), args.font)),
             ("rage", lambda: scene_rage(p("boss-tartyrant-rage.gif"), args.font)),

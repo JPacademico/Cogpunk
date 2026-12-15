@@ -135,6 +135,10 @@ namespace Cogpunk.Content.Secrets
 			// research: touching a stone, sealed or not, opens the Mystery of the Past's tab
 			Main.LocalPlayer.GetModPlayer<Content.Research.ResearchPlayer>().TouchStone();
 			if (FundamentalStones.Sealed(style)) {
+				// 0.44.0: the ruins' sealed stone wakes its guardian (Bezorro) instead of humming back
+				if (style == FundamentalStones.Ruins && Bosses.Bezorro.BezorroSummon.RequestFromStone(Main.LocalPlayer, left, top)) {
+					return true;
+				}
 				SoundEngine.PlaySound(SoundID.Item93 with { Pitch = -0.6f, Volume = 0.6f }, new Vector2(i * 16f + 8f, j * 16f + 8f));
 				CombatText.NewText(new Rectangle(left * 16, top * 16, Width * 16, 16), new Color(198, 189, 255),
 					Language.GetTextValue("Mods.Cogpunk.Tiles.FundamentalStoneTile.SealedSay"));

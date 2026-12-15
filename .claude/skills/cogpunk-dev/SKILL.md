@@ -133,7 +133,7 @@ MUST:
 6. **Progression gates:** nothing beats the next vanilla gate's power, and recipes only use materials available at that tier.
 7. **Hostile projectile damage** can end up scaled twice by game mode, so never pass `NPC.damage` blindly. Use `ExpertStats.HostileProjectile(NPC, expertDamage)` (rule 0) and **measure** the damage taken in Expert.
 8. Vanilla stretches debuff durations on players in Expert and Master only for buffs in `BuffID.Sets.LongerExpertDebuff` (vanilla ones; modded buffs are not in it), so a modded debuff's written duration is its Expert duration.
-9. **Crit by rarity (user rule, 2026-12-03, 0.15.0: "adjust all weapons from the mod to a base crit of 4% - 8% (depending on rarity). Artifact weapons should allways have 8% base crit"; every weapon had vanilla's 4% from 2026-10-23):** a weapon's base crit is 4% at White, +1% a rarity step (Blue 5, Green 6, Orange 7), 8% from Light Red up, and 8% for artifacts, Expert/Master items and modded rarities. `Core/Combat/RarityCrit` (a `GlobalItem` whose `SetDefaults` runs after the item's own, decompiled `GlobalLoaderUtils.SetDefaults`) sets `Item.crit` for every Cogpunk item that deals damage when used, so **no weapon sets `Item.crit`** (the player's Generic 4% is the White step: `Item.crit` = the rarity's crit - 4). The CSV's `crit` column is the rarity's number. Summon damage skips vanilla's crit roll (`SummonDamageClass.UseStandardCritCalcs` is false), so minions roll `Projectile.CritChance` (it starts from the item's crit, decompiled `Projectile.ApplyStatsFromSource`) themselves in `ModifyHitNPC` (`modifiers.SetCrit()`), and the summon item adds the hidden `CritChance` tooltip line back (see `MiceBot`/`MiceBotMinion`).
+9. **Crit by rarity (user rule, 2026-12-03, 0.15.0: "adjust all weapons from the mod to a base crit of 4% - 8% (depending on rarity). Artifact weapons should allways have 8% base crit"; every weapon had vanilla's 4% from 2026-10-23):** a weapon's base crit is 4% at White, +1% a rarity step (Blue 5, Green 6, Orange 7), 8% from Light Red up, and 8% for artifacts, Expert/Master items and modded rarities. `Core/Combat/RarityCrit` (a `GlobalItem` whose `SetDefaults` runs after the item's own, decompiled `GlobalLoaderUtils.SetDefaults`) sets `Item.crit` for every Cogpunk item that deals damage when used, so **no weapon sets `Item.crit`** (the player's Generic 4% is the White step: `Item.crit` = the rarity's crit - 4). The CSV's `crit` column is the rarity's number. Summon damage skips vanilla's crit roll (`SummonDamageClass.UseStandardCritCalcs` is false), so minions roll `Projectile.CritChance` (it starts from the item's crit, decompiled `Projectile.ApplyStatsFromSource`) themselves in `ModifyHitNPC` (`modifiers.SetCrit()`), and the summon item adds the hidden `CritChance` tooltip line back (see `MiceBot`/`MiceBotMinion`). Since 0.41.0 the minion's own roll runs only while `!Projectile.DamageType.UseStandardCritCalcs` (a Builder's summons deal Mechanist damage, which vanilla rolls), and a base crit the user sets apart from the rarity is declared through `Core/Combat/IFixedBaseCrit` (the Cogspring Crossbow's 8%; §3.21).
 10. **Mechanist reach classes (user, 2026-11-24: "mechanist weapons should be balanced differently depending if it is a far ranged weapon or a close quarter one since he has access to both variety of weapon styles"):** the anchor is always the tier's **melee** anchor; a **close-quarter** Mechanist weapon (its hits within ~10 tiles: blades, flails, short sprays) sits at it, +-15% (rule 3); a **far-range** one (beyond ~20 tiles, or hitscan, homing or a piercing line) sits **10-25% under** it, its reach being its safety; in between, 5-15% under. Write the class in the CSV's `archetype` and the percentage against the melee anchor in `delta_pct`. First applied to the Jade Refractor (far-range, -12.4%); older far-range Mechanist weapons were balanced against ranged or magic anchors and are checked against this when next touched.
 11. **Artifacts (user, 2026-11-26: "Artifacts should not be bound by normal balancing metrics, being able to be up to 80% better than other itens on its category"):** an artifact (`Content/Artifacts`: once per world, the artifact tag) may sit up to **+80%** over the same-tier anchor of its category (weapons: effective DPS; accessories and armor: their bonuses' worth); its CSV row says `ARTIFACT` in `archetype` and the % in `delta_pct`. First: the Jade Cursed Glaives (2026-11-26).
 12. **Cut explosives explode (user, 2026-12-08: "if a projectile is explosive than destroying with any weapon skill still explodes it and deals damage (so the skill isnt too strong)"):** every weapon skill that destroys enemy projectiles cuts them through `Content/Mechanist/SkillCut` (`GunbladeSlash` does: the Bandit's Dream's and the Hellsparkler's slashes). A cut explosive blows up where it was cut with its full damage, and the blast always reaches the cutter; an explosion itself is never cut. A new Cogpunk hostile explosive implements `ICutDetonation` (its own blow-up) and its blast `IBlastProjectile`.
@@ -613,13 +613,10 @@ When the user hands over a sprite ("just resize to match terraria but keep the d
 - **A hit's on-hit effects can count more than once** (`Core/Combat/HitEffects`; user, of Star Platinum: "it should double all on
   hit effects not just the weak spot hit effects (as we will add more contact effect itens on the future)"). Content that makes a
   projectile hit count N times calls `HitEffects.Arm(projectile, npc, N)` from `ModifyHitByProjectile` on the shooter's client (Star
-  Platinum's every third weak-spot hit: 2). Debuffs need nothing: the NPC's buff timers are noted when armed and, after every on-hit
-  hook (`HitEffectsPlayer.OnHitNPCWithProj`, a `Cogpunk.Core` player: tModLoader loads a mod's types by full name, so it runs after
-  every `Cogpunk.Content` one; vanilla calls the projectile's, the NPC's, every player's `OnHitNPC` and then their
-  `OnHitNPCWithProj`), each debuff the hit put on or refreshed is set to N times what the hit set it to through vanilla's
-  `AddBuff` (synced; buff times travel as shorts, so capped at 32767; a modded buff whose `ReApply` is overridden is skipped).
-  **Every other on-hit effect** (a spawn, a heal, a stack) of a new weapon or contact item reads `HitEffects.Procs(projectile, npc)`
-  and does itself that many times (the Cacti Whip's spikes).
+  Platinum's every third weak-spot hit: 2), and every on-hit effect of a set size reads `HitEffects.Procs` (or `HitEffects.Times`)
+  and does itself that many times; the arming is let go after every on-hit hook (`HitEffectsPlayer.OnHitNPCWithProj`, a
+  `Cogpunk.Core` player: tModLoader loads a mod's types by full name, so it runs after every `Cogpunk.Content` one). **Since 0.44.0
+  debuffs are never multiplied** (0.40.0 to 0.43.0 stretched them; see §3.22).
 - **Poisons** (`CogpunkSets.Poison` + `Core/Combat/PoisonDose`; user: "The Dose Makes the Poison should also aply to tar poisoning
   and infused poison (and other future poison effects aswell.)"): a poison is a buff in the set (vanilla's Poisoned and Venom are
   listed; the Tar Plague and Infused Poison add themselves). Every target has a poison factor for the tick (1; `PoisonDose.Dose`
@@ -638,6 +635,96 @@ When the user hands over a sprite ("just resize to match terraria but keep the d
 - **The Fundamental Ruins' water** is a light cyan water style (`Content/Secrets/Water/RuinsWaterStyle`, its waterfall, droplet and
   splash; `art/secrets/make_ruins_water_art.py` recolours the tar water's generator in the new RuinsWater ramp of
   `cogpunk.gpl`), the third chooser of `WaterStyleHooks`. Proof: `tools/sim/update_0_40_0_sim.py water`.
+
+### 3.21 The 0.41.0 batch's systems (2026-12-15)
+
+- **Mechanist summons** (the Builder node, `Content/Mechanist/Summons/`; user: "the player summons deal mechanist damage instead of
+  summon damage ... mechanist summons should consume 1 steam every attack and stop attacking when overheated"):
+  - `BuilderPlayer` keeps, for every player on every side (research bits are synced), `Builder` (refreshed in `ResetEffects`) and
+    `SummonsHeld` (a Builder who is overheated: the owner's `SteamPlayer.Overheated`, the `Overheat` buff for the others; set in
+    `PostUpdate`, before the projectiles update).
+  - `MechanistSummons` (an instanced `GlobalProjectile` on minions, sentries, `MinionShot`/`SentryShot` and summon-class shots, whips
+    excluded) switches a Builder's summon attacks from summon damage to `MechanistDamage` as they spawn and on every update.
+    Vanilla rebuilds a minion's damage and crit from its own class every tick (decompiled `Projectile.Update`), so that switch is
+    the whole conversion. A summon's shot (spawned from it: `EntitySource_Parent`) is one attack, paid on the owner as it
+    spawns. One the tank can't pay is put out on its first update: vanilla sends the spawn after `OnSpawn` (decompiled
+    `NewProjectile`), so never deactivate a projectile in `OnSpawn`. A body's strikes pay on the hit, once per `ContactAttackTicks`
+    each; the Stardust Dragon pays through its head. `SummonsHeld` skips their AI (`PreAI` false), stops them, keeps a minion's
+    `timeLeft` at 2 (its own AI would) and refuses their hits.
+  - Summons pay through `SteamPlayer.TrySpendSummonAttack`: from the tank only, no mana, never on credit (no overheat), and no
+    `NoteAttack`, so the refill still runs between the player's bursts.
+  - **A summon that rolls its own crit** (summon damage skips vanilla's roll) checks `!Projectile.DamageType.UseStandardCritCalcs`
+    first: a Builder's summons deal Mechanist damage, which vanilla rolls (decompiled `Projectile.Damage`). A new summon follows this
+    too.
+- **Tags from weapons** (`BuilderTag`, a per-client `GlobalNPC`): the tagging hit and the summon's hit are both worked out on their
+  owner's client, so a hit-dependent tag value lives on that client for its own player only and needs no sync. Fresh globals on
+  slot reuse retire it with its enemy. It is added through `FlatBonusDamage` x `ProjectileID.Sets.SummonTagDamageMultiplier`, as
+  vanilla adds a whip's tag, and the tagging hit sets `MinionAttackTargetNPC`.
+- **Fractional minion slots** (`BuilderPlayer.PostUpdateMiscEffects` + `BuilderMinionSlots`): vanilla compares `slotsMinions` with
+  the whole number `maxMinions`, both per tick in `Projectile.Update` and in `Player.FreeUpPetsAndMinions`. A half is therefore
+  rounded up in `maxMinions`, and a `ModSystem.PostUpdateProjectiles` on the owner's client trims back to the exact cap in vanilla's
+  order: smallest first, oldest of a size first, never `MinionCannotBeFreed` or the Stardust Dragon. Halve after every item and
+  buff added its slots: `PostUpdateMiscEffects`, since nothing in vanilla adds minion slots after `PostUpdateEquips`.
+- **A user-set base crit** (`Core/Combat/IFixedBaseCrit`): a weapon whose base crit the user names apart from the rarity rule (D3
+  rule 9) implements it, and `RarityCrit` sets `Item.crit` from it. Still no weapon sets `Item.crit` itself. First: the Cogspring
+  Crossbow's 8% at Orange.
+- **Research forks of three** (`ResearchNodes.MechanistPathText`, `NoOtherPath`): each path's `Condition` is "none of the other two"
+  and its `ConditionText` names both it would seal (`ForkWarning2`) or the one that sealed it (`ForkSealed`). A node past the fork
+  takes any of them (`RequiresAnyOf3`). Research is never taken back: a character who held two paths before the lock keeps them.
+- **Bolts drawn on a gun's sprite** (the Cogspring Crossbow): vanilla pivots a held gun on the player's centre at the sprite's
+  (-`HoldoutOffset.X`, middle) point (decompiled `ItemCheck_ApplyUseStyle` style 5 and `DrawPlayer_27_HeldItem`). The shot leaves
+  from the drawn bolt: along the aim, then up the sprite (`aim.RotatedBy(-PiOver2 * direction * gravDir)`; the sprite flips with
+  the facing and the gravity, its top stays its top).
+
+### 3.22 The 0.44.0 batch's systems (2026-12-15)
+
+- **A boss from the user's design at another size** (Bezorro, `art/bosses/bezorro/make_bezorro_art.py`; user: "use the exact
+  model/sprite i provided as the base sprite" and "1.5x player size"): the reference was 54 x 87 cells, twice the size asked, so
+  its cells were halved by hand (`BASE_RUNS`, read block by block off the reference under a 2 x 2 grid). Majority and point
+  sampling both shredded its one-cell outlines, so a 2x reduction of outlined art needs that hand pass. Its own colours went into
+  `cogpunk.gpl` (the Bezorro ramps).
+  - Poses move the model's parts: a mask function cuts head, shell, torso, sheathed arm and the two legs. `shear` swings a leg from
+    the hip. `rotsprite` (scale2x three times, turn, sample back) lifts the shell and lays the kneeling shin, and only the
+    generator turns anything. What the reference shows only in part (the drawn katana, the forearm) is drawn in its colours as clean
+    pixel lines at any angle (`katana`, `arm`), on an "armless" base (`ARMLESS_RUNS`: what the sheathed arm hid).
+- **Wings that ride any pose**: the closed shell has its own sheet (`_Shell`). In flight the lifted shell (`_Far`) and the hind
+  wings (`_Wings`) of the wing-beat frame are drawn under whatever body frame he strikes, shifted by its body offset
+  (`BezorroRigData.BodyX/BodyY`). Insect membranes are a translucent material (D4 rule 9's exception), but `check_sprite.py`
+  refuses semi-transparent pixels, so the wings' sheet is opaque and the code draws it at `WingOpacity`.
+- **A boss woken by a world tile** (`BezorroSummon`): the tile's `RightClick` asks; the server checks the tile at that spot, the
+  asker alive and in reach, no fight on and the gate's condition, then spawns him at a rift on the arena's far side. The refight
+  item (sold after his defeat) sends the same packet with a flag, which checks the arena instead of the reach.
+- **NPCs a boss brings for its intro** are marked on the server (`NagaBase.Herald`, `PreKill` false: no coins, no banner count)
+  and killed by the boss with `StrikeInstantKill` (sent to the clients).
+- **An arena that holds its players** (`BezorroArena`):
+  - The owner's client marks a player "locked" while they are inside during the fight. Out through the gate, they are thrown back
+    by the ruins' ward curtain laid across it: the `RuinsWard` shader's quad turned a quarter, so its local axes turn too and the
+    ripple goes in as (y, -x). Out any other way, they are pulled back to the last free spot inside.
+  - Teleport items are refused while locked (`GlobalItem.CanUseItem`). Pylons need nothing: vanilla refuses them while a boss
+    lives (`NPC.AnyDanger`).
+  - `GlobalTile.CanPlace` (on `GlobalBlockType`) refuses solid blocks there. Builders that place tiles through `WorldGen` (the
+    Compacted House) check the arena themselves.
+- **A shield that absorbs on every side**: vanilla's `StrikeNPC` takes the life before `HitEffect` and checks death after it
+  (decompiled). So `BossHitEffect` moves the hit to the shield and gives the life back. Every side runs it once per hit (the
+  striker's client, the server, the relayed clients), so the shield's count agrees everywhere; the server also syncs it on change.
+- **A parry that counters**: inside the window, the hit's own client clamps its damage (`SetMaxDamage(1)`, `HideCombatText`). The
+  server sees it land in `BossHitEffect`, with `ParryGrace` ticks for latency, and changes state. Each side starts the counter's
+  slow motion when it first sees that state (`Once`, from a per-side previous phase and timer; a dedicated server runs it in
+  `PostAI`, since it skips the client visuals).
+- **Paths for blinks and dashes** are built on the server, clipped where his body would meet a solid block
+  (`Collision.SolidCollision`; platforms don't stop him) and synced in ExtraAI. The cut is a hostile projectile that tests the
+  boss's synced path (`BezorroCut.Colliding`, sampled every 8 px), so every client checks its own player against the same lines.
+  Aim a body at a player's feet, not their middle: a taller body centred on a standing player's middle dips into the floor, and
+  the clip stops it at its start (the D5 sim found this in the final dash).
+- **The boss cooldown slot of a hostile projectile** is `ModProjectile.CooldownSlot`. 1.4.4 has no `Projectile.cooldownSlot`.
+- **On-hit effects count, debuffs don't** (user: "it should not make so debuffs last twice as long it should only make so the on
+  hit effects added to a projectile are added twice ... life steall should count as on hit but only if it isnt based on the
+  damage done"): `HitEffects.Times(shot, target, amount)` for a fixed heal (fixed life steal included), a spawn count or a flat
+  bonus. Debuffs and life steal that is a share of the damage never multiply.
+- **A homing hostile shot you can dodge** (`TarTyrantSkull`): a constant speed and a capped turn per tick; its turning circle is
+  speed / turn across (6 px a tick at 0.026 rad: about 14 tiles), and a player who crosses its line inside that circle gets past
+  it. The server bursts it on overlap (vanilla never ends a hostile projectile on a player hit) and resends it every 15 ticks,
+  since its path follows the target.
 
 ### 3.8 Ready for the 1.4.5 port
 Prefer public tModLoader hooks. IL edits, `On_` detours and reflection on vanilla internals are a last resort. If you must use one, put it in `Core/Hooks/` with a comment saying why and which vanilla method it touches.

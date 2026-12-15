@@ -54,7 +54,7 @@ namespace Cogpunk.Content.OldBrassTown.Accessories
 			int procs = platinum && shooter.PlatinumHits == PlatinumInterval - 1 ? 2 : 1;
 			bool blindSpot = research.Has(ResearchNodes.BlindSpot);
 			modifiers.FinalDamage *= 1f + StarOfHonor.WeakSpotBonus * procs;
-			HitEffects.Arm(projectile, npc, procs);              // 0.40.0: Star Platinum's doubled hit doubles every on-hit effect too
+			HitEffects.Arm(projectile, npc, procs);              // Star Platinum: the doubled hit applies every on-hit effect twice (0.44.0: not its debuffs)
 			if (blindSpot) {
 				modifiers.ScalingArmorPenetration += ArmorBypass * procs;
 			}

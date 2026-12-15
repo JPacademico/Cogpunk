@@ -227,7 +227,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			bool petrified = JadeCurseNPC.Petrified(target), cursed = JadeCurseNPC.Cursed(target);
 			JadeCurseNPC.HalfHit(target);
-			JadeGlaiveResearch.OnHit(Main.player[Projectile.owner], target, hit, damageDone, petrified, cursed);
+			JadeGlaiveResearch.OnHit(Main.player[Projectile.owner], target, hit, damageDone, petrified, cursed, Projectile);
 			if (Main.dedServ || !CogpunkClientConfig.RollEffect()) {
 				return;
 			}

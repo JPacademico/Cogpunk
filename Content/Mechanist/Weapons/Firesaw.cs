@@ -20,7 +20,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	{
 		public const int Damage = 42;
 		public const int UseTime = 26;
-		public const int Steam = 2, FireSteam = 5;
+		public const int Steam = 3, FireSteam = 6;
 		public const float Knockback = 0.5f;
 		public const int OnFireTicks = 180;                       // the Volcano's 3 s
 		public const int BarCost = 7, MetalCost = 11, TarCost = 8;

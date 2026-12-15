@@ -179,6 +179,7 @@ namespace Cogpunk.Content.Combinator.Combination
 		/// </summary>
 		public static readonly string[] NoPassives = {
 			nameof(JadePhaseblade), nameof(JadePhasesaber), nameof(ScrappyBow), nameof(CogspringBow), nameof(ScrappyWand), nameof(TrapperChain),
+			nameof(CogspringCrossbow),                       // 0.41.0: its fast arrows are the ammo's own
 			nameof(PossessedCog),
 			nameof(JadeShaperWhip),
 			nameof(IncenseMace),

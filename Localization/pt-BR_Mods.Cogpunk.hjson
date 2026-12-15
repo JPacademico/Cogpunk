@@ -286,7 +286,7 @@ Items: {
 	PolishedHelmet: {
 		DisplayName: Elmo Polido
 		Tooltip: "{0}% de chance de acerto crítico de mecanista"
-		SetBonus: Armas de mecanista usam {0}% menos vapor
+		SetBonus: Aumenta o dano de mecanista em {1}% e reduz o custo de vapor em {0}%
 	}
 
 	PolishedChestplate: {
@@ -335,6 +335,17 @@ Items: {
 			'''
 			Aumenta o vapor máximo em {0}
 			{1}% de dano de mecanista
+			Só um recipiente de vapor pode ser usado
+			'''
+	}
+
+	AdvancedContainer: {
+		DisplayName: Recipiente Avançado
+		Tooltip:
+			'''
+			Aumenta o vapor máximo em {0}
+			{1}% de dano de mecanista
+			{2}% de regeneração de vapor
 			Só um recipiente de vapor pode ser usado
 			'''
 	}
@@ -1216,6 +1227,7 @@ Items: {
 			'''
 			Dispara balas de latão ricocheteantes e recarrega a cada {0} tiros, ou se completa após {3} segundos sem atirar
 			Botão direito para cortar e destruir projéteis inimigos
+			Recarga do corte de {4} segundos
 			Explosivos cortados ainda explodem
 			'O sonho de todo fora da lei: nunca ficar sem balas'
 			'''
@@ -1228,6 +1240,15 @@ Items: {
 			Segure o botão direito para carregar um golpe pesado de até {1:0.#}× o dano
 			Abates totalmente carregados desaceleram o tempo
 			'Cada engrenagem bem apertada, cada dente afiado'
+			'''
+	}
+
+	CogspringCrossbow: {
+		DisplayName: Besta Molamecânica
+		Tooltip:
+			'''
+			Dispara flechas em alta velocidade
+			'Armada pelo vapor, disparada por uma engrenagem'
 			'''
 	}
 
@@ -1392,6 +1413,7 @@ Items: {
 			'''
 			Dispara {0} faíscas vivas em um cone curto
 			Botão direito para cortar com a baioneta e destruir projéteis inimigos por {1} de vapor
+			Recarga do corte de {2} segundos
 			Explosivos cortados ainda explodem
 			'A lanterna queima pedra infernal'
 			'''
@@ -1460,6 +1482,20 @@ Items: {
 	MechactusBag: {
 		DisplayName: Bolsa de Tesouro (Mechactus)
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	BezorroBag: {
+		DisplayName: Bolsa de Tesouro (Bezorro)
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	RiftSigil: {
+		DisplayName: Sigilo da Fenda
+		Tooltip:
+			'''
+			Use dentro da arena das Ruínas Fundamentais para rasgar a fenda e chamar Bezorro
+			'As Nagas sempre passam primeiro'
+			'''
 	}
 
 	CactusSchematic: {
@@ -1971,6 +2007,12 @@ NPCs: {
 		Epithet: O Saguaro de Ferro
 		Bestiary: Um colosso de guerra corcunda, de blindagem branca e luzes de flor de cacto, que cai dos céus sempre que o ferro meteórico ressoa contra o solitário cacto metálico do deserto. Suas metralhadoras Cak-ti gêmeas giram até as nervuras brilharem, uma bomba nuclear em forma de saguaro viaja no suporte das costas, e seu braço longo rastreia um alvo antes de disparar um espinho pressurizado letal. Quando acuado, decola em foguetes nos pés atrás de um escudo hexagonal até o gerador sobrecarregar.
 	}
+
+	Bezorro: {
+		DisplayName: Bezorro
+		Epithet: Guardião da Pedra Fundamental
+		Bestiary: Um cavaleiro besouro de armadura verde-azulada que protege a Pedra Fundamental das ruínas de tudo o que rasteja para fora das fendas do tempo. As Nagas atravessam para tomá-la, e ele as corta antes que a alcancem. Ele apara golpes, salta pelo caminho de uma lâmina, avança através dos inimigos e alça voo nas asas traseiras sempre que um golpe o deixa no ar. Atrás do escudo, reúne uma última investida que atravessa todos em seu salão.
+	}
 }
 
 Junkyard.TarDeath: "{0} afundou no piche."
@@ -1978,6 +2020,9 @@ Junkyard.TarDeath: "{0} afundou no piche."
 DamageClasses.HolyDamageClass.DisplayName: Dano Sagrado
 
 Projectiles: {
+	BezorroSlash.DisplayName: Corte de Bezorro
+	BezorroCut.DisplayName: Talho de Bezorro
+	TarTyrantSkull.DisplayName: Crânio do Tirano
 	ShiningStarBurst.DisplayName: Estrela Brilhante
 	EliteDeathBlast.DisplayName: Explosão de Elite
 	EliteBouncingCog.DisplayName: Engrenagem Saltitante de Elite
@@ -2204,6 +2249,7 @@ Mechanist: {
 	NoTank: Sem tanque de vapor!
 	NoTankTooltip: Precisa de um tanque de vapor: use armadura de Mecanista ou um recipiente de vapor
 	SteamManaFallback: Ou {0} de mana quando o vapor acabar
+	BuilderSummon: "Construtor: cada ataque usa {0} de vapor"
 }
 
 Biomes: {
@@ -2234,6 +2280,7 @@ Conditions: {
 	DownedCursedConductor: Depois que o Condutor Amaldiçoado for derrotado
 	DownedJadey: Depois que Jadey for derrotada
 	DownedFungimancer: Depois que o Fungimante for derrotado
+	DownedBezorro: Depois que Bezorro for derrotado
 }
 
 DropConditions: {
@@ -2286,6 +2333,7 @@ Secrets: {
 	StonesAligned: As cinco Pedras Fundamentais estão despertas.
 	RuinsWardsFall: As barreiras sobre as Ruínas Fundamentais caíram...
 	RuinsWardSay: Selado até que um guardião do Hardmode caia
+	ArenaSealed: A arena está selada enquanto Bezorro estiver de pé!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
 
@@ -2419,7 +2467,9 @@ Research: {
 	Cost: Custa {0} ponto(s) de conhecimento (você tem {1})
 	Requires: Pesquise {0} antes
 	RequiresEither: Pesquise {0} ou {1} antes
+	RequiresAnyOf3: Pesquise {0}, {1} ou {2} antes
 	ForkWarning: Pesquisar isto sela o caminho de {0}
+	ForkWarning2: Pesquisar isto sela os caminhos de {0} e {1}
 	ForkSealed: Selado: o caminho de {0} foi escolhido
 	EvilSpreadOn: Sua opção está ativada
 	EvilSpreadOff: Sua opção está desativada
@@ -2466,6 +2516,7 @@ Research: {
 		BugCritter: "{0} inseto de qualquer tipo (vaga-lume, borboleta, libélula, gafanhoto, joaninha...)"
 		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
 		Bones: "{0} Ossos"
+		CondensedTar: "{0} Piche Condensado"
 		FallenStar: "{0} {$ItemName.FallenStar}"
 		CrystalShards: "{0} {$ItemName.CrystalShard}"
 		SoulsOfNight: "{0} {$ItemName.SoulofNight}"
@@ -2577,7 +2628,7 @@ Research: {
 
 		StarPlatinum: {
 			DisplayName: Estrela de Platina
-			Description: Cada terceiro acerto num ponto fraco dobra seus bônus e todos os efeitos de acerto (seus debuffs duram o dobro). Projéteis teleguiados, inclusive os do jogo base, têm 50% de chance de seguir o ponto fraco
+			Description: Cada terceiro acerto num ponto fraco dobra seus bônus e aplica todo efeito de acerto duas vezes (curas de valor fixo, bônus de dano, espinhos; os debuffs duram o normal). Projéteis teleguiados, inclusive os do jogo base, têm 50% de chance de seguir o ponto fraco
 		}
 
 		Jademancy1: {
@@ -2647,12 +2698,17 @@ Research: {
 
 		Frontliner: {
 			DisplayName: Linha de Frente
-			Description: Aumenta levemente o dano das armas mecanistas corpo a corpo. Pesquisar Linha de Retaguarda primeiro dobra este custo.
+			Description: Armas mecanistas corpo a corpo causam um pouco mais de dano e usam um pouco menos de vapor
 		}
 
 		Backliner: {
 			DisplayName: Linha de Retaguarda
-			Description: Aumenta levemente o dano das armas mecanistas de longo alcance. Pesquisar Linha de Frente primeiro dobra este custo.
+			Description: Armas mecanistas de longo alcance causam um pouco mais de dano e usam um pouco menos de vapor
+		}
+
+		Builder: {
+			DisplayName: Construtor
+			Description: Suas invocações causam dano mecanista, usam 1 de vapor por ataque e travam enquanto você está superaquecido. Armas mecanistas marcam o que atingem com 10% do dano delas. Espaços de lacaio vindos de itens contam pela metade
 		}
 
 		LooseWires: {
@@ -2747,7 +2803,7 @@ Research: {
 
 		EfficientFuel: {
 			DisplayName: Combustível Eficiente
-			Description: Reduz levemente o consumo de vapor
+			Description: Aumenta levemente a regeneração de vapor
 		}
 
 		Reconstructed: {
@@ -3051,7 +3107,7 @@ Research: {
 
 	KnowledgeExpanded: Conhecimento expandido!
 	KnowledgeName: Pontos de conhecimento
-	DragHint: Arraste para explorar
+	DragHint: "Arraste para mover. Role a roda do mouse para aproximar ou afastar."
 	Teaser: Um segredo ainda por revelar: um grande inimigo precisa cair antes
 
 	Tabs: {

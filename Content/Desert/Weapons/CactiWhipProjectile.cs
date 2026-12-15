@@ -60,7 +60,7 @@ namespace Cogpunk.Content.Desert.Weapons
 			owner.MinionAttackTargetNPC = target.whoAmI;
 			if (Projectile.owner == Main.myPlayer && SpikedEnemies < SpikeHits) {
 				SpikedEnemies++;
-				ThrowSpikes(owner, target, SpikeCount * HitEffects.Procs(Projectile, target));   // a doubled hit doubles them (0.40.0)
+				ThrowSpikes(owner, target, HitEffects.Times(Projectile, target, SpikeCount));   // a doubled hit throws them twice (0.40.0)
 			}
 			Projectile.damage = (int)(Projectile.damage * MultihitFactor);
 		}

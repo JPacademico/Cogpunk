@@ -53,6 +53,12 @@ namespace Cogpunk.Content.Secrets.Nagas
 		protected override Asset<Texture2D> GlowSheet => GlowField;
 		protected override IBestiaryInfoElement BestiaryBiome => ModContent.GetInstance<FundamentalRuinsBiome>().ModBiomeBestiaryInfoElement;
 
+		/// <summary>Server: a Naga Bezorro's rift brought for his intro (0.44.0, <see cref="Bosses.Bezorro.Bezorro"/>): it falls to his
+		/// cut and drops nothing (no coins, no banner count: <see cref="PreKill"/>).</summary>
+		public bool Herald;
+
+		public override bool PreKill() => !Herald;
+
 		/// <summary>Ticks since it appeared (client-side, visual: the arrival shimmer).</summary>
 		protected ref float Age => ref NPC.localAI[3];
 

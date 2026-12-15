@@ -496,7 +496,7 @@ namespace Cogpunk.Content.Scrap.Minions
 			// still keeps CritChance current for minions: the player's 4% base plus summon/generic bonuses (decompiled
 			// Projectile.Update). Rolling it here gives the mouse the same crit odds as any other weapon. This runs on the
 			// client that deals the damage (the owner), so the roll is the owner's.
-			if (Main.rand.Next(100) < Projectile.CritChance) {
+			if (!Projectile.DamageType.UseStandardCritCalcs && Main.rand.Next(100) < Projectile.CritChance) {   // a Builder's (Mechanist damage) is rolled by vanilla
 				modifiers.SetCrit();
 			}
 		}

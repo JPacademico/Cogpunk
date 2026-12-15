@@ -164,6 +164,9 @@ namespace Cogpunk.Content.QualityOfLife.Construction
 				return false;
 			}
 			bool solid = role is CellRole.Block or CellRole.Door or CellRole.Platform;
+			if (role is CellRole.Block or CellRole.Door && Bosses.Bezorro.BezorroArena.ContainsTile(x, y)) {
+				return false;                                  // no blocks in Bezorro's arena (0.44.0; platforms may go)
+			}
 			if (solid && !Collision.EmptyTile(x, y, ignoreTiles: true)) {
 				return false;                                  // a player or an NPC stands there
 			}

@@ -23,7 +23,7 @@ namespace Cogpunk.Content.Mechanist.Armor
 	{
 		public const int Defense = 8;
 		public const int CritBonus = 7;
-		public const int OverheatDamageReduction = 35;
+		public const int OverheatDamageReduction = 30;
 		public const int BoneCost = 10;              // 0.38.0 (user: "make so tarnished brass armor now requires bones to craft"): my amount, as many as its bars
 		public const int BarCost = 10, MetalCost = 4;
 

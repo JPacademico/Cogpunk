@@ -248,7 +248,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			modifiers.DisableKnockback();                 // the pull does the moving
-			if (Main.rand.Next(100) < Projectile.CritChance) {
+			if (!Projectile.DamageType.UseStandardCritCalcs && Main.rand.Next(100) < Projectile.CritChance) {   // a Builder's (Mechanist damage) is rolled by vanilla
 				modifiers.SetCrit();                      // summon damage skips vanilla's crit roll (see MiceBotMinion)
 			}
 		}

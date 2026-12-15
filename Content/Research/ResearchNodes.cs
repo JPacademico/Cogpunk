@@ -139,6 +139,11 @@ namespace Cogpunk.Content.Research
 			Consumerism = "Consumerism", RealEstateSpeculation = "RealEstateSpeculation", FreeMarket = "FreeMarket",
 			RestInPeace = "RestInPeace", ThatsPunk = "ThatsPunk";
 		public const string Superhot = "Superhot", Frontliner = "Frontliner", Backliner = "Backliner", LooseWires = "LooseWires";
+		// 0.41.0 (user, 2026-12-15): the third path of the Mechanist's fork ("add a new node to the mechanist bifurcation (the
+		// melee/ranged bifurcation) called "builder" ... Now picking any of the bifurcation option should lock the others"): its effects
+		// live in Mechanist.Summons (BuilderPlayer, MechanistSummons, BuilderTag, BuilderMinionSlots)
+		public const string Builder = "Builder";
+		public const int MechanistPathBars = 10;             // each path's 10 Demonite or Crimtane Bars (no longer doubled: the others seal)
 		public const string SteamDash = "SteamDash";
 		public const string StopRightThere = "StopRightThere";
 		public const string AManOfPrinciples = "AManOfPrinciples";
@@ -210,7 +215,8 @@ namespace Cogpunk.Content.Research
 		public const float PotionDoubleChance = 0.10f;
 		public const int ConcoctionPotions = 5;
 		public const int ConcoctionWellFedTicks = 5 * 60 * 60;
-		public const float EfficientFuelSaving = 0.05f;
+		public const int EfficientFuelTar = 5, EfficientFuelBones = 10;
+		public const float EfficientFuelRegenBonus = 0.05f;
 		public const int SeasoningFoods = 5;
 		public const float SeasoningChance = 0.10f;
 		public const int GreenIsGoodHeal = 20;
@@ -225,6 +231,7 @@ namespace Cogpunk.Content.Research
 		public const float JoggerSpeed = 0.05f;
 		public const int CogpunkerSteam = 10;
 		public const float SuperhotSpeedMultiplier = 1.20f, MechanistSpecializationDamageMultiplier = 1.05f;
+		public const decimal MechanistSpecializationSteamMultiplier = 0.95m;
 		public const int LooseWiresIntervalTicks = 30, LooseWiresSparkDamage = 35;
 		public const float GemPowerBonus = 0.03f;
 		public const float HitTheJointsBonus = 0.10f;
@@ -389,9 +396,13 @@ namespace Cogpunk.Content.Research
 				Items = new[] { new ResearchItemCost(static item => ResearchCrafting.IsPotion(item), ConcoctionPotions, "Potions", distinct: true) },
 			});
 			Add(new ResearchNode {
-				Name = EfficientFuel, Branch = ResearchBranch.Utility, Column = 0, Row = 4, Cost = 1, IconItem = ModContent.ItemType<Junkyard.Items.CondensedTar>(),
+				Name = EfficientFuel, Tab = MechanistTab, Column = -1, Row = 3, IconItem = ModContent.ItemType<Junkyard.Items.CondensedTar>(),
 				Requires = new[] { TheBasics }, Reveal = static p => ReadManual(p, nameof(Manuals.Items.StickyPages)),
-				Passive = static p => p.GetModPlayer<Mechanist.SteamPlayer>().SteamCostMultiplier -= EfficientFuelSaving,
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<Junkyard.Items.CondensedTar>(), EfficientFuelTar, "CondensedTar"),
+					new ResearchItemCost(static item => item.type == ItemID.Bone, EfficientFuelBones, "Bones"),
+				},
+				Passive = static p => p.GetModPlayer<Mechanist.SteamPlayer>().SteamRegenMultiplier += EfficientFuelRegenBonus,
 			});
 			Add(new ResearchNode {
 				// "reconstructed costs a knowledge point and unlocks the crafting recipe for a new mount called "missing bones""
@@ -611,22 +622,30 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { Cogpunker }, Links = new[] { Cogpunker },
 				Items = new[] { new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedMetal>(), 3, "RustedMetal") },
 			});
+			// The Mechanist's fork (0.41.0: "picking any of the bifurcation option should lock the others"): Frontliner, Builder (appended
+			// at the end, column 0: AddBuilderNode) and Backliner; each is sealed once another is had. A character who had both of the
+			// first two before 0.41.0 keeps them (research is never taken back).
 			Add(new ResearchNode {
 				Name = Frontliner, Tab = MechanistTab, Column = -1, Row = 1, IconItem = ModContent.ItemType<Mechanist.Weapons.CogspringSword>(),
-				Requires = new[] { Superhot }, Links = new[] { Superhot }, Items = new[] { MechanistBarCost(Backliner) },
+				Requires = new[] { Superhot }, Links = new[] { Superhot }, Items = new[] { MechanistBarCost() },
+				Condition = static p => NoOtherPath(p, Backliner, Builder),
+				ConditionText = static p => MechanistPathText(p, Backliner, Builder),
 			});
 			Add(new ResearchNode {
 				Name = Backliner, Tab = MechanistTab, Column = 1, Row = 1, IconItem = ModContent.ItemType<Mechanist.Weapons.CogLauncher>(),
-				Requires = new[] { Superhot }, Links = new[] { Superhot }, Items = new[] { MechanistBarCost(Frontliner) },
+				Requires = new[] { Superhot }, Links = new[] { Superhot }, Items = new[] { MechanistBarCost() },
+				Condition = static p => NoOtherPath(p, Frontliner, Builder),
+				ConditionText = static p => MechanistPathText(p, Frontliner, Builder),
 			});
 			Add(new ResearchNode {
 				Name = LooseWires, Tab = MechanistTab, Column = 0, Row = 0, Cost = 1, IconItem = ItemID.Wire,
-				Links = new[] { Frontliner, Backliner },
+				Links = new[] { Frontliner, Builder, Backliner },
 				Condition = static p => {
 					ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
-					return research.Has(Frontliner) || research.Has(Backliner);
+					return research.Has(Frontliner) || research.Has(Backliner) || research.Has(Builder);
 				},
-				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(Frontliner).DisplayName.Value, Get(Backliner).DisplayName.Value),
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresAnyOf3", Get(Frontliner).DisplayName.Value,
+					Get(Builder)?.DisplayName.Value ?? Builder, Get(Backliner).DisplayName.Value),
 			});
 			Add(new ResearchNode {
 				Name = Transmute, Branch = ResearchBranch.Alchemy, Column = 0, Row = -3, Cost = 1, IconItem = ItemID.PlatinumOre,
@@ -733,6 +752,7 @@ namespace Cogpunk.Content.Research
 			AddGlaiveForkNodes();                            // 0.36.0, appended
 			AddEmperorScorpionNodes();                       // 0.38.0, appended
 			AddStarOfHonorChain();                          // Append to preserve the existing research sync bits.
+			AddBuilderNode();                                // 0.41.0, appended: an index is a sync bit
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -874,7 +894,7 @@ namespace Cogpunk.Content.Research
 			// 0.22.0 (user: "add a hidden node that requires all buff stations to be arround the player, and makes so all buff
 			// stattions buff are permanent (keep even after the player dies). it should cost 3 research points"): hidden until
 			// every station is around the player (ResearchBuffet: a bounded scan, at most every 30 ticks), the same to unlock;
-			// beside Rest in Peace, the other death node, on the utility rows' top (row 4 with Efficient Fuel and Stop Right There).
+			// beside Rest in Peace, the other death node, on the utility rows' top (row 4 with Stop Right There).
 			Add(new ResearchNode {
 				Name = Buffet, Branch = ResearchBranch.Utility, Column = -1, Row = 4, Cost = BuffetCost, IconItem = ItemID.SliceOfCake,
 				Requires = new[] { TheBasics },
@@ -1029,8 +1049,39 @@ namespace Cogpunk.Content.Research
 			ResearchItems.BuildWoodTable();                  // refresh once RecipeGroupID.Wood has every mod's woods
 		}
 
-		private static ResearchItemCost MechanistBarCost(string sibling) =>
-			new(static item => item.type is ItemID.CrimtaneBar or ItemID.DemoniteBar, 10, "EvilBars", doublesAfter: sibling);
+		private static ResearchItemCost MechanistBarCost() =>
+			new(static item => item.type is ItemID.CrimtaneBar or ItemID.DemoniteBar, MechanistPathBars, "EvilBars");
+
+		/// <summary>
+		/// Builder (0.41.0): the Mechanist fork's third path, between Frontliner and Backliner under Superhot, sealing them as they seal it.
+		/// Its effects: <see cref="Mechanist.Summons.BuilderPlayer"/> (half minion slots from items, the tag), <see
+		/// cref="Mechanist.Summons.MechanistSummons"/> (summons deal Mechanist damage, 1 steam an attack, halted while overheated). Its
+		/// cost is its siblings' (my call); its icon the Mice Bot, the Mechanist's little scrap robot.
+		/// </summary>
+		private static void AddBuilderNode() {
+			Add(new ResearchNode {
+				Name = Builder, Tab = MechanistTab, Column = 0, Row = 1, IconItem = ModContent.ItemType<Scrap.Minions.MiceBot>(),
+				Requires = new[] { Superhot }, Links = new[] { Superhot }, Items = new[] { MechanistBarCost() },
+				Condition = static p => NoOtherPath(p, Frontliner, Backliner),
+				ConditionText = static p => MechanistPathText(p, Frontliner, Backliner),
+			});
+		}
+
+		/// <summary>Neither of the fork's other two paths is had.</summary>
+		private static bool NoOtherPath(Player p, string a, string b) {
+			ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
+			return !research.Has(a) && !research.Has(b);
+		}
+
+		/// <summary>The three-way fork's line: sealed by the path that was chosen, or a warning naming the two this would seal.</summary>
+		private static string MechanistPathText(Player p, string a, string b) {
+			ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
+			string chosen = research.Has(a) ? a : research.Has(b) ? b : null;
+			if (chosen != null) {
+				return Language.GetTextValue("Mods.Cogpunk.Research.ForkSealed", Get(chosen)?.DisplayName.Value ?? chosen);
+			}
+			return Language.GetTextValue("Mods.Cogpunk.Research.ForkWarning2", Get(a)?.DisplayName.Value ?? a, Get(b)?.DisplayName.Value ?? b);
+		}
 
 		private static void VerifyUniqueIcons() {
 			var seen = new Dictionary<string, string>(all.Count);

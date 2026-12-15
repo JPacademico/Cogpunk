@@ -959,7 +959,7 @@ namespace Cogpunk.Content.Research.Summons
 			if (CurrentForm == Form.Beetle) {
 				modifiers.Knockback *= BeetleKnockbackMultiplier;
 			}
-			if (Main.rand.Next(100) < Projectile.CritChance) {
+			if (!Projectile.DamageType.UseStandardCritCalcs && Main.rand.Next(100) < Projectile.CritChance) {   // a Builder's (Mechanist damage) is rolled by vanilla
 				modifiers.SetCrit();
 			}
 			GreenTarget(Main.player[Projectile.owner], target, ref modifiers);
@@ -971,7 +971,7 @@ namespace Cogpunk.Content.Research.Summons
 			Player owner = Main.player[Projectile.owner];
 			if (CurrentForm == Form.Loong) {
 				if (Projectile.owner == Main.myPlayer && !owner.dead && Gems.JadeCurseNPC.Petrified(target) && RealEnemy(target)) {
-					owner.Heal(LoongHeal);
+					owner.Heal(HitEffects.Times(Projectile, target, LoongHeal));   // a fixed heal: a doubled hit heals twice (0.44.0)
 				}
 				return;
 			}
@@ -1267,7 +1267,7 @@ namespace Cogpunk.Content.Research.Summons
 
 		/// <summary>The crit rolled as the spirit's; Green Target as the spirit's (0.19.0).</summary>
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
-			if (Main.rand.Next(100) < Projectile.CritChance) {
+			if (!Projectile.DamageType.UseStandardCritCalcs && Main.rand.Next(100) < Projectile.CritChance) {   // a Builder's (Mechanist damage) is rolled by vanilla
 				modifiers.SetCrit();
 			}
 			JadeSpirit.GreenTarget(Main.player[Projectile.owner], target, ref modifiers);

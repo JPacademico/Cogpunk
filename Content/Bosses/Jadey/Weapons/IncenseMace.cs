@@ -30,7 +30,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public const int UseTime = 45;
 		public const float Knockback = 7f;
 		public const float ShootSpeed = 12f;
-		public const int SwingSteam = 5, AuraSteam = 20;
+		public const int SwingSteam = 6, AuraSteam = 20;
 		public const int BlessingTicks = 35 * 60;
 		public const int CooldownTicks = 30 * 60;
 		public const float AuraRadiusTiles = 25f;

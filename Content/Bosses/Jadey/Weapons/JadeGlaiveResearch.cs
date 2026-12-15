@@ -129,13 +129,15 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		/// <summary>
 		/// Every glaive hit (a slash, the throw, a Fell crescent, the fan, the beam), on the owner's client, with the enemy's
 		/// state from before the hit laid its own curse: Terapeutic Stones and Lapidate (petrified), then the form's own effect:
-		/// the Fellflame Glaive's Cursed Inferno, the Jade Demon Glaive's heal and share.
+		/// the Fellflame Glaive's Cursed Inferno, the Jade Demon Glaive's heal and share. The fixed heals count as often as the hit
+		/// does (<paramref name="shot"/>'s <see cref="Core.Combat.HitEffects"/>: Star Platinum's doubled hit, 0.44.0).
 		/// </summary>
-		public static void OnHit(Player owner, NPC target, NPC.HitInfo hit, int damageDone, bool wasPetrified, bool wasCursed) {
+		public static void OnHit(Player owner, NPC target, NPC.HitInfo hit, int damageDone, bool wasPetrified, bool wasCursed,
+			Projectile shot = null) {
 			if (owner == null || owner.whoAmI != Main.myPlayer || owner.dead) {
 				return;
 			}
-			AfterHit(owner, target, wasPetrified);
+			AfterHit(owner, target, wasPetrified, shot);
 			switch (FormOf(owner)) {
 				case GlaiveForm.Fellflame:
 					// "making it aply cursed flames debuff": vanilla's Flask of Cursed Flames numbers (decompiled
@@ -145,7 +147,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 					}
 					break;
 				case GlaiveForm.Demon:
-					DemonHealOnHit(owner, target, damageDone);
+					DemonHealOnHit(owner, target, damageDone, shot);
 					if (wasCursed) {
 						Share(owner, target, damageDone);
 					}
@@ -154,14 +156,14 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		}
 
 		/// <summary>The petrification state is captured before the attack applies its own curse.</summary>
-		private static void AfterHit(Player owner, NPC target, bool wasPetrified) {
+		private static void AfterHit(Player owner, NPC target, bool wasPetrified, Projectile shot) {
 			if (!wasPetrified) {
 				return;
 			}
 			bool killed = target.life <= 0 || !target.active;
 			ResearchPlayer research = owner.GetModPlayer<ResearchPlayer>();
 			if (research.Has(ResearchNodes.JadeTreatment)) {
-				owner.Heal(killed ? ResearchNodes.JadeTreatmentKillHeal : ResearchNodes.JadeTreatmentHeal);
+				owner.Heal(Core.Combat.HitEffects.Times(shot, target, killed ? ResearchNodes.JadeTreatmentKillHeal : ResearchNodes.JadeTreatmentHeal));
 			}
 			if (killed && research.Has(ResearchNodes.Lapidate)) {
 				Infuse(owner);
@@ -170,14 +172,17 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 
 		/// <summary>The Jade Demon Glaive's 5 a hit, through vanilla's life steal (the Vampire Knives' rules, decompiled
 		/// <c>Projectile.Damage</c>/<c>vampireHeal</c>: real damage, an enemy over 5 life, no Moon Leech, and the player's life steal
-		/// budget, which refills 30 a second in Expert), so a crowd can't heal past what vanilla allows.</summary>
-		private static void DemonHealOnHit(Player owner, NPC target, int damageDone) {
+		/// budget, which refills 30 a second in Expert), so a crowd can't heal past what vanilla allows. A fixed amount a hit: a
+		/// hit that counts twice (Star Platinum) steals it twice (0.44.0, user: "life steall should count as on hit but only if it
+		/// isnt based on the damage done").</summary>
+		private static void DemonHealOnHit(Player owner, NPC target, int damageDone, Projectile shot) {
 			if (damageDone <= 0 || target.lifeMax <= 5 || target.friendly || owner.moonLeech || owner.lifeSteal <= 0f
 				|| owner.statLife >= owner.statLifeMax2) {
 				return;
 			}
-			owner.lifeSteal -= DemonHeal;
-			owner.Heal(DemonHeal);
+			int heal = Core.Combat.HitEffects.Times(shot, target, DemonHeal);
+			owner.lifeSteal -= heal;
+			owner.Heal(heal);
 		}
 
 		/// <summary>

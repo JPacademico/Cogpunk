@@ -455,8 +455,10 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
+		internal bool HasMechanistSpecialization(MechanistWeapon weapon) => Has(weapon.IsMelee ? ResearchNodes.Frontliner : ResearchNodes.Backliner);
+
 		public override void ModifyWeaponDamage(Item item, ref StatModifier damage) {
-			if (item.ModItem is MechanistWeapon weapon && Has(weapon.IsMelee ? ResearchNodes.Frontliner : ResearchNodes.Backliner)) {
+			if (item.ModItem is MechanistWeapon weapon && HasMechanistSpecialization(weapon)) {
 				damage *= ResearchNodes.MechanistSpecializationDamageMultiplier;
 			}
 		}

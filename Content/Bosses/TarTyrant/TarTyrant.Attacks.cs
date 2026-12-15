@@ -45,17 +45,14 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const float SpikeSpacing = TarTyrantBoneSpike.Bones * TarTyrantBoneSpike.BoneSpacing;   // one stretch: 96 px, no gap
 		public const float SpikeWaveSpeed = 16f;           // the eruption runs out from the boss a tile a tick (0.22.0)
 
-		// flung bones (automatic, all fight long)
+		// the flung skull (automatic, all fight long; 0.44.0: it was a volley of three bones, the user: "tar tyrant should shoot a
+		// slightly homing dodgeable skull (like the weapon he drops) instead of a bone volley now (same frequency)")
 		public const int VentInterval = 210;
 		public const int VentTelegraphTicks = 30;
-		/// <summary>The burst frames after the bones are out.</summary>
+		/// <summary>The burst frames after the skull is out.</summary>
 		public const int VentBurstTicks = 12;
-		public const int VentBones = 3;
-		public const float BoneSpread = 4f * 16f;          // the bones land this far apart, the middle one on the target
-		public const float BoneScatter = 16f;              // and up to this far off (server roll)
-		/// <summary>Flight time to the target's feet: 1 tick per 6 px, 36-64 ticks (a high lob that comes down on them).</summary>
-		public const float BoneFlightPerPx = 1f / 6f;
-		public const float BoneMinFlight = 36f, BoneMaxFlight = 64f;
+		/// <summary>The skull leaves the vent rising (this share of its speed up), towards its target's side.</summary>
+		public const float SkullLaunchRise = 0.75f;
 
 		public const int RageGrowlTicks = 60;
 		public const int RageClawStart = RageGrowlTicks + MeltUnderTick;
@@ -251,11 +248,11 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		private int ventTimer;                             // every side counts it; the server's is sent in ExtraAI
 		private int ventBurst;                             // clients: ticks of the burst frames left
 
-		/// <summary>The volley runs while it stands and fights (between attacks and during the burp, the spit and the
+		/// <summary>The skull throw runs while it stands and fights (between attacks and during the burp, the spit and the
 		/// summon); the intro, the melt, the rage, the retreat and the death stop it and start the count again.</summary>
 		private bool VentActive => CurrentPhase is Phase.Idle or Phase.Burp or Phase.Spit or Phase.Summon;
 
-		/// <summary>Every side: count towards the next volley. The server throws the bones; every client plays the
+		/// <summary>Every side: count towards the next throw. The server throws the skull; every client plays the
 		/// telegraph and the burst.</summary>
 		private void UpdateVent() {
 			if (ventBurst > 0) {
@@ -279,7 +276,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 				VentLaunchEffects();
 			}
 			if (IsAuthority) {
-				SpawnBackBones(TargetPlayer);
+				SpawnSkull(TargetPlayer);
 			}
 		}
 
@@ -298,22 +295,21 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 			}
 		}
 
-		/// <summary>Server: <see cref="VentBones"/> bones out of the vent, lobbed high at the target's feet, one on them and the
-		/// others <see cref="BoneSpread"/> either side (bone kinds alternate). Nobody to throw at: the volley is skipped.</summary>
-		private void SpawnBackBones(Player target) {
+		/// <summary>Server: a tyrant skull out of the vent, rising off his back towards the target's side; it homes on the target
+		/// from there (<see cref="TarTyrantSkull"/>). Nobody to throw at: the throw is skipped.</summary>
+		private void SpawnSkull(Player target) {
 			if (target == null) {
 				return;
 			}
 			Vector2 from = RigPoint(R.Vent, ResolveFrame(false));
-			int type = ModContent.ProjectileType<TarTyrantBackBone>();
-			int damage = ExpertStats.HostileProjectile(NPC, BackBoneDamage);
-			for (int i = 0; i < VentBones; i++) {
-				float offset = (i - (VentBones - 1) * 0.5f) * BoneSpread + Main.rand.NextFloat(-BoneScatter, BoneScatter);
-				Vector2 at = new(target.Center.X + offset, target.Bottom.Y - 8f);
-				float ticks = MathHelper.Clamp(Math.Abs(at.X - from.X) * BoneFlightPerPx, BoneMinFlight, BoneMaxFlight);
-				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), from, TarTyrantBackBone.LobVelocity(from, at, ticks), type, damage, 2f, out _,
-					ai1: i % R.BoneKinds);
+			float side = Math.Sign(target.Center.X - from.X);
+			if (side == 0f) {
+				side = NPC.direction;
 			}
+			Vector2 launch = new Vector2(side * (1f - SkullLaunchRise), -SkullLaunchRise).SafeNormalize(-Vector2.UnitY) * TarTyrantSkull.Speed;
+			int damage = ExpertStats.HostileProjectile(NPC, SkullDamage);
+			SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), from, launch, ModContent.ProjectileType<TarTyrantSkull>(), damage, 2f, out _,
+				ai0: target.whoAmI);
 		}
 
 		// rage

@@ -102,7 +102,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			bool petrified = JadeCurseNPC.Petrified(target), cursed = JadeCurseNPC.Cursed(target);
 			JadeCurseNPC.Hit(target);
-			JadeGlaiveResearch.OnHit(Main.player[Projectile.owner], target, hit, damageDone, petrified, cursed);
+			JadeGlaiveResearch.OnHit(Main.player[Projectile.owner], target, hit, damageDone, petrified, cursed, Projectile);
 			if (!Main.dedServ && CogpunkClientConfig.RollEffect()) {
 				Burst(target.Center, 5);
 			}
@@ -230,7 +230,8 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			JadeGlaiveResearch.Modify(Main.player[Projectile.owner], target, thrown: false, ref modifiers);
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) =>
-			JadeGlaiveResearch.OnHit(Main.player[Projectile.owner], target, hit, damageDone, JadeCurseNPC.Petrified(target), JadeCurseNPC.Cursed(target));
+			JadeGlaiveResearch.OnHit(Main.player[Projectile.owner], target, hit, damageDone, JadeCurseNPC.Petrified(target), JadeCurseNPC.Cursed(target),
+				Projectile);
 
 		public override bool PreDraw(ref Color lightColor) {
 			if (!Active) {

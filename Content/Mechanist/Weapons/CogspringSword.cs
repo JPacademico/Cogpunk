@@ -158,7 +158,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 				return true;
 			}
 			Main.mouseRightRelease = false;
-			if (!Player.GetModPlayer<SteamPlayer>().TryPayAttack(sword.SlamCost(), out _)) {
+			if (!Player.GetModPlayer<SteamPlayer>().TryPayAttack(sword.SlamCost(), sword)) {
 				return true;
 			}
 			Vector2 aim = CogspringSlam.CursorAim(Player, Vector2.UnitX * Player.direction);

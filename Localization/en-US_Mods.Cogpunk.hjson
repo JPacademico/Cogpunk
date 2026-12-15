@@ -286,7 +286,7 @@ Items: {
 	PolishedHelmet: {
 		DisplayName: Polished Helmet
 		Tooltip: "{0}% increased mechanist critical strike chance"
-		SetBonus: Mechanist weapons use {0}% less steam
+		SetBonus: Increases Mechanist damage by {1}% and reduces Steam costs by {0}%
 	}
 
 	PolishedChestplate: {
@@ -335,6 +335,17 @@ Items: {
 			'''
 			Increases maximum steam by {0}
 			{1}% increased mechanist damage
+			Only one steam container can be worn
+			'''
+	}
+
+	AdvancedContainer: {
+		DisplayName: Advanced Container
+		Tooltip:
+			'''
+			Increases maximum steam by {0}
+			{1}% increased mechanist damage
+			{2}% increased steam regeneration
 			Only one steam container can be worn
 			'''
 	}
@@ -1216,6 +1227,7 @@ Items: {
 			'''
 			Fires ricocheting brass rounds and reloads every {0} shots, or tops itself up after {3} seconds without firing
 			Right click to slash and cut down enemy projectiles
+			Slash recharges in {4} seconds
 			Cut explosives still blow up
 			'Every outlaw's dream: never run out of bullets'
 			'''
@@ -1228,6 +1240,15 @@ Items: {
 			Hold right click to wind up a heavy slam for up to {1:0.#}× damage
 			Fully charged kills slow time
 			'Every cog wound tight, every tooth sharp'
+			'''
+	}
+
+	CogspringCrossbow: {
+		DisplayName: Cogspring Crossbow
+		Tooltip:
+			'''
+			Fires arrows at high speed
+			'Wound by steam, loosed by a cog'
 			'''
 	}
 
@@ -1392,6 +1413,7 @@ Items: {
 			'''
 			Blasts {0} live sparks in a short cone
 			Right click to slash with the bayonet and cut down enemy projectiles for {1} steam
+			Slash recharges in {2} seconds
 			Cut explosives still blow up
 			'The lantern burns on hellstone'
 			'''
@@ -1460,6 +1482,20 @@ Items: {
 	MechactusBag: {
 		DisplayName: Treasure Bag (Mechactus)
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	BezorroBag: {
+		DisplayName: Treasure Bag (Bezorro)
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	RiftSigil: {
+		DisplayName: Rift Sigil
+		Tooltip:
+			'''
+			Use it inside the Fundamental Ruins' arena to tear the rift open and call Bezorro
+			'The Nagas always come through first'
+			'''
 	}
 
 	CactusSchematic: {
@@ -1971,6 +2007,12 @@ NPCs: {
 		Epithet: The Iron Saguaro
 		Bestiary: A hunched war-walker of white plating and cactus-flower lights that falls from the heavens whenever meteoric iron rings against the desert's lone metal cactus. Its twin Cak-ti miniguns spin up until their ribs glow, a saguaro-shaped nuke rides the rack on its back, and its long arm tracks a target before firing a lethal pressurized spike. Cornered, it lifts off on foot rockets behind a hexagonal shield until the generator overloads.
 	}
+
+	Bezorro: {
+		DisplayName: Bezorro
+		Epithet: Guardian of the Fundamental Stone
+		Bestiary: A beetle knight in teal plate who keeps the ruins' Fundamental Stone from whatever crawls out of the time rifts. Nagas come through to take it, and he cuts them down before they reach it. He parries, blinks along a blade's path, dashes through his foes, and lifts on his hind wings whenever a stroke leaves him in the air. Behind his shield he gathers one last dash that passes through everyone in his hall.
+	}
 }
 
 Junkyard.TarDeath: "{0} sank into the tar."
@@ -1978,6 +2020,9 @@ Junkyard.TarDeath: "{0} sank into the tar."
 DamageClasses.HolyDamageClass.DisplayName: Holy Damage
 
 Projectiles: {
+	BezorroSlash.DisplayName: Bezorro's Slash
+	BezorroCut.DisplayName: Bezorro's Cut
+	TarTyrantSkull.DisplayName: Tyrant Skull
 	ShiningStarBurst.DisplayName: Shining Star
 	EliteDeathBlast.DisplayName: Elite Death Blast
 	EliteBouncingCog.DisplayName: Elite Bouncing Cog
@@ -2204,6 +2249,7 @@ Mechanist: {
 	NoTank: No steam tank!
 	NoTankTooltip: Needs a steam tank: wear Mechanist armor or a steam container
 	SteamManaFallback: Or {0} mana once the steam runs out
+	BuilderSummon: "Builder: each attack uses {0} steam"
 }
 
 Biomes: {
@@ -2234,6 +2280,7 @@ Conditions: {
 	DownedCursedConductor: After the Cursed Conductor has been defeated
 	DownedJadey: After Jadey has been defeated
 	DownedFungimancer: After the Fungimancer has been defeated
+	DownedBezorro: After Bezorro has been defeated
 }
 
 DropConditions: {
@@ -2286,6 +2333,7 @@ Secrets: {
 	StonesAligned: All five Fundamental Stones are awake.
 	RuinsWardsFall: The wards over the Fundamental Ruins have fallen...
 	RuinsWardSay: Sealed until a Hardmode guardian falls
+	ArenaSealed: The arena is sealed while Bezorro stands!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Ghedalari script. Some Fundamental Stone may teach you this word.
 
@@ -2419,7 +2467,9 @@ Research: {
 	Cost: Costs {0} knowledge point(s) (you have {1})
 	Requires: Research {0} first
 	RequiresEither: Research either {0} or {1} first
+	RequiresAnyOf3: Research {0}, {1} or {2} first
 	ForkWarning: Researching this seals the {0} path
+	ForkWarning2: Researching this seals the {0} and {1} paths
 	ForkSealed: Sealed: the {0} path was chosen
 	EvilSpreadOn: Your setting is on
 	EvilSpreadOff: Your setting is off
@@ -2466,6 +2516,7 @@ Research: {
 		BugCritter: "{0} bug critter of any kind (a firefly, butterfly, dragonfly, grasshopper, ladybug...)"
 		LifeCrystal: "{0} {$ItemName.LifeCrystal}"
 		Bones: "{0} Bones"
+		CondensedTar: "{0} Condensed Tar"
 		FallenStar: "{0} {$ItemName.FallenStar}"
 		CrystalShards: "{0} {$ItemName.CrystalShard}"
 		SoulsOfNight: "{0} {$ItemName.SoulofNight}"
@@ -2577,7 +2628,7 @@ Research: {
 
 		StarPlatinum: {
 			DisplayName: Star Platinum
-			Description: Every third weak spot hit doubles its bonuses and every on-hit effect (its debuffs last twice as long). Homing projectiles, vanilla ones included, have a 50% chance to steer toward the weak spot
+			Description: Every third weak spot hit doubles its bonuses and applies every on-hit effect twice (heals of a set amount, damage bonuses, spikes; debuffs last as usual). Homing projectiles, vanilla ones included, have a 50% chance to steer toward the weak spot
 		}
 
 		Jademancy1: {
@@ -2647,12 +2698,17 @@ Research: {
 
 		Frontliner: {
 			DisplayName: Frontliner
-			Description: Slightly increases melee Mechanist weapon damage. Researching Backliner first doubles this cost.
+			Description: Melee Mechanist weapons deal slightly more damage and use slightly less Steam
 		}
 
 		Backliner: {
 			DisplayName: Backliner
-			Description: Slightly increases ranged Mechanist weapon damage. Researching Frontliner first doubles this cost.
+			Description: Ranged Mechanist weapons deal slightly more damage and use slightly less Steam
+		}
+
+		Builder: {
+			DisplayName: Builder
+			Description: Your summons deal mechanist damage, use 1 steam an attack and seize up while you are overheated. Mechanist weapons tag what they hit for 10% of their damage. Minion slots from items count half
 		}
 
 		LooseWires: {
@@ -2747,7 +2803,7 @@ Research: {
 
 		EfficientFuel: {
 			DisplayName: Efficient Fuel
-			Description: Slightly reduces steam usage
+			Description: Slightly increases steam regeneration
 		}
 
 		Reconstructed: {
@@ -3051,7 +3107,7 @@ Research: {
 
 	KnowledgeExpanded: Knowledge expanded!
 	KnowledgeName: Knowledge points
-	DragHint: Drag to look around
+	DragHint: "Drag to pan. Scroll to zoom."
 	Teaser: A secret yet to be revealed: a great foe must fall first
 
 	Tabs: {

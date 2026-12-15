@@ -10,8 +10,8 @@ namespace Cogpunk.Content.Mechanist.Armor
 {
 	/// <summary>
 	/// Polished Helmet, the first Mechanist armor: <see cref="Defense"/> defense and +<see cref="CritBonus"/>%
-	/// Mechanist crit. Owns the set bonus: every steam cost -<see cref="SteamCostReduction"/>%. Crafted at the Rust
-	/// Polisher from Polished Metal and Tar Drops.
+	/// Mechanist crit. The full set increases Mechanist damage by <see cref="SetDamageBonus"/>% and reduces Steam
+	/// costs by <see cref="SteamCostReduction"/>%. Crafted at the Rust Polisher from Polished Metal and Tar Drops.
 	/// </summary>
 	[AutoloadEquip(EquipType.Head)]
 	public class PolishedHelmet : CogpunkItem
@@ -19,6 +19,7 @@ namespace Cogpunk.Content.Mechanist.Armor
 		public const int Defense = 4;
 		public const int CritBonus = 6;
 		public const int SteamCostReduction = 10;
+		public const int SetDamageBonus = 6;
 		public const int MetalCost = 6;
 		public const int TarCost = 5;
 
@@ -27,7 +28,7 @@ namespace Cogpunk.Content.Mechanist.Armor
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(CritBonus);
 
 		public override void SetStaticDefaults() {
-			SetBonusText = this.GetLocalization("SetBonus").WithFormatArgs(SteamCostReduction);
+			SetBonusText = this.GetLocalization("SetBonus").WithFormatArgs(SteamCostReduction, SetDamageBonus);
 		}
 
 		public override void Unload() {
@@ -52,6 +53,7 @@ namespace Cogpunk.Content.Mechanist.Armor
 
 		public override void UpdateArmorSet(Player player) {
 			player.setBonus = SetBonusText.Value;
+			player.GetDamage<MechanistDamage>() += SetDamageBonus / 100f;
 			player.GetModPlayer<SteamPlayer>().SteamCostMultiplier -= SteamCostReduction / 100f;
 		}
 

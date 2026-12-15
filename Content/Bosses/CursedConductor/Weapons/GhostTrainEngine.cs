@@ -456,7 +456,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Weapons
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			// summon damage skips vanilla's crit roll; tModLoader keeps CritChance current for minions
-			if (Main.rand.Next(100) < Projectile.CritChance) {
+			if (!Projectile.DamageType.UseStandardCritCalcs && Main.rand.Next(100) < Projectile.CritChance) {   // a Builder's (Mechanist damage) is rolled by vanilla
 				modifiers.SetCrit();
 			}
 			modifiers.SourceDamage *= NextHitScale(target.whoAmI);   // the first of the run to hit it: 100%

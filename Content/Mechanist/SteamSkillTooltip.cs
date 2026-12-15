@@ -13,9 +13,9 @@ namespace Cogpunk.Content.Mechanist
 	/// </summary>
 	public static class SteamSkillTooltip
 	{
-		public static void AddNoTankLine(Mod mod, List<TooltipLine> tooltips, int baseCost) {
+		public static void AddNoTankLine(Mod mod, List<TooltipLine> tooltips, int baseCost, MechanistWeapon weapon = null) {
 			SteamPlayer steam = Main.LocalPlayer.GetModPlayer<SteamPlayer>();
-			if (steam.SteamMax >= steam.GetCost(baseCost)) {
+			if (steam.SteamMax >= steam.GetCost(baseCost, weapon)) {
 				return;
 			}
 			int index = tooltips.FindLastIndex(static line => line.Mod == "Terraria" && line.Name.StartsWith("Tooltip"));
