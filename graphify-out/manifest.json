@@ -210,9 +210,9 @@
     "semantic_hash": "3f81892297bc71e34f24c36334c624d8"
   },
   ".claude/skills/cogpunk-dev/SKILL.md": {
-    "mtime": 1797351779.1037002,
-    "ast_hash": "873b56e34bba8a12e1517c4d4eba2ea4",
-    "semantic_hash": "873b56e34bba8a12e1517c4d4eba2ea4"
+    "mtime": 1797444713.4454272,
+    "ast_hash": "ddf423e2988adbf59db8b37ed4d2dc09",
+    "semantic_hash": "ddf423e2988adbf59db8b37ed4d2dc09"
   },
   "CLAUDE.md": {
     "mtime": 1795712375.6610312,
@@ -230,9 +230,9 @@
     "semantic_hash": "436ec58a04d6e51a7515a2e69fd90f0b"
   },
   "build.txt": {
-    "mtime": 1797420281.550167,
-    "ast_hash": "8b1748d3315aba38acb46517afca14bf",
-    "semantic_hash": "8b1748d3315aba38acb46517afca14bf"
+    "mtime": 1797445771.3656757,
+    "ast_hash": "82ea3e25d072f9bd89d6d534b4412a65",
+    "semantic_hash": "82ea3e25d072f9bd89d6d534b4412a65"
   },
   "description.txt": {
     "mtime": 1796641542.2556348,
@@ -355,9 +355,9 @@
     "semantic_hash": "8c1a8c84ad356c91cbdec4e4bad505c4"
   },
   "Content/Scrap/Armor/ScrapCogProjectile.cs": {
-    "mtime": 1796641542.1729512,
-    "ast_hash": "5804d5020b679a2a7e8b989660446a01",
-    "semantic_hash": "5804d5020b679a2a7e8b989660446a01"
+    "mtime": 1797445770.7356527,
+    "ast_hash": "b04e782f1764c446e2148f5cb5abe36f",
+    "semantic_hash": "b04e782f1764c446e2148f5cb5abe36f"
   },
   "Content/Scrap/Armor/ScrapHelmet.cs": {
     "mtime": 1796641542.1739566,
@@ -670,9 +670,9 @@
     "semantic_hash": "c077668812b31a8331f631b3cd553ef2"
   },
   "Content/Bosses/TrashTr0m/TrashTr0m.cs": {
-    "mtime": 1797250247.5217478,
-    "ast_hash": "9a83a78d73abf7b260e66a538604ea53",
-    "semantic_hash": "9a83a78d73abf7b260e66a538604ea53"
+    "mtime": 1797431869.519196,
+    "ast_hash": "fbb786651fc0aca961585f4b4a9b831c",
+    "semantic_hash": "fbb786651fc0aca961585f4b4a9b831c"
   },
   "Content/Bosses/TrashTr0m/TrashTr0mSummon.cs": {
     "mtime": 1796124191.5882382,
@@ -980,9 +980,9 @@
     "semantic_hash": "cf5b04b1c914def8ec3d3e526cd21eef"
   },
   "art/bosses/trashtr0m/rig.py": {
-    "mtime": 1797244622.5159547,
-    "ast_hash": "8dd8523cd49fec8c0ee2d6f926afa2e9",
-    "semantic_hash": "8dd8523cd49fec8c0ee2d6f926afa2e9"
+    "mtime": 1797431926.8824813,
+    "ast_hash": "90d84eab0ea9ed2a5c95a1cc1902192f",
+    "semantic_hash": "90d84eab0ea9ed2a5c95a1cc1902192f"
   },
   "art/junkyard/make_junkyard_loot.py": {
     "mtime": 1796641542.2424421,
@@ -1635,9 +1635,9 @@
     "semantic_hash": "d2679c93ce1f31c45f88aba67c7b2393"
   },
   "Content/Bosses/TarTyrant/TarTyrant.cs": {
-    "mtime": 1797351730.204323,
-    "ast_hash": "e215a50606249165a5032517622accab",
-    "semantic_hash": "e215a50606249165a5032517622accab"
+    "mtime": 1797431869.5181098,
+    "ast_hash": "df75b0521373086eb8ec578867ada341",
+    "semantic_hash": "df75b0521373086eb8ec578867ada341"
   },
   "Content/Bosses/TarTyrant/TarTyrantLoot.cs": {
     "mtime": 1796124191.5691047,
@@ -2255,14 +2255,14 @@
     "semantic_hash": "b1399a0be74e598d9018bdbff2a7c790"
   },
   "Core/Hooks/SlowMotionHooks.cs": {
-    "mtime": 1796124192.3208709,
-    "ast_hash": "c1831fe37ca4610e4d6a6b70830c7bfa",
-    "semantic_hash": "c1831fe37ca4610e4d6a6b70830c7bfa"
+    "mtime": 1797427237.086904,
+    "ast_hash": "e62796e84ce3a9d604939b24800d2a1a",
+    "semantic_hash": "e62796e84ce3a9d604939b24800d2a1a"
   },
   "Core/Systems/SlowMotion.cs": {
-    "mtime": 1796124192.3370378,
-    "ast_hash": "154733261e19da02ba99965efc5a8c4e",
-    "semantic_hash": "154733261e19da02ba99965efc5a8c4e"
+    "mtime": 1797431550.030967,
+    "ast_hash": "7c51a80b36e88c622cc5c9f10be0b452",
+    "semantic_hash": "7c51a80b36e88c622cc5c9f10be0b452"
   },
   "art/junkyard/make_tar_weapon_sounds.py": {
     "mtime": 1793392616.9356875,
@@ -2800,9 +2800,9 @@
     "semantic_hash": "a58eb51533197f10a94f988ab6f9455f"
   },
   "Content/Bosses/CursedConductor/CursedConductor.cs": {
-    "mtime": 1796814608.353316,
-    "ast_hash": "45acbf79b99dbcbb98ec471abb1231bb",
-    "semantic_hash": "45acbf79b99dbcbb98ec471abb1231bb"
+    "mtime": 1797431869.514104,
+    "ast_hash": "30511e81190def8345bac4bf99f04336",
+    "semantic_hash": "30511e81190def8345bac4bf99f04336"
   },
   "Content/Bosses/CursedConductor/CursedConductorLoot.cs": {
     "mtime": 1796124191.4548018,
@@ -2870,9 +2870,9 @@
     "semantic_hash": "e2dacb65af3dfe2a0c4fd9541a7125ed"
   },
   "Content/Mechanist/Weapons/CogLauncherCog.cs": {
-    "mtime": 1796641542.1284513,
-    "ast_hash": "044fd57d68395e9dc514dfe401661654",
-    "semantic_hash": "044fd57d68395e9dc514dfe401661654"
+    "mtime": 1797445770.542897,
+    "ast_hash": "5600f96eecba3d4e767f8c3786220526",
+    "semantic_hash": "5600f96eecba3d4e767f8c3786220526"
   },
   "Content/Mechanist/Weapons/CogLauncherLayer.cs": {
     "mtime": 1796124191.9878058,
@@ -4490,9 +4490,9 @@
     "semantic_hash": "8562a26be85685730f29bb883c927a88"
   },
   "Content/Secrets/FundamentalStoneTile.cs": {
-    "mtime": 1797351730.2088525,
-    "ast_hash": "bcc864747a7f62df8e7eb10b79b4b5d1",
-    "semantic_hash": "bcc864747a7f62df8e7eb10b79b4b5d1"
+    "mtime": 1797422659.1396494,
+    "ast_hash": "7ba28e5111154a93a445a97615ae331b",
+    "semantic_hash": "7ba28e5111154a93a445a97615ae331b"
   },
   "Content/Secrets/FundamentalStones.cs": {
     "mtime": 1797351730.2073448,
@@ -4970,9 +4970,9 @@
     "semantic_hash": "cdaa94c3c2daa2ac9473a9121b879433"
   },
   "Content/Coghaven/NPCs/Cogscorpion.cs": {
-    "mtime": 1797260417.265092,
-    "ast_hash": "5ca3e0b3aa14e9816d6a10dd5ff8e977",
-    "semantic_hash": "5ca3e0b3aa14e9816d6a10dd5ff8e977"
+    "mtime": 1797432013.6745448,
+    "ast_hash": "7a17a1749a84d15331507384e63978ab",
+    "semantic_hash": "7a17a1749a84d15331507384e63978ab"
   },
   "Content/Coghaven/NPCs/CogscorpionRigData.cs": {
     "mtime": 1795712375.6990283,
@@ -5140,9 +5140,9 @@
     "semantic_hash": "857dd78a360aefe197974c617581584e"
   },
   "art/coghaven/make_cogscorpion_art.py": {
-    "mtime": 1795712375.7995586,
-    "ast_hash": "ef3b332f9ef82a0a61ce088483ffc924",
-    "semantic_hash": "ef3b332f9ef82a0a61ce088483ffc924"
+    "mtime": 1797431980.2968583,
+    "ast_hash": "12a0249616ef1969b899ce59a4f3a921",
+    "semantic_hash": "12a0249616ef1969b899ce59a4f3a921"
   },
   "art/coghaven/make_koi_art.py": {
     "mtime": 1794925659.2740965,
@@ -5400,9 +5400,9 @@
     "semantic_hash": "35cc0bf1e83c642486d12499d5d71e8f"
   },
   "Content/Bosses/Fungimancer/Fungimancer.cs": {
-    "mtime": 1796814608.3553169,
-    "ast_hash": "294f4a8e34d850492cdd26f80a333493",
-    "semantic_hash": "294f4a8e34d850492cdd26f80a333493"
+    "mtime": 1797431869.5161145,
+    "ast_hash": "c5b71cde19a10a514b942c90857b01e3",
+    "semantic_hash": "c5b71cde19a10a514b942c90857b01e3"
   },
   "Content/Bosses/Fungimancer/FungimancerRigData.cs": {
     "mtime": 1796641542.0383632,
@@ -5425,9 +5425,9 @@
     "semantic_hash": "69b44ebf8a005065e79b274fd856c039"
   },
   "Content/Bosses/Fungimancer/Tiles/RainbowMushroomTile.cs": {
-    "mtime": 1796124191.497119,
-    "ast_hash": "210fdd46b5f05feee04e707b3de7a9a4",
-    "semantic_hash": "210fdd46b5f05feee04e707b3de7a9a4"
+    "mtime": 1797422659.486071,
+    "ast_hash": "18b1c3ad86e55c9fcf37800068e04e92",
+    "semantic_hash": "18b1c3ad86e55c9fcf37800068e04e92"
   },
   "Content/Bosses/Jadey/Buffs/IncenseBlessing.cs": {
     "mtime": 1796124191.4991274,
@@ -5480,9 +5480,9 @@
     "semantic_hash": "d70bbf9aac47f25fff229aada753c5c6"
   },
   "Content/Bosses/Jadey/Jadey.cs": {
-    "mtime": 1797247216.0552206,
-    "ast_hash": "bc44706b2bc9a4a205aec91069400955",
-    "semantic_hash": "bc44706b2bc9a4a205aec91069400955"
+    "mtime": 1797431869.5171113,
+    "ast_hash": "4f1cd948dafe0c5dc32328bb287c834e",
+    "semantic_hash": "4f1cd948dafe0c5dc32328bb287c834e"
   },
   "Content/Bosses/Jadey/JadeyMinion.cs": {
     "mtime": 1796642989.9744482,
@@ -5730,14 +5730,14 @@
     "semantic_hash": "fe8fd0f0fd831d96b7c46922f8e2f5fd"
   },
   "Content/Research/ResearchNodes.cs": {
-    "mtime": 1797344429.0128157,
-    "ast_hash": "d1e1ff15613d7fac2190ec3a3c0b9f26",
-    "semantic_hash": "d1e1ff15613d7fac2190ec3a3c0b9f26"
+    "mtime": 1797445697.472433,
+    "ast_hash": "78cfb10a7dea3b518555b1c4c2b51bba",
+    "semantic_hash": "78cfb10a7dea3b518555b1c4c2b51bba"
   },
   "Content/Research/ResearchPlayer.cs": {
-    "mtime": 1797334862.9201381,
-    "ast_hash": "95510dfd771a13e6536c63d738908629",
-    "semantic_hash": "95510dfd771a13e6536c63d738908629"
+    "mtime": 1797445827.107527,
+    "ast_hash": "6024433f19fc9d0a87fc1febfde89087",
+    "semantic_hash": "6024433f19fc9d0a87fc1febfde89087"
   },
   "Content/Research/ResearchRecipes.cs": {
     "mtime": 1797244622.457955,
@@ -5745,9 +5745,9 @@
     "semantic_hash": "74f8a67487d7df3ce289f70267d57963"
   },
   "Content/Research/ResearchWorld.cs": {
-    "mtime": 1797420250.2249196,
-    "ast_hash": "43ec611d7362cbd38b4e48308380e94d",
-    "semantic_hash": "43ec611d7362cbd38b4e48308380e94d"
+    "mtime": 1797445769.9583018,
+    "ast_hash": "f61c45b9399f579aefb77f5d2619651e",
+    "semantic_hash": "f61c45b9399f579aefb77f5d2619651e"
   },
   "Content/Research/Tiles/AncientResearchTableTile.cs": {
     "mtime": 1796124192.1636553,
@@ -6790,9 +6790,9 @@
     "semantic_hash": "5fc8eb116838e1de3df474d267260e17"
   },
   "Content/Banners/EnemyBanners.cs": {
-    "mtime": 1797249854.9387891,
-    "ast_hash": "404f316b0271dfabafcfdd208416c0b8",
-    "semantic_hash": "404f316b0271dfabafcfdd208416c0b8"
+    "mtime": 1797438300.9322708,
+    "ast_hash": "819affd9541596a3a1b595085a499a8b",
+    "semantic_hash": "819affd9541596a3a1b595085a499a8b"
   },
   "Content/Bosses/Fungimancer/NPCs/FungimancerMushrooms.cs": {
     "mtime": 1796641542.04837,
@@ -6915,9 +6915,9 @@
     "semantic_hash": "a4b5bb9021aacc1d920ebab771f8554d"
   },
   "art/banners/make_banner_art.py": {
-    "mtime": 1797249854.9378295,
-    "ast_hash": "c88312e773c6cccf9cf44a4aab87629b",
-    "semantic_hash": "c88312e773c6cccf9cf44a4aab87629b"
+    "mtime": 1797438194.6112883,
+    "ast_hash": "380e96766e8a83d75001ce26e420696a",
+    "semantic_hash": "380e96766e8a83d75001ce26e420696a"
   },
   "art/bosses/fungimancer/fungimancer_fight.py": {
     "mtime": 1796641542.2123203,
@@ -6990,9 +6990,9 @@
     "semantic_hash": "0962bc1fd0235fdcb867d581cc50af1e"
   },
   "Content/Banners/EnemyBannerTile.png": {
-    "mtime": 1797249855.3844006,
-    "ast_hash": "d9554b0b4abb7dcbf1d421aaed52daaa",
-    "semantic_hash": "d9554b0b4abb7dcbf1d421aaed52daaa"
+    "mtime": 1797438198.2557478,
+    "ast_hash": "112d66800b53a37898ee20a635e0908f",
+    "semantic_hash": "112d66800b53a37898ee20a635e0908f"
   },
   "Content/Banners/Items/AnnoyOTronBanner.png": {
     "mtime": 1797249855.394401,
@@ -7575,9 +7575,9 @@
     "semantic_hash": "584d1dda6088be9baf1150f5dd87dd3f"
   },
   "CHANGELOG.md": {
-    "mtime": 1797420281.5532987,
-    "ast_hash": "6a684292edaee883bc987bc233e58d61",
-    "semantic_hash": "6a684292edaee883bc987bc233e58d61"
+    "mtime": 1797445771.5759003,
+    "ast_hash": "597615371a9e922ccbea05330a2512ff",
+    "semantic_hash": "597615371a9e922ccbea05330a2512ff"
   },
   "docs/design/visual-techniques-study.md": {
     "mtime": 1796037517.916739,
@@ -8340,9 +8340,9 @@
     "semantic_hash": "2f27011e7fb89a4b877c4fdcc1504a3d"
   },
   "Content/Dungeon/Weapons/BagOfCogsCog.cs": {
-    "mtime": 1796641542.0974474,
-    "ast_hash": "33620167b234e120545ef4a3429fd872",
-    "semantic_hash": "33620167b234e120545ef4a3429fd872"
+    "mtime": 1797445770.3349538,
+    "ast_hash": "508b911a177e1a20886778eaec73ae70",
+    "semantic_hash": "508b911a177e1a20886778eaec73ae70"
   },
   "Content/Economy/EnemyCoinPayout.cs": {
     "mtime": 1796641542.0994475,
@@ -8770,9 +8770,9 @@
     "semantic_hash": "249dc78cba42ac4081790c5d45d63261"
   },
   "Content/Bosses/Mechactus/Mechactus.cs": {
-    "mtime": 1796814608.402315,
-    "ast_hash": "586e123a8bb87d1063e110340f2de2bf",
-    "semantic_hash": "586e123a8bb87d1063e110340f2de2bf"
+    "mtime": 1797432023.8417969,
+    "ast_hash": "d107d4ef250f5da23432fdf3471f10ca",
+    "semantic_hash": "d107d4ef250f5da23432fdf3471f10ca"
   },
   "Content/Bosses/Mechactus/MechactusRigData.cs": {
     "mtime": 1796814608.4053185,
@@ -8785,7 +8785,7 @@
     "semantic_hash": "b62b9450f791505f2cef0317dbcb49f5"
   },
   "Content/Bosses/Mechactus/Projectiles/MechactusProjectiles.cs": {
-    "mtime": 1796814608.4353147,
+    "mtime": 1797432024.117883,
     "ast_hash": "57360559ac03f786f06ff34bb292bc7d",
     "semantic_hash": "57360559ac03f786f06ff34bb292bc7d"
   },
@@ -8835,9 +8835,9 @@
     "semantic_hash": "51983c84d87b0f77be12851635880365"
   },
   "Content/QualityOfLife/UnrestrictedPylons.cs": {
-    "mtime": 1796653938.7812276,
-    "ast_hash": "f190dcb86da53712230835f1f43ddcb4",
-    "semantic_hash": "f190dcb86da53712230835f1f43ddcb4"
+    "mtime": 1797426248.1348503,
+    "ast_hash": "4b6cac706eda007da11e10331367aa6a",
+    "semantic_hash": "4b6cac706eda007da11e10331367aa6a"
   },
   "Content/Research/ResearchBuffet.cs": {
     "mtime": 1796649914.2368293,
@@ -9100,9 +9100,9 @@
     "semantic_hash": "395fb075b0c471ddfb0a6e56589f3032"
   },
   "Content/Secrets/FundamentalRuinsWards.cs": {
-    "mtime": 1796814608.6213212,
-    "ast_hash": "9ff2ee299253024615333fc826af1e22",
-    "semantic_hash": "9ff2ee299253024615333fc826af1e22"
+    "mtime": 1797426247.447565,
+    "ast_hash": "4c96290d510705b5e78458fd89300f56",
+    "semantic_hash": "4c96290d510705b5e78458fd89300f56"
   },
   "Content/Secrets/Generation/HiddenGrottoBuilder.cs": {
     "mtime": 1796840708.9160879,
@@ -9775,9 +9775,9 @@
     "semantic_hash": "121a427b8dec9c9490153804d311c2fb"
   },
   "Content/Secrets/Nagas/NagaBase.cs": {
-    "mtime": 1797351730.2098615,
-    "ast_hash": "bc9194248a141cdf47b241faea66cbdb",
-    "semantic_hash": "bc9194248a141cdf47b241faea66cbdb"
+    "mtime": 1797422306.5692258,
+    "ast_hash": "4a80a5520e92a006976d1ccdaa29321e",
+    "semantic_hash": "4a80a5520e92a006976d1ccdaa29321e"
   },
   "Content/Secrets/Nagas/NagaFeud.cs": {
     "mtime": 1797260417.264089,
@@ -9820,9 +9820,9 @@
     "semantic_hash": "b2dd885719b8dd64e8095734ec8d3ba8"
   },
   "Content/Secrets/Wanted/EmperorScorpion.cs": {
-    "mtime": 1797251120.6150053,
-    "ast_hash": "8d83d0bd878c8875255562a4798c5d02",
-    "semantic_hash": "8d83d0bd878c8875255562a4798c5d02"
+    "mtime": 1797432013.6755552,
+    "ast_hash": "bd1e16ebbda65d7a91a3182f59b7eaa7",
+    "semantic_hash": "bd1e16ebbda65d7a91a3182f59b7eaa7"
   },
   "Content/Secrets/Wanted/WantedQuest.cs": {
     "mtime": 1797252277.2394183,
@@ -10170,24 +10170,24 @@
     "semantic_hash": "19b7bddca54e4cfb0b78d23b938be99d"
   },
   "Content/Bosses/Bezorro/Bezorro.Cinematics.cs": {
-    "mtime": 1797345973.0513294,
-    "ast_hash": "132ef68a4d9bf8d09db52e9e6fd42cd2",
-    "semantic_hash": "132ef68a4d9bf8d09db52e9e6fd42cd2"
+    "mtime": 1797422306.8076715,
+    "ast_hash": "1ded88d60bfe101b7f5d216c8822d80c",
+    "semantic_hash": "1ded88d60bfe101b7f5d216c8822d80c"
   },
   "Content/Bosses/Bezorro/Bezorro.Fight.cs": {
-    "mtime": 1797351824.038344,
-    "ast_hash": "50c08444f4507a70ec961a1dca69fc66",
-    "semantic_hash": "50c08444f4507a70ec961a1dca69fc66"
+    "mtime": 1797428248.03882,
+    "ast_hash": "033e5cdea6e9ea8059f31acb1d3b3681",
+    "semantic_hash": "033e5cdea6e9ea8059f31acb1d3b3681"
   },
   "Content/Bosses/Bezorro/Bezorro.Visuals.cs": {
-    "mtime": 1797419738.8850262,
-    "ast_hash": "a26fdffa4a1760b9a3585e371222679e",
-    "semantic_hash": "a26fdffa4a1760b9a3585e371222679e"
+    "mtime": 1797431661.3486867,
+    "ast_hash": "44764dc19871d1d38d1936e204a864e1",
+    "semantic_hash": "44764dc19871d1d38d1936e204a864e1"
   },
   "Content/Bosses/Bezorro/Bezorro.cs": {
-    "mtime": 1797419738.6569948,
-    "ast_hash": "573d794d34ec24b516bee566a3171472",
-    "semantic_hash": "573d794d34ec24b516bee566a3171472"
+    "mtime": 1797431877.686466,
+    "ast_hash": "39744bf883f3408ec84bde3ab8e830af",
+    "semantic_hash": "39744bf883f3408ec84bde3ab8e830af"
   },
   "Content/Bosses/Bezorro/BezorroArena.cs": {
     "mtime": 1797350581.358491,
@@ -10200,14 +10200,14 @@
     "semantic_hash": "11075b3f1c20153160a29057a0a44ef9"
   },
   "Content/Bosses/Bezorro/BezorroRigData.cs": {
-    "mtime": 1797419781.0314429,
-    "ast_hash": "ef69e32906363d1ef81c8da2308b1ef7",
-    "semantic_hash": "ef69e32906363d1ef81c8da2308b1ef7"
+    "mtime": 1797422218.4254172,
+    "ast_hash": "98264a1e03bbc03e758613686d1b4377",
+    "semantic_hash": "98264a1e03bbc03e758613686d1b4377"
   },
   "Content/Bosses/Bezorro/BezorroSystem.cs": {
-    "mtime": 1797350539.4974778,
-    "ast_hash": "cbb8ff4ba8bf053f8fb94bc0926047c3",
-    "semantic_hash": "cbb8ff4ba8bf053f8fb94bc0926047c3"
+    "mtime": 1797426247.6979086,
+    "ast_hash": "af0750f45c342fdf5549270dde951c79",
+    "semantic_hash": "af0750f45c342fdf5549270dde951c79"
   },
   "Content/Bosses/Bezorro/Items/BezorroItems.cs": {
     "mtime": 1797350679.047256,
@@ -10215,14 +10215,14 @@
     "semantic_hash": "21f9e616d432df854e7cdfe0b58e340a"
   },
   "Content/Bosses/Bezorro/Projectiles/BezorroCut.cs": {
-    "mtime": 1797350913.4561872,
-    "ast_hash": "c8ec0d42aa507eb6bc0be748394e5d72",
-    "semantic_hash": "c8ec0d42aa507eb6bc0be748394e5d72"
+    "mtime": 1797428244.621253,
+    "ast_hash": "9b45c364defce2c11b5abdd9adf24a76",
+    "semantic_hash": "9b45c364defce2c11b5abdd9adf24a76"
   },
   "Content/Bosses/Bezorro/Projectiles/BezorroSlash.cs": {
-    "mtime": 1797350913.4704537,
-    "ast_hash": "95a38af461d68c9f5f455668ef9b3a0d",
-    "semantic_hash": "95a38af461d68c9f5f455668ef9b3a0d"
+    "mtime": 1797427432.9836574,
+    "ast_hash": "b36992dca0b559c3a0cdbd66ee4e7b4e",
+    "semantic_hash": "b36992dca0b559c3a0cdbd66ee4e7b4e"
   },
   "Content/Bosses/TarTyrant/Projectiles/TarTyrantSkull.cs": {
     "mtime": 1797351730.204323,
@@ -10269,15 +10269,10 @@
     "ast_hash": "a8f9368e2b83b39a83769b75c0382c12",
     "semantic_hash": "a8f9368e2b83b39a83769b75c0382c12"
   },
-  "Core/Systems/BossChecklistIntegration.cs": {
-    "mtime": 1797420232.5892098,
-    "ast_hash": "0aee1938121c48b8d1c5924dc306be27",
-    "semantic_hash": "0aee1938121c48b8d1c5924dc306be27"
-  },
   "art/bosses/bezorro/make_bezorro_art.py": {
-    "mtime": 1797419738.4882896,
-    "ast_hash": "439a7fe0de39f952219eff9d7496521e",
-    "semantic_hash": "439a7fe0de39f952219eff9d7496521e"
+    "mtime": 1797427694.384555,
+    "ast_hash": "6254168f8b7d3d08455b5fc400d6d6ba",
+    "semantic_hash": "6254168f8b7d3d08455b5fc400d6d6ba"
   },
   "art/bosses/bezorro/previous/make_bezorro_art_2026-12-15_v1.py": {
     "mtime": 1797351730.1988184,
@@ -10300,14 +10295,14 @@
     "semantic_hash": "05e7ade9d36f45a2e6dc390119642107"
   },
   "tools/sim/update_0_44_0_sim.py": {
-    "mtime": 1797419882.1993706,
-    "ast_hash": "68e10fa8b2b9b38ceb044d8c3b634889",
-    "semantic_hash": "68e10fa8b2b9b38ceb044d8c3b634889"
+    "mtime": 1797422419.2077663,
+    "ast_hash": "90fa99f6eb9ff9482b1b09aec4acbe40",
+    "semantic_hash": "90fa99f6eb9ff9482b1b09aec4acbe40"
   },
   "Content/Bosses/Bezorro/Bezorro.png": {
-    "mtime": 1797419780.7897098,
-    "ast_hash": "960fcfcb8ed396670515e0563a6072bc",
-    "semantic_hash": "960fcfcb8ed396670515e0563a6072bc"
+    "mtime": 1797422218.1619453,
+    "ast_hash": "d7039046ddeb6b9e324c14ff7d86c3d3",
+    "semantic_hash": "d7039046ddeb6b9e324c14ff7d86c3d3"
   },
   "Content/Bosses/Bezorro/BezorroGleam.png": {
     "mtime": 1797419781.1627562,
@@ -10325,14 +10320,14 @@
     "semantic_hash": "0c2702a070237dfd2d70769e4c5d4c17"
   },
   "Content/Bosses/Bezorro/Bezorro_Far.png": {
-    "mtime": 1797419780.8317077,
-    "ast_hash": "72fa1c2a6881df1c34dba30cbe748b43",
-    "semantic_hash": "72fa1c2a6881df1c34dba30cbe748b43"
+    "mtime": 1797422218.2048779,
+    "ast_hash": "584f1beee30df2a82d89e9d34f4767a7",
+    "semantic_hash": "584f1beee30df2a82d89e9d34f4767a7"
   },
   "Content/Bosses/Bezorro/Bezorro_Glow.png": {
-    "mtime": 1797419781.0304456,
-    "ast_hash": "c57d6ba8e37f61b8cf6f16b12f91d79a",
-    "semantic_hash": "c57d6ba8e37f61b8cf6f16b12f91d79a"
+    "mtime": 1797422218.424905,
+    "ast_hash": "f96d1227b9b87e10269639ac3e26f7ea",
+    "semantic_hash": "f96d1227b9b87e10269639ac3e26f7ea"
   },
   "Content/Bosses/Bezorro/Bezorro_Head_Boss.png": {
     "mtime": 1797419781.1647604,
@@ -10340,19 +10335,19 @@
     "semantic_hash": "0c9775034fad67ffa866d90b656980da"
   },
   "Content/Bosses/Bezorro/Bezorro_Near.png": {
-    "mtime": 1797419780.9824448,
-    "ast_hash": "1880ae4e4aba9ad8afc3c7db6f9e6c22",
-    "semantic_hash": "1880ae4e4aba9ad8afc3c7db6f9e6c22"
+    "mtime": 1797422218.3700824,
+    "ast_hash": "e40e5bb5e8aca0b2f7dfe1964510f926",
+    "semantic_hash": "e40e5bb5e8aca0b2f7dfe1964510f926"
   },
   "Content/Bosses/Bezorro/Bezorro_Shell.png": {
-    "mtime": 1797419780.9294395,
-    "ast_hash": "430af792670d8ebe1164744985a37eb2",
-    "semantic_hash": "430af792670d8ebe1164744985a37eb2"
+    "mtime": 1797422218.3115675,
+    "ast_hash": "fa8b88d8cb8ab2b8e27eb2c8d96c4671",
+    "semantic_hash": "fa8b88d8cb8ab2b8e27eb2c8d96c4671"
   },
   "Content/Bosses/Bezorro/Bezorro_Wings.png": {
-    "mtime": 1797419780.8709173,
-    "ast_hash": "ee3031196da42920d835c553da1ce145",
-    "semantic_hash": "ee3031196da42920d835c553da1ce145"
+    "mtime": 1797422218.2491539,
+    "ast_hash": "80b591e760b071f35112bbc1e8a25e51",
+    "semantic_hash": "80b591e760b071f35112bbc1e8a25e51"
   },
   "Content/Bosses/Bezorro/Items/BezorroBag.png": {
     "mtime": 1797419781.1667616,
@@ -10420,33 +10415,353 @@
     "semantic_hash": "0b6b2d4d91bfca20c20f576534ab3175"
   },
   "docs/media/2026-12-16_boss-bezorro-attacks.gif": {
-    "mtime": 1797419914.595408,
-    "ast_hash": "087afcb12ebade582b23fba70c0a4ae2",
-    "semantic_hash": "087afcb12ebade582b23fba70c0a4ae2"
+    "mtime": 1797422571.3229387,
+    "ast_hash": "71d1bfcbefcf4df97c7298284213db36",
+    "semantic_hash": "71d1bfcbefcf4df97c7298284213db36"
   },
   "docs/media/2026-12-16_boss-bezorro-death.gif": {
-    "mtime": 1797419931.2235618,
-    "ast_hash": "ddf9ee08da103c8a244c55421179cd68",
-    "semantic_hash": "ddf9ee08da103c8a244c55421179cd68"
+    "mtime": 1797422590.4478457,
+    "ast_hash": "4386b3692436aecf1897597f14964727",
+    "semantic_hash": "4386b3692436aecf1897597f14964727"
   },
   "docs/media/2026-12-16_boss-bezorro-intro.gif": {
-    "mtime": 1797419897.4447868,
-    "ast_hash": "d0f183abf912ab25f7d0e45f734698f0",
-    "semantic_hash": "d0f183abf912ab25f7d0e45f734698f0"
+    "mtime": 1797422550.7995608,
+    "ast_hash": "0fa927c3e417fa1c63697ce6b5c48880",
+    "semantic_hash": "0fa927c3e417fa1c63697ce6b5c48880"
   },
   "docs/media/2026-12-16_boss-bezorro-moves.gif": {
-    "mtime": 1797419906.8945544,
-    "ast_hash": "527dea494fcd5a7f93093a95eed469e5",
-    "semantic_hash": "527dea494fcd5a7f93093a95eed469e5"
+    "mtime": 1797422562.176255,
+    "ast_hash": "42f6fee43f6ceb541f0e1b1aaae817e2",
+    "semantic_hash": "42f6fee43f6ceb541f0e1b1aaae817e2"
   },
   "docs/media/2026-12-16_boss-bezorro-shield.gif": {
-    "mtime": 1797419927.5338113,
-    "ast_hash": "c55c4a66b8b4881aa2251efdd610d799",
-    "semantic_hash": "c55c4a66b8b4881aa2251efdd610d799"
+    "mtime": 1797422586.337261,
+    "ast_hash": "9b28fb5d01e7e0948f45136404d2df6e",
+    "semantic_hash": "9b28fb5d01e7e0948f45136404d2df6e"
   },
   "docs/media/2026-12-16_boss-bezorro-sprite.png": {
-    "mtime": 1797419891.775767,
-    "ast_hash": "2df4524b336815d9a504015dc79d259d",
-    "semantic_hash": "2df4524b336815d9a504015dc79d259d"
+    "mtime": 1797422544.2134752,
+    "ast_hash": "8709489eebfb291a8c73eceab12260cc",
+    "semantic_hash": "8709489eebfb291a8c73eceab12260cc"
+  },
+  "Content/Bosses/Bezorro/BezorroTurnedShots.cs": {
+    "mtime": 1797427340.1460006,
+    "ast_hash": "07604471cc454de5f6de55f556c988a6",
+    "semantic_hash": "07604471cc454de5f6de55f556c988a6"
+  },
+  "Content/Bosses/BossBars/CogpunkBossBars.cs": {
+    "mtime": 1797431860.0937395,
+    "ast_hash": "79e57cb2a9eeccd49d0cf7047525675a",
+    "semantic_hash": "79e57cb2a9eeccd49d0cf7047525675a"
+  },
+  "Content/CogCultists/CogCultistSpawnRules.cs": {
+    "mtime": 1797443841.023075,
+    "ast_hash": "bc9a54d15293e98c215d09af533b3e96",
+    "semantic_hash": "bc9a54d15293e98c215d09af533b3e96"
+  },
+  "Content/CogCultists/Items/EnchantedCog.cs": {
+    "mtime": 1797444023.0595608,
+    "ast_hash": "1f4c62d812e17c39308b08e7cc3dd76e",
+    "semantic_hash": "1f4c62d812e17c39308b08e7cc3dd76e"
+  },
+  "Content/CogCultists/Items/EnchantingResidue.cs": {
+    "mtime": 1797444022.9526615,
+    "ast_hash": "ab32258026cebd65061fcea22f86bcc5",
+    "semantic_hash": "ab32258026cebd65061fcea22f86bcc5"
+  },
+  "Content/CogCultists/NPCs/CogCultist.cs": {
+    "mtime": 1797445546.8888118,
+    "ast_hash": "6bec5d7f1e2eda2ba24cc32f5ec2f00f",
+    "semantic_hash": "6bec5d7f1e2eda2ba24cc32f5ec2f00f"
+  },
+  "Content/CogCultists/NPCs/CogCultistArcher.cs": {
+    "mtime": 1797444193.1103945,
+    "ast_hash": "49ae5dfdeaea3cc331171a98a86d8838",
+    "semantic_hash": "49ae5dfdeaea3cc331171a98a86d8838"
+  },
+  "Content/CogCultists/NPCs/CogCultistArcherRigData.cs": {
+    "mtime": 1797445536.484683,
+    "ast_hash": "2b8f19ecb2b560a8819295e4531d0c9e",
+    "semantic_hash": "2b8f19ecb2b560a8819295e4531d0c9e"
+  },
+  "Content/CogCultists/NPCs/CogCultistAssassin.cs": {
+    "mtime": 1797444193.1119742,
+    "ast_hash": "e39f022bc30a46f6b49836a248103299",
+    "semantic_hash": "e39f022bc30a46f6b49836a248103299"
+  },
+  "Content/CogCultists/NPCs/CogCultistAssassinRigData.cs": {
+    "mtime": 1797445536.5066803,
+    "ast_hash": "5cb55f2a3f28ccfaf480f3a54a67f122",
+    "semantic_hash": "5cb55f2a3f28ccfaf480f3a54a67f122"
+  },
+  "Content/CogCultists/NPCs/CogCultistMage.cs": {
+    "mtime": 1797444647.5868165,
+    "ast_hash": "fafd5cf7bce5f8d4a4e5a7791e2abf2b",
+    "semantic_hash": "fafd5cf7bce5f8d4a4e5a7791e2abf2b"
+  },
+  "Content/CogCultists/NPCs/CogCultistRigData.cs": {
+    "mtime": 1797442479.702507,
+    "ast_hash": "023f9cc644d40b807a9caa93380418f0",
+    "semantic_hash": "023f9cc644d40b807a9caa93380418f0"
+  },
+  "Content/CogCultists/NPCs/CogCultistVariant.cs": {
+    "mtime": 1797443815.228016,
+    "ast_hash": "92459978fbd8d353b7f4db6932a90963",
+    "semantic_hash": "92459978fbd8d353b7f4db6932a90963"
+  },
+  "Content/CogCultists/Projectiles/CultistArrow.cs": {
+    "mtime": 1797444010.2488377,
+    "ast_hash": "509d64186a91573a5c400c19f0cbb933",
+    "semantic_hash": "509d64186a91573a5c400c19f0cbb933"
+  },
+  "Content/CogCultists/Projectiles/SpiritCog.cs": {
+    "mtime": 1797444675.0254343,
+    "ast_hash": "cfa3b0623a85d5b01be0e302dc1fd4ea",
+    "semantic_hash": "cfa3b0623a85d5b01be0e302dc1fd4ea"
+  },
+  "Content/QualityOfLife/TownEncounterProtection.cs": {
+    "mtime": 1797432608.2546508,
+    "ast_hash": "1710080ab79bdbe43e114433c6d9812d",
+    "semantic_hash": "1710080ab79bdbe43e114433c6d9812d"
+  },
+  "Content/Research/CogWaysProjectile.cs": {
+    "mtime": 1797445827.2884898,
+    "ast_hash": "3f57f607401ede95395a401fedc1cd44",
+    "semantic_hash": "3f57f607401ede95395a401fedc1cd44"
+  },
+  "Core/Systems/BossIntegrations.cs": {
+    "mtime": 1797431426.5632372,
+    "ast_hash": "80e8d88952ca2c55c295591c2e0b0054",
+    "semantic_hash": "80e8d88952ca2c55c295591c2e0b0054"
+  },
+  "Core/UI/CogpunkBossBar.cs": {
+    "mtime": 1797431851.1851032,
+    "ast_hash": "bb93b4ee98bbd1d3f85d5e7db22a10ca",
+    "semantic_hash": "bb93b4ee98bbd1d3f85d5e7db22a10ca"
+  },
+  "art/bosses/bezorro/previous/make_bezorro_art_2026-12-16_v2.py": {
+    "mtime": 1797419738.4882896,
+    "ast_hash": "439a7fe0de39f952219eff9d7496521e",
+    "semantic_hash": "439a7fe0de39f952219eff9d7496521e"
+  },
+  "art/cogcultists/make_cog_cultist_art.py": {
+    "mtime": 1797442459.557362,
+    "ast_hash": "ea43dc97af37b6af6f4f5607c0357b70",
+    "semantic_hash": "ea43dc97af37b6af6f4f5607c0357b70"
+  },
+  "art/cogcultists/make_cog_cultist_variants.py": {
+    "mtime": 1797444637.0797744,
+    "ast_hash": "a94fae6b4ae24e0746b02c3a7f33a991",
+    "semantic_hash": "a94fae6b4ae24e0746b02c3a7f33a991"
+  },
+  "art/ui/make_boss_bars.py": {
+    "mtime": 1797431749.9616334,
+    "ast_hash": "b6e902df2b03e01a6292da6ac0f714c1",
+    "semantic_hash": "b6e902df2b03e01a6292da6ac0f714c1"
+  },
+  "tools/sim/update_0_46_0_sim.py": {
+    "mtime": 1797431661.3486867,
+    "ast_hash": "e25d0c3cea680ea525b40d4b08fee9fd",
+    "semantic_hash": "e25d0c3cea680ea525b40d4b08fee9fd"
+  },
+  "tools/sim/update_0_47_0_sim.py": {
+    "mtime": 1797431791.5394258,
+    "ast_hash": "f6d7f34ed567bc2ee969307232d4213c",
+    "semantic_hash": "f6d7f34ed567bc2ee969307232d4213c"
+  },
+  "tools/sim/update_0_49_0_sim.py": {
+    "mtime": 1797442691.0393732,
+    "ast_hash": "6f0986422d26b0e2a3df389281e27539",
+    "semantic_hash": "6f0986422d26b0e2a3df389281e27539"
+  },
+  "tools/sim/update_0_50_0_sim.py": {
+    "mtime": 1797444541.2078073,
+    "ast_hash": "bc0a0e92768d8ed24108509fbf4879cc",
+    "semantic_hash": "bc0a0e92768d8ed24108509fbf4879cc"
+  },
+  "Content/Banners/Items/CogCultistBanner.png": {
+    "mtime": 1797438198.2974277,
+    "ast_hash": "9e0a350ba360053e54f1075c86c198d1",
+    "semantic_hash": "9e0a350ba360053e54f1075c86c198d1"
+  },
+  "Content/Bosses/Bezorro/BezorroMark.png": {
+    "mtime": 1797427689.7448163,
+    "ast_hash": "1fae09ebdb7006f11c01387c6c6a8623",
+    "semantic_hash": "1fae09ebdb7006f11c01387c6c6a8623"
+  },
+  "Content/Bosses/BossBars/BezorroBossBar.png": {
+    "mtime": 1797431752.7442105,
+    "ast_hash": "5d519073826ea1ce92d899438cc31300",
+    "semantic_hash": "5d519073826ea1ce92d899438cc31300"
+  },
+  "Content/Bosses/BossBars/CursedConductorBossBar.png": {
+    "mtime": 1797431752.7029047,
+    "ast_hash": "5b67f8276e0b48bf77ca0cc5988e77f2",
+    "semantic_hash": "5b67f8276e0b48bf77ca0cc5988e77f2"
+  },
+  "Content/Bosses/BossBars/FungimancerBossBar.png": {
+    "mtime": 1797431752.722104,
+    "ast_hash": "baa17c8d51761c2204ef69d83a58f987",
+    "semantic_hash": "baa17c8d51761c2204ef69d83a58f987"
+  },
+  "Content/Bosses/BossBars/JadeyBossBar.png": {
+    "mtime": 1797431752.7119493,
+    "ast_hash": "70bb158942b53b9e88ca81d7452ac09d",
+    "semantic_hash": "70bb158942b53b9e88ca81d7452ac09d"
+  },
+  "Content/Bosses/BossBars/MechactusBossBar.png": {
+    "mtime": 1797431752.7325892,
+    "ast_hash": "4bfec6f07657b147dbd9099d8322be6e",
+    "semantic_hash": "4bfec6f07657b147dbd9099d8322be6e"
+  },
+  "Content/Bosses/BossBars/TarTyrantBossBar.png": {
+    "mtime": 1797431752.6835487,
+    "ast_hash": "b4a7af60fb2079a69fe1f5d2cd112bb6",
+    "semantic_hash": "b4a7af60fb2079a69fe1f5d2cd112bb6"
+  },
+  "Content/Bosses/BossBars/TrashTr0mBossBar.png": {
+    "mtime": 1797431752.6750205,
+    "ast_hash": "f32a99891b0356d672f6db0efd8150bf",
+    "semantic_hash": "f32a99891b0356d672f6db0efd8150bf"
+  },
+  "Content/CogCultists/Gores/CogCultist_GoreArm.png": {
+    "mtime": 1797442479.70804,
+    "ast_hash": "9072ba1472506b4ef9f8ee2ab581e605",
+    "semantic_hash": "9072ba1472506b4ef9f8ee2ab581e605"
+  },
+  "Content/CogCultists/Gores/CogCultist_GoreCog.png": {
+    "mtime": 1797442479.7090394,
+    "ast_hash": "397146c3f1e9dd0438351fc1b3477c73",
+    "semantic_hash": "397146c3f1e9dd0438351fc1b3477c73"
+  },
+  "Content/CogCultists/Gores/CogCultist_GoreHead.png": {
+    "mtime": 1797442479.707087,
+    "ast_hash": "39db16c734495fd8834d9625927c5d99",
+    "semantic_hash": "39db16c734495fd8834d9625927c5d99"
+  },
+  "Content/CogCultists/Items/EnchantedCog.png": {
+    "mtime": 1797445536.5166821,
+    "ast_hash": "0778822d63a3be4e0a256313ab956f19",
+    "semantic_hash": "0778822d63a3be4e0a256313ab956f19"
+  },
+  "Content/CogCultists/Items/EnchantingResidue.png": {
+    "mtime": 1797445536.5146809,
+    "ast_hash": "ec520c65bda036e99d93e4e574cad152",
+    "semantic_hash": "ec520c65bda036e99d93e4e574cad152"
+  },
+  "Content/CogCultists/NPCs/CogCultist.png": {
+    "mtime": 1797442479.6881657,
+    "ast_hash": "b87c5f0cb1db8a1ace8d21dff357b19c",
+    "semantic_hash": "b87c5f0cb1db8a1ace8d21dff357b19c"
+  },
+  "Content/CogCultists/NPCs/CogCultistArcher.png": {
+    "mtime": 1797445536.476678,
+    "ast_hash": "99fc5bc6e90df69d54d54f5aa684c88f",
+    "semantic_hash": "99fc5bc6e90df69d54d54f5aa684c88f"
+  },
+  "Content/CogCultists/NPCs/CogCultistArcher_Far.png": {
+    "mtime": 1797445536.4686785,
+    "ast_hash": "765d5c18ae775e7488d8667582bfa95c",
+    "semantic_hash": "765d5c18ae775e7488d8667582bfa95c"
+  },
+  "Content/CogCultists/NPCs/CogCultistArcher_Glow.png": {
+    "mtime": 1797445536.4836824,
+    "ast_hash": "a86138ba20a02b2fe3f86073e0fc8a7f",
+    "semantic_hash": "a86138ba20a02b2fe3f86073e0fc8a7f"
+  },
+  "Content/CogCultists/NPCs/CogCultistArcher_Near.png": {
+    "mtime": 1797445536.4806795,
+    "ast_hash": "cf96e6ffa12758bb3828faf565d1f4e6",
+    "semantic_hash": "cf96e6ffa12758bb3828faf565d1f4e6"
+  },
+  "Content/CogCultists/NPCs/CogCultistAssassin.png": {
+    "mtime": 1797445536.4956799,
+    "ast_hash": "6e0ab235c5af78b5f200b9d58f8e963b",
+    "semantic_hash": "6e0ab235c5af78b5f200b9d58f8e963b"
+  },
+  "Content/CogCultists/NPCs/CogCultistAssassin_Far.png": {
+    "mtime": 1797445536.4886782,
+    "ast_hash": "7e80d849cb0bd14276cf27082a95f83e",
+    "semantic_hash": "7e80d849cb0bd14276cf27082a95f83e"
+  },
+  "Content/CogCultists/NPCs/CogCultistAssassin_Glow.png": {
+    "mtime": 1797445536.5056818,
+    "ast_hash": "731a20f91f15b9560f92728879aae101",
+    "semantic_hash": "731a20f91f15b9560f92728879aae101"
+  },
+  "Content/CogCultists/NPCs/CogCultistAssassin_Near.png": {
+    "mtime": 1797445536.50168,
+    "ast_hash": "9242904d5f93e5966c47b18305d87055",
+    "semantic_hash": "9242904d5f93e5966c47b18305d87055"
+  },
+  "Content/CogCultists/NPCs/CogCultist_Far.png": {
+    "mtime": 1797442479.6812947,
+    "ast_hash": "d925f59898731761085fe537aa08f7ef",
+    "semantic_hash": "d925f59898731761085fe537aa08f7ef"
+  },
+  "Content/CogCultists/NPCs/CogCultist_Glow.png": {
+    "mtime": 1797442479.6911924,
+    "ast_hash": "301d8d488260f599ce1147e22f9d948f",
+    "semantic_hash": "301d8d488260f599ce1147e22f9d948f"
+  },
+  "Content/CogCultists/NPCs/CogCultist_Near.png": {
+    "mtime": 1797442479.6901622,
+    "ast_hash": "2000a44d00123062eb074aceedcf20c3",
+    "semantic_hash": "2000a44d00123062eb074aceedcf20c3"
+  },
+  "Content/CogCultists/NPCs/CogCultist_RitualCog.png": {
+    "mtime": 1797442479.7010007,
+    "ast_hash": "fed4ba0f17d9e154103d2858cca24867",
+    "semantic_hash": "fed4ba0f17d9e154103d2858cca24867"
+  },
+  "Content/CogCultists/Projectiles/CultistArrow.png": {
+    "mtime": 1797445536.5126808,
+    "ast_hash": "8e23b911c140dbd3b2119d6271e4eb1c",
+    "semantic_hash": "8e23b911c140dbd3b2119d6271e4eb1c"
+  },
+  "Content/CogCultists/Projectiles/SpiritCog.png": {
+    "mtime": 1797445536.5116794,
+    "ast_hash": "c56f19d415850694aab03f43ba9b36eb",
+    "semantic_hash": "c56f19d415850694aab03f43ba9b36eb"
+  },
+  "docs/media/2026-12-16_boss-bezorro-marked-dashes.gif": {
+    "mtime": 1797431683.4523008,
+    "ast_hash": "27f498409759ea992c6dfd45179f4ca6",
+    "semantic_hash": "27f498409759ea992c6dfd45179f4ca6"
+  },
+  "docs/media/2026-12-16_boss-bezorro-marks.png": {
+    "mtime": 1797428467.4299836,
+    "ast_hash": "aeac738ea7d6ace2f4dc46a5dadf38ac",
+    "semantic_hash": "aeac738ea7d6ace2f4dc46a5dadf38ac"
+  },
+  "docs/media/2026-12-16_npc-cog-cultist-variants.gif": {
+    "mtime": 1797444662.827742,
+    "ast_hash": "f28ceddd23dde38026513a1c7de1dc4d",
+    "semantic_hash": "f28ceddd23dde38026513a1c7de1dc4d"
+  },
+  "docs/media/2026-12-16_npc-cog-cultist-variants.png": {
+    "mtime": 1797444654.1828518,
+    "ast_hash": "060341b0c33f10483b012cfe9269c481",
+    "semantic_hash": "060341b0c33f10483b012cfe9269c481"
+  },
+  "docs/media/2026-12-16_npc-cog-cultist.gif": {
+    "mtime": 1797442697.3019595,
+    "ast_hash": "378f0c31ebf8ff7158cd2a8826bc3b77",
+    "semantic_hash": "378f0c31ebf8ff7158cd2a8826bc3b77"
+  },
+  "docs/media/2026-12-16_npc-cog-cultist.png": {
+    "mtime": 1797442693.114764,
+    "ast_hash": "6f0ef1e00e186d6912d3ea1252fc8476",
+    "semantic_hash": "6f0ef1e00e186d6912d3ea1252fc8476"
+  },
+  "docs/media/2026-12-16_npc-emperor-scorpion.png": {
+    "mtime": 1797432068.6447804,
+    "ast_hash": "6ad5547b5510012c093eea5984dfc399",
+    "semantic_hash": "6ad5547b5510012c093eea5984dfc399"
+  },
+  "docs/media/2026-12-16_ui-boss-bars.png": {
+    "mtime": 1797431792.2817392,
+    "ast_hash": "94ee64145754d25f0bb1fd729462187b",
+    "semantic_hash": "94ee64145754d25f0bb1fd729462187b"
   }
 }
