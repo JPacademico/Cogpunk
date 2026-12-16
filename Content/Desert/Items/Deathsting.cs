@@ -1,3 +1,4 @@
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ID;
@@ -64,7 +65,7 @@ namespace Cogpunk.Content.Desert.Items
 			if (!target.active || target.life <= 0 || target.friendly) {
 				return;
 			}
-			int index = target.FindBuffIndex(BuffID.Poisoned);
+			int index = PoisonDose.ActiveBuffIndex(target, BuffID.Poisoned);
 			if (index >= 0 && target.buffTime[index] > ticks - RefreshTicks) {
 				return;
 			}

@@ -1894,6 +1894,8 @@ NPCs: {
 		Bestiary: O Escorpião-Engrenagem a quem todo guardião do palácio se curva, o rosto num cartaz de procurado. Nunca é visto no mesmo lugar dois dias seguidos.
 	}
 
+	WhiteFang.DisplayName: Presa Branca
+
 	Sheriff: {
 		DisplayName: Xerife
 		Bestiary: O último homem da lei de Westworld, mantendo a paz muito depois de os moradores irem embora. Três estrelas de xerife flutuam sobre o chapéu; ele as arremessa uma por vez contra quem desrespeita a lei, e as que erram se cravam nas paredes até ele chamá-las de volta, atravessando quem estiver no caminho. O revólver dele é a única coisa limpa que restou na cidade. Ele nunca foge, nem para recarregar.
@@ -2047,7 +2049,10 @@ NPCs: {
 
 Junkyard.TarDeath: "{0} afundou no piche."
 
-DamageClasses.HolyDamageClass.DisplayName: Dano Sagrado
+DamageClasses: {
+	HolyDamageClass.DisplayName: Dano Sagrado
+	MechanistDamage.DisplayName: dano de mecanista
+}
 
 Projectiles: {
 	SpiritCog.DisplayName: Engrenagem Espiritual
@@ -2273,7 +2278,6 @@ WorldGen: {
 
 UI.BossDefeated: Derrotado
 Menu.DisplayName: Cogpunk
-DamageClasses.MechanistDamage.DisplayName: dano de mecanista
 
 Mechanist: {
 	SteamCost: Usa {0} de vapor
@@ -2281,7 +2285,7 @@ Mechanist: {
 	NoTank: Sem tanque de vapor!
 	NoTankTooltip: Precisa de um tanque de vapor: use armadura de Mecanista ou um recipiente de vapor
 	SteamManaFallback: Ou {0} de mana quando o vapor acabar
-	BuilderSummon: "Construtor: cada ataque usa {0} de vapor"
+	BuilderSummon: Construtor: cada ataque usa {0} de vapor
 }
 
 Biomes: {
@@ -2388,6 +2392,13 @@ Secrets: {
 		}
 
 		LastSeen: Visto pela última vez em: {0}
+
+		WhiteFang: {
+			Taken: "{0} retirou o cartaz Procura-se: Presa Branca."
+			Done: Presa Branca foi derrotada. A caçada terminou.
+			Locations: Procure na Selva Subterrânea, nas Ruínas Fundamentais ou no Deserto Subterrâneo.
+		}
+
 		TakeDown: Cartaz de Procurado (clique direito para arrancá-lo)
 
 		Biomes: {
@@ -2574,13 +2585,18 @@ Research: {
 		}
 
 		WantedEmperorScorpion: {
-			DisplayName: "Procura-se: Escorpião Imperador"
+			DisplayName: Procura-se: Escorpião Imperador
 			Description: Um cartaz de procurado arrancado da parede de um morador: o imperador dos escorpiões ronda as terras quentes, nunca dois dias no mesmo lugar. Encontre-o e dê cabo dele.
 		}
 
 		TheDoseMakesThePoison: {
 			DisplayName: A Dose Faz o Veneno
-			Description: Todo veneno (Envenenado, Peçonha, Praga do Piche, Veneno Infundido) causa o dobro de dano, nos seus inimigos e em você
+			Description: Seus venenos ignoram a imunidade dos inimigos a veneno. Efeitos de veneno causam o dobro de dano aos seus inimigos e a você.
+		}
+
+		WantedWhiteFang: {
+			DisplayName: Procura-se: Presa Branca
+			Description: Cace Presa Branca, uma Naga Saqueadora Infernal albina. Ela viaja com um Naga Mago.
 		}
 
 		Manamaxxing: {
@@ -3144,7 +3160,7 @@ Research: {
 
 	KnowledgeExpanded: Conhecimento expandido!
 	KnowledgeName: Pontos de conhecimento
-	DragHint: "Arraste para mover. Role a roda do mouse para aproximar ou afastar."
+	DragHint: Arraste para mover. Role a roda do mouse para aproximar ou afastar.
 	Teaser: Um segredo ainda por revelar: um grande inimigo precisa cair antes
 
 	Tabs: {
@@ -3244,9 +3260,9 @@ SharedChests: {
 }
 
 BossChecklistIntegration: {
-	Mechactus.MaskedName: "???"
-	Bezorro.MaskedName: "???"
-	Fungimancer.MaskedName: "???"
+	Mechactus.MaskedName: ???
+	Bezorro.MaskedName: ???
+	Fungimancer.MaskedName: ???
 	SecretQuest: Bloqueado por uma missão secreta.
 	TrashTr0m.SpawnInfo: Tente abrir o baú trancado do Ferro-Velho ou use uma Isca de Sucata no bioma.
 	MechArmy.SpawnInfo: A invasão pode começar ao amanhecer após a derrota de Trash-Tr0m, quando um jogador já tiver usado pelo menos cinco Cristais de Vida.

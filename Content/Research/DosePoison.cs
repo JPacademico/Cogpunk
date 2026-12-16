@@ -48,12 +48,16 @@ namespace Cogpunk.Content.Research
 			if (!Dosed || Player.whoAmI != Main.myPlayer || !target.active || target.life <= 0) {
 				return;
 			}
+			MarkTarget(target);
+		}
+
+		internal static void MarkTarget(NPC target) {
 			int ticks = PoisonDose.LongestPoison(target);
 			if (ticks <= 0) {
 				return;
 			}
 			int mark = ModContent.BuffType<LethalDose>();
-			int index = target.FindBuffIndex(mark);
+			int index = PoisonDose.ActiveBuffIndex(target, mark);
 			if (index >= 0 && target.buffTime[index] >= ticks - DosePoison.RefreshTicks) {
 				return;                                          // still covered: no buff message
 			}

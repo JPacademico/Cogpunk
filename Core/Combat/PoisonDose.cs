@@ -61,6 +61,16 @@ namespace Cogpunk.Core.Combat
 			}
 			return longest;
 		}
+
+		/// <summary>Reads the live buff slot. Vanilla's FindBuffIndex skips buffs the NPC is normally immune to.</summary>
+		internal static int ActiveBuffIndex(NPC npc, int type) {
+			for (int k = 0; k < NPC.maxBuffs; k++) {
+				if (npc.buffType[k] == type && npc.buffTime[k] > 0) {
+					return k;
+				}
+			}
+			return -1;
+		}
 	}
 
 	/// <summary>A player's poison factor (<see cref="PoisonDose"/>), and vanilla's Poisoned and Venom taken again past 1.</summary>

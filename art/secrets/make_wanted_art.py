@@ -48,7 +48,12 @@ SCORPION = ("....##",            # side on, facing left: the sting at the top, t
             "##..#.",
             ".####.",
             "#.#.#.")
-PORTRAITS = (BANDIT, SCORPION)
+WHITE_FANG = (".####.",
+              "##.###",
+              "#..##.",
+              "..###.",
+              ".####.")
+PORTRAITS = (BANDIT, SCORPION, WHITE_FANG)
 
 
 def poster(face=BANDIT):
@@ -87,8 +92,9 @@ def poster(face=BANDIT):
             else:
                 p.put(5 + dx, 7 + dy, IVORY, 3)
     # the reward line
-    for x in (4, 5, 7, 8, 9, 11):
-        p.put(x, 13, OAK, 2)
+    if face != WHITE_FANG:
+        for x in (4, 5, 7, 8, 9, 11):
+            p.put(x, 13, OAK, 2)
     p.shift(11, 14, -1)                                     # a stain or two of age
     p.shift(3, 9, -1)
     p.outline()
@@ -178,6 +184,7 @@ def main():
     export(tile_sheet(posters), OUT + "WantedPosterTile.png")
     export(poster_img, OUT + "WantedPosterIcon.png")
     export(posters[1], OUT + "WantedScorpionIcon.png")
+    export(posters[2], OUT + "WantedWhiteFangIcon.png")
     frames = [marker(k).image() for k in range(4)]
     export(sheet(frames), OUT + "QuestMarker.png")
     if a.preview:

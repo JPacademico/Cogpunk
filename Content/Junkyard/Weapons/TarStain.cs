@@ -1,5 +1,7 @@
 using System;
 using Cogpunk.Content.Junkyard.Tar;
+using Cogpunk.Core.Combat;
+using Cogpunk.Core.Hooks;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
@@ -75,7 +77,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 				Projectile.frame = (Projectile.frame + 1) % Frames;
 			}
 			Projectile.Opacity = Projectile.timeLeft < FadeTicks ? Projectile.timeLeft / (float)FadeTicks : 1f;
-			if (Projectile.owner != Main.myPlayer || Projectile.timeLeft % CheckInterval != 0 || Projectile.timeLeft < FadeTicks / 2) {
+			if ((uint)Projectile.owner >= Main.maxPlayers || Projectile.owner != Main.myPlayer
+				|| Projectile.timeLeft % CheckInterval != 0 || Projectile.timeLeft < FadeTicks / 2) {
 				return;
 			}
 			int plague = ModContent.BuffType<TarPlague>();
@@ -84,9 +87,9 @@ namespace Cogpunk.Content.Junkyard.Weapons
 				if (npc.friendly || npc.townNPC || npc.dontTakeDamage || npc.lifeMax <= 5 || !npc.Hitbox.Intersects(area)) {
 					continue;
 				}
-				int index = npc.FindBuffIndex(plague);
+				int index = PoisonDose.ActiveBuffIndex(npc, plague);
 				if (index < 0 || npc.buffTime[index] < RefreshBelow) {
-					TarPlague.InflictOn(npc, PlagueTicks);
+					PoisonImmunityHooks.ApplyPlayerPoison(Main.player[Projectile.owner], npc, plague, PlagueTicks);
 				}
 			}
 		}

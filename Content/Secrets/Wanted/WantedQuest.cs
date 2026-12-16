@@ -17,7 +17,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 	/// (<see cref="SaveKey"/>), its record in the research window's Secrets tab (<see cref="NodeName"/>);</item>
 	/// <item>its poster: the world's condition for it to be nailed up (<see cref="CanPost"/>) and the odds each dawn (<see
 	/// cref="PosterOdds"/>); a right click takes it down and gives the world the quest;</item>
-	/// <item>its target: the places it is seen in, one a day, never the same twice running (<see cref="Places"/>), and the spawn
+	/// <item>its target: its hunting grounds (<see cref="Places"/>), available together or rotated daily, and the spawn
 	/// weight its NPC asks for there (<see cref="TargetSpawnWeight"/>, through <see cref="TargetSpawnChance"/>); its death calls
 	/// <see cref="Complete"/>.</item>
 	/// </list>
@@ -36,6 +36,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 		public abstract bool CanPost { get; }
 		public virtual int PosterOdds => 2;                  // my call for "spawns at random" (0.16.0): half the dawns
 		public virtual float TargetSpawnWeight => 0.1f;      // the bandit's "a 10% chance"
+		public virtual bool RotatesDaily => true;
 
 		internal int takenFlag = -1, doneFlag = -1;
 		internal Point poster;                               // the top-left tile; (0, 0): none
@@ -50,13 +51,13 @@ namespace Cogpunk.Content.Secrets.Wanted
 		public WantedBiome Biome => (WantedBiome)Math.Min(place, (byte)(WantedPosterSystem.BiomeCount - 1));
 
 		/// <summary>"Last seen at: ..." (its research record's line while the quest runs).</summary>
-		public string LastSeenText() => Language.GetTextValue("Mods.Cogpunk.Secrets.Wanted.LastSeen",
+		public virtual string LastSeenText() => Language.GetTextValue("Mods.Cogpunk.Secrets.Wanted.LastSeen",
 			Language.GetTextValue("Mods.Cogpunk.Secrets.Wanted.Biomes." + Biome));
 
 		/// <summary>Server: a different place for the day, from <see cref="Places"/> (the quest's own clock).</summary>
 		internal void RollPlace() {
 			WantedBiome[] places = Places;
-			if (places.Length == 0) {
+			if (!RotatesDaily || places.Length == 0) {
 				return;
 			}
 			int at = Array.IndexOf(places, Biome);
@@ -69,8 +70,8 @@ namespace Cogpunk.Content.Secrets.Wanted
 		}
 
 		/// <summary>
-		/// The spawn weight of the quest's target for <paramref name="spawnInfo"/>: <see cref="TargetSpawnWeight"/> in the day's
-		/// place while the quest runs and its target isn't about (<paramref name="alive"/>), never in towns, water, the Dungeon,
+		/// The spawn weight of the quest's target for <paramref name="spawnInfo"/>: <see cref="TargetSpawnWeight"/> in an active
+		/// hunting ground while the quest runs and its target isn't about (<paramref name="alive"/>), never in towns, water, the Dungeon,
 		/// the Temple, an invasion or a pillar's zone.
 		/// </summary>
 		public float TargetSpawnChance(NPCSpawnInfo spawnInfo, bool alive) {
@@ -80,7 +81,15 @@ namespace Cogpunk.Content.Secrets.Wanted
 				|| player.ZoneTowerNebula || player.ZoneTowerStardust) {
 				return 0f;
 			}
-			return WantedPosterSystem.InBiome(player, Biome) ? TargetSpawnWeight : 0f;
+			if (RotatesDaily) {
+				return WantedPosterSystem.InBiome(player, Biome) ? TargetSpawnWeight : 0f;
+			}
+			foreach (WantedBiome biome in Places) {
+				if (WantedPosterSystem.InBiome(player, biome)) {
+					return TargetSpawnWeight;
+				}
+			}
+			return 0f;
 		}
 
 		/// <summary>Server or singleplayer: the target is dead; the quest is over for the world.</summary>
@@ -137,5 +146,24 @@ namespace Cogpunk.Content.Secrets.Wanted
 				return banner > 0 && banner < NPC.killCount.Length && NPC.killCount[banner] > 0;
 			}
 		}
+	}
+
+	public sealed class WhiteFangQuest : WantedQuest
+	{
+		private static readonly WantedBiome[] places = {
+			WantedBiome.UndergroundJungle, WantedBiome.FundamentalRuins, WantedBiome.UndergroundDesert,
+		};
+
+		public override string Key => "WhiteFang";
+		public override int Style => 2;
+		public override string TakenFlagName => "WantedWhiteFangTaken";
+		public override string DoneFlagName => "WantedWhiteFangDone";
+		public override string SaveKey => "WantedWhiteFang";
+		public override string NodeName => Research.ResearchNodes.WantedWhiteFang;
+		public override WantedBiome[] Places => places;
+		public override bool RotatesDaily => false;
+		public override bool CanPost => FundamentalRuinsSystem.GateOpen;
+
+		public override string LastSeenText() => Language.GetTextValue("Mods.Cogpunk.Secrets.Wanted.WhiteFang.Locations");
 	}
 }

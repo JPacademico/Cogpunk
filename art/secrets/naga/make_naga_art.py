@@ -53,6 +53,9 @@ ROOT = os.getcwd()
 OUT = "Content/Secrets/Nagas/"
 SC, HI, OK, G, JD, EM, IV = (RAMP[k] for k in ("nagascale", "hide", "oak", "gilt", "jadey_jade", "ember", "ivory"))
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+IRON, CRIMSON = RAMP["iron"], RAMP["crimson"]
+WHITE_FANG_PALETTE = dict(zip(SC, (IRON[1], IRON[2], IRON[3], IRON[4], IV[3], IV[4], IV[5])))
+WHITE_FANG_PALETTE.update({EM[1]: CRIMSON[3], EM[2]: CRIMSON[4], EM[3]: CRIMSON[5]})
 
 IDLE, IDLE_FRAMES = 0, 4
 WALK, WALK_FRAMES = 4, 8
@@ -1173,6 +1176,7 @@ def infused_poison_icon():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview")
+    ap.add_argument("--white-fang", action="store_true", help="Export White Fang's recoloured Raider sheets and death sprites.")
     args = ap.parse_args()
     data = {v: render_all(v) for v in ("mage", "raider")}
     for v, frames in data.items():
@@ -1186,6 +1190,9 @@ def main():
     w, h = x1 - x0 + 7, y1 - y0 + 7
     w += w % 2
     h += h % 2
+    if args.white_fang:
+        export_white_fang(data["raider"], w, h, ox, oy)
+        return
     names = {"mage": "NagaMage", "raider": "NagaRaider"}
     for v, frames in data.items():
         n = names[v]
@@ -1210,6 +1217,24 @@ def main():
             sheet_im.paste(t.resize((w * z, h * z), Image.NEAREST), ((k % cols) * (w * z + 4), (k // cols) * (h * z + 4)))
         sheet_im.save(args.preview)
         print("preview", args.preview)
+
+
+def export_white_fang(raider_frames, w, h, ox, oy):
+    name = "Content/Secrets/Wanted/WhiteFang"
+    for layer, suffix in (("mid", ""), ("far", "_Far"), ("near", "_Near"), ("glow", "_Glow")):
+        export(white_fang_colors(sheet(raider_frames, layer, w, h, ox, oy)), name + suffix + ".png")
+    for piece, image in gores("raider").items():
+        export(white_fang_colors(image), "Content/Secrets/Wanted/Gores/WhiteFang_Gore" + piece + ".png")
+
+
+def white_fang_colors(image):
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            r, g, b, alpha = pixels[x, y]
+            if (r, g, b) in WHITE_FANG_PALETTE:
+                pixels[x, y] = (*WHITE_FANG_PALETTE[r, g, b], alpha)
+    return image
 
 
 if __name__ == "__main__":

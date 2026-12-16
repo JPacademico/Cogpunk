@@ -134,7 +134,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 				return;
 			}
 			NPC raider = Main.npc[source];
-			if (!raider.active || raider.life <= 0 || raider.type != ModContent.NPCType<NagaRaider>()
+			if (!raider.active || raider.life <= 0 || raider.ModNPC is not NagaRaider
 				|| Vector2.DistanceSquared(raider.Center, Player.Center) > HealRange * HealRange) {
 				source = -1;
 				return;
@@ -175,7 +175,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 			}
 			NPC npc = Main.npc[index];
 			Player player = Main.player[sender];
-			if (!npc.active || npc.type != ModContent.NPCType<NagaRaider>()
+			if (!npc.active || npc.life <= 0 || npc.ModNPC is not NagaRaider
 				|| Vector2.DistanceSquared(npc.Center, player.Center) > InfusedPoisonPlayer.HealRange * InfusedPoisonPlayer.HealRange) {
 				return;
 			}

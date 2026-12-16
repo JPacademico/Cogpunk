@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Secrets.Wanted;
 using System.Diagnostics;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
@@ -72,7 +73,7 @@ namespace Cogpunk.Content.Elites
 			if (Main.dedServ || EliteNPC.GetTier(npc) != EliteTier.Infernal || npc.Opacity <= 0f) {
 				return;
 			}
-			Vector2 crown = new(npc.Center.X, npc.position.Y + npc.gfxOffY - CrownGap - 12f);
+			Vector2 crown = new(npc.Center.X, CrownTargetY(npc) - 12f);
 			Lighting.AddLight(crown, 0.45f * npc.Opacity, 0.18f * npc.Opacity, 0.05f * npc.Opacity);
 			if (Main.rand.NextBool(EmberChance) && CogpunkClientConfig.RollEffect()
 				&& SafeSpawn.TryNewDust(crown - new Vector2(7f, 4f), 14, 6, DustID.Torch, out Dust ember, 0f, 0f, 0, default, 0.7f)) {
@@ -148,7 +149,7 @@ namespace Cogpunk.Content.Elites
 		/// <summary>The crown's baseline height (world px): eased after the head once a tick, at most <see cref="MaxLag"/>
 		/// px away; snapped there the first time and after a teleport.</summary>
 		private float Baseline(NPC npc) {
-			float target = npc.position.Y + npc.gfxOffY - CrownGap;
+			float target = CrownTargetY(npc);
 			uint now = Main.GameUpdateCount;
 			if (!placed || Math.Abs(crownY - target) > SnapDistance || !float.IsFinite(crownY)) {
 				crownY = target;
@@ -166,6 +167,9 @@ namespace Cogpunk.Content.Elites
 			crownY = Math.Clamp(crownY, target - MaxLag, target + MaxLag);
 			return crownY;
 		}
+
+		private static float CrownTargetY(NPC npc) => npc.position.Y + npc.gfxOffY - CrownGap
+			- (npc.ModNPC is WhiteFang ? WhiteFang.CrownOffset : 0);
 
 		/// <summary>Seconds of unpaused play, read on every drawn frame: a gap of more than a quarter second (a pause, a
 		/// load, no crown on screen) adds nothing. It wraps at an hour, a whole number of bobs.</summary>

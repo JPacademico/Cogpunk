@@ -1894,6 +1894,8 @@ NPCs: {
 		Bestiary: The Cogscorpion every palace guardian bows to, its face on a wanted poster. Never seen in the same place two days running.
 	}
 
+	WhiteFang.DisplayName: White Fang
+
 	Sheriff: {
 		DisplayName: Sheriff
 		Bestiary: The last lawman of Westworld, still keeping the peace long after the townsfolk left. Three sheriff stars ride over his hat; he throws them one at a time at whoever breaks the law, and the ones that miss bite into the walls until he calls them home, straight through anyone in the way. His revolver is the only clean thing left in town. He never runs, not even to reload.
@@ -2047,7 +2049,10 @@ NPCs: {
 
 Junkyard.TarDeath: "{0} sank into the tar."
 
-DamageClasses.HolyDamageClass.DisplayName: Holy Damage
+DamageClasses: {
+	HolyDamageClass.DisplayName: Holy Damage
+	MechanistDamage.DisplayName: mechanist damage
+}
 
 Projectiles: {
 	SpiritCog.DisplayName: Spirit Cog
@@ -2273,7 +2278,6 @@ WorldGen: {
 
 UI.BossDefeated: Defeated
 Menu.DisplayName: Cogpunk
-DamageClasses.MechanistDamage.DisplayName: mechanist damage
 
 Mechanist: {
 	SteamCost: Uses {0} steam
@@ -2281,7 +2285,7 @@ Mechanist: {
 	NoTank: No steam tank!
 	NoTankTooltip: Needs a steam tank: wear Mechanist armor or a steam container
 	SteamManaFallback: Or {0} mana once the steam runs out
-	BuilderSummon: "Builder: each attack uses {0} steam"
+	BuilderSummon: Builder: each attack uses {0} steam
 }
 
 Biomes: {
@@ -2388,6 +2392,13 @@ Secrets: {
 		}
 
 		LastSeen: Last seen at: {0}
+
+		WhiteFang: {
+			Taken: "{0} took down the Wanted: White Fang poster."
+			Done: White Fang has been defeated. The bounty is complete.
+			Locations: Look in the Underground Jungle, the Fundamental Ruins, or the Underground Desert.
+		}
+
 		TakeDown: Wanted Poster (right-click to take it down)
 
 		Biomes: {
@@ -2574,13 +2585,18 @@ Research: {
 		}
 
 		WantedEmperorScorpion: {
-			DisplayName: "Wanted: Emperor Scorpion"
+			DisplayName: Wanted: Emperor Scorpion
 			Description: A wanted poster torn from a townsperson's wall: the emperor of the scorpions roams the warm lands, never two days in the same place. Find it and put it down.
 		}
 
 		TheDoseMakesThePoison: {
 			DisplayName: The Dose Makes the Poison
-			Description: Every poison (Poisoned, Venom, Tar Plague, Infused Poison) deals double damage, to your enemies and to you
+			Description: Your poisons bypass enemy poison immunity. Poison effects deal double damage to your enemies and to you.
+		}
+
+		WantedWhiteFang: {
+			DisplayName: Wanted: White Fang
+			Description: Hunt White Fang, an albino Infernal Naga Raider. She travels with a Naga Mage.
 		}
 
 		Manamaxxing: {
@@ -3144,7 +3160,7 @@ Research: {
 
 	KnowledgeExpanded: Knowledge expanded!
 	KnowledgeName: Knowledge points
-	DragHint: "Drag to pan. Scroll to zoom."
+	DragHint: Drag to pan. Scroll to zoom.
 	Teaser: A secret yet to be revealed: a great foe must fall first
 
 	Tabs: {
@@ -3244,9 +3260,9 @@ SharedChests: {
 }
 
 BossChecklistIntegration: {
-	Mechactus.MaskedName: "???"
-	Bezorro.MaskedName: "???"
-	Fungimancer.MaskedName: "???"
+	Mechactus.MaskedName: ???
+	Bezorro.MaskedName: ???
+	Fungimancer.MaskedName: ???
 	SecretQuest: Locked behind a secret quest.
 	TrashTr0m.SpawnInfo: Try opening the locked Junkyard Cache, or use Junkbait in the Junkyard.
 	MechArmy.SpawnInfo: The invasion can begin at dawn after Trash-Tr0m is defeated and a player has used at least five Life Crystals.

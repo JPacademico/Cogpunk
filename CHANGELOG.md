@@ -4,6 +4,15 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.52.0 (2026-12-16)
+
+- **Wanted: White Fang** is a secret bounty available after the Fundamental Ruins gate opens. Take the poster from a
+  townsperson's wall to hunt an albino Infernal Naga Raider and her Naga Mage escort in the Underground Jungle, the
+  Fundamental Ruins, or the Underground Desert. Defeating White Fang completes the Secrets record. The bounty has no reward.
+  Combat preview: `docs/media/2026-12-16_npc-white-fang.gif`.
+- **The Dose Makes the Poison**, revealed by defeating the Emperor Scorpion, lets the researcher inflict poisons on immune
+  enemies. It still doubles poison damage on afflicted enemies and on the researcher.
+
 ## 0.51.0 (2026-12-16)
 
 - **The Cog Ways** appears in the Combat branch of Ancient Research after the character's first Cog Cultist kill of any kind.

@@ -19,7 +19,10 @@ namespace Cogpunk.Content.Secrets.Wanted
 {
 	/// <summary>Where a wanted target is last seen: one a day (saved by name). The places a player can reach after Skeletron,
 	/// vanilla's and Cogpunk's (append only: the byte goes over the network).</summary>
-	public enum WantedBiome : byte { Forest, Desert, Snow, Jungle, Ocean, Evil, Caverns, Mushroom, Coghaven, Junkyard, Westworld }
+	public enum WantedBiome : byte {
+		Forest, Desert, Snow, Jungle, Ocean, Evil, Caverns, Mushroom, Coghaven, Junkyard, Westworld,
+		UndergroundJungle, FundamentalRuins, UndergroundDesert,
+	}
 
 	/// <summary>
 	/// The world's side of every "Wanted" quest (<see cref="WantedQuest"/>, the pattern since 0.38.0; first "Procurado: Trio Parada
@@ -45,13 +48,14 @@ namespace Cogpunk.Content.Secrets.Wanted
 		public const int SearchHalfWidth = 14, SearchUp = 12, FloorBelowMax = 6;   // tiles round a townsperson's home
 		public const int MaxHomesTried = 8;
 		public const float TakeReach = 12f * 16f;                                   // the server's check on a taker (lag included)
-		public const int BiomeCount = (int)WantedBiome.Westworld + 1;
+		public const int BiomeCount = (int)WantedBiome.UndergroundDesert + 1;
 
 		/// <summary>Every Wanted quest, in poster-style order (append only: the style is saved in the placed tiles).</summary>
-		public static readonly WantedQuest[] Quests = { new TrioParadaDuraQuest(), new EmperorScorpionQuest() };
+		public static readonly WantedQuest[] Quests = { new TrioParadaDuraQuest(), new EmperorScorpionQuest(), new WhiteFangQuest() };
 
 		public static WantedQuest TrioParadaDura => Quests[0];
 		public static WantedQuest EmperorScorpion => Quests[1];
+		public static WantedQuest WhiteFang => Quests[2];
 
 		private static bool wasDay, postersChecked;
 
@@ -161,7 +165,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 		/// tried); false when no home has room for it (the next dawn tries again).
 		/// </summary>
 		public static bool TryPlacePoster(WantedQuest quest) {
-			if (Main.netMode == NetmodeID.MultiplayerClient || quest == null || quest.Taken || quest.poster != Point.Zero) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || quest == null || quest.Taken || quest.poster != Point.Zero || !quest.CanPost) {
 				return false;
 			}
 			int homes = 0;
@@ -341,6 +345,9 @@ namespace Cogpunk.Content.Secrets.Wanted
 			WantedBiome.Coghaven => player.InModBiome<CoghavenBiome>(),
 			WantedBiome.Junkyard => player.InModBiome<JunkyardBiome>(),
 			WantedBiome.Westworld => player.InModBiome<OldBrassTownBiome>(),
+			WantedBiome.UndergroundJungle => player.ZoneJungle && (player.ZoneDirtLayerHeight || player.ZoneRockLayerHeight),
+			WantedBiome.FundamentalRuins => player.InModBiome<FundamentalRuinsBiome>(),
+			WantedBiome.UndergroundDesert => player.ZoneUndergroundDesert,
 			_ => false,
 		};
 	}

@@ -124,6 +124,11 @@ namespace Cogpunk.Content.Secrets.Nagas
 		/// <summary>Server: a floor with room for its height near the chosen tile (the Jaeger's search), still in the ruins; none, no
 		/// spawn (vanilla reads <see cref="Main.maxNPCs"/> as "nothing spawned").</summary>
 		public override int SpawnNPC(int tileX, int tileY) {
+			return TryFindSpawnGround(tileX, tileY, inRuins: true, out Point floor)
+				&& SafeSpawn.TryNewNPC(Terraria.Entity.GetSource_NaturalSpawn(), floor.X, floor.Y, Type, out NPC npc) ? npc.whoAmI : Main.maxNPCs;
+		}
+
+		protected static bool TryFindSpawnGround(int tileX, int tileY, bool inRuins, out Point floor) {
 			int halfW = (Width / 16 + 1) / 2;
 			int tall = Height / 16 + 1;
 			for (int k = 0; k <= SpawnSearchColumns * 2; k++) {
@@ -131,13 +136,15 @@ namespace Cogpunk.Content.Secrets.Nagas
 				for (int dy = -SpawnSearchRows; dy <= SpawnSearchRows; dy++) {
 					int ground = tileY + dy;
 					if (!NagaGround.Solid(x, ground) || NagaGround.Solid(x, ground - 1) || !NagaGround.Clear(x - halfW, x + halfW, ground - tall, ground - 1)
-						|| !FundamentalRuinsSystem.ContainsTile(new Point(x, ground - 1))) {
+						|| FundamentalRuinsSystem.ContainsTile(new Point(x, ground - 1)) != inRuins) {
 						continue;
 					}
-					return SafeSpawn.TryNewNPC(Terraria.Entity.GetSource_NaturalSpawn(), x * 16 + 8, ground * 16, Type, out NPC npc) ? npc.whoAmI : Main.maxNPCs;
+					floor = new Point(x * 16 + 8, ground * 16);
+					return true;
 				}
 			}
-			return Main.maxNPCs;
+			floor = default;
+			return false;
 		}
 
 		/// <summary>Every side, every tick before the state machine: the arrival clock (visual).</summary>

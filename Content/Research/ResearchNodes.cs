@@ -152,6 +152,7 @@ namespace Cogpunk.Content.Research
 		public const string TrioParadaDura = "TrioParadaDura";
 		// 0.38.0: the second Wanted quest (Secrets.Wanted.EmperorScorpionQuest) and the node its end reveals (DosePoison)
 		public const string WantedEmperorScorpion = "WantedEmperorScorpion", TheDoseMakesThePoison = "TheDoseMakesThePoison";
+		public const string WantedWhiteFang = "WantedWhiteFang";
 		public const int TheDoseMakesThePoisonCost = 2;        // "costs 2 knowledge points"
 		// 0.29.0: the first secret quest chain, part one (Secrets.RatThief.RatQuestSystem); part two, The Rat King, comes later
 		public const string LootStolen = "LootStolen";
@@ -759,6 +760,13 @@ namespace Cogpunk.Content.Research
 				IconItem = ModContent.ItemType<CogCultists.Items.EnchantedCog>(), Requires = new[] { TheBasics },
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledCogCultist,
 				Items = new[] { new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedCog>(), 10, "RustedCogs") },
+			});
+			Add(new ResearchNode {
+				Name = WantedWhiteFang, Tab = SecretsTab, Column = 5, Row = 0, Record = true,
+				IconTexture = "Cogpunk/Content/Secrets/Wanted/WantedWhiteFangIcon", Reveal = static _ => false,
+				Completed = static () => Secrets.Wanted.WantedPosterSystem.WhiteFang.Done,
+				StatusText = static _ => Secrets.Wanted.WantedPosterSystem.WhiteFang.Done ? null
+					: Secrets.Wanted.WantedPosterSystem.WhiteFang.LastSeenText(),
 			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
