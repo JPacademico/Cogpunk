@@ -19,7 +19,7 @@ using R = Cogpunk.Content.Bosses.Mechactus.MechactusRigData;
 namespace Cogpunk.Content.Bosses.Mechactus
 {
 	/// <summary>
-	/// Mechactus, the Desert secret boss of <c>thats punk!</c> (Tier 5, early Hardmode), summoned only by striking the desert
+	/// Mechactus, the Desert secret boss of <c>thats punk!</c> (Tier 4, late pre-Hardmode), summoned only by striking the desert
 	/// <see cref="Secrets.MetalCactus.MetalCactusTile"/> with a Meteor Hamaxe (0.29.1, user: "mechactus should still only spawn
 	/// after hitting the cactus with a meteorite axe"; the Meteor Cactus Pod refights are gone). A party that loses sees him
 	/// fly off and despawn (<see cref="Phase.Retreat"/>); the cactus still stands, so they strike it again. Beaten, he never
@@ -61,16 +61,15 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			Dying,
 		}
 
-		// Expert benchmark: roughly 90% of the Conductor's effective life and comparable attack damage.
-		// At 50% reduction, the shield adds about 5% of base life to the fight.
-		public const int ExpertLife = 10687;
+		// Expert durability before armor is about 79% of the Conductor's, including the hover shield.
+		public const int ExpertLife = 9600;
 		public const float LifePerExtraPlayer = 0.35f;
-		public const int BaseDefense = 13;
-		public const int ExpertContactDamage = 66;
-		public const int DashContactDamage = 135;
-		public const int MissileBlastDamage = 134;
-		public const int SpikeDamage = 42;
-		public const int RollingCactusDamage = 66;
+		public const int BaseDefense = 10;
+		public const int ExpertContactDamage = 50;
+		public const int DashContactDamage = 100;
+		public const int MissileBlastDamage = 104;
+		public const int SpikeDamage = 32;
+		public const int RollingCactusDamage = 52;
 		public const int PressurizedSpikeBaseDamage = 134;
 
 		// --- Sizing & Pacing (0.24.0: the rig is 60% of v1's) ---
@@ -143,10 +142,10 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		public const int SniperTotalTicks = SniperFireTick + 22;
 		public const float PressurizedSpikeSpeed = 22f; // x3 updates/tick = 66 px/tick
 
-		// --- Attack 7: <=30% Life Shield Hover (50% DR, -5% HP break -> 3.0 s Stun) ---
+		// --- Attack 7: <=30% Life Shield Hover (35% DR, -5% HP break -> 3.0 s Stun) ---
 		public const float ShieldTriggerFraction = 0.30f;
 		public const float ShieldBreakFraction = 0.05f;
-		public const float ShieldDamageReduction = 0.50f;
+		public const float ShieldDamageReduction = 0.35f;
 		public const float HoverAltitude = 76f;        // 0.24.0: 112 -> 76 with the smaller body
 		public const int HoverRiseTicks = 30;
 		public const int StunDurationTicks = 180;
@@ -218,6 +217,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		public override void SetDefaults() {
+			NPC.BossBar = ModContent.GetInstance<BossBars.MechactusBossBar>();          // 0.47.0: Cogpunk's boss bar in its colours
 			NPC.width = HitboxWidth;
 			NPC.height = HitboxHeight;
 			NPC.lifeMax = ExpertStats.Base(ExpertLife);
@@ -961,7 +961,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		// =========================================================================
-		// Attack 7: <=30% Life Overdrive Shield Hover (50% DR, -5% HP break -> 3.0 s Stun)
+		// Attack 7: <=30% Life Overdrive Shield Hover (35% DR, -5% HP break -> 3.0 s Stun)
 		// =========================================================================
 		private void RunShieldHover(int t) {
 			NPC.velocity = Vector2.Zero;

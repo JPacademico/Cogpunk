@@ -38,7 +38,7 @@ sys.path.insert(0, HERE)
 import update_0_37_0_sim as N  # noqa: E402
 from update_2026_10_27_sim import Gif  # noqa: E402
 
-OUT = "docs/media/2026-12-15_"
+OUT = "docs/media/2026-12-16_"
 FONT = "C:/Windows/Fonts/arialbd.ttf"
 TPF = 3
 B = "Content/Bosses/Bezorro/"
@@ -50,11 +50,15 @@ SLASH = N.consts(B + "Projectiles/BezorroSlash.cs")
 SRC = open(B + "BezorroRigData.cs", encoding="utf-8").read()
 BODY_X = [int(v) for v in re.search(r"BodyX = \{([^}]*)\}", SRC).group(1).split(",")]
 BODY_Y = [int(v) for v in re.search(r"BodyY = \{([^}]*)\}", SRC).group(1).split(",")]
-W, H = 900, 300
+W, H = 900, 420
 N.SW, N.SH = W, H
+N.GROUND = 388
+N.CEIL = N.GROUND - 20 * 16
 G = N.GROUND
 CEIL = N.CEIL
 BW, BH = int(R["BodyWidth"]), int(R["BodyHeight"])
+RIFT_W, RIFT_H = int(K["RiftW"]), int(K["RiftH"])
+SHIELD_W, SHIELD_H = int(K["ShieldW"]), int(K["ShieldH"])
 WING_OPACITY = K["WingOpacity"]
 EMBER, ASH = (255, 199, 90), (236, 113, 40)
 VIOLET, LILAC, WHITE = (124, 107, 224), (198, 189, 255), (255, 255, 255)
@@ -84,14 +88,15 @@ class Sprite:
             self.cache[key] = im
         return self.cache[key]
 
-    def draw(self, img, frame, bx, bottom, face_right, airborne=False, clock=0, alpha=1.0, tint=None, only=None):
+    def draw(self, img, frame, bx, bottom, face_right, airborne=False, clock=0, dodging=False, alpha=1.0, tint=None, only=None):
         c, ox, oy = int(R["Cell"]), int(R["OriginX"]), int(R["OriginY"])
         flip = face_right
         left = bx - (c - ox) if flip else bx - ox
         top = bottom - oy
         layers = []
         if airborne:
-            wf = frame if R["Hover"] <= frame < R["Hover"] + R["HoverFrames"] else int(R["Hover"] + clock // 3 % R["HoverFrames"])
+            div = 1 if dodging else max(1, int(K.get("WingFlapTicks", 2)))
+            wf = frame if R["Hover"] <= frame < R["Hover"] + R["HoverFrames"] + 2 else int(R["Hover"] + clock // div % R["HoverFrames"])
             dx = (BODY_X[frame] - BODY_X[wf]) * (-1 if flip else 1)
             dy = BODY_Y[frame] - BODY_Y[wf]
             layers += [("far", wf, dx, dy, 1.0), ("wings", wf, dx, dy, WING_OPACITY)]
@@ -112,10 +117,14 @@ def strip_cell(path, k, w, h):
     return sheet.crop((0, k * (h + 2), w, k * (h + 2) + h))
 
 
-RIFT = [strip_cell(B + "BezorroRift.png", k, 52, 128) for k in range(11)]
-SHIELD = [strip_cell(B + "BezorroShield.png", k, 68, 96) for k in range(6)]
+RIFT = [strip_cell(B + "BezorroRift.png", k, RIFT_W, RIFT_H) for k in range(11)]
+SHIELD = [strip_cell(B + "BezorroShield.png", k, SHIELD_W, SHIELD_H) for k in range(6)]
 GLEAM = [strip_cell(B + "BezorroGleam.png", k, 22, 22) for k in range(4)]
 WAVE = [strip_cell(B + "Projectiles/BezorroSlash.png", k, 40, 72) for k in range(3)]
+NAGA_GORES = {
+    kind: [N.load(f"Content/Secrets/Nagas/Gores/Naga{kind.capitalize()}_Gore{p}.png") for p in ("Head", "Arm", "Tail")]
+    for kind in ("raider", "mage")
+}
 PLAYER = N.mannequin()
 ARROW = None
 
@@ -194,58 +203,60 @@ def sprite_png(out):
     spr = Sprite()
     font_gif = Gif(FONT)
     ref = N.load("art/bosses/bezorro/reference/bezorro_user_2026-12-15.png")
-    ref = ref.resize((ref.width * 180 // ref.height, 180), Image.LANCZOS)
+    ref = ref.resize((ref.width * 340 // ref.height, 340), Image.LANCZOS)
     n = int(R["Frames"])
-    cols = 11
+    cols = 8
     c = int(R["Cell"])
     rows = (n + cols - 1) // cols
-    sheet = Image.new("RGBA", (max(cols * (c + 4) + 8, 900), 250 + rows * (c + 18) * 2 + 240), (30, 30, 38, 255))
+    top_h = max(c * 2 + 40, 420)
+    sheet_w = max(cols * (c + 4) + 12, 1720)
+    sheet = Image.new("RGBA", (sheet_w, top_h + rows * (c + 18) * 2 + 300), (30, 30, 38, 255))
     d = ImageDraw.Draw(sheet)
-    sheet.alpha_composite(ref, (10, 40))
+    sheet.alpha_composite(ref, (16, 48))
     idle = Image.new("RGBA", (c, c), (0, 0, 0, 0))
     spr.draw(idle, int(R["Idle"]), int(R["OriginX"]), int(R["OriginY"]), False)
     big = idle.resize((c * 2, c * 2), Image.NEAREST)
     bg = Image.new("RGBA", big.size, (70, 74, 96, 255))
     bg.alpha_composite(big)
-    sheet.alpha_composite(bg, (ref.width + 30, 0))
+    x_spr = ref.width + 36
+    sheet.alpha_composite(bg, (x_spr, 28))
     # the player's size beside him, and his hitbox
     hb = Image.new("RGBA", (c * 2, c * 2), (0, 0, 0, 0))
     hd = ImageDraw.Draw(hb)
     ox, oy = int(R["OriginX"]) * 2, int(R["OriginY"]) * 2
     hd.rectangle([ox - BW, oy - BH * 2, ox + BW - 1, oy - 1], outline=(255, 60, 60, 255), width=2)
-    sheet.alpha_composite(hb, (ref.width + 30, 0))
+    sheet.alpha_composite(hb, (x_spr, 28))
     pl = PLAYER.resize((PLAYER.width * 2, PLAYER.height * 2), Image.NEAREST)
-    sheet.alpha_composite(pl, (ref.width + 30 + c * 2 + 10, oy - pl.height + 4))
-    font_gif.text(sheet, (10, 8), "the user's design (left) and the in-game sprite at 2x (body 1.5x a player's; red: the %dx%d hitbox); a player beside him" % (BW, BH))
-    y0 = 270
+    sheet.alpha_composite(pl, (x_spr + c * 2 + 16, 28 + oy - pl.height + 4))
+    font_gif.text(sheet, (10, 8), "the user's base model (left) and the 1:1 in-game sprite (shown 2x beside it; red: the %dx%d body hurtbox); a player beside him" % (BW, BH))
+    y0 = top_h
     for k, bgc in enumerate(((44, 46, 60, 255), (176, 190, 206, 255))):
         for i in range(n):
             x = 8 + (i % cols) * (c + 4)
             y = y0 + k * rows * (c + 18) + (i // cols) * (c + 18)
             cell = Image.new("RGBA", (c, c), bgc)
-            air = R["Hover"] <= i < R["Hover"] + R["HoverFrames"]
+            air = R["Hover"] <= i < R["Hover"] + R["HoverFrames"] + 2
             spr.draw(cell, i, int(R["OriginX"]), int(R["OriginY"]), False, airborne=air)
             sheet.alpha_composite(cell, (x, y + 14))
             d.text((x + 2, y), str(i), fill=(255, 230, 120, 255))
-    y1 = y0 + 2 * rows * (c + 18) + 10
-    x = 10
+    y1 = y0 + 2 * rows * (c + 18) + 14
+    x = 12
     for k, im in enumerate(RIFT[::2]):
-        sheet.alpha_composite(im, (x + k * 56, y1))
-    x = 10 + 6 * 56 + 20
-    for k, im in enumerate(SHIELD[::1]):
-        sheet.alpha_composite(im, (x + k * 72, y1 + 10))
-    x += 6 * 72 + 10
+        sheet.alpha_composite(im, (x + k * (RIFT_W + 6), y1 + 10))
+    x += 6 * (RIFT_W + 6) + 20
+    for k, im in enumerate(SHIELD):
+        sheet.alpha_composite(im, (x + k * (SHIELD_W + 6), y1))
+    x += 6 * (SHIELD_W + 6) + 20
     for k, im in enumerate(WAVE):
-        sheet.alpha_composite(im, (x + k * 44, y1 + 20))
-        # the slash wave's hit edge (a capsule across its flight): front at +EdgeForward, +-EdgeHalf, radius EdgeRadius
-        cx, cy = x + k * 44 + 20 + SLASH["EdgeForward"], y1 + 20 + 36
+        sheet.alpha_composite(im, (x + k * 48, y1 + 56))
+        cx, cy = x + k * 48 + 20 + SLASH["EdgeForward"], y1 + 56 + 36
         d.rectangle([cx - SLASH["EdgeRadius"], cy - SLASH["EdgeHalf"] - SLASH["EdgeRadius"], cx + SLASH["EdgeRadius"],
                      cy + SLASH["EdgeHalf"] + SLASH["EdgeRadius"]], outline=(255, 60, 60, 255))
     for k, im in enumerate(GLEAM):
-        sheet.alpha_composite(im, (x + 140 + k * 26, y1 + 40))
-    font_gif.text(sheet, (10, y1 + 136), "effects: the rift (opening, shimmer, closing), the shield (shimmer, cracked under 2/3 and 1/3), the slash wave"
+        sheet.alpha_composite(im, (x + 160 + k * 28, y1 + 78))
+    font_gif.text(sheet, (10, y1 + SHIELD_H + 14), "effects: the rift (opening, shimmer, closing), the shield (shimmer, cracked under 2/3 and 1/3), the slash wave"
                   " (red: its hit edge), the gleam; the cuts hit %d px either side of their path" % K["ZHalfWidth"])
-    sheet = sheet.crop((0, 0, sheet.width, y1 + 160))
+    sheet = sheet.crop((0, 0, sheet.width, y1 + SHIELD_H + 46))
     sheet.convert("RGB").save(out)
     print(out, sheet.size)
 
@@ -274,6 +285,9 @@ def scene_intro(out):
     px = 240.0
     rift_x = 700.0
     nagas = []                                     # [kind, x, born, frame clock, dead age]
+    gores = []                                     # [img, x, y, vx, vy, rot, vrot, age]
+    blood = []                                     # [x, y, vx, vy, col, age]
+    rng_g = random.Random(44)
     slow = 0.0
     world = 0.0                                    # the world's clock (slowed in the stroke's slow motion)
     total = int(K["IntroTicks"]) + 30
@@ -310,6 +324,40 @@ def scene_intro(out):
         if t == K["IntroKill"]:
             for nga in nagas:
                 nga[4] = 0
+                pieces = NAGA_GORES[nga[0]]
+                # Head, Arm, Tail dismemberment matching NagaBase.HitEffect!
+                specs = [
+                    (pieces[0], nga[1] - 4, G - 90, -2.9 + rng_g.uniform(-0.7, 0.7), -4.2 + rng_g.uniform(-0.5, 0.5), -7.5),
+                    (pieces[1], nga[1] - 10, G - 56, 2.3 + rng_g.uniform(-0.7, 0.7), -3.0 + rng_g.uniform(-0.5, 0.5), 9.0),
+                    (pieces[2], nga[1] + 14, G - 26, -1.7 + rng_g.uniform(-0.6, 0.6), -1.8 + rng_g.uniform(-0.4, 0.4), -5.0),
+                ]
+                for g_im, gx, gy, gvx, gvy, gvr in specs:
+                    gores.append([g_im, gx, gy, gvx, gvy, 0.0, gvr, 0])
+                for b_i in range(18):
+                    ang = rng_g.uniform(0, math.tau)
+                    sp = rng_g.uniform(1.2, 3.8)
+                    col = (255, 210, 80, 255) if b_i % 3 == 0 else (185, 28, 38, 255)
+                    blood.append([nga[1] + rng_g.uniform(-16, 16), G - rng_g.uniform(18, 86),
+                                  math.cos(ang) * sp, math.sin(ang) * sp - 1.4, col, 0])
+        for gr in gores:
+            gr[1] += gr[3]
+            gr[2] += gr[4]
+            gr[4] = min(9.0, gr[4] + 0.28)
+            gr[5] += gr[6]
+            gr[7] += 1
+            ground_y = G - gr[0].height * 0.38
+            if gr[2] >= ground_y and gr[4] > 0:
+                gr[2] = ground_y
+                gr[4] = -gr[4] * 0.32 if abs(gr[4]) > 1.2 else 0.0
+                gr[3] *= 0.70
+                gr[6] *= 0.60
+        for bl in blood:
+            bl[0] += bl[2]
+            bl[1] += bl[3]
+            if bl[4][0] < 220:
+                bl[3] += 0.22
+            bl[5] += 1
+        blood = [bl for bl in blood if bl[5] < 34 and bl[1] < G]
         if tick % TPF:
             continue
         fr = bg.copy()
@@ -325,20 +373,21 @@ def scene_intro(out):
         else:
             rf = -1
         if rf >= 0:
-            N.blit(fr, RIFT[min(10, rf)], rift_x - 26, G - 124)
-            N.blit_add(fr, RIFT[min(10, rf)], rift_x - 26, G - 124, 0.35, LILAC)
+            N.blit(fr, RIFT[min(10, rf)], rift_x - RIFT_W // 2, G - (RIFT_H - 4))
+            N.blit_add(fr, RIFT[min(10, rf)], rift_x - RIFT_W // 2, G - (RIFT_H - 4), 0.35, LILAC)
         for nga in nagas:
-            if nga[4] >= 18:
+            if nga[4] >= 0:
                 continue
             frame = int(N.RIG["Walk"] + int(nga[3] / N.RIG["WalkStep"]) % N.RIG["WalkFrames"]) if (nga[0] == "raider" or nga[1] > rift_x - 120) else \
                 int(N.RIG["Idle"] + (t // 10) % N.RIG["IdleFrames"])
             arrive = min(1.0, (t - nga[2]) / N.BASE["ArrivalTicks"])
-            alpha = arrive if nga[4] < 0 else max(0.0, 1.0 - nga[4] / 18.0)
-            (raider if nga[0] == "raider" else mage).draw(fr, frame, nga[1], G, False, alpha=alpha)
-            if 0 <= nga[4] < 10:
-                for k in range(6):
-                    dx, dy = math.cos(k * 1.1 + nga[4]) * nga[4] * 3, -20 - k * 10 + nga[4] * 2
-                    ImageDraw.Draw(fr).rectangle([nga[1] + dx, G + dy, nga[1] + dx + 3, G + dy + 3], fill=(200, 40, 50, 255))
+            (raider if nga[0] == "raider" else mage).draw(fr, frame, nga[1], G, False, alpha=arrive)
+        for gr in gores:
+            fade_g = 1.0 if gr[7] < 65 else max(0.0, 1.0 - (gr[7] - 65) / 30.0)
+            rot_im = gr[0].rotate(gr[5], resample=Image.NEAREST, expand=True)
+            N.blit(fr, rot_im, gr[1] - rot_im.width / 2, gr[2] - rot_im.height / 2, alpha=fade_g)
+        for bl in blood:
+            ImageDraw.Draw(fr).rectangle([bl[0], bl[1], bl[0] + 2, bl[1] + 2], fill=bl[4])
         draw_player(fr, px, G, face_right=True)
         if t >= K["IntroGleam"] and t < K["IntroGleam"] + 12:
             gleam(fr, rift_x, G - 64, (t - int(K["IntroGleam"])) // 3)
@@ -346,8 +395,10 @@ def scene_intro(out):
             age = t - int(K["IntroSlash"])
             if age < K["IntroKill"] - K["IntroSlash"] + 14:
                 trail(fr, cut, max(0, age - (K["IntroSlowTicks"] if age > K["IntroSlowTicks"] else 0)) * 0.6)
-            if t < K["IntroSheathe"]:
+            if t < K["IntroSlash"] + 14:
                 f = R["PostSlash"]
+            elif t < K["IntroSheathe"]:
+                f = R["PostSlash"] + 1
             elif t < K["IntroSheathe"] + 8:
                 f = R["Sheathe"]
             elif t < K["IntroSheathe"] + 16:
@@ -406,13 +457,17 @@ def scene_moves(out):
     flash = 99
     slow_until = -1
     total = 560
-    shoot_ticks = {40: "dodge", 64: "reflect"}
+    shoot_ticks = {40: "dodge", 74: "reflect"}
     for tick in range(total):
         ptime += 1
         if phase == "idle":
             # the player shoots twice, climbs to the ledge at 120, comes back down at 260, strikes the guard at 360
             if tick in shoot_ticks:
-                sh = Shot(px - 12, G - 26, -10.0, 0.0)
+                aim_dx = bx - (px - 12)
+                aim_dy = (by - BH * 0.5) - (G - 26)
+                aim_n = math.hypot(aim_dx, aim_dy) or 1.0
+                svx, svy = (-10.0, 0.0) if shoot_ticks[tick] == "dodge" else (aim_dx / aim_n * 10.0, aim_dy / aim_n * 10.0)
+                sh = Shot(px - 12, G - 26, svx, svy)
                 sh.kind = shoot_ticks[tick]
                 shots.append(sh)
             if 100 <= tick < 140:                        # up onto the ledge (a jump and a climb)
@@ -429,12 +484,10 @@ def scene_moves(out):
         target_x, target_bottom = px, ppy
         if phase == "idle":
             if dodge > 0:
-                vx = dodge_v[0] * max(0.35, dodge / K["DodgeTicks"])
-                if not flying:
-                    if dodge == K["DodgeTicks"]:
-                        vy = dodge_v[1]
-                else:
-                    vy = dodge_v[1] * max(0.35, dodge / K["DodgeTicks"])
+                flying = True
+                k_d = max(0.38, dodge / K["DodgeTicks"])
+                vx = dodge_v[0] * k_d
+                vy = dodge_v[1] * k_d
                 dodge -= 1
             elif flying:
                 spot = (target_x - K["KeepDistance"], target_bottom - 21 - 8 + math.sin(tick * 0.023) * 10)
@@ -450,7 +503,7 @@ def scene_moves(out):
                 if by >= G and target_bottom < by - K["TakeoffRise"] and not flying:
                     flying, vy = True, -K["TakeoffSpeed"]
                     notes.append([tick, "the target is up high: he takes off"])
-            # dodge (the server's look-ahead)
+            # dodge (the server's look-ahead: launches into a winged flying dash!)
             if dodge_cd > 0:
                 dodge_cd -= 1
             for sh in shots:
@@ -463,9 +516,10 @@ def scene_moves(out):
                 if 0 <= tc <= K["DodgeLookAhead"]:
                     cl = (rel[0] + v[0] * tc, rel[1] + v[1] * tc)
                     if cl[0] ** 2 + cl[1] ** 2 <= K["DodgeRadius"] ** 2:
+                        flying = True
                         dodge, dodge_cd = int(K["DodgeTicks"]), int(K["DodgeCooldown"])
-                        dodge_v = (-K["DodgeSpeed"], -K["DodgeHop"])
-                        notes.append([tick, "dodge: a shot that would hit in under %d ticks" % K["DodgeLookAhead"]])
+                        dodge_v = (-0.82 * K["DodgeSpeed"], -0.57 * K["DodgeSpeed"])
+                        notes.append([tick, "flying-dash dodge: wings snap open, evading a shot in under %d ticks" % K["DodgeLookAhead"]])
         else:
             vx *= 0.8
             if flying:
@@ -522,9 +576,10 @@ def scene_moves(out):
             wv[1] += wv[3] * slowk
             wv[4] += 1
         flash += 1
+        face_now = (dodge_v[0] > 0) if (phase == "idle" and dodge > 0) else (px > bx)
         if dodge > 0 or phase == "counter":
             if tick % 2 == 0:
-                ghosts.append([bx, by, frame_of(phase, ptime, flying, dodge, walk_clock, vx, tick), px > bx, 0])
+                ghosts.append([bx, by, frame_of(phase, ptime, flying, dodge, walk_clock, vx, tick), face_now, 0])
         for gh in ghosts:
             gh[4] += 1
         ghosts = [gh for gh in ghosts if gh[4] < 14]
@@ -533,8 +588,8 @@ def scene_moves(out):
         fr = bg.copy()
         f = frame_of(phase, ptime, flying, dodge, walk_clock, vx, tick)
         ghost_draw(spr, fr, ghosts)
-        face = px > bx
-        spr.draw(fr, f, bx, by, face, airborne=flying, clock=tick)
+        face = face_now
+        spr.draw(fr, f, bx, by, face, airborne=flying, clock=tick, dodging=dodge > 0)
         if flash < 8:
             spr.draw(fr, f, bx, by, face, alpha=(1 - flash / 8.0) * 0.8, tint=(3.0, 3.0, 3.0), only=("mid", "near"))
         if phase == "parry" and 2 <= ptime < 14:
@@ -564,22 +619,30 @@ def scene_moves(out):
 def frame_of(phase, t, flying, dodge, walk_clock, vx, tick):
     if phase == "idle":
         if dodge > 0:
-            return int(R["Crouch"])
+            return int(R["FlyDodge"] + dodge // 5 % 2)
         if flying:
-            return int(R["Hover"] + tick // 3 % R["HoverFrames"])
+            if abs(vx) > 3.6:
+                return int(R["FlyDodge"] + tick // 6 % 2)
+            return int(R["Hover"] + tick // max(1, int(K.get("WingFlapTicks", 2))) % R["HoverFrames"])
         if abs(vx) > 0.3:
             return int(R["Walk"] + int(walk_clock / R["WalkStep"]) % R["WalkFrames"])
         return int(R["Idle"] + tick // 8 % R["IdleFrames"])
     if phase == "parry":
+        if t < 4:
+            return int(R["Windup"] + 1)
         if t < K["ParryRaise"]:
-            return int(R["Guard"])
-        return int(R["Guard"] + t // 8 % 2)
+            return int(R["ParrySweep"])
+        return int(R["Guard"] + t // 7 % 2)
     if phase == "counter":
         if t < K["CounterWindup"]:
-            return int(R["Windup"])
-        if t < K["CounterWindup"] + 8:
+            return int(R["Windup"] if t < K["CounterWindup"] / 2 else R["Windup"] + 1)
+        if t < K["CounterWindup"] + 5:
             return int(R["Strike"])
-        return int(R["Follow"] if t < K["CounterWindup"] + K["CounterRecover"] - 8 else R["Sheathe"])
+        if t < K["CounterWindup"] + 10:
+            return int(R["Strike"] + 1)
+        if t < K["CounterWindup"] + K["CounterRecover"] - 8:
+            return int(R["Follow"])
+        return int(R["Sheathe"] if t < K["CounterWindup"] + K["CounterRecover"] - 4 else R["Sheathe"] + 1)
     return int(R["Idle"])
 
 
@@ -661,14 +724,19 @@ def scene_attacks(out):
                         numbers.append([px, G - 70, 0, str(int(K["ZDamage"]))])
                         hurt_until = tick + 30
                 tt = t - K["ZChargeTicks"]
-                f = int(R["PostSlash"] if tt < K["ZHoldTicks"] else (R["Sheathe"] if tt < K["ZHoldTicks"] + K["ZSheatheTicks"] / 2 else R["Sheathe"] + 1))
+                if tt < 6:
+                    f = int(R["PostSlash"])
+                elif tt < K["ZHoldTicks"]:
+                    f = int(R["PostSlash"] + 1)
+                else:
+                    f = int(R["Sheathe"] if tt < K["ZHoldTicks"] + K["ZSheatheTicks"] / 2 else R["Sheathe"] + 1)
                 face = px > bx
         elif ph.startswith("dash"):
             k = int(ph[4])
             wu = K["DashFirstWindup"] if k == 0 else K["DashWindup"]
             face = px > bx
             if t < wu:
-                f = int(R["Windup"])
+                f = int(R["Windup"] if t < wu - 6 else R["Windup"] + 1)
                 if t == int(wu) - 6:
                     v = (px - bx, (G - 21) - (by - BH / 2))
                     n = math.hypot(*v) or 1
@@ -676,14 +744,14 @@ def scene_attacks(out):
                 vx *= 0.8
                 vy *= 0.8
             elif t < wu + K["DashTicks"]:
-                f = int(R["Dash"])
+                f = int(R["Dash"] if t < wu + 4 else R["Dash"] + 1)
                 if t == int(wu):
                     vx, vy = dash_dir[0] * K["DashSpeed"], dash_dir[1] * K["DashSpeed"]
                 face = vx > 0
                 if t % 2 == 0:
                     ghosts.append([bx, by, f, face, 0])
             else:
-                f = int(R["Strike"] if t < wu + K["DashTicks"] + K["DashRecover"] / 2 else R["Follow"])
+                f = int(R["Strike"] if t < wu + K["DashTicks"] + 4 else (R["Strike"] + 1 if t < wu + K["DashTicks"] + 8 else R["Follow"]))
                 vx *= 0.8
                 vy *= 0.8
             bx += vx
@@ -698,18 +766,20 @@ def scene_attacks(out):
             vy = 0.0
             by = min(float(G), by + 4)
             if t < K["FlurryDraw"]:
-                f = int(R["Windup"])
+                f = int(R["Windup"] if t < K["FlurryDraw"] / 2 else R["Windup"] + 1)
             else:
                 local = t - int(K["FlurryDraw"])
                 shot, p = local // int(K["FlurryEvery"]), local % int(K["FlurryEvery"])
                 if shot < K["FlurryShots"]:
                     rising = shot % 2 == 1
                     if p < K["FlurryWindup"]:
-                        f = int(R["Follow"] if rising else R["Windup"])
-                    elif p < K["FlurryWindup"] + 5:
+                        f = int(R["Windup"] + 1 if rising else (R["Windup"] if p < K["FlurryWindup"] / 2 else R["Windup"] + 1))
+                    elif p < K["FlurryWindup"] + 4:
                         f = int(R["Rising"] if rising else R["Strike"])
+                    elif p < K["FlurryWindup"] + 8:
+                        f = int(R["Rising"] + 1 if rising else R["Strike"] + 1)
                     else:
-                        f = int(R["Rising"] if rising else R["Follow"])
+                        f = int(R["Rising"] + 1 if rising else R["Follow"])
                     if p == K["FlurryWindup"]:
                         name = "Rising" if rising else "Strike"
                         ox, oy = tip_world(name, bx, by, face)
@@ -718,7 +788,10 @@ def scene_attacks(out):
                         n = math.hypot(*v)
                         waves.append([ox, oy, v[0] / n * K["FlurrySlashSpeed"], v[1] / n * K["FlurrySlashSpeed"], 0])
                 else:
-                    f = int(R["Follow"] if local < K["FlurryShots"] * K["FlurryEvery"] + K["FlurryEnd"] / 2 else R["Sheathe"])
+                    if local < K["FlurryShots"] * K["FlurryEvery"] + K["FlurryEnd"] / 3:
+                        f = int(R["Follow"])
+                    else:
+                        f = int(R["Sheathe"] if local < K["FlurryShots"] * K["FlurryEvery"] + K["FlurryEnd"] * 2 / 3 else R["Sheathe"] + 1)
             # the player hops the waves
             if any(abs(wv[0] - px) < 90 and wv[2] != 0 for wv in waves) and player_dodge == 0:
                 player_dodge = 30
@@ -859,7 +932,7 @@ def scene_shield(out):
         face = True
         charge = 0.0
         if ph in ("shield", "shield2"):
-            f = int(R["Windup"] if t < K["ShieldDraw"] / 2 else (R["Charge"] if t < K["ShieldDraw"] else R["Charge"] + t // 10 % 2))
+            f = int(R["Windup"] + 1 if t < K["ShieldDraw"] / 2 else (R["Charge"] if t < K["ShieldDraw"] else R["Charge"] + t // 10 % 2))
             if t == int(K["ShieldDraw"]):
                 shield_life = shield_max
             if t >= K["ShieldDraw"]:
@@ -890,7 +963,7 @@ def scene_shield(out):
             if t < K["PathTelegraph"]:
                 f = int(R["Charge"] + 1)
             elif t < K["PathTelegraph"] + K["FinalDashTicks"]:
-                f = int(R["Dash"])
+                f = int(R["Dash"] if t < K["PathTelegraph"] + 3 else R["Dash"] + 1)
                 total_len = sum(math.dist(path[i - 1], path[i]) for i in range(1, len(path)))
                 along = total_len * (t - K["PathTelegraph"] + 1) / K["FinalDashTicks"]
                 p = point_along(path, along)
@@ -903,7 +976,12 @@ def scene_shield(out):
                             numbers.append([pl[0], pl[1] - 70, 0, str(int(K["FinalDamage"]))])
                             hurt[j] = tick + 40
             else:
-                f = int(R["PostSlash"] if t < K["PathTelegraph"] + K["FinalDashTicks"] + K["FinalHold"] else R["Sheathe"])
+                if t < K["PathTelegraph"] + K["FinalDashTicks"] + 7:
+                    f = int(R["PostSlash"])
+                elif t < K["PathTelegraph"] + K["FinalDashTicks"] + K["FinalHold"]:
+                    f = int(R["PostSlash"] + 1)
+                else:
+                    f = int(R["Sheathe"] if t < K["PathTelegraph"] + K["FinalDashTicks"] + K["FinalHold"] + K["FinalSheathe"] / 2 else R["Sheathe"] + 1)
                 by = min(float(G), by + 3)
         elif ph == "stun":
             f = int(R["Stun"] + t // 12 % 2)
@@ -930,7 +1008,7 @@ def scene_shield(out):
         if shield_life > 0:
             left = shield_life / shield_max
             k = 5 if left < 0.34 else (4 if left < 0.67 else t // 6 % 4)
-            N.blit_add(fr, SHIELD[k], bx - 34, by - BH / 2 - 48, 0.85)
+            N.blit_add(fr, SHIELD[k], bx - SHIELD_W // 2, by - 84 - SHIELD_H // 2, 0.85)
         if ph == "stun" and t < 20:
             for q in range(14):
                 ang = q * 0.45

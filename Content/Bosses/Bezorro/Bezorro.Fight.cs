@@ -1,6 +1,7 @@
 using System;
 using Cogpunk.Content.Bosses.Bezorro.Projectiles;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -10,21 +11,27 @@ using R = Cogpunk.Content.Bosses.Bezorro.BezorroRigData;
 
 namespace Cogpunk.Content.Bosses.Bezorro
 {
-	/// <summary>Bezorro's fight: the downtime between attacks (walking, hovering, dodging) and his six attacks.</summary>
+	/// <summary>Bezorro's fight: the downtime between attacks (walking, hovering, dodging) and his attacks.</summary>
 	public partial class Bezorro
 	{
+		/// <summary>His attacks, as <see cref="lastAttack"/> counts them (the counter is the parry's, the stun the shield's).</summary>
+		private const int ParryAttack = 0, ZAttack = 1, DashesAttack = 2, FlurryAttack = 3, ShieldAttack = 4, MarksAttack = 5, AttackCount = 6;
+
 		private bool fallThrough;
-		private readonly int[] flurryOrder = new int[Main.maxPlayers];
-		private int flurryCount;
+		private readonly int[] turnOrder = new int[Main.maxPlayers];
+		private int turnCount;
 
 		public bool Flying => flying;
 
-		/// <summary>He hurts with his dash's force: the dashes' strokes and the final dash.</summary>
+		/// <summary>He hurts with his dash's force: the dashes' strokes, the final dash and the marked dashes' strokes.</summary>
 		public bool Dashing {
 			get {
 				if (CurrentPhase == Phase.Dashes) {
 					int windup = (int)Step == 0 ? DashFirstWindup : DashWindup;
 					return Timer >= windup && Timer < windup + DashTicks;
+				}
+				if (CurrentPhase == Phase.MarkDash) {
+					return MarkStroke((int)Timer, out _, out _);
 				}
 				return CurrentPhase == Phase.FinalDash && Timer >= PathTelegraph && Timer < PathTelegraph + FinalDashTicks;
 			}
@@ -198,13 +205,14 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				if (away.LengthSquared() < 16f) {
 					away = new Vector2(-v.Y, v.X);                // dead on: either side of its line
 				}
-				if (flying) {
-					dodgeVelocity = away.SafeNormalize(-Vector2.UnitY) * DodgeSpeed;
+				Vector2 dir = away.SafeNormalize(-Vector2.UnitY);
+				if (!flying || OnGround() || dir.Y > -0.35f) {
+					float sx = Math.Abs(dir.X) > 0.25f ? Math.Sign(dir.X) : (v.X >= 0f ? -1f : 1f);
+					dir = new Vector2(sx * 0.82f, -0.57f);        // launches up into a true winged flying dash, never a ground hop
 				}
-				else {
-					float sx = Math.Abs(away.X) > 0.5f ? Math.Sign(away.X) : (Main.rand.NextBool() ? 1f : -1f);
-					dodgeVelocity = new Vector2(sx * DodgeSpeed, -DodgeHop);
-				}
+				flying = true;
+				NPC.noGravity = true;
+				dodgeVelocity = dir * DodgeSpeed;
 				dodgeTicks = DodgeTicks;
 				dodgeCooldown = DodgeCooldown;
 				NPC.netUpdate = true;
@@ -212,21 +220,20 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			}
 		}
 
-		/// <summary>Every side: the dodge's dash (the afterimages are drawn while it runs).</summary>
+		/// <summary>Every side: the dodge's winged flying dash (the hind-wings buzz and the violet afterimages trail behind him).</summary>
 		private void Dodge() {
-			if (flying) {
-				NPC.noGravity = true;
-				NPC.velocity = dodgeVelocity * Math.Max(0.35f, dodgeTicks / (float)DodgeTicks);
-			}
-			else {
-				NPC.noGravity = false;
-				NPC.velocity.X = dodgeVelocity.X * Math.Max(0.35f, dodgeTicks / (float)DodgeTicks);
-				if (dodgeTicks == DodgeTicks) {
-					NPC.velocity.Y = dodgeVelocity.Y;
-				}
-			}
+			flying = true;
+			NPC.noGravity = true;
+			float k = Math.Max(0.38f, dodgeTicks / (float)DodgeTicks);
+			NPC.velocity = dodgeVelocity * k;
 			if (NPC.collideX) {
 				dodgeVelocity.X = 0f;
+			}
+			if (NPC.collideY) {
+				dodgeVelocity.Y = 0f;
+			}
+			if (Math.Abs(dodgeVelocity.X) > 0.5f) {
+				NPC.direction = NPC.spriteDirection = dodgeVelocity.X > 0f ? 1 : -1;
 			}
 			if (!Main.dedServ && dodgeTicks == DodgeTicks) {
 				DodgeStarted();
@@ -236,44 +243,58 @@ namespace Cogpunk.Content.Bosses.Bezorro
 
 		// --- choosing ---
 
+		/// <summary>Server: the next attack, by weight (the shielded charge only after three others), never the one he just used
+		/// (user, 2026-12-16: "He also should never use the same attack twice in sequence"): the last one weighs nothing and only
+		/// an attack with weight can be picked, so a roll that float rounding leaves unspent keeps the last candidate, never the
+		/// last attack (the old roll fell back to the parry there, even after a parry).</summary>
 		private void StartNextAttack(Player target) {
-			Span<float> weight = stackalloc float[5];
-			for (int k = 0; k < 5; k++) {
-				weight[k] = k == lastAttack ? 0f : 1f;
-			}
-			weight[4] = lastAttack != 4 && attacksSinceShield >= 3 ? 0.9f : 0f;   // the shielded charge, now and then
+			Span<float> weight = stackalloc float[AttackCount];
 			float sum = 0f;
-			for (int k = 0; k < 5; k++) {
+			for (int k = 0; k < AttackCount; k++) {
+				float w = k == ShieldAttack ? (attacksSinceShield >= 3 ? 0.9f : 0f) : 1f;   // the shielded charge, now and then
+				weight[k] = k == lastAttack ? 0f : w;
 				sum += weight[k];
 			}
 			float roll = Main.rand.NextFloat() * sum;
-			int pick = 0;
-			for (int k = 0; k < 5; k++) {
+			int pick = -1;
+			for (int k = 0; k < AttackCount; k++) {
+				if (weight[k] <= 0f) {
+					continue;
+				}
+				pick = k;
 				roll -= weight[k];
-				if (roll <= 0f && weight[k] > 0f) {
-					pick = k;
+				if (roll < 0f) {
 					break;
 				}
 			}
+			if (pick < 0) {
+				pick = lastAttack == ParryAttack ? ZAttack : ParryAttack;   // never reached: four attacks always weigh 1
+			}
 			lastAttack = (byte)pick;
-			attacksSinceShield = pick == 4 ? (byte)0 : (byte)Math.Min(255, attacksSinceShield + 1);
+			attacksSinceShield = pick == ShieldAttack ? (byte)0 : (byte)Math.Min(255, attacksSinceShield + 1);
 			Step = 0f;
 			dodgeTicks = 0;
 			fallThrough = false;
 			Face(target.Center);
 			switch (pick) {
-				case 0:
+				case ParryAttack:
 					ChangeState((int)Phase.Parry);
 					break;
-				case 1:
+				case ZAttack:
 					ChangeState((int)Phase.ZCharge);
 					break;
-				case 2:
+				case DashesAttack:
 					ChangeState((int)Phase.Dashes);
 					break;
-				case 3:
-					BuildFlurryOrder();
+				case FlurryAttack:
+					BuildTurnOrder();
 					ChangeState((int)Phase.Flurry);
+					break;
+				case MarksAttack:
+					BuildTurnOrder();
+					pathCount = 1;                                      // the old path's points never show as marks
+					path[0] = NPC.Center;
+					ChangeState((int)Phase.Marking);
 					break;
 				default:
 					ChangeState((int)Phase.Shield);
@@ -459,24 +480,25 @@ namespace Cogpunk.Content.Bosses.Bezorro
 
 		// --- 4: the flurry ---
 
-		/// <summary>Server: the players in the fight in a shuffled order, so each slash goes at another one ("each targeting a
-		/// different player if possible").</summary>
-		private void BuildFlurryOrder() {
-			flurryCount = 0;
+		/// <summary>Server: the players in the fight in a shuffled order, so each slash (or mark) goes at another one ("each
+		/// targeting a different player if possible").</summary>
+		private void BuildTurnOrder() {
+			turnCount = 0;
 			foreach (Player p in Main.ActivePlayers) {
-				if (CanTarget(p) && flurryCount < flurryOrder.Length) {
-					flurryOrder[flurryCount++] = p.whoAmI;
+				if (CanTarget(p) && turnCount < turnOrder.Length) {
+					turnOrder[turnCount++] = p.whoAmI;
 				}
 			}
-			for (int i = flurryCount - 1; i > 0; i--) {
+			for (int i = turnCount - 1; i > 0; i--) {
 				int j = Main.rand.Next(i + 1);
-				(flurryOrder[i], flurryOrder[j]) = (flurryOrder[j], flurryOrder[i]);
+				(turnOrder[i], turnOrder[j]) = (turnOrder[j], turnOrder[i]);
 			}
 		}
 
-		private Player FlurryTarget(int shot) {
-			if (flurryCount > 0) {
-				int who = flurryOrder[shot % flurryCount];
+		/// <summary>Server: the player whose turn <paramref name="turn"/> is (round the shuffled order; the target when none is left).</summary>
+		private Player TurnTarget(int turn) {
+			if (turnCount > 0) {
+				int who = turnOrder[turn % turnCount];
 				if (who >= 0 && who < Main.maxPlayers && Main.player[who].active && !Main.player[who].dead) {
 					return Main.player[who];
 				}
@@ -499,7 +521,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			if (shot < FlurryShots) {
 				if (IsAuthority) {
 					Step = shot;
-					Player aim = FlurryTarget(shot);
+					Player aim = TurnTarget(shot);
 					if (aim != null && phase <= FlurryWindup) {
 						Face(aim.Center);
 					}
@@ -666,14 +688,189 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			}
 		}
 
-		/// <summary>Server: the cut along the path (the Z or the final dash), <paramref name="ticks"/> long.</summary>
-		private void SpawnCut(int expertDamage, int ticks) {
-			if (pathCount < 2) {
+		/// <summary>Server: the cut along the path (the Z or the final dash), <paramref name="ticks"/> long; with a <paramref
+		/// name="segment"/> (1 or more) only along that leg, from point <c>segment - 1</c> to point <c>segment</c> (a marked
+		/// stroke).</summary>
+		private void SpawnCut(int expertDamage, int ticks, int segment = 0) {
+			if (pathCount < 2 || segment < 0 || segment >= pathCount) {
 				return;
 			}
 			int damage = ExpertStats.HostileProjectile(NPC, expertDamage);
-			SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), path[0], Vector2.Zero, ModContent.ProjectileType<BezorroCut>(), damage, 6f, out _,
-				ai0: NPC.whoAmI, ai1: ticks);
+			Vector2 at = segment > 0 ? path[segment - 1] : path[0];
+			SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), at, Vector2.Zero, ModContent.ProjectileType<BezorroCut>(), damage, 6f, out _,
+				ai0: NPC.whoAmI, ai1: ticks, ai2: segment);
+		}
+
+		// --- 7: the marked dashes ---
+
+		/// <summary>
+		/// Every side: the slow motion's <see cref="MarkSlowTicks"/> (it starts with the phase, <see cref="PhaseEntered"/>, round the
+		/// whole arena). He keeps full speed in it, being the one who slowed it (<see cref="SlowMotion.ExemptNPC"/>, renewed every
+		/// tick), and holds his draw stance where he stands; the server sets a numbered mark next to a player every <see
+		/// cref="MarkEvery"/> ticks from <see cref="MarkFirst"/> (<see cref="PlaceMark"/>), so the players watch the four strokes
+		/// being laid out in the slowed moment. The path holds his spot, then the marks (synced with each one).
+		/// </summary>
+		private void RunMarking() {
+			int t = (int)Timer;
+			SlowMotion.ExemptNPC(NPC.whoAmI, 2);
+			NPC.velocity = Vector2.Zero;
+			NPC.noGravity = true;
+			if (IsAuthority && t == 1) {
+				flying = !OnGround();                                   // stopped in the air: his wings hold him there
+				pathCount = 1;
+				path[0] = NPC.Center;
+				NPC.netUpdate = true;
+			}
+			int local = t - MarkFirst;
+			if (IsAuthority && local >= 0 && local % MarkEvery == 0 && local / MarkEvery < Marks) {
+				PlaceMark(local / MarkEvery);
+			}
+			if (pathCount >= 2) {
+				FaceAlong(path[0], path[1]);                          // his first stroke
+			}
+			else if (TargetPlayer != null) {
+				Face(TargetPlayer.Center);
+			}
+			if (IsAuthority && t > MarkSlowTicks) {
+				if (pathCount < 2) {
+					EndAttack();                                       // nobody to mark (everyone left or died)
+					return;
+				}
+				ChangeState((int)Phase.MarkDash);
+			}
+		}
+
+		/// <summary>
+		/// Server: mark <paramref name="index"/> (0-3) "next to players": round the next player in the shuffled order (round them
+		/// all with more players), <see cref="MarkCandidates"/> spots evenly round the spot his body would stand beside them (his feet
+		/// level with theirs, as the final dash aims), each <see cref="MarkNearMin"/>-<see cref="MarkNearMax"/> away and clipped where
+		/// his body would meet a block. The best spot is spread from every earlier point (up to <see cref="MarkSpacing"/>: the numbers
+		/// never pile up), its stroke cuts the player where they stand (his body passes through them: <see
+		/// cref="BezorroCut.SweepHits"/>), it isn't cut short by a wall and doesn't double back along the last stroke; a little
+		/// randomness breaks ties, so the shape changes every time (stars, zigzags, triangles round them). The marks follow the
+		/// players as they move in the slow motion. A bounded search: 12 clipped marches.
+		/// </summary>
+		private void PlaceMark(int index) {
+			if (pathCount < 1 || pathCount >= MaxPathPoints) {
+				return;
+			}
+			Player p = TurnTarget(index);
+			if (p == null) {
+				return;
+			}
+			Vector2 from = path[pathCount - 1];
+			Vector2 spot = new(p.Center.X, p.Bottom.Y - NPC.height * 0.5f);
+			Vector2 half = new(NPC.width * 0.5f, NPC.height * 0.5f);
+			Rectangle body = p.Hitbox;
+			Vector2 back = pathCount >= 2 ? (path[pathCount - 2] - from).SafeNormalize(Vector2.Zero) : Vector2.Zero;
+			float start = Main.rand.NextFloat(MathHelper.TwoPi);
+			bool found = false;
+			Vector2 best = from;
+			float bestScore = float.MinValue;
+			for (int c = 0; c < MarkCandidates; c++) {
+				float angle = start + c * MathHelper.TwoPi / MarkCandidates;
+				float reach = Main.rand.NextFloat(MarkNearMin, MarkNearMax);
+				Vector2 want = spot + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * reach;
+				Vector2 at = Clip(from, want);
+				float stroke = Vector2.Distance(from, at);
+				if (!(stroke >= MarkMinStroke) || !MathSafety.IsFinite(at)) {
+					continue;
+				}
+				float spread = MarkSpacing;
+				for (int k = 0; k < pathCount; k++) {
+					spread = Math.Min(spread, Vector2.Distance(at, path[k]));
+				}
+				float score = spread - 0.5f * Vector2.Distance(at, want) + Main.rand.NextFloat(10f);
+				if (BezorroCut.SweepHits(from, at, body, half)) {
+					score += 60f;                                     // it cuts them where they stand
+				}
+				if (Vector2.Dot((at - from) / stroke, back) > 0.9f) {
+					score -= 40f;                                     // straight back along the last stroke
+				}
+				if (score > bestScore) {
+					bestScore = score;
+					best = at;
+					found = true;
+				}
+			}
+			if (!found) {
+				return;                                               // nowhere to go from here (walled in): one stroke less
+			}
+			path[pathCount++] = best;
+			NPC.netUpdate = true;
+		}
+
+		/// <summary>Is the marked dash's timer <paramref name="t"/> inside a stroke? Then <paramref name="stroke"/> is its number
+		/// (0-based: from point <c>stroke</c> to point <c>stroke + 1</c>) and <paramref name="into"/> its tick.</summary>
+		private bool MarkStroke(int t, out int stroke, out int into) {
+			int local = t - MarkDashWindup;
+			stroke = local >= 0 ? local / MarkDashEvery : -1;
+			into = local >= 0 ? local % MarkDashEvery : -1;
+			return local >= 0 && stroke < pathCount - 1 && into < MarkDashTicks;
+		}
+
+		/// <summary>
+		/// Every side, from the synced path and timer: <see cref="MarkDashWindup"/> ticks after the world is back to speed he
+		/// crosses to mark 1 in <see cref="MarkDashTicks"/> ticks, then to each next mark <see cref="MarkDashEvery"/> ticks after
+		/// the last stroke began ("0.3 seconds between dashes"), in straight lines; each stroke's cut (the server's) hurts every
+		/// player on its leg. Between strokes he hangs at the mark he reached (his wings out when it is in the air), turning to the
+		/// next one just before it; after the last he holds the cut, then sheathes.
+		/// </summary>
+		private void RunMarkDash() {
+			int t = (int)Timer;
+			if (t < 12) {
+				SlowMotion.ExemptNPC(NPC.whoAmI, 2);                   // a client's slow motion may end a tick or two after the server's
+			}
+			NPC.velocity = Vector2.Zero;
+			NPC.noGravity = true;
+			int strokes = pathCount - 1;
+			if (strokes < 1) {
+				if (IsAuthority) {
+					EndAttack();
+				}
+				return;
+			}
+			if (MarkStroke(t, out int k, out int into)) {
+				Vector2 a = path[k], b = path[k + 1];
+				NPC.Center = Vector2.Lerp(a, b, (into + 1f) / MarkDashTicks);
+				FaceAlong(a, b);
+				if (into == 0) {
+					if (IsAuthority) {
+						SpawnCut(MarkDamage, MarkDashTicks + MarkCutLinger, k + 1);
+					}
+					if (!Main.dedServ) {
+						MarkStrokeStarted(k);
+					}
+				}
+				if (into == MarkDashTicks - 1) {
+					flying = !OnGround();                              // a mark in the air: he hangs there on his wings
+					if (!Main.dedServ) {
+						MarkReached(k + 1);
+					}
+				}
+				return;
+			}
+			int local = t - MarkDashWindup;
+			if (local < 0) {
+				FaceAlong(path[0], path[1]);
+				return;
+			}
+			if (k + 1 < strokes && into >= MarkDashEvery - 3) {
+				FaceAlong(path[k + 1], path[k + 2]);                  // turning to the next mark
+			}
+			if (IsAuthority && local >= MarkDashEnd(strokes)) {
+				EndAttack();
+			}
+		}
+
+		/// <summary>The marked dash's last tick (counted from its first stroke) for <paramref name="strokes"/> strokes.</summary>
+		private static int MarkDashEnd(int strokes) => (strokes - 1) * MarkDashEvery + MarkDashTicks + MarkHold + MarkSheathe;
+
+		/// <summary>Faces along the line from <paramref name="a"/> to <paramref name="b"/> (unchanged for a vertical one).</summary>
+		private void FaceAlong(Vector2 a, Vector2 b) {
+			if (Math.Abs(b.X - a.X) > 2f) {
+				NPC.direction = NPC.spriteDirection = b.X > a.X ? 1 : -1;
+			}
 		}
 
 		/// <summary>The path's points for its cut and its drawing (the Z, the final dash, the intro's stroke).</summary>
@@ -686,6 +883,9 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		}
 
 		internal int PathCount => pathCount;
+
+		/// <summary>His body's half-size (game px): what a marked stroke sweeps along its leg.</summary>
+		internal Vector2 BodyHalf => new(NPC.width * 0.5f, NPC.height * 0.5f);
 
 		internal Vector2 PathPoint(int k) => k >= 0 && k < pathCount ? path[k] : NPC.Center;
 	}

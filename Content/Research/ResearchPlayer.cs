@@ -49,8 +49,10 @@ namespace Cogpunk.Content.Research
 		private byte edges;                                      // bit 0: the ocean, bit 1: the Junkyard
 		private byte found;
 		private const byte FoundAlchemy = 1, FoundCooking = 2, FoundStone = 4, FoundRobe = 8, FoundCrate = 16;
+		private const byte FoundRuinsStone = 32, FoundRainbowCap = 64;
 		private byte found2;
 		private const byte FoundPiggy = 1, FoundReforge = 2, FoundLizard = 4, FoundBench = 8, FoundSparkKill = 16, FoundCactus = 32, FoundSheriff = 64;
+		private const byte FoundCogCultist = 128;
 		private byte mechKills;
 		private uint consumerismSeen;                            // 0.4.0: Consumerism items obtained by this character (saved by name)
 		private uint reportedConsumerism;                        // this session: bits already reported to ResearchWorld
@@ -99,6 +101,8 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>Has touched a Fundamental Stone (right-clicked one, sealed or not; saved).</summary>
 		public bool TouchedStone => (found & FoundStone) != 0;
+		public bool TouchedRuinsStone => (found & FoundRuinsStone) != 0 || Earned(KnowledgeTasks.StoneKey(Secrets.FundamentalStones.Ruins));
+		public bool FoundRainbowMushroom => (found & FoundRainbowCap) != 0;
 
 		/// <summary>
 		/// The window's Mystery of the Past tab shows: this character touched one, or anyone in this world has, since
@@ -135,6 +139,7 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>Has defeated a Sheriff enemy; reveals "A Man of Principles".</summary>
 		public bool KilledSheriff => (found2 & FoundSheriff) != 0 || Earned(KnowledgeTasks.Boss(ModContent.NPCType<OldBrassTown.NPCs.Sheriff>()));
+		public bool KilledCogCultist => (found2 & FoundCogCultist) != 0;
 
 		/// <summary>Mechanical enemies defeated by this character; saved.</summary>
 		public int MechKills => mechKills;
@@ -152,16 +157,26 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>The local player right-clicked a Fundamental Stone (<see cref="Secrets.FundamentalStoneTile"/>): saved on the
 		/// character, and the world told (once a session) so "Who is he?" shows for everyone (<see cref="ResearchWorld.StoneTouched"/>).</summary>
-		public void TouchStone() {
+		public void TouchStone(int style) {
 			if (Player.whoAmI != Main.myPlayer) {
 				return;
 			}
-			if ((found & FoundStone) == 0) {
-				found |= FoundStone;
-				MarkDirty();
-			}
+			NoteDiscovery(style == Secrets.FundamentalStones.Ruins ? (byte)(FoundStone | FoundRuinsStone) : FoundStone);
 			if (!ResearchWorld.StoneTouched) {
 				ResearchWorld.ReportStoneTouched();
+			}
+		}
+
+		internal void DiscoverRainbowMushroom() {
+			if (Player.whoAmI == Main.myPlayer) {
+				NoteDiscovery(FoundRainbowCap);
+			}
+		}
+
+		private void NoteDiscovery(byte flags) {
+			if ((found & flags) != flags) {
+				found |= flags;
+				MarkDirty();
 			}
 		}
 
@@ -461,6 +476,9 @@ namespace Cogpunk.Content.Research
 			if (item.ModItem is MechanistWeapon weapon && HasMechanistSpecialization(weapon)) {
 				damage *= ResearchNodes.MechanistSpecializationDamageMultiplier;
 			}
+			if (Has(ResearchNodes.TheCogWays) && CogWaysProjectile.IsCogWeapon(item)) {
+				damage *= CogWaysProjectile.DamageMultiplier;
+			}
 		}
 
 		/// <summary>
@@ -477,7 +495,7 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		/// <summary>"Just the Tip". Runs where the hit is decided: the projectile's owner.</summary>
+		/// <summary>"Just the Tip" and "Trigger Finger". Runs where the hit is decided: the projectile's owner.</summary>
 		public override void ModifyHitNPCWithProj(Projectile proj, NPC target, ref NPC.HitModifiers modifiers) {
 			if (Has(ResearchNodes.JustTheTip) && (AtTheTip(proj, Player) || WhipTipHits(proj, target.Hitbox))) {
 				modifiers.SourceDamage *= 1f + ResearchNodes.JustTheTipBonus;
@@ -501,6 +519,15 @@ namespace Cogpunk.Content.Research
 			GreenIsGoodKill(target);
 			ResearchSparks.BurstOnKill(Player, target, null, damageDone);
 			CountKill(target, damageDone);
+		}
+
+		internal void DiscoverCogCultist() {
+			if (KilledCogCultist) {
+				return;
+			}
+			found2 |= FoundCogCultist;
+			MarkDirty();
+			CheckRevealsNow();
 		}
 
 		private void CheckSparkKill(Projectile proj, NPC target, int damageDone) {
@@ -857,6 +884,9 @@ namespace Cogpunk.Content.Research
 		/// (Bundle Up!), or a Diamond.
 		/// </summary>
 		private void Collected(int type) {
+			if (!FoundRainbowMushroom && type == ModContent.ItemType<Bosses.Fungimancer.Items.RainbowMushroom>()) {
+				DiscoverRainbowMushroom();
+			}
 			if ((found2 & FoundBench) == 0 && ResearchItems.IsWorkBench(type)) {
 				found2 |= FoundBench;                                // The Basics' step
 				MarkDirty();

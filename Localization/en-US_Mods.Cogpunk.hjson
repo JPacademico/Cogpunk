@@ -108,6 +108,16 @@ Items: {
 		Tooltip: A torn, riveted plate. Good metal under the rust.
 	}
 
+	EnchantingResidue: {
+		DisplayName: Enchanting Residue
+		Tooltip: What is left of a Cog Cultist's enchantment. It still hums.
+	}
+
+	EnchantedCog: {
+		DisplayName: Enchanted Cog
+		Tooltip: Scoured clean by the cult's residue, it turns on its own.
+	}
+
 	Scrappybot: {
 		DisplayName: Scrappybot
 		Tooltip: Summons Scrappybot, a rusty little robot that powers down to recharge
@@ -2011,7 +2021,27 @@ NPCs: {
 	Bezorro: {
 		DisplayName: Bezorro
 		Epithet: Guardian of the Fundamental Stone
-		Bestiary: A beetle knight in teal plate who keeps the ruins' Fundamental Stone from whatever crawls out of the time rifts. Nagas come through to take it, and he cuts them down before they reach it. He parries, blinks along a blade's path, dashes through his foes, and lifts on his hind wings whenever a stroke leaves him in the air. Behind his shield he gathers one last dash that passes through everyone in his hall.
+		Bestiary: A beetle knight in teal plate who keeps the ruins' Fundamental Stone from whatever crawls out of the time rifts. Nagas come through to take it, and he cuts them down before they reach it. He parries, blinks along a blade's path, dashes through his foes, and lifts on his hind wings whenever a stroke leaves him in the air. Behind his shield he gathers one last dash that passes through everyone in his hall. He can even slow the moment itself, numbering the four places his blade will fall before he cuts through them all.
+	}
+
+	CogCultist: {
+		DisplayName: Cog Cultist
+		Bestiary: A clockwork zealot in gilt-trimmed indigo robes, bowing in ceaseless devotion to a great mechanism not yet set in motion. Behind its cowled brass mask two ember lenses burn, and a ritual cogwheel ticks steadily between its shoulders.
+	}
+
+	CogCultistMage: {
+		DisplayName: Cog Cultist Mage
+		Bestiary: The cult's voice. It raises its brass hands to the great mechanism until spirit cogs gather out of the air above its hood, then sweeps them at whoever interrupted the prayer. Its cogs are ghosts of gears and pass through stone, but they forget their target soon after they leave.
+	}
+
+	CogCultistArcher: {
+		DisplayName: Cog Cultist Archer
+		Bestiary: The cult's watchful eye. It keeps its distance with a lacquered recurve bow, and the ember point of every arrow it draws catches light a heartbeat before the string sings. The cultists walk the surface and the caverns in pairs, and an archer rarely prays alone.
+	}
+
+	CogCultistAssassin: {
+		DisplayName: Cog Cultist Assassin
+		Bestiary: The cult's hidden blade. Lighter on its feet than its brothers, it closes in with a small brass-hilted dagger, crouches as the blade glints, and darts across the ground to drive it home. While it prays the dagger rests; once it has seen you, every touch cuts.
 	}
 }
 
@@ -2020,6 +2050,8 @@ Junkyard.TarDeath: "{0} sank into the tar."
 DamageClasses.HolyDamageClass.DisplayName: Holy Damage
 
 Projectiles: {
+	SpiritCog.DisplayName: Spirit Cog
+	CultistArrow.DisplayName: Cultist Arrow
 	BezorroSlash.DisplayName: Bezorro's Slash
 	BezorroCut.DisplayName: Bezorro's Cut
 	TarTyrantSkull.DisplayName: Tyrant Skull
@@ -2332,7 +2364,7 @@ Secrets: {
 	StonesAsleep: The Fundamental Stones fall back asleep...
 	StonesAligned: All five Fundamental Stones are awake.
 	RuinsWardsFall: The wards over the Fundamental Ruins have fallen...
-	RuinsWardSay: Sealed until a Hardmode guardian falls
+	RuinsWardSay: Sealed until a mechanical boss is defeated
 	ArenaSealed: The arena is sealed while Bezorro stands!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Ghedalari script. Some Fundamental Stone may teach you this word.
@@ -3049,6 +3081,11 @@ Research: {
 			DisplayName: Elite Slayer
 			Description: 10% increased damage against elite enemies
 		}
+
+		TheCogWays: {
+			DisplayName: The Cog Ways
+			Description: Slightly increases damage from cog weapons and projectiles. Loose cogs bounce one more time before breaking.
+		}
 	}
 
 	Tasks: {
@@ -3204,4 +3241,19 @@ Construction: {
 SharedChests: {
 	Waiting: Reserving chest space…
 	Ready: Ready. Click again to move items
+}
+
+BossChecklistIntegration: {
+	Mechactus.MaskedName: "???"
+	Bezorro.MaskedName: "???"
+	Fungimancer.MaskedName: "???"
+	SecretQuest: Locked behind a secret quest.
+	TrashTr0m.SpawnInfo: Try opening the locked Junkyard Cache, or use Junkbait in the Junkyard.
+	MechArmy.SpawnInfo: The invasion can begin at dawn after Trash-Tr0m is defeated and a player has used at least five Life Crystals.
+	Jaeger.SpawnInfo: A Jaeger can spawn once the Mech Army invasion is at least halfway complete.
+	Sheriff.SpawnInfo: The Sheriff rarely appears in Westworld.
+	TarTyrant.SpawnInfo: Fish with a Scrapworm in the Junkyard tar pool.
+	Jadey.SpawnInfo: Try opening the sealed Jade Vault chest in Coghaven, or use Jade Incense inside the vault.
+	CursedConductor.SpawnInfo: Find the Cursed Whistle in the locked Brass Strongbox in Westworld's bank vault. Use it in Westworld.
+	Mechromancer.SpawnInfo: Look for the Mechromancer on the surface during a Hardmode Blood Moon.
 }

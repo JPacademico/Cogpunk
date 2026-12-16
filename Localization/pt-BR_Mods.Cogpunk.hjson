@@ -108,6 +108,16 @@ Items: {
 		Tooltip: Uma chapa rebitada e rasgada. Metal bom por baixo da ferrugem.
 	}
 
+	EnchantingResidue: {
+		DisplayName: Resíduo de Encantamento
+		Tooltip: O que sobrou do encantamento de um Cultista das Engrenagens. Ainda zumbe.
+	}
+
+	EnchantedCog: {
+		DisplayName: Engrenagem Encantada
+		Tooltip: Limpa pelo resíduo do culto, ela gira sozinha.
+	}
+
 	Scrappybot: {
 		DisplayName: Scrappybot
 		Tooltip: Invoca o Scrappybot, um robozinho enferrujado que desliga para recarregar
@@ -2011,7 +2021,27 @@ NPCs: {
 	Bezorro: {
 		DisplayName: Bezorro
 		Epithet: Guardião da Pedra Fundamental
-		Bestiary: Um cavaleiro besouro de armadura verde-azulada que protege a Pedra Fundamental das ruínas de tudo o que rasteja para fora das fendas do tempo. As Nagas atravessam para tomá-la, e ele as corta antes que a alcancem. Ele apara golpes, salta pelo caminho de uma lâmina, avança através dos inimigos e alça voo nas asas traseiras sempre que um golpe o deixa no ar. Atrás do escudo, reúne uma última investida que atravessa todos em seu salão.
+		Bestiary: Um cavaleiro besouro de armadura verde-azulada que protege a Pedra Fundamental das ruínas de tudo o que rasteja para fora das fendas do tempo. As Nagas atravessam para tomá-la, e ele as corta antes que a alcancem. Ele apara golpes, salta pelo caminho de uma lâmina, avança através dos inimigos e alça voo nas asas traseiras sempre que um golpe o deixa no ar. Atrás do escudo, reúne uma última investida que atravessa todos em seu salão. Ele consegue até desacelerar o próprio instante, numerando os quatro lugares onde sua lâmina vai cair antes de atravessá-los todos.
+	}
+
+	CogCultist: {
+		DisplayName: Cultista das Engrenagens
+		Bestiary: Um devoto mecânico em vestes índigo debruadas a ouro, curvando-se em adoração incessante a um grande mecanismo que ainda não foi posto em marcha. Por trás da máscara de latão sob o capuz ardem duas lentes em brasa, enquanto uma engrenagem ritual gira firme às suas costas.
+	}
+
+	CogCultistMage: {
+		DisplayName: Mago Cultista das Engrenagens
+		Bestiary: A voz do culto. Ergue as mãos de latão ao grande mecanismo até que engrenagens espirituais se formem no ar sobre o capuz e então as lança contra quem interrompeu a prece. As engrenagens são fantasmas de peças e atravessam a pedra, mas logo depois de partirem esquecem o alvo.
+	}
+
+	CogCultistArcher: {
+		DisplayName: Arqueiro Cultista das Engrenagens
+		Bestiary: O olho atento do culto. Mantém distância com um arco recurvo laqueado, e a ponta em brasa de cada flecha que puxa brilha um instante antes de a corda cantar. Os cultistas andam aos pares pela superfície e pelas cavernas, e um arqueiro raramente reza sozinho.
+	}
+
+	CogCultistAssassin: {
+		DisplayName: Assassino Cultista das Engrenagens
+		Bestiary: A lâmina oculta do culto. Mais ligeiro que os irmãos, aproxima-se com uma pequena adaga de punho de latão, agacha-se quando a lâmina reluz e dispara pelo chão para cravá-la. Enquanto reza, a adaga descansa; depois que ele o vê, cada toque corta.
 	}
 }
 
@@ -2020,6 +2050,8 @@ Junkyard.TarDeath: "{0} afundou no piche."
 DamageClasses.HolyDamageClass.DisplayName: Dano Sagrado
 
 Projectiles: {
+	SpiritCog.DisplayName: Engrenagem Espiritual
+	CultistArrow.DisplayName: Flecha Cultista
 	BezorroSlash.DisplayName: Corte de Bezorro
 	BezorroCut.DisplayName: Talho de Bezorro
 	TarTyrantSkull.DisplayName: Crânio do Tirano
@@ -2332,7 +2364,7 @@ Secrets: {
 	StonesAsleep: As Pedras Fundamentais voltam a adormecer...
 	StonesAligned: As cinco Pedras Fundamentais estão despertas.
 	RuinsWardsFall: As barreiras sobre as Ruínas Fundamentais caíram...
-	RuinsWardSay: Selado até que um guardião do Hardmode caia
+	RuinsWardSay: Selado até que um chefe mecânico seja derrotado
 	ArenaSealed: A arena está selada enquanto Bezorro estiver de pé!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
@@ -3049,6 +3081,11 @@ Research: {
 			DisplayName: Matador de Elites
 			Description: 10% de dano a mais contra inimigos de elite
 		}
+
+		TheCogWays: {
+			DisplayName: O Caminho das Engrenagens
+			Description: Aumenta um pouco o dano de armas e projéteis de engrenagem. Engrenagens soltas ricocheteiam mais uma vez antes de quebrar.
+		}
 	}
 
 	Tasks: {
@@ -3204,4 +3241,19 @@ Construction: {
 SharedChests: {
 	Waiting: Reservando espaços do baú…
 	Ready: Pronto. Clique novamente para mover os itens
+}
+
+BossChecklistIntegration: {
+	Mechactus.MaskedName: "???"
+	Bezorro.MaskedName: "???"
+	Fungimancer.MaskedName: "???"
+	SecretQuest: Bloqueado por uma missão secreta.
+	TrashTr0m.SpawnInfo: Tente abrir o baú trancado do Ferro-Velho ou use uma Isca de Sucata no bioma.
+	MechArmy.SpawnInfo: A invasão pode começar ao amanhecer após a derrota de Trash-Tr0m, quando um jogador já tiver usado pelo menos cinco Cristais de Vida.
+	Jaeger.SpawnInfo: Um Jaeger pode aparecer a partir da metade da invasão do Exército Mecânico.
+	Sheriff.SpawnInfo: O Xerife raramente aparece em Westworld.
+	TarTyrant.SpawnInfo: Pesque no lago de piche do Ferro-Velho usando uma Minhoca de Sucata como isca.
+	Jadey.SpawnInfo: Tente abrir o baú selado do Cofre de Jade em Coghaven ou use Incenso de Jade dentro do cofre.
+	CursedConductor.SpawnInfo: Encontre o Apito Amaldiçoado no Cofre de Latão trancado do banco de Westworld. Use-o em Westworld.
+	Mechromancer.SpawnInfo: Procure o Mecromante na superfície durante uma Lua de Sangue no Modo Difícil.
 }

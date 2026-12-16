@@ -216,6 +216,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		}
 
 		public override void SetDefaults() {
+			NPC.BossBar = ModContent.GetInstance<BossBars.CursedConductorBossBar>();          // 0.47.0: Cogpunk's boss bar in its colours
 			NPC.width = HitboxWidth;
 			NPC.height = HitboxHeight;
 			NPC.lifeMax = ExpertStats.Base(ExpertLife);

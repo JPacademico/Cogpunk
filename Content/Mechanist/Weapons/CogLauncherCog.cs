@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -77,8 +78,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		}
 
 		public override bool OnTileCollide(Vector2 oldVelocity) {
-			if (Bounces >= MaxBounces) {
-				return true;                                       // the fourth wall: it breaks
+			if (Bounces >= MaxBounces + CogWaysProjectile.ExtraBounces(Projectile)) {
+				return true;
 			}
 			Bounces++;
 			Vector2 v = oldVelocity;

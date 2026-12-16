@@ -126,12 +126,24 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			return at;
 		}
 
-		/// <summary>Server: the heralds fall apart (vanilla's instant kill, sent to every client; no loot: they are heralds).</summary>
+		/// <summary>Server: the heralds are dismembered by his cut (sent to every client so HitEffect spawns their gores; no loot: PreKill).</summary>
 		private void KillHeralds() {
 			for (int slot = 0; slot < heralds.Length; slot++) {
 				NPC n = Herald(slot);
 				heralds[slot] = -1;
-				n?.StrikeInstantKill();
+				if (n == null) {
+					continue;
+				}
+				NPC.HitInfo hit = new() {
+					Damage = 99999,
+					Knockback = 7f,
+					HitDirection = NPC.direction,
+					InstantKill = true,
+				};
+				n.StrikeNPC(hit, noPlayerInteraction: true);
+				if (Main.netMode == NetmodeID.Server) {
+					NetMessage.SendStrikeNPC(n, hit);
+				}
 			}
 		}
 

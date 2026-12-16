@@ -4,6 +4,244 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.51.0 (2026-12-16)
+
+- **The Cog Ways** appears in the Combat branch of Ancient Research after the character's first Cog Cultist kill of any kind.
+  It costs 10 Rusted Cogs and 1 Knowledge Point after The Basics. Cog-named weapons and loose cog projectiles gain 5% damage
+  once per attack. The Bag of Cogs, Cogspring Whip, Cog-launcher and Scrap armor cogs ricochet one extra time.
+
+## 0.50.0 (2026-12-16)
+
+- **Cog Cultists roam Hardmode in pairs, in three kinds** (user: "make so they start to spawn on hardmode on surface and
+  underground and allways spawn in 2. they should have 3 variants a mage that casts spirit cogs a archer that shoots arrows
+  and a melee that is a bit faster and deals contact damage (small dagger)"). All three wear the Cog Cultist's body and
+  animations (0.49.x); the prototype itself never spawns and is now hidden from the bestiary.
+  - **Spawning** (`CogCultistSpawnRules`): Hardmode, on the surface and in the underground and cavern layers, day or night.
+    Not in the Dungeon, the Temple, the ocean, the mushroom fields, the Aether, a pillar's zone, Coghaven, the Junkyard,
+    Westworld or the Fundamental Ruins. Never in water, a town or an invasion, and not on the surface during a Pumpkin Moon,
+    a Frost Moon or an eclipse. Each kind weighs 0.025, so about 1 natural spawn in 14 is a pair where vanilla's pool
+    weighs 1.
+  - **Always two**: every natural spawn brings a partner of one of the other two kinds, on a floor 2-6 tiles beside it
+    (`CogCultistVariant.SpawnNPC`, bounded and edge-safe). Statues and commands spawn one, so pairs can't chain.
+  - **Worship, then notice**: a pair stands face to face and bows round one shared floating ritual cog (the 0.49.1 visual).
+    They break off when a player comes into sight within 24 x 14 tiles, when one is hurt, or when another cultist within
+    30 tiles is already fighting. After 5 s with no player within 50 tiles they go back to prayer.
+  - **Cog Cultist Mage**: the plain cultist, which always wears the body's latest drawing.
+    - It keeps 8-18 tiles away and casts within 26 tiles in sight.
+    - Telegraph (45 ticks): it raises both hands, its gauntlets lit, while three spirit cogs gather over its hood one by one.
+    - Then it sweeps its arms forward and sends the cogs 8 ticks apart. They deal 80 each and pass through walls, homing
+      gently for 0.67 s before flying straight and fading.
+  - **Cog Cultist Archer**: carries a recurve bow on every frame.
+    - It keeps 7-20 tiles away and shoots within 32 tiles in sight, up to 60 degrees off level.
+    - Telegraph (36 ticks): it raises the bow and holds a full draw (level, 30 up or 30 down), the arrow's ember tip lit.
+    - Then it looses a straight arrow for 120.
+  - **Cog Cultist Assassin**: carries a small brass-hilted dagger on every frame. It runs at 2.0 px/tick (the others walk
+    1.35) and hurts by touch for 100, but only once it fights.
+    - Within 10 x 3 tiles it crouches for 24 ticks, the blade drawn back and lit.
+    - Then it lunges along the ground at 8.5 px/tick for 14 ticks, about 7 tiles, stopped by a wall.
+  - **Stats** (Expert, against the wiki's vanilla anchors): Mage 380 life / 12 defense, Archer 420 / 14 (the Skeleton
+    Archer's), Assassin 460 / 20 / 100 contact. The Mage and the Archer deal no contact damage. All three share the
+    Cog Cultist banner. Rows in `docs/balance/npcs.csv`.
+- **Enchanting Residue and the Enchanted Cog** (user: "they should have a chance to drop 1-2 enchanting residue (hardmode
+  crafting material) that can be used with 10 rusted cogs to craft a enchanted cog (hardmode crafting material)"):
+  - Every Cog Cultist drops 1-2 Enchanting Residue one time in 3: a heap of gilt dust shot with ember that glimmers in the
+    inventory and glows on the ground.
+  - 1 Enchanting Residue + 10 Rusted Cogs make an Enchanted Cog at a Mythril or Orichalcum Anvil: the Rusted Cog's own gear
+    in clean brass, with a burning hub and an ember rune on each quarter of its rim.
+- **Art** (`art/cogcultists/make_cog_cultist_variants.py`): it imports the body's generator (`make_cog_cultist_art.py`, read
+  only) and adds the bow, the dagger and the attack poses, drawn after the body's finishing pass.
+  - Its outputs: the Archer's and the Assassin's sheets with their rig data, the 8-frame Spirit Cog (13 art px, in the
+    hostile Ember ramp, spun by its frames), the Cultist Arrow and both items.
+  - A later redraw of the body reaches the Archer and the Assassin when this file is run again after the body's generator.
+    The Mage reads the body's own sheets.
+- Cleanup in the prototype (`CogCultist.cs`, after its agent finished 0.49.1): its worship-grouping loop now has a fixed
+  cap of 8 passes (D0). Its summary now names the variants it serves as the body for.
+- Proofs: `docs/media/2026-12-16_npc-cog-cultist-variants.gif` (a simulation of both pairs' attacks, timings read from the
+  C#) and `2026-12-16_npc-cog-cultist-variants.png` (`tools/sim/update_0_50_0_sim.py`). Not tested in game.
+
+## 0.49.1 (2026-12-16)
+
+- **Cog Cultist walk polish & worship cog** (user: "great but their walk animations are too quick and not smooth. also make so
+  while they worship a translucent cog appears slowly spinning on the air () just for visual)"):
+  - **Slower, smooth 8-frame walk cycle**: expanded `Walk` from 6 frames (`12` px per stride at `1.6` px/tick = 8 cycles/s) to
+    8 smooth glide-stride frames (`WalkStep = 5` → `40` px per stride at `1.35` px/tick = ~2 cycles/s) with 1-art-px per-frame
+    boot progression, steady gliding cowl, smooth sinusoidal bell-sleeve counter-swing, and quadratic lower-hem sway (cutting
+    walk interior pixel toggles from `44.9%` down to `3.8%`).
+  - **Translucent spinning worship cog (`CogCultist_RitualCog.png`)**: pre-rendered 16 crisp 2× rotation frames across `90°`
+    (`38 × 38` game px, 8 gear teeth and 4 open clockwork spokes; 1 full `360°` revolution every `6.4` s) drawn translucently in
+    the air during `Phase.Worship`, shared in mid-air at the centre of nearby worshipping cultists (who bow towards it like
+    vanilla's Moon Cultists round the Mysterious Tablet) or projected ahead and above a lone cultist, fading smoothly when
+    disturbed. Purely visual.
+  - Proofs updated: `docs/media/2026-12-16_npc-cog-cultist.png` and `docs/media/2026-12-16_npc-cog-cultist.gif`
+    (`tools/sim/update_0_49_0_sim.py`). Not tested in game.
+
+## 0.49.0 (2026-12-16)
+
+- **Cog Cultists** (user: "add a new hard mode enemy type called \"Cog cultists\" heu should look like moon cultists but cogpunk
+  themed. Make no attacks or spawn location yet, only design and base animations (based on moon cultis animations)"):
+  - Multiplane pixel-art design (`art/cogcultists/make_cog_cultist_art.py`, 20 frames across `_Far`, middle, `_Near` and `_Glow`,
+    3 death gores and `CogCultistBanner`): a player-scale Hardmode clockwork zealot in gilt-trimmed deep indigo Moon-Cultist
+    robes and a swept-back pointed cowl, wearing a tarnished-brass mask with glowing ember lenses, a glowing chest cogwheel
+    medallion, a crimson-and-gilt gear-embroidered front stole, wide gilt-cuffed bell sleeves, and an 8-tooth brass ritual
+    cogwheel mounted behind its shoulders.
+  - Base Moon-Cultist animations and non-attack behaviour (`Content/CogCultists/NPCs/CogCultist.cs`): defaults to a passive
+    8-frame Moon-Cultist ritual worship bow and arm-raising chant loop (`Phase.Worship`); once hit, breaks worship into
+    `Phase.Alert` using 4-frame guard `Idle`, 6-frame planted-boot robed `Walk` and 2-frame `Air` animations without attacking.
+    `SpawnChance` returns `0f` (no natural spawn location yet); Expert stats `500` life / `18` defense / `0` contact damage
+    (`NeedsExpertScaling`), localized in `en-US` and `pt-BR`.
+  - Proofs: `docs/media/2026-12-16_npc-cog-cultist.png` and `docs/media/2026-12-16_npc-cog-cultist.gif`
+    (`tools/sim/update_0_49_0_sim.py`). Balance: `docs/balance/npcs.csv` (`CogCultist`). Not tested in game.
+
+## 0.48.0 (2026-12-16)
+
+- Town NPCs are protected during boss and miniboss fights and hostile events, including the Mech Army invasion. The protection blocks combat hits and damage over time, and the server syncs NPCs that survive other lethal damage.
+
+## 0.47.0 (2026-12-16)
+
+- **Boss health bars for every Cogpunk boss** (user: "make custom stylized health bars for the mod bosses (like some mods do).
+  Not convoluted."): one shared design in each boss's colours. A brass pressure gauge houses the head icon, riveted brass rails
+  run along the bar with notches at its quarters, and a rounded end cap holds a gem. The fluid is lit like a glass tube, with a
+  bright meniscus at its tip. Colours: rust for Trash-Tr0m, tar with an amber sheen for Tar Tyrant, ghost blue for the Cursed
+  Conductor, jade for Jadey, the toad's green for the Fungimancer, cactus-flower pink for Mechactus, violet chitin for Bezorro.
+  - tModLoader draws them with its own fancy bar from the textures (vanilla's 516 x 348 layout, `art/ui/make_boss_bars.py`), so
+    the health-number option and other mods' boss bar styles keep working.
+  - `Core/UI/CogpunkBossBar` supplies the boss's head icon (the fallback would have been the Guide's), the life, and, through
+    `IBossBarInfo`, a hidden state and a shield. Bezorro's bar stays hidden until he shows himself in his intro, and his shield
+    shows over his life as pale steam, with its own numbers, while it is up.
+- **Bezorro's marked dashes cut for real** (user: "bezorro should perform a slash animation on the sequencial dodge attack not
+  just a straight sword point movement"): each stroke is now an iaido draw. Strokes take turns between his crescent cut (Strike)
+  and his rising reverse cut (Rising), smear and all, while he crosses. At each mark he holds the follow-through, slides the
+  blade back into its scabbard and coils low at its mouth before the next draw (in-betweens, no snap). The point-first dash
+  frames are gone from this attack.
+- **His stance slows with the world** (user: "he should be affected by the slow motion aswell (not slowing his attack marking but
+  only his animation)"): his logic keeps full speed in his own slow motion, so the marks still land every 0.3 s. His animation
+  (the draw stance, his breathing, his wings) now runs on its own clock at the slow motion's speed round him
+  (`SlowMotion.SpeedAt`). The same clock drives his idle, hover and flying frames at any other time, so a slow motion that holds
+  him no longer leaves his wings beating at full speed.
+- **The Emperor Scorpion looks like one** (user: "the infernal elite scorpion should have a darker color (so it looks like a
+  emperor scorpion)"): the Wanted poster's Infernal elite now wears glossy black chitin with a teal sheen. Its own sheets, gores
+  and dark dust are the Cogscorpion's frames recoloured step for step (`make_cogscorpion_art.py --emperor`). The legs are a shade
+  darker; the red lacquer, the jade eyes and the sting's glow are unchanged.
+  - Palette change: a new 10-step **Emperor** ramp (violet-black to sea-glass, L* 4 to 81) in `cogpunk.gpl` and `rig.RAMP`. It
+    sits under the detail check's interior-lightness floor (L* 21 against 30) on purpose, as asked.
+- Proofs: `docs/media/2026-12-16_ui-boss-bars.png`, `2026-12-16_npc-emperor-scorpion.png` (`tools/sim/update_0_47_0_sim.py`) and
+  the re-rendered `2026-12-16_boss-bezorro-marked-dashes.gif` (`tools/sim/update_0_46_0_sim.py`). Not tested in game.
+
+## 0.46.2 (2026-12-16)
+
+- Mechactus's pressurized sniper spike kills on a landed hit again.
+
+## 0.46.1 (2026-12-16)
+
+- Mechactus now sits between Jadey and the Cursed Conductor in Boss Checklist. In Expert, he has 9,600 HP, 10 defense, and a hover shield that reduces damage by 35%. Contact and projectile damage are lower, and the sniper spike deals 120 damage before armor.
+
+## 0.46.0 (2026-12-16)
+
+- **Bezorro's marked dashes, a seventh attack** (user: "it trigers a 1.5 second slow mo while he sequencialy marks 4 places next
+  to players in numbered sequence (it shows the numbers) then the slow motion ends and he quickly sequentialy dash slashes (0.3
+  seconds between dashes) to the marked points one after the other in straight lines dealing high damage to every player on the
+  path (use existing bezorro animations when needed)"):
+  - He drops into his draw stance and the arena slows for 1.5 s (a slow-motion zone over the whole arena). He keeps full speed:
+    he slowed it. Every 0.3 s from 0.2 s in, his eye flashes and a numbered mark (an ember brush ring with 1, 2, 3 or 4 in it,
+    `BezorroMark.png`) stamps in 5-7 tiles from a player. Its leg grows in ember from the last point, over the faint band his body
+    will sweep. Each mark is the best of 12 spots round the player (spread at least 6 tiles from the others so the numbers never
+    pile up, its stroke cutting the player where they stand, never doubling back). The marks follow the players as they move in the
+    slowed moment, and with more players they go round them in a shuffled order.
+  - Eight ticks after the world is back to speed he strikes: four straight strokes, 0.3 s apart (each 5 ticks long, existing Dash
+    and PostSlash frames, the dodge's afterimages). Each cuts everyone his body passes through along its leg (160, Expert;
+    `BezorroCut` on one leg, `BezorroCut.SweepHits`). The legs turn gold and pulse faster as their stroke nears, the marks shatter
+    as he reaches them, the cuts leave his white and violet trail, then he holds the last cut and sheathes with a click. He hangs
+    on his wings at a mark in the air.
+  - Core: `SlowMotion.MaxTicks` 60 -> 90 (every other caller asks for 60 or less) and `SlowMotion.ExemptNPC`, a per-NPC exemption
+    renewed every tick from the NPC's own update, so his timing never depends on a side's slow motion.
+- **Every hit of his ignores 50% of the player's defense** (user: "bezorro should ignore 50% of player defense in every attack"):
+  his body, the slash waves, the cuts and the shots he turns back (`Player.HurtModifiers.ScalingArmorPenetration` 0.5; the turned
+  shots are marked on the client that turned them, `BezorroTurnedShots`). At 60 defense in Expert a 160 hit now deals 137 instead
+  of 115.
+- **Never the same attack twice in a row** (user: "He also should never use the same attack twice in sequence"): the roll could
+  fall back to the parry when float rounding left part of it unspent, even right after a parry. Now it can only land on an attack
+  with weight, and the last one weighs nothing.
+- Proofs: `docs/media/2026-12-16_boss-bezorro-marked-dashes.gif` and `2026-12-16_boss-bezorro-marks.png`
+  (`tools/sim/update_0_46_0_sim.py`, a simulation). Balance: `docs/balance/bosses.csv` (Bezorro). Not tested in game.
+
+## 0.45.5 (2026-12-16)
+
+- The Fundamental Ruins open after the world defeats any one of the three mechanical bosses. Bezorro's Boss Checklist entry now appears at the first mechanical boss tier.
+
+## 0.45.4 (2026-12-16)
+
+- The Fundamental Ruins open after the world defeats the Destroyer, the Twins, and Skeletron Prime. The wards also block pylon arrivals until all three are defeated. Bezorro's Boss Checklist entry now appears after the mechanical bosses.
+
+## 0.45.3 (2026-12-16)
+
+- Boss Checklist masks secret encounter names and portraits until the character discovers the encounter. The Metal Cactus research record, touching the ruins' stone, and finding a Rainbow Mushroom reveal their respective entries. Prior character boss victories also count.
+
+## 0.45.2 (2026-12-16)
+
+- **Bezorro animation, wing, dodge, and intro polish** (user: "his wings should flap faster and be a bit more thiner like the
+  rhino beetle wings. his boddy needs some slight more movement so he does not seem to stiff (seamless boddy leaning and
+  position movements, no visual disruptions). Also parry a.d basic slashes have to come from his sheated sword in a diagonal
+  bottom -> up motion so it makes more sense. Ensure correct arm motion and no floaty unconnected limbs. when he kills the nagas
+  they cant just fade out but actualy dismenber like default enemies. his projectyle dodges also have to be flying dashes not
+  normal ground backsteps"):
+  - **Slender, rapid-flapping rhino-beetle hind-wings**: reshaped the hind-wings to a slender `3.6:1` veined rhinoceros-beetle
+    profile matching `RhinoBeetle` and accelerated the beat from an 18-tick cycle to an 8-tick 4-frame buzz (`WingFlapTicks = 2`,
+    and `1` tick/frame during burst dodge dashes; `0.00%` `Hover` flicker).
+  - **Fluid full-body motion & gap-proof IK arm chains**: added seamless torso leaning, knee flex, double-bob walk weight
+    transfer, shoulder/scabbard counter-swing, and aerial hover counter-pitch across the 49-frame rig (previous generator
+    archived in `art/bosses/bezorro/previous/make_bezorro_art_2026-12-16_v2.py`). Rebuilt drawn-sword arms as clamped 2-bone IK
+    shaded armor capsules with co-planar `sode` pauldrons and an automated connected-component gate verifying zero disconnected
+    pixels across `+-1` art-px parallax on every non-dissolve frame.
+  - **Diagonal `bottom -> up` sheath-draw parry and slashes**: `Windup` now coils low at the hip scabbard mouth (`koiguchi`),
+    `Parry` whips the blade diagonally upward out of the sheath (`Windup+1 -> ParrySweep -> Guard`), and basic/flurry slashes
+    (`Strike` and `Rising`) rip diagonally `bottom -> up` from the hip sheath with tip-locked upward crescent smears.
+  - **Winged flying-dash projectile dodges**: projectile dodges during downtime now snap open his carapace and hind-wings and
+    launch him into a 2D airborne flying dash (`FlyDodge`, `DodgeSpeed = 10`, `DodgeTicks = 14`) with violet afterimages instead
+    of a grounded hop, seamlessly continuing in hind-wing hover while airborne.
+  - **Naga intro dismemberment**: `KillHeralds` now strikes each herald Naga with directional knockback and broadcasts
+    `NetMessage.SendStrikeNPC` on dedicated servers so every client runs `NagaBase.HitEffect` and flings their `Head`, `Arm`, and
+    `Tail` gores and blood apart instead of vanishing or fading; `update_0_44_0_sim.py` now renders the real tumbling Naga gore
+    textures in `2026-12-16_boss-bezorro-intro.gif`. Not tested in game.
+
+## 0.45.1 (2026-12-16)
+
+- The Boss Checklist summon pages for Mechactus, Bezorro, and Fungimancer give a generic secret quest hint.
+- Boss Cursor can track Jaeger, the Sheriff, and Mechromancer when installed. Cogpunk's full bosses already use the boss head icons that Boss Cursor detects.
+
+## 0.45.0 (2026-12-16)
+
+- Boss Checklist lists all seven Cogpunk bosses, its three minibosses, and the Mech Army at their intended progression steps. Entries include localized encounter hints and use saved world defeats.
+
+## 0.44.1 (2026-12-16)
+
+- **Bezorro redrawn and re-animated at 1:1 scale** (user: "analize and perform a rework/improvement using the exact sprite that
+  i provide on this prompt as base model (mas identical as possible) then rebuild/update seamless animation sprites to match the
+  updated model ensuring quality and no visual disruptions or glitches. make sure to reinforce the cool motion aspect of the
+  attack animation like some impact frames"):
+  - **Base model rebuilt 1:1 from the user's reference** (`53 x 84` art px -> `106 x 168` in game, replacing the half-scale
+    `27 x 44` art-px reduction from `0.44.0`; previous generator archived in
+    `art/bosses/bezorro/previous/make_bezorro_art_2026-12-15_v1.py`): preserves every horn notch, gold crest inlay, fierce
+    glowing eye, 3-ribbed silver cuirass, 3-tiered studded teal `sode` pauldron, individual violet gauntlet fingers on hilt and
+    scabbard, partially-drawn `iaido` blade gleam, lilac `shimenawa` waist rope and hanging tassels, `kusazuri` tassets, round
+    knee guards, teal greaves, 3-clawed feet, and curved dark-violet beetle carapace.
+  - **Articulated 48-frame multiplane rig** (`280 x 280` cells in 7 columns -> `1972 x 1972` sheets across `_Far`, `_Wings`,
+    `_Shell`, `Bezorro`, `_Near`, and `_Glow`, rotated by 3x EPX edge-preserving transforms with zero blended colours and
+    clamped 2-bone IK legs): smooth 6-frame `Idle` breathing (`0.00%` loop flicker), 8-frame planted `Walk` (`WalkStep = 6`),
+    6-frame `Hover` with dual veined translucent beetle hind-wings under the lifted carapace, deep `Crouch`, two-handed `morote`
+    `Guard` and `Charge`, seamless scabbard-aligned `noto` `Sheathe`, staggered `Stun`, one-knee samurai `Kneel` on his planted
+    katana, and 6-frame bottom-to-top light `Dissolve`.
+  - **Attack impact frames and motion smears**: 2-stage overhead `Jodan` `Windup` with pre-strike eye glint, tip-locked
+    124-degree razor-white and violet crescent smear + blade-tip star flash on `Strike` (`strike0 -> strike1 -> follow`),
+    114-degree upward reverse-cut crescent smear on `Rising` (`rising0 -> rising1`), supersonic piercing V-shock cone on `Dash`
+    (`dash0 -> dash1`), and horizontal anime cut-wake flash on `PostSlash` (`postslash0 -> postslash1`).
+  - **Companion visuals and hurtbox**: `BezorroShield.png` enlarged to `156 x 200` and `BezorroRift.png` to `76 x 180` to fit
+    the 1:1 boss silhouette; `BezorroSlash.png` and `Bezorro_Head_Boss.png` sharpened to match; body hurtbox matched to the
+    armored body (`48 x 114`, excluding horns and outstretched blade) and Bestiary framing scaled (`0.56` / `0.72`). Gameplay
+    stats, damage, life, AI timings, and netcode unchanged.
+  - Checks: `check_sprite` passes on all 13 PNGs; `check_flicker` `0.00%` on `Idle`, `0.30%` max (`0.05%` mean) on `Walk`,
+    `0.06%` max on `Hover`; `check_detail`, `check_hitboxes`, `check_boss_loot`, and `dotnet msbuild` all pass cleanly.
+    Outdated `2026-12-15_boss-bezorro-*` proofs replaced by `docs/media/2026-12-16_boss-bezorro-{sprite.png,intro.gif,moves.gif,attacks.gif,shield.gif,death.gif}`. Not tested in game.
+
 ## 0.44.0 (2026-12-15)
 
 A new boss, the Fundamental Ruins' guardian, and three changes (user, 2026-12-15).

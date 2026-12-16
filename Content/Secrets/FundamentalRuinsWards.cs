@@ -1,7 +1,5 @@
 using System;
 using System.IO;
-using Cogpunk.Content.Bosses.Fungimancer;
-using Cogpunk.Content.Bosses.Mechactus;
 using Cogpunk.Content.Secrets.Generation;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Networking;
@@ -20,11 +18,8 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
-	/// The Fundamental Ruins' entrance wards (0.28.0, user, 2026-12-08: "make so the fundamental ruins are a hard mode intended
-	/// place now, add a shader light (cool repel effect) forcefield that blocks the entrances until a hardmode boss is
-	/// killed"). A curtain of aether light stands in each of the ruins' two entrances (the map's <c>E</c> cells, <see
-	/// cref="FundamentalRuinsLayout"/>) while <see cref="Up"/>: until a Hardmode guardian is down in the world (<see
-	/// cref="HardmodeGuardianDown"/>), then they fall for good (a shatter for whoever saw them stand, a line in the chat).
+	/// A curtain of aether light stands in each of the Fundamental Ruins' two entrances until the world defeats its first
+	/// mechanical boss (<see cref="AnyMechanicalBossDefeated"/>). Both wards then shatter.
 	/// <para><b>Blocking</b>: the ruins' bricks can't be mined or blown up, so the entrances are the only ways in. A player
 	/// coming in through one is thrown back out (<see cref="TryRepel"/>: the owner's client, where vanilla moves players;
 	/// the bounce reaches the others with the position), hooks let go, with a ripple of light where they touched it (sent to
@@ -55,18 +50,15 @@ namespace Cogpunk.Content.Secrets
 		private static bool checkedOnce, wasUp;                  // the server (or a single player): the last tick's state
 		private static uint saidAt;                              // the toucher's client: when the ward last said why
 		public const int SayEveryTicks = 120;
+		internal const string RequirementMessageKey = "Mods.Cogpunk.Secrets.RuinsWardSay";
 
 		public static readonly SoundStyle Zap = SoundID.Item93 with { Pitch = 0.35f, Volume = 0.55f, MaxInstances = 2 };
 
-		/// <summary>A Hardmode guardian is down in this world: vanilla's Hardmode bosses (Queen Slime, a mechanical boss,
-		/// Plantera, Golem, Duke Fishron, the Empress of Light, the Lunatic Cultist, Moon Lord) or Cogpunk's (Mechactus, the
-		/// Fungimancer). World flags, sent with the world data: every side agrees.</summary>
-		public static bool HardmodeGuardianDown => NPC.downedQueenSlime || NPC.downedMechBossAny || NPC.downedPlantBoss || NPC.downedGolemBoss
-			|| NPC.downedFishron || NPC.downedEmpressOfLight || NPC.downedAncientCultist || NPC.downedMoonlord || MechactusSystem.Downed
-			|| FungimancerSystem.Downed;
+		/// <summary>The Destroyer, the Twins or Skeletron Prime has fallen in this world.</summary>
+		public static bool AnyMechanicalBossDefeated => NPC.downedMechBoss1 || NPC.downedMechBoss2 || NPC.downedMechBoss3;
 
-		/// <summary>The wards stand: the ruins are in this world and no Hardmode guardian has fallen.</summary>
-		public static bool Up => FundamentalRuinsSystem.Exists && !HardmodeGuardianDown;
+		/// <summary>The wards stand until the world's first mechanical boss defeat.</summary>
+		public static bool Up => FundamentalRuinsSystem.Exists && !AnyMechanicalBossDefeated;
 
 		public override void Load() {
 			if (!Main.dedServ && ModContent.HasAsset("Cogpunk/Assets/Effects/RuinsWard")) {
@@ -192,7 +184,7 @@ namespace Cogpunk.Content.Secrets
 			if (local && Main.GameUpdateCount - saidAt >= SayEveryTicks) {
 				saidAt = Main.GameUpdateCount;
 				CombatText.NewText(new Rectangle((int)at.X - 30, (int)at.Y - 40, 60, 20), new Color(198, 189, 255),
-					Language.GetTextValue("Mods.Cogpunk.Secrets.RuinsWardSay"));
+					Language.GetTextValue(RequirementMessageKey));
 			}
 		}
 

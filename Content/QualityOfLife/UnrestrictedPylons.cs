@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Cogpunk.Content.Secrets;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Hooks;
 using Microsoft.Xna.Framework;
@@ -44,6 +45,12 @@ namespace Cogpunk.Content.QualityOfLife
 
 		public override void PostValidTeleportCheck(TeleportPylonInfo destinationPylonInfo, TeleportPylonInfo nearbyPylonInfo,
 			ref bool destinationPylonValid, ref bool validNearbyPylonFound, ref string errorKey) {
+			// Pylon arrivals follow the same progression requirement as the ruins' entrances.
+			if (FundamentalRuinsWards.Up && IsRuinsPylon(destinationPylonInfo)) {
+				destinationPylonValid = false;
+				errorKey = FundamentalRuinsWards.RequirementMessageKey;
+				return;
+			}
 			if (!Active || validNearbyPylonFound) {
 				return;
 			}
@@ -51,6 +58,12 @@ namespace Cogpunk.Content.QualityOfLife
 			if (!destinationPylonValid) {
 				errorKey = DestinationError(destinationPylonInfo);
 			}
+		}
+
+		private static bool IsRuinsPylon(TeleportPylonInfo info) {
+			int x = info.PositionInTiles.X, y = info.PositionInTiles.Y;
+			return FundamentalRuinsSystem.ContainsTile(new Point(x, y))
+				|| FundamentalRuinsSystem.ContainsTile(new Point(x + 1, y + 2));
 		}
 
 		/// <summary>The first destination rule that fails, in vanilla's order (decompiled

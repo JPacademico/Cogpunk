@@ -14,17 +14,23 @@ namespace Cogpunk.Core.Systems
 	/// two of its updates a held entity is drawn where its last step would have taken it by now (<see
 	/// cref="Visuals.SlowMotionSmoothing"/>, clients only), so it glides instead of jumping every few frames.</para>
 	/// The tick-skipping lives in <see cref="Hooks.SlowMotionHooks"/> (<see cref="ShouldUpdate"/>); projectiles in
-	/// <see cref="CogpunkSets.IgnoresSlowMotion"/> keep full speed (the effect that started it).
+	/// <see cref="CogpunkSets.IgnoresSlowMotion"/> keep full speed (the effect that started it), and so does an NPC that
+	/// renews its exemption every tick (<see cref="ExemptNPC"/>: Bezorro while he marks his dashes, 0.46.0).
 	/// <para>Nothing can stick: every length is capped at <see cref="MaxTicks"/>, counted down every world tick
 	/// before anything updates (<c>PreUpdatePlayers</c>, the first hook of <c>Main.DoUpdateInWorld</c>, decompiled),
 	/// everything is cleared with the world, a new world-wide one is refused while one runs or for <see
-	/// cref="Refractory"/> ticks after it, and zones are a fixed array (a full array refuses a new zone).</para>
+	/// cref="Refractory"/> ticks after it, and zones are a fixed array (a full array refuses a new zone). An
+	/// exemption lasts at most <see cref="MaxExemptTicks"/> ticks past its last renewal, in a fixed array too.</para>
 	/// </summary>
 	public sealed class SlowMotion : ModSystem
 	{
-		public const int MaxTicks = 60;
+		/// <summary>The longest slow motion: 90 ticks since 0.46.0 (Bezorro's marked dashes, user, 2026-12-16: "a 1.5 second slow
+		/// mo"); every other caller asks for 60 or less.</summary>
+		public const int MaxTicks = 90;
 		public const int Refractory = 60;
 		public const int MaxZones = 4;
+		public const int MaxExempt = 4;
+		public const int MaxExemptTicks = 4;
 		/// <summary>The zones' slowest speed: 80% slower, the same as the Metal Wrench's (Cogpunk's slow motion).</summary>
 		public const float ZoneSpeed = 0.2f;
 		/// <summary>Real ticks from full speed down to the slowest (a quick drop).</summary>
@@ -47,6 +53,10 @@ namespace Cogpunk.Core.Systems
 		private static readonly bool[] zoneUpdate = new bool[MaxZones];      // its entities update this tick
 		private static bool zonesOn;                                         // any zone applies this tick
 		private static bool worldOn;                                         // the world-wide one applies this tick
+
+		// the NPCs that keep full speed (their slot, and the world tick their exemption runs out)
+		private static readonly int[] exemptNpc = { -1, -1, -1, -1 };
+		private static readonly uint[] exemptUntil = new uint[MaxExempt];
 
 		/// <summary>False on a tick where every entity holds still (read by the hooks).</summary>
 		public static bool UpdateThisTick { get; private set; } = true;
@@ -200,6 +210,64 @@ namespace Cogpunk.Core.Systems
 		}
 
 		/// <summary>
+		/// NPC <paramref name="whoAmI"/> keeps full speed through every slow motion for the next <paramref name="ticks"/> world
+		/// ticks (at most <see cref="MaxExemptTicks"/>). Call it every tick it should hold, from the NPC's own update on every
+		/// side: an exempt NPC updates, so it can renew it, and an exemption nobody renews runs out by itself (a dead or reused
+		/// slot keeps nothing). A full array refuses a new one (the NPC is then slowed like the rest, never a crash).
+		/// </summary>
+		public static void ExemptNPC(int whoAmI, int ticks) {
+			if (whoAmI < 0 || whoAmI >= Main.maxNPCs || ticks <= 0) {
+				return;
+			}
+			uint now = Main.GameUpdateCount;
+			uint until = now + (uint)Math.Min(ticks, MaxExemptTicks);
+			int free = -1;
+			for (int k = 0; k < MaxExempt; k++) {
+				if (exemptNpc[k] == whoAmI) {
+					exemptUntil[k] = until;
+					return;
+				}
+				if (free < 0 && (exemptNpc[k] < 0 || exemptUntil[k] <= now)) {
+					free = k;
+				}
+			}
+			if (free >= 0) {
+				exemptNpc[free] = whoAmI;
+				exemptUntil[free] = until;
+			}
+		}
+
+		/// <summary>
+		/// How fast time runs this tick for something whose centre is at <paramref name="position"/>: 1 at full speed, the
+		/// world-wide slow motion's or the zone's current speed otherwise (the slower of the two). An exempt NPC that should
+		/// still look slowed advances its animation clock by this (Bezorro's draw stance while he marks, 0.47.0).
+		/// </summary>
+		public static float SpeedAt(Vector2 position) {
+			float speed = 1f;
+			if (worldOn) {
+				speed = Math.Min(speed, Speed(Math.Max(0, age - 1), length, slowest));
+			}
+			if (zonesOn) {
+				int k = ZoneAt(position);
+				if (k >= 0) {
+					speed = Math.Min(speed, Speed(Math.Max(0, zoneAge[k] - 1), zoneLength[k], ZoneSpeed));
+				}
+			}
+			return speed;
+		}
+
+		/// <summary>Does NPC <paramref name="whoAmI"/> keep full speed this tick (<see cref="ExemptNPC"/>)?</summary>
+		public static bool IsExemptNPC(int whoAmI) {
+			uint now = Main.GameUpdateCount;
+			for (int k = 0; k < MaxExempt; k++) {
+				if (exemptNpc[k] == whoAmI && now < exemptUntil[k]) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// <summary>
 		/// How far (0.1 of a step) an entity at <paramref name="position"/> is from its last update towards its next
 		/// one while a slow motion holds it (0: it updates every tick). The drawn glide moves it this much of its last
 		/// step.
@@ -283,6 +351,10 @@ namespace Cogpunk.Core.Systems
 				zoneUpdate[k] = true;
 			}
 			zonesOn = false;
+			for (int k = 0; k < MaxExempt; k++) {
+				exemptNpc[k] = -1;
+				exemptUntil[k] = 0;
+			}
 		}
 
 		public override void ClearWorld() => Clear();

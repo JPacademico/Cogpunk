@@ -39,7 +39,7 @@ ENEMIES = [
     ("Splasher", "Content/Rain/NPCs"), ("DeliveryDrone", "Content/Scrap/NPCs"), ("CrystalLizard", "Content/Underground/NPCs"),
     ("Driller", "Content/Underground/NPCs"), ("PuxaFrango", "Content/Underground/NPCs"), ("DragoneteMiudo", "Content/Underworld/NPCs"),
     ("Boombat", "Content/Underground/NPCs"), ("NagaMage", "Content/Secrets/Nagas"), ("NagaRaider", "Content/Secrets/Nagas"),
-    ("ArmoredBeetle", "Content/Secrets/Ruins/NPCs"),
+    ("ArmoredBeetle", "Content/Secrets/Ruins/NPCs"), ("CogCultist", "Content/CogCultists/NPCs"),
 ]
 
 

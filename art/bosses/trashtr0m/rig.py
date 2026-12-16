@@ -83,6 +83,8 @@ RAMP = {
     # Naga scale (2026-12-12, 0.37.0, the user's Naga reference): a dusky mauve-brown the palette lacked (plum is too dark and
     # purple, hide too orange, rogue too blue); plum-cool shadows warming to a rose-tan top.
     "nagascale": [(30, 16, 24), (48, 26, 36), (66, 38, 50), (84, 52, 62), (104, 66, 76), (124, 84, 90), (148, 106, 106)],
+    # 0.47.0: the Emperor Scorpion's glossy black chitin, a teal sheen in its light end (violet-black to sea-glass)
+    "emperor": [(14, 12, 24), (20, 20, 34), (26, 30, 46), (32, 40, 56), (38, 52, 66), (46, 64, 76), (58, 82, 90), (78, 108, 112), (118, 150, 150), (178, 206, 200)],
 }
 WHITE = RAMP["steam"][3]
 COLOR_INDEX = {}

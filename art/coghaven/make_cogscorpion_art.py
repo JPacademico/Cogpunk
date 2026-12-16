@@ -26,10 +26,16 @@ head, claws and tail through the pose's own scale (so their shading and plates s
 stride by hand; the limbs keep their widths and the stamps their sizes (so it stays as readable). The full-size version
 is in previous/make_cogscorpion_art_2026-11-26.py.
 
+2026-12-16 (0.47.0, user: "the infernal elite scorpion should have a darker color (so it looks like a emperor scorpion)"):
+--emperor writes the Emperor Scorpion's own sheets, the same frames recoloured: the bronze (gilt) in black chitin with a teal
+sheen (the new emperor ramp, step for step, so every plate, seam and rivet keeps its shading), the steel legs a step or two
+darker, the red lacquer, the jade and the glow as they are.
+
 Outputs:
     Content/Coghaven/NPCs/Cogscorpion.png, _Far.png, _Near.png, _Glow.png   grid sheets
     Content/Coghaven/NPCs/CogscorpionRigData.cs   cells, origin, frames, the walk's step, the sting (from the origin, facing left)
     Content/Coghaven/Gores/Cogscorpion_GoreTail.png, _GoreClaw.png, _GoreBody.png
+    --emperor: Content/Secrets/Wanted/EmperorScorpion.png, _Far, _Near, _Glow, Gores/EmperorScorpion_Gore*.png
 """
 import argparse
 import math
@@ -326,6 +332,35 @@ def export_all():
         export(im, OUT + "Gores/" + name + ".png")
 
 
+# --- the Emperor Scorpion (0.47.0) ---------------------------------------------------------------------------------------
+EMPEROR_DIR = "Content/Secrets/Wanted/"
+EM = RAMP["emperor"]
+EMPEROR_COLOURS = {G[i]: EM[i] for i in range(len(G))}
+EMPEROR_COLOURS.update({ST[i]: ST[j] for i, j in enumerate((0, 0, 0, 1, 1, 2, 3, 4, 6))})
+
+
+def emperor(im):
+    """The same pixels, the bronze turned to black chitin step for step and the steel darker (a recolour: nothing moves)."""
+    im = im.copy()
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            c = px[x, y]
+            if c[3] and c[:3] in EMPEROR_COLOURS:
+                px[x, y] = EMPEROR_COLOURS[c[:3]] + (c[3],)
+    return im
+
+
+def export_emperor():
+    frames = [frame(p) for _, p in FRAMES]
+    cell = fit_cell([fr[:3] for fr in frames])
+    for suffix, idx in (("_Far", 0), ("", 1), ("_Near", 2)):
+        export(emperor(grid_layer([fr[idx] for fr in frames], cell)), EMPEROR_DIR + "EmperorScorpion%s.png" % suffix)
+    export(emperor(grid_layer([fr[3] for fr in frames], cell, glow=True)), EMPEROR_DIR + "EmperorScorpion_Glow.png")
+    for name, im in gores().items():
+        export(emperor(im), EMPEROR_DIR + "Gores/" + name.replace("Cogscorpion", "EmperorScorpion") + ".png")
+
+
 def preview(path, scale=4):
     cw, ch = 72, 48
     cols = 6
@@ -347,8 +382,11 @@ def preview(path, scale=4):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview")
+    ap.add_argument("--emperor", action="store_true", help="write only the Emperor Scorpion's recoloured sheets and gores")
     a = ap.parse_args()
     if a.preview:
         preview(a.preview)
+    elif a.emperor:
+        export_emperor()
     else:
         export_all()

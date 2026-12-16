@@ -182,6 +182,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public const int HitboxWidth = R.BodyRight - R.BodyLeft, HitboxHeight = -R.BodyTop;
 
 		public override void SetDefaults() {
+			NPC.BossBar = ModContent.GetInstance<BossBars.FungimancerBossBar>();          // 0.47.0: Cogpunk's boss bar in its colours
 			NPC.width = HitboxWidth;
 			NPC.height = HitboxHeight;
 			NPC.lifeMax = ExpertStats.Base(ExpertLife);

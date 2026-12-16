@@ -318,7 +318,7 @@ The structure was chosen after comparing Calamity (type-based, 60+ top-level fol
 - **A projectile that never moves turns back to the right** (the Jade Cursed Glaives' slash, 0.2.3): after `AI` vanilla sets `direction = velocity.X < 0f ? -1 : 1` for every projectile whose `AutomaticallyChangesDirection()` holds (decompiled `Projectile.Update`; aiStyle 0 and -1 included), so a held projectile with zero velocity is forced to face right after its AI turned it left. Set `Projectile.manualDirectionChange = true` in `SetDefaults`, or draw and hit from the projectile's own synced state, never from `Projectile.direction` alone.
 - **Animated held guns** (the Cog-launcher, 2026-11-05b): `Item.noUseGraphic = true` (vanilla then draws nothing) and a `PlayerDrawLayer` after `HeldItem` that draws the frame for the use's progress with vanilla's own gun transform (decompiled `DrawPlayer_27_HeldItem` useStyle 5 + `Main.DrawPlayerItemPos`: at `ItemLocation + (0, H/2 + gravDir * HoldoutOffset.Y)`, origin `(-HoldoutOffset.X, H/2)` or `(W + HoldoutOffset.X, H/2)` facing left, `itemRotation`, the item scale, `drawInfo.itemEffect`). The item texture stays the inventory look; every client draws every player's from the synced use.
 - **Parries** (the Metal Wrench, 2026-10-30): the guard starts in `ModPlayer.PreItemCheck` on a right click under vanilla's own right-click checks (decompiled `ItemCheck_ManageRightClickFeatures`: not over UI, no tile/NPC interaction, a fresh press; then `Main.mouseRightRelease = false`), so no item use shows; the window is the owner's, a held projectile shows it to everyone (`SetCompositeArmFront` + `GetFrontHandPosition`). The block is `ModPlayer.FreeDodge` (vanilla asks only the hit player's client, before every dodgeable hit), filtered to NPC or hostile-projectile sources, then vanilla's 40-tick hurt immunity so the same enemy can't land a tick later. State other clients should see rides on buffs (vanilla sends the local player's buff list when it changes) and on owner-spawned effect projectiles.
-- **Slow motion** (`Core/Systems/SlowMotion`, 2026-10-30): `SlowMotion.Start(ticks, speed)` holds every player, NPC, projectile, item, gore and dust back to `speed` (one update in five at 0.2) through the `On_` detours in `Core/Hooks/SlowMotionHooks`; capped at 60 ticks, a 60-tick refractory, cleared with the world. Start it from something every side runs (an owner-spawned projectile's first update: the server and every client then start their own), and put that projectile in `CogpunkSets.IgnoresSlowMotion` so its flash keeps full speed.
+- **Slow motion** (`Core/Systems/SlowMotion`, 2026-10-30): `SlowMotion.Start(ticks, speed)` holds every player, NPC, projectile, item, gore and dust back to `speed` (one update in five at 0.2) through the `On_` detours in `Core/Hooks/SlowMotionHooks`; capped at `MaxTicks` (90 since 0.46.0; every caller but Bezorro's marked dashes asks for 60 or less), a 60-tick refractory, cleared with the world. Start it from something every side runs (an owner-spawned projectile's first update: the server and every client then start their own), and put that projectile in `CogpunkSets.IgnoresSlowMotion` so its flash keeps full speed.
 - **Debuffs on enemies with a slow** (the Tar Plague, 2026-10-30): the damage through vanilla's DoT path (`GlobalNPC.UpdateLifeRegen`: `lifeRegen` -2 per life a second, `damage` = the chunk size, decompiled `NPC.UpdateNPC_BuffApplyDOTs`), the slow through `NPCHaste.ApplySlow` (half a step back after the AI; bosses, worms and NPCs counted as bosses refuse it; `SelfHasting` NPCs read the combined `FactorOf`). A ground hazard that applies it (the Tar Stain) runs on the owner's client and re-applies only when the buff is nearly out (one buff packet a second at most). Player weapons inflict the Tar Plague through `TarPlague.InflictOn(npc, player, ticks)` (2026-11-03), which adds the wearer's `TarPlayer.PlagueBonusTicks` (the Tyrant set's +1.5 s), never `AddBuff` directly.
 - **Whips** (the Tar Whip, 2026-11-03; ExampleMod 1.4.4 `ExampleWhip`/`ExampleWhipProjectile`/`ExampleWhipDebuff`): `Item.DefaultToWhip(projectile, damage, knockback, shootSpeed)` + `MeleePrefix() => true`; the lash sets `ProjectileID.Sets.IsAWhip` and `Projectile.DefaultToWhip()` with `WhipSettings` (vanilla's AI 165 and collision do the rest); `OnHitNPC` adds the tag buff (`BuffID.Sets.IsATagBuff`), sets `MinionAttackTargetNPC` and applies the multihit penalty to `Projectile.damage`; a `GlobalNPC.ModifyHitByProjectile` adds the tag's `FlatBonusDamage` for `IsMinionOrSentryRelated` projectiles. Draw from `Projectile.FillWhipControlPoints` into one static reused list (D1). Whip speed is the attack speed of `DamageClass.SummonMeleeSpeed` (vanilla's `summonerWeaponSpeedBonus`).
 - **Right-click state other clients must see** (the Firesaw's fire, 2026-11-10): vanilla sets `Player.altFunctionUse` only for the local player and never sends it (decompiled `ItemCheck_ManageRightClickFeatures`), so the owner spawns a harmless projectile as a mark in `Shoot` (no damage, no tiles, it rides the hand and dies with the use) and every client reads `player.ownedProjectileCounts[mark] > 0` (kept for every player, `Player.UpdateProjectileCaches`).
@@ -725,6 +725,78 @@ When the user hands over a sprite ("just resize to match terraria but keep the d
   speed / turn across (6 px a tick at 0.026 rad: about 14 tiles), and a player who crosses its line inside that circle gets past
   it. The server bursts it on overlap (vanilla never ends a hostile projectile on a player hit) and resends it every 15 ticks,
   since its path follows the target.
+
+### 3.23 The 0.46.0 batch's systems (2026-12-16)
+
+- **An NPC that keeps full speed in a slow motion** (Bezorro while he marks his dashes: he is the one who slowed it):
+  `SlowMotion.ExemptNPC(whoAmI, ticks)`, called every tick from the NPC's own update on every side. An exempt NPC updates, so it
+  renews itself, and an exemption nobody renews runs out within `MaxExemptTicks` (a dead or reused slot keeps nothing; 4 slots,
+  a full array refuses). `SlowMotionHooks.SkipNPC` notes no glide step for it, so it is drawn where it is. Its own timer then
+  counts real ticks, so its attack's timing doesn't depend on the slow motion running on that side. Keep the exemption a few ticks
+  into the next phase: a client's own zone can end a tick or two after the server's.
+- **A sequence of marks laid out on the server** (the marked dashes): the points go into the synced path (ExtraAI) one at a time,
+  each with `netUpdate`; clients time each mark's stamp from the phase timer and play its sound when they first see it arrive
+  (a per-client count, reset as the phase starts), so latency never repeats or drops one. A spot is picked by scoring a fixed set
+  of clipped candidates (spread from the earlier points, the stroke hitting the player where they stand, no wall shortfall, no
+  doubling back, a little randomness): a bounded search that gives a new shape every time without overlapping numbers.
+- **A dash that cuts with the whole body** (`BezorroCut.SweepHits`): the leg against the target's box grown by the dasher's
+  half-size (a slab test: exact, O(1)). A body much taller than a player can't pass through a standing player's middle (it
+  would dip into the floor), so a thin line round its centre misses players who stand still; its sweep doesn't. Draw the telegraph
+  as that sweep (`Bezorro.SweepBand`: as wide as the body across the leg, past both ends by its reach along it).
+- **Hits that ignore part of a player's defense**: `Player.HurtModifiers.ScalingArmorPenetration` (decompiled `GetDamage`:
+  defense x the clamped share comes off before the mode's defense effectiveness), added in every hit hook of the attacker
+  (`ModNPC.ModifyHitPlayer` for contact, `ModProjectile.ModifyHitPlayer` for each of its projectiles). A shot an NPC turns back
+  (a reflection) stays the player's own projectile type: mark it on the client that turned it (`BezorroTurnedShots`: by slot,
+  type and a time limit; vanilla clears `reflected` in `SetDefaults`) and pierce in `ModPlayer.ModifyHitByProjectile`, since it
+  flies back at that client's player and vanilla tests a hostile shot against the local player only.
+- **Never the same attack twice** (user: "He also should never use the same attack twice in sequence"): the last attack weighs 0,
+  and the roll can only land on an attack with weight (the last candidate keeps the pick when float rounding leaves part of the
+  roll unspent). A fallback of "attack 0" breaks the rule whenever attack 0 was the last one.
+
+### 3.24 The 0.47.0 batch's systems (2026-12-16)
+
+- **Boss health bars** (`Core/UI/CogpunkBossBar`, `Content/Bosses/BossBars`, `art/ui/make_boss_bars.py`; user: "make custom
+  stylized health bars for the mod bosses (like some mods do). Not convoluted."): a `ModBossBar` per boss whose texture keeps
+  vanilla's layout, so tModLoader's own fancy bar draws it (decompiled `BossBarLoader.DrawFancyBar_TML`): 516 x 348, six 58 px
+  frames, no gaps. Frame 0 is the housing, drawn over the fluid with the bar's inside left clear. Frames 1 and 2 are the fluid's
+  tip and strip (2 px wide at (32, 24), 22 tall, the strip stretched to the life). Frame 3 is the background (drawn at 20%), and
+  frames 4 and 5 are the shield's tip and strip. The icon is centred at (17, 34) and drawn last. `ModBossBar`'s own icon
+  fallback is `NpcHead[0]`, the Guide, so the base class keeps the boss's head index from `ModifyInfo` and returns
+  `NpcHeadBoss[index]`. A boss that implements `IBossBarInfo` can hide its bar (an intro) or show a shield over its life. A new
+  boss: a line in `make_boss_bars.py`'s `BOSSES` (five palette colours, dark to light), a sealed subclass in
+  `CogpunkBossBars.cs`, and `NPC.BossBar = ModContent.GetInstance<...>()` in its SetDefaults.
+- **An exempt NPC that still looks slowed**: its logic keeps full speed (`SlowMotion.ExemptNPC`), its animation runs on its own
+  clock advanced by `SlowMotion.SpeedAt(centre)` each update (1 at full speed, the zone's or the world's current speed
+  otherwise). Drive idle, flap and stance frames from that clock rather than `Main.GameUpdateCount`: when a slow motion holds the
+  NPC, the clock stops with it, where a game-clock cycle kept beating at full speed.
+- **A recoloured variant of a generated enemy** (the Emperor Scorpion, `make_cogscorpion_art.py --emperor`): the same frames,
+  each colour of one ramp mapped to the same step of another, written to the variant's own sheets and gores (same cells, so the
+  base's RigData serves both). The subclass points `Texture` at them and overrides the sheet properties and `LoadSheets` with its
+  own static fields: the base's `LoadSheets` writes the base's statics from `Texture`, which would hand the variant's sheets to
+  the base. Verify that no colour of the old ramp is left, and compare `check_flicker.py` with the base's result.
+
+### 3.25 The 0.50.0 batch's systems (2026-12-16)
+
+- **An enemy that always spawns in a group** (the Cog Cultists, `CogCultistVariant.SpawnNPC`; user: "allways spawn in 2"):
+  override `ModNPC.SpawnNPC(tileX, tileY)`. Vanilla calls it instead of its own `NPC.NewNPC` for natural spawns only, on the
+  server (decompiled `NPC.SpawnNPC`: it then reads the returned index, so return `Main.maxNPCs` for "nothing spawned", and syncs
+  it). Spawn the first through `SafeSpawn.TryNewNPC` at `(tileX * 16 + 8, tileY * 16)` (on top of the ground tile), then each
+  partner on a floor found by a bounded search with `TileSafety` at the edit margin. Statues, commands and other mods' spawns
+  never come through it, so a group can't chain. A partner's spawn still counts against `maxSpawns`, which is fine.
+- **Variants that wear another generator's body** (`art/cogcultists/make_cog_cultist_variants.py`): import the body's
+  generator, never edit it. Re-render its poses through its own `render_frame`, then draw the weapon after its finishing pass,
+  in the weapon's own space, and stamp the hand back over the grip. Thin props (a bow, a string, an arrow) push
+  `check_detail.py`'s thin-pixel share past 3%: thicken the riser and the fletching, and give the arrow a broadhead barb.
+  Re-run the variant generator whenever the body's changes. Code that must live beside another agent's file goes in a sibling
+  base (`CogCultistVariant : GridWalkerNPC`), not a subclass of it: that class's private state (the worship cog's fade) and its
+  shared statics (`LoadSheets` writes them from `Texture`) don't survive a subclass.
+- **A prototype that never spawns is kept out of the bestiary**: set `NPCID.Sets.NPCBestiaryDrawOffset[type] = new() { Hide =
+  true }` in a `ModSystem.PostSetupContent`, which runs before tModLoader builds the bestiary (decompiled `ModContent.Load`).
+- **A shared banner for related enemies**: set `Banner` to the main enemy's type and `BannerItem` to its banner item in each
+  variant's `SetDefaults`. Kills count towards one banner, and its buff covers them all. `EnemyBanners.SetBanner` only sets
+  each enemy's own banner by exact name.
+- **Hostile projectiles pass the player they hit**: vanilla spends `penetrate` only for a few hostile types (decompiled
+  `Projectile.Damage`). An arrow that should vanish on a hit has to do it itself; the Cultist Arrow keeps vanilla's behaviour.
 
 ### 3.8 Ready for the 1.4.5 port
 Prefer public tModLoader hooks. IL edits, `On_` detours and reflection on vanilla internals are a last resort. If you must use one, put it in `Core/Hooks/` with a comment saying why and which vanilla method it touches.

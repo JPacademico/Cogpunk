@@ -84,6 +84,11 @@ namespace Cogpunk.Content.Bosses.Bezorro.Projectiles
 			return false;
 		}
 
+		/// <summary>Like every hit of his, it ignores half the defense (<see cref="Bezorro.Pierce"/>).</summary>
+		public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers) {
+			Bezorro.Pierce(ref modifiers);
+		}
+
 		public override bool OnTileCollide(Vector2 oldVelocity) {
 			if (!Main.dedServ) {
 				SoundEngine.PlaySound(SoundID.Item10 with { Pitch = 0.4f, Volume = 0.5f, MaxInstances = 4 }, Projectile.Center);

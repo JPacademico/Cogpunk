@@ -133,7 +133,7 @@ namespace Cogpunk.Content.Secrets
 		public override bool RightClick(int i, int j) {
 			int style = StyleAt(i, j, out int left, out int top);
 			// research: touching a stone, sealed or not, opens the Mystery of the Past's tab
-			Main.LocalPlayer.GetModPlayer<Content.Research.ResearchPlayer>().TouchStone();
+			Main.LocalPlayer.GetModPlayer<Content.Research.ResearchPlayer>().TouchStone(style);
 			if (FundamentalStones.Sealed(style)) {
 				// 0.44.0: the ruins' sealed stone wakes its guardian (Bezorro) instead of humming back
 				if (style == FundamentalStones.Ruins && Bosses.Bezorro.BezorroSummon.RequestFromStone(Main.LocalPlayer, left, top)) {

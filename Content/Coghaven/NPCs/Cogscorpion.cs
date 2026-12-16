@@ -50,6 +50,12 @@ namespace Cogpunk.Content.Coghaven.NPCs
 
 		protected override float GlowStrength => 0.8f;
 
+		/// <summary>The gores it falls apart into (the Emperor Scorpion has its own, in its black chitin).</summary>
+		protected virtual string[] DeathGores => GoreNames;
+
+		/// <summary>The dust its plates shed when struck.</summary>
+		protected virtual int PlateDust => DustID.Copper;
+
 		protected override void LoadSheets() {
 			far = DepthLayers.RequestOptional(Texture + "_Far");
 			near = DepthLayers.RequestOptional(Texture + "_Near");
@@ -134,13 +140,14 @@ namespace Cogpunk.Content.Coghaven.NPCs
 			}
 			int count = NPC.life > 0 ? 3 : 16;
 			for (int i = 0; i < count; i++) {
-				SafeSpawn.TryNewDust(NPC.position, NPC.width, NPC.height, i % 3 == 0 ? DustID.GemEmerald : DustID.Copper, out _);
+				SafeSpawn.TryNewDust(NPC.position, NPC.width, NPC.height, i % 3 == 0 ? DustID.GemEmerald : PlateDust, out _);
 			}
 			if (NPC.life > 0) {
 				return;
 			}
-			for (int i = 0; i < GoreNames.Length; i++) {
-				if (Mod.TryFind(GoreNames[i], out ModGore gore)) {
+			string[] gores = DeathGores;
+			for (int i = 0; i < gores.Length; i++) {
+				if (Mod.TryFind(gores[i], out ModGore gore)) {
 					SafeSpawn.TryNewGore(NPC.GetSource_Death(), NPC.Center, NPC.velocity * 0.4f + Main.rand.NextVector2Circular(3f, 3f), gore.Type, out _);
 				}
 			}

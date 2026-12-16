@@ -200,10 +200,14 @@ namespace Cogpunk.Content.Secrets.Nagas
 				return;
 			}
 			NagaEffects.Departure(NPC.Center, NPC.width, NPC.height);
-			foreach (string piece in GorePieces) {
-				if (Mod.TryFind(Name + "_Gore" + piece, out ModGore gore)) {
-					SafeSpawn.TryNewGore(NPC.GetSource_Death(), NPC.position + new Vector2(Main.rand.Next(NPC.width), Main.rand.Next(NPC.height / 2)),
-						NPC.velocity * 0.4f + Main.rand.NextVector2Circular(3f, 3f), gore.Type, out _);
+			float dir = hit.HitDirection != 0 ? hit.HitDirection : -NPC.direction;
+			for (int k = 0; k < GorePieces.Length; k++) {
+				if (Mod.TryFind(Name + "_Gore" + GorePieces[k], out ModGore gore)) {
+					Vector2 at = NPC.position + new Vector2(NPC.width * 0.3f, k == 0 ? 6f : (k == 1 ? NPC.height * 0.36f : NPC.height * 0.68f));
+					Vector2 vel = NPC.velocity * 0.35f + new Vector2(
+						dir * (k == 0 ? 2.8f : (k == 1 ? -2.2f : 1.6f)) + Main.rand.NextFloat(-1.2f, 1.2f),
+						(k == 0 ? -3.8f : (k == 1 ? -2.6f : -1.4f)) + Main.rand.NextFloat(-0.8f, 0.8f));
+					SafeSpawn.TryNewGore(NPC.GetSource_Death(), at, vel, gore.Type, out _);
 				}
 			}
 		}

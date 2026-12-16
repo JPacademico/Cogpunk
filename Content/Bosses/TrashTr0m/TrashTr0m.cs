@@ -168,6 +168,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		public override void SetDefaults() {
+			NPC.BossBar = ModContent.GetInstance<BossBars.TrashTr0mBossBar>();          // 0.47.0: Cogpunk's boss bar in its colours
 			NPC.width = HitboxWidth;
 			NPC.height = HitboxHeight;
 			NPC.lifeMax = ExpertStats.Base(ExpertLife);    // Classic; vanilla x2 / x3 in Expert / Master, snapped below

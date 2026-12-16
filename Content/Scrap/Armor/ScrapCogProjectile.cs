@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
@@ -61,8 +62,8 @@ namespace Cogpunk.Content.Scrap.Armor
 		}
 
 		public override bool OnTileCollide(Vector2 oldVelocity) {
-			if (Bounces >= MaxBounces) {
-				return true;                                // fourth contact: the cog breaks
+			if (Bounces >= MaxBounces + CogWaysProjectile.ExtraBounces(Projectile)) {
+				return true;
 			}
 			Bounces++;
 			if (Projectile.velocity.X != oldVelocity.X) {

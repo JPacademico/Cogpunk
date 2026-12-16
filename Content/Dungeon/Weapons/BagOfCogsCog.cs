@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
@@ -67,7 +68,7 @@ namespace Cogpunk.Content.Dungeon.Weapons
 		}
 
 		public override bool OnTileCollide(Vector2 oldVelocity) {
-			if (Bounces >= MaxBounces) {
+			if (Bounces >= MaxBounces + CogWaysProjectile.ExtraBounces(Projectile)) {
 				return true;
 			}
 			Bounces++;

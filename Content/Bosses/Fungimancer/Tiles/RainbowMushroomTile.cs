@@ -46,7 +46,18 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Tiles
 		}
 
 		public override void NearbyEffects(int i, int j, bool closer) {
-			if (Main.dedServ || !closer || !Main.rand.NextBool(40) || !CogpunkClientConfig.RollEffect()) {
+			if (Main.dedServ || !closer) {
+				return;
+			}
+			Player player = Main.LocalPlayer;
+			if (player.active && !player.dead) {
+				var research = player.GetModPlayer<Research.ResearchPlayer>();
+				if (!research.FoundRainbowMushroom
+					&& Collision.CanHitLine(player.position, player.width, player.height, new Vector2(i * 16f + 7f, j * 16f + 7f), 2, 2)) {
+					research.DiscoverRainbowMushroom();
+				}
+			}
+			if (!Main.rand.NextBool(40) || !CogpunkClientConfig.RollEffect()) {
 				return;
 			}
 			if (SafeSpawn.TryNewDust(new Vector2(i * 16, j * 16), 16, 10, DustID.RainbowMk2, out Dust d)) {

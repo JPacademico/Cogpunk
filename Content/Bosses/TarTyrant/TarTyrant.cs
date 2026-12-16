@@ -157,6 +157,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		}
 
 		public override void SetDefaults() {
+			NPC.BossBar = ModContent.GetInstance<BossBars.TarTyrantBossBar>();          // 0.47.0: Cogpunk's boss bar in its colours
 			NPC.width = HitboxWidth;
 			NPC.height = HitboxHeight;
 			NPC.lifeMax = ExpertStats.Base(ExpertLife);

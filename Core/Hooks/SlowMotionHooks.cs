@@ -61,9 +61,15 @@ namespace Cogpunk.Core.Hooks
 			SlowMotionSmoothing.NotePlayer(i, self.position - before);
 		}
 
+		/// <summary>An exempt NPC (<see cref="SlowMotion.ExemptNPC"/>) updates every tick, and its step is noted as none: it is
+		/// drawn where it is, never glided ahead.</summary>
 		private static void SkipNPC(On_NPC.orig_UpdateNPC orig, NPC self, int i) {
+			bool exempt = false;
 			if (!SlowMotion.ShouldUpdate(self.Center)) {
-				return;
+				exempt = SlowMotion.IsExemptNPC(i);
+				if (!exempt) {
+					return;
+				}
 			}
 			if (!Noting) {
 				orig(self, i);
@@ -71,7 +77,7 @@ namespace Cogpunk.Core.Hooks
 			}
 			Vector2 before = self.position;
 			orig(self, i);
-			SlowMotionSmoothing.NoteNPC(i, self.position - before);
+			SlowMotionSmoothing.NoteNPC(i, exempt || SlowMotion.IsExemptNPC(i) ? Vector2.Zero : self.position - before);
 		}
 
 		private static void SkipProjectile(On_Projectile.orig_Update orig, Projectile self, int i) {

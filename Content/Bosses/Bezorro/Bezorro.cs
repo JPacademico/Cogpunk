@@ -4,6 +4,7 @@ using Cogpunk.Content.Bosses.Bezorro.Items;
 using Cogpunk.Content.Secrets;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.UI;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
@@ -20,17 +21,19 @@ namespace Cogpunk.Content.Bosses.Bezorro
 	/// it should be a beetle knight/swordmaster (1.5x player size)"): a rhinoceros-beetle samurai in teal and violet plate, a
 	/// katana at his hip, drawn from the user's own design (art/bosses/bezorro/make_bezorro_art.py). He wakes when someone touches
 	/// the ruins' sealed Fundamental Stone (<see cref="BezorroSummon"/>), and his death breaks its shield for good (<see
-	/// cref="FundamentalStones.GuardianDefeated"/>). T5 (the ruins open after a Hardmode guardian), anchor Queen Slime.
+	/// cref="FundamentalStones.GuardianDefeated"/>). The ruins open after the first mechanical boss defeat, and Queen Slime is his balance anchor.
 	/// <para><b>Intro</b> (<see cref="Bezorro"/>.Cinematics): a rift tears open, a Naga Raider and a Naga Mage come through it at
 	/// the intruder, and Bezorro cuts through both in one anime stroke; the world slows, he sheathes, and they fall apart.</para>
 	/// <para><b>Fight</b> (<see cref="Bezorro"/>.Fight): <see cref="DowntimeTicks"/> of walking, or hovering on his hind wings
 	/// when an attack left him in the air, dodging shots with short dashes and turning 1 in 5 of them back while idle; then one of:
-	/// the parry, the Z blink, three dashes, the flurry, or the shielded charge whose dash runs through every player.</para>
+	/// the parry, the Z blink, three dashes, the flurry, the shielded charge whose dash runs through every player, or the marked
+	/// dashes (1.5 s of slow motion while he numbers four spots by the players, then four strokes through them), never the same
+	/// one twice in a row. Every hit of his ignores <see cref="DefenseIgnored"/> of the player's defense.</para>
 	/// <para>The arena is sealed while he lives (<see cref="BezorroArena"/>). The server decides everything; the state rides
 	/// <c>ai[0..3]</c> and <see cref="SendExtraAI"/>.</para>
 	/// </summary>
 	[AutoloadBossHead]
-	public partial class Bezorro : BossNPC
+	public partial class Bezorro : BossNPC, IBossBarInfo
 	{
 		public enum Phase
 		{
@@ -47,6 +50,8 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			Stunned,
 			Leave,
 			Dying,
+			Marking,                                                 // 0.46.0: appended, so the older phases keep their numbers
+			MarkDash,
 		}
 
 		// --- Expert numbers (D3 rule 0): anchor Queen Slime (decompiled 1.4.4 NPC 657: 18000 life, 26 defense, 60 contact; the
@@ -76,12 +81,12 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		public const float TakeoffRise = 7f * 16f;                // the target this far above: he flies
 		public const float TakeoffSpeed = 6.5f;
 
-		// --- dodging (downtime) ---
-		public const int DodgeLookAhead = 20;
-		public const float DodgeRadius = 46f;
-		public const float DodgeSpeed = 9f;
-		public const int DodgeTicks = 10, DodgeCooldown = 50;
-		public const float DodgeHop = 3.5f;
+		// --- dodging (downtime: winged flying dashes) ---
+		public const int DodgeLookAhead = 22;
+		public const float DodgeRadius = 54f;
+		public const float DodgeSpeed = 10f;
+		public const int DodgeTicks = 14, DodgeCooldown = 50;
+		public const float DodgeHop = 5.6f;
 
 		// --- reflecting (downtime) ---
 		public const float ReflectChance = 0.2f;                    // "20% chance to reflect a projectyle"
@@ -117,6 +122,27 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		public const int StunTicks = 120;                            // "gets stuned for 2 seconds"
 		public const int MaxPathPoints = 10;
 		public const float PathOvershoot = 6f * 16f;
+
+		// --- 7: the marked dashes (0.46.0, user, 2026-12-16: "it trigers a 1.5 second slow mo while he sequencialy marks 4 places
+		// next to players in numbered sequence (it shows the numbers) then the slow motion ends and he quickly sequentialy dash
+		// slashes (0.3 seconds between dashes) to the marked points one after the other in straight lines dealing high damage to
+		// every player on the path") ---
+		public const int Marks = 4;
+		public const int MarkSlowTicks = 90;                         // "a 1.5 second slow mo" (he keeps full speed in it: he slowed it)
+		public const int MarkFirst = 12, MarkEvery = 18;             // the marks at 12, 30, 48 and 66: all four shown 24 ticks before it ends
+		public const float MarkNearMin = 5f * 16f, MarkNearMax = 7f * 16f;     // "next to players": this far from the player's spot
+		public const int MarkCandidates = 12;                        // spots tried round the player for each mark (PlaceMark)
+		public const float MarkSpacing = 6f * 16f;                   // a mark this far from the others is spread enough (the numbers never overlap)
+		public const float MarkMinStroke = 3f * 16f;                 // no shorter stroke
+		public const int MarkDashWindup = 8;                         // the world back to speed: the first stroke
+		public const int MarkDashEvery = 18;                         // "0.3 seconds between dashes"
+		public const int MarkDashTicks = 5, MarkCutLinger = 4;       // a stroke crosses its line in 5 ticks; its cut lasts 4 more
+		public const int MarkHold = 24, MarkSheathe = 16;
+		public const int MarkDamage = 160;                           // "high damage": the anchor's heaviest hit (Queen Slime's smash)
+		public const float MarkZoneHalfX = 70f * 16f, MarkZoneHalfY = 45f * 16f;
+
+		// --- every hit (0.46.0, user, 2026-12-16: "bezorro should ignore 50% of player defense in every attack") ---
+		public const float DefenseIgnored = 0.5f;
 
 		// --- the intro, leaving and the death ---
 		public const int IntroRiftOpen = 30, IntroNaga1 = 40, IntroNaga2 = 62, IntroGleam = 112, IntroSlash = 124;
@@ -162,10 +188,10 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			NPCID.Sets.BossBestiaryPriority.Add(Type);
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() {
-				Scale = 1f,
-				PortraitScale = 1f,
-				Position = new Vector2(0f, 6f),
-				PortraitPositionYOverride = 16f,
+				Scale = 0.56f,
+				PortraitScale = 0.72f,
+				Position = new Vector2(0f, 10f),
+				PortraitPositionYOverride = 22f,
 			});
 			LoadVisuals();
 		}
@@ -175,6 +201,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		}
 
 		public override void SetDefaults() {
+			NPC.BossBar = ModContent.GetInstance<BossBars.BezorroBossBar>();          // 0.47.0: Cogpunk's boss bar in its colours
 			NPC.width = HitboxWidth;
 			NPC.height = HitboxHeight;
 			SetExpertStats(ExpertLife, ContactDamage, Defense);
@@ -323,10 +350,19 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		}
 
 		public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers) {
+			Pierce(ref modifiers);
 			if (Dashing) {
 				modifiers.SourceDamage *= DashDamage / (float)ContactDamage;
 				modifiers.Knockback *= 1.6f;
 			}
+		}
+
+		/// <summary>Every hit of his (his body, his slash waves, his cuts, the shots he turns back) ignores <see
+		/// cref="DefenseIgnored"/> of the player's defense: vanilla's own field, taken off the defense before the mode's defense
+		/// effectiveness counts it (decompiled <c>Player.HurtModifiers.GetDamage</c>). Runs where vanilla works the hit out, the
+		/// hit player's own client, so it needs no sync.</summary>
+		public static void Pierce(ref Player.HurtModifiers modifiers) {
+			modifiers.ScalingArmorPenetration += DefenseIgnored;
 		}
 
 		/// <summary>The hit's own client (where vanilla works it out): a hit in the parry's window deals nothing (1, unshown); the
@@ -378,6 +414,16 @@ namespace Cogpunk.Content.Bosses.Bezorro
 
 		public bool ShieldUp => shieldLife > 0 && CurrentPhase == Phase.Shield;
 
+		// --- his boss bar (0.47.0): hidden until he shows himself in the intro; his shield shown over his life while it is up ---
+
+		bool IBossBarInfo.HideBossBar => hidden;
+
+		bool IBossBarInfo.TryGetBossBarShield(out float shield, out float max) {
+			shield = shieldLife;
+			max = shieldMax;
+			return ShieldUp && shieldMax > 0;
+		}
+
 		// --- the idle reflection (the shooter's client, as the Armored Beetle's) ---
 
 		private int reflecting = -1;
@@ -424,6 +470,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			projectile.velocity = back * speed * ReflectKeep;
 			projectile.damage = Math.Max(1, (int)Math.Round(projectile.damage * ReflectKeep * 0.5f));
 			projectile.netUpdate = true;
+			BezorroTurnedShots.Mark(projectile);                       // his attack now: it ignores half the defense too
 			if (!Main.dedServ) {
 				Flicked(projectile.Center, back);
 			}
@@ -452,7 +499,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		}
 
 		protected override bool PauseAutoTargeting => CurrentPhase is Phase.Intro or Phase.Counter or Phase.ZCharge or Phase.ZCut
-			or Phase.Dashes or Phase.FinalDash or Phase.Leave;
+			or Phase.Dashes or Phase.FinalDash or Phase.Leave or Phase.Marking or Phase.MarkDash;
 
 		protected override void UpdateBoss() {
 			BezorroSystem.Track(NPC.whoAmI, CurrentPhase == Phase.Intro, IsDying);
@@ -497,6 +544,12 @@ namespace Cogpunk.Content.Bosses.Bezorro
 					break;
 				case Phase.Dying:
 					RunDying();
+					break;
+				case Phase.Marking:
+					RunMarking();
+					break;
+				case Phase.MarkDash:
+					RunMarkDash();
 					break;
 			}
 			if (!Main.dedServ) {

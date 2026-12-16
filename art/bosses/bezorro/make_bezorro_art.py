@@ -1,22 +1,27 @@
-"""Art generator for Bezorro, Guardian of the Fundamental Stone (0.44.1, 2026-12-15).
+"""Art generator for Bezorro, Guardian of the Fundamental Stone (0.44.2, 2026-12-16).
 
 Reconstructs the user's pixel-art base design at true 1:1 native pixel resolution (53 x 84 art px -> 106 x 168 game px,
 facing left per D4 rule 8, using only colours from art/palettes/cogpunk.gpl) and rigs all anatomical parts across six
-aligned multiplane grid sheets (140 x 140 art px -> 280 x 280 game px, 48 frames in 7 columns -> 1972 x 1972 px):
-  - Bezorro_Far.png    : lifted dark-violet elytra carapace during hind-wing flight (and rising dissolve motes)
-  - Bezorro_Wings.png  : dual veined beetle hind-wings (drawn at WingOpacity = 0.62 in C#)
+aligned multiplane grid sheets (140 x 140 art px -> 280 x 280 game px, 49 frames in 7 columns -> 1972 x 1972 px):
+  - Bezorro_Far.png    : lifted dark-violet elytra carapace during flight/flying-dodge (and rising dissolve motes)
+  - Bezorro_Wings.png  : slender 3.6:1 rhino-beetle veined hind-wings (4-frame rapid buzz, WingOpacity = 0.62 in C#)
   - Bezorro_Shell.png  : closed elytra carapace when grounded
-  - Bezorro.png        : articulated samurai body (2-bone IK legs, kusazuri tassets, 3-ribbed silver cuirass, swaying
-                         lilac shimenawa rope & tassels, scabbard, horned kabuto helmet)
-  - Bezorro_Near.png   : articulated armored sword arm, full-scale katana, and tip-locked impact smear arcs / flashes
+  - Bezorro.png        : articulated samurai body with full-body weight transfer, torso leaning, clamped 2-bone IK legs,
+                         counter-swinging shoulders & scabbard, and phase-lagged kusazuri tassets & shimenawa tassels
+  - Bezorro_Near.png   : clamped 2-bone IK armored sword arm (solid capsule + elbow cop + vambrace + gauntlet + sode),
+                         full-scale katana, and diagonal bottom->up iaido sheath-draw slashes & impact smear arcs
   - Bezorro_Glow.png   : glowing fierce yellow eye, impact eye-glint trails, slash smear highlights, and dissolve embers
 
-Also writes BezorroRigData.cs, Projectiles/BezorroSlash.png, BezorroRift.png, BezorroShield.png, BezorroGleam.png,
-Bezorro_Head_Boss.png, Items/BezorroBag.png, and Items/RiftSigil.png.
+Enforces an automated connected-component check across every non-dissolve frame (including +-1 art px parallax shifts)
+to guarantee zero floaty or disconnected limbs.
+
+Companion sprites: the slash wave, the rift, the shield, the gleam, the boss head icon, the bag, the sigil, and (0.46.0) the
+marked dashes' numbered marks (BezorroMark.png: an enso ring stamped in, steady and hot, and the digits 1-4).
 
 Run from repo root:
-    python -P art/bosses/bezorro/make_bezorro_art.py [--preview FOLDER]
+    python -P art/bosses/bezorro/make_bezorro_art.py [--preview FOLDER] [--marks-only]
 """
+from collections import deque
 import argparse
 import math
 import os
@@ -64,8 +69,8 @@ PAL = {
     "N": (203, 83, 22),     # BezEmber 2
     "O": (161, 124, 116),   # BezCream 1
     "P": (226, 190, 169),   # BezCream 2
-    "W": (240, 245, 248),   # Steam 3
-    "S": (200, 212, 220),   # Steam 2
+    "W": (238, 241, 243),   # Steam 2 (specular white-silver in cogpunk.gpl)
+    "S": (195, 200, 205),   # Steam 1
     "Q": (70, 58, 147),     # Aether 1
     "V": (124, 107, 224),   # Aether 2
     "U": (198, 189, 255),   # Aether 3
@@ -161,7 +166,7 @@ BASE_GRID = (
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Edge-preserving Scale3x (EPX 3x) part rotator & 2-bone clamped IK
+# Edge-preserving Scale3x (EPX 3x) part rotator, solid capsule limbs, & 2-bone clamped IK
 # ---------------------------------------------------------------------------------------------------------------------
 def grid_from_rows(rows, x0=0, y0=0):
     g = {}
@@ -318,6 +323,84 @@ def limb_deg(p0_base, p1_base, p0_now, p1_now):
     return a1 - a0
 
 
+def draw_armored_capsule(a, b, radius, ramp):
+    """
+    Draws a gap-proof shaded armored limb segment from joint a -> joint b with solid circular endcaps.
+    ramp = (top_light, mid_tone, bot_dark, cuff_trim)
+    """
+    ax, ay = a
+    bx, by = b
+    abx, aby = bx - ax, by - ay
+    L2 = abx * abx + aby * aby
+    L = math.sqrt(L2) if L2 > 1e-5 else 1.0
+    # Perpendicular normal pointing generally upward (smaller Y) for consistent top-lit shading
+    nx, ny = -aby / L, abx / L
+    if ny > 0:
+        nx, ny = -nx, -ny
+    x0 = int(math.floor(min(ax, bx) - radius - 1))
+    x1 = int(math.ceil(max(ax, bx) + radius + 1))
+    y0 = int(math.floor(min(ay, by) - radius - 1))
+    y1 = int(math.ceil(max(ay, by) + radius + 1))
+    px = {}
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            t = 0.0 if L2 < 1e-5 else max(0.0, min(1.0, ((x - ax) * abx + (y - ay) * aby) / L2))
+            cx, cy = ax + abx * t, ay + aby * t
+            d = math.hypot(x - cx, y - cy)
+            if d <= radius:
+                if t > 0.78 and len(ramp) >= 4:
+                    ch = ramp[3]
+                else:
+                    lit = (x - cx) * nx + (y - cy) * ny
+                    if lit > radius * 0.25:
+                        ch = ramp[0]
+                    elif lit > -radius * 0.35:
+                        ch = ramp[1]
+                    else:
+                        ch = ramp[2]
+                px[(x, y)] = ch
+    return px
+
+
+def draw_arm_chain(arm_dst, mid_dst, shoulder, wrist_want, L1=8.5, L2=8.5, bend_sign=-1.0, sode_part=None, sode_deg=0.0):
+    """
+    Gap-proof 2-bone IK samurai arm chain:
+      - Anchors a 3-px dark socket bridge onto mid_dst so +-1 art px nearShift parallax never detaches shoulder from chest!
+      - Renders upper armored sleeve + round silver elbow cop + sculpted teal vambrace + 3-fingered violet gauntlet
+        as one unified outlined arm silhouette on arm_dst!
+      - Optionally stamps the articulating sode pauldron right over the shoulder joint on arm_dst!
+    Returns (elbow_xy, clamped_wrist_xy).
+    """
+    elbow, wrist = solve_ik_clamped(shoulder, wrist_want, L1, L2, bend_sign=bend_sign)
+    # Socket bridge on _Mid behind the shoulder so parallax shift never opens a 1-px gap
+    sx_i, sy_i = int(round(shoulder[0])), int(round(shoulder[1]))
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            if dx * dx + dy * dy <= 5 and (sx_i + dx, sy_i + dy) not in mid_dst:
+                mid_dst[(sx_i + dx, sy_i + dy)] = "8" if dy < 0 else "1"
+
+    limb_px = {}
+    # 1. Upper arm (chitin mail + teal plate)
+    limb_px.update(draw_armored_capsule(shoulder, elbow, radius=2.45, ramp=("H", "G", "1", "D")))
+    # 2. Forearm vambrace (kote)
+    limb_px.update(draw_armored_capsule(elbow, wrist, radius=2.25, ramp=("H", "G", "F", "D")))
+    # 3. Elbow cop highlight
+    ex_i, ey_i = int(round(elbow[0])), int(round(elbow[1]))
+    for dx, dy, ch in ((0, -1, "D"), (0, 0, "H"), (1, 0, "D"), (0, 1, "F")):
+        limb_px[(ex_i + dx, ey_i + dy)] = ch
+    # 4. 3-fingered violet chitin gauntlet wrapped around wrist
+    wx_i, wy_i = int(round(wrist[0])), int(round(wrist[1]))
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            if abs(dx) + abs(dy) <= 3:
+                limb_px[(wx_i + dx, wy_i + dy)] = "5" if dy < 0 else ("0" if dx == 0 and dy == 1 else "4" if dy == 0 else "2")
+
+    arm_dst.update(add_outline(limb_px, "0"))
+    if sode_part is not None:
+        sode_part.place(arm_dst, at=shoulder, deg=sode_deg)
+    return elbow, wrist
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Anatomical segmentation of BASE_GRID
 # ---------------------------------------------------------------------------------------------------------------------
@@ -363,17 +446,17 @@ def build_torso():
         (28 <= y <= 32 and 15 <= x <= 28)
         or (33 <= y <= 44 and 13 <= x <= 29)
     ))
-    # Full waist & right-flank pewter plates so 2-handed guards never expose a gap under the near sode!
     lames = {
-        42: (16, "888AAAAAA88999"),
-        43: (16, "AAAAAA88899999"),
-        44: (16, "AAA98999999888"),
+        42: (15, "8888AAAAAA88999"),
+        43: (15, "8AAAAAA88899999"),
+        44: (15, "8AAA98999999888"),
         45: (15, "999AAAA99999888"),
         46: (15, "899999998888988"),
-        47: (16, "88999988877888"),
-        48: (16, "7888888777788"),
-        49: (17, "778887777788"),
-        50: (17, "77788777778"),
+        47: (15, "888999988877888"),
+        48: (15, "778888887777888"),
+        49: (16, "77788877777888"),
+        50: (16, "7777887777788"),
+        51: (16, "777788777778"),
     }
     for y, (xs, s) in lames.items():
         for i, ch in enumerate(s):
@@ -392,7 +475,7 @@ KUSA_MID = PartSprite(grid_from_rows([
     "GGGGGGGGG",
     "GGGGGGGGD",
     ".DDDDDDD.",
-], *P(17, 56)), pivot=P(21, 56), strip=False)
+], *P(17, 55)), pivot=P(21, 55), strip=False)
 
 KUSA_L = PartSprite(grid_from_rows([
     "..GG..",
@@ -403,7 +486,7 @@ KUSA_L = PartSprite(grid_from_rows([
     ".GGG..",
     "HHGD..",
     "DDD...",
-], *P(8, 51)), pivot=P(12, 51), strip=False)
+], *P(8, 51)), pivot=P(13, 51), strip=False)
 
 KUSA_R = PartSprite(grid_from_rows([
     ".DGGGG...",
@@ -415,7 +498,7 @@ KUSA_R = PartSprite(grid_from_rows([
     "..DGGGDDD",
     "..DGDDD..",
     "...DD....",
-], *P(28, 56)), pivot=P(31, 56), strip=False)
+], *P(28, 55)), pivot=P(31, 55), strip=False)
 
 ROPE_KNOT = PartSprite(grid_from_rows([
     ".JJ......",
@@ -449,14 +532,14 @@ TASSEL_R = PartSprite(grid_from_rows([
 
 FAR_HIP_B, FAR_KNEE_B, FAR_ANKLE_B = P(14, 60), P(12, 66), P(13, 75)
 FAR_THIGH = PartSprite(grid_from_rows([
-    "..222..",
-    ".22222.",
-    ".44422.",
-    "444422.",
-    "44442..",
-    "22222..",
-    ".2222..",
-], *P(10, 60)), pivot=FAR_HIP_B, strip=False)
+    "..2222..",
+    ".222222.",
+    ".444222.",
+    "444422..",
+    "44442...",
+    "22222...",
+    ".2222...",
+], *P(10, 59)), pivot=FAR_HIP_B, strip=False)
 
 FAR_GREAVE = PartSprite(grid_from_rows([
     "..GGG..",
@@ -482,8 +565,8 @@ FAR_FOOT = PartSprite(grid_from_rows([
 
 NEAR_HIP_B, NEAR_KNEE_B, NEAR_ANKLE_B = P(28, 61), P(28, 68), P(33, 76)
 NEAR_THIGH = PartSprite(grid_from_rows([
-    "..999..",
-    ".9999..",
+    "..9999.",
+    ".99999.",
     "99999..",
     "9999...",
     ".4444..",
@@ -491,7 +574,7 @@ NEAR_THIGH = PartSprite(grid_from_rows([
     "222222.",
     ".22222.",
     ".1222..",
-], *P(25, 62)), pivot=NEAR_HIP_B, strip=False)
+], *P(25, 61)), pivot=NEAR_HIP_B, strip=False)
 
 NEAR_GREAVE = PartSprite(grid_from_rows([
     "GGG....",
@@ -516,14 +599,14 @@ NEAR_FOOT = PartSprite(grid_from_rows([
 ], *P(29, 75)), pivot=NEAR_ANKLE_B, strip=False)
 
 FAR_SODE = PartSprite(grid_from_rows([
-    "....DD.",
-    "..HHFDD",
-    ".HHHFD.",
-    "GGFGFD.",
-    "GLFFDD.",
-    "GGHGDD.",
-    ".DDDDD.",
-], *P(6, 30)), pivot=P(13, 32), strip=False)
+    "....DDD.",
+    "..HHFDDD",
+    ".HHHFD..",
+    "GGFGFD..",
+    "GLFFDD..",
+    "GGHGDD..",
+    ".DDDDD..",
+], *P(6, 30)), pivot=P(13, 33), strip=False)
 
 NEAR_SODE = PartSprite(grid_from_rows([
     "..DDD......",
@@ -576,22 +659,6 @@ SHEATHED_HILT_BLADE = PartSprite(extract_box(lambda x, y, c: (
     or (45 <= y <= 50 and 14 <= x <= 23 and c in ("0", "B", "D", "E"))
 )), pivot=P(16, 45))
 
-SWORD_UPPER = PartSprite(grid_from_rows([
-    "..HHHG...",
-    ".HHHHGG..",
-    "GGHHFFDD.",
-    "GLHFFDDD.",
-    ".DDDDDD..",
-], -5, -3), pivot=(0, 0), strip=False)
-
-SWORD_FOREARM = PartSprite(grid_from_rows([
-    "...HHHH...",
-    ".GGHHHHGG.",
-    "4450GGFFDD",
-    "40450DDDD.",
-    "30410.....",
-], -9, -2), pivot=(0, 0), strip=False)
-
 
 def build_katana_part(blade_len=29):
     px = {}
@@ -625,52 +692,67 @@ def build_katana_part(blade_len=29):
 KATANA = build_katana_part(29)
 
 
-def build_hind_wings(angle_deg, dy=0):
-    hx, hy = P(35, 29 + dy)
+def build_rhino_hind_wings(angle_deg, spread=1.0, dx=0, dy=0):
+    """
+    Slender 3.6:1 rhinoceros-beetle hind-wings modeled directly after Cogpunk's RhinoBeetle (make_rhino_beetle_art.py):
+    narrow root, stiff dark costal leading edge, longitudinal media/cubitus veins, and tapered membrane apex!
+    """
+    hx, hy = P(35 + dx, 29 + dy)
 
-    def single_wing(ang, length, width, dark=False):
+    def single_wing(ang, length, half_max, dark=False):
         rad = math.radians(ang)
         ux, uy = math.cos(rad), math.sin(rad)
         nx, ny = -uy, ux
         g = {}
-        for s_i in range(0, length * 2 + 1):
-            s = s_i * 0.5
-            t = s / float(length)
-            arch = -0.16 * length * math.sin(t * math.pi) * 0.35
-            half_w = width * math.sin(min(1.0, t * 1.15) * math.pi * 0.88) * (1.0 - 0.20 * t)
+        eff_len = max(16.0, length * spread)
+        steps = int(math.ceil(eff_len * 2.2))
+        for s_i in range(0, steps + 1):
+            t = s_i / float(steps)
+            s = t * eff_len
+            # Slender rhino-beetle profile: narrow root -> sleek 3.6:1 blade -> tapered tip
+            arch = -1.6 * math.sin(t * math.pi)
+            w_top = half_max * (0.28 + 0.85 * math.sin((t ** 0.72) * math.pi * 0.92)) * (1.0 - 0.28 * (t ** 2))
+            w_bot = half_max * 0.72 * math.sin((t ** 0.80) * math.pi * 0.96) * (1.0 - 0.15 * t)
             cx = hx + ux * s + nx * arch
             cy = hy + uy * s + ny * arch
-            steps_w = int(math.ceil(half_w * 2)) + 1
-            for w_i in range(-steps_w, steps_w + 1):
+            hi_i = int(math.ceil(w_bot * 2)) + 1
+            lo_i = -int(math.ceil(w_top * 2)) - 1
+            for w_i in range(lo_i, hi_i + 1):
                 v = w_i * 0.5
-                if abs(v) > half_w:
+                if v < -w_top or v > w_bot:
                     continue
                 px = int(round(cx + nx * v))
                 py = int(round(cy + ny * v))
-                if v <= -half_w + 1.2:
-                    ch = "1" if dark else ("2" if t < 0.6 else "4")
-                elif v >= half_w - 0.9:
-                    ch = "3" if dark else "5"
-                elif abs(v - (-half_w * 0.22 + 1.4 * t)) < 0.72 or (t > 0.35 and abs(v - half_w * 0.32) < 0.68):
+                # Stiff costal leading spar along top edge
+                if v <= -w_top + 1.1:
+                    ch = "1" if dark else ("2" if t < 0.65 else "4")
+                # Longitudinal rhino-beetle veins
+                elif abs(v - (-w_top * 0.25 + 0.9 * t)) < 0.55 or (0.30 < t < 0.86 and abs(v - (w_bot * 0.34)) < 0.50):
                     ch = "2" if dark else "4"
+                # Slender translucent membrane
                 else:
-                    ch = "I" if dark else ("U" if (t < 0.72 and v < 0) else "J")
+                    ch = "I" if dark else ("U" if v < 0.2 else "J")
                 g[(px, py)] = ch
         return add_outline(clean_orphans(g), "1")
 
-    out = single_wing(angle_deg - 14.0, length=36, width=11, dark=True)
-    out.update(single_wing(angle_deg, length=42, width=14, dark=False))
+    out = single_wing(angle_deg - 10.0, length=38.0, half_max=4.4, dark=True)
+    out.update(single_wing(angle_deg, length=44.0, half_max=5.6, dark=False))
     return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # High-Impact Motion Smear Arcs & Flash Effects
 # ---------------------------------------------------------------------------------------------------------------------
-def draw_tip_locked_crescent(dst, glow_dst, center, wrist_pt, tip_pt, sweep_deg=120.0, ccw=False):
+def draw_tip_locked_crescent(dst, glow_dst, center, wrist_pt, tip_pt, sweep_deg=120.0, ccw=True):
+    """
+    Tip-locked concentric katana crescent smear.
+    With ccw=True (screen Y-down: angle increases clockwise 90=down -> 180=left -> 225=up-left!),
+    a_start = a_end - sweep_deg sweeps DIAGONALLY BOTTOM -> UP from the hip scabbard mouth up to tip_pt!
+    """
     cx, cy = center
     r_out = math.hypot(tip_pt[0] - cx, tip_pt[1] - cy)
     r_wrist = max(10.0, math.hypot(wrist_pt[0] - cx, wrist_pt[1] - cy) + 2.0)
-    max_thick = max(10.0, min(24.0, r_out - r_wrist))
+    max_thick = max(10.0, min(23.0, r_out - r_wrist))
 
     def norm_ang(a):
         while a < 0:
@@ -703,6 +785,8 @@ def draw_tip_locked_crescent(dst, glow_dst, center, wrist_pt, tip_pt, sweep_deg=
             if prog < 0.22 and u < 0.62:
                 continue
             x, y = int(round(cx + dx)), int(round(cy + dy))
+            if y > OY - 1:
+                continue  # never clip below floor line
             if u >= 0.80:
                 ch = "W" if prog > 0.18 else "U"
                 if prog > 0.25:
@@ -781,42 +865,10 @@ def draw_impact_star(dst, glow_dst, tip, rx=5, ry=4):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Pose builder (all 48 frames)
+# Unified Articulated Pose Builder
 # ---------------------------------------------------------------------------------------------------------------------
-def build_idle_breath(dy_upper, tassel_dx):
-    """
-    Exact 1:1 pixel-art base model breathing cycle for Idle (6 frames):
-    - dy_upper == 0 && tassel_dx == 0 is 100.0% pixel-identical to BASE_GRID.
-    - When dy_upper == -1, the upper body (rows 0..56) lifts cleanly by 1 art px while the planted legs stay anchored
-      on the ground with seamless 2-row overlap behind the kusazuri skirt; 0.00% flicker!
-    """
-    layers = {k: {} for k in ("far", "wings", "shell", "mid", "near", "glow")}
-    SHELL.place(layers["shell"], at=(SHELL.pivot[0], SHELL.pivot[1] + dy_upper), deg=0.0)
-    mid = layers["mid"]
-    # Planted legs & lower apron (rows 55..83) stay solid on the floor
-    for (x, y), c in BASE.items():
-        by_orig = y - MY
-        if by_orig >= 55 and ((x, y) not in layers["shell"] or x - MX < 38):
-            mid[(x, y)] = c
-    # Upper body & belt/tassets (rows 0..58) lift by dy_upper
-    for (x, y), c in BASE.items():
-        by_orig = y - MY
-        if by_orig <= 58:
-            # Skip shell pixels on _Shell
-            if by_orig >= 21 and x - MX >= 38 and not (52 <= by_orig <= 57):
-                continue
-            if 21 <= by_orig <= 28 and x - MX >= 35:
-                continue
-            # Slight tassel follow-through on rows 56..61
-            is_tassel = (56 <= by_orig <= 61) and c in ("I", "J", "3") and (13 <= x - MX <= 28)
-            tx = x + (tassel_dx if is_tassel else 0)
-            mid[(tx, y + dy_upper)] = c
-    for ex, ey in EYE_PTS:
-        layers["glow"][(ex, ey + dy_upper)] = "L"
-    return layers, {"tip": P(14, 46 + dy_upper), "hand": P(8, 42 + dy_upper)}
-
-
 def build_pose(
+    exact_base=False,
     bx=0, by=0,
     torso_deg=0.0,
     head_deg=0.0,
@@ -826,36 +878,49 @@ def build_pose(
     tassel_deg=0.0, tassel_lift=0,
     kusa_deg=0.0,
     scabbard_deg=0.0,
+    sheath_arm_deg=0.0,
     shell_lift_deg=0.0,
-    wing_deg=None,
+    wing_deg=None, wing_spread=1.0,
     sword_drawn=False,
-    sh_off=(-3, -13),
-    elbow_off=(-8, 2, -8, 0),
-    katana_deg=0.0,
+    iaido_coil_stage=None,   # 0 = reaching low to hip sheath, 1 = breaking gleaming blade low out of koiguchi!
+    sheathe_stage=None,      # 0 = sliding into koiguchi mouth, 1 = sliding home!
+    sh_off=(-6, -15),
+    wrist_off=(-19, -22),    # relative to waist! Clamped via 2-bone IK so arm NEVER disconnects!
+    arm_bend=-1.0,
+    katana_deg=45.0,
     far_sode_deg=None,
     off_hand_on_hilt=False,
     planted_sword=False,
-    smear_kind=None,
-    smear_sweep=120.0,
+    smear_kind=None,         # "up_slash", "cross_up", "parry_up", "dash", "postslash"
+    smear_sweep=122.0,
     dash_intensity=1.0,
     impact_star=False,
     eye_flare=0,
-    sheathe_stage=None,
 ):
     layers = {k: {} for k in ("far", "wings", "shell", "mid", "near", "glow")}
+
+    if exact_base:
+        SHELL.place(layers["shell"], at=(SHELL.pivot[0] + bx, SHELL.pivot[1] + by), deg=0.0)
+        for (x, y), c in BASE.items():
+            if (x, y) not in layers["shell"] or x - MX < 38 or (52 <= y - MY <= 57):
+                layers["mid"][(x + bx, y + by)] = c
+        for ex, ey in EYE_PTS:
+            layers["glow"][(ex + bx, ey + by)] = "L"
+        return layers, {"tip": P(14, 46), "hand": P(8, 42)}
+
     waist = (TORSO.pivot[0] + bx, TORSO.pivot[1] + by)
 
-    # 1. Shell / Hind-Wings
+    # 1. Shell / Slender Rhino-Beetle Hind-Wings
     sh_piv = TORSO.xform(SHELL.pivot, at=waist, deg=torso_deg * 0.5)
     if wing_deg is not None:
         SHELL.place(layers["far"], at=(sh_piv[0] + 1, sh_piv[1] - 2), deg=shell_lift_deg)
-        layers["wings"] = build_hind_wings(wing_deg, dy=by)
+        layers["wings"] = build_rhino_hind_wings(wing_deg, spread=wing_spread, dx=bx, dy=by)
     else:
-        SHELL.place(layers["shell"], at=sh_piv, deg=torso_deg * 0.35 + shell_lift_deg)
+        SHELL.place(layers["shell"], at=sh_piv, deg=torso_deg * 0.4 + shell_lift_deg)
 
     mid, near, glow = layers["mid"], layers["near"], layers["glow"]
 
-    # 2. Far Leg
+    # 2. Far Leg (clamped 2-bone IK)
     f_hip = (FAR_HIP_B[0] + bx, FAR_HIP_B[1] + by)
     if kneel_legs:
         f_knee = (OX - 11 + bx, OY - 12)
@@ -870,16 +935,17 @@ def build_pose(
         FAR_GREAVE.place(mid, at=f_knee, deg=limb_deg(FAR_KNEE_B, FAR_ANKLE_B, f_knee, f_ank))
         FAR_THIGH.place(mid, at=f_hip, deg=limb_deg(FAR_HIP_B, FAR_KNEE_B, f_hip, f_knee))
 
-    # 3. Far Sode
+    # 3. Far Sode (stays on _Mid when sheathed; rides with _Near sword arm when sword is drawn so parallax never splits arm & pauldron!)
     f_sh = TORSO.xform(FAR_SODE.pivot, at=waist, deg=torso_deg)
-    FAR_SODE.place(mid, at=f_sh, deg=torso_deg * 0.8 if far_sode_deg is None else far_sode_deg)
+    if not sword_drawn and iaido_coil_stage is None and sheathe_stage is None:
+        FAR_SODE.place(mid, at=f_sh, deg=torso_deg * 0.8 + sheath_arm_deg * 0.5 if far_sode_deg is None else far_sode_deg)
 
     # 4. Kusazuri & Torso
     KUSA_L.place(mid, at=(KUSA_L.pivot[0] + bx, KUSA_L.pivot[1] + by), deg=kusa_deg)
     KUSA_MID.place(mid, at=(KUSA_MID.pivot[0] + bx, KUSA_MID.pivot[1] + by), deg=kusa_deg * 0.5)
     TORSO.place(mid, at=waist, deg=torso_deg)
 
-    # 5. Near Leg
+    # 5. Near Leg (clamped 2-bone IK)
     n_hip = (NEAR_HIP_B[0] + bx, NEAR_HIP_B[1] + by)
     if kneel_legs:
         n_knee = (OX + 4 + bx, OY - 5)
@@ -897,12 +963,14 @@ def build_pose(
     KUSA_R.place(mid, at=(KUSA_R.pivot[0] + bx, KUSA_R.pivot[1] + by), deg=-kusa_deg * 0.7)
 
     # 6. Scabbard & Shimenawa Rope + Tassels
-    SCABBARD.place(mid, at=(SCABBARD.pivot[0] + bx, SCABBARD.pivot[1] + by), deg=scabbard_deg + torso_deg * 0.25)
-    ROPE_KNOT.place(mid, at=(ROPE_KNOT.pivot[0] + bx, ROPE_KNOT.pivot[1] + by), deg=torso_deg * 0.3)
+    sc_at = (SCABBARD.pivot[0] + bx, SCABBARD.pivot[1] + by)
+    sc_tot_deg = scabbard_deg + torso_deg * 0.3
+    SCABBARD.place(mid, at=sc_at, deg=sc_tot_deg)
+    ROPE_KNOT.place(mid, at=(ROPE_KNOT.pivot[0] + bx, ROPE_KNOT.pivot[1] + by), deg=torso_deg * 0.35)
     TASSEL_L.place(mid, at=(TASSEL_L.pivot[0] + bx, TASSEL_L.pivot[1] + by - tassel_lift), deg=tassel_deg)
     TASSEL_R.place(mid, at=(TASSEL_R.pivot[0] + bx, TASSEL_R.pivot[1] + by - tassel_lift), deg=tassel_deg * 0.85)
 
-    # 7. Head & Glowing Eye
+    # 7. Head & Fierce Glowing Eye
     neck = TORSO.xform(HEAD.pivot, at=waist, deg=torso_deg)
     tot_head_deg = torso_deg * 0.65 + head_deg
     HEAD.place(mid, at=neck, deg=tot_head_deg)
@@ -920,74 +988,128 @@ def build_pose(
             glow[(ecx + d, ecy)] = ch
             glow[(ecx - min(2, d), ecy)] = "W"
 
-    # 8. Near Sode & Arms / Katana
+    # 8. Near Sode & Arms / Weapon
     n_sh = TORSO.xform(NEAR_SODE.pivot, at=waist, deg=torso_deg)
     tip_pt, hand_pt = P(14, 46), P(8, 42)
 
-    if not sword_drawn and sheathe_stage is None:
-        SHEATHED_HILT_BLADE.place(mid, at=(P(16, 45)[0] + bx, P(16, 45)[1] + by), deg=torso_deg * 0.5 + scabbard_deg * 0.5)
-        OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=torso_deg * 0.4)
+    if not sword_drawn and iaido_coil_stage is None and sheathe_stage is None:
+        # Sheathed stances (Idle breath, Walk counter-swing, Hover, FlyDodge, Crouch)
+        SHEATHED_HILT_BLADE.place(mid, at=(P(16, 45)[0] + bx, P(16, 45)[1] + by), deg=torso_deg * 0.5 + scabbard_deg * 0.5 + sheath_arm_deg)
+        OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=torso_deg * 0.4 + sheath_arm_deg * 0.4)
         OFF_HAND.place(mid, at=(OFF_HAND.pivot[0] + bx, OFF_HAND.pivot[1] + by), deg=scabbard_deg * 0.5)
-        NEAR_SODE.place(mid, at=n_sh, deg=torso_deg * 0.6)
+        NEAR_SODE.place(mid, at=n_sh, deg=torso_deg * 0.65 - sheath_arm_deg * 0.5)
+    elif iaido_coil_stage is not None:
+        # Low Hip-Sheath Iaido Draw Coil (bottom chamber right before diagonal bottom->up Parry or Slash!):
+        # Stage 0: right hand seats hilt low across waist at the scabbard mouth; left hand pulls sayabiki back!
+        # Stage 1: right hand pulls 14 px of gleaming blade LOW & forward-down (-32 deg) out of the koiguchi mouth, coiled at the bottom!
+        OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=torso_deg * 0.4 + 10.0)
+        OFF_HAND.place(mid, at=(OFF_HAND.pivot[0] + bx, OFF_HAND.pivot[1] + by), deg=scabbard_deg * 0.5)
+        NEAR_SODE.place(mid, at=n_sh, deg=torso_deg * 0.7 + 6.0)
+        mouth_xy = SCABBARD.xform(P(24, 50), at=sc_at, deg=sc_tot_deg)
+        mx_i, my_i = int(round(mouth_xy[0])), int(round(mouth_xy[1]))
+        if iaido_coil_stage == 0:
+            wrist_want = (mx_i - 9, my_i - 4)
+        else:
+            wrist_want = (mx_i - 14, my_i + 1)
+        sh_anchor = (f_sh[0] + 1, f_sh[1] + 2)
+        _, wrist_cl = draw_arm_chain(near, mid, sh_anchor, wrist_want, L1=8.5, L2=8.5, bend_sign=1.0, sode_part=FAR_SODE, sode_deg=12.0)
+        wx_i, wy_i = int(round(wrist_cl[0])), int(round(wrist_cl[1]))
+        # Orange hilt & gold tsuba gripped in low coiled hand + gleaming silver blade emerging out of koiguchi mouth!
+        hilt_ang = -24.0 if iaido_coil_stage == 0 else -12.0
+        low_hilt = PartSprite(extract_box(lambda x, y, c: 36 <= y <= 47 and x <= 14), pivot=P(9, 42))
+        low_hilt.place(near, at=(wx_i, wy_i), deg=hilt_ang)
+        blade_px = {}
+        steps_b = max(1, mx_i - (wx_i + 2))
+        for s_i in range(0, steps_b + 1):
+            t_b = s_i / float(steps_b)
+            bx_i = wx_i + 2 + s_i
+            by_i = int(round((wy_i + 2) + (my_i - (wy_i + 2)) * t_b))
+            blade_px[(bx_i, by_i - 1)] = "D"
+            blade_px[(bx_i, by_i)] = "W" if iaido_coil_stage == 1 else "E"
+            blade_px[(bx_i, by_i + 1)] = "E"
+            if iaido_coil_stage == 1 and 0.25 <= t_b <= 0.75:
+                glow[(bx_i, by_i)] = "W"
+        near.update(add_outline(blade_px, "0"))
+        hand_pt = (wx_i, wy_i)
+        tip_pt = (mx_i, my_i)
     elif sheathe_stage is not None:
+        # Smooth scabbard-aligned Noto blade return with gap-proof IK arm chain!
         OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=torso_deg * 0.4)
         OFF_HAND.place(mid, at=(OFF_HAND.pivot[0] + bx, OFF_HAND.pivot[1] + by), deg=scabbard_deg * 0.5)
         NEAR_SODE.place(mid, at=n_sh, deg=torso_deg * 0.6)
-        slide = 10 if sheathe_stage == 0 else 4
-        ang = -16.0 if sheathe_stage == 0 else -22.0
-        grip = (P(10, 40)[0] + bx - slide // 2, P(10, 40)[1] + by - slide // 3)
-        sh_blade = build_katana_part(18 if sheathe_stage == 0 else 11)
-        SWORD_UPPER.place(near, at=f_sh, deg=limb_deg((0, 0), (-5, 2), f_sh, grip))
-        sh_blade.place(near, at=grip, deg=ang)
-        hand_pt = (int(round(grip[0])), int(round(grip[1])))
-        tp = sh_blade.xform((-20, -1), at=grip, deg=ang)
-        tip_pt = (int(round(tp[0])), int(round(tp[1])))
+        pull = 7 if sheathe_stage == 0 else 3
+        dx_p, dy_p = -pull, -(pull // 2 + 1)
+        grip_want = (P(8, 42)[0] + bx + dx_p, P(8, 42)[1] + by + dy_p)
+        sh_anchor = (f_sh[0] + 1, f_sh[1] + 2)
+        _, grip_now = draw_arm_chain(near, mid, sh_anchor, grip_want, L1=8.5, L2=8.5, bend_sign=1.0, sode_part=FAR_SODE, sode_deg=-6.0)
+        gx_i, gy_i = int(round(grip_now[0])), int(round(grip_now[1]))
+        hilt_only = PartSprite(extract_box(lambda x, y, c: 36 <= y <= 48 and x <= 14), pivot=P(8, 42))
+        hilt_only.place(near, at=(gx_i, gy_i), deg=0.0)
+        tsuba_x, tsuba_y = gx_i + 5, gy_i + 3
+        mouth_x, mouth_y = P(24, 50)[0] + bx, P(24, 50)[1] + by
+        blade_px = {}
+        steps_b = max(1, mouth_x - tsuba_x)
+        for s_i in range(0, steps_b + 1):
+            t_b = s_i / float(steps_b)
+            bx_i = tsuba_x + s_i
+            by_i = int(round(tsuba_y + (mouth_y - tsuba_y) * t_b))
+            blade_px[(bx_i, by_i - 1)] = "D"
+            blade_px[(bx_i, by_i)] = "W" if (sheathe_stage == 0 and 0.2 < t_b < 0.7) else "E"
+            blade_px[(bx_i, by_i + 1)] = "E" if t_b < 0.65 else "D"
+        near.update(add_outline(blade_px, "0"))
+        if sheathe_stage == 0:
+            glow[(mouth_x - 1, mouth_y - 1)] = "W"
+        hand_pt = (gx_i, gy_i)
+        tip_pt = (mouth_x, mouth_y)
     else:
+        # Full Drawn Katana Combat Pose — 100% clamped 2-bone IK arm chain (zero floaty limbs!)
         sh_anchor = (waist[0] + sh_off[0], waist[1] + sh_off[1])
         if planted_sword:
-            hilt_xy = (OX - 15 + bx, OY - 33)
-            planted = build_katana_part(27)
+            hilt_want = (OX - 14 + bx, OY - 33)
+            _, hilt_xy = solve_ik_clamped(sh_anchor, hilt_want, 8.5, 8.5, bend_sign=1.0)
+            planted = build_katana_part(max(20, int(round(OY - 2 - hilt_xy[1])) - 3))
             planted.place(near, at=hilt_xy, deg=-90.0)
-            elb = (sh_anchor[0] - 6, sh_anchor[1] + 5)
-            SWORD_UPPER.place(near, at=sh_anchor, deg=limb_deg((0, 0), (-6, 2), sh_anchor, elb))
-            SWORD_FOREARM.place(near, at=elb, deg=limb_deg((0, 0), (-8, 0), elb, hilt_xy))
-            off_elb = (n_sh[0] + 1, n_sh[1] + 9)
-            OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=16.0)
-            SWORD_FOREARM.place(near, at=off_elb, deg=limb_deg((0, 0), (-8, 0), off_elb, (hilt_xy[0] + 1, hilt_xy[1] - 1)))
-            NEAR_SODE.place(near, at=n_sh, deg=torso_deg * 0.7 + 14.0)
+            draw_arm_chain(near, mid, sh_anchor, hilt_xy, L1=8.5, L2=8.5, bend_sign=1.0, sode_part=FAR_SODE, sode_deg=8.0)
+            off_sh = (n_sh[0] - 1, n_sh[1] + 3)
+            draw_arm_chain(near, mid, off_sh, (hilt_xy[0] + 2, hilt_xy[1]), L1=9.0, L2=9.0, bend_sign=1.0, sode_part=NEAR_SODE, sode_deg=14.0)
             hand_pt = (int(round(hilt_xy[0])), int(round(hilt_xy[1])))
             tip_pt = (int(round(hilt_xy[0])), OY - 2)
         else:
-            elb = (sh_anchor[0] + elbow_off[0], sh_anchor[1] + elbow_off[1])
-            wrist = (elb[0] + elbow_off[2], elb[1] + elbow_off[3])
+            wrist_want = (waist[0] + wrist_off[0], waist[1] + wrist_off[1])
+            _, wrist = solve_ik_clamped(sh_anchor, wrist_want, 8.8, 8.8, bend_sign=arm_bend)
             tp = KATANA.xform((-31, -2), at=wrist, deg=katana_deg)
             tip_pt = (int(round(tp[0])), int(round(tp[1])))
             hand_pt = (int(round(wrist[0])), int(round(wrist[1])))
 
-            if smear_kind == "strike":
-                draw_tip_locked_crescent(near, glow, center=sh_anchor, wrist_pt=wrist, tip_pt=tip_pt, sweep_deg=smear_sweep, ccw=False)
-            elif smear_kind == "rising":
-                draw_tip_locked_crescent(near, glow, center=sh_anchor, wrist_pt=wrist, tip_pt=tip_pt, sweep_deg=smear_sweep, ccw=True)
+            # 1) Draw bottom->up diagonal crescent smear / supersonic wake BEHIND the katana blade!
+            if smear_kind in ("up_slash", "parry_up", "cross_up"):
+                # Center the arc near the lower chest / hip scabbard draw axis so the crescent sweeps straight out of the sheath bottom -> up!
+                arc_center = (waist[0] - 2, waist[1] - 6)
+                draw_tip_locked_crescent(near, glow, center=arc_center, wrist_pt=wrist, tip_pt=tip_pt, sweep_deg=smear_sweep, ccw=True)
             elif smear_kind == "dash":
                 draw_dash_shock_cone(near, glow, tip_pt=tip_pt, wrist_pt=wrist, intensity=dash_intensity)
             elif smear_kind == "postslash":
                 draw_postslash_wake(near, glow, tip_pt=tip_pt, wrist_pt=wrist)
 
+            # 2) Off-hand: either two-handed morote grip reaching cleanly from NEAR_SODE to lower hilt, or bracing scabbard at hip!
             if off_hand_on_hilt:
                 pommel_grip = KATANA.xform((5, 0), at=wrist, deg=katana_deg)
-                off_elb = (n_sh[0] + 1, n_sh[1] + 9)
-                OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=20.0)
-                SWORD_FOREARM.place(near, at=off_elb, deg=limb_deg((0, 0), (-8, 0), off_elb, pommel_grip))
+                off_sh = (n_sh[0], n_sh[1] + 4)
+                KATANA.place(near, at=wrist, deg=katana_deg)
+                draw_arm_chain(near, mid, sh_anchor, wrist, L1=8.8, L2=8.8, bend_sign=arm_bend,
+                               sode_part=FAR_SODE, sode_deg=-14.0 if far_sode_deg is None else far_sode_deg)
+                draw_arm_chain(near, mid, off_sh, pommel_grip, L1=9.5, L2=9.5, bend_sign=1.0, sode_part=None)
+                NEAR_SODE.place(near, at=n_sh, deg=torso_deg * 0.6 + 8.0)
             else:
-                OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=torso_deg * 0.4 + 8.0)
+                OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=torso_deg * 0.4 + 9.0)
                 OFF_HAND.place(mid, at=(OFF_HAND.pivot[0] + bx, OFF_HAND.pivot[1] + by), deg=scabbard_deg * 0.5)
                 NEAR_SODE.place(mid, at=n_sh, deg=torso_deg * 0.7)
+                KATANA.place(near, at=wrist, deg=katana_deg)
+                sode_d = (limb_deg(sh_anchor, (sh_anchor[0] - 8, sh_anchor[1] + 4), sh_anchor, wrist) * 0.35
+                          if far_sode_deg is None else far_sode_deg)
+                draw_arm_chain(near, mid, sh_anchor, wrist, L1=8.8, L2=8.8, bend_sign=arm_bend,
+                               sode_part=FAR_SODE, sode_deg=sode_d)
 
-            KATANA.place(near, at=wrist, deg=katana_deg)
-            SWORD_UPPER.place(near, at=sh_anchor, deg=limb_deg((0, 0), (-6, 1), sh_anchor, elb))
-            SWORD_FOREARM.place(near, at=elb, deg=limb_deg((0, 0), (-8, 0), elb, wrist))
-            if off_hand_on_hilt:
-                NEAR_SODE.place(near, at=n_sh, deg=torso_deg * 0.6 + 10.0)
             if impact_star:
                 draw_impact_star(near, glow, tip_pt)
 
@@ -995,11 +1117,9 @@ def build_pose(
 
 
 def build_dissolve(kneel_layers, step):
-    """6-frame bottom-to-top Fundamental Ruins light dissolution from the kneeling bow."""
     frac = (step + 1) / 6.5
     rng = random.Random(4400 + step * 37)
     out = {k: {} for k in ("far", "wings", "shell", "mid", "near", "glow")}
-    # Find vertical span of kneeling figure
     all_ys = [y for k in ("shell", "mid", "near") for (_, y) in kneel_layers[k]]
     y_top, y_bot = min(all_ys), max(all_ys)
     span = max(1, y_bot - y_top)
@@ -1009,7 +1129,6 @@ def build_dissolve(kneel_layers, step):
         src = kneel_layers[key]
         dst = out[key]
         for (x, y), c in src.items():
-            # Organic jagged dissolution wave from feet upward
             wave = math.sin(x * 0.45 + step * 1.3) * 2.5
             margin = (y - wave) - cut_y
             if margin < -2.5:
@@ -1018,7 +1137,6 @@ def build_dissolve(kneel_layers, step):
                 dst[(x, y)] = "J" if (x + y + step) % 2 == 0 else "U"
                 out["glow"][(x, y)] = "U"
             elif margin < 4.5 and rng.random() < 0.28:
-                # Rising luminous ruins motes!
                 rise = int(margin * 1.4) + 1 + step
                 mx, my = x + rng.choice((-1, 0, 0, 1)), y - rise
                 mote_c = "W" if rng.random() < 0.35 else ("U" if rng.random() < 0.6 else "V")
@@ -1031,6 +1149,52 @@ def build_dissolve(kneel_layers, step):
             if y < cut_y - 2:
                 out["glow"][(x, y)] = c
     return out
+
+
+def verify_no_floating_limbs(cells, names):
+    """
+    Automated anatomical integrity gate:
+    For every non-dissolve frame (0..42), composites the active layers under nearShift in (-1, 0, +1) art px
+    and asserts that the entire character + legs + arms + weapon form ONE single 8-connected component!
+    """
+    N8 = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
+    for i, nm in enumerate(names):
+        if nm.startswith("dissolve"):
+            continue
+        air = nm.startswith("hover") or nm.startswith("flydodge")
+        for near_dx in (-1, 0, 1):
+            occ = set()
+            if air:
+                occ.update(cells["far"][i].keys())
+                occ.update(cells["wings"][i].keys())
+            else:
+                occ.update(cells["shell"][i].keys())
+            occ.update(cells["mid"][i].keys())
+            occ.update((x + near_dx, y) for (x, y) in cells["near"][i].keys())
+            assert occ, f"Empty frame {i} ({nm})"
+            # Flood-fill largest 8-connected component
+            unseen = set(occ)
+            comps = []
+            while unseen:
+                seed = next(iter(unseen))
+                unseen.remove(seed)
+                q = deque([seed])
+                comp = [seed]
+                while q:
+                    cx, cy = q.popleft()
+                    for dx, dy in N8:
+                        nb = (cx + dx, cy + dy)
+                        if nb in unseen:
+                            unseen.remove(nb)
+                            comp.append(nb)
+                            q.append(nb)
+                comps.append(comp)
+            comps.sort(key=len, reverse=True)
+            # Any secondary component > 2 px is a floating limb/fragment! (Even 1-2 px specks shouldn't exist!)
+            extras = [len(c) for c in comps[1:]]
+            assert not extras, (
+                f"Disconnected floating pixels on frame {i} ({nm}) at near_dx={near_dx}: main={len(comps[0])}, floating={extras} at {comps[1][:5]}"
+            )
 
 
 def build_all_frames():
@@ -1046,186 +1210,219 @@ def build_all_frames():
         for k in cells:
             cells[k].append(layers[k])
 
-    # 1. Idle (0..5): 6-frame smooth 3+3 breath on the exact 1:1 base model (0.00% loop flicker!)
-    idle_breaths = [(0, 0), (0, 0), (-1, 0), (-1, 1), (-1, 1), (0, 1)]
-    # Wait: for 0.00% toggle even on tassel_dx, hold tassel_dx for 3 frames too: (0,0), (0,0), (-1,0), (-1,1), (-1,1), (0,1) ->
-    # wrap: (0,1) -> (0,0) -> (0,0) holds 0 for 2, wait: 1 -> 1 -> 1 (3 frames!) and 0 -> 0 -> 0 (3 frames!):
-    # frames 0,1,2 have tassel_dx=0; frames 3,4,5 have tassel_dx=1!
-    # frames 1,2,3 have dy=-1; frames 4,5,0 have dy=0!
-    # Check both:
-    #   dy:        [0, -1, -1, -1,  0,  0] -> three -1s, three 0s (phase 0)!
-    #   tassel_dx: [0,  0,  1,  1,  1,  0] -> three 1s, three 0s (phase-lagged by 1 frame = natural follow-through, ZERO A-B-A toggles!)
-    idle_dy = [0, -1, -1, -1, 0, 0]
-    idle_tx = [0, 0, 1, 1, 1, 0]
-    for i in range(6):
-        ly, pt = build_idle_breath(idle_dy[i], idle_tx[i])
-        push(f"idle{i}", ly, pt, (0, idle_dy[i]))
+    # 1. Idle (0..5, 6 frames): Symmetric S0 -> S1 -> S2 -> S2 -> S1 -> S0 living samurai breath & lean
+    #    Frame 0 is exact_base=True (100% user sprite); frames 1..4 flex knees, lean chest slightly forward,
+    #    counter-poise head, rock scabbard & tassels smoothly, and return through S0 (0.00% loop flash!).
+    s0_ly, s0_pt = build_pose(exact_base=True)
+    s1_ly, s1_pt = build_pose(
+        bx=0, by=1, torso_deg=-1.8, head_deg=1.4,
+        far_foot_off=(0, 0), near_foot_off=(0, 0),
+        tassel_deg=4.0, kusa_deg=2.5, scabbard_deg=2.0, sheath_arm_deg=-1.5,
+    )
+    s2_ly, s2_pt = build_pose(
+        bx=-1, by=2, torso_deg=-3.2, head_deg=2.4,
+        far_foot_off=(0, 0), near_foot_off=(0, 0),
+        tassel_deg=7.5, kusa_deg=4.5, scabbard_deg=3.5, sheath_arm_deg=-3.0,
+    )
+    idle_seq = [
+        (s0_ly, s0_pt, (0, 0)),
+        (s1_ly, s1_pt, (0, 1)),
+        (s2_ly, s2_pt, (-1, 2)),
+        (s2_ly, s2_pt, (-1, 2)),
+        (s1_ly, s1_pt, (0, 1)),
+        (s0_ly, s0_pt, (0, 0)),
+    ]
+    for i, (ly, pt, off) in enumerate(idle_seq):
+        push(f"idle{i}", ly, pt, off)
 
-    # 2. Walk (6..13): 8-frame planted-foot samurai stride (WalkStep = 6 game px = 3 art px per frame)
-    # Piecewise-linear planted foot travel (-6..+6 art px while on ground, lifted arc on return!)
+    # 2. Walk (6..13, 8 frames): Forward-leaning samurai prowl with double-bob weight shift, shoulder & scabbard counter-swing!
+    walk_bobs = [1, 0, -1, 0, 1, 0, -1, 0]
+    walk_bx = [-1, -2, -1, 0, -1, -2, -1, 0]
     for i in range(8):
         a = 2.0 * math.pi * i / 8.0
-        # Near leg phase a, Far leg phase a + pi
-        s_n = math.sin(a)
-        c_n = math.cos(a)
-        s_f = -s_n
-        c_f = -c_n
-        f_dx = int(round(5.0 * s_f))
-        n_dx = int(round(5.0 * s_n))
-        f_lift = int(round(-3.2 * max(0.0, c_f))) + 2
-        n_lift = int(round(-3.2 * max(0.0, c_n)))
-        by = -1 if i in (1, 2, 5, 6) else 0
-        torso_d = -2.5 + 2.0 * s_n
+        s_n, c_n = math.sin(a), math.cos(a)
+        s_f, c_f = -s_n, -c_n
+        f_dx = int(round(5.5 * s_f))
+        n_dx = int(round(5.5 * s_n))
+        f_lift = int(round(-3.4 * max(0.0, c_f))) + 2
+        n_lift = int(round(-3.4 * max(0.0, c_n)))
+        by = walk_bobs[i]
+        bx = walk_bx[i]
+        torso_d = -7.0 + 3.0 * s_n
         ly, pt = build_pose(
-            bx=0, by=by,
+            bx=bx, by=by,
             torso_deg=torso_d,
-            head_deg=-torso_d * 0.4,
+            head_deg=-torso_d * 0.55,
             far_foot_off=(f_dx, f_lift),
-            far_foot_deg=-8.0 * max(0.0, c_f),
+            far_foot_deg=-9.0 * max(0.0, c_f),
             near_foot_off=(n_dx, n_lift),
-            near_foot_deg=10.0 * max(0.0, c_n),
-            tassel_deg=11.0 * math.sin(a - 0.7),
-            kusa_deg=7.0 * s_n,
-            scabbard_deg=3.5 * math.sin(a - 0.5),
+            near_foot_deg=11.0 * max(0.0, c_n),
+            tassel_deg=14.0 * math.sin(a - 0.75) + 4.0,
+            kusa_deg=9.0 * s_n,
+            scabbard_deg=5.0 * math.sin(a - 0.5) + 3.0,
+            sheath_arm_deg=4.5 * s_f,
         )
-        push(f"walk{i}", ly, pt, (0, by))
+        push(f"walk{i}", ly, pt, (bx, by))
 
-    # 3. Hover (14..19): 6-frame hind-wing flight cycle under lifted dark-violet elytra carapace
-    wing_angles = [-38.0, -20.0, 2.0, 12.0, -6.0, -26.0]
-    shell_lifts = [-35.0, -33.0, -30.0, -29.0, -31.0, -34.0]
-    hover_by = [-3, -4, -4, -3, -2, -2]
-    hover_tassel = [10.0, 13.0, 15.0, 12.0, 9.0, 8.0]
-    for i in range(6):
-        by = hover_by[i]
+    # 3. Hover (14..17, 4 fast frames): Slender 3.6:1 Rhino Beetle wings beating rapidly (-48 -> -12 -> +24 -> -16)
+    #    with quadrature 2+2 [A, B, B, A] aerial body counter-pitch & swaying suspended legs (0.00% flicker!).
+    hover_specs = [
+        # (wing_deg, spread, bx, by, torso_deg, shell_lift, f_off, n_off, tassel)
+        (-48.0, 1.00, -1, -4, -8.0, -35.0, (-1, -3), (1, -4), 13.0),
+        (-12.0, 0.94, -2, -2, -9.5, -32.0, (-2, -2), (2, -3), 17.0),
+        (24.0,  1.00, -2, -2, -9.5, -32.0, (-2, -2), (2, -3), 17.0),
+        (-16.0, 0.95, -1, -4, -8.0, -35.0, (-1, -3), (1, -4), 13.0),
+    ]
+    for i, (wd, sp, bx, by, td, sl, fo, no, tas) in enumerate(hover_specs):
         ly, pt = build_pose(
-            bx=0, by=by,
-            torso_deg=-3.5,
-            head_deg=2.5,
-            far_foot_off=(-1, -2), far_foot_deg=13.0,
-            near_foot_off=(1, -3), near_foot_deg=15.0,
-            tassel_deg=hover_tassel[i],
-            kusa_deg=6.0,
-            scabbard_deg=5.0,
-            shell_lift_deg=shell_lifts[i],
-            wing_deg=wing_angles[i],
+            bx=bx, by=by,
+            torso_deg=td, head_deg=5.0,
+            far_foot_off=fo, far_foot_deg=16.0,
+            near_foot_off=no, near_foot_deg=18.0,
+            tassel_deg=tas, kusa_deg=8.0, scabbard_deg=8.0, sheath_arm_deg=-3.0,
+            shell_lift_deg=sl, wing_deg=wd, wing_spread=sp,
         )
-        push(f"hover{i}", ly, pt, (0, by))
+        push(f"hover{i}", ly, pt, (bx, by))
 
-    # 4. Crouch (20..21): 2-frame deep coiled iaido battoujutsu stance (dodge & ZCharge)
-    for i, (by, td, ef) in enumerate(((4, -12.0, 2), (6, -15.0, 4))):
+    # 4. FlyDodge (18..19, 2 frames): Airborne winged evasion dash (deep aerodynamic lean, tucked legs high off ground!)
+    for i, (bx, by, td, wd) in enumerate(((-4, -3, -17.0, -36.0), (-5, -2, -19.0, 18.0))):
         ly, pt = build_pose(
-            bx=-2, by=by,
-            torso_deg=td, head_deg=8.0,
+            bx=bx, by=by,
+            torso_deg=td, head_deg=10.0,
+            far_foot_off=(2, -5), far_foot_deg=24.0,
+            near_foot_off=(4, -6), near_foot_deg=26.0,
+            tassel_deg=26.0, kusa_deg=15.0, scabbard_deg=14.0, sheath_arm_deg=-6.0,
+            shell_lift_deg=-38.0, wing_deg=wd, wing_spread=1.0,
+            eye_flare=3,
+        )
+        push(f"flydodge{i}", ly, pt, (bx, by))
+
+    # 5. Crouch (20..21, 2 frames): Deep coiled ZCharge iaido stance
+    for i, (bx, by, td, ef) in enumerate(((-2, 4, -12.0, 2), (-3, 6, -16.0, 4))):
+        ly, pt = build_pose(
+            bx=bx, by=by,
+            torso_deg=td, head_deg=9.0,
             far_foot_off=(-4, 2), near_foot_off=(4, 0),
-            scabbard_deg=11.0, tassel_deg=15.0 + i * 3.0, kusa_deg=11.0,
+            scabbard_deg=12.0, tassel_deg=16.0 + i * 3.0, kusa_deg=12.0, sheath_arm_deg=-4.0,
             eye_flare=ef,
         )
-        push(f"crouch{i}", ly, pt, (-2, by))
+        push(f"crouch{i}", ly, pt, (bx, by))
 
-    # 5. Guard (22..23): 2-frame commanding two-handed samurai parry guard
-    for i, (by, kd) in enumerate(((2, 68.0), (3, 65.0))):
+    # 6. ParrySweep (22) + Guard (23..24):
+    #    22 = Diagonal BOTTOM -> UP sheath-draw parry sweep (whipping blade up out of hip scabbard with upward draw-arc smear!)
+    #    23..24 = Two-handed diagonal samurai parry guard with active torso poise
+    ly, pt = build_pose(
+        bx=-1, by=3,
+        torso_deg=-8.0, head_deg=5.0,
+        far_foot_off=(-3, 2), near_foot_off=(3, 0),
+        sword_drawn=True, off_hand_on_hilt=True,
+        sh_off=(-5, -14), wrist_off=(-13, -10), arm_bend=1.0, katana_deg=58.0,
+        tassel_deg=12.0, kusa_deg=8.0, scabbard_deg=9.0, eye_flare=3,
+        smear_kind="parry_up", smear_sweep=96.0,
+    )
+    push("parrysweep", ly, pt, (-1, 3))
+
+    for i, (bx, by, td, kd) in enumerate(((0, 2, -5.0, 68.0), (-1, 3, -6.5, 65.0))):
         ly, pt = build_pose(
-            bx=0, by=by,
-            torso_deg=-4.0, head_deg=3.0,
-            far_foot_off=(-2, 2), near_foot_off=(3, 0),
+            bx=bx, by=by,
+            torso_deg=td, head_deg=4.0,
+            far_foot_off=(-3, 2), near_foot_off=(3, 0),
             sword_drawn=True, off_hand_on_hilt=True,
-            elbow_off=(-7, 2, -6, -5), katana_deg=kd,
-            tassel_deg=5.0 + i * 2.0,
+            sh_off=(-5, -14), wrist_off=(-13, -11), arm_bend=1.0, katana_deg=kd,
+            tassel_deg=6.0 + i * 2.5, kusa_deg=4.0 + i * 1.5, scabbard_deg=5.0,
         )
-        push(f"guard{i}", ly, pt, (0, by))
+        push(f"guard{i}", ly, pt, (bx, by))
 
-    # 6. Windup (24..25): 2-frame high Jodan overhead samurai coil -> pre-strike eye-glint apex!
+    # 7. Windup (25..26, 2 frames): LOW HIP-SHEATH IAIDO DRAW COIL (bottom chamber for diagonal bottom -> up slashes!)
+    #    25 = Reaching across waist to seat right hand low on hilt at scabbard mouth
+    #    26 = Deeper coil pulling gleaming silver steel low out of koiguchi mouth, ready to rip diagonally UP!
     ly, pt = build_pose(
-        bx=1, by=1,
-        torso_deg=6.0, head_deg=-4.0,
-        far_foot_off=(-2, 1), near_foot_off=(3, 0),
-        sword_drawn=True, off_hand_on_hilt=True,
-        far_sode_deg=-20.0, sh_off=(-4, -14),
-        elbow_off=(-3, -7, -2, -6), katana_deg=118.0,
-        tassel_deg=-12.0, kusa_deg=-6.0,
+        bx=1, by=3,
+        torso_deg=-10.0, head_deg=7.0,
+        far_foot_off=(-3, 2), near_foot_off=(4, 0),
+        iaido_coil_stage=0,
+        tassel_deg=10.0, kusa_deg=8.0, scabbard_deg=9.0,
     )
-    push("windup0", ly, pt, (1, 1))
+    push("windup0", ly, pt, (1, 3))
 
     ly, pt = build_pose(
-        bx=2, by=1,
-        torso_deg=9.0, head_deg=-6.0,
-        far_foot_off=(-3, 0), near_foot_off=(4, 0),
-        sword_drawn=True, off_hand_on_hilt=True,
-        far_sode_deg=-26.0, sh_off=(-4, -15),
-        elbow_off=(-2, -8, -1, -7), katana_deg=135.0,
-        tassel_deg=-18.0, kusa_deg=-9.0, eye_flare=3,
+        bx=2, by=5,
+        torso_deg=-14.0, head_deg=10.0,
+        far_foot_off=(-4, 2), near_foot_off=(5, 0),
+        iaido_coil_stage=1,
+        tassel_deg=16.0, kusa_deg=12.0, scabbard_deg=13.0, eye_flare=3,
     )
-    push("windup1", ly, pt, (2, 1))
+    push("windup1", ly, pt, (2, 5))
 
-    # 7. Strike (26..27) + Follow (28):
-    #    26 = STRIKE IMPACT FRAME (massive 124-deg razor-white/violet crescent smear + blade-tip star + blazing eye streak!)
-    #    27 = Strike Settle (residual 44-deg forward wake as smear dissipates!)
-    #    28 = Follow (clean extended samurai follow-through hold!)
+    # 8. Strike (27..28) + Follow (29): PRIMARY DIAGONAL BOTTOM -> UP IAIDO DRAW-SLASH!
+    #    27 = Explosive upward-lunging body drive + massive 126-deg BOTTOM -> UP crescent smear sweeping right out of the hip sheath!
+    #    28 = Upper-diagonal residual wake settle
+    #    29 = High-diagonal samurai follow-through poise
     ly, pt = build_pose(
-        bx=-4, by=4,
-        torso_deg=-15.0, head_deg=7.0,
+        bx=-4, by=2,
+        torso_deg=5.0, head_deg=-6.0,
         far_foot_off=(-5, 2), near_foot_off=(5, 0),
-        sword_drawn=True, elbow_off=(-9, 1, -9, 2), katana_deg=-10.0,
-        tassel_deg=25.0, kusa_deg=14.0, scabbard_deg=12.0,
+        sword_drawn=True, far_sode_deg=-20.0,
+        sh_off=(-6, -15), wrist_off=(-18, -21), arm_bend=-1.0, katana_deg=44.0,
+        tassel_deg=-18.0, kusa_deg=-11.0, scabbard_deg=-9.0,
         eye_flare=5, impact_star=True,
-        smear_kind="strike", smear_sweep=124.0,
+        smear_kind="up_slash", smear_sweep=126.0,
     )
-    push("strike0", ly, pt, (-4, 4))
+    push("strike0", ly, pt, (-4, 2))
 
     ly, pt = build_pose(
-        bx=-4, by=4,
-        torso_deg=-14.0, head_deg=6.0,
+        bx=-4, by=1,
+        torso_deg=6.0, head_deg=-5.0,
         far_foot_off=(-5, 2), near_foot_off=(5, 0),
-        sword_drawn=True, elbow_off=(-9, 2, -9, 3), katana_deg=-13.0,
-        tassel_deg=20.0, kusa_deg=11.0, scabbard_deg=10.0,
+        sword_drawn=True, far_sode_deg=-22.0,
+        sh_off=(-6, -15), wrist_off=(-17, -23), arm_bend=-1.0, katana_deg=52.0,
+        tassel_deg=-14.0, kusa_deg=-9.0, scabbard_deg=-7.0,
         eye_flare=2,
-        smear_kind="strike", smear_sweep=44.0,
+        smear_kind="up_slash", smear_sweep=44.0,
     )
-    push("strike1", ly, pt, (-4, 4))
+    push("strike1", ly, pt, (-4, 1))
 
-    ly, pt = build_pose(
-        bx=-3, by=3,
-        torso_deg=-12.0, head_deg=5.0,
-        far_foot_off=(-4, 2), near_foot_off=(4, 0),
-        sword_drawn=True, elbow_off=(-9, 2, -9, 3), katana_deg=-15.0,
-        tassel_deg=12.0, kusa_deg=8.0, scabbard_deg=8.0,
-    )
-    push("follow", ly, pt, (-3, 3))
-
-    # 8. Rising (29..30):
-    #    29 = RISING IMPACT FRAME (upward reverse-kesa crescent smear sweeping from floor to high tip + impact star!)
-    #    30 = Rising Apex Hold (residual uppercut wake at high guard!)
     ly, pt = build_pose(
         bx=-3, by=1,
-        torso_deg=6.0, head_deg=-8.0,
+        torso_deg=4.5, head_deg=-4.0,
         far_foot_off=(-4, 2), near_foot_off=(4, 0),
-        sword_drawn=True, far_sode_deg=-22.0,
-        elbow_off=(-8, -5, -8, -7), katana_deg=52.0,
-        tassel_deg=-18.0, kusa_deg=-10.0, scabbard_deg=-8.0,
-        eye_flare=4, impact_star=True,
-        smear_kind="rising", smear_sweep=114.0,
+        sword_drawn=True, far_sode_deg=-18.0,
+        sh_off=(-6, -15), wrist_off=(-16, -23), arm_bend=-1.0, katana_deg=56.0,
+        tassel_deg=-8.0, kusa_deg=-6.0, scabbard_deg=-5.0,
     )
-    push("rising0", ly, pt, (-3, 1))
+    push("follow", ly, pt, (-3, 1))
+
+    # 9. Rising (30..31): Alternating Flurry Diagonal Bottom -> Up Wide Sweeping Cut (sweeps from low-front -18 deg up to +28 deg!)
+    ly, pt = build_pose(
+        bx=-5, by=3,
+        torso_deg=-8.0, head_deg=4.0,
+        far_foot_off=(-5, 2), near_foot_off=(5, 0),
+        sword_drawn=True, far_sode_deg=-16.0,
+        sh_off=(-6, -14), wrist_off=(-19, -15), arm_bend=-1.0, katana_deg=24.0,
+        tassel_deg=20.0, kusa_deg=12.0, scabbard_deg=10.0,
+        eye_flare=4, impact_star=True,
+        smear_kind="cross_up", smear_sweep=112.0,
+    )
+    push("rising0", ly, pt, (-5, 3))
 
     ly, pt = build_pose(
-        bx=-2, by=1,
-        torso_deg=5.0, head_deg=-6.0,
-        far_foot_off=(-3, 2), near_foot_off=(3, 0),
-        sword_drawn=True, far_sode_deg=-20.0,
-        elbow_off=(-8, -6, -7, -7), katana_deg=58.0,
-        tassel_deg=-12.0, kusa_deg=-7.0, scabbard_deg=-6.0,
-        smear_kind="rising", smear_sweep=38.0,
+        bx=-4, by=2,
+        torso_deg=-5.0, head_deg=2.0,
+        far_foot_off=(-5, 2), near_foot_off=(4, 0),
+        sword_drawn=True, far_sode_deg=-18.0,
+        sh_off=(-6, -14), wrist_off=(-19, -17), arm_bend=-1.0, katana_deg=32.0,
+        tassel_deg=14.0, kusa_deg=9.0, scabbard_deg=7.0,
+        smear_kind="cross_up", smear_sweep=40.0,
     )
-    push("rising1", ly, pt, (-2, 1))
+    push("rising1", ly, pt, (-4, 2))
 
-    # 9. Dash (31..32):
-    #    31 = DASH LAUNCH IMPACT FRAME (supersonic V-shock cone + tip star + blazing 6-px eye streak!)
-    #    32 = Streamlined Supersonic Blitz Lunge!
+    # 10. Dash (32..33): Supersonic Rhino-Beetle Blitz Lunge (from low sheath draw into horizontal thrust!)
     ly, pt = build_pose(
         bx=-6, by=5,
         torso_deg=-20.0, head_deg=6.0,
         far_foot_off=(-4, 1), near_foot_off=(6, -1), near_foot_deg=14.0,
-        sword_drawn=True, elbow_off=(-10, 1, -10, 0), katana_deg=2.0,
+        sword_drawn=True,
+        sh_off=(-7, -13), wrist_off=(-22, -12), arm_bend=1.0, katana_deg=2.0,
         tassel_deg=28.0, kusa_deg=15.0, scabbard_deg=14.0,
         eye_flare=6, impact_star=True,
         smear_kind="dash", dash_intensity=1.0,
@@ -1236,22 +1433,22 @@ def build_all_frames():
         bx=-6, by=5,
         torso_deg=-19.0, head_deg=5.0,
         far_foot_off=(-4, 1), near_foot_off=(6, -1), near_foot_deg=14.0,
-        sword_drawn=True, elbow_off=(-10, 1, -10, 0), katana_deg=1.0,
+        sword_drawn=True,
+        sh_off=(-7, -13), wrist_off=(-22, -12), arm_bend=1.0, katana_deg=1.0,
         tassel_deg=24.0, kusa_deg=14.0, scabbard_deg=13.0,
         eye_flare=3,
         smear_kind="dash", dash_intensity=0.55,
     )
     push("dash1", ly, pt, (-6, 5))
 
-    # 10. PostSlash (33..34):
-    #     33 = ANIME BLINK FINISH IMPACT (horizontal cut-line wake + gleaming blade-tip star!)
-    #     34 = Iconic still low samurai hold before noto sheathing!
+    # 11. PostSlash (34..35): Anime Blink Finish (horizontal cut-line wake + tip star -> still samurai hold)
     ly, pt = build_pose(
         bx=-5, by=5,
         torso_deg=-15.0, head_deg=7.0,
         far_foot_off=(-5, 2), near_foot_off=(5, 0),
-        sword_drawn=True, elbow_off=(-9, 3, -9, 3), katana_deg=-14.0,
-        tassel_deg=16.0, kusa_deg=12.0, scabbard_deg=10.0,
+        sword_drawn=True,
+        sh_off=(-6, -13), wrist_off=(-20, -8), arm_bend=1.0, katana_deg=-12.0,
+        tassel_deg=18.0, kusa_deg=12.0, scabbard_deg=10.0,
         eye_flare=5, impact_star=True,
         smear_kind="postslash",
     )
@@ -1261,47 +1458,48 @@ def build_all_frames():
         bx=-4, by=5,
         torso_deg=-14.0, head_deg=6.0,
         far_foot_off=(-5, 2), near_foot_off=(5, 0),
-        sword_drawn=True, elbow_off=(-9, 3, -9, 3), katana_deg=-14.0,
-        tassel_deg=8.0, kusa_deg=9.0, scabbard_deg=9.0,
+        sword_drawn=True,
+        sh_off=(-6, -13), wrist_off=(-20, -8), arm_bend=1.0, katana_deg=-12.0,
+        tassel_deg=9.0, kusa_deg=9.0, scabbard_deg=9.0,
     )
     push("postslash1", ly, pt, (-4, 5))
 
-    # 11. Sheathe (35..36): 2-frame smooth Noto blade return into scabbard mouth
-    for i, by in enumerate((3, 1)):
+    # 12. Sheathe (36..37): Smooth scabbard-aligned Noto blade return
+    for i, (bx, by, td) in enumerate(((-2, 3, -7.0), (-1, 1, -3.5))):
         ly, pt = build_pose(
-            bx=-2 + i, by=by,
-            torso_deg=-6.0 + i * 3.0, head_deg=4.0 - i * 2.0,
+            bx=bx, by=by,
+            torso_deg=td, head_deg=4.0 - i * 2.0,
             far_foot_off=(-2 + i, 2), near_foot_off=(2 - i, 0),
-            tassel_deg=6.0 - i * 3.0, kusa_deg=4.0 - i * 2.0, scabbard_deg=6.0 - i * 3.0,
+            tassel_deg=7.0 - i * 3.5, kusa_deg=5.0 - i * 2.5, scabbard_deg=6.0 - i * 3.0,
             sheathe_stage=i,
         )
-        push(f"sheathe{i}", ly, pt, (-2 + i, by))
+        push(f"sheathe{i}", ly, pt, (bx, by))
 
-    # 12. Charge (37..38): 2-frame vertical two-handed sword focus behind the hex-aether shield
-    for i, (by, lift, ef) in enumerate(((2, 1, 2), (3, 2, 4))):
+    # 13. Charge (38..39): Two-handed vertical sword focus behind hex-aether shield with breathing poise & floating tassels
+    for i, (bx, by, td, lift, ef) in enumerate(((0, 2, -2.0, 1, 2), (-1, 3, -4.0, 2, 4))):
         ly, pt = build_pose(
-            bx=0, by=by,
-            torso_deg=0.0, head_deg=4.0,
+            bx=bx, by=by,
+            torso_deg=td, head_deg=4.0,
             far_foot_off=(-2, 2), near_foot_off=(2, 0),
             sword_drawn=True, off_hand_on_hilt=True,
-            elbow_off=(-5, 2, -4, -6), katana_deg=88.0,
-            tassel_lift=lift, tassel_deg=6.0 + i * 3.0,
+            sh_off=(-5, -14), wrist_off=(-10, -11), arm_bend=1.0, katana_deg=88.0,
+            tassel_lift=lift, tassel_deg=7.0 + i * 4.0, kusa_deg=3.0 + i * 2.0,
             eye_flare=ef,
         )
-        push(f"charge{i}", ly, pt, (0, by))
+        push(f"charge{i}", ly, pt, (bx, by))
 
-    # 13. Stun (39..40): 2-frame heavy staggered hunch leaning on planted katana after shield break
-    for i, (by, hd) in enumerate(((5, 14.0), (7, 17.0))):
+    # 14. Stun (40..41): Heavy staggered hunch leaning on planted katana
+    for i, (bx, by, td, hd) in enumerate(((-1, 5, -13.0, 14.0), (-2, 7, -16.0, 18.0))):
         ly, pt = build_pose(
-            bx=-1, by=by,
-            torso_deg=-13.0 - i * 2.0, head_deg=hd,
+            bx=bx, by=by,
+            torso_deg=td, head_deg=hd,
             far_foot_off=(-3, 2), near_foot_off=(3, 0),
             sword_drawn=True, planted_sword=True,
-            tassel_deg=8.0, kusa_deg=7.0, scabbard_deg=11.0,
+            tassel_deg=9.0 + i * 2.0, kusa_deg=7.0, scabbard_deg=11.0,
         )
-        push(f"stun{i}", ly, pt, (-1, by))
+        push(f"stun{i}", ly, pt, (bx, by))
 
-    # 14. Kneel (41) + Dissolve (42..47): honorable one-knee samurai bow on planted katana -> 6-frame light dissolve
+    # 15. Kneel (42) + Dissolve (43..48, 6 frames): Honorable one-knee samurai bow -> 6-frame light dissolve
     kneel_ly, kneel_pt = build_pose(
         bx=-1, by=11,
         torso_deg=-10.0, head_deg=18.0,
@@ -1315,7 +1513,8 @@ def build_all_frames():
         d_ly = build_dissolve(kneel_ly, s)
         push(f"dissolve{s}", d_ly, kneel_pt, (-1, 11))
 
-    assert len(names) == 48, f"Expected 48 frames, got {len(names)}"
+    assert len(names) == 49, f"Expected 49 frames (full 7x7 grid), got {len(names)}"
+    verify_no_floating_limbs(cells, names)
     return cells, names, points, offsets
 
 
@@ -1323,13 +1522,12 @@ def build_all_frames():
 # Companion Sprites: Slash Wave (40x72), Rift (76x180), Shield (156x200), Gleam (22x22), Boss Head Icon, Bag, Sigil
 # ---------------------------------------------------------------------------------------------------------------------
 def slash_wave_frames():
-    """3 frames of 20 x 36 art px (40 x 72 game px, flying +X right to match Projectile.rotation)."""
     w, h = 20, 36
     frames = []
     for f in range(3):
         g = {}
         for y in range(1, h - 1):
-            v = (y - (h - 1) * 0.5) / ((h - 1) * 0.5)  # -1..+1
+            v = (y - (h - 1) * 0.5) / ((h - 1) * 0.5)
             if abs(v) > 0.96:
                 continue
             front = 16.5 - 8.5 * (v * v)
@@ -1347,7 +1545,6 @@ def slash_wave_frames():
                     else:
                         ch = "V"
                     g[(x, y)] = ch
-            # Trailing energy sparks shifting per frame
             if abs(v) < 0.78 and (y + f * 2) % 5 == 0:
                 sx = max(1, int(round(back)) - 2 - (y + f) % 2)
                 g[(sx, y)] = "U" if (y + f) % 2 == 0 else "V"
@@ -1356,7 +1553,6 @@ def slash_wave_frames():
 
 
 def rift_frames():
-    """11 frames of 38 x 90 art px (76 x 180 game px -> 76 x 2000 strip <= 2048): towering Fundamental Ruins portal."""
     w, h = 38, 90
     cx, cy = w * 0.5 - 0.5, h * 0.5 - 0.5
     frames = []
@@ -1381,7 +1577,7 @@ def rift_frames():
             for x in range(1, w - 1):
                 dx = abs(x - cx + jag * 0.35)
                 if dx <= half_w:
-                    u = dx / max(1.0, half_w)  # 0 at slit core -> 1 at outer rim
+                    u = dx / max(1.0, half_w)
                     if u < 0.22 * open_k:
                         ch = "W"
                     elif u < 0.44:
@@ -1398,14 +1594,10 @@ def rift_frames():
 
 
 def shield_frames():
-    """6 frames of 78 x 100 art px (156 x 200 game px): hex-lattice ward bubble enclosing full 106 x 168 Bezorro.
-    Drawn additively in C# (Color(255,255,255,0) * pulse), so transparent interior stays clear and hex lines/rim glow!
-    """
     w, h = 78, 100
     cx, cy = (w - 1) * 0.5, (h - 1) * 0.5
     rx, ry = 36.0, 47.0
     frames = []
-    # Deterministic crack polylines for frames 4 (<67%) and 5 (<34%)
     crack_seeds = [
         [(-0.55, -0.35), (-0.20, -0.15), (0.08, -0.25), (0.42, -0.05)],
         [(-0.45, 0.28), (-0.12, 0.14), (0.18, 0.32), (0.50, 0.18)],
@@ -1432,7 +1624,6 @@ def shield_frames():
                 r = math.hypot(nx, ny)
                 if r > 1.0:
                     continue
-                # Outer double-layered ward shell rim
                 if r >= 0.90:
                     band = abs(ny - shimmer_y) < 0.22
                     if r >= 0.96:
@@ -1442,16 +1633,13 @@ def shield_frames():
                     else:
                         g[(x, y)] = "V" if not band else "J"
                     continue
-                # Hexagonal rune lattice lines inside dome
                 hx_u = x * 0.22
                 hy_u = y * 0.19 + (0.5 if int(math.floor(hx_u)) % 2 else 0.0)
                 fx = abs(hx_u - round(hx_u))
                 fy = abs(hy_u - round(hy_u))
-                on_hex = (fx < 0.09 or fy < 0.09) and r > 0.42
-                if on_hex:
+                if (fx < 0.09 or fy < 0.09) and r > 0.42:
                     band = abs(ny - shimmer_y) < 0.18
                     g[(x, y)] = "J" if band else ("3" if r > 0.68 else "1")
-                # Fracture cracks on frames 4 and 5
                 if active_cracks and r < 0.93:
                     for poly in active_cracks:
                         for i in range(1, len(poly)):
@@ -1464,7 +1652,6 @@ def shield_frames():
 
 
 def gleam_frames():
-    """4 frames of 11 x 11 art px (22 x 22 game px) anime diamond glint."""
     s = 11
     c = 5
     radii = [(3, 2), (5, 4), (4, 3), (2, 1)]
@@ -1476,11 +1663,119 @@ def gleam_frames():
             g[(c, c + d)] = "W" if abs(d) <= rx // 2 else "L"
         for dx in range(-ry, ry + 1):
             for dy in range(-ry, ry + 1):
-                if abs(dx) + abs(dy) <= ry:
-                    if (c + dx, c + dy) not in g:
-                        g[(c + dx, c + dy)] = "W" if abs(dx) + abs(dy) <= 1 else "U"
+                if abs(dx) + abs(dy) <= ry and (c + dx, c + dy) not in g:
+                    g[(c + dx, c + dy)] = "W" if abs(dx) + abs(dy) <= 1 else "U"
         frames.append(g)
     return frames, (s, s)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The marked dashes' marks (0.46.0, 2026-12-16, user: "marks 4 places next to players in numbered sequence (it shows the
+# numbers)"): a 32 x 32 art px cell (64 x 64 in game). Frames: 0 the stamp's flash (a four-point star), 1 a bright ring
+# coming in, 2 the brush ring settling, 3 the steady mark, 4 the hot mark (its stroke is next), then 5-8 the digits 1-4,
+# drawn over the ring's middle. The ring is an enso: one brush stroke round, lifting at the upper right, its tail thinning
+# into the gap; lit from the top-left like a tube (the outer face bright there, the inner face in its own shadow), in the
+# hostile warning colours (D3: ember and gold), its outline ink on the shadow side and ember on the lit side; the digits
+# white with silver bottom-right edges and an ink outline, readable on dark and light alike.
+# ---------------------------------------------------------------------------------------------------------------------
+MARK_CELL = 32
+MARK_C = (MARK_CELL - 1) * 0.5
+MARK_LIGHT = (-0.7071, -0.7071)          # towards the light (top-left), y down
+MARK_GAP = (-60.0, -30.0)                # the brush lifts at the upper right (screen angles, y down)
+MARK_TAIL = -118.0                       # the stroke thins from here into the gap
+MARK_DIGITS = {
+    1: ("..##..", ".###..", "####..", "..##..", "..##..", "..##..", "..##..", "..##..", "######"),
+    2: (".####.", "##..##", "....##", "...##.", "..##..", ".##...", "##....", "##....", "######"),
+    3: (".####.", "##..##", "....##", "..###.", "....##", "....##", "....##", "##..##", ".####."),
+    4: ("....##", "...###", "..####", ".##.##", "##..##", "######", "....##", "....##", "....##"),
+}
+
+
+def mark_ring(r_in, r_out, hot=False, flash=False, outline=True, gap=True):
+    s, c = MARK_CELL, MARK_C
+    lx, ly = MARK_LIGHT
+    band = {}
+    for y in range(s):
+        for x in range(s):
+            dx, dy = x - c, y - c
+            d = math.hypot(dx, dy)
+            th = math.degrees(math.atan2(dy, dx))
+            if gap and MARK_GAP[0] < th < MARK_GAP[1]:
+                continue
+            w = 1.0
+            if gap and MARK_TAIL <= th <= MARK_GAP[0]:
+                w = 1.0 - 0.65 * (th - MARK_TAIL) / (MARK_GAP[0] - MARK_TAIL)
+            ro = r_in + (r_out - r_in) * w
+            if r_in <= d <= ro:
+                band[(x, y)] = (d, dx / max(d, 1e-6), dy / max(d, 1e-6), ro)
+    g = {}
+    for (x, y), (d, nx, ny, ro) in band.items():
+        a = nx * lx + ny * ly
+        mid = (r_in + ro) * 0.5
+        tone = a if d >= mid else a - 0.55
+        if flash:
+            ch = "W" if tone > 0.2 else "L"
+        elif hot:
+            ch = "W" if tone > 0.78 else "L" if tone > 0.05 else "K" if tone > -0.6 else "N"
+        else:
+            ch = "L" if tone > 0.55 else "K" if tone > 0.12 else "N" if tone > -0.55 else "M"
+            if a > 0.93 and abs(d - mid) < 0.9:
+                ch = "W"
+        g[(x, y)] = ch
+    g = clean_orphans(g)
+    if not outline:
+        return g
+    out = dict(g)
+    for (x, y) in list(g.keys()):
+        for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nb = (x + ddx, y + ddy)
+            if nb in out:
+                continue
+            dx, dy = nb[0] - c, nb[1] - c
+            d = math.hypot(dx, dy)
+            a = (dx * lx + dy * ly) / max(d, 1e-6)
+            out[nb] = "M" if d > r_in and a > 0.25 else "0"
+    return out
+
+
+def mark_star():
+    s = MARK_CELL
+    g = {}
+    for d in range(0, 9):
+        ch = "W" if d <= 3 else "L" if d <= 6 else "K"
+        for v in (15 - d, 16 + d):
+            if 0 <= v < s:
+                for w in (15, 16):
+                    g[(v, w)] = ch
+                    g[(w, v)] = ch
+    for p in ((13, 13), (18, 13), (13, 18), (18, 18)):
+        g[p] = "U"
+    return g
+
+
+def mark_digit(n):
+    rows = MARK_DIGITS[n]
+    w, h = len(rows[0]), len(rows)
+    glyph = grid_from_rows(rows, (MARK_CELL - w) // 2, (MARK_CELL - h) // 2 - 1)
+    g = {(x, y): ("E" if (x + 1, y) not in glyph or (x, y + 1) not in glyph else "W") for (x, y) in glyph}
+    out = dict(g)
+    for (x, y) in list(g.keys()):
+        for ddx in (-1, 0, 1):
+            for ddy in (-1, 0, 1):
+                out.setdefault((x + ddx, y + ddy), "0")
+    return out
+
+
+def mark_frames():
+    frames = [
+        mark_star(),
+        mark_ring(12.2, 14.4, flash=True, outline=False, gap=False),
+        mark_ring(11.0, 13.3),
+        mark_ring(9.4, 12.0),
+        mark_ring(9.4, 12.0, hot=True),
+    ]
+    frames += [mark_digit(n) for n in (1, 2, 3, 4)]
+    return frames, (MARK_CELL, MARK_CELL)
 
 
 HEAD_ICON_ROWS = (
@@ -1584,25 +1879,24 @@ def write_rig(names, points, offsets):
 
     ex, ey = (EYE_PTS[1][0] - OX) * 2, (EYE_PTS[1][1] - OY) * 2
     lines = [
-        "// Generated by art/bosses/bezorro/make_bezorro_art.py: do not edit (0.44.1, 2026-12-15).",
+        "// Generated by art/bosses/bezorro/make_bezorro_art.py: do not edit (0.44.2, 2026-12-16).",
         "namespace Cogpunk.Content.Bosses.Bezorro",
         "{",
-        "\t/// <summary>Bezorro's grid sheets (game px, facing left): far (the lifted shell), wings (dual veined hind-wings),",
-        "\t/// shell (closed carapace), middle (articulated samurai body), near (drawn sword arm & impact smears), glow (eye &",
+        "\t/// <summary>Bezorro's grid sheets (game px, facing left): far (the lifted shell), wings (slender rhino-beetle hind-wings),",
+        "\t/// shell (closed carapace), middle (articulated samurai body), near (IK sword arm & bottom->up impact smears), glow (eye &",
         "\t/// flash highlights); equal square cells in <see cref=\"Columns\"/> columns, 2 px apart; the origin is the ground",
         "\t/// under the body's middle. Points are from the origin, facing left.</summary>",
         "\tpublic static class BezorroRigData",
         "\t{",
         "\t\tpublic const int Cell = %d, CellWidth = %d, CellHeight = %d, OriginX = %d, OriginY = %d, Frames = %d, Columns = %d, Padding = %d;" % (
             CELL * 2, CELL * 2, CELL * 2, OX * 2, OY * 2, len(names), COLUMNS, PAD),
-        "\t\tpublic const int Idle = %d, IdleFrames = 6, Walk = %d, WalkFrames = 8, Hover = %d, HoverFrames = 6;" % (
+        "\t\tpublic const int Idle = %d, IdleFrames = 6, Walk = %d, WalkFrames = 8, Hover = %d, HoverFrames = 4;" % (
             idx("idle0"), idx("walk0"), idx("hover0")),
-        "\t\tpublic const int Crouch = %d, Guard = %d, Windup = %d, WindupFrames = 2, Strike = %d, StrikeFrames = 2, Follow = %d;" % (
-            idx("crouch0"), idx("guard0"), idx("windup0"), idx("strike0"), idx("follow")),
-        "\t\tpublic const int Rising = %d, RisingFrames = 2, Dash = %d, DashFrames = 2, PostSlash = %d, PostSlashFrames = 2;" % (
-            idx("rising0"), idx("dash0"), idx("postslash0")),
-        "\t\tpublic const int Sheathe = %d, Charge = %d, Stun = %d, Kneel = %d, Dissolve = %d, DissolveFrames = 6;" % (
-            idx("sheathe0"), idx("charge0"), idx("stun0"), idx("kneel"), idx("dissolve0")),
+        "\t\tpublic const int FlyDodge = %d, Crouch = %d, ParrySweep = %d, Guard = %d, Windup = %d, Strike = %d, Follow = %d;" % (
+            idx("flydodge0"), idx("crouch0"), idx("parrysweep"), idx("guard0"), idx("windup0"), idx("strike0"), idx("follow")),
+        "\t\tpublic const int Rising = %d, Dash = %d, PostSlash = %d, Sheathe = %d, Charge = %d, Stun = %d, Kneel = %d;" % (
+            idx("rising0"), idx("dash0"), idx("postslash0"), idx("sheathe0"), idx("charge0"), idx("stun0"), idx("kneel")),
+        "\t\tpublic const int Dissolve = %d, DissolveFrames = 6;" % idx("dissolve0"),
         "\t\t/// <summary>Game px the body moves per walk frame (planted 1:1 stride: 3 art px = 6 game px).</summary>",
         "\t\tpublic const int WalkStep = 6;",
     ]
@@ -1643,7 +1937,7 @@ def compose_preview_frame(cells, i, airborne=False):
         im.alpha_composite(w)
     else:
         im.alpha_composite(render_cell(cells["shell"][i], scale=1))
-        if i >= 42:
+        if i >= 43:
             im.alpha_composite(render_cell(cells["far"][i], scale=1))
     for k in ("mid", "glow", "near"):
         im.alpha_composite(render_cell(cells[k][i], scale=1))
@@ -1651,13 +1945,13 @@ def compose_preview_frame(cells, i, airborne=False):
 
 
 def save_contact(cells, names, out_file, scale=2):
-    cols = 8
+    cols = 7
     rows = (len(names) + cols - 1) // cols
     cw = CELL * scale
     sheet = Image.new("RGBA", (cols * (cw + 6) + 6, rows * (cw + 18) + 6), (28, 30, 38, 255))
     d = ImageDraw.Draw(sheet)
     for i, nm in enumerate(names):
-        air = nm.startswith("hover")
+        air = nm.startswith("hover") or nm.startswith("flydodge")
         im = compose_preview_frame(cells, i, airborne=air)
         bb = im.getchannel("A").getbbox()
         if bb is not None:
@@ -1678,8 +1972,15 @@ def save_contact(cells, names, out_file, scale=2):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--preview", default=None, help="Directory to write 48-frame contact sheet")
+    ap.add_argument("--preview", default=None, help="Directory to write 49-frame contact sheet")
+    ap.add_argument("--marks-only", action="store_true", help="Write only BezorroMark.png (the marked dashes' marks, 0.46.0)")
     args = ap.parse_args()
+
+    marks, ms = mark_frames()
+    save_png(strip_sheet(marks, ms), OUT + "BezorroMark.png")
+    if args.marks_only:
+        print("Bezorro: wrote BezorroMark.png (%d frames of %dx%d game px)." % (len(marks), ms[0] * 2, ms[1] * 2))
+        return
 
     cells, names, points, offsets = build_all_frames()
     for key, suffix in (("mid", ""), ("far", "_Far"), ("wings", "_Wings"), ("shell", "_Shell"), ("near", "_Near"), ("glow", "_Glow")):
@@ -1708,9 +2009,9 @@ def main():
     save_png(render_cell(grid_from_rows(BAG_ROWS), len(BAG_ROWS[0]), len(BAG_ROWS), scale=2), OUT + "Items/BezorroBag.png")
     save_png(render_cell(grid_from_rows(SIGIL_ROWS), len(SIGIL_ROWS[0]), len(SIGIL_ROWS), scale=2), OUT + "Items/RiftSigil.png")
 
-    print(f"Bezorro: generated {len(names)} frames, cell {CELL * 2}x{CELL * 2} game px ({COLUMNS} cols -> {COLUMNS * (CELL * 2 + PAD) - PAD}x{((len(names) + COLUMNS - 1) // COLUMNS) * (CELL * 2 + PAD) - PAD}).")
+    print(f"Bezorro: generated {len(names)} frames ( connectivity verified across +-1 art px parallax! ), cell {CELL * 2}x{CELL * 2} game px ({COLUMNS} cols -> {COLUMNS * (CELL * 2 + PAD) - PAD}x{((len(names) + COLUMNS - 1) // COLUMNS) * (CELL * 2 + PAD) - PAD}).")
     if args.preview:
-        out_c = os.path.join(args.preview, "bezorro_contact_48.png")
+        out_c = os.path.join(args.preview, "bezorro_contact_49_v3.png")
         save_contact(cells, names, out_c)
         print("Saved preview contact sheet:", out_c)
 

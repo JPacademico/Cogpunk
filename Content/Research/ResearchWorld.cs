@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Cogpunk.Content.BloodMoon.NPCs;
+using Cogpunk.Content.CogCultists.NPCs;
 using Cogpunk.Content.Elites;
+using Cogpunk.Content.MechArmy.NPCs;
+using Cogpunk.Content.OldBrassTown.NPCs;
 using Cogpunk.Core.Events;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
@@ -36,8 +40,7 @@ namespace Cogpunk.Content.Research
 		private static readonly HashSet<string> paid = new();
 		private static bool noted;
 		private static int gemStaffsFlag = -1, stoneTouchedFlag = -1, ghedalariFlag = -1, benchFlag = -1, consumerismFlag = -1;
-		private static int jaegerDownedFlag = -1;
-		private static string jaegerKillKey;
+		private static int jaegerDownedFlag = -1, sheriffDownedFlag = -1, mechromancerDownedFlag = -1;
 		/// <summary>Consumerism items unlocked in this world (bit k: <see cref="ResearchConsumerism.StockItems"/>[k]; saved by name).</summary>
 		private static uint consumerismMask;
 		/// <summary>Every kind of town NPC that has lived in this world (by type; saved by name): a respawn is never "new".</summary>
@@ -70,6 +73,8 @@ namespace Cogpunk.Content.Research
 		/// </summary>
 		public static bool ConsumerismActive => WorldFlagSystem.Get(consumerismFlag);
 		public static bool SteamDashAvailable => WorldFlagSystem.Get(jaegerDownedFlag);
+		public static bool SheriffDefeated => WorldFlagSystem.Get(sheriffDownedFlag);
+		public static bool MechromancerDefeated => WorldFlagSystem.Get(mechromancerDownedFlag);
 
 		/// <summary>Bitmask of <see cref="ResearchConsumerism.StockItems"/> unlocked in this world's Merchant shop.</summary>
 		public static uint ConsumerismMask => consumerismMask;
@@ -81,16 +86,16 @@ namespace Cogpunk.Content.Research
 			benchFlag = WorldFlagSystem.Register("WorkBenchObtained");
 			consumerismFlag = WorldFlagSystem.Register("ConsumerismActive");
 			jaegerDownedFlag = WorldFlagSystem.Register("JaegerDefeated");
+			sheriffDownedFlag = WorldFlagSystem.Register("SheriffDefeated");
+			mechromancerDownedFlag = WorldFlagSystem.Register("MechromancerDefeated");
 		}
 
 		public override void PostSetupContent() {
 			townSeen = new bool[NPCLoader.NPCCount];
-			jaegerKillKey = KnowledgeTasks.Boss(ModContent.NPCType<MechArmy.NPCs.Jaeger>());
 		}
 
 		public override void Unload() {
 			townSeen = Array.Empty<bool>();
-			jaegerKillKey = null;
 		}
 
 		/// <summary>The owner's client: its player touched a Fundamental Stone. Singleplayer sets the flag; a client asks the server
@@ -216,6 +221,9 @@ namespace Cogpunk.Content.Research
 					}
 				}
 			}
+			RestoreMinibossFlag<Jaeger>(jaegerDownedFlag);
+			RestoreMinibossFlag<Sheriff>(sheriffDownedFlag);
+			RestoreMinibossFlag<Mechromancer>(mechromancerDownedFlag);
 			if (tag.ContainsKey("TownSeen")) {
 				int n = 0;
 				foreach (string s in tag.GetList<string>("TownSeen")) {
@@ -258,16 +266,29 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>The server (or singleplayer): a boss or mini-boss just died.</summary>
 		public static void OnBossKilled(NPC npc) {
-			if (npc?.ModNPC is MechArmy.NPCs.Jaeger && !npc.SpawnedFromStatue) {
-				SetFlag(jaegerDownedFlag);
-			}
 			int type = CanonicalBoss(npc);
 			if (type <= 0) {
 				return;
 			}
+			if (!npc.SpawnedFromStatue) {
+				int downedFlag = npc.ModNPC switch {
+					Jaeger => jaegerDownedFlag,
+					Sheriff => sheriffDownedFlag,
+					Mechromancer => mechromancerDownedFlag,
+					_ => -1,
+				};
+				SetFlag(downedFlag);
+			}
 			string key = KnowledgeTasks.Boss(type);
 			if (paid.Count < MaxSaved && paid.Add(key)) {
 				ResearchGrantPacket.ToAll(ResearchGrantPacket.Kind.Boss, type);
+			}
+		}
+
+		// Older worlds already recorded these kills as research tasks. Restore the flags before the initial world sync.
+		private static void RestoreMinibossFlag<T>(int flag) where T : ModNPC {
+			if (paid.Contains(KnowledgeTasks.Boss(ModContent.NPCType<T>()))) {
+				WorldFlagSystem.Flag(flag) = true;
 			}
 		}
 
@@ -332,9 +353,6 @@ namespace Cogpunk.Content.Research
 			}
 			bool first = !noted;
 			noted = true;
-			if (first && paid.Contains(jaegerKillKey)) {
-				SetFlag(jaegerDownedFlag);                       // older worlds recorded the kill as a research task
-			}
 			for (int k = 0; k < VanillaEvents.Length; k++) {
 				if (VanillaDone(k)) {
 					Pay(KnowledgeTasks.Event(VanillaEvents[k]), k, first);
@@ -450,7 +468,7 @@ namespace Cogpunk.Content.Research
 	/// </summary>
 	public sealed class ResearchGrantPacket : CogpunkPacket
 	{
-		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk, Elite = 10 }
+		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk, Elite = 10, CogCultist }
 
 		/// <summary>The server (or singleplayer): every player in the world.</summary>
 		public static void ToAll(Kind kind, int arg) {
@@ -545,6 +563,9 @@ namespace Cogpunk.Content.Research
 					if (arg is >= (int)EliteTier.Bronze and <= (int)EliteTier.Infernal) {
 						r.Grant(KnowledgeTasks.Elite((EliteTier)arg));
 					}
+					break;
+				case Kind.CogCultist:
+					r.DiscoverCogCultist();
 					break;
 			}
 		}
@@ -653,13 +674,14 @@ namespace Cogpunk.Content.Research
 	/// </summary>
 	public sealed class ResearchGlobalNPC : GlobalNPC
 	{
-		/// <summary>Only bosses, mini-boss parts, the slime type Pinky is made from and gnomes.</summary>
+		/// <summary>Only bosses, mini-boss parts and the enemy types with individual research rewards.</summary>
 		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) {
 			if (!lateInstantiation) {
 				return false;
 			}
 			int t = entity.type;
 			return entity.boss || t == NPCID.BlueSlime || t == NPCID.Gnome
+				|| entity.ModNPC is CogCultistVariant or CogCultist
 				|| (t > NPCID.None && t < CogpunkSets.Miniboss.Length && CogpunkSets.Miniboss[t])
 				|| (t > NPCID.None && t < NPCID.Sets.ShouldBeCountedAsBoss.Length && NPCID.Sets.ShouldBeCountedAsBoss[t])
 				|| t == NPCID.EaterofWorldsHead || t == NPCID.EaterofWorldsBody || t == NPCID.EaterofWorldsTail
@@ -686,6 +708,9 @@ namespace Cogpunk.Content.Research
 			}
 			else if (!npc.SpawnedFromStatue && npc.type == ModContent.NPCType<Desert.NPCs.Coghawk>()) {
 				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.Coghawk);
+			}
+			else if (npc.ModNPC is CogCultistVariant or CogCultist) {
+				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.CogCultist);
 			}
 		}
 	}

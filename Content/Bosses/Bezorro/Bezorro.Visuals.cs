@@ -30,15 +30,21 @@ namespace Cogpunk.Content.Bosses.Bezorro
 	{
 		public const float ParallaxShift = 2f;
 		public const float WingOpacity = 0.62f;                     // the generator's WING_OPACITY
-		public const int RiftFrames = 11, RiftW = 52, RiftH = 128;
-		public const int ShieldFrames = 6, ShieldW = 68, ShieldH = 96;
+		public const int WingFlapTicks = 2;                         // rapid 8-tick rhino-beetle hind-wing buzz (1 tick while dodge-dashing)
+		public const int RiftFrames = 11, RiftW = 76, RiftH = 180;
+		public const int ShieldFrames = 6, ShieldW = 156, ShieldH = 200;
 		public const int GleamFrames = 4, GleamSize = 22;
+		/// <summary>The marked dashes' marks (BezorroMark.png, a vertical strip of <see cref="MarkSize"/> cells): the ring's
+		/// stamp-in frames, its steady frame and its hot frame, then the digits 1 to 4.</summary>
+		public const int MarkSize = 64, MarkStampFrames = 3, MarkSteadyFrame = 3, MarkHotFrame = 4, MarkDigitFrame = 5, MarkFrames = 9;
+		public const int MarkStampTicks = 3;                        // ticks a stamp-in frame
+		public const int MarkLineGrow = 6;                          // ticks the line takes to reach a new mark
 		public const int Afterimages = 6;
 		public const int TrailTicks = 34;
 		public const int TitleHold = 100;
 		public const float CameraRange = 120f * 16f;
 
-		private static Asset<Texture2D> farSheet, wingSheet, shellSheet, midSheet, nearSheet, glowSheet, riftTex, shieldTex, gleamTex;
+		private static Asset<Texture2D> farSheet, wingSheet, shellSheet, midSheet, nearSheet, glowSheet, riftTex, shieldTex, gleamTex, markTex;
 		private static LocalizedText epithet;
 
 		// every side: the last phase and timer handled (one-shot events)
@@ -47,6 +53,12 @@ namespace Cogpunk.Content.Bosses.Bezorro
 
 		// clients
 		private float walkClock;
+		/// <summary>His own animation clock (ticks): one a tick at full speed, and only as fast as the slow motion lets the world run
+		/// round him, even while he is exempt from it (0.47.0, user: "he should be affected by the slow motion aswell (not slowing his
+		/// attack marking but only his animation)"). Wraps at <see cref="AnimWrap"/>, a multiple of every cycle it drives.</summary>
+		private float animClock;
+		private float markAnim;                                     // the marking's own: his draw stance, slowed with the world
+		public const float AnimWrap = 7200f;
 		private int trailAge = 999;
 		private int flashAge = 999;
 		private int shieldHitAge = 999;
@@ -56,6 +68,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		private readonly byte[] ghostAge = new byte[Afterimages];
 		private int ghostNext;
 		private bool titleShown;
+		private int marksSeen;                                      // the marks this client has stamped in (sound and sparks once each)
 
 		private void LoadVisuals() {
 			epithet = this.GetLocalization("Epithet");
@@ -71,10 +84,11 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			riftTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Bezorro/BezorroRift");
 			shieldTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Bezorro/BezorroShield");
 			gleamTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Bezorro/BezorroGleam");
+			markTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Bezorro/BezorroMark");
 		}
 
 		private static void UnloadVisuals() {
-			farSheet = wingSheet = shellSheet = midSheet = nearSheet = glowSheet = riftTex = shieldTex = gleamTex = null;
+			farSheet = wingSheet = shellSheet = midSheet = nearSheet = glowSheet = riftTex = shieldTex = gleamTex = markTex = null;
 			epithet = null;
 		}
 
@@ -96,6 +110,15 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			if (CurrentPhase == Phase.Intro && Once(IntroSlash + 1)) {
 				SlowMotion.StartZone(NPC.Center, new Vector2(70f * 16f, 45f * 16f), IntroSlowTicks);
 			}
+			if (CurrentPhase == Phase.Marking && Once(1)) {
+				// "a 1.5 second slow mo": round the whole arena (its interior is 60 tiles wide), forced past any other zone; he keeps
+				// full speed in it (RunMarking renews his exemption every tick). A client that first sees the phase late (joining
+				// mid-attack) slows only what is left of it.
+				int left = MarkSlowTicks - Math.Max(0, (int)Timer - 1);
+				if (left > 0) {
+					SlowMotion.ForceZone(NPC.Center, new Vector2(MarkZoneHalfX, MarkZoneHalfY), left);
+				}
+			}
 		}
 
 		private void EndSideTick() {
@@ -115,6 +138,11 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		private void UpdateVisuals() {
 			PhaseEntered();
 			int t = (int)Timer;
+			float step = AnimStep();
+			animClock = (animClock + step) % AnimWrap;
+			if (CurrentPhase == Phase.Marking) {
+				markAnim = Once(1) ? 0f : markAnim + step;
+			}
 			trailAge++;
 			flashAge++;
 			shieldHitAge++;
@@ -203,6 +231,12 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				case Phase.Dying:
 					DeathEffects(t, near);
 					break;
+				case Phase.Marking:
+					MarkingEffects(t);
+					break;
+				case Phase.MarkDash:
+					MarkDashEffects(t);
+					break;
 			}
 			if (hidden || CurrentPhase == Phase.Intro) {
 				EndSideTick();
@@ -224,8 +258,8 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				Punch(riftPos, 4f, 30);
 			}
 			if (t < IntroRiftClose && t % 2 == 0 && CogpunkClientConfig.RollEffect()) {
-				Vector2 at = riftPos + new Vector2(Main.rand.NextFloat(-18f, 18f), -Main.rand.NextFloat(8f, 110f));
-				Mote(at, (riftPos - new Vector2(0f, 60f) - at) * 0.04f, Main.rand.NextBool() ? DustID.PurpleTorch : DustID.GemEmerald);
+				Vector2 at = riftPos + new Vector2(Main.rand.NextFloat(-26f, 26f), -Main.rand.NextFloat(8f, 164f));
+				Mote(at, (riftPos - new Vector2(0f, 86f) - at) * 0.04f, Main.rand.NextBool() ? DustID.PurpleTorch : DustID.GemEmerald);
 			}
 			if (Once(IntroGleam)) {
 				SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.6f, Volume = 0.7f }, riftPos);
@@ -270,6 +304,84 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				}
 			}
 		}
+
+		/// <summary>Clients, while he marks: the slowing (a deep chime), then each mark as it arrives from the server (a ting rising with
+		/// its number, sparks); motes drifting in to him, slowed with the rest of the world.</summary>
+		private void MarkingEffects(int t) {
+			if (Once(1)) {
+				marksSeen = 0;
+				SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.9f, Volume = 0.9f }, NPC.Center);
+				SoundEngine.PlaySound(SoundID.DD2_EtherianPortalDryadTouch with { Pitch = -0.6f, Volume = 0.8f }, NPC.Center);
+			}
+			int marks = Math.Max(0, pathCount - 1);
+			while (marksSeen < marks && marksSeen < Marks) {
+				Vector2 at = path[marksSeen + 1];
+				SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.2f + 0.25f * marksSeen, Volume = 0.9f, MaxInstances = 4 }, at);
+				Burst(at, 10, DustID.GoldFlame, 2.6f);
+				marksSeen++;
+			}
+			if (t % 4 == 0 && CogpunkClientConfig.RollEffect()) {
+				float a = Main.rand.NextFloat(MathHelper.TwoPi);
+				Vector2 from = NPC.Center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Main.rand.NextFloat(50f, 90f);
+				Mote(from, (NPC.Center - from) * 0.05f, Main.rand.NextBool(3) ? DustID.GoldFlame : DustID.PurpleTorch);
+			}
+			MarkLights();
+		}
+
+		/// <summary>Clients, while he strikes the marks: the world back to speed (a heavy swish), then the strokes (<see
+		/// cref="MarkStrokeStarted"/>, <see cref="MarkReached"/>, called by the stroke itself), the sheathe's click.</summary>
+		private void MarkDashEffects(int t) {
+			if (Once(1)) {
+				SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -0.5f, Volume = 0.8f }, NPC.Center);
+			}
+			int strokes = pathCount - 1;
+			if (strokes >= 1 && Once(MarkDashWindup + MarkDashEnd(strokes) - MarkSheathe / 2)) {
+				SoundEngine.PlaySound(SoundID.Unlock with { Pitch = 0.5f, Volume = 0.8f }, NPC.Center);
+			}
+			MarkLights();
+		}
+
+		/// <summary>Clients: stroke <paramref name="stroke"/> (0-based) leaves: the blade's boom, rising a little each stroke, and sparks
+		/// along its line.</summary>
+		private void MarkStrokeStarted(int stroke) {
+			SoundEngine.PlaySound(SoundID.DD2_SonicBoomBladeSlash with { Pitch = -0.3f + 0.15f * stroke, Volume = 1f, MaxInstances = 4 }, NPC.Center);
+			if (stroke == pathCount - 2) {
+				SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -0.1f, Volume = 0.9f }, NPC.Center);
+			}
+			Punch(NPC.Center, stroke == pathCount - 2 ? 7f : 4f, 12);
+			if (stroke >= 0 && stroke + 1 < pathCount) {
+				Vector2 a = path[stroke], b = path[stroke + 1];
+				for (int i = 0; i < 8 && CogpunkClientConfig.RollEffect(); i++) {
+					Mote(Vector2.Lerp(a, b, Main.rand.NextFloat()), Main.rand.NextVector2Circular(1.5f, 1.5f), i % 2 == 0 ? DustID.SilverFlame : DustID.PurpleTorch);
+				}
+			}
+		}
+
+		/// <summary>Clients: he reached mark <paramref name="mark"/>: it shatters.</summary>
+		private void MarkReached(int mark) {
+			if (mark < 1 || mark >= pathCount) {
+				return;
+			}
+			Burst(path[mark], 12, DustID.GoldFlame, 3.4f);
+			Burst(path[mark], 6, DustID.SilverFlame, 2.2f);
+		}
+
+		/// <summary>Clients: the marks not yet reached glow a little in the dark (one light each).</summary>
+		private void MarkLights() {
+			int t = (int)Timer;
+			for (int k = 1; k < pathCount && k <= Marks; k++) {
+				if (CurrentPhase == Phase.MarkDash && t >= MarkReachedTick(k)) {
+					continue;
+				}
+				Lighting.AddLight(path[k], 0.55f, 0.32f, 0.1f);
+			}
+		}
+
+		/// <summary>The marked dash's tick on which he reaches mark <paramref name="mark"/> (1 or more).</summary>
+		private static int MarkReachedTick(int mark) => MarkDashWindup + (mark - 1) * MarkDashEvery + MarkDashTicks - 1;
+
+		/// <summary>The marking's tick on which mark <paramref name="mark"/> (1 or more) is set.</summary>
+		private static int MarkPlacedTick(int mark) => MarkFirst + (mark - 1) * MarkEvery;
 
 		private void DeathEffects(int t, bool near) {
 			if (near) {
@@ -329,8 +441,9 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		}
 
 		private void DodgeStarted() {
-			SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.3f, Volume = 0.6f, MaxInstances = 3 }, NPC.Center);
-			Burst(NPC.Bottom, 6, DustID.Smoke, 1.5f);
+			SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.2f, Volume = 0.65f, MaxInstances = 3 }, NPC.Center);
+			SoundEngine.PlaySound(SoundID.Item32 with { Pitch = -0.35f, Volume = 0.55f, MaxInstances = 3 }, NPC.Center);
+			Burst(NPC.Bottom, 8, DustID.PurpleTorch, 2.2f);
 		}
 
 		private void DashStarted() {
@@ -394,9 +507,16 @@ namespace Cogpunk.Content.Bosses.Bezorro
 
 		// --- frames ---
 
-		private int IdleFrame() => R.Idle + (int)(Main.GameUpdateCount / 8 % R.IdleFrames);
+		/// <summary>How far his animation moves this update: 1, or the slow motion's speed round him while he is exempt from it (when
+		/// he isn't, the slow motion already holds his updates back).</summary>
+		private float AnimStep() => SlowMotion.IsExemptNPC(NPC.whoAmI) ? SlowMotion.SpeedAt(NPC.Center) : 1f;
 
-		private int HoverFrame() => R.Hover + (int)(Main.GameUpdateCount / 3 % R.HoverFrames);
+		private int IdleFrame() => R.Idle + (int)(animClock / 8f) % R.IdleFrames;
+
+		private int HoverFrame() {
+			int div = dodgeTicks > 0 ? 1 : WingFlapTicks;
+			return R.Hover + (int)(animClock / div) % R.HoverFrames;
+		}
 
 		private int WalkFrame() => R.Walk + (int)(walkClock / R.WalkStep) % R.WalkFrames;
 
@@ -405,8 +525,11 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			int t = (int)Timer;
 			switch (CurrentPhase) {
 				case Phase.Intro:
-					if (t < IntroSheathe) {
+					if (t < IntroSlash + 14) {
 						return R.PostSlash;
+					}
+					if (t < IntroSheathe) {
+						return R.PostSlash + 1;
 					}
 					if (t < IntroSheathe + 8) {
 						return R.Sheathe;
@@ -414,84 +537,125 @@ namespace Cogpunk.Content.Bosses.Bezorro
 					return t < IntroSheathe + 16 ? R.Sheathe + 1 : IdleFrame();
 				case Phase.Idle:
 					if (dodgeTicks > 0) {
-						return R.Crouch;
+						return R.FlyDodge + (dodgeTicks / 5 % 2);
 					}
 					if (flying) {
-						return HoverFrame();
+						return Math.Abs(NPC.velocity.X) > 3.6f ? R.FlyDodge + (int)(animClock / 6f) % 2 : HoverFrame();
 					}
 					if (NPC.velocity.Y != 0f) {
 						return R.Walk + 2;
 					}
 					return Math.Abs(NPC.velocity.X) > 0.3f ? WalkFrame() : IdleFrame();
 				case Phase.Parry:
+					if (t < 4) {
+						return R.Windup + 1;
+					}
 					if (t < ParryRaise) {
-						return R.Guard;
+						return R.ParrySweep;
 					}
 					if (t < ParryRaise + ParryWindow) {
-						return R.Guard + t / 8 % 2;
+						return R.Guard + t / 7 % 2;
 					}
 					return t < ParryRaise + ParryWindow + ParryLower / 2 ? R.Sheathe : R.Sheathe + 1;
 				case Phase.Counter:
 					if (t < CounterWindup) {
-						return R.Windup;
+						return t < CounterWindup / 2 ? R.Windup : R.Windup + 1;
 					}
-					if (t < CounterWindup + 8) {
+					if (t < CounterWindup + 5) {
 						return R.Strike;
 					}
-					return t < CounterWindup + CounterRecover - 8 ? R.Follow : R.Sheathe;
+					if (t < CounterWindup + 10) {
+						return R.Strike + 1;
+					}
+					if (t < CounterWindup + CounterRecover - 8) {
+						return R.Follow;
+					}
+					return t < CounterWindup + CounterRecover - 4 ? R.Sheathe : R.Sheathe + 1;
 				case Phase.ZCharge:
 					return R.Crouch + t / 6 % 2;
 				case Phase.ZCut:
-					if (t < ZHoldTicks) {
+					if (t < 6) {
 						return R.PostSlash;
+					}
+					if (t < ZHoldTicks) {
+						return R.PostSlash + 1;
 					}
 					return t < ZHoldTicks + ZSheatheTicks / 2 ? R.Sheathe : R.Sheathe + 1;
 				case Phase.Dashes: {
 					int windup = (int)Step == 0 ? DashFirstWindup : DashWindup;
 					if (t < windup) {
-						return R.Windup;
+						return t < windup - 6 ? R.Windup : R.Windup + 1;
 					}
-					if (t < windup + DashTicks) {
+					if (t < windup + 4) {
 						return R.Dash;
 					}
-					return t < windup + DashTicks + DashRecover / 2 ? R.Strike : R.Follow;
+					if (t < windup + DashTicks) {
+						return R.Dash + 1;
+					}
+					if (t < windup + DashTicks + 4) {
+						return R.Strike;
+					}
+					return t < windup + DashTicks + 8 ? R.Strike + 1 : R.Follow;
 				}
 				case Phase.Flurry: {
 					if (t < FlurryDraw) {
-						return R.Windup;
+						return t < FlurryDraw / 2 ? R.Windup : R.Windup + 1;
 					}
 					int local = t - FlurryDraw;
 					int shot = local / FlurryEvery, ph = local % FlurryEvery;
 					if (shot >= FlurryShots) {
-						return local < FlurryShots * FlurryEvery + FlurryEnd / 2 ? R.Follow : R.Sheathe;
+						if (local < FlurryShots * FlurryEvery + FlurryEnd / 3) {
+							return R.Follow;
+						}
+						return local < FlurryShots * FlurryEvery + FlurryEnd * 2 / 3 ? R.Sheathe : R.Sheathe + 1;
 					}
 					bool rising = shot % 2 == 1;
 					if (ph < FlurryWindup) {
-						return rising ? R.Follow : R.Windup;
+						return rising ? R.Windup + 1 : (ph < FlurryWindup / 2 ? R.Windup : R.Windup + 1);
 					}
-					if (ph < FlurryWindup + 5) {
+					if (ph < FlurryWindup + 4) {
 						return rising ? R.Rising : R.Strike;
 					}
-					return rising ? R.Rising : R.Follow;
+					if (ph < FlurryWindup + 8) {
+						return rising ? R.Rising + 1 : R.Strike + 1;
+					}
+					return rising ? R.Rising + 1 : R.Follow;
 				}
 				case Phase.Shield:
 					if (t < ShieldDraw / 2) {
-						return R.Windup;
+						return R.Windup + 1;
 					}
 					return t < ShieldDraw ? R.Charge : R.Charge + t / 10 % 2;
 				case Phase.FinalDash:
 					if (t < PathTelegraph) {
 						return R.Charge + 1;
 					}
-					if (t < PathTelegraph + FinalDashTicks) {
+					if (t < PathTelegraph + 3) {
 						return R.Dash;
 					}
-					if (t < PathTelegraph + FinalDashTicks + FinalHold) {
+					if (t < PathTelegraph + FinalDashTicks) {
+						return R.Dash + 1;
+					}
+					if (t < PathTelegraph + FinalDashTicks + 7) {
 						return R.PostSlash;
+					}
+					if (t < PathTelegraph + FinalDashTicks + FinalHold) {
+						return R.PostSlash + 1;
 					}
 					return t < PathTelegraph + FinalDashTicks + FinalHold + FinalSheathe / 2 ? R.Sheathe : R.Sheathe + 1;
 				case Phase.Stunned:
 					return R.Stun + t / 12 % 2;
+				case Phase.Marking:
+					// his stance moves with the slowed world (markAnim), while the marks keep the real timer
+					if (t >= MarkSlowTicks - 8) {
+						return R.Windup + 1;                             // the world speeding up: the blade breaking out of the scabbard
+					}
+					if (markAnim < 6f) {
+						return R.Windup;                                 // the hand to the hilt
+					}
+					return R.Crouch + (int)((markAnim - 6f) / 12f) % 2; // the draw stance, breathing as slowly as the world
+				case Phase.MarkDash:
+					return MarkDashFrame(t);
 				case Phase.Leave:
 					return t < 10 ? R.Sheathe + 1 : IdleFrame();
 				case Phase.Dying:
@@ -504,6 +668,42 @@ namespace Cogpunk.Content.Bosses.Bezorro
 					return R.Dissolve + Math.Clamp((t - DeathDissolveTick) / 12, 0, R.DissolveFrames - 1);
 			}
 			return IdleFrame();
+		}
+
+		/// <summary>The marked dash's frames (0.47.0, user: "bezorro should perform a slash animation on the sequencial dodge attack
+		/// not just a straight sword point movement"): the draw, then each stroke a real cut, the strokes taking turns between his
+		/// crescent cut (Strike) and his rising reverse cut (Rising), each an iaido draw: the smear while he crosses, the
+		/// follow-through held at the mark, the blade back in its scabbard and the low coil at its mouth (Windup + 1) just before the
+		/// next draw (in-betweens, never a snap from the raised blade to the coil); after the last, the follow-through held, then the
+		/// sheathe.</summary>
+		private int MarkDashFrame(int t) {
+			if (t < MarkDashWindup) {
+				return R.Windup + 1;
+			}
+			int strokes = Math.Max(1, pathCount - 1);
+			int local = t - MarkDashWindup;
+			int k = local / MarkDashEvery, into = local % MarkDashEvery;
+			if (k < strokes) {
+				bool rising = k % 2 == 1;
+				if (into < 2) {
+					return rising ? R.Rising : R.Strike;              // the cut leaves the scabbard's line
+				}
+				if (into < MarkDashTicks) {
+					return rising ? R.Rising + 1 : R.Strike + 1;      // its smear as he crosses
+				}
+				if (k + 1 < strokes && into >= MarkDashEvery - 3) {
+					return R.Windup + 1;                               // coiled low at the scabbard's mouth for the next cut
+				}
+				if (k + 1 < strokes && into >= MarkDashEvery - 7) {
+					return R.Sheathe;                                  // iaido: the blade back in its scabbard between draws
+				}
+				return R.Follow;                                       // the follow-through held at the mark (no smear)
+			}
+			int after = local - ((strokes - 1) * MarkDashEvery + MarkDashTicks);
+			if (after < MarkHold) {
+				return R.Follow;
+			}
+			return after < MarkHold + MarkSheathe / 2 ? R.Sheathe : R.Sheathe + 1;
 		}
 
 		private static int Clamp(int frame) => Math.Clamp(frame, 0, R.Frames - 1);
@@ -637,7 +837,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				return;
 			}
 			float pulse = 0.7f + 0.2f * MathF.Sin(t * 0.18f) + (shieldHitAge < 6 ? 0.3f : 0f);
-			Vector2 at = Snap(NPC.Center - screenPos - new Vector2(ShieldW * 0.5f, ShieldH * 0.5f));
+			Vector2 at = Snap(NPC.Bottom - screenPos - new Vector2(ShieldW * 0.5f, 84f + ShieldH * 0.5f));
 			sb.Draw(tex, at, src, new Color(255, 255, 255, 0) * pulse, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
 		}
 
@@ -651,6 +851,13 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			}
 			else if (CurrentPhase == Phase.Shield && t >= ShieldDraw - 4 && t < ShieldDraw - 4 + GleamFrames * 3) {
 				Gleam(sb, BladeWorld(R.ChargeTipX, R.ChargeTipY) - screenPos, (t - ShieldDraw + 4) / 3);
+			}
+			else if (CurrentPhase == Phase.Marking) {
+				// his eye flashes as the world slows, and again with every mark he sets
+				int local = t < MarkFirst ? t : (t - MarkFirst) % MarkEvery;
+				if (local < GleamFrames * 3 && (t < MarkFirst || (t - MarkFirst) / MarkEvery < Marks)) {
+					Gleam(sb, BladeWorld(R.EyeX, R.EyeY + 4) - screenPos, local / 3);
+				}
 			}
 		}
 
@@ -701,7 +908,111 @@ namespace Cogpunk.Content.Bosses.Bezorro
 						Trail(sb, screenPos);
 					}
 					break;
+				case Phase.Marking:
+				case Phase.MarkDash:
+					DrawMarks(sb, screenPos, t, calm);
+					break;
 			}
+		}
+
+		/// <summary>
+		/// The marked dashes (a hostile warning in ember, D3): each leg drawn in ember from its start to its mark over the faint band his
+		/// body will sweep along it (what the stroke cuts), growing as the mark is set, hotter (towards gold, pulsing faster) as its
+		/// stroke comes near, then the cut's white and violet trail once struck;
+		/// over them the marks: a brush ring stamped in, numbered 1 to 4 in its middle, until he reaches it. Unlit (they must read
+		/// in the dark), on the 2 px grid; the legs are one quad each (MagicPixel), the marks one cell each.
+		/// </summary>
+		private void DrawMarks(SpriteBatch sb, Vector2 screenPos, int t, bool calm) {
+			int marks = Math.Min(pathCount - 1, Marks);
+			bool striking = CurrentPhase == Phase.MarkDash;
+			Color ember = new(236, 113, 40, 0), gold = new(255, 199, 90, 0), band = new(163, 48, 26, 0);
+			for (int k = 1; k <= marks; k++) {
+				Vector2 a = path[k - 1], b = path[k];
+				if (!striking) {
+					float grow = MathHelper.Clamp((t - MarkPlacedTick(k) + 1f) / MarkLineGrow, 0f, 1f);
+					float pulse = calm ? 0.8f : 0.62f + 0.38f * MathF.Sin(t * 0.22f + k * 1.7f);
+					SweepBand(sb, screenPos, a, b, grow, band * 0.12f);
+					Leg(sb, screenPos, a, b, grow, 2f, ember * pulse);
+					continue;
+				}
+				int age = t - (MarkDashWindup + (k - 1) * MarkDashEvery);
+				if (age < 0) {
+					float hot = MathHelper.Clamp(1f + age / (2f * MarkDashEvery), 0f, 1f);
+					float pulse = calm ? 0.85f : 0.6f + 0.4f * MathF.Sin(t * (0.25f + 0.65f * hot) + k * 1.7f);
+					SweepBand(sb, screenPos, a, b, 1f, band * (0.1f + 0.12f * hot));
+					Leg(sb, screenPos, a, b, 1f, 2f + 2f * hot, Color.Lerp(ember, gold, hot) * pulse);
+				}
+				else if (age < TrailTicks) {
+					float f = 1f - age / (float)TrailTicks;
+					Leg(sb, screenPos, a, b, 1f, 10f * f + 2f, new Color(124, 107, 224, 0) * (0.6f * f));
+					Leg(sb, screenPos, a, b, 1f, 2f + 2f * f, new Color(255, 255, 255, 0) * f);
+				}
+			}
+			if (markTex?.IsLoaded != true) {
+				return;
+			}
+			Texture2D tex = markTex.Value;
+			for (int k = 1; k <= marks; k++) {
+				int ring;
+				float glow;
+				if (!striking) {
+					int age = Math.Max(0, t - MarkPlacedTick(k));
+					ring = age < MarkStampFrames * MarkStampTicks ? age / MarkStampTicks : MarkSteadyFrame;
+					glow = age < MarkStampFrames * MarkStampTicks ? 0.6f : (calm ? 0.25f : 0.2f + 0.12f * MathF.Sin(t * 0.22f + k * 1.7f));
+				}
+				else {
+					int left = MarkReachedTick(k) - t;
+					if (left < 0) {
+						continue;                                           // reached: it shattered
+					}
+					bool hot = left <= MarkDashEvery && (calm || t / 3 % 2 == 0);
+					ring = hot ? MarkHotFrame : MarkSteadyFrame;
+					glow = hot ? 0.45f : 0.25f;
+				}
+				Vector2 at = Snap(path[k] - screenPos - new Vector2(MarkSize * 0.5f));
+				Rectangle src = MarkCell(ring);
+				if (src.Bottom > tex.Height) {
+					return;
+				}
+				sb.Draw(tex, at, src, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+				sb.Draw(tex, at, src, gold * glow, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+				if (ring >= 1) {
+					Rectangle digit = MarkCell(MarkDigitFrame + k - 1);
+					if (digit.Bottom <= tex.Height) {
+						sb.Draw(tex, at, digit, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+					}
+				}
+			}
+		}
+
+		/// <summary>The faint band his body sweeps along the leg from <paramref name="a"/> to <paramref name="b"/> (its first
+		/// <paramref name="share"/>): as wide as his body across the leg and running past its ends by his body's reach along it, so
+		/// it covers everything a stroke cuts (<see cref="Projectiles.BezorroCut.SweepHits"/>). One quad.</summary>
+		private void SweepBand(SpriteBatch sb, Vector2 screenPos, Vector2 a, Vector2 b, float share, Color colour) {
+			float len = Vector2.Distance(a, b);
+			if (len < 1f || share <= 0f || !float.IsFinite(len)) {
+				return;
+			}
+			Vector2 d = (b - a) / len;
+			float hx = NPC.width * 0.5f, hy = NPC.height * 0.5f;
+			float across = hx * Math.Abs(d.Y) + hy * Math.Abs(d.X);
+			float along = hx * Math.Abs(d.X) + hy * Math.Abs(d.Y);
+			sb.Draw(TextureAssets.MagicPixel.Value, Snap(a - d * along - screenPos), new Rectangle(0, 0, 1, 1), colour, d.ToRotation(),
+				new Vector2(0f, 0.5f), new Vector2(len * share + along * (1f + share), across * 2f), SpriteEffects.None, 0f);
+		}
+
+		private static Rectangle MarkCell(int frame) => new(0, Math.Clamp(frame, 0, MarkFrames - 1) * (MarkSize + 2), MarkSize, MarkSize);
+
+		/// <summary>The first <paramref name="share"/> of the leg from <paramref name="a"/> to <paramref name="b"/> as a line of
+		/// <paramref name="width"/> px (one quad).</summary>
+		private static void Leg(SpriteBatch sb, Vector2 screenPos, Vector2 a, Vector2 b, float share, float width, Color colour) {
+			float len = Vector2.Distance(a, b);
+			if (len < 1f || share <= 0f || !float.IsFinite(len)) {
+				return;
+			}
+			Vector2 d = (b - a) / len;
+			sb.Draw(TextureAssets.MagicPixel.Value, Snap(a - screenPos), new Rectangle(0, 0, 1, 1), colour, d.ToRotation(), new Vector2(0f, 0.5f),
+				new Vector2(len * share, width), SpriteEffects.None, 0f);
 		}
 
 		/// <summary>The stroke that just cut: a white core and a violet glow along the path, thinning and fading.</summary>

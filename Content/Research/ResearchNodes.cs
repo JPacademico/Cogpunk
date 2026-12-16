@@ -148,6 +148,7 @@ namespace Cogpunk.Content.Research
 		public const string StopRightThere = "StopRightThere";
 		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const string EliteSlayer = "EliteSlayer";
+		public const string TheCogWays = "TheCogWays";
 		public const string TrioParadaDura = "TrioParadaDura";
 		// 0.38.0: the second Wanted quest (Secrets.Wanted.EmperorScorpionQuest) and the node its end reveals (DosePoison)
 		public const string WantedEmperorScorpion = "WantedEmperorScorpion", TheDoseMakesThePoison = "TheDoseMakesThePoison";
@@ -753,6 +754,12 @@ namespace Cogpunk.Content.Research
 			AddEmperorScorpionNodes();                       // 0.38.0, appended
 			AddStarOfHonorChain();                          // Append to preserve the existing research sync bits.
 			AddBuilderNode();                                // 0.41.0, appended: an index is a sync bit
+			Add(new ResearchNode {
+				Name = TheCogWays, Branch = ResearchBranch.Combat, Column = 6, Row = -4, Cost = 1,
+				IconItem = ModContent.ItemType<CogCultists.Items.EnchantedCog>(), Requires = new[] { TheBasics },
+				Reveal = static p => p.GetModPlayer<ResearchPlayer>().KilledCogCultist,
+				Items = new[] { new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedCog>(), 10, "RustedCogs") },
+			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
