@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
@@ -165,5 +167,44 @@ namespace Cogpunk.Content.Secrets.Wanted
 		public override bool CanPost => FundamentalRuinsSystem.GateOpen;
 
 		public override string LastSeenText() => Language.GetTextValue("Mods.Cogpunk.Secrets.Wanted.WhiteFang.Locations");
+	}
+
+	public sealed class DeadManWalkingQuest : WantedQuest
+	{
+		public const int RequiredZombieKills = 10;
+		private static readonly WantedBiome[] places = { WantedBiome.Surface };
+
+		public override string Key => "DeadManWalking";
+		public override int Style => 3;
+		public override string TakenFlagName => "WantedDeadManWalkingTaken";
+		public override string DoneFlagName => "WantedDeadManWalkingDone";
+		public override string SaveKey => "WantedDeadManWalking";
+		public override string NodeName => Research.ResearchNodes.WantedDeadManWalking;
+		public override WantedBiome[] Places => places;
+		public override bool RotatesDaily => false;
+		public override bool CanPost => HasEnoughZombieKills();
+
+		public override string LastSeenText() => Language.GetTextValue("Mods.Cogpunk.Secrets.Wanted.DeadManWalking.Locations");
+
+		// The vanilla banner ledger is saved with the world, including kills made before this bounty was added.
+		private static bool HasEnoughZombieKills() {
+			var countedBanners = new HashSet<int>();
+			int kills = 0;
+			for (int type = 1; type < NPCID.Count; type++) {
+				if (!CogpunkSets.IsZombie(type)) {
+					continue;
+				}
+				int banner = Item.NPCtoBanner(type);
+				if (banner <= 0 || banner >= NPC.killCount.Length || !countedBanners.Add(banner)) {
+					continue;
+				}
+				int count = NPC.killCount[banner];
+				if (count >= RequiredZombieKills - kills) {
+					return true;
+				}
+				kills += Math.Max(0, count);
+			}
+			return false;
+		}
 	}
 }

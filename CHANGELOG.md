@@ -4,6 +4,14 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.53.0 (2026-12-16)
+
+- **Wanted: Dead Man Walking** can appear in town after ten zombie kills in the world. The Infernal zombie roams surface
+  biomes with two regular zombies. Completing the bounty reveals **You Are Dead (Literaly)!** for everyone in the world.
+  Poster preview: `docs/media/2026-12-16_quest-dead-man-walking.gif`.
+- **You Are Dead (Literaly)!** costs 1 Knowledge Point and grants 5 percentage points of critical strike chance against
+  undead enemies. The Cursed Conductor and the Mechromancer count as both undead and mechanical.
+
 ## 0.52.0 (2026-12-16)
 
 - **Wanted: White Fang** is a secret bounty available after the Fundamental Ruins gate opens. Take the poster from a

@@ -1895,6 +1895,7 @@ NPCs: {
 	}
 
 	WhiteFang.DisplayName: White Fang
+	WantedZombie.DisplayName: Wanted Zombie
 
 	Sheriff: {
 		DisplayName: Sheriff
@@ -2399,6 +2400,12 @@ Secrets: {
 			Locations: Look in the Underground Jungle, the Fundamental Ruins, or the Underground Desert.
 		}
 
+		DeadManWalking: {
+			Taken: "{0} took down the Wanted: Dead Man Walking poster."
+			Done: The wanted zombie has been defeated. New research is available to everyone in this world.
+			Locations: Search the surface. The target travels with two zombies.
+		}
+
 		TakeDown: Wanted Poster (right-click to take it down)
 
 		Biomes: {
@@ -2597,6 +2604,16 @@ Research: {
 		WantedWhiteFang: {
 			DisplayName: Wanted: White Fang
 			Description: Hunt White Fang, an albino Infernal Naga Raider. She travels with a Naga Mage.
+		}
+
+		WantedDeadManWalking: {
+			DisplayName: Wanted: Dead Man Walking
+			Description: Hunt the Infernal zombie roaming the surface with two other zombies.
+		}
+
+		YouAreDeadLiterally: {
+			DisplayName: You Are Dead (Literaly)!
+			Description: Gain 5 percentage points of critical strike chance against undead enemies.
 		}
 
 		Manamaxxing: {

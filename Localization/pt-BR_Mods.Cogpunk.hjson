@@ -1895,6 +1895,7 @@ NPCs: {
 	}
 
 	WhiteFang.DisplayName: Presa Branca
+	WantedZombie.DisplayName: Zumbi Procurado
 
 	Sheriff: {
 		DisplayName: Xerife
@@ -2399,6 +2400,12 @@ Secrets: {
 			Locations: Procure na Selva Subterrânea, nas Ruínas Fundamentais ou no Deserto Subterrâneo.
 		}
 
+		DeadManWalking: {
+			Taken: "{0} retirou o cartaz Procura-se: Morto-vivo."
+			Done: O zumbi procurado foi derrotado. Uma nova pesquisa está disponível para todos neste mundo.
+			Locations: Procure na superfície. O alvo viaja com dois zumbis.
+		}
+
 		TakeDown: Cartaz de Procurado (clique direito para arrancá-lo)
 
 		Biomes: {
@@ -2597,6 +2604,16 @@ Research: {
 		WantedWhiteFang: {
 			DisplayName: Procura-se: Presa Branca
 			Description: Cace Presa Branca, uma Naga Saqueadora Infernal albina. Ela viaja com um Naga Mago.
+		}
+
+		WantedDeadManWalking: {
+			DisplayName: Procura-se: Morto-vivo
+			Description: Cace o zumbi infernal que ronda a superfície na companhia de outros dois zumbis.
+		}
+
+		YouAreDeadLiterally: {
+			DisplayName: Você Está Morto (Literalmente)!
+			Description: Ganhe 5 pontos percentuais de chance de acerto crítico contra inimigos mortos-vivos.
 		}
 
 		Manamaxxing: {

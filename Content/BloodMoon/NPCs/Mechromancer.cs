@@ -112,6 +112,7 @@ namespace Cogpunk.Content.BloodMoon.NPCs
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
 			CogpunkSets.Mechanical[Type] = true;
+			CogpunkSets.Undead[Type] = true;
 			CogpunkSets.Miniboss[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;   // a machine
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;

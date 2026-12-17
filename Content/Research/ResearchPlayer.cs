@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Cogpunk.Content.Bosses.CursedConductor.Items;
 using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Content.Research.Items;
 using Cogpunk.Content.Secrets.MetalCactus;
+using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -495,13 +497,34 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
+		public override void ModifyHitNPCWithItem(Item item, NPC target, ref NPC.HitModifiers modifiers) {
+			if (CogpunkSets.IsUndead(target) && Has(ResearchNodes.YouAreDeadLiterally)) {
+				ApplyUndeadCrit(item.DamageType.UseStandardCritCalcs ? Player.GetWeaponCrit(item) : 0, ref modifiers);
+			}
+		}
+
 		/// <summary>"Just the Tip" and "Trigger Finger". Runs where the hit is decided: the projectile's owner.</summary>
 		public override void ModifyHitNPCWithProj(Projectile proj, NPC target, ref NPC.HitModifiers modifiers) {
+			if (CogpunkSets.IsUndead(target) && Has(ResearchNodes.YouAreDeadLiterally)) {
+				bool rollsCrit = proj.DamageType.UseStandardCritCalcs || CogpunkSets.RollsOwnCritType(proj.type)
+					|| (Player.GetModPlayer<LostSoulsPlayer>().MinionCrits && LostSoulsPlayer.Applies(proj));
+				ApplyUndeadCrit(rollsCrit ? proj.CritChance : 0, ref modifiers);
+			}
 			if (Has(ResearchNodes.JustTheTip) && (AtTheTip(proj, Player) || WhipTipHits(proj, target.Hitbox))) {
 				modifiers.SourceDamage *= 1f + ResearchNodes.JustTheTipBonus;
 			}
 			if (missStacks > 0 && proj.DamageType.CountsAsClass(DamageClass.Ranged) && Has(ResearchNodes.TriggerFinger)) {
 				modifiers.SourceDamage *= 1f + ResearchNodes.TriggerFingerBonus * missStacks;
+			}
+		}
+
+		// The regular crit roll still runs. Converting this share of its misses adds five percentage points.
+		internal static float UndeadCritRollChance(int baseCrit) => baseCrit >= 100 ? 0f
+			: Math.Min(1f, ResearchNodes.UndeadCritBonus / (100f - Math.Max(0, baseCrit)));
+
+		private static void ApplyUndeadCrit(int baseCrit, ref NPC.HitModifiers modifiers) {
+			if (baseCrit < 100 && Main.rand.NextFloat() < UndeadCritRollChance(baseCrit)) {
+				modifiers.SetCrit();
 			}
 		}
 

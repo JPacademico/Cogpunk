@@ -198,6 +198,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);
 			CogpunkSets.Mechanical[Type] = true;
+			CogpunkSets.Undead[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;    // a machine, and a ghost
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Venom] = true;

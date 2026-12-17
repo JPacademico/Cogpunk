@@ -153,6 +153,8 @@ namespace Cogpunk.Content.Research
 		// 0.38.0: the second Wanted quest (Secrets.Wanted.EmperorScorpionQuest) and the node its end reveals (DosePoison)
 		public const string WantedEmperorScorpion = "WantedEmperorScorpion", TheDoseMakesThePoison = "TheDoseMakesThePoison";
 		public const string WantedWhiteFang = "WantedWhiteFang";
+		public const string WantedDeadManWalking = "WantedDeadManWalking", YouAreDeadLiterally = "YouAreDeadLiterally";
+		public const int UndeadCritBonus = 5;
 		public const int TheDoseMakesThePoisonCost = 2;        // "costs 2 knowledge points"
 		// 0.29.0: the first secret quest chain, part one (Secrets.RatThief.RatQuestSystem); part two, The Rat King, comes later
 		public const string LootStolen = "LootStolen";
@@ -767,6 +769,18 @@ namespace Cogpunk.Content.Research
 				Completed = static () => Secrets.Wanted.WantedPosterSystem.WhiteFang.Done,
 				StatusText = static _ => Secrets.Wanted.WantedPosterSystem.WhiteFang.Done ? null
 					: Secrets.Wanted.WantedPosterSystem.WhiteFang.LastSeenText(),
+			});
+			Add(new ResearchNode {
+				Name = WantedDeadManWalking, Tab = SecretsTab, Column = 6, Row = 0, Record = true,
+				IconTexture = "Cogpunk/Content/Secrets/Wanted/WantedDeadManWalkingIcon", Reveal = static _ => false,
+				Completed = static () => Secrets.Wanted.WantedPosterSystem.DeadManWalking.Done,
+				StatusText = static _ => Secrets.Wanted.WantedPosterSystem.DeadManWalking.Done ? null
+					: Secrets.Wanted.WantedPosterSystem.DeadManWalking.LastSeenText(),
+			});
+			Add(new ResearchNode {
+				Name = YouAreDeadLiterally, Branch = ResearchBranch.Combat, Column = 6, Row = -5, Cost = 1,
+				IconItem = ItemID.ZombieArm, Requires = new[] { TheBasics },
+				Reveal = static _ => Secrets.Wanted.WantedPosterSystem.DeadManWalking.Done,
 			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();

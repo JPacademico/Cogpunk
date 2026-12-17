@@ -53,7 +53,12 @@ WHITE_FANG = (".####.",
               "#..##.",
               "..###.",
               ".####.")
-PORTRAITS = (BANDIT, SCORPION, WHITE_FANG)
+DEAD_MAN_WALKING = (".####.",
+                    "##.###",
+                    "#.##.#",
+                    "..###.",
+                    ".##.##")
+PORTRAITS = (BANDIT, SCORPION, WHITE_FANG, DEAD_MAN_WALKING)
 
 
 def poster(face=BANDIT):
@@ -185,6 +190,7 @@ def main():
     export(poster_img, OUT + "WantedPosterIcon.png")
     export(posters[1], OUT + "WantedScorpionIcon.png")
     export(posters[2], OUT + "WantedWhiteFangIcon.png")
+    export(posters[3], OUT + "WantedDeadManWalkingIcon.png")
     frames = [marker(k).image() for k in range(4)]
     export(sheet(frames), OUT + "QuestMarker.png")
     if a.preview:

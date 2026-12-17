@@ -28,6 +28,24 @@ namespace Cogpunk.Core.Systems
 				NPCID.MartianSaucer, NPCID.MartianSaucerCannon, NPCID.MartianSaucerTurret, NPCID.MartianSaucerCore,
 				NPCID.ElfCopter, NPCID.DeadlySphere);
 
+		/// <summary>Undead outside vanilla's zombie and skeleton families. Mods can register their own undead here.</summary>
+		public static bool[] Undead = NPCID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Undead))
+			.Description("Undead enemies outside vanilla's Zombies and Skeletons sets.")
+			.RegisterBoolSet(false,
+				NPCID.AngryBones, NPCID.AngryBonesBig, NPCID.AngryBonesBigMuscle, NPCID.AngryBonesBigHelmet, NPCID.DarkCaster,
+				NPCID.SkeletronHead, NPCID.SkeletronHand, NPCID.BoneLee, NPCID.RaggedCaster, NPCID.RaggedCasterOpenCoat,
+				NPCID.Necromancer, NPCID.NecromancerArmored, NPCID.DiabolistRed, NPCID.DiabolistWhite,
+				NPCID.Ghost, NPCID.Wraith, NPCID.DungeonSpirit, NPCID.Reaper, NPCID.Poltergeist);
+
+		public static bool IsUndead(NPC npc) {
+			int type = npc.type;
+			return !npc.friendly && type > NPCID.None && type < Undead.Length
+				&& (Undead[type] || IsZombie(type) || NPCID.Sets.Skeletons[type]);
+		}
+
+		public static bool IsZombie(int type) => type > NPCID.None && type < NPCID.Sets.Zombies.Length
+			&& (NPCID.Sets.Zombies[type] || type is NPCID.BloodZombie or NPCID.ZombieMerman);
+
 		/// <summary>
 		/// Items that generated Scrappy Trunks can hold as their prize (see <c>Content/Furniture/ScrappyTrunkLoot</c>).
 		/// Every Cogpunk trinket or accessory that is neither a boss drop nor Hardmode-only sets this in its

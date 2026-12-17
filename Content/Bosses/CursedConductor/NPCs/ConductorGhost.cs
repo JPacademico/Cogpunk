@@ -2,6 +2,7 @@ using System;
 using Cogpunk.Content.Bosses.CursedConductor.Buffs;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -41,6 +42,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.NPCs
 		public override string Texture => "Terraria/Images/NPC_" + NPCID.Ghost;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Undead[Type] = true;
 			Main.npcFrameCount[Type] = Main.npcFrameCount[NPCID.Ghost];
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() { Hide = true });
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
