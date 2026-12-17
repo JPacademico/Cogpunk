@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Cogpunk.Content.Junkyard.Map;
+using Cogpunk.Content.Secrets.CulturalTreasure;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
@@ -30,11 +31,13 @@ namespace Cogpunk.Content.Research.Items
 			public readonly int TileType;
 			public readonly int ExposedGemStyle;
 			public readonly bool IsGem;
+			public readonly bool IsQuestOre;
 
-			public TargetEntry(int itemType, int tileType, bool isGem = false, int exposedGemStyle = -1) {
+			public TargetEntry(int itemType, int tileType, bool isGem = false, int exposedGemStyle = -1, bool isQuestOre = false) {
 				ItemType = itemType;
 				TileType = tileType;
 				IsGem = isGem;
+				IsQuestOre = isQuestOre;
 				ExposedGemStyle = exposedGemStyle;
 			}
 		}
@@ -71,12 +74,16 @@ namespace Cogpunk.Content.Research.Items
 				new TargetEntry(ItemID.Diamond, TileID.Diamond, isGem: true, exposedGemStyle: 5),
 				new TargetEntry(ItemID.Amber, TileID.AmberStoneBlock, isGem: true, exposedGemStyle: 6),
 				new TargetEntry(ModContent.ItemType<Gems.Items.Jade>(), ModContent.TileType<Gems.Tiles.JadeTile>(), isGem: true),
+				new TargetEntry(ModContent.ItemType<GhedalarGoldOre>(), ModContent.TileType<GhedalarGoldOreTile>(), isQuestOre: true),
 			};
 		}
 
 		public override void Unload() {
 			Targets = Array.Empty<TargetEntry>();
 		}
+
+		public static bool IsSelectable(int index) => index >= 0 && index < Targets.Length
+			&& (!Targets[index].IsQuestOre || CulturalTreasureSystem.Active);
 
 		public static bool Matches(Tile tile, in TargetEntry entry) {
 			if (!tile.HasTile || tile.IsActuated) {
@@ -92,10 +99,13 @@ namespace Cogpunk.Content.Research.Items
 		/// <see cref="MaxSearchRadius"/> tiles of <paramref name="origin"/>.</summary>
 		public static bool FindNearestClump(Point origin, int targetIndex, out Point clumpCenter) {
 			clumpCenter = default;
-			if (targetIndex < 0 || targetIndex >= Targets.Length) {
+			if (!IsSelectable(targetIndex)) {
 				return false;
 			}
 			TargetEntry entry = Targets[targetIndex];
+			if (entry.IsQuestOre) {
+				return CulturalTreasureSystem.TryGetBuriedOre(out clumpCenter);
+			}
 			long bestDistSq = long.MaxValue;
 			Point best = default;
 
@@ -218,7 +228,7 @@ namespace Cogpunk.Content.Research.Items
 			if (Player.whoAmI != Main.myPlayer) {
 				return;
 			}
-			if (index < 0 || index >= OreGpsSystem.Targets.Length) {
+			if (!OreGpsSystem.IsSelectable(index)) {
 				SelectedIndex = -1;
 				HasTarget = false;
 				if (Main.netMode == NetmodeID.MultiplayerClient) {
@@ -254,16 +264,22 @@ namespace Cogpunk.Content.Research.Items
 			TargetTile = HasTarget ? center : default;
 			if (Player.whoAmI == Main.myPlayer && pendingAnnounce && !Main.dedServ && index >= 0 && index < OreGpsSystem.Targets.Length) {
 				pendingAnnounce = false;
-				string name = Lang.GetItemNameValue(OreGpsSystem.Targets[index].ItemType);
-				Main.NewText(HasTarget
-					? Language.GetTextValue("Mods.Cogpunk.Items.OreGps.FoundChat", name)
-					: Language.GetTextValue("Mods.Cogpunk.Items.OreGps.MissingChat", name, OreGps.MinClumpBlocks),
-					HasTarget ? new Color(140, 228, 88) : new Color(236, 122, 88));
+				OreGpsSystem.TargetEntry entry = OreGpsSystem.Targets[index];
+				string name = Lang.GetItemNameValue(entry.ItemType);
+				string message = entry.IsQuestOre
+					? Language.GetTextValue(CulturalTreasureSystem.Key + (HasTarget ? "OreFound" : "OreUnearthed"))
+					: HasTarget ? Language.GetTextValue("Mods.Cogpunk.Items.OreGps.FoundChat", name)
+					: Language.GetTextValue("Mods.Cogpunk.Items.OreGps.MissingChat", name, OreGps.MinClumpBlocks);
+				Main.NewText(message, HasTarget ? new Color(140, 228, 88) : new Color(236, 122, 88));
 			}
 		}
 
 		public override void PostUpdate() {
 			if (Player.whoAmI != Main.myPlayer || Main.dedServ || SelectedIndex < 0) {
+				return;
+			}
+			if (!OreGpsSystem.IsSelectable(SelectedIndex)) {
+				Select(-1, announce: false);
 				return;
 			}
 			if (!CarriesGps()) {
@@ -298,7 +314,7 @@ namespace Cogpunk.Content.Research.Items
 				return;
 			}
 			OreGpsPlayer gps = player.GetModPlayer<OreGpsPlayer>();
-			if (index < 0 || index >= OreGpsSystem.Targets.Length) {
+			if (!OreGpsSystem.IsSelectable(index)) {
 				gps.SelectedIndex = -1;
 				gps.HasTarget = false;
 				ModContent.GetInstance<OreGpsTargetPacket>().Send(sender, -1, false, default);
@@ -472,6 +488,9 @@ namespace Cogpunk.Content.Research.Items
 
 			int oreCount = 0, gemCount = 0;
 			for (int i = 0; i < targets.Length; i++) {
+				if (!OreGpsSystem.IsSelectable(i)) {
+					continue;
+				}
 				if (targets[i].IsGem) {
 					gemCount++;
 				}
@@ -503,6 +522,9 @@ namespace Cogpunk.Content.Research.Items
 
 			int oreIdx = 0, gemIdx = 0;
 			for (int i = 0; i < targets.Length; i++) {
+				if (!OreGpsSystem.IsSelectable(i)) {
+					continue;
+				}
 				bool gem = targets[i].IsGem;
 				int col = gem ? gemIdx++ : oreIdx++;
 				int rowY = panel.Y + (gem ? 92 : 42);

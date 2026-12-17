@@ -25,4 +25,7 @@ namespace Cogpunk.Content.Bosses.BossBars
 
 	/// <summary>Bezorro's bar: his violet chitin; his shield shows over it while it is up.</summary>
 	public sealed class BezorroBossBar : CogpunkBossBar { }
+
+	/// <summary>Horacio's boss bar uses his soul fire's green.</summary>
+	public sealed class HoracioBossBar : CogpunkBossBar { }
 }

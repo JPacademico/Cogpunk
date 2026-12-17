@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Bosses.Horacio.Items;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
@@ -8,6 +9,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent.Bestiary;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using R = Cogpunk.Content.CogCultists.NPCs.CogCultistRigData;
@@ -106,6 +108,9 @@ namespace Cogpunk.Content.CogCultists.NPCs
 		public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;   // no attacks yet
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => 0f;                   // no natural spawn location yet
+
+		public override void ModifyNPCLoot(NPCLoot npcLoot) =>
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<CultistFlyer>(), CultistFlyer.DropDenominator));
 
 		/// <summary>
 		/// Allocation-free transitive cluster of nearby worshipping Cog Cultists so 2+ cultists bowing near each other

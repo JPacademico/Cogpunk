@@ -98,6 +98,20 @@ Items: {
 		Tooltip: Lixo compactado. Algo útil ainda pode estar enterrado aí dentro.
 	}
 
+	GhedalarGoldOre: {
+		DisplayName: Minério de Ouro de Ghedalar
+		Tooltip: Leve este minério ao Último Ghedalari no mundo onde você o encontrou.
+	}
+
+	AncientGhedalarGoldBar: {
+		DisplayName: Barra de Ouro Ancestral de Ghedalar
+		Tooltip:
+			'''
+			Material de artefato
+			O Último Ghedalari fundiu esta barra e gravou nela a marca de seu povo.
+			'''
+	}
+
 	RustedCog: {
 		DisplayName: Engrenagem Enferrujada
 		Tooltip: Corroída pela ferrugem, mas ainda quer girar.
@@ -1508,6 +1522,20 @@ Items: {
 			'''
 	}
 
+	HoracioBag: {
+		DisplayName: Bolsa do Tesouro ({$Mods.Cogpunk.NPCs.Horacio.DisplayName})
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	CultistFlyer: {
+		DisplayName: Panfleto Cultista
+		Tooltip:
+			'''
+			Leia à noite no Modo Difícil para chamar {$Mods.Cogpunk.NPCs.Horacio.DisplayName}
+			'O Prelado espera por quem atender ao chamado'
+			'''
+	}
+
 	CactusSchematic: {
 		DisplayName: Esquema do Cacto
 		Tooltip:
@@ -2021,6 +2049,13 @@ NPCs: {
 		Bestiary: Um colosso de guerra corcunda, de blindagem branca e luzes de flor de cacto, que cai dos céus sempre que o ferro meteórico ressoa contra o solitário cacto metálico do deserto. Suas metralhadoras Cak-ti gêmeas giram até as nervuras brilharem, uma bomba nuclear em forma de saguaro viaja no suporte das costas, e seu braço longo rastreia um alvo antes de disparar um espinho pressurizado letal. Quando acuado, decola em foguetes nos pés atrás de um escudo hexagonal até o gerador sobrecarregar.
 	}
 
+	Horacio: {
+		DisplayName: Horacio, Co'ghuun Prelate
+		TitleName: Horacio
+		Epithet: Co'ghuun Prelate
+		Bestiary: Horacio serviu a Co'ghuun, o deus sobrenatural das engrenagens que transformou o povo de Ghedalar em máquinas hostis. Sua alma ainda arde em verde sob o capuz carmesim de sua armadura vazia. Ele se ergue à noite, golpeia com as manoplas e espalha fogo da alma pelo chão. Ao amanhecer, ele se ajoelha e a chama se apaga.
+	}
+
 	Bezorro: {
 		DisplayName: Bezorro
 		Epithet: Guardião da Pedra Fundamental
@@ -2060,6 +2095,9 @@ Projectiles: {
 	CultistArrow.DisplayName: Flecha Cultista
 	BezorroSlash.DisplayName: Corte de Bezorro
 	BezorroCut.DisplayName: Talho de Bezorro
+	HoracioShockwave.DisplayName: Tremor da Alma
+	HoracioSoulFire.DisplayName: Fogo da Alma
+	HoracioEruption.DisplayName: Erupção da Alma
 	TarTyrantSkull.DisplayName: Crânio do Tirano
 	ShiningStarBurst.DisplayName: Estrela Brilhante
 	EliteDeathBlast.DisplayName: Explosão de Elite
@@ -2185,6 +2223,7 @@ Projectiles: {
 }
 
 Tiles: {
+	GhedalarGoldOreTile.MapEntry: Minério de Ouro de Ghedalar
 	RustedScrapTile.MapEntry: Sucata Enferrujada
 	PolishedMetalTile.MapEntry: Metal Polido
 
@@ -2318,6 +2357,7 @@ Conditions: {
 	DownedJadey: Depois que Jadey for derrotada
 	DownedFungimancer: Depois que o Fungimante for derrotado
 	DownedBezorro: Depois que Bezorro for derrotado
+	DownedHoracio: Depois que {$Mods.Cogpunk.NPCs.Horacio.DisplayName} for derrotado
 }
 
 DropConditions: {
@@ -2372,6 +2412,15 @@ Secrets: {
 	RuinsWardSay: Selado até que um chefe mecânico seja derrotado
 	ArenaSealed: A arena está selada enquanto Bezorro estiver de pé!
 	GhedalariKnown: Ghedalari: {0}
+
+	CulturalTreasure: {
+		Search: Rastreie o minério enterrado com o GPS de Minério.
+		Return: Leve o minério desenterrado de volta ao Último Ghedalari.
+		TurnIn: Entregar Ouro de Ghedalar
+		NoStone: Nenhuma pedra adequada foi encontrada. Fale com o Último Ghedalari para tentar outra vez.
+		OreFound: O GPS de Minério localizou o Minério de Ouro de Ghedalar.
+		OreUnearthed: O Minério de Ouro de Ghedalar já foi desenterrado.
+	}
 	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
 
 	RatThief: {
@@ -2609,6 +2658,11 @@ Research: {
 		WantedDeadManWalking: {
 			DisplayName: Procura-se: Morto-vivo
 			Description: Cace o zumbi infernal que ronda a superfície na companhia de outros dois zumbis.
+		}
+
+		CulturalTreasure: {
+			DisplayName: Tesouro Cultural
+			Description: O Último Ghedalari falou de ouro enterrado em pedra distante. Encontre o minério e leve-o até ele.
 		}
 
 		YouAreDeadLiterally: {
@@ -3289,4 +3343,5 @@ BossChecklistIntegration: {
 	Jadey.SpawnInfo: Tente abrir o baú selado do Cofre de Jade em Coghaven ou use Incenso de Jade dentro do cofre.
 	CursedConductor.SpawnInfo: Encontre o Apito Amaldiçoado no Cofre de Latão trancado do banco de Westworld. Use-o em Westworld.
 	Mechromancer.SpawnInfo: Procure o Mecromante na superfície durante uma Lua de Sangue no Modo Difícil.
+	Horacio.SpawnInfo: Os Cultistas das Engrenagens raramente deixam cair um Panfleto Cultista no Modo Difícil. Use-o à noite para invocar Horacio.
 }

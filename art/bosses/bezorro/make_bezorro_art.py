@@ -1,4 +1,6 @@
-"""Art generator for Bezorro, Guardian of the Fundamental Stone (0.44.2, 2026-12-16).
+"""Art generator for Bezorro, Guardian of the Fundamental Stone (0.44.2, 2026-12-16; 0.55.2, 2026-12-17: the far sode keeps
+one place in every pose and is never covered, the sword arm hangs from it, and the thrust and blink-cut hold show a
+longer blade; the 0.44.2 generator is kept in previous/make_bezorro_art_2026-12-17_v3.py).
 
 Reconstructs the user's pixel-art base design at true 1:1 native pixel resolution (53 x 84 art px -> 106 x 168 game px,
 facing left per D4 rule 8, using only colours from art/palettes/cogpunk.gpl) and rigs all anatomical parts across six
@@ -36,7 +38,7 @@ RIG_PATH = OUT + "BezorroRigData.cs"
 CELL = 140
 COLUMNS = 7
 PAD = 2
-OX, OY = 76, 122
+OX, OY = 84, 122  # (0.55.2) 76 -> 84: room in front for the forward poses' longer blade
 BASE_OX, BASE_OY = 23, 83
 MX, MY = OX - BASE_OX, OY - BASE_OY  # (53, 39)
 WING_OPACITY = 0.62
@@ -654,10 +656,21 @@ OFF_HAND = PartSprite(grid_from_rows([
     "...21.",
 ], *P(27, 50)), pivot=P(30, 51), strip=False)
 
+
+def in_sode_rim(x, y):
+    """The far sode's bottom rim and its outline (base row 36): the hilt parts cut from the base used to carry a copy of it,
+    stamped wherever the hilt went (0.55.2)."""
+    return y == 36 and 5 <= x <= 12
+
+
+# The sheathed hilt, its hand and its drawn steel turn about the scabbard's mouth (koiguchi) so the hand keeps under the far
+# sode as the torso leans (0.55.2: a crouch or a dodge dropped the sode onto the hilt, and one of the two vanished).
+SHEATH_MOUTH_B = P(24, 50)
+SHEATH_HAND_B = P(4, 43)
 SHEATHED_HILT_BLADE = PartSprite(extract_box(lambda x, y, c: (
-    (36 <= y <= 48 and x <= 14)
+    (36 <= y <= 48 and x <= 14 and not in_sode_rim(x, y))
     or (45 <= y <= 50 and 14 <= x <= 23 and c in ("0", "B", "D", "E"))
-)), pivot=P(16, 45))
+)), pivot=SHEATH_MOUTH_B)
 
 
 def build_katana_part(blade_len=29):
@@ -689,7 +702,23 @@ def build_katana_part(blade_len=29):
     return PartSprite(px, pivot=(0, 0), strip=False)
 
 
-KATANA = build_katana_part(29)
+BLADE_LEN = 29
+# (0.55.2, user: "his sword whould be longer on the animations were he is pointing the sword foward") the thrust and the
+# blink-cut hold show the whole blade the scabbard implies: the base sprite's ~10 px of drawn steel + its 28 px scabbard.
+FORWARD_BLADE_LEN = 40
+KATANA = build_katana_part(BLADE_LEN)
+_KATANAS = {BLADE_LEN: KATANA}
+
+
+def katana_part(blade_len):
+    if blade_len not in _KATANAS:
+        _KATANAS[blade_len] = build_katana_part(blade_len)
+    return _KATANAS[blade_len]
+
+
+def katana_tip(blade_len):
+    """The blade's last pixel in the katana part's own space (build_katana_part: the tip row at -2)."""
+    return (-2 - blade_len, -2)
 
 
 def build_rhino_hind_wings(angle_deg, spread=1.0, dx=0, dy=0):
@@ -888,7 +917,6 @@ def build_pose(
     wrist_off=(-19, -22),    # relative to waist! Clamped via 2-bone IK so arm NEVER disconnects!
     arm_bend=-1.0,
     katana_deg=45.0,
-    far_sode_deg=None,
     off_hand_on_hilt=False,
     planted_sword=False,
     smear_kind=None,         # "up_slash", "cross_up", "parry_up", "dash", "postslash"
@@ -896,6 +924,7 @@ def build_pose(
     dash_intensity=1.0,
     impact_star=False,
     eye_flare=0,
+    blade_len=BLADE_LEN,     # (0.55.2) the drawn katana's blade, art px: longer in the poses that point it forward
 ):
     layers = {k: {} for k in ("far", "wings", "shell", "mid", "near", "glow")}
 
@@ -935,10 +964,14 @@ def build_pose(
         FAR_GREAVE.place(mid, at=f_knee, deg=limb_deg(FAR_KNEE_B, FAR_ANKLE_B, f_knee, f_ank))
         FAR_THIGH.place(mid, at=f_hip, deg=limb_deg(FAR_HIP_B, FAR_KNEE_B, f_hip, f_knee))
 
-    # 3. Far Sode (stays on _Mid when sheathed; rides with _Near sword arm when sword is drawn so parallax never splits arm & pauldron!)
+    # 3. Far Sode (0.55.2, user: "his shoulder armor is vanishing then reapearing"): one place and one tilt in every pose, the
+    #    sword shoulder as the torso turns it, and the sword arm always hangs from under it. It is stamped after whatever used to
+    #    cover it (the sheathed hilt in the stances, crouches and dodges; the grip in the sheathe), on _Mid while the blade is
+    #    sheathed and on _Near with the sword arm (parallax never splits arm & pauldron). Before, the hilt hid half to three
+    #    quarters of it and the drawn poses rooted the arm at a fixed spot that ignored the torso's lean, so it jumped 4-8 px on every draw.
     f_sh = TORSO.xform(FAR_SODE.pivot, at=waist, deg=torso_deg)
-    if not sword_drawn and iaido_coil_stage is None and sheathe_stage is None:
-        FAR_SODE.place(mid, at=f_sh, deg=torso_deg * 0.8 + sheath_arm_deg * 0.5 if far_sode_deg is None else far_sode_deg)
+    f_sode_deg = torso_deg * 0.8 + sheath_arm_deg * 0.5
+    arm_root = (f_sh[0] + 1, f_sh[1] + 2)
 
     # 4. Kusazuri & Torso
     KUSA_L.place(mid, at=(KUSA_L.pivot[0] + bx, KUSA_L.pivot[1] + by), deg=kusa_deg)
@@ -994,10 +1027,16 @@ def build_pose(
 
     if not sword_drawn and iaido_coil_stage is None and sheathe_stage is None:
         # Sheathed stances (Idle breath, Walk counter-swing, Hover, FlyDodge, Crouch)
-        SHEATHED_HILT_BLADE.place(mid, at=(P(16, 45)[0] + bx, P(16, 45)[1] + by), deg=torso_deg * 0.5 + scabbard_deg * 0.5 + sheath_arm_deg)
+        mouth = SCABBARD.xform(SHEATH_MOUTH_B, at=sc_at, deg=sc_tot_deg)
+        hand_want = (f_sh[0] + SHEATH_HAND_B[0] - FAR_SODE.pivot[0], f_sh[1] + SHEATH_HAND_B[1] - FAR_SODE.pivot[1])
+        turn = (math.atan2(hand_want[1] - mouth[1], hand_want[0] - mouth[0])
+                - math.atan2(SHEATH_HAND_B[1] - SHEATH_MOUTH_B[1], SHEATH_HAND_B[0] - SHEATH_MOUTH_B[0]))
+        turn = math.degrees(math.atan2(math.sin(turn), math.cos(turn)))
+        SHEATHED_HILT_BLADE.place(mid, at=mouth, deg=turn + sheath_arm_deg)
         OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=torso_deg * 0.4 + sheath_arm_deg * 0.4)
         OFF_HAND.place(mid, at=(OFF_HAND.pivot[0] + bx, OFF_HAND.pivot[1] + by), deg=scabbard_deg * 0.5)
         NEAR_SODE.place(mid, at=n_sh, deg=torso_deg * 0.65 - sheath_arm_deg * 0.5)
+        FAR_SODE.place(mid, at=f_sh, deg=f_sode_deg)
     elif iaido_coil_stage is not None:
         # Low Hip-Sheath Iaido Draw Coil (bottom chamber right before diagonal bottom->up Parry or Slash!):
         # Stage 0: right hand seats hilt low across waist at the scabbard mouth; left hand pulls sayabiki back!
@@ -1011,12 +1050,11 @@ def build_pose(
             wrist_want = (mx_i - 9, my_i - 4)
         else:
             wrist_want = (mx_i - 14, my_i + 1)
-        sh_anchor = (f_sh[0] + 1, f_sh[1] + 2)
-        _, wrist_cl = draw_arm_chain(near, mid, sh_anchor, wrist_want, L1=8.5, L2=8.5, bend_sign=1.0, sode_part=FAR_SODE, sode_deg=12.0)
+        _, wrist_cl = draw_arm_chain(near, mid, arm_root, wrist_want, L1=8.5, L2=8.5, bend_sign=1.0)
         wx_i, wy_i = int(round(wrist_cl[0])), int(round(wrist_cl[1]))
         # Orange hilt & gold tsuba gripped in low coiled hand + gleaming silver blade emerging out of koiguchi mouth!
         hilt_ang = -24.0 if iaido_coil_stage == 0 else -12.0
-        low_hilt = PartSprite(extract_box(lambda x, y, c: 36 <= y <= 47 and x <= 14), pivot=P(9, 42))
+        low_hilt = PartSprite(extract_box(lambda x, y, c: 36 <= y <= 47 and x <= 14 and not in_sode_rim(x, y)), pivot=P(9, 42))
         low_hilt.place(near, at=(wx_i, wy_i), deg=hilt_ang)
         blade_px = {}
         steps_b = max(1, mx_i - (wx_i + 2))
@@ -1030,6 +1068,7 @@ def build_pose(
             if iaido_coil_stage == 1 and 0.25 <= t_b <= 0.75:
                 glow[(bx_i, by_i)] = "W"
         near.update(add_outline(blade_px, "0"))
+        FAR_SODE.place(near, at=f_sh, deg=f_sode_deg)
         hand_pt = (wx_i, wy_i)
         tip_pt = (mx_i, my_i)
     elif sheathe_stage is not None:
@@ -1040,10 +1079,9 @@ def build_pose(
         pull = 7 if sheathe_stage == 0 else 3
         dx_p, dy_p = -pull, -(pull // 2 + 1)
         grip_want = (P(8, 42)[0] + bx + dx_p, P(8, 42)[1] + by + dy_p)
-        sh_anchor = (f_sh[0] + 1, f_sh[1] + 2)
-        _, grip_now = draw_arm_chain(near, mid, sh_anchor, grip_want, L1=8.5, L2=8.5, bend_sign=1.0, sode_part=FAR_SODE, sode_deg=-6.0)
+        _, grip_now = draw_arm_chain(near, mid, arm_root, grip_want, L1=8.5, L2=8.5, bend_sign=1.0)
         gx_i, gy_i = int(round(grip_now[0])), int(round(grip_now[1]))
-        hilt_only = PartSprite(extract_box(lambda x, y, c: 36 <= y <= 48 and x <= 14), pivot=P(8, 42))
+        hilt_only = PartSprite(extract_box(lambda x, y, c: 36 <= y <= 48 and x <= 14 and not in_sode_rim(x, y)), pivot=P(8, 42))
         hilt_only.place(near, at=(gx_i, gy_i), deg=0.0)
         tsuba_x, tsuba_y = gx_i + 5, gy_i + 3
         mouth_x, mouth_y = P(24, 50)[0] + bx, P(24, 50)[1] + by
@@ -1057,27 +1095,38 @@ def build_pose(
             blade_px[(bx_i, by_i)] = "W" if (sheathe_stage == 0 and 0.2 < t_b < 0.7) else "E"
             blade_px[(bx_i, by_i + 1)] = "E" if t_b < 0.65 else "D"
         near.update(add_outline(blade_px, "0"))
+        FAR_SODE.place(near, at=f_sh, deg=f_sode_deg)
         if sheathe_stage == 0:
             glow[(mouth_x - 1, mouth_y - 1)] = "W"
         hand_pt = (gx_i, gy_i)
         tip_pt = (mouth_x, mouth_y)
     else:
         # Full Drawn Katana Combat Pose — 100% clamped 2-bone IK arm chain (zero floaty limbs!)
-        sh_anchor = (waist[0] + sh_off[0], waist[1] + sh_off[1])
+        # sh_off and wrist_off give each pose its arm (0.44.1); since 0.55.2 the arm hangs from the sode's shoulder (arm_root),
+        # the whole arm and katana moved by the difference, except where both hands or the ground hold the hilt: there the
+        # katana stays put and the arm reaches it from the shoulder.
+        old_anchor = (waist[0] + sh_off[0], waist[1] + sh_off[1])
+        shift = (arm_root[0] - old_anchor[0], arm_root[1] - old_anchor[1])
         if planted_sword:
             hilt_want = (OX - 14 + bx, OY - 33)
-            _, hilt_xy = solve_ik_clamped(sh_anchor, hilt_want, 8.5, 8.5, bend_sign=1.0)
+            _, hilt_xy = solve_ik_clamped(old_anchor, hilt_want, 8.5, 8.5, bend_sign=1.0)
             planted = build_katana_part(max(20, int(round(OY - 2 - hilt_xy[1])) - 3))
             planted.place(near, at=hilt_xy, deg=-90.0)
-            draw_arm_chain(near, mid, sh_anchor, hilt_xy, L1=8.5, L2=8.5, bend_sign=1.0, sode_part=FAR_SODE, sode_deg=8.0)
+            draw_arm_chain(near, mid, arm_root, hilt_xy, L1=8.5, L2=8.5, bend_sign=1.0)
+            FAR_SODE.place(near, at=f_sh, deg=f_sode_deg)
             off_sh = (n_sh[0] - 1, n_sh[1] + 3)
             draw_arm_chain(near, mid, off_sh, (hilt_xy[0] + 2, hilt_xy[1]), L1=9.0, L2=9.0, bend_sign=1.0, sode_part=NEAR_SODE, sode_deg=14.0)
             hand_pt = (int(round(hilt_xy[0])), int(round(hilt_xy[1])))
             tip_pt = (int(round(hilt_xy[0])), OY - 2)
         else:
             wrist_want = (waist[0] + wrist_off[0], waist[1] + wrist_off[1])
-            _, wrist = solve_ik_clamped(sh_anchor, wrist_want, 8.8, 8.8, bend_sign=arm_bend)
-            tp = KATANA.xform((-31, -2), at=wrist, deg=katana_deg)
+            if off_hand_on_hilt:
+                _, wrist = solve_ik_clamped(old_anchor, wrist_want, 8.8, 8.8, bend_sign=arm_bend)
+            else:
+                wrist_want = (wrist_want[0] + shift[0], wrist_want[1] + shift[1])
+                _, wrist = solve_ik_clamped(arm_root, wrist_want, 8.8, 8.8, bend_sign=arm_bend)
+            katana = katana_part(blade_len)
+            tp = katana.xform(katana_tip(blade_len), at=wrist, deg=katana_deg)
             tip_pt = (int(round(tp[0])), int(round(tp[1])))
             hand_pt = (int(round(wrist[0])), int(round(wrist[1])))
 
@@ -1093,22 +1142,20 @@ def build_pose(
 
             # 2) Off-hand: either two-handed morote grip reaching cleanly from NEAR_SODE to lower hilt, or bracing scabbard at hip!
             if off_hand_on_hilt:
-                pommel_grip = KATANA.xform((5, 0), at=wrist, deg=katana_deg)
+                pommel_grip = katana.xform((5, 0), at=wrist, deg=katana_deg)
                 off_sh = (n_sh[0], n_sh[1] + 4)
-                KATANA.place(near, at=wrist, deg=katana_deg)
-                draw_arm_chain(near, mid, sh_anchor, wrist, L1=8.8, L2=8.8, bend_sign=arm_bend,
-                               sode_part=FAR_SODE, sode_deg=-14.0 if far_sode_deg is None else far_sode_deg)
+                katana.place(near, at=wrist, deg=katana_deg)
+                draw_arm_chain(near, mid, arm_root, wrist, L1=8.8, L2=8.8, bend_sign=arm_bend)
+                FAR_SODE.place(near, at=f_sh, deg=f_sode_deg)
                 draw_arm_chain(near, mid, off_sh, pommel_grip, L1=9.5, L2=9.5, bend_sign=1.0, sode_part=None)
                 NEAR_SODE.place(near, at=n_sh, deg=torso_deg * 0.6 + 8.0)
             else:
                 OFF_FOREARM.place(mid, at=(OFF_FOREARM.pivot[0] + bx, OFF_FOREARM.pivot[1] + by), deg=torso_deg * 0.4 + 9.0)
                 OFF_HAND.place(mid, at=(OFF_HAND.pivot[0] + bx, OFF_HAND.pivot[1] + by), deg=scabbard_deg * 0.5)
                 NEAR_SODE.place(mid, at=n_sh, deg=torso_deg * 0.7)
-                KATANA.place(near, at=wrist, deg=katana_deg)
-                sode_d = (limb_deg(sh_anchor, (sh_anchor[0] - 8, sh_anchor[1] + 4), sh_anchor, wrist) * 0.35
-                          if far_sode_deg is None else far_sode_deg)
-                draw_arm_chain(near, mid, sh_anchor, wrist, L1=8.8, L2=8.8, bend_sign=arm_bend,
-                               sode_part=FAR_SODE, sode_deg=sode_d)
+                katana.place(near, at=wrist, deg=katana_deg)
+                draw_arm_chain(near, mid, arm_root, wrist, L1=8.8, L2=8.8, bend_sign=arm_bend)
+                FAR_SODE.place(near, at=f_sh, deg=f_sode_deg)
 
             if impact_star:
                 draw_impact_star(near, glow, tip_pt)
@@ -1362,7 +1409,7 @@ def build_all_frames():
         bx=-4, by=2,
         torso_deg=5.0, head_deg=-6.0,
         far_foot_off=(-5, 2), near_foot_off=(5, 0),
-        sword_drawn=True, far_sode_deg=-20.0,
+        sword_drawn=True,
         sh_off=(-6, -15), wrist_off=(-18, -21), arm_bend=-1.0, katana_deg=44.0,
         tassel_deg=-18.0, kusa_deg=-11.0, scabbard_deg=-9.0,
         eye_flare=5, impact_star=True,
@@ -1374,7 +1421,7 @@ def build_all_frames():
         bx=-4, by=1,
         torso_deg=6.0, head_deg=-5.0,
         far_foot_off=(-5, 2), near_foot_off=(5, 0),
-        sword_drawn=True, far_sode_deg=-22.0,
+        sword_drawn=True,
         sh_off=(-6, -15), wrist_off=(-17, -23), arm_bend=-1.0, katana_deg=52.0,
         tassel_deg=-14.0, kusa_deg=-9.0, scabbard_deg=-7.0,
         eye_flare=2,
@@ -1386,7 +1433,7 @@ def build_all_frames():
         bx=-3, by=1,
         torso_deg=4.5, head_deg=-4.0,
         far_foot_off=(-4, 2), near_foot_off=(4, 0),
-        sword_drawn=True, far_sode_deg=-18.0,
+        sword_drawn=True,
         sh_off=(-6, -15), wrist_off=(-16, -23), arm_bend=-1.0, katana_deg=56.0,
         tassel_deg=-8.0, kusa_deg=-6.0, scabbard_deg=-5.0,
     )
@@ -1397,7 +1444,7 @@ def build_all_frames():
         bx=-5, by=3,
         torso_deg=-8.0, head_deg=4.0,
         far_foot_off=(-5, 2), near_foot_off=(5, 0),
-        sword_drawn=True, far_sode_deg=-16.0,
+        sword_drawn=True,
         sh_off=(-6, -14), wrist_off=(-19, -15), arm_bend=-1.0, katana_deg=24.0,
         tassel_deg=20.0, kusa_deg=12.0, scabbard_deg=10.0,
         eye_flare=4, impact_star=True,
@@ -1409,7 +1456,7 @@ def build_all_frames():
         bx=-4, by=2,
         torso_deg=-5.0, head_deg=2.0,
         far_foot_off=(-5, 2), near_foot_off=(4, 0),
-        sword_drawn=True, far_sode_deg=-18.0,
+        sword_drawn=True,
         sh_off=(-6, -14), wrist_off=(-19, -17), arm_bend=-1.0, katana_deg=32.0,
         tassel_deg=14.0, kusa_deg=9.0, scabbard_deg=7.0,
         smear_kind="cross_up", smear_sweep=40.0,
@@ -1425,7 +1472,7 @@ def build_all_frames():
         sh_off=(-7, -13), wrist_off=(-22, -12), arm_bend=1.0, katana_deg=2.0,
         tassel_deg=28.0, kusa_deg=15.0, scabbard_deg=14.0,
         eye_flare=6, impact_star=True,
-        smear_kind="dash", dash_intensity=1.0,
+        smear_kind="dash", dash_intensity=1.0, blade_len=FORWARD_BLADE_LEN,
     )
     push("dash0", ly, pt, (-6, 5))
 
@@ -1437,7 +1484,7 @@ def build_all_frames():
         sh_off=(-7, -13), wrist_off=(-22, -12), arm_bend=1.0, katana_deg=1.0,
         tassel_deg=24.0, kusa_deg=14.0, scabbard_deg=13.0,
         eye_flare=3,
-        smear_kind="dash", dash_intensity=0.55,
+        smear_kind="dash", dash_intensity=0.55, blade_len=FORWARD_BLADE_LEN,
     )
     push("dash1", ly, pt, (-6, 5))
 
@@ -1450,7 +1497,7 @@ def build_all_frames():
         sh_off=(-6, -13), wrist_off=(-20, -8), arm_bend=1.0, katana_deg=-12.0,
         tassel_deg=18.0, kusa_deg=12.0, scabbard_deg=10.0,
         eye_flare=5, impact_star=True,
-        smear_kind="postslash",
+        smear_kind="postslash", blade_len=FORWARD_BLADE_LEN,
     )
     push("postslash0", ly, pt, (-5, 5))
 
@@ -1460,7 +1507,7 @@ def build_all_frames():
         far_foot_off=(-5, 2), near_foot_off=(5, 0),
         sword_drawn=True,
         sh_off=(-6, -13), wrist_off=(-20, -8), arm_bend=1.0, katana_deg=-12.0,
-        tassel_deg=9.0, kusa_deg=9.0, scabbard_deg=9.0,
+        tassel_deg=9.0, kusa_deg=9.0, scabbard_deg=9.0, blade_len=FORWARD_BLADE_LEN,
     )
     push("postslash1", ly, pt, (-4, 5))
 
@@ -1879,7 +1926,7 @@ def write_rig(names, points, offsets):
 
     ex, ey = (EYE_PTS[1][0] - OX) * 2, (EYE_PTS[1][1] - OY) * 2
     lines = [
-        "// Generated by art/bosses/bezorro/make_bezorro_art.py: do not edit (0.44.2, 2026-12-16).",
+        "// Generated by art/bosses/bezorro/make_bezorro_art.py: do not edit (0.55.2, 2026-12-17).",
         "namespace Cogpunk.Content.Bosses.Bezorro",
         "{",
         "\t/// <summary>Bezorro's grid sheets (game px, facing left): far (the lifted shell), wings (slender rhino-beetle hind-wings),",

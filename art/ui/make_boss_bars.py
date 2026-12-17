@@ -45,6 +45,7 @@ BOSSES = {
     "Fungimancer": [(22, 58, 52), (46, 108, 60), (72, 136, 62), (106, 162, 66), (190, 212, 120)],        # Frog: the toad
     "Mechactus": [(86, 22, 62), (138, 30, 86), (194, 44, 112), (234, 76, 140), (250, 150, 178)],         # Bloom: cactus flowers
     "Bezorro": [(35, 29, 63), (62, 56, 116), (94, 92, 175), (135, 128, 201), (192, 156, 215)],           # BezChitin, BezLilac
+    "Horacio": [(16, 76, 33), (30, 120, 40), (40, 168, 52), (72, 204, 62), (140, 228, 88)],              # Fel: his soul fire
 }
 
 # the fluid's rows, top to bottom (indices into its five colours; 'W' white): a glass tube lit from the top

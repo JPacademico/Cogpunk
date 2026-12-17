@@ -4,6 +4,80 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.56.0 (2026-12-17)
+
+- **Cultist Flyer** replaces Horacio's Knight's Oath and its crafting recipe. Every Cog Cultist has a 1% base chance to drop
+  a flyer. Read it at night in Hardmode to summon Horacio. The Last Ghedalari sells flyers after the first defeat, and saved
+  copies of the Knight's Oath load as flyers.
+
+## 0.55.2 (2026-12-17)
+
+- **Bezorro's pauldron and forward blade** (user: "currently in some of the animations of bezorro his shoulder armor is
+  vanishing then reapearing making it visualy disruptive also his sword whould be longer on the animations were he is pointing
+  the sword foward"):
+  - **Pauldron**: the teal pauldron with the gold rivet on his sword shoulder now keeps one place on the torso in every frame
+    and is never covered. Before, the sheathed hilt hid half to three quarters of it in the stances, the walk, the hover and
+    above all the crouch and the flying dodge; the sheathe's grip hid it between the marked strokes and after every attack; and
+    the sword poses rooted the arm at a fixed spot that ignored the torso's lean, so the pauldron jumped 4-8 px each time the
+    blade came out. The sword arm now hangs from under it, and the sheathed hilt turns about the scabbard's mouth so the hand
+    stays under the shoulder as he leans (the crouch lowers the hand into a draw stance instead of the shoulder sinking onto
+    the hilt).
+  - **Blade**: the thrust (`Dash`) and the blink-cut hold (`PostSlash`) show a 40 art px blade (80 px in game; it was 29), the
+    length the base sprite's scabbard implies. The other poses keep 29. The sheets' origin moved 16 px right to make room
+    (`OriginX` 152 -> 168, cell size unchanged).
+  - Gameplay unchanged: the slash waves spawn from the regenerated blade tips (the strike's 2 px and the rising cut's 8 px
+    further out). The 0.44.2 generator is archived as `art/bosses/bezorro/previous/make_bezorro_art_2026-12-17_v3.py`.
+  - Checks: `check_sprite` on the six sheets, `check_flicker` (Idle 0.17%, Walk 0.37%, Hover 0.00%), `check_detail`,
+    `check_hitboxes` and the generator's connectivity gate pass; `dotnet build` 0 warnings, 0 errors. Proofs:
+    `docs/media/2026-12-17_boss-bezorro-pauldron-sword.gif` and `.png` (before and after, `tools/sim/update_0_55_2_sim.py`).
+    The outdated `2026-12-16_boss-bezorro-sprite.png` and `-intro`, `-moves`, `-attacks`, `-shield`, `-death` and
+    `-marked-dashes` GIFs were deleted (`tools/sim/update_0_44_0_sim.py` and `update_0_46_0_sim.py` re-render them from the
+    current sheets). Not tested in game.
+
+## 0.55.1 (2026-12-17)
+
+- **Horacio, Co'ghuun Prelate** is an early-Hardmode boss. The Knight's Oath now uses 5 Cobalt or Palladium Bars, 5 Silk and
+  10 Rusted Cogs at an anvil. Read it at night in a Hardmode world. Boss Checklist lists him after Queen Slime and before
+  the mechanical bosses.
+- Horacio has 32,000 Expert life, 24 defense and 104 base contact damage. His Bestiary entry identifies Co'ghuun as the
+  eldritch cog god who turned the Ghedalar people into hostile mechs.
+
+## 0.55.0 (2026-12-17)
+
+- **Horácio, the Oathbound Armour** is a new T2 boss built from the user's own sprites (user: "Add a new boss caled "Horácio"
+  build perfect animations based on this sprites"). He is a hollow suit of rose-grey plate walked by a green soul flame under a
+  crimson hood, with a face of soul light on his breastplate, a spiked pauldron, a cog pauldron and a crimson tabard.
+  - **Art**: the user's sheet is a soft downscale with no clean pixel grid, so a plain trace comes out as noise. The model was
+    rebuilt on its measured layout and colours at 64 art px tall (128 px in game; new HoracioSteel and HoracioCloth ramps), in
+    three parallax planes and a soul-fire glow layer, and posed on a skeleton: 75 frames in 11 sequences (idle, walk, run, jab,
+    haymaker, slam, leap, charge, soul breath, awakening, death). The walk and the charge's run follow the user's walking and
+    running poses. Every sequence passes `check_flicker` at 0.00% and every frame passes `check_detail`.
+  - **Summon**: the Knight's Oath (at an anvil: 5 Demonite or Crimtane Bars, 5 Silk, 10 Rusted Cogs), read at night anywhere. He
+    awakens kneeling about 22 tiles to the reader's side and leaves at dawn. The Last Ghedalari sells the Oath after his first
+    defeat.
+  - **Fight** (Expert): 14,300 life (Skeletron's head and hands +20%), defense 14, contact 70. Between attacks he walks at his
+    target, and he never uses the same attack twice in a row:
+    - a combo of two jabs (64) and a spiked haymaker (88); his fists hurt only in their strike frames;
+    - an overhead slam (80) that sends a shockwave (60) along the ground each way;
+    - a leaping slam onto a spot marked in soul fire while he crouches;
+    - a shoulder charge (90) that a wall stops short;
+    - a soul breath: a fan of five gently homing soul fires (52).
+  - **Rage**: below half life he roars, then fights harder. Soul fire erupts along the ground after each slam (70, a 32-tick
+    warning), the combo gains a second haymaker, the breath fans seven fires, and his pauses shorten.
+  - **Cinematics**: the awakening (the soul fire catches in his hood, he rises and roars, then his title card) and the death (he
+    falls to a knee, the flame goes out, the empty armour falls apart and the soul rises from it), both locking the camera.
+  - **Loot**: his bag (Expert and Master) holds Rusted Cogs, Silk, Iron or Lead Bars and his coins; Classic drops the same. He has
+    no unique loot yet.
+  - His boss bar is soul-fire green. Bestiary entry, en-US and pt-BR text.
+  - Proofs: `docs/media/2026-12-17_boss-horacio-sprite.png`, `-moves.gif`, `-attacks.gif`, `-rage.gif`, `-cinematics.gif`.
+
+## 0.54.0 (2026-12-17)
+
+- **Cultural Treasure** is a pre-Hardmode quest revealed by the Last Ghedalari's runic dialogue about his people's gold.
+  One underground stone block at least 400 tiles away becomes Ghedalar Gold Ore. The Ore GPS can track that block while
+  the quest is active. Returning the ore completes the world's Secrets record and gives the player an Ancient Ghedalar
+  Gold Bar, an artifact material reserved for future use.
+
 ## 0.53.0 (2026-12-16)
 
 - **Wanted: Dead Man Walking** can appear in town after ten zombie kills in the world. The Infernal zombie roams surface

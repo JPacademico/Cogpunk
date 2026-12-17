@@ -149,6 +149,7 @@ namespace Cogpunk.Content.Research
 		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const string EliteSlayer = "EliteSlayer";
 		public const string TheCogWays = "TheCogWays";
+		public const string CulturalTreasure = "CulturalTreasure";
 		public const string TrioParadaDura = "TrioParadaDura";
 		// 0.38.0: the second Wanted quest (Secrets.Wanted.EmperorScorpionQuest) and the node its end reveals (DosePoison)
 		public const string WantedEmperorScorpion = "WantedEmperorScorpion", TheDoseMakesThePoison = "TheDoseMakesThePoison";
@@ -781,6 +782,12 @@ namespace Cogpunk.Content.Research
 				Name = YouAreDeadLiterally, Branch = ResearchBranch.Combat, Column = 6, Row = -5, Cost = 1,
 				IconItem = ItemID.ZombieArm, Requires = new[] { TheBasics },
 				Reveal = static _ => Secrets.Wanted.WantedPosterSystem.DeadManWalking.Done,
+			});
+			Add(new ResearchNode {
+				Name = CulturalTreasure, Tab = SecretsTab, Column = 7, Row = 0, Record = true,
+				IconItem = ModContent.ItemType<Secrets.CulturalTreasure.AncientGhedalarGoldBar>(), Reveal = static _ => false,
+				Completed = static () => Secrets.CulturalTreasure.CulturalTreasureSystem.Completed,
+				StatusText = static _ => Secrets.CulturalTreasure.CulturalTreasureSystem.StatusText,
 			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();

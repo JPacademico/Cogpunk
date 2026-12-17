@@ -7,6 +7,8 @@ using Cogpunk.Content.Bosses.Bezorro;
 using Cogpunk.Content.Bosses.CursedConductor;
 using Cogpunk.Content.Bosses.CursedConductor.Items;
 using Cogpunk.Content.Bosses.Fungimancer;
+using Cogpunk.Content.Bosses.Horacio;
+using Cogpunk.Content.Bosses.Horacio.Items;
 using Cogpunk.Content.Bosses.Jadey;
 using Cogpunk.Content.Bosses.Jadey.Items;
 using Cogpunk.Content.Bosses.Mechactus;
@@ -72,6 +74,7 @@ namespace Cogpunk.Core.Systems
 			RegisterNpc<CursedConductor>(Boss, 6.8f, static () => CursedConductorSystem.Downed, ModContent.ItemType<CursedWhistle>());
 			RegisterNpc<Mechromancer>(Miniboss, 7.2f, static () => ResearchWorld.MechromancerDefeated,
 				icon: MechromancerIcon);
+			RegisterNpc<Horacio>(Boss, 8.3f, static () => HoracioSystem.Downed, ModContent.ItemType<CultistFlyer>());
 			RegisterNpc<Bezorro>(Boss, 9.1f, static () => BezorroSystem.Downed, discovery: static r => r.TouchedRuinsStone);
 			RegisterNpc<Fungimancer>(Boss, 14.1f, static () => FungimancerSystem.Downed, discovery: static r => r.FoundRainbowMushroom);
 		}

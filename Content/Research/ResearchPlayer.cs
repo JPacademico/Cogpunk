@@ -794,6 +794,10 @@ namespace Cogpunk.Content.Research
 			if (rat != null && !Has(rat) && Secrets.RatThief.RatQuestSystem.Unlocked) {
 				DiscoverSecret(rat);                                 // 0.29.0: Loot Stolen, the Rat Note read in this world
 			}
+			ResearchNode treasure = ResearchNodes.Get(ResearchNodes.CulturalTreasure);
+			if (treasure != null && !Has(treasure) && Secrets.CulturalTreasure.CulturalTreasureSystem.Started) {
+				DiscoverSecret(treasure);
+			}
 			CheckReveals();
 			if (Main.mouseItem != null && !Main.mouseItem.IsAir) {
 				Collected(Main.mouseItem.type);                      // items crafted or bought onto the cursor (bench, Dynasty Wood, etc.)

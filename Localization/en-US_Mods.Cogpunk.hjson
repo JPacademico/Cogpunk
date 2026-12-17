@@ -98,6 +98,20 @@ Items: {
 		Tooltip: Compacted junk. Something useful might still be buried inside.
 	}
 
+	GhedalarGoldOre: {
+		DisplayName: Ghedalar Gold Ore
+		Tooltip: Bring this ore to the Last Ghedalari in the world where you found it.
+	}
+
+	AncientGhedalarGoldBar: {
+		DisplayName: Ancient Ghedalar Gold Bar
+		Tooltip:
+			'''
+			Artifact material
+			The Last Ghedalari cast this bar and stamped it with his people's mark.
+			'''
+	}
+
 	RustedCog: {
 		DisplayName: Rusted Cog
 		Tooltip: Eaten by rust, but it still wants to turn.
@@ -1508,6 +1522,20 @@ Items: {
 			'''
 	}
 
+	HoracioBag: {
+		DisplayName: Treasure Bag ({$Mods.Cogpunk.NPCs.Horacio.DisplayName})
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	CultistFlyer: {
+		DisplayName: Cultist Flyer
+		Tooltip:
+			'''
+			Read it at night in Hardmode to call {$Mods.Cogpunk.NPCs.Horacio.DisplayName}
+			'The Prelate awaits those who answer the call'
+			'''
+	}
+
 	CactusSchematic: {
 		DisplayName: Cactus Schematic
 		Tooltip:
@@ -2021,6 +2049,13 @@ NPCs: {
 		Bestiary: A hunched war-walker of white plating and cactus-flower lights that falls from the heavens whenever meteoric iron rings against the desert's lone metal cactus. Its twin Cak-ti miniguns spin up until their ribs glow, a saguaro-shaped nuke rides the rack on its back, and its long arm tracks a target before firing a lethal pressurized spike. Cornered, it lifts off on foot rockets behind a hexagonal shield until the generator overloads.
 	}
 
+	Horacio: {
+		DisplayName: Horacio, Co'ghuun Prelate
+		TitleName: Horacio
+		Epithet: Co'ghuun Prelate
+		Bestiary: Horacio served Co'ghuun, the eldritch cog god who turned the Ghedalar people into hostile mechs. His soul still burns green beneath the crimson hood of his hollow armor. He rises at night, striking with his gauntlets and sending soul fire along the ground. At dawn he kneels and the flame goes out.
+	}
+
 	Bezorro: {
 		DisplayName: Bezorro
 		Epithet: Guardian of the Fundamental Stone
@@ -2060,6 +2095,9 @@ Projectiles: {
 	CultistArrow.DisplayName: Cultist Arrow
 	BezorroSlash.DisplayName: Bezorro's Slash
 	BezorroCut.DisplayName: Bezorro's Cut
+	HoracioShockwave.DisplayName: Soul Quake
+	HoracioSoulFire.DisplayName: Soul Fire
+	HoracioEruption.DisplayName: Soul Eruption
 	TarTyrantSkull.DisplayName: Tyrant Skull
 	ShiningStarBurst.DisplayName: Shining Star
 	EliteDeathBlast.DisplayName: Elite Death Blast
@@ -2185,6 +2223,7 @@ Projectiles: {
 }
 
 Tiles: {
+	GhedalarGoldOreTile.MapEntry: Ghedalar Gold Ore
 	RustedScrapTile.MapEntry: Rusted Scrap
 	PolishedMetalTile.MapEntry: Polished Metal
 
@@ -2318,6 +2357,7 @@ Conditions: {
 	DownedJadey: After Jadey has been defeated
 	DownedFungimancer: After the Fungimancer has been defeated
 	DownedBezorro: After Bezorro has been defeated
+	DownedHoracio: After {$Mods.Cogpunk.NPCs.Horacio.DisplayName} has been defeated
 }
 
 DropConditions: {
@@ -2373,6 +2413,15 @@ Secrets: {
 	ArenaSealed: The arena is sealed while Bezorro stands!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Ghedalari script. Some Fundamental Stone may teach you this word.
+
+	CulturalTreasure: {
+		Search: Track the buried ore with the Ore GPS.
+		Return: Bring the unearthed ore back to the Last Ghedalari.
+		TurnIn: Give Ghedalar Gold
+		NoStone: No suitable stone could be found. Speak to the Last Ghedalari again to retry.
+		OreFound: Ore GPS locked onto the Ghedalar Gold Ore.
+		OreUnearthed: The Ghedalar Gold Ore has already been unearthed.
+	}
 
 	RatThief: {
 		Unlocked: "{0} read the Rat Note. Secret quest unlocked: Loot Stolen!"
@@ -2609,6 +2658,11 @@ Research: {
 		WantedDeadManWalking: {
 			DisplayName: Wanted: Dead Man Walking
 			Description: Hunt the Infernal zombie roaming the surface with two other zombies.
+		}
+
+		CulturalTreasure: {
+			DisplayName: Cultural Treasure
+			Description: The Last Ghedalari spoke of gold buried in distant stone. Find the ore and bring it to him.
 		}
 
 		YouAreDeadLiterally: {
@@ -3289,4 +3343,5 @@ BossChecklistIntegration: {
 	Jadey.SpawnInfo: Try opening the sealed Jade Vault chest in Coghaven, or use Jade Incense inside the vault.
 	CursedConductor.SpawnInfo: Find the Cursed Whistle in the locked Brass Strongbox in Westworld's bank vault. Use it in Westworld.
 	Mechromancer.SpawnInfo: Look for the Mechromancer on the surface during a Hardmode Blood Moon.
+	Horacio.SpawnInfo: Hardmode Cog Cultists rarely drop a Cultist Flyer. Use it at night to summon Horacio.
 }

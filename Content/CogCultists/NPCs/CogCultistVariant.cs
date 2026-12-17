@@ -1,5 +1,6 @@
 using System;
 using Cogpunk.Content.Banners;
+using Cogpunk.Content.Bosses.Horacio.Items;
 using Cogpunk.Content.CogCultists.Items;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -122,6 +123,7 @@ namespace Cogpunk.Content.CogCultists.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<EnchantingResidue>(), ResidueOdds, ResidueMin, ResidueMax));
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<CultistFlyer>(), CultistFlyer.DropDenominator));
 		}
 
 		// ------------------------------------------------------------------------------------------------------------

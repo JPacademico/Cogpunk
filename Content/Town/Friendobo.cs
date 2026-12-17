@@ -6,6 +6,7 @@ using Cogpunk.Content.Bosses.TarTyrant.Summon;
 using Cogpunk.Content.Bosses.TrashTr0m;
 using Cogpunk.Content.Junkyard.Items;
 using Cogpunk.Content.Scrap.Items;
+using Cogpunk.Content.Secrets.CulturalTreasure;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
@@ -160,16 +161,27 @@ namespace Cogpunk.Content.Town
 			if (NPC.FindFirstNPC(NPCID.Dryad) >= 0) {
 				chat.Add(dryadLine, 0.6);
 			}
-			return chat;
+			string selected = chat;
+			if (!Main.dedServ && !CulturalTreasureSystem.Started && Main.LocalPlayer.talkNPC == NPC.whoAmI
+				&& selected == lines[Secrets.GhedalariScript.GoldDialogueIndex]) {
+				ModContent.GetInstance<CulturalTreasurePacket>().Request(NPC.whoAmI, turnIn: false);
+			}
+			return selected;
 		}
 
 		public override void SetChatButtons(ref string button, ref string button2) {
 			button = Language.GetTextValue("LegacyInterface.28");
+			if (CulturalTreasureSystem.Active && CulturalTreasureSystem.FindOreSlot(Main.LocalPlayer) >= 0) {
+				button2 = Language.GetTextValue(CulturalTreasureSystem.Key + "TurnIn");
+			}
 		}
 
 		public override void OnChatButtonClicked(bool firstButton, ref string shop) {
 			if (firstButton) {
 				shop = ShopName;
+			}
+			else {
+				ModContent.GetInstance<CulturalTreasurePacket>().Request(NPC.whoAmI, turnIn: true);
 			}
 		}
 
@@ -180,6 +192,7 @@ namespace Cogpunk.Content.Town
 			Condition jadey = new(Mod.GetLocalization("Conditions.DownedJadey"), () => Bosses.Jadey.JadeySystem.Downed);
 			Condition fungimancer = new(Mod.GetLocalization("Conditions.DownedFungimancer"), () => Bosses.Fungimancer.FungimancerSystem.Downed);
 			Condition bezorro = new(Mod.GetLocalization("Conditions.DownedBezorro"), () => Bosses.Bezorro.BezorroSystem.Downed);
+			Condition horacio = new(Mod.GetLocalization("Conditions.DownedHoracio"), () => Bosses.Horacio.HoracioSystem.Downed);
 			// 0.29.1: no Mechactus summon here any more (the Meteor Cactus Pod is gone: he comes only from the Metal Cactus).
 			new NPCShop(Type, ShopName)
 				.Add(new Item(ModContent.ItemType<RustedCog>()) { shopCustomPrice = Item.buyPrice(copper: ScrapPrice) })
@@ -190,6 +203,7 @@ namespace Cogpunk.Content.Town
 				.Add<Bosses.Jadey.Items.JadeIncense>(jadey)
 				.Add<Bosses.Fungimancer.Items.RainbowMushroom>(fungimancer)
 				.Add<Bosses.Bezorro.Items.RiftSigil>(bezorro)
+				.Add<Bosses.Horacio.Items.CultistFlyer>(Condition.Hardmode, horacio)
 				.Add<Mechanist.Stations.SteamInjector>()
 				.Register();
 		}

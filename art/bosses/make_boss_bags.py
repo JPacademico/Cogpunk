@@ -62,6 +62,11 @@ L = _norm(LIGHT)
 # ramps made of palette colours for materials the named ramps don't cover: glossy black tar (a brown shadow, grey gloss)
 CUSTOM = {
     "tarsack": [(21, 22, 28), (47, 27, 20), (46, 50, 59), (79, 85, 98), (127, 135, 148)],
+    # Horacio (0.55.0): the user's own colours (cogpunk.gpl HoracioSteel, HoracioCloth)
+    "hsteel": [(32, 20, 28), (48, 32, 38), (64, 45, 50), (82, 60, 64), (101, 77, 79), (122, 96, 96), (146, 118, 115),
+               (172, 146, 139), (203, 178, 167), (232, 214, 200)],
+    "hcloth": [(32, 6, 22), (52, 8, 30), (70, 11, 38), (92, 14, 46), (116, 18, 56), (140, 28, 66), (166, 44, 78),
+               (196, 72, 94)],
 }
 
 
@@ -129,6 +134,16 @@ BAGS = {
         ".GsG...GsG.",
         "...........",
     ), colours={"S": RAMP["steel"][5], "s": RAMP["steel"][2], "E": RAMP["ember"][3], "G": RAMP["gilt"][6]}),
+    # Horacio: rose-grey plate under his crimson hood, his leather belt with its brass buckle; his breastplate's face (the
+    # scowling green eye-slits and the vent of soul fire)
+    "Horacio": dict(body="hsteel", top="hcloth", tie="oak", knot=RAMP["brass"][4], emblem=(
+        "...........",
+        ".gG.....Gg.",
+        "..gG...Gg..",
+        "...........",
+        "...VvVvV...",
+        "...vVvVv...",
+    ), colours={"G": RAMP["fel"][6], "g": RAMP["fel"][4], "V": RAMP["fel"][6], "v": RAMP["fel"][2]}),
 }
 
 
@@ -208,6 +223,7 @@ OUT = {
     "Jadey": "Content/Bosses/Jadey/Items/JadeyBag.png",
     "Fungimancer": "Content/Bosses/Fungimancer/Items/FungimancerBag.png",
     "Mechactus": "Content/Bosses/Mechactus/Items/MechactusBag.png",
+    "Horacio": "Content/Bosses/Horacio/Items/HoracioBag.png",
 }
 
 

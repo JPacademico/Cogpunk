@@ -306,3 +306,25 @@ Columns: 6
  78 108 112	Emperor 7 #4e6c70
 118 150 150	Emperor 8 #769696
 178 206 200	Emperor 9 #b2cec8
+#
+# Horacio (2026-12-17, 0.55.0): the user's own design's colours, k-means of its pixels per material (the hollow
+# knight's rose-grey plate, plum-cool in its shadows and cream-warm in its glints; its raspberry hood and tabard). The
+# soul fire is Fel, the belt Oak, the buckle Brass.
+ 32  20  28	HoracioSteel 0 #20141c
+ 48  32  38	HoracioSteel 1 #302026
+ 64  45  50	HoracioSteel 2 #402d32
+ 82  60  64	HoracioSteel 3 #523c40
+101  77  79	HoracioSteel 4 #654d4f
+122  96  96	HoracioSteel 5 #7a6060
+146 118 115	HoracioSteel 6 #927673
+172 146 139	HoracioSteel 7 #ac928b
+203 178 167	HoracioSteel 8 #cbb2a7
+232 214 200	HoracioSteel 9 #e8d6c8
+ 32   6  22	HoracioCloth 0 #200616
+ 52   8  30	HoracioCloth 1 #34081e
+ 70  11  38	HoracioCloth 2 #460b26
+ 92  14  46	HoracioCloth 3 #5c0e2e
+116  18  56	HoracioCloth 4 #741238
+140  28  66	HoracioCloth 5 #8c1c42
+166  44  78	HoracioCloth 6 #a62c4e
+196  72  94	HoracioCloth 7 #c4485e

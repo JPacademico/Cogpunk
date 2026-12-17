@@ -63,6 +63,7 @@ namespace Cogpunk.Content.Secrets
 
 		public const short Gap = -1;                    // a space between words (where a line may break)
 		public const short Sigil = 100;                 // Sigil + k: stone k's sigil (its name)
+		public const int GoldDialogueIndex = 1;
 
 		private static short W(Word w) => (short)w;
 
@@ -84,6 +85,9 @@ namespace Cogpunk.Content.Secrets
 
 		public static readonly short[] DryadPhrase = { W(Word.Stone), Gap, W(Word.Many), W(Word.Sun), Gap, W(Word.Dot), Gap,
 			W(Word.Ghedalari), Gap, W(Word.One) };
+
+		public static readonly short[] GoldRewardPhrase = { W(Word.Ghedalari), W(Word.Gold), Gap, W(Word.One), Gap,
+			W(Word.Arrow), W(Word.You), Gap, W(Word.Happy) };
 
 		/// <summary>A phrase as chat text: <c>[ghd:N]</c> runes, <c>[ghd/s:K]</c> sigils, spaces at the gaps.</summary>
 		public static string ChatTag(short[] phrase) {
