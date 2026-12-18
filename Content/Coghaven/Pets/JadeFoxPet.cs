@@ -1,6 +1,5 @@
 using System;
 using Cogpunk.Core.Configs;
-using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -20,10 +19,8 @@ namespace Cogpunk.Content.Coghaven.Pets
 	/// to 0 with the body: the light, the glow sheet and the halo, <see cref="JadeSpiritGlow"/>); waking lets the body back
 	/// out of the chin. Art: art/coghaven/make_jade_fox_art.py.</para>
 	/// </summary>
-	public class JadeFoxPet : CogpunkProjectile
+	public class JadeFoxPet : FloatingVanityPet
 	{
-		private enum PetState { Hover, Sleep, Wake }
-
 		public const int FrameCount = 36;
 		public const int FrameIdle = 0, IdleFrames = 8, IdleTicksPerFrame = 6;
 		public const int FrameGlide = 8, GlideFrames = 8, GlideTicksPerFrame = 4;
@@ -34,19 +31,11 @@ namespace Cogpunk.Content.Coghaven.Pets
 		public const int FrameVertical = 32;
 
 		private static readonly Vector3 Light = new(0.06f, 0.28f, 0.22f);
-		private const int BottomPadding = 2, SleepDelay = 300;
-		private const float HoverBehind = 46f, HoverAbove = 32f, TeleportDistance = 2000f;
-		private const float CruiseSpeed = 8f, CatchUpSpeed = 15f, CatchUpDistance = 120f;
-
+		private const int BottomPadding = 2;
 		private static Asset<Texture2D> glowSheet;
 
-		private PetState State {
-			get => (PetState)(int)Projectile.ai[0];
-			set => Projectile.ai[0] = (float)value;
-		}
-
-		private ref float StateTimer => ref Projectile.ai[1];
-		private ref float StillTicks => ref Projectile.localAI[0];
+		protected override int PetBuffType => ModContent.BuffType<JadeFoxBuff>();
+		protected override int WakeDuration => WakeTicks;
 
 		internal Vector2 GlowPosition => Projectile.Bottom - new Vector2(0f, 26f);
 
@@ -80,57 +69,7 @@ namespace Cogpunk.Content.Coghaven.Pets
 			glowSheet = null;
 		}
 
-		public override void SetDefaults() {
-			Projectile.width = 18;
-			Projectile.height = 24;
-			Projectile.aiStyle = -1;
-			Projectile.friendly = false;
-			Projectile.hostile = false;
-			Projectile.penetrate = -1;
-			Projectile.tileCollide = false;
-			Projectile.ignoreWater = true;
-			Projectile.netImportant = true;
-			Projectile.timeLeft = 2;
-		}
-
-		public override void AI() {
-			if (Projectile.owner < 0 || Projectile.owner >= Main.maxPlayers) {
-				Projectile.Kill();
-				return;
-			}
-			Player owner = Main.player[Projectile.owner];
-			if (!owner.active) {
-				Projectile.Kill();
-				return;
-			}
-			if (!owner.dead && owner.HasBuff<JadeFoxBuff>()) {
-				Projectile.timeLeft = 2;
-			}
-			bool isOwner = Projectile.owner == Main.myPlayer;
-			float bob = MathF.Sin(Main.GlobalTimeWrappedHourly * 3f + Projectile.identity * 0.8f) * 3f;
-			Vector2 spot = owner.Center + new Vector2(-owner.direction * HoverBehind, -HoverAbove * owner.gravDir + bob);
-			Vector2 offset = spot - Projectile.Center;
-			float distance = offset.Length();
-			if (!float.IsFinite(distance) || (isOwner && distance > TeleportDistance)) {
-				Projectile.Center = spot;
-				Projectile.velocity = Vector2.Zero;
-				offset = Vector2.Zero;
-				distance = 0f;
-				if (isOwner) {
-					ChangeState(PetState.Hover);
-				}
-			}
-			bool catchingUp = distance > CatchUpDistance;
-			float speed = Math.Min(distance * 0.15f, catchingUp ? CatchUpSpeed : CruiseSpeed);
-			Vector2 wanted = offset.SafeNormalize(Vector2.Zero) * speed;
-			Projectile.velocity = Vector2.Lerp(Projectile.velocity, wanted, 0.14f);
-			MathSafety.Sanitize(ref Projectile.velocity);
-			Projectile.spriteDirection = Math.Abs(Projectile.velocity.X) > 0.75f ? Math.Sign(Projectile.velocity.X) : owner.direction;
-
-			StateTimer++;
-			if (isOwner) {
-				UpdateRest(owner, distance);
-			}
+		protected override void UpdatePet(Player owner, bool isOwner, bool catchingUp) {
 			if (State == PetState.Wake && StateTimer == 1f && !Main.dedServ) {
 				SoundEngine.PlaySound(SoundID.Item25 with { Volume = 0.25f, Pitch = 0.6f }, Projectile.Center);
 			}
@@ -141,35 +80,6 @@ namespace Cogpunk.Content.Coghaven.Pets
 					Lighting.AddLight(GlowPosition, Light * strength);
 				}
 			}
-		}
-
-		private void UpdateRest(Player owner, float distance) {
-			float ownerSpeedSq = owner.velocity.LengthSquared();
-			switch (State) {
-				case PetState.Sleep:
-					if (ownerSpeedSq > 0.25f || distance > 36f) {
-						ChangeState(PetState.Wake);
-					}
-					break;
-				case PetState.Wake:
-					if (StateTimer >= WakeTicks) {
-						ChangeState(PetState.Hover);
-					}
-					break;
-				default:
-					StillTicks = ownerSpeedSq < 0.01f && distance < 12f ? StillTicks + 1f : 0f;
-					if (StillTicks >= SleepDelay) {
-						ChangeState(PetState.Sleep);
-					}
-					break;
-			}
-		}
-
-		private void ChangeState(PetState next) {
-			State = next;
-			StateTimer = 0f;
-			StillTicks = 0f;
-			Projectile.netUpdate = true;
 		}
 
 		private void UpdateFrame(bool catchingUp) {

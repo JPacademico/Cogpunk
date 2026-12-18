@@ -189,6 +189,9 @@ namespace Cogpunk.Content.Research
 		public const int FellOmenCost = 3, FellOmenFragments = 20;       // "costs 3 knowledge points and solar fragments" (20: mine, the Menagerie's)
 		public const string BlindSpot = "BlindSpot", ThatHitTheSpot = "ThatHitTheSpot", SharedHonor = "SharedHonor",
 			BadCop = "BadCop", GoodCop = "GoodCop", ShiningStar = "ShiningStar", StarPlatinum = "StarPlatinum";
+		public const string GhedalariMaskShiny = "GhedalariMaskShiny", GhedalariMaskWarming = "GhedalariMaskWarming",
+			GhedalariMaskUplifting = "GhedalariMaskUplifting", GhedalariMaskWarding = "GhedalariMaskWarding",
+			GhedalariMaskPeacefull = "GhedalariMaskPeacefull", GhedalariMaskChaotic = "GhedalariMaskChaotic";
 		// 0.19.0: the Jade Coin's artifact chain (Summons.JadeSpirit.StagesFor, JadeSpirit.GreenTarget) and its quest (Coghaven.MakeAWishSystem)
 		public const string Jademancy1 = "Jademancy1", Jademancy2 = "Jademancy2", GreenTarget = "GreenTarget", MakeAWish = "MakeAWish";
 		// 0.22.0: Buffet (ResearchBuffet): hidden until every buff station is around the player; station buffs survive death
@@ -725,8 +728,8 @@ namespace Cogpunk.Content.Research
 			AddJadeCoinChain();
 			Add(new ResearchNode {
 				// "it should unlock after the player finds the coghaven pond and completes when a player throws a platinum coin in
-				// the pond ... The tool tip should give a hint saying "offer your riches"". Found by the character at the koi pond
-				// (ResearchPlayer: Coghaven.MakeAWishSystem.FoundPond); done for the world when a wish has turned a platinum coin
+				// the pond ... The tool tip should give a hint saying "offer your riches"". Revealed for the world at the first
+				// approach to the koi pond; done for the world when a wish has turned a platinum coin
 				// into the Jade Coin (Coghaven.MakeAWishSystem, Coghaven.WishTransform). Its description is the hint.
 				Name = MakeAWish, Tab = SecretsTab, Column = 2, Row = 0, Record = true, IconItem = ItemID.PlatinumCoin,
 				Reveal = static _ => false,
@@ -785,10 +788,12 @@ namespace Cogpunk.Content.Research
 			});
 			Add(new ResearchNode {
 				Name = CulturalTreasure, Tab = SecretsTab, Column = 7, Row = 0, Record = true,
-				IconItem = ModContent.ItemType<Secrets.CulturalTreasure.AncientGhedalarGoldBar>(), Reveal = static _ => false,
+				IconItem = ModContent.ItemType<Secrets.CulturalTreasure.GhedalarGoldOre>(), Reveal = static _ => false,
 				Completed = static () => Secrets.CulturalTreasure.CulturalTreasureSystem.Completed,
 				StatusText = static _ => Secrets.CulturalTreasure.CulturalTreasureSystem.StatusText,
 			});
+			AddArtifactRecords(4, 5);
+			AddGhedalariMaskChain();
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -939,7 +944,7 @@ namespace Cogpunk.Content.Research
 				ConditionText = static p => ResearchBuffet.StationsText(p),
 			});
 			// 0.24.0: the Mechactus Core's record (Mechactus's artifact), appended at the end: a node's index is its sync bit.
-			AddArtifactRecords(3, Artifacts.ArtifactSystem.Names.Length);
+			AddArtifactRecords(3, 4);
 			Add(new ResearchNode {
 				Name = PenetratingThorns, Branch = ResearchBranch.Cactus, Column = -4, Row = 0, Cost = 1,
 				IconItem = ModContent.ItemType<Desert.Weapons.Cakti>(), Requires = new[] { CactusHandling }, Links = new[] { CactusHandling },
@@ -1069,6 +1074,50 @@ namespace Cogpunk.Content.Research
 				Name = StarPlatinum, Tab = ArtifactsTab, ArtifactItemType = star, Column = 0, Row = 6, IconItem = ItemID.FragmentVortex,
 				Requires = new[] { ShiningStar }, Links = new[] { ShiningStar },
 				Items = new[] { HonorBrassCost(24), new ResearchItemCost(static item => item.type == ItemID.FragmentVortex, 20, "VortexFragments") },
+			});
+		}
+
+		private static void AddGhedalariMaskChain() {
+			int mask = ModContent.ItemType<Secrets.CulturalTreasure.AncientGhedalarGoldBar>();
+			string record = ArtifactNode(nameof(Secrets.CulturalTreasure.AncientGhedalarGoldBar));
+			Add(new ResearchNode {
+				Name = GhedalariMaskShiny, Tab = ArtifactsTab, ArtifactItemType = mask, Column = 0, Row = 1,
+				IconItem = ItemID.UltrabrightTorch, Requires = new[] { record }, Links = new[] { record },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.Torch, 10, "Torches") },
+				Condition = static p => Secrets.CulturalTreasure.AncientGhedalarGoldBar.FindCarried(p, out _) != null,
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Artifacts.CarryGhedalarGoldBar"),
+			});
+			Add(new ResearchNode {
+				Name = GhedalariMaskWarming, Tab = ArtifactsTab, ArtifactItemType = mask, Column = 0, Row = 2, Cost = 1,
+				IconItem = ItemID.Campfire, Requires = new[] { GhedalariMaskShiny }, Links = new[] { GhedalariMaskShiny },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.Campfire, 1, "Campfire") },
+			});
+			Add(new ResearchNode {
+				Name = GhedalariMaskUplifting, Tab = ArtifactsTab, ArtifactItemType = mask, Column = 0, Row = 3, Cost = 1,
+				IconItem = ItemID.StarinaBottle, Requires = new[] { GhedalariMaskWarming }, Links = new[] { GhedalariMaskWarming },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ItemID.HeartLantern, 1, "HeartLantern"),
+					new ResearchItemCost(static item => item.type == ItemID.StarinaBottle, 1, "StarInABottle"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = GhedalariMaskWarding, Tab = ArtifactsTab, ArtifactItemType = mask, Column = 0, Row = 4, Cost = 1,
+				IconItem = ItemID.CatBast, Requires = new[] { GhedalariMaskUplifting }, Links = new[] { GhedalariMaskUplifting },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.CatBast, 1, "BastStatue") },
+			});
+			Add(new ResearchNode {
+				Name = GhedalariMaskPeacefull, Tab = ArtifactsTab, ArtifactItemType = mask, Column = -1, Row = 5, Cost = 1,
+				IconItem = ItemID.PeaceCandle, Requires = new[] { GhedalariMaskWarding }, Links = new[] { GhedalariMaskWarding },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.PeaceCandle, 1, "PeaceCandle") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(GhedalariMaskChaotic),
+				ConditionText = static p => ForkText(p, GhedalariMaskChaotic),
+			});
+			Add(new ResearchNode {
+				Name = GhedalariMaskChaotic, Tab = ArtifactsTab, ArtifactItemType = mask, Column = 1, Row = 5, Cost = 1,
+				IconItem = ItemID.WaterCandle, Requires = new[] { GhedalariMaskWarding }, Links = new[] { GhedalariMaskWarding },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.WaterCandle, 1, "WaterCandle") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(GhedalariMaskPeacefull),
+				ConditionText = static p => ForkText(p, GhedalariMaskPeacefull),
 			});
 		}
 

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Cogpunk.Content.Artifacts;
 using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.OldBrassTown;
@@ -217,9 +218,15 @@ namespace Cogpunk.Content.Secrets.CulturalTreasure
 			stage = Stage.Complete;
 			pendingDrop = default;
 			if (Main.netMode == NetmodeID.Server) {
-				player.inventory[slot].SetDefaults(ModContent.ItemType<AncientGhedalarGoldBar>());
+				Item reward = new(ModContent.ItemType<AncientGhedalarGoldBar>());
+				ulong instanceId = ArtifactSystem.EnsureInstanceId(reward);
+				player.inventory[slot] = reward;
+				int artifact = ArtifactSystem.IndexOf(reward.type);
+				if (ArtifactSystem.GetOwnerId(artifact) == 0UL) {
+					ArtifactSystem.ClaimCanonicalOwner(artifact, reward.type, instanceId);
+				}
 				NetMessage.SendData(MessageID.SyncEquipment, -1, player.whoAmI, null, player.whoAmI, slot);
-				ModContent.GetInstance<CulturalTreasurePacket>().SendReward(player.whoAmI, slot);
+				ModContent.GetInstance<CulturalTreasurePacket>().SendReward(player.whoAmI, slot, instanceId);
 			}
 			else {
 				ApplyReward(player, slot);
@@ -227,20 +234,24 @@ namespace Cogpunk.Content.Secrets.CulturalTreasure
 			SyncStage();
 		}
 
-		internal static void ApplyReward(Player player, int serverSlot) {
+		internal static void ApplyReward(Player player, int serverSlot, ulong instanceId = 0UL) {
 			int slot = FindOreSlot(player);
-			int barType = ModContent.ItemType<AncientGhedalarGoldBar>();
+			Item reward = new(ModContent.ItemType<AncientGhedalarGoldBar>());
+			if (instanceId != 0UL && reward.TryGetGlobalItem(out ArtifactGlobalItem metadata)) {
+				metadata.InstanceId = instanceId;
+			}
+			reward.newAndShiny = true;
 			if (slot >= 0) {
-				player.inventory[slot].SetDefaults(barType);
-				player.inventory[slot].newAndShiny = true;
+				player.inventory[slot] = reward;
 			}
 			else {
 				// The player can move the ore while the server confirms the exchange. Leave their new slot contents alone.
 				if (Main.mouseItem.ModItem is GhedalarGoldOre ore && ore.BelongsHere) {
 					Main.mouseItem.TurnToAir();
 				}
-				SafeSpawn.TryGiveToLocalPlayer(player, new Item(barType), "CulturalTreasure");
+				SafeSpawn.TryGiveToLocalPlayer(player, reward, "CulturalTreasure");
 			}
+			ArtifactSystem.OnPickedUp(player, reward);
 			if (Main.netMode == NetmodeID.MultiplayerClient) {
 				NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, serverSlot);
 				if (slot >= 0 && slot != serverSlot) {
@@ -281,13 +292,19 @@ namespace Cogpunk.Content.Secrets.CulturalTreasure
 			}
 		}
 
-		internal void SendReward(int player, int slot) => Send(Message.Reward, slot, player);
+		internal void SendReward(int player, int slot, ulong instanceId) {
+			ModPacket packet = Begin();
+			packet.Write((byte)Message.Reward);
+			packet.Write((short)slot);
+			packet.Write(instanceId);
+			packet.Send(player);
+		}
 
-		private void Send(Message message, int value, int toClient = -1) {
+		private void Send(Message message, int value) {
 			ModPacket packet = Begin();
 			packet.Write((byte)message);
 			packet.Write((short)value);
-			packet.Send(toClient);
+			packet.Send();
 		}
 
 		public override void Receive(BinaryReader reader, int sender) {
@@ -299,7 +316,7 @@ namespace Cogpunk.Content.Secrets.CulturalTreasure
 			}
 			else if (Main.netMode == NetmodeID.MultiplayerClient && message == Message.Reward
 				&& value is >= 0 and < CulturalTreasureSystem.InventorySlots) {
-				CulturalTreasureSystem.ApplyReward(Main.LocalPlayer, value);
+				CulturalTreasureSystem.ApplyReward(Main.LocalPlayer, value, reader.ReadUInt64());
 			}
 		}
 	}

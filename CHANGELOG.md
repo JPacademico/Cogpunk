@@ -4,6 +4,26 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.57.2 (2026-12-17)
+
+- The first player to discover Coghaven's koi pond or the Metal Cactus reveals **Make a Wish** or **That's Punk**
+  for the whole world. Both quests retain their shared completion.
+
+## 0.57.1 (2026-12-17)
+
+- Equipping the **Ancient Ghedalar Gold Bar** in the pet slot summons the Ghedalari Mask. The bar uses its original
+  inventory sprite and name. Mask upgrades are saved on the bar and sync with it in co-op, including on reconnect.
+  Previously purchased mask upgrades move from the character to their bar.
+
+## 0.57.0 (2026-12-17)
+
+- **Ghedalari Mask** replaces the gold bar from Cultural Treasure. Existing bars become the artifact pet. It follows and
+  dozes like the Jade Spirit, turns between front and side poses, and murmurs in a runic speech balloon every three minutes
+  it spends awake.
+- **Shiny** makes the mask shine brighter than a torch. **Warming**, **Uplifting**, and **Warding** provide the normal
+  Campfire, Heart Lantern and Star in a Bottle, and Bast Statue effects to nearby players. The final **Peacefull** or
+  **Chaotic** node adds the corresponding candle effect. See the animation in `docs/media/2026-12-17_pet-ghedalari-mask.gif`.
+
 ## 0.56.0 (2026-12-17)
 
 - **Cultist Flyer** replaces Horacio's Knight's Oath and its crafting recipe. Every Cog Cultist has a 1% base chance to drop

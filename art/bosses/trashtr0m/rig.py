@@ -85,6 +85,9 @@ RAMP = {
     "nagascale": [(30, 16, 24), (48, 26, 36), (66, 38, 50), (84, 52, 62), (104, 66, 76), (124, 84, 90), (148, 106, 106)],
     # 0.47.0: the Emperor Scorpion's glossy black chitin, a teal sheen in its light end (violet-black to sea-glass)
     "emperor": [(14, 12, 24), (20, 20, 34), (26, 30, 46), (32, 40, 56), (38, 52, 66), (46, 64, 76), (58, 82, 90), (78, 108, 112), (118, 150, 150), (178, 206, 200)],
+    # Ghedalari mask (2026-12-17): amber metal and cyan spirit fire sampled from the user's two poses.
+    "ghedalar_gold": [(53, 30, 15), (105, 61, 16), (158, 93, 10), (208, 134, 13), (250, 187, 45), (255, 228, 85)],
+    "ghedalar_spirit": [(5, 25, 28), (5, 69, 75), (7, 117, 125), (4, 155, 157), (7, 249, 248)],
 }
 WHITE = RAMP["steam"][3]
 COLOR_INDEX = {}

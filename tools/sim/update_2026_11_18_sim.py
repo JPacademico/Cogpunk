@@ -179,7 +179,7 @@ def fox_gif(path):
     """The fox after its owner (JadeFoxPet's constants and rules): it trots after them; when they hop a wall too tall for it
     (7 tiles: its jump clears about 4) it gets stuck and, 45 ticks on, floats over as a spirit; the owner stands still, so it
     settles and sleeps (the 5 s wait shown at x4); they walk off, it wakes and follows."""
-    k = S.consts("Content/Coghaven/Pets/JadeFoxPet.cs")
+    k = S.consts("Content/Coghaven/Pets/JadeFoxPet.cs", "Core/Templates/FloatingVanityPet.cs")
     sheet = S.load("Content/Coghaven/Pets/JadeFoxPet.png")
     glow = S.load("Content/Coghaven/Pets/JadeFoxPet_Glow.png")
     n = int(k["FrameCount"])

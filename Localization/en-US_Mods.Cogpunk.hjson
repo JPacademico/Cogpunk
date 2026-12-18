@@ -107,7 +107,7 @@ Items: {
 		DisplayName: Ancient Ghedalar Gold Bar
 		Tooltip:
 			'''
-			Artifact material
+			Summons a floating Ghedalari mask
 			The Last Ghedalari cast this bar and stamped it with his people's mark.
 			'''
 	}
@@ -1741,6 +1741,11 @@ Buffs: {
 		Description: A small jade spirit follows you
 	}
 
+	GhedalariMaskBuff: {
+		DisplayName: Ghedalari Mask
+		Description: A gold mask follows you and murmurs in Ghedalari.
+	}
+
 	ResearchSlimed: {
 		DisplayName: Slimed
 		Description: Sticky and slow
@@ -2185,6 +2190,7 @@ Projectiles: {
 	IncenseMaceHead.DisplayName: Incense Mace
 	IncenseAura.DisplayName: Incense Aura
 	JadeFoxPet.DisplayName: Jade Spirit
+	GhedalariMaskPet.DisplayName: Ghedalari Mask
 	CalcifiedBone.DisplayName: Bone
 	JadeNovaBurst.DisplayName: Jade Nova
 	BanditsSlash.DisplayName: Bandit's Dream
@@ -2627,6 +2633,13 @@ Research: {
 		VortexFragments: "{0} {$ItemName.FragmentVortex}"
 		StardustFragments: "{0} {$ItemName.FragmentStardust}"
 		SolarFragments: "{0} {$ItemName.FragmentSolar}"
+		Torches: "{0} torches"
+		Campfire: "{0} {$ItemName.Campfire}"
+		HeartLantern: "{0} {$ItemName.HeartLantern}"
+		StarInABottle: "{0} {$ItemName.StarinaBottle}"
+		BastStatue: "{0} {$ItemName.CatBast}"
+		PeaceCandle: "{0} {$ItemName.PeaceCandle}"
+		WaterCandle: "{0} {$ItemName.WaterCandle}"
 	}
 
 	Nodes: {
@@ -2663,6 +2676,36 @@ Research: {
 		CulturalTreasure: {
 			DisplayName: Cultural Treasure
 			Description: The Last Ghedalari spoke of gold buried in distant stone. Find the ore and bring it to him.
+		}
+
+		GhedalariMaskShiny: {
+			DisplayName: Shiny
+			Description: Your Ghedalari Mask pet shines brighter than a torch.
+		}
+
+		GhedalariMaskWarming: {
+			DisplayName: Warming
+			Description: The Ghedalari Mask gives all players within campfire range the Cozy Fire buff.
+		}
+
+		GhedalariMaskUplifting: {
+			DisplayName: Uplifting
+			Description: The Ghedalari Mask gives nearby players the life regeneration of a Heart Lantern and the mana regeneration of a Star in a Bottle.
+		}
+
+		GhedalariMaskWarding: {
+			DisplayName: Warding
+			Description: The Ghedalari Mask grants the Bast Statue's defense bonus to all players within its usual range.
+		}
+
+		GhedalariMaskPeacefull: {
+			DisplayName: Peacefull
+			Description: The Ghedalari Mask reduces enemy spawns around it with the Peace Candle buff.
+		}
+
+		GhedalariMaskChaotic: {
+			DisplayName: Chaotic
+			Description: The Ghedalari Mask increases enemy spawns around it with the Water Candle buff.
 		}
 
 		YouAreDeadLiterally: {
@@ -3273,6 +3316,7 @@ Research: {
 }
 
 Artifacts: {
+	CarryGhedalarGoldBar: Carry or equip the Ancient Ghedalar Gold Bar to upgrade it
 	Tag: Artifact: one per world
 	OneAccessory: Only one artifact accessory can be worn at a time
 	CantDrop: Artifacts can't be dropped, trashed or sold: use a chest to pass one on

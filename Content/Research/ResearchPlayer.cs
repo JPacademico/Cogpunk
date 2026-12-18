@@ -5,6 +5,7 @@ using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Content.Research.Items;
+using Cogpunk.Content.Secrets.CulturalTreasure;
 using Cogpunk.Content.Secrets.MetalCactus;
 using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
@@ -60,6 +61,7 @@ namespace Cogpunk.Content.Research
 		private uint reportedConsumerism;                        // this session: bits already reported to ResearchWorld
 		private int incomeTicks;                                 // Passive Income: ticks towards the next copper coin (owner)
 		private bool artifactFound;                              // a record of the Artifacts tab is filled (or its task earned)
+		private MaskUpgrade pendingMaskUpgrade;
 		/// <summary>
 		/// Enemies this character has killed: kills vanilla counts for banners (<c>NPC.ExcludedFromDeathTally</c>
 		/// false), not critters, dummies, statue spawns or friendly NPCs; the hit that took the enemy's last life.
@@ -218,6 +220,7 @@ namespace Cogpunk.Content.Research
 			reportedConsumerism = 0u;
 			incomeTicks = 0;
 			artifactFound = false;
+			pendingMaskUpgrade = MaskUpgrade.None;
 			Kills = 0;
 			quietTicks = 0;
 			restoreBook = false;
@@ -225,8 +228,19 @@ namespace Cogpunk.Content.Research
 
 		// nodes
 
-		public bool Has(ResearchNode node) => node != null && (node.Name == ResearchNodes.StopRightThere
-			|| (node.Index < unlockedBits.Length && unlockedBits[node.Index]));
+		public bool Has(ResearchNode node) {
+			if (node == null) {
+				return false;
+			}
+			MaskUpgrade tier = MaskTier(node);
+			if (tier != MaskUpgrade.None) {
+				return AncientGhedalarGoldBar.FindCarried(Player, out _)?.HasUpgrade(tier) == true;
+			}
+			return node.Name == ResearchNodes.StopRightThere || (node.Index < unlockedBits.Length && unlockedBits[node.Index]);
+		}
+
+		private static MaskUpgrade MaskTier(ResearchNode node) => node.ArtifactItemType > 0 && !node.IsArtifactRecord
+			? AncientGhedalarGoldBar.UpgradeFor(node.Name) : MaskUpgrade.None;
 
 		internal bool SlowEvilSpread { get; private set; } = true;
 
@@ -415,6 +429,15 @@ namespace Cogpunk.Content.Research
 			if (Player.whoAmI != Main.myPlayer || Check(node) != Blocker.None) {
 				return false;
 			}
+			MaskUpgrade tier = MaskTier(node);
+			AncientGhedalarGoldBar bar = null;
+			int barSlot = -1;
+			if (tier != MaskUpgrade.None) {
+				bar = AncientGhedalarGoldBar.FindCarried(Player, out barSlot);
+				if (bar == null) {
+					return false;
+				}
+			}
 			if (node.Coins > 0 && !Player.BuyItem(node.Coins)) {
 				return false;                                    // paid first, as a purchase: nothing else is taken if it fails
 			}
@@ -444,14 +467,21 @@ namespace Cogpunk.Content.Research
 			}
 			lock (sync) {
 				Knowledge -= node.Cost;
-				unlocked.Add(node.Name);
+				if (bar == null) {
+					unlocked.Add(node.Name);
+				}
 				if (revealed.Count < MaxSaved) {
 					revealed.Add(node.Name);                     // unlocked is seen, for good
 				}
 			}
-			RebuildBits();
+			if (bar != null) {
+				bar.ApplyUpgrade(tier, Player, barSlot);
+			}
+			else {
+				RebuildBits();
+				SyncPlayer(-1, Main.myPlayer, false);
+			}
 			Recipe.FindRecipes();                                // a recipe it unlocks shows at once
-			SyncPlayer(-1, Main.myPlayer, false);
 			MarkDirty();
 			return true;
 		}
@@ -769,6 +799,7 @@ namespace Cogpunk.Content.Research
 			if ((Main.GameUpdateCount + (uint)Player.whoAmI) % CheckInterval != 0) {
 				return;
 			}
+			MigrateMaskUpgrades();
 			if (restoreBook) {
 				RestoreBook();
 			}
@@ -776,8 +807,7 @@ namespace Cogpunk.Content.Research
 				FindStations();
 			}
 			ResearchNode secret = ResearchNodes.Get(ResearchNodes.ThatsPunk);
-			if (!Has(secret) && (Bosses.Mechactus.MechactusSystem.Triggered || Bosses.Mechactus.MechactusSystem.Downed
-				|| ModContent.GetInstance<MetalCactusSystem>().CanDiscover(Player))) {
+			if (!Has(secret) && MetalCactusSystem.Discovered) {
 				DiscoverSecret(secret);
 			}
 			foreach (Secrets.Wanted.WantedQuest quest in Secrets.Wanted.WantedPosterSystem.Quests) {
@@ -787,8 +817,8 @@ namespace Cogpunk.Content.Research
 				}
 			}
 			ResearchNode wish = ResearchNodes.Get(ResearchNodes.MakeAWish);
-			if (wish != null && !Has(wish) && Coghaven.MakeAWishSystem.FoundPond(Player)) {
-				DiscoverSecret(wish);                                // 0.19.0: Make a Wish, found at Coghaven's koi pond
+			if (wish != null && !Has(wish) && Coghaven.MakeAWishSystem.Discovered) {
+				DiscoverSecret(wish);
 			}
 			ResearchNode rat = ResearchNodes.Get(ResearchNodes.LootStolen);
 			if (rat != null && !Has(rat) && Secrets.RatThief.RatQuestSystem.Unlocked) {
@@ -1053,12 +1083,36 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>Record artifacts transferred into the inventory without a pickup, such as from a chest.</summary>
 		internal void DiscoverInventoryArtifacts() {
+			MigrateMaskUpgrades();
+			if (Player.miscEquips[0].ModItem is AncientGhedalarGoldBar equipped && !equipped.Item.IsAir) {
+				FoundArtifact(equipped.Type);
+			}
 			for (int slot = 0; slot < 50 && slot < Player.inventory.Length; slot++) {
 				Item item = Player.inventory[slot];
 				if (Artifacts.ArtifactSystem.IsArtifact(item)) {
 					FoundArtifact(item.type);
 				}
 			}
+		}
+
+		/// <summary>Move pre-item research onto the bar once. Keep it pending until the character has the bar again.</summary>
+		private void MigrateMaskUpgrades() {
+			if (pendingMaskUpgrade == MaskUpgrade.None) {
+				return;
+			}
+			AncientGhedalarGoldBar bar = AncientGhedalarGoldBar.FindCarried(Player, out int slot);
+			if (bar == null) {
+				return;
+			}
+			bar.ApplyUpgrade(pendingMaskUpgrade, Player, slot);
+			pendingMaskUpgrade = MaskUpgrade.None;
+			lock (sync) {
+				foreach (string name in AncientGhedalarGoldBar.UpgradeNodeNames) {
+					unlocked.Remove(name);
+				}
+			}
+			RebuildBits();
+			MarkDirty();
 		}
 
 		/// <summary>
@@ -1137,6 +1191,7 @@ namespace Cogpunk.Content.Research
 			missStacks = 0;
 			reportedBench = false;
 			reportedConsumerism = 0u;
+			MigrateMaskUpgrades();
 			CheckReveals();                                      // keep whatever this world reveals at once
 			RestoreBook();
 		}
@@ -1191,6 +1246,12 @@ namespace Cogpunk.Content.Research
 				Fill(earned, tag, "Earned");
 				Fill(unlocked, tag, "Unlocked");
 				Fill(revealed, tag, "Revealed");
+				pendingMaskUpgrade = MaskUpgrade.None;
+				foreach (string name in AncientGhedalarGoldBar.UpgradeNodeNames) {
+					if (unlocked.Contains(name)) {
+						pendingMaskUpgrade = AncientGhedalarGoldBar.UpgradeFor(name);
+					}
+				}
 				if (unlocked.Remove(RetiredHeatManagement) && Knowledge < int.MaxValue) {
 					Knowledge++;
 				}

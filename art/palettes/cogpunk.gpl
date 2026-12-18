@@ -328,3 +328,15 @@ Columns: 6
 140  28  66	HoracioCloth 5 #8c1c42
 166  44  78	HoracioCloth 6 #a62c4e
 196  72  94	HoracioCloth 7 #c4485e
+# Ghedalari mask (2026-12-17): the user's own amber metal and cyan spirit fire, reduced to fixed bands.
+ 53  30  15	GhedalarGold 0 #351e0f
+105  61  16	GhedalarGold 1 #693d10
+158  93  10	GhedalarGold 2 #9e5d0a
+208 134  13	GhedalarGold 3 #d0860d
+250 187  45	GhedalarGold 4 #fabb2d
+255 228  85	GhedalarGold 5 #ffe455
+  5  25  28	GhedalarSpirit 0 #05191c
+  5  69  75	GhedalarSpirit 1 #05454b
+  7 117 125	GhedalarSpirit 2 #07757d
+  4 155 157	GhedalarSpirit 3 #049b9d
+  7 249 248	GhedalarSpirit 4 #07f9f8

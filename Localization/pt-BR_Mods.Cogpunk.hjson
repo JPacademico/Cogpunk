@@ -107,7 +107,7 @@ Items: {
 		DisplayName: Barra de Ouro Ancestral de Ghedalar
 		Tooltip:
 			'''
-			Material de artefato
+			Invoca uma máscara ghedalari flutuante
 			O Último Ghedalari fundiu esta barra e gravou nela a marca de seu povo.
 			'''
 	}
@@ -1741,6 +1741,11 @@ Buffs: {
 		Description: Um pequeno espírito de jade segue você
 	}
 
+	GhedalariMaskBuff: {
+		DisplayName: Máscara Ghedalari
+		Description: Uma máscara de ouro segue você e murmura em ghedalari.
+	}
+
 	ResearchSlimed: {
 		DisplayName: Gosmado
 		Description: Grudento e lento
@@ -2185,6 +2190,7 @@ Projectiles: {
 	IncenseMaceHead.DisplayName: Maça de Incenso
 	IncenseAura.DisplayName: Aura de Incenso
 	JadeFoxPet.DisplayName: Espírito de Jade
+	GhedalariMaskPet.DisplayName: Máscara Ghedalari
 	CalcifiedBone.DisplayName: Osso
 	JadeNovaBurst.DisplayName: Nova de Jade
 	BanditsSlash.DisplayName: Sonho do Bandido
@@ -2412,6 +2418,7 @@ Secrets: {
 	RuinsWardSay: Selado até que um chefe mecânico seja derrotado
 	ArenaSealed: A arena está selada enquanto Bezorro estiver de pé!
 	GhedalariKnown: Ghedalari: {0}
+	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
 
 	CulturalTreasure: {
 		Search: Rastreie o minério enterrado com o GPS de Minério.
@@ -2421,7 +2428,6 @@ Secrets: {
 		OreFound: O GPS de Minério localizou o Minério de Ouro de Ghedalar.
 		OreUnearthed: O Minério de Ouro de Ghedalar já foi desenterrado.
 	}
-	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
 
 	RatThief: {
 		Unlocked: "{0} leu o Bilhete do Rato. Missão secreta desbloqueada: Saque Roubado!"
@@ -2627,6 +2633,13 @@ Research: {
 		VortexFragments: "{0} {$ItemName.FragmentVortex}"
 		StardustFragments: "{0} {$ItemName.FragmentStardust}"
 		SolarFragments: "{0} {$ItemName.FragmentSolar}"
+		Torches: "{0} tochas"
+		Campfire: "{0} {$ItemName.Campfire}"
+		HeartLantern: "{0} {$ItemName.HeartLantern}"
+		StarInABottle: "{0} {$ItemName.StarinaBottle}"
+		BastStatue: "{0} {$ItemName.CatBast}"
+		PeaceCandle: "{0} {$ItemName.PeaceCandle}"
+		WaterCandle: "{0} {$ItemName.WaterCandle}"
 	}
 
 	Nodes: {
@@ -2663,6 +2676,36 @@ Research: {
 		CulturalTreasure: {
 			DisplayName: Tesouro Cultural
 			Description: O Último Ghedalari falou de ouro enterrado em pedra distante. Encontre o minério e leve-o até ele.
+		}
+
+		GhedalariMaskShiny: {
+			DisplayName: Brilhante
+			Description: Seu mascote Máscara Ghedalari brilha mais do que uma tocha.
+		}
+
+		GhedalariMaskWarming: {
+			DisplayName: Aconchegante
+			Description: A Máscara Ghedalari concede o efeito da fogueira a todos os jogadores dentro do alcance de uma fogueira.
+		}
+
+		GhedalariMaskUplifting: {
+			DisplayName: Revigorante
+			Description: A Máscara Ghedalari concede aos jogadores próximos a regeneração de vida da Lanterna de Coração e a regeneração de mana da Estrela na Garrafa.
+		}
+
+		GhedalariMaskWarding: {
+			DisplayName: Protetor
+			Description: A Máscara Ghedalari concede o bônus de defesa da Estátua de Bast a todos os jogadores dentro do alcance habitual da estátua.
+		}
+
+		GhedalariMaskPeacefull: {
+			DisplayName: Pacífico
+			Description: A Máscara Ghedalari reduz o surgimento de inimigos ao redor dela com o efeito da Vela da Paz.
+		}
+
+		GhedalariMaskChaotic: {
+			DisplayName: Caótico
+			Description: A Máscara Ghedalari aumenta o surgimento de inimigos ao redor dela com o efeito da Vela de Água.
 		}
 
 		YouAreDeadLiterally: {
@@ -3273,6 +3316,7 @@ Research: {
 }
 
 Artifacts: {
+	CarryGhedalarGoldBar: Carregue ou equipe a Barra de Ouro Ancestral de Ghedalar para aprimorá-la
 	Tag: Artefato: um por mundo
 	OneAccessory: Só um acessório artefato pode ser usado por vez
 	CantDrop: Artefatos não podem ser largados, jogados no lixo nem vendidos: use um baú para passá-los adiante

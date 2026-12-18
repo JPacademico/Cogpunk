@@ -3,7 +3,9 @@ using System.IO;
 using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.OldBrassTown;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -17,8 +19,13 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 	internal sealed class MetalCactusSystem : ModSystem
 	{
 		private const float DiscoveryDistance = 12f * 16f;
+		private static int discoveredFlag = -1;
+		public static bool Discovered => Bosses.Mechactus.MechactusSystem.Triggered
+			|| Bosses.Mechactus.MechactusSystem.Downed || WorldFlagSystem.Get(discoveredFlag);
 		// The bottom tile of the trunk. Keep the location after placement so a future cut won't respawn it.
 		private Point location;
+
+		public override void Load() => discoveredFlag = WorldFlagSystem.Register("MetalCactusDiscovered");
 
 		public override void ClearWorld() => location = Point.Zero;
 
@@ -113,7 +120,21 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 		}
 
 		public override void PostUpdateWorld() {
-			if (Main.netMode == NetmodeID.MultiplayerClient || Main.GameUpdateCount % 120 != 0) {
+			if (Main.netMode == NetmodeID.MultiplayerClient) {
+				return;
+			}
+			if (location != Point.Zero && !Discovered && Main.GameUpdateCount % ResearchPlayer.CheckInterval == 0) {
+				foreach (Player player in Main.ActivePlayers) {
+					if (CanDiscover(player)) {
+						WorldFlagSystem.Flag(discoveredFlag) = true;
+						if (Main.netMode == NetmodeID.Server) {
+							NetMessage.SendData(MessageID.WorldData);
+						}
+						break;
+					}
+				}
+			}
+			if (Main.GameUpdateCount % 120 != 0) {
 				return;
 			}
 			// Anti-softlock: the cactus grows back where it stood while it is still owed, once no Mechactus is about and it isn't
@@ -172,7 +193,7 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			return false;
 		}
 
-		public bool CanDiscover(Player player) {
+		private bool CanDiscover(Player player) {
 			if (location == Point.Zero || player.dead) {
 				return false;
 			}

@@ -23,8 +23,8 @@ namespace Cogpunk.Content.Coghaven
 	/// jade coin artifact (add cool tranform animation using dinamic shadder light) and completes the quest. The tool tip should
 	/// give a hint saying "offer your riches""). Its node: <c>ResearchNodes.MakeAWish</c>, in the Secrets tab.
 	/// <list type="bullet">
-	/// <item>Found by a character that comes within <see cref="FindRadius"/> tiles of the koi pond's water (<see cref="FoundPond"/>,
-	/// on its own client, in <c>ResearchPlayer</c>'s periodic check; the island's only water is its pond, as
+	/// <item>Revealed for the world when any character comes within <see cref="FindRadius"/> tiles of the koi pond's water.
+	/// The server checks the approach; the island's only water is its pond, as
 	/// <see cref="KoiFishing"/> knows).</item>
 	/// <item>The wish: on the server (or a single player), every <see cref="CheckTicks"/> ticks while the quest is open, a platinum
 	/// coin lying in water inside Coghaven is taken (one from its stack) and becomes a <see cref="WishTransform"/>, which rises
@@ -41,13 +41,16 @@ namespace Cogpunk.Content.Coghaven
 		public const int FindRadius = 10;                  // tiles round a character searched for the pond's water
 		public const int SurfaceSearch = 16;               // rows searched up from a coin for the water's top
 		private static int flag = -1;
+		private static int discoveredFlag = -1;
 		private static int busy;                           // server: ticks a wish under way still holds off the next
 
 		/// <summary>A wish has been made in this world (the quest's green check).</summary>
 		public static bool Done => flag >= 0 && WorldFlagSystem.Get(flag);
+		public static bool Discovered => Done || WorldFlagSystem.Get(discoveredFlag);
 
 		public override void Load() {
 			flag = WorldFlagSystem.Register("MakeAWishDone");
+			discoveredFlag = WorldFlagSystem.Register("MakeAWishDiscovered");
 		}
 
 		public override void ClearWorld() {
@@ -55,8 +58,8 @@ namespace Cogpunk.Content.Coghaven
 		}
 
 		/// <summary>The character is in Coghaven within <see cref="FindRadius"/> tiles of water (the koi pond): a bounded box,
-		/// read on its own client every <c>ResearchPlayer.CheckInterval</c> ticks only while it is in Coghaven.</summary>
-		public static bool FoundPond(Player player) {
+		/// checked only while the player is in Coghaven.</summary>
+		private static bool FoundPond(Player player) {
 			if (player == null || !player.active || player.dead || !CoghavenSystem.Contains(player.Center)) {
 				return false;
 			}
@@ -77,11 +80,25 @@ namespace Cogpunk.Content.Coghaven
 
 		/// <summary>Server or singleplayer (vanilla runs <c>PostUpdateWorld</c> nowhere else).</summary>
 		public override void PostUpdateWorld() {
+			if (Main.netMode == NetmodeID.MultiplayerClient || !CoghavenSystem.Exists) {
+				return;
+			}
+			if (!Discovered && Main.GameUpdateCount % Research.ResearchPlayer.CheckInterval == 0) {
+				foreach (Player player in Main.ActivePlayers) {
+					if (FoundPond(player)) {
+						WorldFlagSystem.Flag(discoveredFlag) = true;
+						if (Main.netMode == NetmodeID.Server) {
+							NetMessage.SendData(MessageID.WorldData);
+						}
+						break;
+					}
+				}
+			}
 			if (busy > 0) {
 				busy--;
 				return;
 			}
-			if (Done || !CoghavenSystem.Exists || Main.GameUpdateCount % CheckTicks != 0) {
+			if (Done || Main.GameUpdateCount % CheckTicks != 0) {
 				return;
 			}
 			for (int i = 0; i < Main.maxItems; i++) {
