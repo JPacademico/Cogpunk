@@ -15,10 +15,10 @@ namespace Cogpunk.Content.Secrets.CulturalTreasure
 	{
 		private static readonly Vector3 ShinyLight = new(1.35f, 1.12f, 0.86f);
 
-		internal static void UpdateLight(Projectile pet, Player owner) {
-			if (!Main.dedServ && owner.active && !owner.dead && !owner.ghost && MathSafety.IsFinite(pet.Center)
+		internal static void UpdateLight(Projectile pet, Player owner, float strength) {
+			if (!Main.dedServ && strength > 0f && owner.active && !owner.dead && !owner.ghost && MathSafety.IsFinite(pet.Center)
 				&& AncientGhedalarGoldBar.FindCarried(owner, out _)?.HasUpgrade(MaskUpgrade.Shiny) == true) {
-				Lighting.AddLight(pet.Center, ShinyLight);
+				Lighting.AddLight(pet.Center, ShinyLight * strength);
 			}
 		}
 

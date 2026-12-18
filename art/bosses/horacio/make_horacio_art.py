@@ -1,28 +1,23 @@
-"""Art generator for Horacio, Co'ghuun Prelate.
+"""Art generator for Horacio, Co'ghuun Prelate (0.58.1 redesign, 2026-12-18).
 
-The user's own design (art/bosses/horacio/reference/horacio_user_sheet.png, three poses: standing, a walking step, a running
-stride): a hollow suit of rose-grey plate walked by a green soul flame, a crimson hood over the flame's face, a breastplate
-with a face of its own (two green eye-slits on a mask plate and a glowing grille), a domed near pauldron with two spikes and
-a spiked vambrace, a cog-toothed far pauldron, a leather belt with a brass buckle, and a crimson tabard: a long front strip
-with a forked hem and a flap over the near hip.
-
-The reference is a soft downscale (no crisp pixel grid: a plain trace comes out as noise, as the Bundle of Wands' photo did),
-so the model is rebuilt on the reference's own layout and colours (measured on a 64 px trace of the standing pose,
-mirrored to face left, D4 rule 8) the way art/templates/sculpt.py builds a model: every part a shape with a surface normal
-sampled 4 x 4 per art pixel and pixelated per part (the mode: colours never mix across a part boundary), shaded in bands of
-the user's own colours (the new HoracioSteel and HoracioCloth ramps; the soul fire in Fel) with a metal model (a dark body,
-a specular sheen and the sky on surfaces that face up: the reference's dark plate with bright rims), a checker dither only
-where two bands meet (counted in the part's own space), a selective outline, a rim light and cast shadows. Poses move the
-model's own parts on a skeleton (two-bone IK arms and legs), so the same pixels ride every frame (stable pixels, D4 rule 17).
-
-Planes (equal square grid cells, D4 rule 14):
-  Horacio_Far.png  : the far arm and the cog pauldron behind the hood
-  Horacio.png      : legs, faulds, cuirass, belt, tabard and the hood
-  Horacio_Near.png : the near arm under the spiked pauldron, and the punches' smears
-  Horacio_Glow.png : the soul fire (the face in the hood, the breastplate's eyes and grille), drawn full-bright
+Reworked directly from the user's two prompt sprites (standing 3/4 front-side pose and charging sprint pose):
+  - Wide peaked gothic crimson cowl with an inverted-V brow opening and sharp V-collar point over the sternum;
+  - Recessed steel skull-mask / iron visor deep inside the hood's shadow (dark brow, lit steel nasal bridge, two dark eye
+    sockets with glowing fel-green pupils, and vertical glowing fel-green jaw grill bars);
+  - Sculpted gothic "demon-visor" breastplate with a sharp central keel ridge, shadowed eye-cavities with diagonal glowing
+    fel-green slits, tapered segmented abdominal rib-plates, and a deep recessed belly furnace with vertical fel-green bars;
+  - Massive angled three-spiked domed juggernaut near pauldron (inner hood horn, tall central horn, angled outer horn with
+    dark base collars, arched gothic bottom trim, rivets, front battle-scar notch, and fel-green armpit leak);
+  - Chunky hollow-ring half-cog far pauldron arching behind the far shoulder and hood with wide trapezoidal gear teeth;
+  - Distinct segmented upper-arm lames, tapered dark-steel vambraces with crisp ridge lighting, rolled wrist cuffs, tall
+    upward-swept forearm blade-spike, and dark-separated clawed armored gauntlets (clenched battle-fists on punches/slams);
+  - Angled leather belt with a large steel-crowned bronze V-chevron shield buckle, wide crimson near-hip skirt, and long
+    three-pleat crimson center tabard streaming diagonally behind during runs and dashes;
+  - Multi-banded dark-steel thigh cuisses, bevelled round knee-cops (fel-green rune & side hinge plate on near knee),
+    tapered shin greaves, compact rolled ankle cuffs, and low muted-crimson armored sabatons with toe-highlight bars.
 
 Run from the repo root:
-    python -P art/bosses/horacio/make_horacio_art.py [--preview FOLDER] [--compare PNG]
+    python -P art/bosses/horacio/make_horacio_art.py [--preview FOLDER] [--no-export]
 """
 import argparse
 import math
@@ -37,9 +32,7 @@ sys.path.insert(0, os.path.join(ROOT, "art", "templates"))
 from sculpt import Frame, Ell, Tube, Poly  # noqa: E402
 
 OUT = os.path.join(ROOT, "Content", "Bosses", "Horacio")
-REF = os.path.join(HERE, "reference", "horacio_user_sheet.png")
 
-# --- the user's colours (art/palettes/cogpunk.gpl: HoracioSteel, HoracioCloth; the soul fire is Fel) -----------------
 STEEL = [(32, 20, 28), (48, 32, 38), (64, 45, 50), (82, 60, 64), (101, 77, 79), (122, 96, 96), (146, 118, 115),
          (172, 146, 139), (203, 178, 167), (232, 214, 200)]
 CLOTH = [(32, 6, 22), (52, 8, 30), (70, 11, 38), (92, 14, 46), (116, 18, 56), (140, 28, 66), (166, 44, 78),
@@ -48,34 +41,29 @@ FEL = [(12, 40, 22), (16, 76, 33), (30, 120, 40), (40, 168, 52), (72, 204, 62), 
        (226, 252, 150)]
 OAK = [(40, 21, 14), (76, 40, 22), (110, 60, 30), (146, 86, 42), (180, 116, 60), (212, 154, 90)]
 BRASS = [(43, 26, 14), (90, 58, 23), (138, 93, 34), (184, 138, 51), (223, 185, 78), (246, 231, 161)]
-VOID = (26, 14, 26)                                         # Plum 0: the dark inside the hood
+VOID = (26, 14, 26)
 VOIDS = [VOID, VOID, VOID]
 
-# --- the cell (art px): the rig origin is the ground under the body's middle -----------------------------------------------
-CELL = 104
-OX, OY = 52, 96
+CELL = 110
+OX, OY = 55, 101
 COLUMNS = 9
-PAD = 2                                                       # game px between cells
+PAD = 2
 
 LIGHT = (-0.55, -0.70, 0.46)
 _l = math.sqrt(sum(c * c for c in LIGHT))
 LIGHT = tuple(c / _l for c in LIGHT)
 _h = (LIGHT[0], LIGHT[1], LIGHT[2] + 1.0)
 _hl = math.sqrt(sum(c * c for c in _h))
-HALF = tuple(c / _hl for c in _h)                              # the half vector to a viewer straight out of the screen
+HALF = tuple(c / _hl for c in _h)
 
-# the metal's calibration against the reference's steel (k-means of its pixels: the ramp's steps 1-4 hold 70% of them,
-# 7-9 under 10%): a dark body, the sheen narrowed, the sky dimmed
-METAL_DIM, METAL_SPEC, METAL_SKY = 0.64, 0.85, 0.55
+METAL_DIM, METAL_SPEC, METAL_SKY = 0.62, 0.84, 0.50
 
 
 # =============================================================================================================================
-# shapes the sculpt template lacks
+# Shapes
 # =============================================================================================================================
 
 class Union:
-    """Several shapes as one part (one outline round all of them): the first shape that covers a point gives its normal."""
-
     def __init__(self, *shapes):
         self.shapes = shapes
 
@@ -92,9 +80,6 @@ class Union:
 
 
 class Bevel(Poly):
-    """A flat plate with a bevelled rim: the normal leans out over the last `bevel` px of every edge, so a plate catches the
-    light on its top-left lip and darkens on its bottom-right one (the reference's plate edges)."""
-
     def __init__(self, pts, bevel=1.4, tilt=(0.0, 0.0), strength=0.75):
         super().__init__(pts, tilt)
         self.bevel, self.strength = bevel, strength
@@ -107,7 +92,7 @@ class Bevel(Poly):
             ln = math.hypot(ex, ey) or 1e-9
             nx, ny = ey / ln, -ex / ln
             mx, my = (ax + bx) / 2 + nx * 0.05, (ay + by) / 2 + ny * 0.05
-            if Poly.sample(self, mx, my) is not None:          # that side is inside: flip to the outside
+            if Poly.sample(self, mx, my) is not None:
                 nx, ny = -nx, -ny
             self.edges.append((ax, ay, ex, ey, ln, nx, ny))
 
@@ -130,12 +115,13 @@ class Bevel(Poly):
         return bx / m, by / m, bz / m
 
 
-class Cog:
-    """A cog-toothed plate seen from the front (the far pauldron): a flat face with a raised hub, the rim and the teeth
-    bevelled outwards."""
+class HollowCog:
+    """Chunky industrial half-cog pauldron with wide blocky gear teeth (3-4 px wide) and a hollow crescent slot."""
 
-    def __init__(self, cx, cy, r_root, r_tip, teeth, hub=0.0, phase=0.0):
-        self.cx, self.cy, self.r0, self.r1, self.n, self.hub, self.phase = cx, cy, r_root, r_tip, teeth, hub, phase
+    def __init__(self, cx, cy, r_inner_hub, r_cut0, r_cut1, r_root, r_tip, teeth, phase=0.0):
+        self.cx, self.cy = cx, cy
+        self.rhub, self.rc0, self.rc1 = r_inner_hub, r_cut0, r_cut1
+        self.r0, self.r1, self.n, self.phase = r_root, r_tip, teeth, phase
 
     def bbox(self):
         return self.cx - self.r1, self.cy - self.r1, self.cx + self.r1, self.cy + self.r1
@@ -145,48 +131,81 @@ class Cog:
         r = math.hypot(dx, dy)
         if r > self.r1:
             return None
+        ang = math.atan2(dy, dx)
         if r > self.r0:
-            frac = ((math.atan2(dy, dx) + self.phase) / (2 * math.pi) * self.n) % 1.0
-            half = 0.25 - 0.09 * (r - self.r0) / max(1e-6, self.r1 - self.r0)
+            frac = ((ang + self.phase) / (2 * math.pi) * self.n) % 1.0
+            # Wide blocky trapezoidal gear teeth matching Prompt 1's industrial cog arch
+            half = 0.30 - 0.05 * (r - self.r0) / max(1e-6, self.r1 - self.r0)
             if abs(frac - 0.5) > half:
                 return None
-        if self.hub and r < self.hub:
-            u = r / self.hub
+        if self.rc0 <= r <= self.rc1:
+            if abs(math.sin(1.5 * ang + 0.30)) >= 0.24:
+                return None
+        ux, uy = dx / (r or 1.0), dy / (r or 1.0)
+        if r <= self.rhub:
+            u = r / max(1e-6, self.rhub)
             nz = math.sqrt(max(0.0, 1.0 - u * u))
-            return dx / self.hub * 0.8, dy / self.hub * 0.8, nz + 0.2
-        if r > self.r0 - 1.4:
-            ux, uy = dx / (r or 1.0), dy / (r or 1.0)
-            return ux * 0.62, uy * 0.62, 0.78
-        if r > self.hub + 0.6 and r < self.hub + 1.6:          # a groove round the hub
-            ux, uy = dx / (r or 1.0), dy / (r or 1.0)
-            return -ux * 0.5, -uy * 0.5, 0.86
-        return 0.0, 0.0, 1.0
+            return ux * 0.75, uy * 0.75, nz + 0.25
+        if r > self.r0 - 1.8:
+            return ux * 0.58, uy * 0.58, 0.80
+        if abs(r - self.rc1) < 1.3:
+            return -ux * 0.55, -uy * 0.55, 0.83
+        return -0.18, -0.22, 0.96
 
 
 class Spike(Tube):
-    """A cone from a base (radius rb) to a sharp tip: a tube that tapers to nothing."""
-
     def __init__(self, base, tip, rb):
-        super().__init__([base, tip], [rb, 0.3])
+        super().__init__([base, tip], [rb, 0.90])
 
 
-FIXED_LIGHT = {"body", "faulds", "belly", "mask", "gorget", "belt", "hood", "hood_brim", "hood_open", "tabard", "flap",
-               "far_pauldron", "near_pauldron", "near_rim", "spike_top", "spike_back", "smear"}
+FIXED_LIGHT = {
+    "body", "rib_l1", "rib_l2", "rib_r1", "rib_r2", "furnace_arch",
+    "cuirass_left", "cuirass_right", "cuirass_keel", "gorget", "belt", "buckle_plate",
+    "hood_left", "hood_right", "hood_collar", "hood_void", "skull_face",
+    "tabard", "flap", "far_tasset",
+    "far_pauldron", "near_pauldron", "near_rim", "near_inner_rim",
+    "spike_top", "spike_back", "spike_inner", "collar_top", "collar_back", "collar_inner",
+    "smear",
+}
 
 
 def light_mode(name):
-    """D4 rule 17 (stable pixels): rigid masses are lit in their own space (a lean or a sway moves their shading with them),
-    limbs take the light's turn in 45-degree steps (a swing doesn't make their bands swim)."""
     return "fixed" if name in FIXED_LIGHT else "snap"
 
 
-class Part:
-    """A part: a shape in its frame, a ramp (darkest first), a depth (higher is in front), a plane, a material and its
-    shading (metal: a dark body, a specular sheen and the sky on up-facing surfaces; cloth: soft diffuse), a ramp range
-    [lo, hi], spots (x, y, rx, ry, steps) and fold lines [(x, y)...] one step darker, in the part's own space."""
+# Keep the rose-grey shadows legible after the soul goes out without lifting the outlines or recesses.
+GLOBAL_LIFT = 0.35
 
+PART_BIAS = {
+    "body": -0.70, "furnace_arch": -0.66,
+    "rib_l1": -0.34, "rib_l2": -0.38, "rib_r1": -0.32, "rib_r2": -0.36,
+    "cuirass_left": +0.10, "cuirass_right": +0.04, "cuirass_keel": +0.24,
+    "far_pauldron": +0.10,
+    "near_pauldron": +0.02, "near_rim": +0.10, "near_inner_rim": +0.08,
+    "collar_top": -0.36, "collar_back": -0.36, "collar_inner": -0.36,
+    "spike_top": +0.22, "spike_back": +0.18, "spike_inner": +0.14,
+    "spike_arm": +0.18, "spike_arm2": +0.12,
+    "near_upper": -0.32, "near_lame": -0.04, "near_elbow": +0.00,
+    "near_vambrace": +0.08, "near_cuff": +0.12, "near_palm": -0.02, "near_fingers": -0.06, "near_hand": +0.00,
+    "far_upper": -0.44, "far_elbow": -0.18, "far_vambrace": -0.08, "far_cuff": -0.02,
+    "far_palm": -0.18, "far_fingers": -0.22, "far_hand": -0.16,
+    "hood_left": -0.08, "hood_right": -0.24, "hood_collar": -0.14,
+    "tabard": -0.12, "flap": -0.08, "far_tasset": -0.06,
+    "near_thigh": -0.42, "near_cuisse1": -0.04, "near_cuisse2": +0.00,
+    "near_knee": +0.10, "near_hinge": +0.00, "near_shin": +0.06,
+    "near_ankle_cuff": +0.12, "near_boot_heel": -0.10, "near_boot_toe": -0.18,
+    "far_thigh": -0.48, "far_cuisse1": -0.16, "far_cuisse2": -0.12,
+    "far_knee": +0.02, "far_shin": -0.08,
+    "far_ankle_cuff": +0.04, "far_boot_heel": -0.20, "far_boot_toe": -0.24,
+}
+
+DARK = dict(ambient=0.03, kd=0.32, ks=0.22, sky=0.10, lo=1, hi=4, dither=0.0)
+PLATE = dict(ambient=0.08, kd=0.52, ks=0.62, sky=0.28)
+
+
+class Part:
     def __init__(self, name, shape, ramp, z, frame=None, plane="mid", mat="metal", lo=1, hi=None, ambient=0.06, kd=0.5,
-                 ks=0.55, shin=7.0, sky=0.22, bias=0.0, dither=0.14, spots=(), lines=(), outline=True, glow_from=None,
+                 ks=0.55, shin=7.5, sky=0.22, bias=0.0, dither=0.12, spots=(), lines=(), outline=True, glow_from=None,
                  glint=True, horizon=0.0):
         self.name, self.shape, self.ramp, self.z, self.plane, self.mat = name, shape, ramp, z, plane, mat
         self.frame = frame or Frame()
@@ -210,13 +229,13 @@ class Part:
             return None
         nx, ny, nz = n
         mode = light_mode(self.name)
-        if mode == "snap":                                     # limbs: the light turns with them only in 45-degree steps
+        if mode == "snap":
             a = round(self.frame.a / (math.pi / 4)) * (math.pi / 4)
             c, s_ = math.cos(a), math.sin(a)
             nx, ny = nx * c - ny * s_, nx * s_ + ny * c
         elif mode == "world":
             nx, ny = self.frame.rot(nx, ny)
-        m = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0     # "fixed": lit in its own space, the shading rides it
+        m = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
         return nx / m, ny / m, nz / m
 
     def value(self, n):
@@ -225,14 +244,13 @@ class Part:
         if self.mat == "metal":
             sp = max(0.0, n[0] * HALF[0] + n[1] * HALF[1] + n[2] * HALF[2])
             v = v * METAL_DIM + self.ks * METAL_SPEC * sp ** (self.shin * 1.4) + self.sky * METAL_SKY * max(0.0, -n[1])
-            if self.horizon:                                    # the horizon reflected: a dark band just under the middle
+            if self.horizon:
                 hb = n[1] - 0.12
                 v -= self.horizon * math.exp(-(hb * hb) / 0.02)
         return max(0.0, min(0.999, v))
 
 
 def render(parts, w, h, ox, oy, ss=4):
-    """The parts into a w x h cell (art px), the rig origin at (ox, oy): (pixels, glow, owner names), keyed (x, y)."""
     parts = sorted(parts, key=lambda p: p.z)
     top = {}
     for idx, part in enumerate(parts):
@@ -248,8 +266,6 @@ def render(parts, w, h, ox, oy, ss=4):
                     top[(sx, sy)] = (idx, n)
     owner, normal = {}, {}
     half = ss * ss // 2
-    for (sx, sy) in list(top.keys()):
-        pass
     cells = {}
     for (sx, sy), (idx, n) in top.items():
         c = cells.setdefault((sx // ss, sy // ss), {})
@@ -262,8 +278,7 @@ def render(parts, w, h, ox, oy, ss=4):
             e[2] += n[1]
             e[3] += n[2]
     for q, c in cells.items():
-        covered = sum(e[0] for e in c.values())
-        if covered < half:
+        if sum(e[0] for e in c.values()) < half:
             continue
         idx = max(c, key=lambda k: (c[k][0], parts[k].z))
         e = c[idx]
@@ -289,7 +304,7 @@ def render(parts, w, h, ox, oy, ss=4):
             if ((lx - sx_) / rx) ** 2 + ((ly - sy_) / ry) ** 2 <= 1.0:
                 k += steps
         index[(x, y)] = max(1, min(len(part.ramp) - 1, k))
-    for idx, part in enumerate(parts):                         # fold lines: pixel-perfect, one step darker
+    for idx, part in enumerate(parts):
         for line in part.lines:
             for (a, b) in zip(line, line[1:]):
                 ax, ay = part.frame.to_world(*a)
@@ -304,48 +319,47 @@ def render(parts, w, h, ox, oy, ss=4):
                     index[q] = max(1, index[q] - 1)
                     last = q
     out = {}
-    for (x, y), idx in owner.items():                          # outline: dark side and against parts behind
+    for (x, y), idx in owner.items():
         part = parts[idx]
         k = index[(x, y)]
         if part.outline:
-            behind = False
-            edge_lit = edge_dark = False
+            outer_lit = outer_dark = inner_lit = inner_dark = False
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 o = owner.get((x + dx, y + dy))
-                if o is None or (o != idx and parts[o].z < part.z):
-                    lit_side = (dx * LIGHT[0] + dy * LIGHT[1]) > 0.1
-                    if o is None:
-                        if lit_side:
-                            edge_lit = True
-                        else:
-                            edge_dark = True
+                if o is None:
+                    if (dx * LIGHT[0] + dy * LIGHT[1]) > 0.30:
+                        outer_lit = True
                     else:
-                        behind = True
-                        edge_dark = edge_dark or not lit_side
-            if edge_dark and not behind:
+                        outer_dark = True
+                elif o != idx and parts[o].z < part.z - 0.15:
+                    if (dx * LIGHT[0] + dy * LIGHT[1]) > 0.20:
+                        inner_lit = True
+                    else:
+                        inner_dark = True
+            if outer_dark:
                 k = 0
-            elif edge_dark:                                     # against a part behind: a dark crease, not the outline
-                k = max(1, min(k - 2, 2))
-            elif edge_lit:
-                k = max(1, min(k, (part.lo + part.hi) // 2))
-            elif behind:
-                k = max(1, k - 2)
+            elif outer_lit:
+                k = 1
+            elif inner_dark:
+                k = 0
+            elif inner_lit:
+                k = min(k, max(1, part.lo))
         out[(x, y)] = k
-    for (x, y), idx in owner.items():                          # rim light just inside a lit outline
+    for (x, y), idx in owner.items():
         part = parts[idx]
-        if out[(x, y)] == 0 or not part.outline:
+        if out[(x, y)] <= 1 or not part.outline:
             continue
         for dx, dy in ((-1, 0), (0, -1)):
             q = (x + dx, y + dy)
-            if owner.get(q) == idx and out[q] != index[q]:
-                out[(x, y)] = min(part.hi - 1, out[(x, y)] + 1) if out[(x, y)] < part.hi - 1 else out[(x, y)]
+            if owner.get(q) == idx and out[q] <= 1:
+                out[(x, y)] = min(part.hi, out[(x, y)] + 1)
                 break
-    for (x, y), idx in owner.items():                          # a cast shadow on parts behind, under and right of a part
+    for (x, y), idx in owner.items():
         part = parts[idx]
         for dx, dy in ((1, 1), (0, 1)):
             q = (x + dx, y + dy)
             o = owner.get(q)
-            if o is not None and parts[o].z < part.z and out[q] > 1:
+            if o is not None and o != idx and parts[o].z < part.z - 0.15 and out[q] > 1:
                 out[q] = max(1, out[q] - 1)
     best = {}
     for (x, y), idx in owner.items():
@@ -356,8 +370,8 @@ def render(parts, w, h, ox, oy, ss=4):
         if idx not in best or v > best[idx][0]:
             best[idx] = (v, (x, y))
     for idx, (v, q) in best.items():
-        if v > 0.55:
-            out[q] = len(parts[idx].ramp) - 1
+        if v > 0.62:
+            out[q] = min(len(parts[idx].ramp) - 1, parts[idx].hi)
     px, glow = {}, {}
     for (x, y), idx in owner.items():
         part = parts[idx]
@@ -369,53 +383,48 @@ def render(parts, w, h, ox, oy, ss=4):
 
 
 # =============================================================================================================================
-# the rest pose (art px, y down, the origin on the ground under the body's middle, facing left), measured on the
-# user's standing pose
+# Skeleton & Rest Pose (72 art px standing height, heroically proportioned to match Prompt 1 & Prompt 2)
 # =============================================================================================================================
 
-WAIST = (-4.0, -28.5)          # the torso turns about the waist
-NECK = (-7.0, -46.0)           # the hood about the neck
-SH_FAR, SH_NEAR = (-15.0, -43.0), (11.0, -44.0)
-HIP_FAR, HIP_NEAR = (-8.5, -23.5), (4.5, -23.5)
-UPPER_ARM, FORE_ARM = 9.6, 11.6       # shoulder -> elbow -> the fist's middle
-THIGH, SHIN = 10.4, 10.2              # hip -> knee -> ankle
+WAIST = (-4.0, -34.5)
+NECK = (-6.2, -53.5)
+SH_FAR, SH_NEAR = (-13.2, -49.5), (12.2, -51.2)
+HIP_FAR, HIP_NEAR = (-9.0, -28.0), (6.0, -28.0)
+UPPER_ARM, FORE_ARM = 11.4, 12.6
+THIGH, SHIN = 12.0, 11.6
 
-# measured on the user's standing pose (64 px, mirrored): fists, ankles; the soul's face (-8.9, -52.4), the chest's eyes
-# (-12.9, -43.9) and (-4.7, -44.0), the grille (-8.1, -36.6), the buckle (-5.2, -28.9)
 REST = {
-    "far_hand": (-19.5, -24.5), "near_hand": (17.0, -24.0),
-    "far_foot": (-11.5, -5.0), "near_foot": (11.0, -5.0),
+    "far_hand": (-22.0, -28.0), "near_hand": (22.5, -28.0),
+    "far_foot": (-15.5, -4.5), "near_foot": (16.5, -4.5),
 }
 
 
 class Pose:
-    """One frame's pose: the body's offset, the torso's lean (radians, negative = forward, to the left), the hood's turn, the
-    fists and ankles (IK targets, model space), the boots' tilts, the tabard's sway, and the soul fire's strength."""
-
     def __init__(self, **kw):
-        self.root = (0.0, 0.0)          # the whole body (whole px for subtle loops)
-        self.pelvis = (0.0, 0.0)        # the hips on top of root (a bob)
+        self.root = (0.0, 0.0)
+        self.pelvis = (0.0, 0.0)
         self.lean = 0.0
         self.head = 0.0
         self.head_off = (0.0, 0.0)
         self.far_hand = REST["far_hand"]
         self.near_hand = REST["near_hand"]
         self.far_bend, self.near_bend = -1, -1
+        self.far_claw, self.near_claw = True, True
         self.far_foot = REST["far_foot"]
         self.near_foot = REST["near_foot"]
-        self.far_toe, self.near_toe = 0.0, 0.0        # boot tilt (radians, clockwise)
-        self.tabard = 0.0                              # the strip's swing (radians, + hem to the right / back)
+        self.far_toe, self.near_toe = 0.0, 0.0
+        self.tabard = 0.0
         self.flap = 0.0
-        self.pauldron_lift = 0.0                       # px the pauldrons ride up (breathing, shrugs)
-        self.far_hip = (0.0, 0.0)                      # the hips' turn in a stride (each hip's offset)
+        self.pauldron_lift = 0.0
+        self.far_hip = (0.0, 0.0)
         self.near_hip = (0.0, 0.0)
-        self.joint_glow = 0                            # soul light leaking from the elbows (0 none, 1, 2)
-        self.pauldron_off = (0.0, 0.0, 0.0)            # the near pauldron knocked off (dx, dy, turn): the collapse
+        self.joint_glow = 1
+        self.pauldron_off = (0.0, 0.0, 0.0)
         self.cog_off = (0.0, 0.0, 0.0)
-        self.clamp = False                             # lift the whole frame so nothing sinks under the ground line
-        self.torso_off = (0.0, 0.0)                    # the torso pushed by whole px (a small lean without turning it)
-        self.soul = 2                                  # 0 out, 1 low, 2 lit, 3 blazing
-        self.smear = None                              # (plane, kind, frac) a strike's smear
+        self.clamp = False
+        self.torso_off = (0.0, 0.0)
+        self.soul = 2
+        self.smear = None
         for k, v in kw.items():
             setattr(self, k, v)
 
@@ -435,7 +444,6 @@ def lerp(a, b, t):
 
 
 def ik(shoulder, target, upper, fore, bend):
-    """Two-bone IK: the elbow (or knee) for a root-target pair; bend +1 puts the joint clockwise of the line."""
     sx, sy = shoulder
     tx, ty = target
     dx, dy = tx - sx, ty - sy
@@ -451,7 +459,6 @@ def ik(shoulder, target, upper, fore, bend):
 
 
 def bone_frame(a, b, rest_a, rest_b):
-    """The frame that carries a part drawn between rest_a and rest_b onto a -> b (translation + rotation, no stretch)."""
     ra = math.atan2(rest_b[1] - rest_a[1], rest_b[0] - rest_a[0])
     na = math.atan2(b[1] - a[1], b[0] - a[0])
     return Frame(a[0], a[1], na - ra), rest_a
@@ -461,42 +468,23 @@ def local(pts, origin):
     return [(x - origin[0], y - origin[1]) for (x, y) in pts]
 
 
-# =============================================================================================================================
-# the model: a dark under-suit (the reference's near-black gaps between plates) with the plates over it
-# =============================================================================================================================
-
 def S(lo, hi):
     return dict(lo=lo, hi=hi)
 
 
-# the whole body a touch lighter than the fit (D4 rule 18: a body's interior at L* 30 or more; the reference sits at ~27)
-GLOBAL_LIFT = 0.15
-
-# each part's brightness fitted to the reference (calibrate(fit=True): its mean ramp step against the reference's on the
-# pixels it covers in the standing pose)
-PART_BIAS = {
-    "belly": -0.33, "body": -0.60, "far_boot": -0.42, "far_cuisse": -0.60, "far_fist": -0.60, "far_knee": -0.40,
-    "far_pauldron": -0.17, "far_shin": -0.60, "far_upper": -0.60, "far_vambrace": -0.60, "faulds": +0.03, "flap": -0.29,
-    "hood": -0.43, "mask": +0.06, "near_boot": -0.08, "near_cuisse": +0.14, "near_elbow": +0.00, "near_fist": -0.44,
-    "near_knee": -0.09, "near_pauldron": -0.16, "near_shin": -0.05, "near_thigh": +0.60, "near_upper": -0.29,
-    "near_vambrace": +0.50, "spike_arm": +0.24, "spike_back": +0.30, "spike_top": +0.32, "tabard": -0.30,
-}
-
-DARK = dict(ambient=0.03, kd=0.34, ks=0.25, sky=0.12, lo=2, hi=4, dither=0.0)          # the under-suit: mail and padding in shadow
-PLATE = dict(ambient=0.08, kd=0.55, ks=0.62, sky=0.3)                     # bright plate
-
+# =============================================================================================================================
+# The Model (v2 sculpted plates, V-tapered rib lames, deep furnace arch, peaked cowl, chunky cog, 3-spiked angled pauldron)
+# =============================================================================================================================
 
 def model(p):
-    """The parts for pose p (Parts, each with its plane), and the points the stamps need (model space)."""
     parts = []
     pts = {}
     rx, ry = p.root
     pv = (p.pelvis[0] + rx, p.pelvis[1] + ry)
     waist = add(WAIST, pv)
-
     to = p.torso_off
 
-    def T(q):                                                   # a rest-space torso point -> this pose
+    def T(q):
         return add(rot(add(q, pv), waist, p.lean), to)
 
     torso_frame = Frame(waist[0] + to[0], waist[1] + to[1], p.lean)
@@ -504,94 +492,138 @@ def model(p):
     def TP(name, shape, ramp, z, plane="mid", **kw):
         parts.append(Part(name, shape, ramp, z, frame=torso_frame, plane=plane, **kw))
 
-    def tl(q):                                                  # rest point -> the torso frame's local space
+    def tl(q):
         return q[0] - WAIST[0], q[1] - WAIST[1]
 
     def tls(points):
         return [tl(q) for q in points]
 
-    # --- the torso: the dark body, the cuirass (a mask plate with the eye-slits over a dark belly with the grille), faulds
-    TP("body", Ell(*tl((-4.5, -35.0)), 9.0, 11.5, flat=0.2), STEEL, 30, **DARK)
-    TP("faulds", Union(Bevel(tls([(-14.0, -29.0), (-6.0, -29.5), (-6.5, -21.5), (-13.5, -22.5)]), bevel=1.5),
-                       Bevel(tls([(-2.5, -30.5), (7.5, -32.0), (8.0, -23.0), (-2.0, -21.8)]), bevel=1.5)),
-       STEEL, 36, ambient=0.05, kd=0.45, ks=0.45, sky=0.3, **S(1, 6),
-       lines=(tls([(-10.0, -28.0), (-10.0, -23.0)]), tls([(3.0, -30.0), (3.0, -22.5)])))
-    TP("belly", Bevel(tls([(-13.0, -39.5), (2.0, -40.0), (2.5, -31.5), (-5.0, -29.6), (-12.5, -30.5)]), bevel=1.8,
-                      tilt=(0.05, 0.1)), STEEL, 38, ambient=0.07, kd=0.42, ks=0.32, sky=0.18, **S(1, 5))
-    TP("mask", Bevel(tls([(-16.4, -47.0), (-12.0, -48.0), (-4.0, -48.2), (0.4, -47.0), (0.6, -43.0), (-2.6, -40.4),
-                          (-6.4, -39.2), (-10.4, -39.6), (-14.0, -41.0), (-16.2, -43.4)]), bevel=1.8, tilt=(-0.08, -0.22)),
-       STEEL, 42, **PLATE, **S(1, 8), lines=(tls([(-8.8, -47.6), (-8.8, -40.0)]),),
-       spots=((tl((-15.0, -46.4))[0], tl((-15.0, -46.4))[1], 0.75, 0.75, 2), (tl((-0.8, -46.2))[0], tl((-0.8, -46.2))[1], 0.75, 0.75, 2)))
-    TP("gorget", Ell(*tl((-7.5, -47.2)), 6.2, 2.2, flat=0.5), STEEL, 41, **DARK)
-    TP("belt", Tube(tls([(-14.5, -28.4), (-5.2, -29.4), (8.5, -33.0)]), [1.25, 1.25, 1.25]), OAK, 44, mat="cloth",
-       ambient=0.14, kd=0.6, **S(1, 3))
-    pts["buckle"] = T((-5.2, -29.2))
-    pts["eye_far"] = T((-13.0, -43.6))
-    pts["eye_near"] = T((-4.6, -43.8))
-    pts["grille"] = T((-8.1, -37.0))
+    # --- 1. Deeply shadowed V-tapered core waist + subtle mechanical flank ribs + recessed belly furnace cavity ---
+    TP("body", Bevel(tls([(-12.2, -50.8), (5.2, -51.8), (3.4, -34.5), (-10.2, -34.5)]), bevel=1.3),
+       STEEL, 30, **dict(DARK, lo=0, hi=2))
+    TP("rib_l1", Tube(tls([(-11.2, -44.2), (-9.0, -42.8)]), [1.45, 1.35]), STEEL, 37.2, **PLATE, **S(1, 4))
+    TP("rib_l2", Tube(tls([(-10.4, -39.8), (-8.4, -38.5)]), [1.40, 1.30]), STEEL, 37.3, **PLATE, **S(1, 4))
+    TP("rib_r1", Tube(tls([(-0.8, -43.5), (4.4, -45.2)]), [1.65, 1.55]), STEEL, 37.4, **PLATE, **S(1, 5))
+    TP("rib_r2", Tube(tls([(-1.0, -39.2), (3.8, -40.8)]), [1.55, 1.45]), STEEL, 37.5, **PLATE, **S(1, 4))
+    TP("furnace_arch", Ell(*tl((-6.2, -42.6)), 4.6, 4.8, flat=0.4), STEEL, 37.8, **dict(DARK, lo=0, hi=2))
 
-    # --- the tabard: a long strip under the buckle and a flap over the near hip; each swings from its top
-    top = T((-5.5, -28.0))
-    strip = [(-8.8, -28.0), (-2.6, -28.0), (-2.4, -16), (-2.5, -6.5), (-3.9, -8.6), (-5.4, -6.0), (-6.9, -8.4), (-8.6, -6.4),
-             (-9.0, -16)]
-    sf = Frame(top[0], top[1], p.tabard)                     # cloth hangs by gravity: its angle is absolute
-    parts.append(Part("tabard", Bevel(local(strip, (-5.5, -28.0)), bevel=1.2, strength=0.5), CLOTH, 45, frame=sf,
-                      mat="cloth", ambient=0.26, kd=0.78, dither=0.06, **S(2, 6),
-                      lines=([(-1.4, 3.0), (-1.7, 15.0)], [(1.6, 5.0), (1.5, 19.5)])))
-    ftop = T((0.5, -30.5))
-    flap = [(-2.4, -29.5), (4.0, -31.4), (9.0, -32.6), (11.6, -28.0), (11.2, -21.0), (9.0, -22.2), (7.0, -20.4),
-            (4.8, -21.8), (2.4, -20.8), (0.0, -23.4), (-2.0, -25.5)]
+    # Far steel hip tasset
+    TP("far_tasset", Bevel(tls([(-14.2, -34.5), (-9.2, -35.0), (-10.6, -27.0), (-15.6, -28.6)]), bevel=1.3, tilt=(-0.2, 0.0)),
+       STEEL, 36, **PLATE, **S(1, 7))
+
+    # --- 2. Wide Protruding Gothic "Demon-Visor" Breastplate (thick steel wing ridges below eye-slits!) ---
+    TP("gorget", Ell(*tl((-6.5, -54.2)), 7.5, 3.0, flat=0.5), STEEL, 41.0, **DARK)
+    TP("cuirass_left", Bevel(tls([(-15.0, -53.8), (-7.8, -54.6), (-7.8, -44.2), (-12.2, -45.4), (-15.2, -48.8)]),
+                             bevel=1.7, tilt=(-0.24, -0.16)), STEEL, 42.0, **PLATE, **S(1, 8))
+    TP("cuirass_right", Bevel(tls([(-8.0, -54.6), (4.6, -55.2), (5.2, -47.4), (0.8, -44.4), (-4.2, -45.8), (-8.0, -44.2)]),
+                              bevel=1.8, tilt=(0.10, -0.16)), STEEL, 42.1, **PLATE, **S(1, 8))
+    TP("cuirass_keel", Tube(tls([(-7.9, -53.4), (-7.9, -44.6)]), [1.35, 1.15]), STEEL, 42.5, **PLATE, **S(2, 8))
+
+    # --- 3. Angled leather belt + Wide V-Chevron Shield Buckle ---
+    TP("belt", Tube(tls([(-13.2, -35.2), (-5.6, -34.6), (7.4, -37.8)]), [1.65, 1.7, 1.65]), OAK, 44.0, mat="cloth",
+       ambient=0.20, kd=0.72, **S(1, 4))
+    TP("buckle_plate", Bevel(tls([(-9.8, -36.8), (-1.4, -36.8), (-1.8, -32.8), (-5.6, -28.8), (-9.4, -32.8)]),
+                             bevel=1.3, tilt=(-0.1, -0.15)), BRASS, 44.6, mat="cloth", ambient=0.24, kd=0.74, **S(1, 4))
+
+    pts["buckle"] = T((-5.6, -33.4))
+    pts["slit_near"] = T((-2.0, -50.8))
+    pts["slit_far"] = T((-11.8, -50.6))
+    pts["grille"] = T((-6.2, -41.2))
+
+    # --- 4. Wide Crimson Near-Hip Skirt (flap) & Long Forked-Swallowtail 3-Pleat Center Tabard ---
+    ftop = T((0.5, -35.5))
+    flap = [(-2.6, -34.4), (4.4, -36.4), (9.2, -37.6), (14.4, -26.4), (9.2, -27.2), (3.8, -29.4), (-1.0, -32.0)]
     ff = Frame(ftop[0], ftop[1], p.flap)
-    parts.append(Part("flap", Bevel(local(flap, (0.5, -30.5)), bevel=1.2, strength=0.5), CLOTH, 43.5, frame=ff,
-                      mat="cloth", ambient=0.26, kd=0.78, dither=0.06, **S(2, 6), lines=([(3.5, 0.5), (7.5, 7.5)], [(9.0, 0.0), (12.0, 5.5)])))
+    parts.append(Part("flap", Bevel(local(flap, (0.5, -35.5)), bevel=1.3, strength=0.55), CLOTH, 43.6, frame=ff,
+                      mat="cloth", ambient=0.26, kd=0.82, dither=0.04, **S(2, 7),
+                      lines=([(2.2, 0.5), (7.0, 6.4)], [(5.8, -0.5), (11.0, 7.4)])))
 
-    # --- the hood: about the neck, carried by the torso: a cowl with a peak, its hem wrapping the neck
+    top = T((-5.6 + (5.5 if p.tabard < -0.6 else 0.0), -32.6))
+    strip = [(-9.2, -32.6), (-2.0, -32.6), (-1.7, -18.5), (-1.8, -9.4), (-3.8, -9.8), (-4.6, -13.6),
+             (-5.6, -9.6), (-6.6, -13.6), (-7.4, -9.8), (-9.3, -9.4), (-9.5, -18.5)]
+    sf = Frame(top[0], top[1], p.tabard)
+    tabard_z = 24.5 if p.tabard < -0.6 else 45.2
+    parts.append(Part("tabard", Bevel(local(strip, (-5.6, -32.6)), bevel=1.2, strength=0.5), CLOTH, tabard_z, frame=sf,
+                      mat="cloth", ambient=0.25, kd=0.80, dither=0.04, **S(2, 6),
+                      lines=([(-1.8, 2.8), (-1.8, 20.5)], [(1.7, 2.8), (1.7, 20.5)])))
+
+    # --- 5. Wide Triangular Peaked Gothic Crimson Hood & Sculpted Iron Skull-Mask ---
     neck = T(NECK)
     hf = Frame(neck[0] + p.head_off[0], neck[1] + p.head_off[1], p.lean + p.head)
 
     def hl(q):
         return q[0] - NECK[0], q[1] - NECK[1]
-    hood = Union(Ell(*hl((-7.5, -54.0)), 7.8, 8.0, flat=0.1),
-                 Bevel([hl(q) for q in ((-12.0, -58.5), (-8.6, -63.6), (-7.0, -63.4), (-1.6, -58.0))], bevel=1.4,
-                       tilt=(-0.1, -0.4)),
-                 Bevel([hl(q) for q in ((-15.6, -49.4), (-14.0, -46.6), (-2.0, -46.4), (0.8, -49.8))], bevel=1.3,
-                       tilt=(0.0, 0.35)))
-    parts.append(Part("hood", hood, CLOTH, 50, frame=hf, mat="cloth", ambient=0.24, kd=0.85, **S(2, 7),
-                      lines=([hl((-2.5, -61.5)), hl((0.5, -55.0))], [hl((-6.6, -63.0)), hl((-5.2, -58.5))])))
-    o = hl((-9.4, -52.6))
-    parts.append(Part("hood_brim", Ell(o[0] - 0.3, o[1] - 0.2, 5.9, 7.1, flat=0.0), CLOTH, 50.5, frame=hf, mat="cloth",
-                      outline=False, ambient=0.3, kd=0.9, **S(3, 7)))
-    parts.append(Part("hood_open", Ell(o[0], o[1], 4.8, 6.0, flat=1.0), VOIDS, 51, frame=hf, outline=False, mat="cloth",
-                      ambient=0.999, kd=0.0, **S(1, 1)))
-    pts["face"] = hf.to_world(*hl((-9.2, -52.6)))
 
-    # --- the cog pauldron (far plane, on the torso)
+    def hls(points):
+        return [hl(q) for q in points]
+
+    # Wide triangular cowl peaking sharply at (-6.2, -72.8), flaring broadly to (-15.2, -60.2) and (+6.8, -61.4),
+    # with a generous arched void opening so the full steel skull-mask sits cleanly inside!
+    parts.append(Part("hood_right", Bevel(hls([(-6.2, -72.8), (1.0, -68.6), (6.8, -61.4), (4.8, -56.4), (-1.6, -53.4),
+                                               (-7.6, -51.4), (-6.4, -66.2)]),
+                                          bevel=1.0, tilt=(0.20, -0.18)), CLOTH, 49.8, frame=hf, mat="cloth",
+                      ambient=0.23, kd=0.82, dither=0.04, **S(1, 6),
+                      lines=(hls([(-2.4, -68.6), (3.0, -60.0)]), hls([(-0.2, -63.6), (3.6, -57.2)]))))
+    parts.append(Part("hood_left", Bevel(hls([(-6.2, -72.8), (-11.2, -68.4), (-15.2, -60.2), (-13.4, -55.4),
+                                              (-7.6, -51.4), (-7.4, -55.4), (-11.8, -61.0), (-7.8, -67.8)]),
+                                         bevel=1.0, tilt=(-0.26, -0.24)), CLOTH, 50.0, frame=hf, mat="cloth",
+                      ambient=0.29, kd=0.86, dither=0.04, **S(2, 7)))
+    parts.append(Part("hood_void", Poly(hls([(-8.8, -66.8), (-5.2, -66.8), (-2.6, -61.4), (-3.0, -55.6),
+                                             (-7.4, -53.6), (-10.8, -55.2), (-11.8, -61.0)])),
+                      VOIDS, 50.5, frame=hf, outline=False, mat="cloth", ambient=0.999, kd=0.0, **S(1, 1)))
+    parts.append(Part("hood_collar", Bevel(hls([(-13.2, -55.8), (-7.6, -51.2), (-1.0, -54.8), (-2.2, -56.8),
+                                                (-7.6, -53.4), (-11.8, -57.0)]),
+                                           bevel=1.0, tilt=(-0.05, 0.25)), CLOTH, 51.6, frame=hf, mat="cloth",
+                      ambient=0.26, kd=0.84, dither=0.0, **S(2, 7)))
+
+    pts["face"] = hf.to_world(*hl((-7.2, -60.6)))
+    pts["hood_vent"] = hf.to_world(*hl((-3.6, -68.2)))
+
+    # --- 6. Tall Chunky Hollow-Ring Half-Cog Far Pauldron (arching behind far elbow up past mid-hood!) ---
     def piece(rest_centre, off):
-        """A frame for a piece riding the torso at rest_centre, knocked off by off = (dx, dy, turn) (the death's collapse)."""
         c = T(rest_centre)
         return Frame(c[0] + off[0], c[1] + off[1], p.lean + off[2])
 
-    cf = piece((-17.0, -48.0 - p.pauldron_lift), p.cog_off)
-    parts.append(Part("far_pauldron", Cog(0.0, 0.0, 5.6, 7.6, 10, hub=2.2, phase=0.25), STEEL, 12, frame=cf, plane="far",
-                      ambient=0.1, kd=0.6, ks=0.6, sky=0.3, **S(1, 8)))
+    cf = piece((-11.2, -52.2 - p.pauldron_lift), p.cog_off)
+    parts.append(Part("far_pauldron", HollowCog(0.0, 0.0, 3.2, 5.0, 7.4, 10.2, 13.8, 8, phase=0.16), STEEL, 12,
+                      frame=cf, plane="far", ambient=0.12, kd=0.58, ks=0.62, sky=0.32, **S(1, 8)))
 
-    nf = piece((7.5, -50.5 - p.pauldron_lift), p.pauldron_off)
-    dome = Ell(0.0, 0.0, 9.2, 6.6, flat=0.2)
-    rim = Tube([(-9.2, 3.8), (-0.5, 6.8), (9.4, 3.6)], [1.9, 2.1, 1.9])
-    parts.append(Part("near_pauldron", dome, STEEL, 62, frame=nf, plane="near", ambient=0.08, kd=0.5, ks=0.65, sky=0.3,
-                      **S(1, 9), horizon=0.18, lines=([(-7.6, -1.0), (-3.0, -3.4), (3.0, -3.6), (8.2, -1.4)],)))
-    parts.append(Part("near_rim", rim, STEEL, 62.5, frame=nf, plane="near", ambient=0.12, kd=0.6, ks=0.7, sky=0.45,
-                      **S(2, 9), spots=tuple((dx, 4.2 + 2.6 * (1 - (dx / 9.0) ** 2), 0.75, 0.75, 2) for dx in (-6.0, -1.0, 4.0))))
-    parts.append(Part("spike_top", Spike((-1.6, -4.6), (-0.6, -11.8), 3.0), STEEL, 61, frame=nf, plane="near",
-                      ambient=0.12, kd=0.62, ks=0.7, **S(1, 9)))
-    parts.append(Part("spike_back", Spike((5.4, -3.4), (10.2, -8.2), 2.8), STEEL, 61, frame=nf, plane="near",
-                      ambient=0.12, kd=0.62, ks=0.7, **S(1, 9)))
-    pts["slit"] = nf.to_world(-4.5, -0.5)
+    # --- 7. Massive Angled 3-Spiked Domed Juggernaut Near Pauldron (true spherical 3D dome shading!) ---
+    nf = piece((12.2, -57.6 - p.pauldron_lift), p.pauldron_off)
+    dome = Union(
+        Ell(1.4, -0.8, 10.2, 6.4, flat=0.08),
+        Bevel([(-7.8, -2.6), (-2.6, -6.2), (6.4, -5.0), (11.8, 3.6), (4.6, 4.6), (-3.4, 6.6), (-7.6, 3.2)],
+              bevel=2.6, tilt=(-0.14, -0.18), strength=0.9),
+    )
+    bot_rim = Tube([(-7.4, 3.2), (-3.2, 6.6), (4.6, 4.6), (12.2, 3.8)], [1.7, 1.9, 1.75, 1.7])
+    in_rim = Tube([(-7.8, -3.8), (-8.4, -0.2), (-7.4, 3.2)], [1.55, 1.7, 1.6])
+    parts.append(Part("near_pauldron", dome, STEEL, 62.0, frame=nf, plane="near", ambient=0.07, kd=0.52, ks=0.68, sky=0.28,
+                      **S(1, 8), horizon=0.18))
+    parts.append(Part("near_rim", bot_rim, STEEL, 62.6, frame=nf, plane="near", ambient=0.12, kd=0.58, ks=0.70, sky=0.36,
+                      **S(2, 8), spots=((-3.0, 6.4, 0.8, 0.8, 2), (4.4, 4.6, 0.8, 0.8, 2), (10.2, 3.9, 0.8, 0.8, 2))))
+    parts.append(Part("near_inner_rim", in_rim, STEEL, 62.7, frame=nf, plane="near", ambient=0.12, kd=0.58, ks=0.68, sky=0.34,
+                      **S(2, 8), spots=((-8.0, -1.6, 0.75, 0.75, 2), (-7.6, 1.8, 0.75, 0.75, 2))))
+
+    # Dark base mounting collars + 3 bold conical steel horns!
+    parts.append(Part("collar_inner", Ell(-5.2, -5.2, 2.5, 1.6, flat=0.3), STEEL, 61.1, frame=nf, plane="near", **DARK))
+    parts.append(Part("spike_inner", Spike((-5.2, -5.4), (-7.4, -10.2), 2.4), STEEL, 61.2, frame=nf, plane="near",
+                      ambient=0.13, kd=0.60, ks=0.68, glint=False, **S(1, 8)))
+
+    parts.append(Part("collar_top", Ell(1.0, -6.6, 4.0, 2.0, flat=0.3), STEEL, 61.3, frame=nf, plane="near", **DARK))
+    parts.append(Part("spike_top", Spike((1.0, -6.8), (1.6, -14.6), 3.9), STEEL, 61.5, frame=nf, plane="near",
+                      ambient=0.15, kd=0.64, ks=0.72, glint=False, **S(1, 9)))
+
+    parts.append(Part("collar_back", Ell(7.6, -3.4, 2.9, 2.1, flat=0.3), STEEL, 61.2, frame=nf, plane="near", **DARK))
+    parts.append(Part("spike_back", Spike((7.6, -3.6), (13.4, -8.2), 2.9), STEEL, 61.4, frame=nf, plane="near",
+                      ambient=0.14, kd=0.62, ks=0.70, glint=False, **S(1, 8)))
+
+    pts["slit"] = nf.to_world(-1.8, 1.0)
+    pts["pauldron_glow"] = nf.to_world(-6.8, 6.2)
     pts["near_pauldron"] = nf.to_world(0.0, 0.0)
     pts["cog"] = cf.to_world(0.0, 0.0)
 
-    # --- arms: shoulders on the torso, two-bone IK to the fists (dark mail upper arm, plate elbow, vambrace, gauntlet)
-    def arm(side, shoulder_rest, hand, bend, plane, zb, dim):
+    # --- 8. Arms: Segmented Bicep Lames, Angular Trapezoidal Vambraces, Tall Forearm Blade-Spike & Articulated Claws ---
+    def arm(side, shoulder_rest, hand, bend, claw, plane, zb, dim):
         sh = T(shoulder_rest)
         elbow, fist = ik(sh, hand, UPPER_ARM, FORE_ARM, bend)
         rest_el, rest_fist = ik(shoulder_rest, REST[side + "_hand"], UPPER_ARM, FORE_ARM, bend)
@@ -599,77 +631,150 @@ def model(p):
         ff, fo = bone_frame(elbow, fist, rest_el, rest_fist)
         hi = 8 - dim
         near = side == "near"
-        parts.append(Part(side + "_upper", Tube(local([shoulder_rest, rest_el], uo), [3.4, 3.1]), STEEL, zb, frame=uf,
-                          plane=plane, **dict(DARK, hi=5, kd=0.42)))               # mail: a step lighter than the padding
-        r_v = 4.9 if near else 4.0
-        v0 = lerp(rest_el, rest_fist, 0.16)
-        v1 = lerp(rest_el, rest_fist, 0.62)
-        zf = 63.0 if near else zb                              # the near forearm is in front of the spiked pauldron
-        parts.append(Part(side + "_vambrace", Tube(local([v0, v1], fo), [r_v * 0.92, r_v]), STEEL, zf + 1, frame=ff,
-                          plane=plane, **PLATE, **S(1, hi),
-                          lines=([local([lerp(rest_el, rest_fist, 0.42)], fo)[0], local([lerp(rest_el, rest_fist, 0.43)], fo)[0]],)))
+
+        parts.append(Part(side + "_upper", Tube(local([shoulder_rest, rest_el], uo), [3.8 if near else 3.3, 3.4 if near else 2.9]),
+                          STEEL, zb, frame=uf, plane=plane, **dict(DARK, hi=4, kd=0.40)))
+        if near:
+            b0, b1 = lerp(shoulder_rest, rest_el, 0.40), lerp(shoulder_rest, rest_el, 0.72)
+            parts.append(Part("near_lame", Tube(local([b0, b1], uo), [4.1, 3.8]), STEEL, zb + 0.6,
+                              frame=uf, plane=plane, **PLATE, **S(1, 6)))
         el = local([rest_el], uo)[0]
-        parts.append(Part(side + "_elbow", Ell(el[0], el[1], 3.2 if near else 2.7, 3.0 if near else 2.5, flat=0.2),
-                          STEEL, zb + 2, frame=uf, plane=plane, **PLATE, **S(1, hi)))
+        parts.append(Part(side + "_elbow", Ell(el[0], el[1], 3.5 if near else 3.0, 3.1 if near else 2.7, flat=0.2),
+                          STEEL, zb + 1.4, frame=uf, plane=plane, **PLATE, **S(1, 6)))
+
+        # Angular trapezoidal bevelled forearm vambrace (crisp armored plates instead of a round balloon!)
+        el_f = local([rest_el], fo)[0]
         fr = local([rest_fist], fo)[0]
-        hw, hh = (4.8, 4.9) if near else (4.0, 4.3)
+        ax_f, ay_f = fr[0] - el_f[0], fr[1] - el_f[1]
+        fl = math.hypot(ax_f, ay_f) or 1.0
+        ux, uy = ax_f / fl, ay_f / fl
+        px_n, py_n = -uy, ux  # perpendicular outward (+x for downward-pointing forearm)
+        if near and px_n < 0:
+            px_n, py_n = -px_n, -py_n
+        elif not near and px_n > 0:
+            px_n, py_n = -px_n, -py_n
+
+        def fpt(along, out_w):
+            return el_f[0] + ux * (fl * along) + px_n * out_w, el_f[1] + uy * (fl * along) + py_n * out_w
+
+        w_top = 3.5 if near else 3.1
+        w_bot = 4.9 if near else 4.2
+        zf = 63.0 if near else zb
+        vam_poly = [fpt(0.10, -w_top * 0.92), fpt(0.08, w_top), fpt(0.62, w_bot), fpt(0.62, -w_bot * 0.90)]
+        parts.append(Part(side + "_vambrace", Bevel(vam_poly, bevel=1.6, strength=0.85), STEEL, zf + 1.0,
+                          frame=ff, plane=plane, **PLATE, **S(1, hi),
+                          lines=([fpt(0.20, -1.1), fpt(0.54, -1.3)], [fpt(0.20, 1.4), fpt(0.54, 1.7)])))
+        parts.append(Part(side + "_cuff", Tube([fpt(0.60, -w_bot * 0.78), fpt(0.60, w_bot * 0.85)], [1.65, 1.65]),
+                          STEEL, zf + 2.6, frame=ff, plane=plane, **PLATE, **S(2, hi)))
+
+        if near:
+            # Bold upward-swept forearm blade-spike + secondary lower barb (matching Prompt 1 & Prompt 2!)
+            parts.append(Part("spike_arm", Spike(fpt(0.24, w_top * 0.82),
+                                                 (fpt(0.24, w_top * 0.82)[0] + px_n * 3.8 - ux * 6.8,
+                                                  fpt(0.24, w_top * 0.82)[1] + py_n * 3.8 - uy * 6.8), 2.8),
+                              STEEL, zf + 1.6, frame=ff, plane=plane, ambient=0.14, kd=0.62, ks=0.72, **S(1, 8)))
+            parts.append(Part("spike_arm2", Spike(fpt(0.46, w_bot * 0.82),
+                                                  (fpt(0.46, w_bot * 0.82)[0] + px_n * 2.6 - ux * 3.2,
+                                                   fpt(0.46, w_bot * 0.82)[1] + py_n * 2.6 - uy * 3.2), 1.9),
+                              STEEL, zf + 1.5, frame=ff, plane=plane, ambient=0.13, kd=0.60, ks=0.68, **S(1, 8)))
+
+        # Hand: separated cleanly below the rolled cuff with dark outlined fingers!
         fx_, fy_ = fr
-        box = [(fx_ - hw + 1.2, fy_ - hh), (fx_ + hw - 1.0, fy_ - hh), (fx_ + hw, fy_ - hh + 1.4), (fx_ + hw, fy_ + hh - 1.6),
-               (fx_ + hw - 1.4, fy_ + hh), (fx_ - hw + 1.0, fy_ + hh), (fx_ - hw, fy_ + hh - 1.4), (fx_ - hw, fy_ - hh + 1.6)]
-        knuckle = fy_ - hh * 0.15
-        fingers = [[(fx_ + dx, knuckle + 1.0), (fx_ + dx, fy_ + hh - 0.6)] for dx in (-hw * 0.5, 0.0, hw * 0.5)]
-        parts.append(Part(side + "_fist", Bevel(box, bevel=1.6, strength=0.8), STEEL, zf + 3, frame=ff, plane=plane,
-                          **PLATE, **S(1, hi), lines=[[(fx_ - hw + 0.6, knuckle), (fx_ + hw - 0.6, knuckle)]] + fingers,
-                          spots=((fx_ - hw * 0.45, fy_ - hh * 0.6, 0.8, 0.8, 2),)))
-        c0, c1 = lerp(rest_el, rest_fist, 0.56), lerp(rest_el, rest_fist, 0.66)
-        parts.append(Part(side + "_cuff", Tube(local([c0, c1], fo), [r_v + 0.7, r_v + 0.7]), STEEL, zf + 2.5, frame=ff,
-                          plane=plane, **PLATE, **S(2, hi),
-                          spots=((local([lerp(rest_el, rest_fist, 0.61)], fo)[0][0] - r_v * 0.5,
-                                  local([lerp(rest_el, rest_fist, 0.61)], fo)[0][1], 0.75, 0.75, 2),)))
-        if near:                                              # the vambrace's spike, out of its back
-            sp = local([lerp(rest_el, rest_fist, 0.3)], fo)[0]
-            parts.append(Part("spike_arm", Spike((sp[0] + 2.6, sp[1]), (sp[0] + 7.0, sp[1] - 7.2), 2.4), STEEL, zf + 0.5,
-                              frame=ff, plane=plane, ambient=0.12, kd=0.62, ks=0.7, **S(1, hi)))
+        if claw:
+            palm = [fpt(0.68, -3.6), fpt(0.68, 3.6), fpt(0.92, 4.0), fpt(1.00, 1.6), fpt(0.96, -3.2)]
+            parts.append(Part(side + "_palm", Bevel(palm, bevel=1.2), STEEL, zf + 2.2, frame=ff, plane=plane,
+                              **PLATE, **S(1, hi - 1)))
+            # Opposing inner thumb (-px_n) + 3 spaced outer curved talons (+px_n) with distinct z so dark creases separate them!
+            thumb = Tube([fpt(0.84, -3.0), fpt(1.02, -5.0), fpt(1.22, -3.8)], [1.45, 1.25, 0.90])
+            f1 = Tube([fpt(0.96, -0.8), fpt(1.18, -0.4), fpt(1.36, -1.5)], [1.35, 1.15, 0.85])
+            f2 = Tube([fpt(0.95, 1.5), fpt(1.18, 2.0), fpt(1.36, 0.9)], [1.35, 1.15, 0.85])
+            flist = [thumb, f1, f2]
+            if near:
+                f3 = Tube([fpt(0.90, 3.6), fpt(1.12, 4.2), fpt(1.28, 3.1)], [1.25, 1.05, 0.80])
+                flist.append(f3)
+            for idx_f, fg_shape in enumerate(flist):
+                parts.append(Part(side + "_fingers", fg_shape, STEEL, zf + 2.8 + idx_f * 0.25, frame=ff, plane=plane,
+                                  **PLATE, **S(1, hi - 1)))
+        else:
+            hw, hh = (4.8, 4.6) if near else (4.2, 4.2)
+            box = [(fx_ - hw + 1.2, fy_ - hh + 0.8), (fx_ + hw - 1.0, fy_ - hh + 0.8), (fx_ + hw, fy_ - hh + 2.0),
+                   (fx_ + hw, fy_ + hh - 1.2), (fx_ + hw - 1.2, fy_ + hh), (fx_ - hw + 1.0, fy_ + hh),
+                   (fx_ - hw, fy_ + hh - 1.2), (fx_ - hw, fy_ - hh + 2.0)]
+            knuckle = fy_ - hh * 0.05
+            fingers = [[(fx_ + dx, knuckle + 1.0), (fx_ + dx, fy_ + hh - 0.6)] for dx in (-hw * 0.5, 0.0, hw * 0.5)]
+            parts.append(Part(side + "_hand", Bevel(box, bevel=1.5, strength=0.82), STEEL, zf + 2.4, frame=ff, plane=plane,
+                              **PLATE, **S(1, hi), lines=[[(fx_ - hw + 0.6, knuckle), (fx_ + hw - 0.6, knuckle)]] + fingers))
+
         pts[side + "_fist"] = fist
         pts[side + "_elbow"] = elbow
         return fist
 
-    arm("far", SH_FAR, p.far_hand, p.far_bend, "far", 14, 1)
-    arm("near", SH_NEAR, p.near_hand, p.near_bend, "near", 56, 0)
+    arm("far", SH_FAR, p.far_hand, p.far_bend, p.far_claw, "far", 14, 1)
+    arm("near", SH_NEAR, p.near_hand, p.near_bend, p.near_claw, "near", 56, 0)
 
-    # --- legs: hips on the pelvis, two-bone IK to the ankles (knees forward): dark thigh, plate cuisse, knee cop, greave, sabaton
+    # --- 9. Thick Juggernaut Legs: Multi-Lame Cuisses, Bevelled Knee-Cops + Side Hinge, Flared Greaves & Wide Sabatons ---
     def leg(side, hip_rest, foot, toe, zb, r_thigh, r_shin, shift):
+        near = side == "near"
         hip = add(add(hip_rest, pv), shift)
         knee, ankle = ik(hip, foot, THIGH, SHIN, 1)
         rest_knee, rest_ankle = ik(hip_rest, REST[side + "_foot"], THIGH, SHIN, 1)
         tf, to_ = bone_frame(hip, knee, hip_rest, rest_knee)
         sf_, so = bone_frame(knee, ankle, rest_knee, rest_ankle)
-        parts.append(Part(side + "_thigh", Tube(local([hip_rest, rest_knee], to_), [r_thigh, r_thigh * 0.9]), STEEL,
+
+        parts.append(Part(side + "_thigh", Tube(local([hip_rest, rest_knee], to_), [r_thigh, r_thigh * 0.90]), STEEL,
                           zb, frame=tf, **DARK))
-        c0, c1 = lerp(hip_rest, rest_knee, 0.2), lerp(hip_rest, rest_knee, 0.7)
-        parts.append(Part(side + "_cuisse", Tube(local([c0, c1], to_), [r_thigh * 0.8, r_thigh * 0.72]), STEEL, zb + 0.5,
-                          frame=tf, ambient=0.05, kd=0.45, ks=0.45, sky=0.25, **S(1, 6)))
-        g0, g1 = lerp(rest_knee, rest_ankle, 0.25), lerp(rest_knee, rest_ankle, 0.95)
-        parts.append(Part(side + "_shin", Tube(local([g0, g1], so), [r_shin * 0.85, r_shin]), STEEL, zb + 1, frame=sf_,
-                          **PLATE, **S(1, 8), lines=([local([g0], so)[0], local([g1], so)[0]],)))
+        ca0, ca1 = lerp(hip_rest, rest_knee, 0.14), lerp(hip_rest, rest_knee, 0.44)
+        cb0, cb1 = lerp(hip_rest, rest_knee, 0.48), lerp(hip_rest, rest_knee, 0.80)
+        parts.append(Part(side + "_cuisse1", Tube(local([ca0, ca1], to_), [r_thigh * 0.96, r_thigh * 0.92]), STEEL, zb + 0.4,
+                          frame=tf, **PLATE, **S(1, 6)))
+        parts.append(Part(side + "_cuisse2", Tube(local([cb0, cb1], to_), [r_thigh * 0.92, r_thigh * 0.88]), STEEL, zb + 0.8,
+                          frame=tf, **PLATE, **S(1, 7)))
+
+        # Thick flared armored shin greave (wider bevelled front plate + rear calf guard)
+        g0, g1 = lerp(rest_knee, rest_ankle, 0.14), lerp(rest_knee, rest_ankle, 0.88)
+        lg0, lg1 = local([g0], so)[0], local([g1], so)[0]
+        parts.append(Part(side + "_shin", Tube([lg0, lg1], [r_shin * 1.06, r_shin * 0.90]), STEEL, zb + 1.0,
+                          frame=sf_, **PLATE, **S(1, 7), lines=([(lg0[0] - 0.8, lg0[1]), (lg1[0] - 0.6, lg1[1])],)))
+
+        # Round bevelled knee-cop + mechanical outer-side hinge pod on near knee
         kn = local([rest_knee], to_)[0]
-        parts.append(Part(side + "_knee", Ell(kn[0], kn[1], r_thigh * 0.92, r_thigh * 0.88, flat=0.15), STEEL, zb + 2,
-                          frame=tf, ambient=0.12, kd=0.6, ks=0.75, sky=0.3, **S(1, 9), horizon=0.15))
-        ax, ay = rest_ankle
-        boot = [(ax - 5.6, ay + 2.2), (ax - 4.6, ay - 0.6), (ax - 1.4, ay - 2.2), (ax + 3.4, ay - 1.8),
-                (ax + 4.8, ay + 1.0), (ax + 4.6, ay + 4.6), (ax - 6.0, ay + 4.6)]
+        kr = r_thigh * (0.98 if near else 0.90)
+        if near:
+            parts.append(Part("near_hinge", Ell(kn[0] + kr * 0.92, kn[1] + 0.8, 2.4, 2.8, flat=0.2), STEEL, zb + 1.8,
+                              frame=tf, **PLATE, **S(1, 7)))
+        parts.append(Part(side + "_knee", Ell(kn[0] - 0.6, kn[1], kr, kr * 0.94, flat=0.14), STEEL, zb + 2.4,
+                          frame=tf, ambient=0.12, kd=0.58, ks=0.72, sky=0.32, **S(1, 8), horizon=0.14))
+
+        # Wide rolled ankle cuff + substantial steel-and-crimson armored sabaton!
+        # In 3/4 standing poses (lean >= -0.20), the near foot steps outward (+x) matching Prompt 1;
+        # during forward sprints/lunges (lean < -0.20), both boots point forward (-x) matching Prompt 2!
         bf = Frame(ankle[0], ankle[1], toe)
-        parts.append(Part(side + "_boot", Bevel(local(boot, rest_ankle), bevel=1.5), STEEL, zb + 3, frame=bf,
-                          **PLATE, **S(1, 8), lines=([(-4.0, 2.4), (3.6, 2.4)],)))
+        out_dir = 1.0 if (near and p.lean >= -0.20) else -1.0
+        cuff = Tube([(-3.5, -0.6), (3.5, -0.6)], [1.65, 1.65])
+        if out_dir > 0:
+            heel = [(-4.4, 0.2), (1.0, -0.2), (1.2, 4.6), (-4.6, 4.6)]
+            toe_cap = [(-1.2, 0.6), (3.8, 0.4), (6.6, 2.0), (7.0, 4.6), (-1.4, 4.6)]
+            glint_x = 2.8
+        else:
+            heel = [(-0.8, -0.2), (4.8, 0.4), (5.0, 4.6), (-1.2, 4.6)]
+            toe_cap = [(-7.4, 4.6), (-7.0, 2.0), (-4.0, 0.4), (1.2, 0.6), (1.4, 4.6)]
+            glint_x = -3.6
+        parts.append(Part(side + "_boot_heel", Bevel(heel, bevel=1.2), STEEL, zb + 2.8, frame=bf, **PLATE, **S(1, 6)))
+        parts.append(Part(side + "_boot_toe", Bevel(toe_cap, bevel=1.4, tilt=(-0.14, -0.22)), CLOTH, zb + 3.1, frame=bf,
+                          mat="cloth", ambient=0.22, kd=0.72, dither=0.0, **S(1, 6)))
+        parts.append(Part(side + "_ankle_cuff", cuff, STEEL, zb + 3.5, frame=bf, **PLATE, **S(2, 8)))
+
         pts[side + "_ankle"] = ankle
         pts[side + "_knee"] = knee
+        pts[side + "_toe_glint"] = bf.to_world(glint_x, 2.4)
 
-    leg("far", HIP_FAR, add(p.far_foot, (rx, ry)), p.far_toe, 20, 4.0, 3.5, p.far_hip)
-    leg("near", HIP_NEAR, add(p.near_foot, (rx, ry)), p.near_toe, 26, 4.4, 3.8, p.near_hip)
+    leg("far", HIP_FAR, add(p.far_foot, (rx, ry)), p.far_toe, 20, 4.9, 4.3, p.far_hip)
+    leg("near", HIP_NEAR, add(p.near_foot, (rx, ry)), p.near_toe, 26, 5.4, 4.8, p.near_hip)
     return parts, pts
 
+
 # =============================================================================================================================
-# stamps: the soul fire's features, the buckle, the slit (hand-placed at the target size, D4 / the pixel-art skill)
+# Hand-placed detail stamps
 # =============================================================================================================================
 
 def stamp(planes, glow, p, pts):
@@ -681,87 +786,164 @@ def stamp(planes, glow, p, pts):
             cv[q] = c
             if g:
                 glow[q] = c
+            else:
+                glow.pop(q, None)
 
     s = p.soul
-    # the soul's face in the hood: a flame skull in the void, the hood's brim shadowing its brow (rows top to bottom,
-    # digits are Fel steps, '.' leaves the void; facing left, so the features sit a pixel to the front)
-    FACE = ("..1221..",
-            ".123321.",
-            "1W4113W1",
-            "13511351",
-            "12355321",
-            ".123521.",
-            ".141412.",
-            "..1221..")
+    lift = {0: -4, 1: -2, 2: 0, 3: 1}[min(3, max(0, s))]
+
+    # 1. Sculpted Steel Skull-Mask inside the peaked hood opening (only inside VOID cavity; face-down shadow when collapsed!)
     fx, fy = pts["face"]
-    if s > 0:
-        lift = {1: -2, 2: 0, 3: 1}[min(3, s)]
-        for r, row in enumerate(FACE):
-            for c, ch in enumerate(row):
-                if ch == ".":
-                    continue
-                q = (int(math.floor(fx + c - 4.5)), int(math.floor(fy + r - 4.0)))
-                if q not in mid or mid[q] != VOID:
-                    continue
-                k = 7 if ch == "W" else int(ch)
-                k = max(1, min(7, k + lift + (1 if ch == "W" and s >= 3 else 0)))
-                if ch == "W" and s == 1:
-                    k = 4
-                mid[q] = FEL[k]
-                glow[q] = FEL[k]
-    # the breastplate's face: two round eyes of soul light on the mask plate (the user's design: 3 x 3 orbs)
-    for key in ("eye_far", "eye_near"):
-        ex, ey = pts[key]
-        for (dx, dy, k) in ((-1, -1, 3), (0, -1, 5), (1, -1, 3), (-1, 0, 5), (0, 0, 7), (1, 0, 5), (-1, 1, 3), (0, 1, 4),
-                            (1, 1, 2)):
-            if s > 0:
-                kk = max(1, min(7, k + {1: -2, 2: 0, 3: 0}[min(3, s)]))
-                put(mid, ex + dx, ey + dy, FEL[kk], True)
-            else:
-                put(mid, ex + dx, ey + dy, STEEL[0] if (dx, dy) == (0, 0) else STEEL[1])
-    # the grille: a rounded vent in the belly, three slits of soul light between dark bars
-    gx, gy = pts["grille"]
-    VENT = (".0000.",
-            "0aaaa0",
-            "011110",
-            "0bbbb0",
-            ".0000.")
-    for r, row in enumerate(VENT):
+    void_mask = {q for q, col in mid.items() if col == VOID}
+    if p.lean < -0.65 and s == 0:
+        SKULL = (
+            ".1221.",
+            "12321.",
+            ".121..",
+        )
+        sx_off, sy_off = -2.5, -1.5
+    elif p.lean < -0.20:
+        SKULL = (
+            ".35763.",
+            "20e70e2",
+            "2038023",
+            "3578652",
+            "0g0G0g1",
+            "0G0W0g.",
+            ".g1G1..",
+        )
+        sx_off, sy_off = -3.8, -3.5
+    else:
+        SKULL = (
+            ".357642.",
+            "2478753.",
+            "10e70e2.",
+            "2038023.",
+            "3578753.",
+            "1g0G0g2.",
+            "0G0W0G1.",
+            ".g1G1g..",
+        )
+        sx_off, sy_off = -3.8, -4.0
+    for r, row in enumerate(SKULL):
         for c, ch in enumerate(row):
             if ch == ".":
                 continue
-            x, y = gx + c - 3, gy + r - 2
+            q = (int(math.floor(fx + c + sx_off)), int(math.floor(fy + r + sy_off)))
+            if q not in void_mask:
+                continue
+            if ch.isdigit():
+                put(mid, q[0], q[1], STEEL[int(ch)])
+            elif s > 0:
+                base_k = 7 if ch == "W" else (6 if ch in ("e", "G") else 4)
+                put(mid, q[0], q[1], FEL[max(2, min(7, base_k + lift))], True)
+            else:
+                put(mid, q[0], q[1], STEEL[1])
+    if p.lean < -0.20 and s > 0:
+        vx_, vy_ = pts["hood_vent"]
+        put(mid, vx_, vy_, FEL[max(2, min(6, 5 + lift))], True)
+        put(mid, vx_, vy_ + 1, FEL[max(1, min(5, 3 + lift))], True)
+
+    # 2. Breastplate diagonal demon-visor eye-slits set inside deep dark cavities!
+    nx, ny = pts["slit_near"]
+    NEAR_SLIT = ((-2, 1, 5), (-1, 1, 7), (-1, 0, 6), (0, 0, 7), (1, -1, 6), (2, -2, 5))
+    for dx, dy, _ in NEAR_SLIT:
+        for ox_, oy_ in ((0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (0, 2)):
+            put(mid, nx + dx + ox_, ny + dy + oy_, STEEL[0] if oy_ <= 0 else STEEL[1])
+    for dx, dy, k in NEAR_SLIT:
+        if s > 0:
+            put(mid, nx + dx, ny + dy, FEL[max(2, min(7, k + lift))], True)
+        else:
+            put(mid, nx + dx, ny + dy, STEEL[0])
+
+    ex, ey = pts["slit_far"]
+    FAR_SLIT = ((-1, -1, 4), (-1, 0, 5), (0, 0, 7), (0, 1, 5))
+    for dx, dy, _ in FAR_SLIT:
+        for ox_, oy_ in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            put(mid, ex + dx + ox_, ey + dy + oy_, STEEL[0] if oy_ <= 0 else STEEL[1])
+    for dx, dy, k in FAR_SLIT:
+        if s > 0:
+            put(mid, ex + dx, ey + dy, FEL[max(2, min(7, k + lift))], True)
+        else:
+            put(mid, ex + dx, ey + dy, STEEL[0])
+
+    # 3. Recessed Abdominal Furnace: arched 3-bar glowing fel-green core (compact side-core during deep forward charge!)
+    gx, gy = pts["grille"]
+    if p.lean < -0.20:
+        FURNACE = (
+            ".0000.",
+            "04650.",
+            "06760.",
+            "04640.",
+            ".0000.",
+        )
+        fx_off, fy_off = -3.2, -2.4
+    else:
+        FURNACE = (
+            ".00000.",
+            "0406040",
+            "0507050",
+            "0507050",
+            "0305030",
+            ".00000.",
+        )
+        fx_off, fy_off = -3.5, -2.8
+    for r, row in enumerate(FURNACE):
+        for c, ch in enumerate(row):
+            if ch == ".":
+                continue
+            x, y = gx + c + fx_off, gy + r + fy_off
             if ch == "0":
                 put(mid, x, y, STEEL[0])
-            elif ch == "1":
-                put(mid, x, y, STEEL[2])
             elif s > 0:
-                k = (6 if ch == "b" else 4) + {1: -2, 2: 0, 3: 1}[min(3, s)]
-                put(mid, x, y, FEL[max(1, min(7, k))], True)
+                put(mid, x, y, FEL[max(2, min(7, int(ch) + lift))], True)
             else:
                 put(mid, x, y, STEEL[1])
-    # the brass buckle
+
+    # 4. Wide 8x7 Steel-Crowned Bronze V-Chevron Shield Buckle + green under-gem!
     bx, by = pts["buckle"]
-    for (dx, dy, col) in ((-1, -1, BRASS[4]), (0, -1, BRASS[5]), (1, -1, BRASS[3]), (-1, 0, BRASS[3]), (0, 0, OAK[1]),
-                          (1, 0, BRASS[2]), (-1, 1, BRASS[2]), (0, 1, BRASS[2]), (1, 1, BRASS[1])):
+    BUCKLE = (
+        ((-3, -3), STEEL[5]), ((-2, -3), STEEL[7]), ((-1, -3), STEEL[8]), ((0, -3), STEEL[9]), ((1, -3), STEEL[8]), ((2, -3), STEEL[6]), ((3, -3), STEEL[4]),
+        ((-4, -2), STEEL[4]), ((-3, -2), BRASS[3]), ((-2, -2), STEEL[0]), ((-1, -2), STEEL[0]), ((0, -2), STEEL[1]), ((1, -2), STEEL[0]), ((2, -2), BRASS[2]), ((3, -2), STEEL[3]),
+        ((-4, -1), OAK[3]),   ((-3, -1), BRASS[4]), ((-2, -1), BRASS[3]), ((-1, -1), STEEL[0]), ((0, -1), STEEL[7]), ((1, -1), BRASS[2]), ((2, -1), OAK[2]),   ((3, -1), OAK[1]),
+        ((-3, 0), OAK[3]),    ((-2, 0), BRASS[4]),  ((-1, 0), BRASS[3]),  ((0, 0), STEEL[8]),   ((1, 0), BRASS[2]),  ((2, 0), OAK[2]),
+        ((-2, 1), OAK[2]),    ((-1, 1), BRASS[3]),  ((0, 1), STEEL[7]),   ((1, 1), OAK[2]),
+        ((-1, 2), OAK[1]),    ((0, 2), STEEL[6]),
+    )
+    for (dx, dy), col in BUCKLE:
         put(mid, bx + dx, by + dy, col)
-    # the near pauldron's slit
+    if s > 0:
+        put(mid, bx, by + 3, FEL[max(2, min(6, 5 + lift))], True)
+
+    # 5. Near Pauldron sculpted dark eye-scar emblem & fel-green under-armpit leak!
     sx, sy = pts["slit"]
-    for dx in range(0, 7):
-        put(near, sx + dx, sy, STEEL[0] if dx not in (0, 6) else STEEL[2])
-        if dx in (1, 2, 3, 4, 5):
-            put(near, sx + dx, sy + 1, STEEL[3])
+    for dx, dy, col in ((-2, -1, STEEL[2]), (-1, -1, STEEL[0]), (0, -1, STEEL[1]),
+                        (-2, 0, STEEL[0]), (-1, 0, STEEL[8]), (0, 0, STEEL[0]), (1, 0, STEEL[2]),
+                        (-1, 1, STEEL[0]), (0, 1, STEEL[0]), (1, 1, STEEL[4])):
+        put(near, sx + dx, sy + dy, col)
+    if s > 0:
+        px_g, py_g = pts["pauldron_glow"]
+        put(mid, px_g, py_g, FEL[max(2, min(6, 5 + lift))], True)
+        put(mid, px_g + 1, py_g, FEL[max(1, min(5, 3 + lift))], True)
+
+    # 6. Near Knee-Cop subtle fel-green rune core & boot toe-highlight bar!
+    if s > 0:
+        kx, ky = pts["near_knee"]
+        put(mid, kx - 0.5, ky, FEL[max(2, min(5, 4 + lift))], True)
+    for tkey in ("far_toe_glint", "near_toe_glint"):
+        tx, ty = pts[tkey]
+        put(mid, tx - 1, ty, CLOTH[6])
+        put(mid, tx, ty, STEEL[7])
+        put(mid, tx + 1, ty, CLOTH[5])
 
 
 # =============================================================================================================================
-# rendering
+# Rendering
 # =============================================================================================================================
 
 def render_pose(p):
-    """Planes for pose p: {plane: {(x, y): rgb}} in cell coordinates (origin at OX, OY), and the glow layer."""
     parts, pts = model(p)
     for (plane, a, b, r, z) in (p.smear or ()):
-        # a strike's smear: the fist's sweep as a bright streak behind it (D4 rule 10), no outline (it is motion, not a body)
         parts.append(Part("smear", Tube([a, b], [0.4, r * 0.42]), STEEL, z, plane=plane, mat="cloth", outline=False,
                           ambient=0.62, kd=0.45, dither=0.0, lo=6, hi=8))
     planes = {}
@@ -772,21 +954,21 @@ def render_pose(p):
         planes[plane] = dict(px)
         for q, c in gl.items():
             glow[q] = c
-    cpts = {k: (v[0] + OX, v[1] + OY) for k, v in pts.items()}
+    cpts = {k: (v[0] + OX, v[1] + OY) if len(v) == 2 else v for k, v in pts.items()}
     stamp(planes, glow, p, cpts)
-    if p.clamp:                                                 # a heap or a kneel: nothing below the ground line (the
-        low = max((y for pl in planes.values() for (_, y) in pl), default=OY)     # draw clips one art px under it)
+    if p.clamp:
+        low = max((y for pl in planes.values() for (_, y) in pl), default=OY)
         if low > OY:
             d = low - OY
             planes = {k: {(x, y - d): c for (x, y), c in v.items()} for k, v in planes.items()}
             glow = {(x, y - d): c for (x, y), c in glow.items()}
-            cpts = {k: (v[0], v[1] - d) for k, v in cpts.items()}
-    if p.joint_glow:                                            # soul light through the elbow joints when the arm opens
+            cpts = {k: (v[0], v[1] - d) if len(v) == 2 else v for k, v in cpts.items()}
+    if p.joint_glow and p.soul > 0:
         for key, plane in (("far_elbow", "far"), ("near_elbow", "near")):
             ex, ey = cpts[key]
             cells = ((0, 0, 6), (1, 0, 4), (0, 1, 4), (-1, 0, 3), (0, -1, 3)) if p.joint_glow >= 2 else ((0, 0, 5), (1, 0, 3))
             for (dx, dy, k) in cells:
-                q = (int(math.floor(ex + dx)), int(math.floor(ey + dy)))
+                q = (int(math.floor(ex)) + dx, int(math.floor(ey)) + dy)
                 if q in planes[plane]:
                     planes[plane][q] = FEL[k]
                     glow[q] = FEL[k]
@@ -808,166 +990,8 @@ def composite(planes):
     return out
 
 
-def compare(path, pose=None, fig=0):
-    """The user's pose (mirrored to face left) beside the model, both at 6x."""
-    boxes = [(8, 4, 88, 108), (131, 4, 222, 108), (245, 4, 342, 108)]
-    ref = Image.open(REF).convert("RGBA").crop(boxes[fig]).transpose(Image.FLIP_LEFT_RIGHT)
-    k = 64 / 99 * 6
-    ref = ref.resize((int(ref.width * k), int(ref.height * k)), Image.LANCZOS)
-    planes, glow, _ = render_pose(pose or Pose())
-    crop = 12
-    model_img = to_image(composite(planes), 6, (19, 14, 18, 255)).crop((crop * 6, (OY - 70) * 6, (CELL - crop) * 6, (OY + 2) * 6))
-    w = ref.width + model_img.width + 30
-    h = max(ref.height, model_img.height) + 20
-    sheet = Image.new("RGBA", (w, h), (19, 14, 18, 255))
-    sheet.alpha_composite(ref, (10, 10 + 6 * 6))
-    sheet.alpha_composite(model_img, (ref.width + 20, 10))
-    sheet.save(path)
-
-
-
-
 # =============================================================================================================================
-# calibration against the user's standing pose (dev tool: --calibrate): each part's mean ramp step in the model and in the
-# reference, on the pixels the part covers in the model (the reference traced at 64 px, mirrored, aligned by silhouette)
-# =============================================================================================================================
-
-def reference_trace(fig=0, art_h=64):
-    """The user's pose as (material, rgb) per art pixel at art_h px tall, mirrored to face left: per-material area votes, so
-    colours never mix across materials."""
-    import colorsys
-    boxes = [(8, 88), (131, 222), (245, 342)]
-    top, bot = 5, 104
-    src = Image.open(REF).convert("RGB")
-    W, H = src.size
-    px = src.load()
-
-    def classify(c):
-        r, g, b = (v / 255.0 for v in c)
-        h, s, v = colorsys.rgb_to_hsv(r, g, b)
-        h *= 360
-        if abs(c[0] - 19) + abs(c[1] - 14) + abs(c[2] - 18) < 22 and v < 0.11:
-            return "bg"
-        if v < 0.06:
-            return "void"
-        if 60 < h < 170 and s > 0.28 and v > 0.1:
-            return "glow"
-        if h > 295 and s > 0.55 and v > 0.12:
-            return "cloth"
-        if 12 < h < 55 and s > 0.42 and v > 0.15:
-            return "leather"
-        return "steel"
-    x0, x1 = boxes[fig]
-    scale = (bot - top) / art_h
-    w = int((x1 - x0) / scale)
-    out = {}
-    for r in range(art_h):
-        for c in range(w):
-            votes, sums = {}, {}
-            sx0, sx1 = x0 + c * scale, x0 + (c + 1) * scale
-            sy0, sy1 = top + r * scale, top + (r + 1) * scale
-            for yy in range(int(sy0), int(math.ceil(sy1))):
-                for xx in range(int(sx0), int(math.ceil(sx1))):
-                    if not (0 <= xx < W and 0 <= yy < H):
-                        continue
-                    wgt = (min(xx + 1, sx1) - max(xx, sx0)) * (min(yy + 1, sy1) - max(yy, sy0))
-                    if wgt <= 0:
-                        continue
-                    m = classify(px[xx, yy])
-                    votes[m] = votes.get(m, 0.0) + wgt
-                    s = sums.setdefault(m, [0.0, 0.0, 0.0])
-                    for i in range(3):
-                        s[i] += px[xx, yy][i] * wgt
-            m = max(votes, key=votes.get)
-            if m == "bg" and votes["bg"] < 0.6 * sum(votes.values()):
-                m = max((k for k in votes if k != "bg"), key=votes.get)
-            if m == "bg":
-                continue
-            col = tuple(int(sums[m][i] / votes[m]) for i in range(3))
-            out[(w - 1 - c, r)] = (m, col)
-    return out, w
-
-
-def nearest_index(col, ramp):
-    return min(range(len(ramp)), key=lambda k: sum((col[i] - ramp[k][i]) ** 2 for i in range(3)))
-
-
-def calibrate():
-    ref, w = reference_trace(0)
-    parts, pts = model(Pose())
-    owners = {}
-    model_px = {}
-    for plane in ("far", "mid", "near"):
-        sel = [q for q in parts if q.plane == plane]
-        px, gl, own = render(sel, CELL, CELL, OX, OY)
-        owners.update(own)
-        model_px.update(px)
-    mset = set(model_px)
-    rset = set(ref)
-    best = None
-    for dx in range(-40, 0):
-        for dy in range(-40, 0):
-            sh = {(x + dx, y + dy) for (x, y) in mset}
-            inter = len(sh & rset)
-            iou = inter / (len(sh) + len(rset) - inter)
-            if best is None or iou > best[0]:
-                best = (iou, dx, dy)
-    iou, dx, dy = best
-    print("silhouette IoU %.3f at offset (%d, %d): model cell (x, y) -> reference (x %+d, y %+d)" % (iou, dx, dy, dx, dy))
-    stats = {}
-    for q, name in owners.items():
-        rq = (q[0] + dx, q[1] + dy)
-        col = model_px[q]
-        ramp = STEEL if col in STEEL else CLOTH if col in CLOTH else None
-        if ramp is None or rq not in ref:
-            continue
-        m, rc = ref[rq]
-        if (ramp is STEEL and m != "steel" and m != "void") or (ramp is CLOTH and m != "cloth"):
-            continue
-        ri = 0 if m == "void" else nearest_index(rc, ramp)
-        s = stats.setdefault(name, [0, 0.0, 0.0])
-        s[0] += 1
-        s[1] += ramp.index(col)
-        s[2] += ri
-    print("%-16s %5s %7s %7s %6s" % ("part", "px", "model", "ref", "diff"))
-    for name, (n, a, b) in sorted(stats.items(), key=lambda t: -t[1][0]):
-        print("%-16s %5d %7.2f %7.2f %+6.2f" % (name, n, a / n, b / n, a / n - b / n))
-    missing = len(rset - {(x + dx, y + dy) for (x, y) in mset})
-    extra = len({(x + dx, y + dy) for (x, y) in mset} - rset)
-    print("reference pixels the model misses: %d, model pixels outside the reference: %d" % (missing, extra))
-    return dx, dy
-
-
-def overlay(path, dx, dy):
-    """The model's silhouette edges drawn over the reference trace (8x), to see where shapes differ."""
-    ref, w = reference_trace(0)
-    planes, glow, _ = render_pose(Pose())
-    comp = composite(planes)
-    z = 8
-    img = Image.new("RGB", (w * z, 64 * z), (19, 14, 18))
-    for (x, y), (m, col) in ref.items():
-        img.paste(col, (x * z, y * z, x * z + z, y * z + z))
-    mset = {(x + dx, y + dy) for (x, y) in comp}
-    from PIL import ImageDraw
-    d = ImageDraw.Draw(img)
-    for (x, y) in mset:
-        for (ex, ey) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            if (x + ex, y + ey) not in mset:
-                x0, y0 = x * z, y * z
-                if ex == 1:
-                    d.line([(x0 + z - 1, y0), (x0 + z - 1, y0 + z - 1)], fill=(0, 255, 255))
-                elif ex == -1:
-                    d.line([(x0, y0), (x0, y0 + z - 1)], fill=(0, 255, 255))
-                elif ey == 1:
-                    d.line([(x0, y0 + z - 1), (x0 + z - 1, y0 + z - 1)], fill=(0, 255, 255))
-                else:
-                    d.line([(x0, y0), (x0 + z - 1, y0)], fill=(0, 255, 255))
-    img.save(path)
-
-
-# =============================================================================================================================
-# the animations (D4 rules 10 and 22: eased, anticipation and follow-through, in-betweens where a pose moves far; loops
-# move by whole pixels; planted feet slide back by exactly the root motion)
+# Animations (80 frames)
 # =============================================================================================================================
 
 def ease(t):
@@ -982,11 +1006,12 @@ def mix(a, b, t):
 
 
 def blend(pa, pb, t, **over):
-    """An in-between of two poses (eased by the caller); the soul fire and smears come from `over` or the nearer pose."""
     q = Pose()
     for k in ("root", "pelvis", "lean", "head", "head_off", "far_hand", "near_hand", "far_foot", "near_foot", "far_toe",
               "near_toe", "tabard", "flap", "pauldron_lift", "far_hip", "near_hip", "pauldron_off", "cog_off", "torso_off"):
         setattr(q, k, mix(getattr(pa, k), getattr(pb, k), t))
+    q.far_claw = pa.far_claw if t < 0.5 else pb.far_claw
+    q.near_claw = pa.near_claw if t < 0.5 else pb.near_claw
     q.clamp = pa.clamp or pb.clamp
     q.soul = pa.soul if t < 0.5 else pb.soul
     q.joint_glow = pa.joint_glow if t < 0.5 else pb.joint_glow
@@ -996,7 +1021,6 @@ def blend(pa, pb, t, **over):
 
 
 def whole(p):
-    """Rounds the body's moves to whole pixels (subtle loops: no sub-pixel shimmer, D4 rule 17)."""
     p.pelvis = (round(p.pelvis[0]), round(p.pelvis[1]))
     p.torso_off = (round(p.torso_off[0]), round(p.torso_off[1]))
     p.root = (round(p.root[0]), round(p.root[1]))
@@ -1004,12 +1028,11 @@ def whole(p):
 
 
 IDLE_F, WALK_F, RUN_F = 6, 8, 6
-WALK_STEP = 4                    # art px the planted foot slides a walk frame (= the body's move: 8 game px)
-RUN_STEP = 6                     # a run frame (12 game px)
+WALK_STEP = 4
+RUN_STEP = 6
 
 
 def idle_frames():
-    """Breathing: the torso rises a pixel and settles, the fists ride with it, the tabard sways a pixel at its hem."""
     out = []
     rise = [0, 0, 1, 1, 1, 0]
     sway = [0.0, 0.025, 0.045, 0.025, 0.0, -0.02]
@@ -1021,12 +1044,9 @@ def idle_frames():
 
 
 def walk_frames():
-    """A heavy stomp (the user's walking step: the near leg forward, the near arm swung back, the tabard trailing): each
-    foot planted five frames, sliding back WALK_STEP a frame, and swung forward in three with a lift; the body sinks at
-    each heel strike."""
-    near_x = [-6, -2, 2, 6, 10, 7, 2, -3]
+    near_x = [-7, -3, 1, 5, 9, 6, 1, -4]
     near_lift = [0, 0, 0, 0, 0, 3, 5, 3]
-    far_x = [2, -1, -6, -11, -14, -10, -6, -2]
+    far_x = [3, 0, -5, -10, -14, -10, -6, -2]
     far_lift = [0, 3, 5, 3, 0, 0, 0, 0]
     bob = [2, 1, -1, 0, 2, 1, -1, 0]
     out = []
@@ -1036,234 +1056,230 @@ def walk_frames():
         sw = math.sin(2 * math.pi * t)
         b = bob[i]
         p = Pose(pelvis=(-1, b),
-                 near_foot=(near_x[i], -5 - near_lift[i]), far_foot=(far_x[i], -5 - far_lift[i]),
+                 near_foot=(near_x[i], -5.0 - near_lift[i]), far_foot=(far_x[i], -5.0 - far_lift[i]),
                  near_toe=(-0.3 if i == 5 else 0.15 if i == 7 else 0.0), far_toe=(-0.3 if i == 1 else 0.15 if i == 3 else 0.0),
                  near_hip=(-1.5 * c, 0.0), far_hip=(1.5 * c, 0.0),
-                 near_hand=(17 + 6 * c, -25 - 1.5 * c * c + b), far_hand=(-19 - 5 * c, -25.5 - 1.5 * c * c + b),
-                 tabard=-0.04 * sw - 0.03, flap=-0.03 * math.sin(2 * math.pi * t - 0.9) - 0.02)
+                 near_hand=(21 + 5 * c, -28 - 1.5 * c * c + b), far_hand=(-21 - 5 * c, -28.5 - 1.5 * c * c + b),
+                 tabard=-0.05 * sw - 0.04, flap=-0.04 * math.sin(2 * math.pi * t - 0.9) - 0.02)
         out.append(whole(p))
     return out
 
 
 def run_frames():
-    """The charge's run (the user's running stride: a hard forward lean, the far leg thrown back, the near arm pumping back
-    with its fist high, the tabard streaming behind)."""
-    near_ft = [(-10, -5), (-4, -5), (3, -8), (11, -13), (5, -16), (-6, -11)]
-    far_ft = [(10, -13), (3, -16), (-8, -11), (-14, -5), (-8, -5), (-1, -8)]
-    near_toe = [0.0, 0.0, -0.4, -0.6, -0.2, 0.25]
-    far_toe = [-0.6, -0.2, 0.25, 0.0, 0.0, -0.4]
-    bob = [1, 0, -1, 1, 0, -1]                     # a pixel a frame: the checker (and the eye) reads bigger jumps as flicker
+    """Matched directly to Prompt Image 2: deep aggressive forward lean, lead knee driving high, trailing leg kicking back,
+    near spiked gauntlet bent ~90 deg at the elbow with a clenched fist pumping from flank to forward-drive, tabard streaming!"""
+    near_ft = [(-10.5, -4.5), (-4.0, -5.5), (7.0, -10.5), (17.5, -9.5), (9.0, -14.5), (-4.5, -10.0)]
+    far_ft = [(17.5, -9.5), (9.0, -14.5), (-4.5, -10.0), (-12.5, -4.5), (-6.0, -5.5), (5.0, -10.5)]
+    near_toe = [0.0, -0.15, -0.55, -0.65, -0.35, 0.20]
+    far_toe = [-0.65, -0.35, 0.20, 0.0, -0.15, -0.55]
+    near_hd = [(14.5, -32.5), (11.5, -34.0), (5.0, -35.5), (1.0, -36.5), (7.0, -35.0), (12.5, -33.5)]
+    far_hd = [(-22.5, -37.0), (-20.0, -35.5), (-15.0, -33.5), (-12.0, -32.5), (-16.5, -34.5), (-21.0, -36.0)]
+    bob = [1, 0, -1, 1, 0, -1]
     out = []
     for i in range(RUN_F):
         t = i / RUN_F
         c = math.cos(2 * math.pi * t)
-        p = Pose(lean=-0.30, pelvis=(-2, bob[i] + 1), head=0.12,
+        s_ = math.sin(2 * math.pi * t)
+        p = Pose(lean=-0.28, pelvis=(-2, bob[i] + 3), head=0.10,
                  near_foot=near_ft[i], far_foot=far_ft[i], near_toe=near_toe[i], far_toe=far_toe[i],
-                 near_hip=(-2.0 * c, 0.0), far_hip=(2.5 * c, 0.0),
-                 near_hand=(8 + 14 * c, -36 - 3 * c + bob[i]), far_hand=(-12 - 6 * c, -31 + 2 * c + bob[i]),
-                 tabard=-1.05, flap=-0.75,
+                 near_hip=(-2.2 * c, 0.0), far_hip=(2.4 * c, 0.0),
+                 near_hand=(near_hd[i][0], near_hd[i][1] + bob[i]),
+                 far_hand=(far_hd[i][0], far_hd[i][1] + bob[i]),
+                 near_claw=False, far_claw=True,
+                 pauldron_off=(-0.5, 0.5, -0.14),
+                 cog_off=(3.8, -1.8, 0.16),
+                 tabard=-1.18 + 0.06 * s_, flap=-0.82 + 0.05 * s_,
                  joint_glow=1)
         out.append(whole(p))
     return out
 
 
-STANCE = dict(far_foot=(-16.0, -5.0), near_foot=(12.0, -5.0), pelvis=(0.0, 1.0))
+WIDE = dict(far_foot=(-20.0, -5.0), near_foot=(16.0, -5.0), pelvis=(0.0, 2.0))
 
 
 def P(base, **kw):
-    """A pose on a base dict (a stance), the keywords winning."""
     d = dict(base)
     d.update(kw)
     return Pose(**d)
 
 
-WIDE = dict(far_foot=(-19.0, -5.0), near_foot=(14.0, -5.0), pelvis=(0.0, 2.0))     # a fighting stance, feet wide
-
-
 def grab_frames():
-    """The leap's grab (0.58.0, user: "jumps to grab them in the air"): both arms flung forward and up at the target with
-    the hands open, then the catch, fists together in front of the chest round whoever he caught. In the air: the legs trail."""
-    reach = Pose(pelvis=(-1.0, -4.0), lean=-0.22, head=0.05, far_hand=(-33.0, -57.0), near_hand=(-18.0, -45.0),
-                 far_foot=(-9.0, -11.0), near_foot=(10.0, -9.0), far_toe=0.3, near_toe=-0.4, soul=3, joint_glow=2,
-                 tabard=0.45, flap=0.35, pauldron_lift=1)
-    clutch = Pose(pelvis=(0.0, -4.0), lean=-0.1, far_hand=(-25.0, -47.0), near_hand=(-14.0, -49.0),
-                  far_foot=(-10.0, -10.0), near_foot=(9.0, -10.0), far_toe=0.2, near_toe=-0.2, soul=3, joint_glow=1,
-                  tabard=0.2, flap=0.15)
+    reach = Pose(pelvis=(-1.0, -4.0), lean=-0.22, head=0.05, far_hand=(-36.0, -63.0), near_hand=(-20.0, -50.0),
+                 far_foot=(-10.0, -12.0), near_foot=(11.0, -10.0), far_toe=0.3, near_toe=-0.4, soul=3, joint_glow=2,
+                 far_claw=True, near_claw=True, tabard=0.45, flap=0.35, pauldron_lift=1)
+    clutch = Pose(pelvis=(0.0, -4.0), lean=-0.1, far_hand=(-27.0, -52.0), near_hand=(-15.0, -54.0),
+                  far_foot=(-11.0, -11.0), near_foot=(10.0, -11.0), far_toe=0.2, near_toe=-0.2, soul=3, joint_glow=1,
+                  far_claw=False, near_claw=False, tabard=0.2, flap=0.15)
     return [whole(reach), whole(clutch)]
 
 
 def summon_frames():
-    """The ghost cog's summoning (0.58.0, user: "first he must allways start by summoning a ghost cog"): the near hand rises
-    overhead, palm up, the soul fire blazing as the cog takes shape above it; then the hand sweeps forward at the target."""
-    lift = P(WIDE, torso_off=(1, 0), far_hand=(-18.0, -29.0), near_hand=(15.0, -36.0), soul=2)
-    rise = P(WIDE, lean=0.06, far_hand=(-17.0, -30.0), near_hand=(10.0, -57.0), soul=3, pauldron_lift=1, joint_glow=1)
-    high = P(WIDE, lean=0.1, head=0.12, far_hand=(-16.0, -31.0), near_hand=(7.0, -64.0), soul=3, pauldron_lift=1,
+    lift = P(WIDE, torso_off=(1, 0), far_hand=(-20.0, -32.0), near_hand=(20.0, -42.0), soul=2)
+    rise = P(WIDE, lean=0.06, far_hand=(-19.0, -33.0), near_hand=(18.0, -68.0), soul=3, pauldron_lift=1, joint_glow=1)
+    high = P(WIDE, lean=0.1, head=0.12, far_hand=(-18.0, -34.0), near_hand=(16.0, -78.0), soul=3, pauldron_lift=1,
              joint_glow=2, tabard=-0.04)
-    hold = P(WIDE, lean=0.1, head=0.12, far_hand=(-16.0, -32.0), near_hand=(7.0, -65.0), soul=3, pauldron_lift=1,
+    hold = P(WIDE, lean=0.1, head=0.12, far_hand=(-18.0, -35.0), near_hand=(16.0, -79.0), soul=3, pauldron_lift=1,
              joint_glow=2, tabard=-0.06, flap=-0.04)
-    sweep = P(WIDE, lean=-0.08, torso_off=(-2, 0), far_hand=(-19.0, -29.0), near_hand=(-11.0, -40.0), soul=3, joint_glow=1,
+    sweep = P(WIDE, lean=-0.08, torso_off=(-2, 0), far_hand=(-21.0, -32.0), near_hand=(-12.0, -45.0), soul=3, joint_glow=1,
               tabard=0.06)
-    sweep.smear = (("near", (8.0, -58.0), (-5.0, -44.0), 3.6, 63),)
-    hold.pelvis = (0.0, 1.0)                                      # a pixel up as the cog takes shape
+    sweep.smear = (("near", (15.0, -72.0), (-6.0, -49.0), 4.0, 63),)
+    hold.pelvis = (0.0, 1.0)
     settle = blend(sweep, P(WIDE), 0.6)
     return [whole(lift), whole(rise), whole(high), whole(hold), whole(sweep), whole(settle)]
 
 
 def hadouken_frames():
-    """The fel blast (0.58.0, user: "briefly charges and shoots a homming fell energy" ball): both hands drawn back to the near
-    hip and cupped while the fel energy gathers between them (an effect in code), then both arms thrust forward, palms out."""
-    draw = P(WIDE, torso_off=(2, 0), pelvis=(2.0, 2.0), lean=0.05, far_hand=(1.0, -31.0), near_hand=(11.0, -30.0), soul=3,
+    draw = P(WIDE, torso_off=(2, 0), pelvis=(2.0, 2.0), lean=0.05, far_hand=(1.0, -35.0), near_hand=(13.0, -34.0), soul=3,
              near_bend=-1, far_bend=-1, tabard=0.04)
-    charge = P(WIDE, torso_off=(2, 1), pelvis=(3.0, 4.0), lean=0.08, far_hand=(2.0, -28.0), near_hand=(11.0, -27.0), soul=3,
+    charge = P(WIDE, torso_off=(2, 1), pelvis=(3.0, 4.0), lean=0.08, far_hand=(2.0, -32.0), near_hand=(13.0, -31.0), soul=3,
                joint_glow=1, tabard=0.06)
-    charge2 = P(WIDE, torso_off=(2, 1), pelvis=(3.0, 4.0), lean=0.08, far_hand=(2.0, -28.0), near_hand=(11.0, -27.0), soul=3,
+    charge2 = P(WIDE, torso_off=(2, 1), pelvis=(3.0, 4.0), lean=0.08, far_hand=(2.0, -32.0), near_hand=(13.0, -31.0), soul=3,
                 joint_glow=2, pauldron_lift=1, tabard=0.06)
-    push = P(WIDE, torso_off=(-1, 1), pelvis=(0.0, 3.0), lean=-0.04, far_hand=(-24.0, -36.0), near_hand=(-8.0, -38.0), soul=3,
+    push = P(WIDE, torso_off=(-1, 1), pelvis=(0.0, 3.0), lean=-0.04, far_hand=(-26.0, -41.0), near_hand=(-9.0, -43.0), soul=3,
              joint_glow=2, tabard=-0.02)
-    thrust = P(WIDE, torso_off=(-4, 1), pelvis=(-3.0, 3.0), lean=-0.14, far_hand=(-37.0, -40.0), near_hand=(-26.0, -42.0),
-               far_foot=(-21.0, -5.0), soul=3, joint_glow=2, tabard=0.12, flap=0.08)
-    push.smear = (("far", (-6.0, -33.0), (-20.0, -36.0), 3.4, 13), ("near", (6.0, -32.0), (-5.0, -37.0), 3.8, 63))
-    hold = P(WIDE, torso_off=(-4, 1), pelvis=(-3.0, 3.0), lean=-0.14, far_hand=(-36.0, -40.0), near_hand=(-25.0, -42.0),
-             far_foot=(-21.0, -5.0), soul=2, joint_glow=1, tabard=0.08, flap=0.05)
+    thrust = P(WIDE, torso_off=(-4, 1), pelvis=(-3.0, 3.0), lean=-0.14, far_hand=(-40.0, -45.0), near_hand=(-28.0, -47.0),
+               far_foot=(-22.0, -5.0), soul=3, joint_glow=2, tabard=0.12, flap=0.08)
+    push.smear = (("far", (-6.0, -37.0), (-22.0, -41.0), 3.6, 13), ("near", (7.0, -36.0), (-6.0, -42.0), 4.0, 63))
+    hold = P(WIDE, torso_off=(-4, 1), pelvis=(-3.0, 3.0), lean=-0.14, far_hand=(-39.0, -45.0), near_hand=(-27.0, -47.0),
+             far_foot=(-22.0, -5.0), soul=2, joint_glow=1, tabard=0.08, flap=0.05)
     recover = blend(hold, P(WIDE), 0.6)
     return [whole(q) for q in (draw, charge, charge2, push, thrust, hold, recover)]
 
 
 def dash_punch_frames():
-    """The fel dash punches (0.58.0, user: "a sequence of 3 fell dash punches"): coiled low with a fist drawn back, then a
-    flying lunge with the fist thrown out ahead of him (the far fist, then the near one), and the recovery."""
     def coil(fist_back):
-        far = (-5.0, -33.0) if fist_back == "far" else (-23.0, -35.0)
-        near = (6.0, -37.0) if fist_back == "far" else (19.0, -40.0)
-        return P(WIDE, pelvis=(3.0, 5.0), lean=-0.32, head=0.08, far_hand=far, near_hand=near, far_foot=(-20.0, -5.0),
-                 near_foot=(16.0, -5.0), soul=3, joint_glow=1, tabard=0.12, flap=0.08, pauldron_lift=1 if fist_back == "near" else 0)
+        far = (-5.0, -37.0) if fist_back == "far" else (-25.0, -39.0)
+        near = (7.0, -41.0) if fist_back == "far" else (21.0, -44.0)
+        return P(WIDE, pelvis=(3.0, 5.0), lean=-0.32, head=0.08, far_hand=far, near_hand=near,
+                 far_claw=False, near_claw=False, far_foot=(-21.0, -5.0), near_foot=(17.0, -5.0),
+                 soul=3, joint_glow=1, tabard=0.12, flap=0.08, pauldron_lift=1 if fist_back == "near" else 0)
 
     def lunge(fist):
         if fist == "far":
-            far, near = (-44.0, -36.0), (12.0, -32.0)
-            smear = (("far", (-14.0, -36.0), (-38.0, -36.0), 4.2, 13),)
+            far, near = (-47.0, -40.0), (14.0, -36.0)
+            smear = (("far", (-15.0, -40.0), (-41.0, -40.0), 4.4, 13),)
             lean = -0.48
         else:
-            far, near = (-10.0, -30.0), (-30.0, -35.0)
-            smear = (("near", (-6.0, -44.0), (-24.0, -37.0), 4.6, 63),)
-            lean = -0.5
+            far, near = (-11.0, -34.0), (-33.0, -39.0)
+            smear = (("near", (-6.0, -49.0), (-26.0, -41.0), 4.8, 63),)
+            lean = -0.50
         q = Pose(pelvis=(-3.0, 3.0), lean=lean, head=0.14, torso_off=(-4, 1), far_hand=far, near_hand=near,
-                 far_foot=(-12.0, -8.0), near_foot=(19.0, -9.0), far_toe=-0.3, near_toe=-0.7, soul=3, joint_glow=2,
-                 tabard=0.85, flap=0.6)
+                 far_claw=False, near_claw=False,
+                 far_foot=(-13.0, -8.5), near_foot=(20.0, -9.5), far_toe=-0.3, near_toe=-0.7, soul=3, joint_glow=2,
+                 tabard=-1.02, flap=-0.72)
         q.smear = smear
         return q
 
-    recover = P(WIDE, pelvis=(1.0, 3.0), lean=-0.16, far_hand=(-22.0, -33.0), near_hand=(8.0, -34.0), soul=2, tabard=0.2,
-                flap=0.12)
+    recover = P(WIDE, pelvis=(1.0, 3.0), lean=-0.16, far_hand=(-24.0, -37.0), near_hand=(10.0, -38.0),
+                far_claw=False, near_claw=False, soul=2, tabard=0.2, flap=0.12)
     return [whole(q) for q in (coil("far"), lunge("far"), coil("near"), lunge("near"), recover)]
 
 
 def flurry_frames():
-    """The punch flurry (0.58.0, user: "stands still and perform a flurry of punches shooting rusted cog on every punch"):
-    planted wide, straight punches by turns, each fist snapping out (smeared) and back past the other; a rusted cog leaves the
-    fist with each punch (in code)."""
-    guard = P(WIDE, torso_off=(-1, 0), lean=-0.08, far_hand=(-23.0, -39.0), near_hand=(3.0, -42.0), soul=3)
-    far_out = P(WIDE, torso_off=(-3, 1), lean=-0.12, far_hand=(-39.0, -40.0), near_hand=(6.0, -39.0), soul=3, joint_glow=2,
-                far_hip=(-1.0, 0.0))
-    far_out.smear = (("far", (-21.0, -40.0), (-35.0, -40.0), 3.6, 13),)
-    mid = P(WIDE, torso_off=(-2, 0), lean=-0.1, far_hand=(-27.0, -39.0), near_hand=(-4.0, -42.0), soul=3, joint_glow=1)
-    near_out = P(WIDE, torso_off=(-4, 1), lean=-0.2, far_hand=(-18.0, -33.0), near_hand=(-26.0, -39.0), soul=3, joint_glow=2,
-                 near_hip=(-1.0, 0.0), pauldron_lift=1)
-    near_out.smear = (("near", (-6.0, -42.0), (-21.0, -39.5), 4.2, 63),)
-    mid2 = P(WIDE, torso_off=(-2, 0), lean=-0.12, far_hand=(-26.0, -38.0), near_hand=(-6.0, -42.0), soul=3, joint_glow=1)
+    guard = P(WIDE, torso_off=(-1, 0), lean=-0.08, far_hand=(-25.0, -44.0), near_hand=(4.0, -47.0),
+              far_claw=False, near_claw=False, soul=3)
+    far_out = P(WIDE, torso_off=(-3, 1), lean=-0.12, far_hand=(-42.0, -45.0), near_hand=(7.0, -44.0),
+                far_claw=False, near_claw=False, soul=3, joint_glow=2, far_hip=(-1.0, 0.0))
+    far_out.smear = (("far", (-23.0, -45.0), (-38.0, -45.0), 3.8, 13),)
+    mid = P(WIDE, torso_off=(-2, 0), lean=-0.10, far_hand=(-29.0, -44.0), near_hand=(-4.0, -47.0),
+            far_claw=False, near_claw=False, soul=3, joint_glow=1)
+    near_out = P(WIDE, torso_off=(-4, 1), lean=-0.20, far_hand=(-20.0, -37.0), near_hand=(-29.0, -44.0),
+                 far_claw=False, near_claw=False, soul=3, joint_glow=2, near_hip=(-1.0, 0.0), pauldron_lift=1)
+    near_out.smear = (("near", (-6.0, -47.0), (-23.0, -44.5), 4.4, 63),)
+    mid2 = P(WIDE, torso_off=(-2, 0), lean=-0.12, far_hand=(-28.0, -43.0), near_hand=(-6.0, -47.0),
+             far_claw=False, near_claw=False, soul=3, joint_glow=1)
     end = blend(guard, P(WIDE), 0.6)
     return [whole(q) for q in (guard, far_out, mid, near_out, mid2, end)]
 
 
 def slam_frames():
-    """Both fists overhead and down: the anticipation crouch, the raise, the apex (the telegraph), the swing (smeared),
-    the impact on the ground in front, the hold while the wave leaves, the rise, the recover."""
-    crouch = Pose(pelvis=(1.0, 3.0), lean=-0.1, far_hand=(-15.0, -32.0), near_hand=(9.0, -33.0), far_foot=(-14.0, -5.0),
-                  near_foot=(12.0, -5.0))
-    raise_ = Pose(pelvis=(0.0, -1.0), lean=0.06, far_hand=(-11.0, -60.0), near_hand=(1.0, -62.0), far_foot=(-14.0, -5.0),
-                  near_foot=(12.0, -5.0), pauldron_lift=1, soul=3, joint_glow=1)
-    apex = Pose(pelvis=(1.0, -2.0), lean=0.12, far_hand=(-8.0, -66.0), near_hand=(3.0, -67.0), far_foot=(-14.0, -5.0),
-                near_foot=(12.0, -5.0), pauldron_lift=1, soul=3, joint_glow=2, far_toe=0.0)
-    swing = Pose(pelvis=(-2.0, 2.0), lean=-0.28, far_hand=(-26.0, -44.0), near_hand=(-18.0, -46.0), far_foot=(-15.0, -5.0),
-                 near_foot=(12.0, -5.0), soul=3, joint_glow=1, tabard=0.1)
-    impact = Pose(pelvis=(-3.0, 6.0), lean=-0.55, head=0.1, far_hand=(-27.0, -6.0), near_hand=(-19.0, -6.0),
-                  far_foot=(-15.0, -5.0), near_foot=(12.0, -5.0), soul=3, tabard=0.2, flap=0.15)
-    swing.smear = (("far", (-14.0, -62.0), (-24.0, -46.0), 3.8, 13), ("near", (-2.0, -64.0), (-16.0, -48.0), 4.4, 63))
-    hold = Pose(pelvis=(-3.0, 6.0), lean=-0.55, head=0.1, far_hand=(-27.0, -6.0), near_hand=(-19.0, -6.0),
-                far_foot=(-15.0, -5.0), near_foot=(12.0, -5.0), soul=2, tabard=0.12, flap=0.1)
-    rise = Pose(pelvis=(-1.0, 3.0), lean=-0.25, far_hand=(-22.0, -20.0), near_hand=(-10.0, -22.0), far_foot=(-15.0, -5.0),
-                near_foot=(12.0, -5.0))
+    crouch = Pose(pelvis=(1.0, 3.0), lean=-0.10, far_hand=(-17.0, -36.0), near_hand=(11.0, -37.0),
+                  far_claw=False, near_claw=False, far_foot=(-15.5, -4.5), near_foot=(15.5, -4.5))
+    raise_ = Pose(pelvis=(0.0, -1.0), lean=0.06, far_hand=(-12.0, -71.0), near_hand=(5.0, -73.0),
+                  far_claw=False, near_claw=False, far_foot=(-15.5, -4.5), near_foot=(15.5, -4.5),
+                  pauldron_lift=1, soul=3, joint_glow=1)
+    apex = Pose(pelvis=(1.0, -2.0), lean=0.12, far_hand=(-10.0, -77.0), near_hand=(6.0, -78.0),
+                far_claw=False, near_claw=False, far_foot=(-15.5, -4.5), near_foot=(15.5, -4.5),
+                pauldron_lift=1, soul=3, joint_glow=2)
+    swing = Pose(pelvis=(-2.0, 2.0), lean=-0.28, far_hand=(-29.0, -49.0), near_hand=(-20.0, -51.0),
+                 far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5),
+                 soul=3, joint_glow=1, tabard=0.1)
+    impact = Pose(pelvis=(-3.0, 7.0), lean=-0.55, head=0.1, far_hand=(-30.0, -6.0), near_hand=(-21.0, -6.0),
+                  far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5),
+                  soul=3, tabard=0.22, flap=0.15)
+    swing.smear = (("far", (-13.0, -73.0), (-26.0, -51.0), 4.0, 13), ("near", (2.0, -75.0), (-18.0, -53.0), 4.6, 63))
+    hold = Pose(pelvis=(-3.0, 7.0), lean=-0.55, head=0.1, far_hand=(-30.0, -6.0), near_hand=(-21.0, -6.0),
+                far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5),
+                soul=2, tabard=0.14, flap=0.1)
+    rise = Pose(pelvis=(-1.0, 3.0), lean=-0.25, far_hand=(-24.0, -23.0), near_hand=(-11.0, -25.0),
+                far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5))
     return [crouch, raise_, apex, swing, impact, hold, rise, blend(rise, Pose(), 0.6)]
 
 
 def leap_frames():
-    """The leaping slam's take-off and flight (it lands on the slam's impact): a deep crouch, the launch, the tuck at the
-    top with both fists overhead, the fall with the fists coming down."""
-    crouch = Pose(pelvis=(1.0, 7.0), lean=-0.3, far_hand=(-12.0, -16.0), near_hand=(16.0, -18.0), far_foot=(-14.0, -5.0),
-                  near_foot=(12.0, -5.0), tabard=0.05)
-    launch = Pose(pelvis=(0.0, -3.0), lean=0.02, far_hand=(-13.0, -54.0), near_hand=(2.0, -57.0), far_foot=(-11.0, -6.0),
-                  near_foot=(9.0, -8.0), far_toe=-0.5, near_toe=-0.6, soul=3, tabard=-0.15, flap=-0.1)
-    tuck = Pose(pelvis=(0.0, -4.0), lean=0.1, far_hand=(-9.0, -62.0), near_hand=(4.0, -63.0), far_foot=(-12.0, -11.0),
-                near_foot=(8.0, -10.0), far_toe=0.2, near_toe=0.1, soul=3, joint_glow=2, tabard=-0.35, flap=-0.3)
-    fall = Pose(pelvis=(-1.0, -2.0), lean=-0.2, far_hand=(-24.0, -46.0), near_hand=(-16.0, -48.0), far_foot=(-13.0, -6.0),
-                near_foot=(10.0, -7.0), far_toe=0.1, soul=3, joint_glow=1, tabard=0.35, flap=0.3)
-    fall.smear = (("far", (-12.0, -62.0), (-22.0, -48.0), 3.6, 13), ("near", (0.0, -64.0), (-14.0, -50.0), 4.2, 63))
+    crouch = Pose(pelvis=(1.0, 8.0), lean=-0.30, far_hand=(-14.0, -18.0), near_hand=(18.0, -20.0),
+                  far_claw=False, near_claw=False, far_foot=(-15.0, -5.0), near_foot=(14.0, -5.0), tabard=0.05)
+    launch = Pose(pelvis=(0.0, -3.0), lean=0.02, far_hand=(-14.0, -60.0), near_hand=(2.0, -63.0),
+                  far_claw=False, near_claw=False, far_foot=(-12.0, -6.5), near_foot=(10.0, -8.5),
+                  far_toe=-0.5, near_toe=-0.6, soul=3, tabard=-0.18, flap=-0.12)
+    tuck = Pose(pelvis=(0.0, -4.0), lean=0.10, far_hand=(-10.0, -69.0), near_hand=(4.0, -70.0),
+                far_claw=False, near_claw=False, far_foot=(-13.0, -12.0), near_foot=(9.0, -11.0),
+                far_toe=0.2, near_toe=0.1, soul=3, joint_glow=2, tabard=-0.38, flap=-0.32)
+    fall = Pose(pelvis=(-1.0, -2.0), lean=-0.20, far_hand=(-27.0, -51.0), near_hand=(-18.0, -53.0),
+                far_claw=False, near_claw=False, far_foot=(-14.0, -6.5), near_foot=(11.0, -7.5),
+                far_toe=0.1, soul=3, joint_glow=1, tabard=0.35, flap=0.3)
+    fall.smear = (("far", (-13.0, -69.0), (-24.0, -53.0), 3.8, 13), ("near", (0.0, -71.0), (-16.0, -55.0), 4.4, 63))
     return [crouch, launch, tuck, fall]
 
 
 def burst_frames():
-    """The cog burst (0.58.0, user: "he shoots a shotgun burst of 6 rusted cogs"; the soul breath's frames of 0.55.0): he
-    rears back while the grille in his belly blazes, then throws his chest out and the cogs blast from it."""
-    rear = Pose(torso_off=(2, -1), pelvis=(1.0, 0.0), far_hand=(-14.0, -30.0), near_hand=(22.0, -32.0), pauldron_lift=1, soul=3)
-    deeper = Pose(torso_off=(3, -1), pelvis=(2.0, 0.0), far_hand=(-12.0, -32.0), near_hand=(24.0, -35.0), pauldron_lift=1,
+    rear = Pose(torso_off=(2, -1), pelvis=(1.0, 0.0), far_hand=(-16.0, -34.0), near_hand=(25.0, -36.0), pauldron_lift=1, soul=3)
+    deeper = Pose(torso_off=(3, -1), pelvis=(2.0, 0.0), far_hand=(-14.0, -36.0), near_hand=(27.0, -39.0), pauldron_lift=1,
                   soul=3, joint_glow=1)
-    thrust = Pose(torso_off=(-3, 1), pelvis=(-2.0, 1.0), far_hand=(-8.0, -22.0), near_hand=(25.0, -24.0), soul=3,
-                  joint_glow=2, far_foot=(-14.0, -5.0), near_foot=(12.0, -5.0))
-    hold = Pose(torso_off=(-3, 1), pelvis=(-2.0, 1.0), far_hand=(-8.0, -22.0), near_hand=(25.0, -24.0), soul=3,
-                joint_glow=2, far_foot=(-14.0, -5.0), near_foot=(12.0, -5.0))
-    back1 = Pose(torso_off=(-2, 1), pelvis=(-1.0, 1.0), far_hand=(-12.0, -23.0), near_hand=(22.0, -24.0), soul=2,
-                 far_foot=(-13.0, -5.0), near_foot=(11.5, -5.0))
-    back2 = Pose(torso_off=(-1, 0), far_hand=(-17.0, -24.0), near_hand=(19.0, -24.0))
+    thrust = Pose(torso_off=(-3, 1), pelvis=(-2.0, 1.0), far_hand=(-9.0, -25.0), near_hand=(28.0, -27.0), soul=3,
+                  joint_glow=2, far_foot=(-15.0, -5.0), near_foot=(14.0, -5.0))
+    hold = Pose(torso_off=(-3, 1), pelvis=(-2.0, 1.0), far_hand=(-9.0, -25.0), near_hand=(28.0, -27.0), soul=3,
+                joint_glow=2, far_foot=(-15.0, -5.0), near_foot=(14.0, -5.0))
+    back1 = Pose(torso_off=(-2, 1), pelvis=(-1.0, 1.0), far_hand=(-14.0, -26.0), near_hand=(25.0, -27.0), soul=2,
+                 far_foot=(-14.0, -5.0), near_foot=(14.5, -5.0))
+    back2 = Pose(torso_off=(-1, 0), far_hand=(-19.0, -27.0), near_hand=(23.0, -27.0))
     return [whole(q) for q in (rear, deeper, thrust, hold, back1, back2)]
 
 
-KNEEL = dict(pelvis=(1.0, 11.0), far_foot=(-12.0, -5.0), near_foot=(15.0, -2.0), near_toe=-1.25, near_hip=(1.0, 0.0),
+KNEEL = dict(pelvis=(1.0, 13.0), far_foot=(-13.5, -5.0), near_foot=(17.0, -2.5), near_toe=-1.25, near_hip=(1.0, 0.0),
              clamp=True)
 
 
 def intro_frames():
-    """The awakening: the armour kneels dark, the soul fire catches in the hood and the breastplate, it rises and roars."""
-    dark = P(KNEEL, lean=-0.32, head=-0.25, far_hand=(-15.0, -14.0), near_hand=(9.0, -6.0), soul=0, tabard=0.15, flap=0.1)
-    spark = P(KNEEL, lean=-0.32, head=-0.25, far_hand=(-15.0, -14.0), near_hand=(9.0, -6.0), soul=1, tabard=0.15, flap=0.1)
-    lift = P(KNEEL, lean=-0.22, head=-0.05, far_hand=(-15.0, -15.0), near_hand=(9.0, -7.0), soul=2, tabard=0.12, flap=0.08)
-    rising = Pose(pelvis=(0.0, 6.0), lean=-0.16, far_hand=(-17.0, -18.0), near_hand=(13.0, -16.0), far_foot=(-12.0, -5.0),
-                  near_foot=(13.0, -4.0), near_toe=-0.4, soul=2, tabard=0.06)
-    up = Pose(pelvis=(0.0, 2.0), lean=-0.06, far_hand=(-18.0, -22.0), near_hand=(16.0, -21.0), soul=2)
-    gather = Pose(pelvis=(0.0, 1.0), lean=0.06, far_hand=(-15.0, -32.0), near_hand=(13.0, -33.0), soul=3, pauldron_lift=1)
-    roar = Pose(pelvis=(0.0, -1.0), lean=0.14, head=0.12, far_hand=(-30.0, -46.0), near_hand=(30.0, -48.0), soul=3,
-                pauldron_lift=1, joint_glow=2, far_foot=(-14.0, -5.0), near_foot=(13.0, -5.0), tabard=-0.08, flap=-0.06)
+    dark = P(KNEEL, lean=-0.32, head=-0.25, far_hand=(-17.0, -16.0), near_hand=(11.0, -7.0), soul=0, joint_glow=0, tabard=0.15, flap=0.1)
+    spark = P(KNEEL, lean=-0.32, head=-0.25, far_hand=(-17.0, -16.0), near_hand=(11.0, -7.0), soul=1, joint_glow=0, tabard=0.15, flap=0.1)
+    lift = P(KNEEL, lean=-0.22, head=-0.05, far_hand=(-17.0, -17.0), near_hand=(11.0, -8.0), soul=2, tabard=0.12, flap=0.08)
+    rising = Pose(pelvis=(0.0, 7.0), lean=-0.16, far_hand=(-19.0, -20.0), near_hand=(15.0, -18.0), far_foot=(-13.5, -5.0),
+                  near_foot=(15.0, -4.5), near_toe=-0.4, soul=2, tabard=0.06)
+    up = Pose(pelvis=(0.0, 2.0), lean=-0.06, far_hand=(-20.0, -25.0), near_hand=(19.0, -24.0), soul=2)
+    gather = Pose(pelvis=(0.0, 1.0), lean=0.06, far_hand=(-17.0, -36.0), near_hand=(16.0, -37.0), soul=3, pauldron_lift=1)
+    roar = Pose(pelvis=(0.0, -1.0), lean=0.14, head=0.12, far_hand=(-33.0, -52.0), near_hand=(33.0, -54.0), soul=3,
+                pauldron_lift=1, joint_glow=2, far_foot=(-15.0, -5.0), near_foot=(15.0, -5.0), tabard=-0.08, flap=-0.06)
     return [dark, spark, lift, rising, up, gather, roar, blend(roar, Pose(), 0.6)]
 
 
 def death_frames():
-    """The collapse: it staggers back, drops to a knee, slumps, its soul fire gutters out and the empty armour falls apart
-    (the pauldrons slide off, the hood folds onto the heap); the soul wisp that leaves is an effect drawn in code."""
-    stagger = Pose(lean=0.2, pelvis=(3.0, 1.0), head=0.15, far_hand=(-24.0, -32.0), near_hand=(25.0, -30.0), soul=2,
-                   near_foot=(14.0, -5.0), far_foot=(-9.0, -5.0), tabard=-0.12, flap=-0.1, joint_glow=1)
-    reel = Pose(lean=0.1, pelvis=(4.0, 3.0), head=0.05, far_hand=(-20.0, -26.0), near_hand=(24.0, -25.0), soul=1,
-                near_foot=(15.0, -5.0), far_foot=(-9.0, -5.0), tabard=-0.06)
-    knee = P(KNEEL, lean=-0.18, head=-0.1, far_hand=(-16.0, -15.0), near_hand=(12.0, -8.0), soul=1, tabard=0.08)
-    slump = P(KNEEL, lean=-0.42, head=-0.3, far_hand=(-17.0, -4.0), near_hand=(8.0, -4.0), soul=1, tabard=0.2, flap=0.12)
-    out_ = P(KNEEL, lean=-0.48, head=-0.4, far_hand=(-17.0, -3.0), near_hand=(8.0, -3.0), soul=0, tabard=0.22, flap=0.14)
-    fall1 = Pose(pelvis=(1.0, 15.0), far_foot=(-12.0, -4.0), near_foot=(16.0, -2.0), near_toe=-1.3, far_toe=0.3,
-                 lean=-0.8, head=-0.6, head_off=(-2.0, 3.0), far_hand=(-22.0, -3.0), near_hand=(2.0, -3.0), soul=0,
+    stagger = Pose(lean=0.20, pelvis=(3.0, 1.0), head=0.15, far_hand=(-26.0, -36.0), near_hand=(28.0, -34.0), soul=2,
+                   near_foot=(16.0, -5.0), far_foot=(-10.0, -5.0), tabard=-0.12, flap=-0.1, joint_glow=1)
+    reel = Pose(lean=0.10, pelvis=(4.0, 3.0), head=0.05, far_hand=(-22.0, -29.0), near_hand=(27.0, -28.0), soul=1,
+                near_foot=(17.0, -5.0), far_foot=(-10.0, -5.0), tabard=-0.06, joint_glow=0)
+    knee = P(KNEEL, lean=-0.18, head=-0.1, far_hand=(-18.0, -17.0), near_hand=(14.0, -9.0), soul=1, joint_glow=0, tabard=0.08)
+    slump = P(KNEEL, lean=-0.42, head=-0.3, far_hand=(-19.0, -4.5), near_hand=(10.0, -4.5), soul=1, joint_glow=0, tabard=0.2, flap=0.12)
+    out_ = P(KNEEL, lean=-0.48, head=-0.18, far_hand=(-19.0, -3.5), near_hand=(10.0, -3.5), soul=0, joint_glow=0, tabard=0.22, flap=0.14)
+    fall1 = Pose(pelvis=(1.0, 17.0), far_foot=(-13.5, -4.5), near_foot=(18.0, -2.5), near_toe=-1.3, far_toe=0.3,
+                 lean=-0.78, head=-0.06, head_off=(-1.5, 2.0), far_hand=(-22.0, -3.5), near_hand=(2.0, -3.5), soul=0, joint_glow=0,
                  pauldron_off=(4.0, 4.0, 0.35), cog_off=(-3.0, 5.0, -0.5), tabard=0.6, flap=0.4, clamp=True)
-    fall2 = Pose(pelvis=(2.0, 18.0), far_foot=(-12.0, -3.0), near_foot=(17.0, -2.0), near_toe=-1.4, far_toe=0.5,
-                 lean=-1.15, head=-0.9, head_off=(-4.0, 8.0), far_hand=(-26.0, -3.0), near_hand=(-4.0, -3.0), soul=0,
-                 pauldron_off=(9.0, 16.0, 0.9), cog_off=(-6.0, 14.0, -1.2), tabard=1.0, flap=0.7, clamp=True)
-    heap = Pose(pelvis=(2.0, 19.0), far_foot=(-12.0, -3.0), near_foot=(17.0, -2.0), near_toe=-1.45, far_toe=0.55,
-                lean=-1.25, head=-1.0, head_off=(-5.0, 10.0), far_hand=(-28.0, -3.0), near_hand=(-6.0, -3.0), soul=0,
-                pauldron_off=(12.0, 22.0, 1.3), cog_off=(-7.0, 19.0, -1.5), tabard=1.15, flap=0.8, clamp=True)
+    fall2 = Pose(pelvis=(2.0, 20.0), far_foot=(-13.5, -3.5), near_foot=(19.0, -2.5), near_toe=-1.4, far_toe=0.5,
+                 lean=-1.04, head=0.12, head_off=(-2.5, 4.5), far_hand=(-24.0, -3.5), near_hand=(-3.0, -3.5), soul=0, joint_glow=0,
+                 pauldron_off=(10.0, 17.0, 0.85), cog_off=(-7.0, 15.0, -1.1), tabard=0.95, flap=0.7, clamp=True)
+    heap = Pose(pelvis=(2.0, 21.0), far_foot=(-13.5, -3.5), near_foot=(19.0, -2.5), near_toe=-1.45, far_toe=0.55,
+                lean=-1.14, head=0.20, head_off=(-3.0, 5.5), far_hand=(-25.0, -3.5), near_hand=(-5.0, -3.5), soul=0, joint_glow=0,
+                pauldron_off=(13.0, 23.0, 1.15), cog_off=(-8.0, 19.0, -1.35), tabard=1.08, flap=0.8, clamp=True)
     return [stagger, reel, knee, slump, out_, fall1, fall2, heap]
 
 
@@ -1294,7 +1310,6 @@ def all_frames():
 
 
 def sheet(frames, path, scale=3, bg=(30, 30, 36), cols=8, label=True):
-    """A contact sheet of rendered frames (composite + glow), numbered."""
     from PIL import ImageDraw
     w, h = CELL * scale, CELL * scale
     rows = (len(frames) + cols - 1) // cols
@@ -1308,50 +1323,11 @@ def sheet(frames, path, scale=3, bg=(30, 30, 36), cols=8, label=True):
     img.save(path)
 
 
-def strip(poses, path, scale=4, crop=(14, 22, 90, 100), bg=(30, 30, 36), extra_first=True):
-    """One sequence in a row (the first frame repeated at the end: the loop's seam), cropped round the body."""
-    from PIL import ImageDraw
-    x0, y0, x1, y1 = crop
-    imgs = []
-    for p in poses + ([poses[0]] if extra_first else []):
-        planes, glow, _ = render_pose(p)
-        im = to_image(composite(planes), scale, bg + (255,)).crop((x0 * scale, y0 * scale, x1 * scale, y1 * scale))
-        imgs.append(im)
-    w = sum(i.width for i in imgs) + 4 * (len(imgs) + 1)
-    out = Image.new("RGBA", (w, imgs[0].height + 8), (16, 16, 20, 255))
-    x = 4
-    d = ImageDraw.Draw(out)
-    for k, im in enumerate(imgs):
-        out.alpha_composite(im, (x, 4))
-        d.text((x + 3, 6), str(k), fill=(255, 220, 120, 255))
-        x += im.width + 4
-    out.save(path)
-
-
-def stack(rows, path, scale=3, crop=(4, 14, 100, 100), bg=(30, 30, 36)):
-    """Several sequences, one per row, labelled."""
-    from PIL import ImageDraw
-    x0, y0, x1, y1 = crop
-    cw, ch = (x1 - x0) * scale, (y1 - y0) * scale
-    cols = max(len(r[1]) for r in rows)
-    out = Image.new("RGBA", (cols * (cw + 3) + 3, len(rows) * (ch + 14) + 3), (16, 16, 20, 255))
-    d = ImageDraw.Draw(out)
-    for ri, (name, poses) in enumerate(rows):
-        y = 3 + ri * (ch + 14)
-        d.text((4, y), name, fill=(255, 220, 120, 255))
-        for k, p in enumerate(poses):
-            planes, glow, _ = render_pose(p)
-            im = to_image(composite(planes), scale, bg + (255,)).crop((x0 * scale, y0 * scale, x1 * scale, y1 * scale))
-            out.alpha_composite(im, (3 + k * (cw + 3), y + 12))
-            d.text((6 + k * (cw + 3), y + 13), str(k), fill=(200, 200, 200, 255))
-    out.save(path)
-
-
 # =============================================================================================================================
-# export: grid sheets (2x, equal square cells, COLUMNS a row, PAD game px apart) and the rig data the C# reads
+# Export: grid sheets (2x, equal square cells) and HoracioRigData.cs
 # =============================================================================================================================
 
-VERSION = "0.58.0"
+VERSION = "0.58.1"
 
 
 def export_sheets(rendered):
@@ -1379,16 +1355,14 @@ def export_sheets(rendered):
 
 
 def body_box(rendered):
-    """The hurtbox from the standing frames: the torso, hood and legs (the mid plane) without the spikes and fists, centred on
-    the origin as the game centres the hitbox (game px)."""
     xs, ys = [], []
     for i in range(IDLE_F):
         for (x, y) in rendered[i][0]["mid"]:
             xs.append(x - OX)
             ys.append(y - OY)
     half = max(abs(min(xs)), abs(max(xs) + 1))
-    width = int(round(min(half, 15) * 2 * 2))           # the body, not the flowing cloth: at most 30 art px wide
-    height = int(round((-min(ys)) * 2)) - 4             # the hood's peak is cloth: a little off the top
+    width = int(round(min(half, 16) * 2 * 2))
+    height = int(round((-min(ys)) * 2)) - 6
     return width + width % 2, height + height % 2
 
 
@@ -1451,9 +1425,6 @@ def write_rig(rendered, seqs):
 
 
 def deflicker(rendered, start, count, loop):
-    """One-frame colour pops (a shading band or a fold line flipping in place: A, B, A on an interior pixel where B is
-    nowhere round it in the frames before and after) go back to A, plane by plane: the inverse of tools/check_flicker.py's
-    flash test (as art/secrets/naga/make_naga_art.deflicker_plane). Silhouettes and moving parts are never touched."""
     if count < 3:
         return 0
     near9 = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
@@ -1500,15 +1471,20 @@ def export_all(preview=None):
 
 
 # =============================================================================================================================
-# the small sprites: the ghost cog, the fel orb, the rusted cog, the high shockwave, the soul that leaves, the leap's mark, the head icon and the
-# Cultist Flyer (opaque pixel art from the same ramps; flames use a value field cut into bands)
+# Companion sprites
 # =============================================================================================================================
 
 IVORY = [(52, 38, 30), (104, 84, 64), (152, 132, 104), (196, 180, 150), (228, 218, 192), (250, 246, 230)]
+COPPER = [(42, 18, 12), (94, 40, 23), (147, 68, 31), (196, 104, 58), (233, 160, 107)]
+
+GHOST_COG_CELL, GHOST_COG_FRAMES = 27, 16
+ORB_CELL, ORB_FRAMES = 48, 4
+ORB_SIZES = (12, 14, 16, 18, 21, 24, 27, 30, 34, 38, 42, 46)
+RUST_COG_CELL, RUST_COG_FRAMES = 12, 8
+WAVE_W, WAVE_H = 24, 56
 
 
 def _noise(x, y, seed):
-    """A smooth 0..1 value noise (a few octaves of hashed lattice values, bilinear)."""
     def h(ix, iy):
         n = (ix * 374761393 + iy * 668265263 + seed * 2246822519) & 0xFFFFFFFF
         n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
@@ -1524,15 +1500,13 @@ def _noise(x, y, seed):
 
 
 def _bands(field, cuts, ramp_idx, outline=1):
-    """A value field {(x, y): v} cut into colour bands: cuts descending, ramp_idx the Fel step for each band; a band below the
-    last cut is empty. Silhouette pixels take Fel[outline] (a dark green rim, never black); lone pixels are smoothed away."""
     px = {}
     for q, v in field.items():
         for c, k in zip(cuts, ramp_idx):
             if v >= c:
                 px[q] = k
                 break
-    seen = set()                                            # no specks: drop pieces under 6 px (8-connected)
+    seen = set()
     for q in list(px):
         if q in seen:
             continue
@@ -1550,7 +1524,7 @@ def _bands(field, cuts, ramp_idx, outline=1):
         if len(comp) < 6:
             for c in comp:
                 del px[c]
-    for q in list(px):                                      # and no one-pixel spurs
+    for q in list(px):
         nb = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (q[0] + dx, q[1] + dy) in px)
         if nb <= 1:
             del px[q]
@@ -1562,7 +1536,6 @@ def _bands(field, cuts, ramp_idx, outline=1):
 
 
 def _strip(frames, w, h, path):
-    """Frames (dicts of 1x pixels) stacked vertically, 1 art px (2 game px) apart, exported 2x."""
     img = Image.new("RGBA", (w * 2, len(frames) * (h + 1) * 2 - 2), (0, 0, 0, 0))
     for i, f in enumerate(frames):
         for (x, y), c in f.items():
@@ -1572,20 +1545,7 @@ def _strip(frames, w, h, path):
     img.save(path)
 
 
-COPPER = [(42, 18, 12), (94, 40, 23), (147, 68, 31), (196, 104, 58), (233, 160, 107)]
-
-GHOST_COG_CELL, GHOST_COG_FRAMES = 27, 16       # 54 game px; 16 frames across 90 degrees (4 spokes, 8 teeth: it repeats)
-ORB_CELL, ORB_FRAMES = 48, 4                    # each fel orb size centred in a 96 game px cell, 4 swirl frames
-ORB_SIZES = (12, 14, 16, 18, 21, 24, 27, 30, 34, 38, 42, 46)      # art px across, smallest (just thrown) to largest
-RUST_COG_CELL, RUST_COG_FRAMES = 12, 8          # 24 game px; 8 frames across 45 degrees (8 teeth)
-WAVE_W, WAVE_H = 24, 56                         # the high shockwave (48 x 112 game px)
-
-
 def ghost_cog_frame(angle_deg, cell=GHOST_COG_CELL):
-    """The ghost cog (0.58.0, user: "summoning a ghost cog (like the cultists cog that appears when they worship)"): the
-    cultists' ritual cog (art/cogcultists/make_cog_cultist_art.ritual_cog_frame: 8 teeth, 4 spokes, a hub) at 1.4 times its
-    size, burning in his ghostly soul fire instead of gilt (drawn translucent in code, as the ritual cog is). Lit from the top
-    left; a dark green rim, never black."""
     c = (cell - 1) * 0.5
     rad = math.radians(angle_deg)
     ca, sa = math.cos(rad), math.sin(rad)
@@ -1624,7 +1584,7 @@ def ghost_cog_frame(angle_deg, cell=GHOST_COG_CELL):
                 col = FEL[5] if light > 0.2 else (FEL[4] if light > -0.25 else FEL[3])
             px[(x, y)] = col
     out = dict(px)
-    for (x, y) in px:                                       # a dark green rim on the outer silhouette
+    for (x, y) in px:
         for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             q = (x + ddx, y + ddy)
             if q not in px and 0 <= q[0] < cell and 0 <= q[1] < cell and math.hypot(q[0] - c, q[1] - c) > 6.5 * k:
@@ -1637,9 +1597,6 @@ def ghost_cog_frames():
 
 
 def orb_frame(size, f):
-    """One fel orb (0.58.0, user: "a homming fell energy hadouken that increases in size while it travels"): a round ball of
-    fel energy with a white-hot heart; inside it three arms of fire swirl round the heart (turning a quarter a frame) and its
-    rim licks out in small tongues. A value field cut into bands (the pixel-art skill's fire), centred in an ORB_CELL square."""
     R = size * 0.5
     c = ORB_CELL * 0.5
     field = {}
@@ -1650,16 +1607,16 @@ def orb_frame(size, f):
             if r > R + 2.0:
                 continue
             a = math.atan2(dy, dx)
-            u = r / max(1.0, R)                                     # 0 at the heart, 1 at the rim
+            u = r / max(1.0, R)
             edge = 1.0 - u + 0.09 * max(0.0, math.cos(7.0 * a + f * 1.9 + size)) + (_noise(x + f * 4.0, y, 71) - 0.5) * 0.08
             if edge <= 0.0:
                 continue
             swirl = math.cos(3.0 * a - u * 3.6 + f * math.pi / 2.0)
-            inner = max(0.0, 1.0 - u * 1.15)                        # the swirl and the heart live inside the rim
+            inner = max(0.0, 1.0 - u * 1.15)
             v = 0.16 + 0.55 * max(0.0, 1.0 - u) ** 1.25 + 0.3 * swirl * inner * (1.0 - inner * 0.5)
             v += (_noise(x * 1.3 - f * 2.0, y * 1.3 + f * 3.0, 59 + size) - 0.5) * 0.12
             if u < 0.28:
-                v = max(v, 0.78)                                    # the white-hot heart
+                v = max(v, 0.78)
             field[(x, y)] = v
     return _bands(field, (0.74, 0.56, 0.4, 0.26, 0.0), (7, 6, 5, 4, 3), outline=2)
 
@@ -1669,8 +1626,6 @@ def orb_frames():
 
 
 def rust_cog_frame(angle_deg, cell=RUST_COG_CELL):
-    """One of his rusted cogs (0.58.0, user: "a shotgun burst of 6 rusted cogs"): an 8-tooth cog in rusted copper with his
-    soul fire smouldering in its hub, lit from the top left, outlined in the darkest copper."""
     c = (cell - 1) * 0.5
     rad = math.radians(angle_deg)
     ca, sa = math.cos(rad), math.sin(rad)
@@ -1709,29 +1664,26 @@ def rust_cog_frames():
 
 
 def shockwave_frames():
-    """The landing's high shockwave running left (0.58.0, user: "every time he lands from a jump he sends a high shockwave
-    both directions"; 24 x 56): a tall crest of soul fire rising steeply at its front, highest just behind it and falling
-    away in a long tail, its top licking in tongues that change frame to frame, over the rubble it throws up."""
     out = []
     W, H = WAVE_W, WAVE_H
-    peak = H - 4                                                               # the crest's height above the ground
+    peak = H - 4
     for f in range(4):
         field = {}
         for x in range(1, W - 1):
             if x < 5:
-                h = peak * (0.62 + 0.38 * (x - 1) / 4.0)                       # the steep front
+                h = peak * (0.62 + 0.38 * (x - 1) / 4.0)
             else:
-                h = peak * math.exp(-(x - 5) / 10.5)                           # the long tail behind it
-            h += 2.2 * (_noise(x * 1.7, f * 3.0, 67) - 0.5) * (h / peak)       # tongues along the top
+                h = peak * math.exp(-(x - 5) / 10.5)
+            h += 2.2 * (_noise(x * 1.7, f * 3.0, 67) - 0.5) * (h / peak)
             h = max(3.0, h)
             top = (H - 1) - h
             for y in range(int(math.floor(top)), H):
-                depth = (y - top) / max(1.0, h)                                # 0 at the top, 1 at the ground
+                depth = (y - top) / max(1.0, h)
                 v = 0.22 + 0.5 * (1.0 - depth) * (1.0 - (x - 1) / (W - 2)) + 0.28 * max(0.0, 1.0 - abs(x - 4) / 7.0) * depth
                 v += (_noise(x * 1.3 + f * 2.7, y * 0.55 - f * 5.0, 61) - 0.5) * 0.32
                 field[(x, y)] = v
         px = _bands(field, (0.74, 0.56, 0.38, 0.2, -1.0), (7, 6, 5, 4, 3))
-        for x in range(1, W - 1):                                              # the broken stone at its foot
+        for x in range(1, W - 1):
             for y in (H - 4, H - 3, H - 2):
                 if (x * 7 + y * 3 + f) % 5 != 0 and (x, y) in px:
                     px[(x, y)] = STEEL[2 + ((x + y + f) % 3)]
@@ -1741,7 +1693,6 @@ def shockwave_frames():
 
 
 def soul_frames():
-    """The soul leaving the armour (16 x 24): a ghost-flame with the face that burned in the hood, its tail flickering."""
     out = []
     for f in range(6):
         field = {}
@@ -1766,8 +1717,6 @@ def soul_frames():
 
 
 def mark_frames():
-    """The leap's landing mark (32 x 10): a flat ellipse of soul fire on the ground, brightest in its middle, its rim licking
-    up in tongues that flicker frame to frame."""
     out = []
     for f in range(4):
         field = {}
@@ -1775,7 +1724,7 @@ def mark_frames():
             for x in range(32):
                 e = math.hypot((x + 0.5 - 16.0) / 14.5, (y + 0.5 - 7.2) / 2.5)
                 v = 1.0 - e
-                if y < 6:                                                    # tongues over the rim
+                if y < 6:
                     lick = _noise(x * 1.4 + f * 7.0, f * 2.0, 41)
                     v = max(v, (lick - 0.45) * 1.6 - (6 - y) * 0.16) if abs(x + 0.5 - 16.0) < 14.0 else v
                 if v > 0.0:
@@ -1785,19 +1734,23 @@ def mark_frames():
 
 
 def head_icon():
-    """The boss head icon: the crimson hood with the soul's face, cut from the standing frame (1x), exported 2x."""
-    planes, glow, _ = render_pose(Pose())
-    comp = composite(planes)
-    x0, y0 = OX - 16, OY - 65
-    px = {}
-    for (x, y), c in comp.items():
-        if x0 <= x < x0 + 18 and y0 <= y < y0 + 18 and planes["mid"].get((x, y)) == c:
-            px[(x - x0, y - y0)] = c
-    return px, 18, 18
+    p = Pose()
+    parts, pts = model(p)
+    head_parts = [q for q in parts if q.name in ("hood_left", "hood_right", "hood_void", "hood_collar")]
+    px, gl, _ = render(head_parts, CELL, CELL, OX, OY)
+    planes = {"far": {}, "mid": dict(px), "near": {}}
+    cpts = {k: (v[0] + OX, v[1] + OY) if len(v) == 2 else v for k, v in pts.items()}
+    stamp(planes, dict(gl), p, cpts)
+    m = planes["mid"]
+    xs = [x for (x, _) in m]
+    ys = [y for (_, y) in m]
+    x0, y0 = min(xs) - 1, min(ys) - 1
+    w, h = max(xs) - x0 + 2, max(ys) - y0 + 2
+    out = {(x - x0, y - y0): c for (x, y), c in m.items()}
+    return out, w, h
 
 
 def flyer_icon():
-    """A creased handbill stamped with the cult's crimson cog and a green hub."""
     paper = (
         "..............",
         "..mmmmmmmm....",
@@ -1815,7 +1768,7 @@ def flyer_icon():
         "..mpsssssmmm..",
         "...mm.mmm.....",
     )
-    stamp = (
+    stamp_rows = (
         "..dRd..",
         ".dRRRd.",
         "dRd.dRd",
@@ -1827,7 +1780,7 @@ def flyer_icon():
     palette = {"m": IVORY[1], "s": IVORY[2], "p": IVORY[3], "h": IVORY[4], "f": IVORY[5],
                "a": CLOTH[3], "d": CLOTH[2], "R": CLOTH[5], "g": FEL[2]}
     px = {(x, y): palette[shade] for y, row in enumerate(paper) for x, shade in enumerate(row) if shade != "."}
-    for y, row in enumerate(stamp, start=4):
+    for y, row in enumerate(stamp_rows, start=4):
         for x, shade in enumerate(row, start=3):
             if shade != ".":
                 px[x, y] = palette[shade]
@@ -1835,7 +1788,6 @@ def flyer_icon():
 
 
 def _grid(rows, w, h, path):
-    """Rows of frames (dicts of 1x pixels): a row a size, a column a frame, 1 art px (2 game px) apart, exported 2x."""
     cols = len(rows[0])
     img = Image.new("RGBA", (cols * (w + 1) * 2 - 2, len(rows) * (h + 1) * 2 - 2), (0, 0, 0, 0))
     for r, row in enumerate(rows):
@@ -1874,12 +1826,9 @@ def export_extras():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--compare")
     ap.add_argument("--preview")
     ap.add_argument("--no-export", action="store_true")
     a = ap.parse_args()
-    if a.compare:
-        compare(a.compare)
     if not a.no_export:
         export_all(a.preview)
         export_extras()

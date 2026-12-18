@@ -1,11 +1,11 @@
-"""Offline simulation of Horacio's remade fight (0.58.0), from the real sheets (Content/Bosses/Horacio/*.png from
+"""Offline simulation of Horacio's fight and animations, from the real sheets (Content/Bosses/Horacio/*.png from
 art/bosses/horacio/make_horacio_art.py) and the constants parsed out of the C# files (Horacio*.cs, HoracioRigData.cs, the
 projectiles), replayed tick by tick (60 ticks = 1 s). Run from the repo root:
 
-    python -P tools/sim/update_0_58_0_sim.py [--only sprite,cogs,attacks]
+    python -P tools/sim/update_0_58_0_sim.py [--only sprite,cogs,attacks,cinematics]
 
 Writes to docs/media/:
-    2026-12-18_boss-horacio-sprite.png    every frame of the sheets over dark and light, the new sequences marked, and the new
+    2026-12-18_boss-horacio-sprite.png    every frame of the sheets over dark and light, the attack sequences marked, and the
                                           sprites: the ghost cog's spin, the fel orb's sizes and swirl, the rusted cog, the
                                           high shockwave
     2026-12-18_boss-horacio-cogs.gif      the opening summon of a ghost cog (it takes shape over his raised hand, glides to its
@@ -16,8 +16,7 @@ Writes to docs/media/:
     2026-12-18_boss-horacio-attacks.gif   the fel orb (gathering in his palms, then homing, slowing and growing for 2.5 s),
                                           the three fel dash punches (each run telegraphed while he coils, fel afterimages),
                                           the burst of six rusted cogs and the flurry of ten punches, one cog each
-    (--only cinematics) 2026-12-17_boss-horacio-cinematics.gif: the awakening and the death, unchanged since 0.55.0 (ported
-                                          from the retired tools/sim/update_0_55_0_sim.py, whose fight no longer exists)
+    2026-12-18_boss-horacio-cinematics.gif: the awakening and the death in the revised armor
 
 A simulation: no lighting, no netcode, flat ground with walls at the frame's edges, the player is the sims' mannequin on a
 script (red when hit); the shield he gains per hit is shown as a number; the glow layer and the ghost cog's translucency are
@@ -729,7 +728,7 @@ def run_flurry(s):
 
 def scene_cogs(out):
     gif = Gif("C:/Windows/Fonts/arialbd.ttf")
-    s = Scene(gif, "Horacio 0.58.0: the ghost cog, the run, the leap that grabs", 260, 720)
+    s = Scene(gif, "Horacio: the ghost cog, the run, the leap that grabs", 260, 720)
     s.face = 1
     run_summon(s)
     run_chase(s, 150, "the run at the player (contact hurts); the ghost cog spins up for 2 s, then throws itself", kite=True)
@@ -743,7 +742,7 @@ def scene_cogs(out):
 
 def scene_attacks(out):
     gif = Gif("C:/Windows/Fonts/arialbd.ttf")
-    s = Scene(gif, "Horacio 0.58.0: the fel orb, the dash punches, the cog burst, the flurry", 240, 720)
+    s = Scene(gif, "Horacio: the fel orb, the dash punches, the cog burst, the flurry", 240, 720)
     run_orb(s)
     run_chase(s, 56, "the orb keeps homing, slowing and growing until 2.5 s", kite=True)
     s.stage(260, 640)
@@ -757,7 +756,7 @@ def scene_attacks(out):
 
 
 def scene_cinematics(out):
-    """The awakening and the death (Horacio.Visuals: the glow's strength, the soul's rise), unchanged since 0.55.0."""
+    """The awakening and death using the rig frames, glow envelope, and soul trajectory from Horacio.Visuals."""
     intro = [ki(n) for n in ("IntroDark", "IntroSpark", "IntroLift", "IntroRising", "IntroUp", "IntroGather", "IntroRoar", "IntroSettle")]
     death = [ki(n) for n in ("DeathStagger", "DeathReel", "DeathKnee", "DeathSlump", "DeathOut", "DeathFall1", "DeathFall2", "DeathHeap")]
     gif = Gif("C:/Windows/Fonts/arialbd.ttf")
@@ -787,12 +786,14 @@ def sprite_png(out):
     seqs = [(name, ri(name), ri(name + "Frames")) for name in ("Idle", "Walk", "Run", "Slam", "Leap", "Grab", "Summon", "Hadouken",
                                                                "DashPunch", "Flurry", "Burst", "Intro", "Death")]
     new = {"Grab", "Summon", "Hadouken", "DashPunch", "Flurry", "Burst"}
-    crop = (CELL // 2 - 96, 16, CELL // 2 + 96, OYR + 6)
+    bounds = [box for layer in (FAR, MID, NEAR, GLOW) for frame in layer if (box := frame.getbbox())]
+    crop = (max(0, min(box[0] for box in bounds) - 4), max(0, min(box[1] for box in bounds) - 4),
+            min(CELL, max(box[2] for box in bounds) + 4), min(CELL, max(box[3] for box in bounds) + 4))
     cw, ch = crop[2] - crop[0], crop[3] - crop[1]
     cols = 10
     rows = (NF + cols - 1) // cols
     sheet = Image.new("RGBA", (cols * (cw + 4) + 8, 2 * rows * (ch + 18) + 40 + 420), (24, 22, 32, 255))
-    gif.text(sheet, (8, 8), "Horacio 0.58.0: all %d frames (sheet order), dark then light; the new sequences' labels in green." % NF)
+    gif.text(sheet, (8, 8), "Horacio: all %d frames in atlas order on dark and light backgrounds." % NF)
     y0 = 36
     for pass_, bg in enumerate(((40, 42, 56), (172, 184, 200))):
         for f in range(NF):
@@ -852,15 +853,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only")
     a = ap.parse_args()
-    want = set(a.only.split(",")) if a.only else {"sprite", "cogs", "attacks"}
+    want = set(a.only.split(",")) if a.only else {"sprite", "cogs", "attacks", "cinematics"}
     if "sprite" in want:
         sprite_png(OUT + "boss-horacio-sprite.png")
     if "cogs" in want:
         scene_cogs(OUT + "boss-horacio-cogs.gif")
     if "attacks" in want:
         scene_attacks(OUT + "boss-horacio-attacks.gif")
-    if "cinematics" in want:                                     # not in the default set: unchanged by 0.58.0
-        scene_cinematics("docs/media/2026-12-17_boss-horacio-cinematics.gif")
+    if "cinematics" in want:
+        scene_cinematics(OUT + "boss-horacio-cinematics.gif")
 
 
 if __name__ == "__main__":

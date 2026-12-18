@@ -4,6 +4,15 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.58.1 (2026-12-18)
+
+- **Horacio** has new rose-grey armor, a crimson hood and tabard, and a green soul flame based on the supplied reference
+  poses. All 80 frames, the glow layers, and the boss icon use the new design. The rig's fist and emitter anchors follow
+  the new poses.
+- **Ghedalari Mask** fire trails behind its movement, draws into the crown as the mask dozes, goes out during sleep, and
+  rekindles when it wakes. The Shiny upgrade's light fades and returns with the flame.
+- Animation previews are under `docs/media/` in the December 18 Horacio and Ghedalari Mask files.
+
 ## 0.58.0 (2026-12-18)
 
 - **Horacio's fight remade** around six attacks (user: "lets remake the horacio boss fight and attack animations"):
@@ -40,7 +49,7 @@ version of our mod so we keep traceability for updates"). Balance rows: `docs/ba
   their shots (the Archer's arrows and the Mage's spirit cogs).
 - Proofs: `docs/media/2026-12-18_boss-horacio-sprite.png`, `-cogs.gif` and `-attacks.gif` (`tools/sim/update_0_58_0_sim.py`).
   The outdated `2026-12-17_boss-horacio-attacks.gif`, `-rage.gif`, `-moves.gif` and `-sprite.png` were deleted, along with
-  their sim (`tools/sim/update_0_55_0_sim.py`); the unchanged awakening and death proof stays (the new sim keeps its scene).
+  their sim (`tools/sim/update_0_55_0_sim.py`). The current sim also renders the awakening and death.
   Balance row: `docs/balance/bosses.csv`. Not tested in game.
 
 ## 0.57.2 (2026-12-17)
@@ -61,7 +70,7 @@ version of our mod so we keep traceability for updates"). Balance rows: `docs/ba
   it spends awake.
 - **Shiny** makes the mask shine brighter than a torch. **Warming**, **Uplifting**, and **Warding** provide the normal
   Campfire, Heart Lantern and Star in a Bottle, and Bast Statue effects to nearby players. The final **Peacefull** or
-  **Chaotic** node adds the corresponding candle effect. See the animation in `docs/media/2026-12-17_pet-ghedalari-mask.gif`.
+  **Chaotic** node adds the corresponding candle effect. See the animation in `docs/media/2026-12-18_pet-ghedalari-mask.gif`.
 
 ## 0.56.0 (2026-12-17)
 
