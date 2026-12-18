@@ -4,6 +4,45 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.58.0 (2026-12-18)
+
+- **Horacio's fight remade** around six attacks (user: "lets remake the horacio boss fight and attack animations"):
+  - **Ghost cogs** ("first he must allways start by summoning a ghost cog (like the cultists cog that appears when they
+    worship) ... every time the boss loses 20% health another ghost cog appears"): after his awakening he raises a hand and a
+    ghost cog takes shape over it, the cultists' worship cog in his green soul fire, translucent. It glides to a station
+    round him and spins up for 2 s, drawing a line to the player it picked for the last 0.6 s. Then it throws itself at that
+    player (100 Expert), bounces once off the ground or a wall, drifts back and starts again, for the whole fight. He summons
+    another at 80%, 60%, 40% and 20% life (five at most), and takes turns between players in co-op. A cog cut by a weapon
+    skill is summoned again at his next pause.
+  - **The run and the grab**: between attacks he runs at his target (contact 104). Sometimes he jumps at a player,
+    usually one who is airborne or above him; a mark shows where he will land while he crouches. A player caught in his
+    reaching hands is held overhead, then slammed into the ground in front of him for 180. Every landing sends a high
+    shockwave each way (96, 100 px tall: wings, a double jump or a high jump clear it).
+  - **Fel orb**: he cups his hands at his hip while a fel orb gathers between them, then thrusts it out. It homes,
+    slows from 11 to 2.5 px a tick and grows from 24 to 92 px across, then bursts after 2.5 s (130).
+  - **Three fel dash punches** (150 each): before each one he coils with a fist back, and a dotted line marks the run. The
+    punches alternate fists and leave fel afterimages; a wall stops a run.
+  - **Cog burst**: six rusted cogs blast from the grille in his belly in a fan (80 each).
+  - **Punch flurry**: he plants his feet and throws ten straight punches, each firing a rusted cog at the target (64 each;
+    the fists hit for 110 up close). His rusted cogs give Tetanus.
+  - **Shield** ("he should gain 500 shield every time he hits an player"): every hit he lands on a player, from any of his
+    attacks, adds 500 shield, capped at a tenth of his max life (3,200 solo Expert). The shield absorbs damage before his
+    life, shows on his boss bar and gives him a fel sheen.
+  - The jabs and haymaker, the overhead slam, the leaping slam, the shoulder charge, the soul breath and the half-life rage
+    are gone, along with the Soul Fire and Soul Eruption projectiles.
+  - **Animations**: 26 new frames (the grab's reach and catch, a six-frame summon, a seven-frame fel blast, five dash-punch
+    frames, a six-frame flurry); the cog burst uses the soul breath's frames, and the slam's frames carry the grab's slam.
+    The sheets hold 80 frames. New sprites: the ghost cog (16 spin frames), the fel orb (12 sizes, 4 swirl frames each), the
+    rusted cog (8 frames) and the high shockwave. Every sequence passes `check_flicker` at 0.00%, the new frames pass
+    `check_detail`, and `check_sprite` passes on every sheet. The 0.55.0 generator is archived in
+    `art/bosses/horacio/previous/`.
+- **Every Cog Cultist gives Tetanus** (user: "all cultists should aply tetanus"): by touch (the Assassin's dagger) and with
+  their shots (the Archer's arrows and the Mage's spirit cogs).
+- Proofs: `docs/media/2026-12-18_boss-horacio-sprite.png`, `-cogs.gif` and `-attacks.gif` (`tools/sim/update_0_58_0_sim.py`).
+  The outdated `2026-12-17_boss-horacio-attacks.gif`, `-rage.gif`, `-moves.gif` and `-sprite.png` were deleted, along with
+  their sim (`tools/sim/update_0_55_0_sim.py`); the unchanged awakening and death proof stays (the new sim keeps its scene).
+  Balance row: `docs/balance/bosses.csv`. Not tested in game.
+
 ## 0.57.2 (2026-12-17)
 
 - The first player to discover Coghaven's koi pond or the Metal Cactus reveals **Make a Wish** or **That's Punk**

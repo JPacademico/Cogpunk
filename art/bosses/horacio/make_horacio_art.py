@@ -1077,37 +1077,102 @@ def P(base, **kw):
     return Pose(**d)
 
 
-def jab_frames():
-    """The far fist's jab: guard, wind-up, the strike (smeared), hold, recoil, back to guard. The torso is pushed by whole
-    pixels, never turned (a small lean swims the shading, D4 rule 17)."""
-    guard = P(STANCE, far_hand=(-21.0, -38.0), near_hand=(6.0, -40.0), torso_off=(-1, 0), far_hip=(-1.0, 0.0))
-    wind = P(STANCE, far_hand=(-12.0, -39.0), near_hand=(7.0, -41.0), torso_off=(1, 0), pelvis=(1.0, 1.0))
-    strike = P(STANCE, far_hand=(-34.0, -38.0), near_hand=(9.0, -38.0), torso_off=(-3, 1), pelvis=(-2.0, 1.0),
-               far_hip=(-2.0, 0.0), joint_glow=2)
-    hold = P(STANCE, far_hand=(-35.0, -38.0), near_hand=(9.0, -38.0), torso_off=(-3, 1), pelvis=(-2.0, 1.0),
-             far_hip=(-2.0, 0.0), joint_glow=1)
-    recoil = P(STANCE, far_hand=(-27.0, -38.0), near_hand=(8.0, -39.0), torso_off=(-2, 1), pelvis=(-1.0, 1.0), far_hip=(-1.0, 0.0))
-    settle = P(STANCE, far_hand=(-22.0, -38.0), near_hand=(7.0, -40.0), torso_off=(-1, 0), far_hip=(-1.0, 0.0))
-    strike.smear = (("far", (-14.0, -39.0), (-30.0, -38.0), 3.6, 13),)
-    return [whole(guard), whole(wind), whole(strike), whole(hold), whole(recoil), whole(settle)]
+WIDE = dict(far_foot=(-19.0, -5.0), near_foot=(14.0, -5.0), pelvis=(0.0, 2.0))     # a fighting stance, feet wide
 
 
-def hook_frames():
-    """The near (spiked) fist's haymaker: cocked high, deeper, the swing (smeared), the follow-through across, recover."""
-    cock = P(STANCE, near_hand=(19.0, -45.0), far_hand=(-19.0, -36.0), torso_off=(1, 0), pelvis=(1.0, 1.0),
-             near_hip=(1.0, 0.0), pauldron_lift=1)
-    deep = P(STANCE, near_hand=(21.0, -50.0), far_hand=(-18.0, -37.0), torso_off=(2, -1), pelvis=(2.0, 1.0),
-             near_hip=(1.0, 0.0), pauldron_lift=1)
-    swing = P(STANCE, near_hand=(-6.0, -46.0), far_hand=(-14.0, -34.0), torso_off=(-1, 0), pelvis=(-1.0, 1.0), joint_glow=1)
-    strike = P(STANCE, near_hand=(-24.0, -40.0), far_hand=(-10.0, -32.0), torso_off=(-4, 1), pelvis=(-3.0, 2.0),
-               near_hip=(-2.0, 0.0), joint_glow=2)
-    follow = P(STANCE, near_hand=(-26.0, -32.0), far_hand=(-9.0, -30.0), torso_off=(-4, 2), pelvis=(-3.0, 2.0),
-               near_hip=(-2.0, 0.0), joint_glow=1)
-    back1 = P(STANCE, near_hand=(-14.0, -30.0), far_hand=(-14.0, -30.0), torso_off=(-3, 1), pelvis=(-2.0, 1.0), near_hip=(-1.0, 0.0))
-    back2 = P(STANCE, near_hand=(4.0, -28.0), far_hand=(-18.0, -30.0), torso_off=(-1, 0), pelvis=(-1.0, 1.0))
-    swing.smear = (("near", (14.0, -50.0), (-2.0, -47.0), 3.4, 63),)
-    strike.smear = (("near", (6.0, -48.0), (-18.0, -42.0), 4.6, 63),)
-    return [whole(q) for q in (cock, deep, swing, strike, follow, back1, back2)]
+def grab_frames():
+    """The leap's grab (0.58.0, user: "jumps to grab them in the air"): both arms flung forward and up at the target with
+    the hands open, then the catch, fists together in front of the chest round whoever he caught. In the air: the legs trail."""
+    reach = Pose(pelvis=(-1.0, -4.0), lean=-0.22, head=0.05, far_hand=(-33.0, -57.0), near_hand=(-18.0, -45.0),
+                 far_foot=(-9.0, -11.0), near_foot=(10.0, -9.0), far_toe=0.3, near_toe=-0.4, soul=3, joint_glow=2,
+                 tabard=0.45, flap=0.35, pauldron_lift=1)
+    clutch = Pose(pelvis=(0.0, -4.0), lean=-0.1, far_hand=(-25.0, -47.0), near_hand=(-14.0, -49.0),
+                  far_foot=(-10.0, -10.0), near_foot=(9.0, -10.0), far_toe=0.2, near_toe=-0.2, soul=3, joint_glow=1,
+                  tabard=0.2, flap=0.15)
+    return [whole(reach), whole(clutch)]
+
+
+def summon_frames():
+    """The ghost cog's summoning (0.58.0, user: "first he must allways start by summoning a ghost cog"): the near hand rises
+    overhead, palm up, the soul fire blazing as the cog takes shape above it; then the hand sweeps forward at the target."""
+    lift = P(WIDE, torso_off=(1, 0), far_hand=(-18.0, -29.0), near_hand=(15.0, -36.0), soul=2)
+    rise = P(WIDE, lean=0.06, far_hand=(-17.0, -30.0), near_hand=(10.0, -57.0), soul=3, pauldron_lift=1, joint_glow=1)
+    high = P(WIDE, lean=0.1, head=0.12, far_hand=(-16.0, -31.0), near_hand=(7.0, -64.0), soul=3, pauldron_lift=1,
+             joint_glow=2, tabard=-0.04)
+    hold = P(WIDE, lean=0.1, head=0.12, far_hand=(-16.0, -32.0), near_hand=(7.0, -65.0), soul=3, pauldron_lift=1,
+             joint_glow=2, tabard=-0.06, flap=-0.04)
+    sweep = P(WIDE, lean=-0.08, torso_off=(-2, 0), far_hand=(-19.0, -29.0), near_hand=(-11.0, -40.0), soul=3, joint_glow=1,
+              tabard=0.06)
+    sweep.smear = (("near", (8.0, -58.0), (-5.0, -44.0), 3.6, 63),)
+    hold.pelvis = (0.0, 1.0)                                      # a pixel up as the cog takes shape
+    settle = blend(sweep, P(WIDE), 0.6)
+    return [whole(lift), whole(rise), whole(high), whole(hold), whole(sweep), whole(settle)]
+
+
+def hadouken_frames():
+    """The fel blast (0.58.0, user: "briefly charges and shoots a homming fell energy" ball): both hands drawn back to the near
+    hip and cupped while the fel energy gathers between them (an effect in code), then both arms thrust forward, palms out."""
+    draw = P(WIDE, torso_off=(2, 0), pelvis=(2.0, 2.0), lean=0.05, far_hand=(1.0, -31.0), near_hand=(11.0, -30.0), soul=3,
+             near_bend=-1, far_bend=-1, tabard=0.04)
+    charge = P(WIDE, torso_off=(2, 1), pelvis=(3.0, 4.0), lean=0.08, far_hand=(2.0, -28.0), near_hand=(11.0, -27.0), soul=3,
+               joint_glow=1, tabard=0.06)
+    charge2 = P(WIDE, torso_off=(2, 1), pelvis=(3.0, 4.0), lean=0.08, far_hand=(2.0, -28.0), near_hand=(11.0, -27.0), soul=3,
+                joint_glow=2, pauldron_lift=1, tabard=0.06)
+    push = P(WIDE, torso_off=(-1, 1), pelvis=(0.0, 3.0), lean=-0.04, far_hand=(-24.0, -36.0), near_hand=(-8.0, -38.0), soul=3,
+             joint_glow=2, tabard=-0.02)
+    thrust = P(WIDE, torso_off=(-4, 1), pelvis=(-3.0, 3.0), lean=-0.14, far_hand=(-37.0, -40.0), near_hand=(-26.0, -42.0),
+               far_foot=(-21.0, -5.0), soul=3, joint_glow=2, tabard=0.12, flap=0.08)
+    push.smear = (("far", (-6.0, -33.0), (-20.0, -36.0), 3.4, 13), ("near", (6.0, -32.0), (-5.0, -37.0), 3.8, 63))
+    hold = P(WIDE, torso_off=(-4, 1), pelvis=(-3.0, 3.0), lean=-0.14, far_hand=(-36.0, -40.0), near_hand=(-25.0, -42.0),
+             far_foot=(-21.0, -5.0), soul=2, joint_glow=1, tabard=0.08, flap=0.05)
+    recover = blend(hold, P(WIDE), 0.6)
+    return [whole(q) for q in (draw, charge, charge2, push, thrust, hold, recover)]
+
+
+def dash_punch_frames():
+    """The fel dash punches (0.58.0, user: "a sequence of 3 fell dash punches"): coiled low with a fist drawn back, then a
+    flying lunge with the fist thrown out ahead of him (the far fist, then the near one), and the recovery."""
+    def coil(fist_back):
+        far = (-5.0, -33.0) if fist_back == "far" else (-23.0, -35.0)
+        near = (6.0, -37.0) if fist_back == "far" else (19.0, -40.0)
+        return P(WIDE, pelvis=(3.0, 5.0), lean=-0.32, head=0.08, far_hand=far, near_hand=near, far_foot=(-20.0, -5.0),
+                 near_foot=(16.0, -5.0), soul=3, joint_glow=1, tabard=0.12, flap=0.08, pauldron_lift=1 if fist_back == "near" else 0)
+
+    def lunge(fist):
+        if fist == "far":
+            far, near = (-44.0, -36.0), (12.0, -32.0)
+            smear = (("far", (-14.0, -36.0), (-38.0, -36.0), 4.2, 13),)
+            lean = -0.48
+        else:
+            far, near = (-10.0, -30.0), (-30.0, -35.0)
+            smear = (("near", (-6.0, -44.0), (-24.0, -37.0), 4.6, 63),)
+            lean = -0.5
+        q = Pose(pelvis=(-3.0, 3.0), lean=lean, head=0.14, torso_off=(-4, 1), far_hand=far, near_hand=near,
+                 far_foot=(-12.0, -8.0), near_foot=(19.0, -9.0), far_toe=-0.3, near_toe=-0.7, soul=3, joint_glow=2,
+                 tabard=0.85, flap=0.6)
+        q.smear = smear
+        return q
+
+    recover = P(WIDE, pelvis=(1.0, 3.0), lean=-0.16, far_hand=(-22.0, -33.0), near_hand=(8.0, -34.0), soul=2, tabard=0.2,
+                flap=0.12)
+    return [whole(q) for q in (coil("far"), lunge("far"), coil("near"), lunge("near"), recover)]
+
+
+def flurry_frames():
+    """The punch flurry (0.58.0, user: "stands still and perform a flurry of punches shooting rusted cog on every punch"):
+    planted wide, straight punches by turns, each fist snapping out (smeared) and back past the other; a rusted cog leaves the
+    fist with each punch (in code)."""
+    guard = P(WIDE, torso_off=(-1, 0), lean=-0.08, far_hand=(-23.0, -39.0), near_hand=(3.0, -42.0), soul=3)
+    far_out = P(WIDE, torso_off=(-3, 1), lean=-0.12, far_hand=(-39.0, -40.0), near_hand=(6.0, -39.0), soul=3, joint_glow=2,
+                far_hip=(-1.0, 0.0))
+    far_out.smear = (("far", (-21.0, -40.0), (-35.0, -40.0), 3.6, 13),)
+    mid = P(WIDE, torso_off=(-2, 0), lean=-0.1, far_hand=(-27.0, -39.0), near_hand=(-4.0, -42.0), soul=3, joint_glow=1)
+    near_out = P(WIDE, torso_off=(-4, 1), lean=-0.2, far_hand=(-18.0, -33.0), near_hand=(-26.0, -39.0), soul=3, joint_glow=2,
+                 near_hip=(-1.0, 0.0), pauldron_lift=1)
+    near_out.smear = (("near", (-6.0, -42.0), (-21.0, -39.5), 4.2, 63),)
+    mid2 = P(WIDE, torso_off=(-2, 0), lean=-0.12, far_hand=(-26.0, -38.0), near_hand=(-6.0, -42.0), soul=3, joint_glow=1)
+    end = blend(guard, P(WIDE), 0.6)
+    return [whole(q) for q in (guard, far_out, mid, near_out, mid2, end)]
 
 
 def slam_frames():
@@ -1146,28 +1211,9 @@ def leap_frames():
     return [crouch, launch, tuck, fall]
 
 
-def charge_frames():
-    """The shoulder charge: the wind-up (head down, a foot pawing back), then a bull's run with the spiked pauldron high."""
-    paw = Pose(pelvis=(2.0, 3.0), lean=-0.32, head=0.15, far_hand=(-18.0, -24.0), near_hand=(10.0, -26.0),
-               far_foot=(-15.0, -5.0), near_foot=(15.0, -7.0), near_toe=-0.5, soul=3, tabard=0.1)
-    low = Pose(pelvis=(3.0, 4.0), lean=-0.45, head=0.2, far_hand=(-20.0, -22.0), near_hand=(6.0, -24.0),
-               far_foot=(-15.0, -5.0), near_foot=(17.0, -5.0), soul=3, joint_glow=1, tabard=0.15)
-    run = []
-    for p in run_frames():
-        q = blend(p, p, 0.0)
-        q.lean = -0.5
-        q.head = 0.2
-        q.pelvis = (q.pelvis[0] - 1, q.pelvis[1] + 1)
-        q.far_hand = (q.far_hand[0] - 2, q.far_hand[1] + 6)
-        q.near_hand = (q.near_hand[0] - 6, q.near_hand[1] + 6)
-        q.soul = 3
-        q.joint_glow = 2
-        run.append(whole(q))
-    return [paw, low] + run
-
-
-def breath_frames():
-    """The soul breath: it rears back, the vent and the eyes blaze, then it thrusts its chest out and breathes the soul fire."""
+def burst_frames():
+    """The cog burst (0.58.0, user: "he shoots a shotgun burst of 6 rusted cogs"; the soul breath's frames of 0.55.0): he
+    rears back while the grille in his belly blazes, then throws his chest out and the cogs blast from it."""
     rear = Pose(torso_off=(2, -1), pelvis=(1.0, 0.0), far_hand=(-14.0, -30.0), near_hand=(22.0, -32.0), pauldron_lift=1, soul=3)
     deeper = Pose(torso_off=(3, -1), pelvis=(2.0, 0.0), far_hand=(-12.0, -32.0), near_hand=(24.0, -35.0), pauldron_lift=1,
                   soul=3, joint_glow=1)
@@ -1225,12 +1271,14 @@ SEQUENCES = [
     ("Idle", idle_frames),
     ("Walk", walk_frames),
     ("Run", run_frames),
-    ("Jab", jab_frames),
-    ("Hook", hook_frames),
     ("Slam", slam_frames),
     ("Leap", leap_frames),
-    ("Charge", charge_frames),
-    ("Breath", breath_frames),
+    ("Grab", grab_frames),
+    ("Summon", summon_frames),
+    ("Hadouken", hadouken_frames),
+    ("DashPunch", dash_punch_frames),
+    ("Flurry", flurry_frames),
+    ("Burst", burst_frames),
     ("Intro", intro_frames),
     ("Death", death_frames),
 ]
@@ -1303,7 +1351,7 @@ def stack(rows, path, scale=3, crop=(4, 14, 100, 100), bg=(30, 30, 36)):
 # export: grid sheets (2x, equal square cells, COLUMNS a row, PAD game px apart) and the rig data the C# reads
 # =============================================================================================================================
 
-VERSION = "0.55.0"
+VERSION = "0.58.0"
 
 
 def export_sheets(rendered):
@@ -1380,8 +1428,14 @@ def write_rig(rendered, seqs):
     lines += [
         "\t\t/// <summary>Game px the body moves a walk frame (the planted foot slides back exactly that much), and a run frame.</summary>",
         "\t\tpublic const int WalkStep = %d, RunStep = %d;" % (WALK_STEP * 2, RUN_STEP * 2),
-        "\t\t/// <summary>The jab's strike frame, the hook's, the slam's impact and the breath's thrust (sequence-relative).</summary>",
-        "\t\tpublic const int JabStrike = 2, HookStrike = 3, SlamImpact = 4, SlamApex = 2, BreathThrust = 2, ChargeRun = 2, IntroRoar = 6;",
+        "\t\t/// <summary>Key frames, sequence-relative: the slam's apex (the carry), swing and impact; the leap's launch and fall; the",
+        "\t\t/// grab's reach and clutch; the summon's raised hand and its sweep; the fel blast's charge and thrust; the dash",
+        "\t\t/// punches' lunges; the flurry's far and near punches; the cog burst's thrust; the intro's roar.</summary>",
+        "\t\tpublic const int SlamApex = 2, SlamSwing = 3, SlamImpact = 4, LeapLaunch = 1, LeapFall = 3, GrabReach = 0, GrabClutch = 1;",
+        "\t\tpublic const int SummonHigh = 2, SummonHold = 3, SummonSweep = 4, HadoukenCharge = 1, HadoukenThrust = 4;",
+        "\t\tpublic const int DashCoilFar = 0, DashLungeFar = 1, DashCoilNear = 2, DashLungeNear = 3, DashRecover = 4;",
+        "\t\tpublic const int FlurryGuard = 0, FlurryFar = 1, FlurryMid = 2, FlurryNear = 3, FlurryMid2 = 4, FlurryEnd = 5;",
+        "\t\tpublic const int BurstThrust = 2, IntroRoar = 6;",
         "\t\t/// <summary>The body's hurtbox (game px): the torso, hood and legs of the standing frames.</summary>",
         "\t\tpublic const int BodyWidth = %d, BodyHeight = %d;" % (bw, bh),
         "\t\t/// <summary>Each frame's fists, the belly's vent and the soul's face (game px from the origin, facing left).</summary>",
@@ -1446,7 +1500,7 @@ def export_all(preview=None):
 
 
 # =============================================================================================================================
-# the small sprites: the soul fire, the shockwave, the eruption, the soul that leaves, the leap's mark, the head icon and the
+# the small sprites: the ghost cog, the fel orb, the rusted cog, the high shockwave, the soul that leaves, the leap's mark, the head icon and the
 # Cultist Flyer (opaque pixel art from the same ramps; flames use a value field cut into bands)
 # =============================================================================================================================
 
@@ -1518,94 +1572,170 @@ def _strip(frames, w, h, path):
     img.save(path)
 
 
-def soul_fire_frames():
-    """A ball of soul flame flying right (16 x 16): a hot core, a flame tail licking back to the left."""
-    out = []
-    for f in range(4):
-        field = {}
-        for y in range(16):
-            for x in range(16):
-                dx, dy = x + 0.5 - 10.5, y + 0.5 - 8.0
-                ball = 1.0 - math.hypot(dx, dy) / 4.6
-                tail = 0.0
-                if x < 11:
-                    t = min(1.0, (10.5 - x) / 9.5)                           # 0 at the ball, 1 at the tail's end
-                    half = 4.2 * (1.0 - t) ** 0.8 + 0.4
-                    wob = 1.3 * math.sin(x * 0.9 + f * 1.6) * t
-                    tail = (1.0 - abs(dy - wob) / half) * (1.0 - t) * 0.85
-                    tail += (_noise(x + f * 2.3, y, 7) - 0.5) * 0.35 * t
-                v = max(ball, tail)
-                if v > 0.0:
-                    field[(x, y)] = v
-        out.append(_bands(field, (0.72, 0.5, 0.3, 0.14, 0.02), (7, 6, 5, 4, 3)))
+COPPER = [(42, 18, 12), (94, 40, 23), (147, 68, 31), (196, 104, 58), (233, 160, 107)]
+
+GHOST_COG_CELL, GHOST_COG_FRAMES = 27, 16       # 54 game px; 16 frames across 90 degrees (4 spokes, 8 teeth: it repeats)
+ORB_CELL, ORB_FRAMES = 48, 4                    # each fel orb size centred in a 96 game px cell, 4 swirl frames
+ORB_SIZES = (12, 14, 16, 18, 21, 24, 27, 30, 34, 38, 42, 46)      # art px across, smallest (just thrown) to largest
+RUST_COG_CELL, RUST_COG_FRAMES = 12, 8          # 24 game px; 8 frames across 45 degrees (8 teeth)
+WAVE_W, WAVE_H = 24, 56                         # the high shockwave (48 x 112 game px)
+
+
+def ghost_cog_frame(angle_deg, cell=GHOST_COG_CELL):
+    """The ghost cog (0.58.0, user: "summoning a ghost cog (like the cultists cog that appears when they worship)"): the
+    cultists' ritual cog (art/cogcultists/make_cog_cultist_art.ritual_cog_frame: 8 teeth, 4 spokes, a hub) at 1.4 times its
+    size, burning in his ghostly soul fire instead of gilt (drawn translucent in code, as the ritual cog is). Lit from the top
+    left; a dark green rim, never black."""
+    c = (cell - 1) * 0.5
+    rad = math.radians(angle_deg)
+    ca, sa = math.cos(rad), math.sin(rad)
+    k = 1.4
+    px = {}
+    for y in range(cell):
+        for x in range(cell):
+            dx, dy = x - c, y - c
+            r = math.hypot(dx, dy)
+            if r > 9.1 * k:
+                continue
+            lx, ly = dx * ca + dy * sa, -dx * sa + dy * ca
+            theta = math.atan2(ly, lx)
+            light = (-0.55 * dx - 0.65 * dy) / max(1.5, r)
+            zone = None
+            if r <= 2.3 * k:
+                zone = "hub"
+            elif 4.4 * k <= r <= 6.5 * k:
+                zone = "ring"
+            elif 6.5 * k < r <= 8.9 * k:
+                if math.cos(8.0 * theta) >= 0.15 + 0.30 * ((r - 6.5 * k) / (2.4 * k)):
+                    zone = "tooth"
+            elif min(abs(lx), abs(ly)) <= 0.92 * k:
+                zone = "spoke"
+            if zone is None:
+                continue
+            if zone == "hub":
+                col = FEL[7] if r <= 1.3 else (FEL[6] if r <= 2.4 else FEL[5])
+            elif zone == "spoke":
+                col = FEL[5] if light > 0.1 else FEL[4]
+            elif zone == "tooth":
+                col = FEL[6] if light > 0.35 else (FEL[5] if light > -0.1 else FEL[4])
+            elif r >= 6.0 * k or r <= 4.8 * k:
+                col = FEL[6] if light > 0.25 else (FEL[5] if light > -0.2 else FEL[3])
+            else:
+                col = FEL[5] if light > 0.2 else (FEL[4] if light > -0.25 else FEL[3])
+            px[(x, y)] = col
+    out = dict(px)
+    for (x, y) in px:                                       # a dark green rim on the outer silhouette
+        for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + ddx, y + ddy)
+            if q not in px and 0 <= q[0] < cell and 0 <= q[1] < cell and math.hypot(q[0] - c, q[1] - c) > 6.5 * k:
+                out[q] = FEL[2]
     return out
+
+
+def ghost_cog_frames():
+    return [ghost_cog_frame(i * 90.0 / GHOST_COG_FRAMES) for i in range(GHOST_COG_FRAMES)]
+
+
+def orb_frame(size, f):
+    """One fel orb (0.58.0, user: "a homming fell energy hadouken that increases in size while it travels"): a round ball of
+    fel energy with a white-hot heart; inside it three arms of fire swirl round the heart (turning a quarter a frame) and its
+    rim licks out in small tongues. A value field cut into bands (the pixel-art skill's fire), centred in an ORB_CELL square."""
+    R = size * 0.5
+    c = ORB_CELL * 0.5
+    field = {}
+    for y in range(ORB_CELL):
+        for x in range(ORB_CELL):
+            dx, dy = x + 0.5 - c, y + 0.5 - c
+            r = math.hypot(dx, dy)
+            if r > R + 2.0:
+                continue
+            a = math.atan2(dy, dx)
+            u = r / max(1.0, R)                                     # 0 at the heart, 1 at the rim
+            edge = 1.0 - u + 0.09 * max(0.0, math.cos(7.0 * a + f * 1.9 + size)) + (_noise(x + f * 4.0, y, 71) - 0.5) * 0.08
+            if edge <= 0.0:
+                continue
+            swirl = math.cos(3.0 * a - u * 3.6 + f * math.pi / 2.0)
+            inner = max(0.0, 1.0 - u * 1.15)                        # the swirl and the heart live inside the rim
+            v = 0.16 + 0.55 * max(0.0, 1.0 - u) ** 1.25 + 0.3 * swirl * inner * (1.0 - inner * 0.5)
+            v += (_noise(x * 1.3 - f * 2.0, y * 1.3 + f * 3.0, 59 + size) - 0.5) * 0.12
+            if u < 0.28:
+                v = max(v, 0.78)                                    # the white-hot heart
+            field[(x, y)] = v
+    return _bands(field, (0.74, 0.56, 0.4, 0.26, 0.0), (7, 6, 5, 4, 3), outline=2)
+
+
+def orb_frames():
+    return [[orb_frame(s, f) for f in range(ORB_FRAMES)] for s in ORB_SIZES]
+
+
+def rust_cog_frame(angle_deg, cell=RUST_COG_CELL):
+    """One of his rusted cogs (0.58.0, user: "a shotgun burst of 6 rusted cogs"): an 8-tooth cog in rusted copper with his
+    soul fire smouldering in its hub, lit from the top left, outlined in the darkest copper."""
+    c = (cell - 1) * 0.5
+    rad = math.radians(angle_deg)
+    ca, sa = math.cos(rad), math.sin(rad)
+    px = {}
+    for y in range(cell):
+        for x in range(cell):
+            dx, dy = x - c, y - c
+            r = math.hypot(dx, dy)
+            if r > 5.7:
+                continue
+            lx, ly = dx * ca + dy * sa, -dx * sa + dy * ca
+            theta = math.atan2(ly, lx)
+            light = (-0.55 * dx - 0.65 * dy) / max(1.2, r)
+            if r <= 1.3:
+                col = FEL[6] if r <= 0.8 else FEL[4]
+            elif r <= 2.0:
+                col = COPPER[1]
+            elif r <= 3.9:
+                col = COPPER[4] if light > 0.45 else (COPPER[3] if light > -0.15 else COPPER[2])
+            elif math.cos(8.0 * theta) >= 0.05 + 0.35 * ((r - 3.9) / 1.8):
+                col = COPPER[3] if light > 0.2 else COPPER[2]
+            else:
+                continue
+            px[(x, y)] = col
+    out = dict(px)
+    for (x, y) in px:
+        for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + ddx, y + ddy)
+            if q not in px and 0 <= q[0] < cell and 0 <= q[1] < cell:
+                out[q] = COPPER[0]
+    return out
+
+
+def rust_cog_frames():
+    return [rust_cog_frame(i * 45.0 / RUST_COG_FRAMES) for i in range(RUST_COG_FRAMES)]
 
 
 def shockwave_frames():
-    """The slam's wave running left (24 x 24): a crest of soul fire, highest at its front, over a rubble base."""
+    """The landing's high shockwave running left (0.58.0, user: "every time he lands from a jump he sends a high shockwave
+    both directions"; 24 x 56): a tall crest of soul fire rising steeply at its front, highest just behind it and falling
+    away in a long tail, its top licking in tongues that change frame to frame, over the rubble it throws up."""
     out = []
+    W, H = WAVE_W, WAVE_H
+    peak = H - 4                                                               # the crest's height above the ground
     for f in range(4):
         field = {}
-        for y in range(24):
-            for x in range(24):
-                front = 1.0 - max(0.0, x - 4) / 19.0                         # the crest leans forward (left)
-                top = 22 - (16.0 * front + 3.0 * math.sin(x * 0.8 + f * 1.7) * front)
-                if y < top or x < 2 or x > 22:
-                    continue
-                v = (y - top) / max(1.0, 22 - top)
-                v = 0.25 + 0.75 * (1.0 - v) * 0.4 + (_noise(x + f * 3.1, y - f * 2.0, 11) - 0.5) * 0.5
-                v += 0.35 * (1.0 - abs(x - 7) / 9.0) * (y > top + 3)
+        for x in range(1, W - 1):
+            if x < 5:
+                h = peak * (0.62 + 0.38 * (x - 1) / 4.0)                       # the steep front
+            else:
+                h = peak * math.exp(-(x - 5) / 10.5)                           # the long tail behind it
+            h += 2.2 * (_noise(x * 1.7, f * 3.0, 67) - 0.5) * (h / peak)       # tongues along the top
+            h = max(3.0, h)
+            top = (H - 1) - h
+            for y in range(int(math.floor(top)), H):
+                depth = (y - top) / max(1.0, h)                                # 0 at the top, 1 at the ground
+                v = 0.22 + 0.5 * (1.0 - depth) * (1.0 - (x - 1) / (W - 2)) + 0.28 * max(0.0, 1.0 - abs(x - 4) / 7.0) * depth
+                v += (_noise(x * 1.3 + f * 2.7, y * 0.55 - f * 5.0, 61) - 0.5) * 0.32
                 field[(x, y)] = v
-        px = _bands(field, (0.85, 0.62, 0.42, 0.2, 0.0), (7, 6, 5, 4, 3))
-        for x in range(2, 23):                                               # the broken stone it throws up
-            for y in (21, 22, 23):
-                if (x * 7 + y * 3 + f) % 5 != 0 or y == 23:
-                    k = 2 + ((x + y + f) % 3)
-                    px[(x, y)] = STEEL[k] if y < 23 else STEEL[1]
-        for x in range(2, 23):
-            px[(x, 23)] = STEEL[1]
-        out.append(px)
-    return out
-
-
-def eruption_frames():
-    """Soul fire from the ground (16 x 56): a glowing crack (2), the burst (4), the gutter (2)."""
-    out = []
-    H = 56
-    for f in range(8):
-        px = {}
-        if f < 2:                                                            # the crack: rubble and a glowing seam
-            for x in range(2, 14):
-                for y in range(H - 4, H):
-                    px[(x, y)] = STEEL[2 + (x + y) % 2] if y > H - 3 else STEEL[3]
-            for x in range(4, 12):
-                px[(x, H - 3)] = FEL[6 if f == 1 and 6 <= x <= 9 else 5]
-                if 6 <= x <= 9:
-                    px[(x, H - 4)] = FEL[4 if f == 0 else 5]
-            for (x, y) in ((5, H - 6), (10, H - 7), (8, H - 9 + f)):
-                px[(x, y)] = FEL[5]
-                px[(x, y + 1)] = FEL[3]
-            out.append(px)
-            continue
-        height = {2: 26, 3: 54, 4: 54, 5: 50, 6: 30, 7: 12}[f]
-        hot = f in (3, 4)
-        field = {}
-        for y in range(H - height, H):
-            for x in range(16):
-                t = (H - y) / height                                         # 0 at the ground, 1 at the top
-                half = 7.0 * (1.0 - 0.55 * t) + 1.2 * math.sin(y * 0.5 + f * 2.0)
-                d = abs(x + 0.5 - 8.0) / max(0.8, half)
-                if d > 1.0:
-                    continue
-                v = (1.0 - d) * (1.0 - 0.6 * t) + (_noise(x, y + f * 5.0, 23) - 0.5) * 0.5
-                if f >= 6:
-                    v -= 0.25
-                field[(x, y)] = v + (0.15 if hot else 0.0)
-        px = _bands(field, (0.7, 0.5, 0.3, 0.12, -0.05), (7, 6, 5, 4, 3))
-        for x in range(1, 15):                                               # its foot in the broken ground
+        px = _bands(field, (0.74, 0.56, 0.38, 0.2, -1.0), (7, 6, 5, 4, 3))
+        for x in range(1, W - 1):                                              # the broken stone at its foot
+            for y in (H - 4, H - 3, H - 2):
+                if (x * 7 + y * 3 + f) % 5 != 0 and (x, y) in px:
+                    px[(x, y)] = STEEL[2 + ((x + y + f) % 3)]
             px[(x, H - 1)] = STEEL[1]
-            if x % 3 != 1:
-                px[(x, H - 2)] = STEEL[3]
         out.append(px)
     return out
 
@@ -1704,6 +1834,19 @@ def flyer_icon():
     return px, len(paper[0]), len(paper)
 
 
+def _grid(rows, w, h, path):
+    """Rows of frames (dicts of 1x pixels): a row a size, a column a frame, 1 art px (2 game px) apart, exported 2x."""
+    cols = len(rows[0])
+    img = Image.new("RGBA", (cols * (w + 1) * 2 - 2, len(rows) * (h + 1) * 2 - 2), (0, 0, 0, 0))
+    for r, row in enumerate(rows):
+        for c, f in enumerate(row):
+            for (x, y), col in f.items():
+                if 0 <= x < w and 0 <= y < h:
+                    X, Y = (c * (w + 1) + x) * 2, (r * (h + 1) + y) * 2
+                    img.paste(tuple(col) + (255,), (X, Y, X + 2, Y + 2))
+    img.save(path)
+
+
 def _single(px, w, h, path):
     img = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
     for (x, y), c in px.items():
@@ -1717,9 +1860,10 @@ def export_extras():
     items = os.path.join(OUT, "Items")
     os.makedirs(proj, exist_ok=True)
     os.makedirs(items, exist_ok=True)
-    _strip(soul_fire_frames(), 16, 16, os.path.join(proj, "HoracioSoulFire.png"))
-    _strip(shockwave_frames(), 24, 24, os.path.join(proj, "HoracioShockwave.png"))
-    _strip(eruption_frames(), 16, 56, os.path.join(proj, "HoracioEruption.png"))
+    _strip(ghost_cog_frames(), GHOST_COG_CELL, GHOST_COG_CELL, os.path.join(proj, "HoracioGhostCog.png"))
+    _grid(orb_frames(), ORB_CELL, ORB_CELL, os.path.join(proj, "HoracioFelOrb.png"))
+    _strip(rust_cog_frames(), RUST_COG_CELL, RUST_COG_CELL, os.path.join(proj, "HoracioRustedCog.png"))
+    _strip(shockwave_frames(), WAVE_W, WAVE_H, os.path.join(proj, "HoracioShockwave.png"))
     _strip(soul_frames(), 16, 24, os.path.join(OUT, "HoracioSoul.png"))
     _strip(mark_frames(), 32, 10, os.path.join(OUT, "HoracioMark.png"))
     px, w, h = head_icon()

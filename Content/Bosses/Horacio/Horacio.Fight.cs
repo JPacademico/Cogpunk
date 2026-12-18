@@ -11,171 +11,101 @@ using R = Cogpunk.Content.Bosses.Horacio.HoracioRigData;
 namespace Cogpunk.Content.Bosses.Horacio
 {
 	/// <summary>
-	/// Horacio's fight. Every side runs the same code from the synced state (the phase, its timer, the sub-step and its timer, the
-	/// target, his facing); only the server decides (the next attack, the leap's landing, the charge's side, spawning shots) and
-	/// sends it (<c>netUpdate</c>). The attacks' timelines are shared with the drawing (<see cref="ComboAt"/>, <see cref="SlamFrameAt"/>),
-	/// so a fist hurts exactly while the art strikes.
+	/// Horacio's fight (0.58.0 remake). Every side runs the same code from the synced state (the phase, its timer, the sub-step
+	/// and its timer, the target, his facing, the held player); only the server decides (the next attack, the leap's arc, a grab,
+	/// spawning shots and ghost cogs) and sends it (<c>netUpdate</c>). The attacks' timelines are shared with the drawing, so a
+	/// fist hurts exactly while the art strikes and a shot leaves the hand that throws it.
 	/// </summary>
 	public partial class Horacio
 	{
 		private enum Attack : byte
 		{
-			Combo,
-			Slam,
 			Leap,
-			Charge,
-			Breath,
+			Hadouken,
+			DashPunch,
+			Burst,
+			Flurry,
 		}
 
-		// --- shared timelines ---
+		// --- shared timelines (frame lengths in ticks; the drawing reads the same arrays) ---
 
-		private int Punches => rage ? 4 : 3;                                           // jab, jab, haymaker (+ a second haymaker)
+		private static readonly int[] SummonLens = { 10, 10, 14, 18, 8, 12 };   // lift, rise, high, hold, sweep, settle
+		private const int SummonCogTick = 34;                                       // the cog takes shape over the raised hand
+		private static readonly int[] OrbLens = { 10, 30, 4, 6, 18, 14 };        // draw, charge, push, thrust, hold, recover
+		private const int OrbThrowTick = 44;
+		private const int OrbChargeStart = 10;
+		private static readonly int[] BurstLens = { 14, 16, 6, 18, 12, 12 };     // rear, deep, thrust, hold, back, back2
+		private const int BurstFireTick = 30;
+		private static readonly int[] GrabSlamLens = { 12, 5, 6, 16, 10, 12 };   // overhead, swing, impact, hold, rise, recover
+		private const int GrabImpactTick = 17;
+		private static readonly int[] LandLens = { 6, 14, 10, 12 };              // impact, hold, rise, recover
 
-		private static bool IsHook(int punch) => punch >= 2;
+		private static int Total(int[] lens) {
+			int sum = 0;
+			for (int i = 0; i < lens.Length; i++) {
+				sum += lens[i];
+			}
+			return sum;
+		}
 
-		private int ComboTicks => ComboGuard + 2 * JabTicks + (Punches - 2) * HookTicks;
+		private static int FlurryTicks => FlurryGuardTicks + FlurryPunches * FlurryEvery + FlurryEndTicks;
 
-		/// <summary>The combo at tick <paramref name="t"/>: the punch (-1 the guard, <see cref="Punches"/> done) and the tick into it.</summary>
-		private void ComboAt(int t, out int punch, out int local) {
-			local = t - ComboGuard;
+		/// <summary>The flurry at tick <paramref name="t"/>: the punch (-1 the guard, <see cref="FlurryPunches"/> the end) and the
+		/// tick into it.</summary>
+		private static void FlurryAt(int t, out int punch, out int local) {
+			local = t - FlurryGuardTicks;
 			if (local < 0) {
 				punch = -1;
 				return;
 			}
-			for (punch = 0; punch < Punches; punch++) {
-				int len = IsHook(punch) ? HookTicks : JabTicks;
-				if (local < len) {
-					return;
-				}
-				local -= len;
-			}
+			punch = Math.Min(FlurryPunches, local / FlurryEvery);
+			local -= punch * FlurryEvery;
 		}
 
-		/// <summary>The jab's frame (in its sequence) and whether its fist hurts, <paramref name="local"/> ticks into it.</summary>
-		private static int JabFrame(int local, out bool active) {
-			active = false;
-			if (local < JabWind) {
+		/// <summary>The dash punches' parts: <c>0</c> the coil, <c>1</c> the run, <c>2</c> the pause after it.</summary>
+		private int DashPart(out int local) {
+			int t = (int)SubTimer;
+			if (t < DashCoil) {
+				local = t;
+				return 0;
+			}
+			if (t < DashCoil + DashRun) {
+				local = t - DashCoil;
 				return 1;
 			}
-			local -= JabWind;
-			if (local < JabStrike) {
-				active = true;
-				return R.JabStrike;
-			}
-			local -= JabStrike;
-			if (local < JabHold) {
-				active = true;
-				return 3;
-			}
-			local -= JabHold;
-			return local < JabRecoil ? 4 : 5;
+			local = t - DashCoil - DashRun;
+			return 2;
 		}
 
-		private static int HookFrame(int local, out bool active) {
-			active = false;
-			int[] lens = HookLens;
-			for (int f = 0; f < lens.Length; f++) {
-				if (local < lens[f]) {
-					active = f == 2 || f == R.HookStrike;
-					return f;
-				}
-				local -= lens[f];
-			}
-			return lens.Length - 1;
-		}
+		private bool DashFar => (int)Step % 2 == 0;                                // far fist, then near, then far
 
-		private static readonly int[] HookLens = { HookCock, HookDeep, HookSwing, HookStrike, HookFollow, HookBack, HookBack2 };
-
-		private static int SlamImpactTick => SlamCrouch + SlamRaise + SlamApex + SlamSwing;
-		private static int SlamTicks => SlamImpactTick + SlamImpact + SlamHold + SlamRise + SlamRecover;
-
-		/// <summary>The slam's frame <paramref name="t"/> ticks in (its sequence: crouch, raise, apex, swing, impact, hold, rise,
-		/// recover).</summary>
-		private static int SlamFrameAt(int t) {
-			int[] lens = SlamLens;
-			for (int f = 0; f < lens.Length; f++) {
-				if (t < lens[f]) {
-					return f;
-				}
-				t -= lens[f];
-			}
-			return lens.Length - 1;
-		}
-
-		private static readonly int[] SlamLens = { SlamCrouch, SlamRaise, SlamApex, SlamSwing, SlamImpact, SlamHold, SlamRise, SlamRecover };
-
-		/// <summary>The landing's frames after a leap (the slam's impact onwards), <paramref name="t"/> ticks after touching down.</summary>
-		private static int LandFrameAt(int t) => SlamFrameAt(SlamImpactTick + t);
-
-		private static int LandTicks => SlamImpact + SlamHold + SlamRise + SlamRecover;
-
-		private static int BreathThrustTick => BreathRear + BreathDeep;
-		private static int BreathTicks => BreathThrustTick + BreathThrust + BreathHold + BreathBack + BreathBack2;
-		private static readonly int[] BreathLens = { BreathRear, BreathDeep, BreathThrust, BreathHold, BreathBack, BreathBack2 };
-
-		private static int RageTicks => RageGather + RageRoar + RageSettle;
-
-		/// <summary>True while the haymaker's fist is in its strike window (its knockback, every side).</summary>
-		private bool HookActive {
-			get {
-				if (CurrentPhase != Phase.Combo) {
-					return false;
-				}
-				ComboAt((int)Timer, out int punch, out int local);
-				if (punch < 0 || punch >= Punches || !IsHook(punch)) {
-					return false;
-				}
-				HookFrame(local, out bool active);
-				return active;
-			}
-		}
-
-		/// <summary>The shoulder charge's run (contact hits harder).</summary>
-		private bool Charging => CurrentPhase == Phase.Charge && Step == 1;
-
-		/// <summary>The box that hurts beyond his body this tick (a fist in its strike window, the slam's fists on the ground) and its
-		/// Expert damage, from the rig's points of the frame being drawn.</summary>
+		/// <summary>The box that hurts beyond his body this tick (a dash's lunging fist, a flurry punch) and its Expert damage,
+		/// from the rig's points of the frame being drawn.</summary>
 		private bool TryStrikeBox(out Rectangle box, out int damage) {
 			box = Rectangle.Empty;
 			damage = 0;
-			int t = (int)Timer;
 			switch (CurrentPhase) {
-				case Phase.Combo: {
-					ComboAt(t, out int punch, out int local);
-					if (punch < 0 || punch >= Punches) {
+				case Phase.DashPunch: {
+					if (DashPart(out _) != 1) {
 						return false;
 					}
-					if (IsHook(punch)) {
-						int f = HookFrame(local, out bool active);
-						if (!active) {
-							return false;
-						}
-						box = BoxAt(R.NearFistX, R.NearFistY, R.Hook + f, HookFistW, HookFistH);
-						damage = HookDamage;
-						return true;
-					}
-					int jf = JabFrame(local, out bool jabActive);
-					if (!jabActive) {
-						return false;
-					}
-					box = BoxAt(R.FarFistX, R.FarFistY, R.Jab + jf, JabFistW, JabFistH);
-					damage = JabDamage;
+					bool far = DashFar;
+					int frame = R.DashPunch + (far ? R.DashLungeFar : R.DashLungeNear);
+					box = far ? BoxAt(R.FarFistX, R.FarFistY, frame, DashFistW, DashFistH) : BoxAt(R.NearFistX, R.NearFistY, frame, DashFistW, DashFistH);
+					damage = DashPunchDamage;
 					return true;
 				}
-				case Phase.Slam:
-					if (t < SlamImpactTick || t >= SlamImpactTick + SlamImpact) {
+				case Phase.Flurry: {
+					FlurryAt((int)Timer, out int punch, out int local);
+					if (punch < 0 || punch >= FlurryPunches || local >= FlurryOut) {
 						return false;
 					}
-					box = ImpactBox(R.Slam + R.SlamImpact);
-					damage = SlamDamage;
+					bool far = punch % 2 == 0;
+					int frame = R.Flurry + (far ? R.FlurryFar : R.FlurryNear);
+					box = far ? BoxAt(R.FarFistX, R.FarFistY, frame, FlurryFistW, FlurryFistH) : BoxAt(R.NearFistX, R.NearFistY, frame, FlurryFistW, FlurryFistH);
+					damage = FlurryFistDamage;
 					return true;
-				case Phase.Leap:
-					if (Step != 2 || SubTimer >= SlamImpact) {
-						return false;
-					}
-					box = ImpactBox(R.Slam + R.SlamImpact);
-					damage = SlamDamage;
-					return true;
+				}
 			}
 			return false;
 		}
@@ -188,27 +118,26 @@ namespace Cogpunk.Content.Bosses.Horacio
 			return new Rectangle((int)(p.X - w * 0.5f), (int)(p.Y - h * 0.5f), w, h);
 		}
 
-		private Rectangle ImpactBox(int frame) {
-			frame = Math.Clamp(frame, 0, R.Frames - 1);
-			Vector2 a = RigPoint(R.FarFistX[frame], R.FarFistY[frame]), b = RigPoint(R.NearFistX[frame], R.NearFistY[frame]);
-			Vector2 mid = (a + b) * 0.5f;
-			return new Rectangle((int)(mid.X - ImpactW * 0.5f), (int)(mid.Y - ImpactH * 0.5f), ImpactW, ImpactH);
-		}
-
 		/// <summary>A rig point (game px from the origin, facing left) in the world, for his facing.</summary>
 		private Vector2 RigPoint(int x, int y) => NPC.Bottom + new Vector2(x * -NPC.direction, y);
 
-		// --- the intro ---
+		/// <summary>The middle of both fists in <paramref name="frame"/> (the hands that hold, throw or cup), in the world.</summary>
+		private Vector2 HandsAt(int frame) {
+			frame = Math.Clamp(frame, 0, R.Frames - 1);
+			return (RigPoint(R.FarFistX[frame], R.FarFistY[frame]) + RigPoint(R.NearFistX[frame], R.NearFistY[frame])) * 0.5f;
+		}
+
+		// --- the intro: it ends in the first ghost cog's summoning (user: "first he must allways start by summoning a ghost cog") ---
 
 		private void RunIntro() {
 			NPC.velocity.X = 0f;
 			NPC.noGravity = false;
 			if (IsAuthority && Timer >= IntroTicks) {
-				EndAttack(DowntimeTicks);
+				StartSummon();
 			}
 		}
 
-		// --- between attacks: the heavy walk ---
+		// --- between attacks: the run at his target ---
 
 		private void RunIdle() {
 			NPC.noGravity = false;
@@ -225,10 +154,9 @@ namespace Cogpunk.Content.Bosses.Horacio
 					return;
 				}
 				noTarget = 0;
-				if (rage && !roared) {
-					roared = true;
-					NPC.velocity.X = 0f;
-					ChangeState((int)Phase.Rage);
+				CountCogs();
+				if (Grounded && cogsSummoned < CogsDue()) {
+					StartSummon();                                           // another 20% of his life gone (or a cog lost)
 					return;
 				}
 			}
@@ -241,14 +169,13 @@ namespace Cogpunk.Content.Bosses.Horacio
 				Face(target.Center.X);
 			}
 			float dx = target.Center.X - NPC.Center.X;
-			float speed = rage ? RageWalkSpeed : WalkSpeed;
-			float want = Math.Abs(dx) > KeepClose ? NPC.direction * speed : 0f;
-			NPC.velocity.X += Math.Clamp(want - NPC.velocity.X, -WalkAccel, WalkAccel);
+			float want = Math.Abs(dx) > ChaseDeadZone ? NPC.direction * RunSpeed : 0f;
+			NPC.velocity.X += Math.Clamp(want - NPC.velocity.X, -RunAccel, RunAccel);
 			Climb(want != 0f);
 			if (!IsAuthority) {
 				return;
 			}
-			if (want != 0f && Math.Abs(NPC.velocity.X) < 0.3f && Grounded) {
+			if (want != 0f && Math.Abs(NPC.velocity.X) < 0.4f && Grounded) {
 				if (++stuck >= StuckTicks) {
 					forceLeap = true;
 				}
@@ -304,18 +231,19 @@ namespace Cogpunk.Content.Bosses.Horacio
 			NPC.spriteDirection = NPC.direction;
 		}
 
-		/// <summary>Server: the next attack, weighted by the range to the target, never the last one (the boss rules: retarget each
-		/// attack, never the same attack twice in a row).</summary>
+		/// <summary>Server: the next attack, weighted by where the target is, never the last one (the boss rules: retarget each
+		/// attack, never the same attack twice in a row). An airborne or high target draws the grabbing leap.</summary>
 		private void PickAttack(Player target) {
 			float dx = Math.Abs(target.Center.X - NPC.Center.X) / 16f;
 			float above = (NPC.Bottom.Y - target.Bottom.Y) / 16f;
+			bool airborne = target.velocity.Y != 0f || above > 3f;
 			Span<float> w = stackalloc float[5];
-			w[(int)Attack.Combo] = dx <= 8f && above < 4f ? 3f : 0f;
-			w[(int)Attack.Slam] = dx <= 12f ? 2f : 0.5f;
-			w[(int)Attack.Leap] = dx > 8f || above >= 4f ? 2f : 0.6f;
-			w[(int)Attack.Charge] = dx >= 6f && dx <= 45f && Math.Abs(above) < 5f ? 2f : 0f;
-			w[(int)Attack.Breath] = 1.5f;
-			if (forceLeap || above > 10f || dx > 45f) {
+			w[(int)Attack.Leap] = 1.1f + (airborne && dx < 34f ? 2.6f : 0f) + (dx > 30f ? 1.2f : 0f);
+			w[(int)Attack.Hadouken] = dx > 6f ? 1.6f : 0.6f;
+			w[(int)Attack.DashPunch] = dx >= 5f && dx <= 40f && Math.Abs(above) < 6f ? 1.7f : 0.2f;
+			w[(int)Attack.Burst] = dx <= 18f ? 1.6f : 0.4f;
+			w[(int)Attack.Flurry] = dx <= 26f ? 1.4f : 0.5f;
+			if (forceLeap || above > 10f || dx > 50f) {
 				w.Clear();
 				w[(int)Attack.Leap] = 1f;
 			}
@@ -329,7 +257,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 				if (sum0 <= 0f) {
 					w[lastAttack] = keep;                          // nothing else fits: better the same than nothing
 					if (keep <= 0f) {
-						w[(int)Attack.Breath] = 1f;
+						w[(int)Attack.Hadouken] = 1f;
 					}
 				}
 			}
@@ -338,7 +266,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 				sum += w[i];
 			}
 			float roll = Main.rand.NextFloat(sum);
-			int pick = (int)Attack.Breath;
+			int pick = (int)Attack.Hadouken;
 			for (int i = 0; i < w.Length; i++) {
 				if (w[i] <= 0f) {
 					continue;
@@ -356,113 +284,124 @@ namespace Cogpunk.Content.Bosses.Horacio
 			Step = 0f;
 			SubTimer = 0f;
 			switch ((Attack)pick) {
-				case Attack.Combo:
-					ChangeState((int)Phase.Combo);
-					break;
-				case Attack.Slam:
-					ChangeState((int)Phase.Slam);
-					break;
 				case Attack.Leap:
-					leapLanding = FloorUnder(target.Bottom);
+					leapLanding = PredictLanding(target);
 					ChangeState((int)Phase.Leap);
 					break;
-				case Attack.Charge:
-					chargeDir = (sbyte)(target.Center.X >= NPC.Center.X ? 1 : -1);
-					ChangeState((int)Phase.Charge);
+				case Attack.DashPunch:
+					ChangeState((int)Phase.DashPunch);
+					break;
+				case Attack.Burst:
+					ChangeState((int)Phase.Burst);
+					break;
+				case Attack.Flurry:
+					ChangeState((int)Phase.Flurry);
 					break;
 				default:
-					ChangeState((int)Phase.Breath);
+					ChangeState((int)Phase.Hadouken);
 					break;
 			}
 		}
 
-		/// <summary>Server: back to the walk with <paramref name="pause"/> ticks before the next attack (shorter in his rage).</summary>
+		/// <summary>Server: back to the run with <paramref name="pause"/> ticks before the next attack.</summary>
 		private void EndAttack(int pause) {
 			if (!IsAuthority) {
 				return;
 			}
-			downtime = rage ? Math.Min(pause, RageDowntimeTicks) : pause;
+			downtime = pause;
 			NPC.noGravity = false;
 			Step = 0f;
 			SubTimer = 0f;
 			ChangeState((int)Phase.Idle);
 		}
 
-		// --- 1: the combo ---
+		// --- 1: the ghost cogs ---
 
-		private void RunCombo() {
-			int t = (int)Timer;
-			ComboAt(t, out int punch, out int local);
-			if (punch >= Punches) {
-				EndAttack(DowntimeTicks);
+		/// <summary>How many ghost cogs he should have: one, and another for each 20% of his life lost (user: "every time the boss
+		/// loses 20% health another ghost cog appears"), five at most.</summary>
+		private int CogsDue() {
+			float lost = 1f - NPC.life / (float)Math.Max(1, NPC.lifeMax);
+			return Math.Clamp(1 + (int)(lost / CogLifeStep + 0.0001f), 1, MaxGhostCogs);
+		}
+
+		/// <summary>Server, every <see cref="CogCountEvery"/> ticks of the run: a cog that is gone (cut by a weapon skill, or the
+		/// projectile array full when it was due) is summoned again.</summary>
+		private void CountCogs() {
+			if (++cogCount < CogCountEvery) {
 				return;
 			}
-			if (IsAuthority && local == 0 && punch >= 0 && TargetPlayer != null) {
-				Face(TargetPlayer.Center.X);                      // each punch turns to the target (co-op: it may have moved)
-			}
-			bool lunging = false;
-			float lunge = 0f;
-			if (punch >= 0) {
-				if (IsHook(punch)) {
-					int f = HookFrame(local, out _);
-					lunging = f == 2 || f == 3;
-					lunge = HookLunge;
-				}
-				else {
-					JabFrame(local, out bool active);
-					lunging = active;
-					lunge = JabLunge;
-				}
-			}
-			if (lunging) {
-				NPC.velocity.X = NPC.direction * lunge;
-			}
-			else {
-				Brake(0.75f);
-			}
-			NPC.noGravity = false;
-		}
-
-		// --- 2: the slam ---
-
-		private void RunSlam() {
-			Brake(0.8f);
-			int t = (int)Timer;
-			if (IsAuthority && t == SlamImpactTick) {
-				Impact(R.Slam + R.SlamImpact);
-			}
-			if (IsAuthority && t >= SlamTicks) {
-				EndAttack(DowntimeTicks);
+			cogCount = 0;
+			int living = LivingCogs(out _);
+			if (living < cogsSummoned) {
+				cogsSummoned = (byte)living;
+				NPC.netUpdate = true;
 			}
 		}
 
-		/// <summary>Server: the fists hit the ground: a shockwave each way along it, and in his rage soul fire
-		/// erupting along the ground towards the target.</summary>
-		private void Impact(int frame) {
-			Vector2 a = RigPoint(R.FarFistX[frame], R.FarFistY[frame]), b = RigPoint(R.NearFistX[frame], R.NearFistY[frame]);
-			Vector2 at = new((a.X + b.X) * 0.5f, NPC.Bottom.Y);
+		/// <summary>His ghost cogs alive, and the slots they hold (bit k: slot k taken). A bounded scan of the projectile array.</summary>
+		private int LivingCogs(out int slots) {
+			slots = 0;
+			int living = 0;
+			int type = ModContent.ProjectileType<HoracioGhostCog>();
+			foreach (Projectile p in Main.ActiveProjectiles) {
+				if (p.type == type && (int)p.ai[0] == NPC.whoAmI && p.ModProjectile is HoracioGhostCog cog && !cog.Fading) {
+					living++;
+					slots |= 1 << Math.Clamp(cog.Slot, 0, MaxGhostCogs - 1);
+				}
+			}
+			return living;
+		}
+
+		private void StartSummon() {
 			if (!IsAuthority) {
 				return;
 			}
-			int damage = ExpertStats.HostileProjectile(NPC, ShockwaveDamage);
-			int type = ModContent.ProjectileType<HoracioShockwave>();
-			for (int side = -1; side <= 1; side += 2) {
-				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), at + new Vector2(side * 10f, -HoracioShockwave.Height * 0.5f),
-					new Vector2(side * ShockwaveSpeed, 0f), type, damage, 3f, out _);
+			Player target = TargetPlayer;
+			if (target != null) {
+				Face(target.Center.X);
 			}
-			if (rage && TargetPlayer != null) {
-				int toward = TargetPlayer.Center.X >= at.X ? 1 : -1;
-				int eType = ModContent.ProjectileType<HoracioEruption>();
-				int eDamage = ExpertStats.HostileProjectile(NPC, EruptionDamage);
-				for (int k = 1; k <= Eruptions; k++) {
-					Vector2 spot = FloorUnder(at + new Vector2(toward * k * EruptionSpacing * 16f, -8f));
-					SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), spot - new Vector2(0f, HoracioEruption.Height * 0.5f), Vector2.Zero,
-						eType, eDamage, 2f, out _, ai1: (k - 1) * EruptionEvery);
-				}
+			NPC.velocity.X = 0f;
+			Step = 0f;
+			SubTimer = 0f;
+			ChangeState((int)Phase.Summon);
+		}
+
+		private void RunSummon() {
+			Brake(0.75f);
+			NPC.noGravity = false;
+			int t = (int)Timer;
+			if (IsAuthority && t == SummonCogTick) {
+				SpawnGhostCog();
+			}
+			if (IsAuthority && t >= Total(SummonLens)) {
+				EndAttack(DowntimeTicks / 2);
 			}
 		}
 
-		// --- 3: the leaping slam ---
+		/// <summary>Server: the ghost cog takes shape above his raised hand, in the first free slot round him.</summary>
+		private void SpawnGhostCog() {
+			int living = LivingCogs(out int slots);
+			if (living >= MaxGhostCogs) {
+				cogsSummoned = (byte)living;
+				return;
+			}
+			int slot = 0;
+			while (slot < MaxGhostCogs - 1 && (slots & (1 << slot)) != 0) {
+				slot++;
+			}
+			int frame = R.Summon + R.SummonHold;
+			Vector2 at = RigPoint(R.NearFistX[frame], R.NearFistY[frame]) - new Vector2(0f, CogRise);
+			int damage = ExpertStats.HostileProjectile(NPC, GhostCogDamage);
+			if (SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), at, Vector2.Zero, ModContent.ProjectileType<HoracioGhostCog>(), damage, 3f,
+				out Projectile cog, ai0: NPC.whoAmI, ai1: 0f, ai2: -1f, critical: true) && cog.ModProjectile is HoracioGhostCog ghost) {
+				ghost.Slot = slot;
+				cog.netUpdate = true;
+			}
+			cogsSummoned = (byte)Math.Min(MaxGhostCogs, living + 1);
+			NPC.netUpdate = true;
+		}
+
+		// --- 2: the leap that grabs, the slam of a held player, the landing's shockwaves ---
 
 		private void RunLeap() {
 			SubTimer++;
@@ -477,56 +416,159 @@ namespace Cogpunk.Content.Bosses.Horacio
 				case 1: {                                                 // the flight: his own gravity, so every side flies the same arc
 					NPC.noGravity = true;
 					// landed: he was falling last tick and the tiles stopped him (a ceiling stops him rising: that is no landing)
-					bool landed = SubTimer > LeapLaunch && NPC.velocity.Y == 0f && leapFall > 0f;
+					bool landed = SubTimer > LeapLaunchTicks && NPC.velocity.Y == 0f && leapFall > 0f;
 					NPC.velocity.Y = Math.Min(NPC.velocity.Y + LeapGravity, LeapMaxFall);
 					leapFall = NPC.velocity.Y;
-					if (IsAuthority && (landed || SubTimer >= LeapMaxAir)) {
+					if (!IsAuthority) {
+						break;
+					}
+					CheckGrab();
+					if (grabbed == NoGrab && SubTimer >= LeapLaunchTicks && NPC.velocity.Y < 5f) {
+						TryGrab();
+					}
+					if (landed || SubTimer >= LeapMaxAir) {
 						Land();
 					}
 					break;
 				}
-				default:                                                  // the landing: the slam's impact onwards
+				case 2: {                                                 // the slam: the held player into the ground before him
+					NPC.noGravity = false;
+					Brake(0.6f);
+					if (!IsAuthority) {
+						break;
+					}
+					CheckGrab();
+					if (SubTimer == GrabImpactTick + 2) {
+						ReleaseGrab();                                    // the held player's own client has struck itself by now
+					}
+					if (SubTimer >= Total(GrabSlamLens)) {
+						ReleaseGrab();
+						EndAttack(DowntimeTicks);
+					}
+					break;
+				}
+				default:                                                  // the landing without a catch
 					NPC.noGravity = false;
 					Brake(0.7f);
-					if (IsAuthority && SubTimer == 1) {
-						Impact(R.Slam + R.SlamImpact);
-					}
-					if (IsAuthority && SubTimer >= LandTicks) {
+					if (IsAuthority && SubTimer >= Total(LandLens)) {
 						EndAttack(DowntimeTicks);
 					}
 					break;
 			}
 		}
 
-		/// <summary>Server: the jump that lands on the marked spot: a flight of 36-60 ticks under <see cref="LeapGravity"/>.</summary>
+		/// <summary>His hands in the reach frame, from his bottom (world offset for his facing).</summary>
+		private Vector2 ReachOffset() {
+			int frame = R.Grab + R.GrabReach;
+			return HandsAt(frame) - NPC.Bottom;
+		}
+
+		/// <summary>Server: the jump at the target: an arc that brings his reaching hands to where the target is now in
+		/// 20-44 ticks under <see cref="LeapGravity"/> (user: "jumps to grab them in the air").</summary>
 		private void Launch() {
-			Vector2 from = NPC.Bottom;
-			Vector2 to = MathSafety.IsFinite(leapLanding) ? leapLanding : from;
+			Player target = TargetPlayer;
+			Vector2 from = NPC.Bottom + ReachOffset();
+			Vector2 to = target != null ? target.Center : from + new Vector2(NPC.direction * 160f, -80f);
+			if (target != null) {
+				Face(target.Center.X);
+				from = NPC.Bottom + ReachOffset();
+			}
 			float dx = to.X - from.X;
 			float dy = to.Y - from.Y;                                        // down is positive
-			int flight = Math.Clamp((int)(Math.Abs(dx) / 7f), LeapMinFlight, LeapMaxFlight);
+			int flight = Math.Clamp((int)(Math.Abs(dx) / 9f) + 14, LeapMinFlight, LeapMaxFlight);
 			float vx = Math.Clamp(dx / flight, -LeapMaxSpeedX, LeapMaxSpeedX);
 			float vy = (dy - 0.5f * LeapGravity * flight * flight) / flight;
 			vy = Math.Clamp(vy, -18f, -6f);
 			NPC.velocity = new Vector2(vx, vy);
 			NPC.noGravity = true;
 			leapFall = vy;
-			Face(to.X);
+			leapLanding = Landing(NPC.Bottom, NPC.velocity);
 			Step = 1f;
 			SubTimer = 0f;
 			NPC.netUpdate = true;
 		}
 
+		/// <summary>Where an arc from <paramref name="bottom"/> at <paramref name="v"/> comes down to the height it left (the
+		/// telegraph's mark, then its floor).</summary>
+		private Vector2 Landing(Vector2 bottom, Vector2 v) {
+			float t = Math.Max(1f, -2f * v.Y / LeapGravity);
+			return FloorUnder(bottom + new Vector2(v.X * t, -8f));
+		}
+
+		/// <summary>The landing mark while he crouches: the arc he would jump at the target now.</summary>
+		private Vector2 PredictLanding(Player target) {
+			Vector2 from = NPC.Bottom + ReachOffset();
+			float dx = target.Center.X - from.X;
+			float dy = target.Center.Y - from.Y;
+			int flight = Math.Clamp((int)(Math.Abs(dx) / 9f) + 14, LeapMinFlight, LeapMaxFlight);
+			float vx = Math.Clamp(dx / flight, -LeapMaxSpeedX, LeapMaxSpeedX);
+			float vy = Math.Clamp((dy - 0.5f * LeapGravity * flight * flight) / flight, -18f, -6f);
+			return Landing(NPC.Bottom, new Vector2(vx, vy));
+		}
+
+		/// <summary>Server: the box round his reaching hands this tick (a frame of the reach, the grab's art).</summary>
+		private Rectangle GrabBox() {
+			Vector2 hands = HandsAt(R.Grab + R.GrabReach);
+			return new Rectangle((int)(hands.X - GrabBoxW * 0.5f), (int)(hands.Y - GrabBoxH * 0.5f), GrabBoxW, GrabBoxH);
+		}
+
+		/// <summary>Server: the first living player inside his reaching hands is caught (its own client pins itself to them:
+		/// <see cref="HoracioGrabPlayer"/>).</summary>
+		private void TryGrab() {
+			Rectangle box = GrabBox();
+			foreach (Player p in Main.ActivePlayers) {
+				if (p.dead || p.whoAmI >= Main.maxPlayers || !box.Intersects(p.Hitbox)) {
+					continue;
+				}
+				grabbed = (byte)p.whoAmI;
+				grabbedAt = (byte)Math.Clamp((int)SubTimer, 0, 255);
+				NPC.netUpdate = true;
+				return;
+			}
+		}
+
+		/// <summary>Server: a held player who died or left is let go.</summary>
+		private void CheckGrab() {
+			if (grabbed == NoGrab) {
+				return;
+			}
+			Player p = Main.player[grabbed];
+			if (!p.active || p.dead) {
+				ReleaseGrab();
+			}
+		}
+
+		private void ReleaseGrab() {
+			if (grabbed == NoGrab) {
+				return;
+			}
+			grabbed = NoGrab;
+			if (IsAuthority) {
+				NPC.netUpdate = true;
+			}
+		}
+
+		/// <summary>Server: he lands. A high shockwave runs each way from his feet (user: "every time he lands from a jump he sends a
+		/// high shockwave both directions"); a held player is slammed next.</summary>
 		private void Land() {
 			NPC.velocity = Vector2.Zero;
 			NPC.noGravity = false;
-			Step = 2f;
+			Shockwaves(NPC.Bottom);
+			Step = grabbed != NoGrab ? 2f : 3f;
 			SubTimer = 0f;
 			NPC.netUpdate = true;
 		}
 
-		/// <summary>The floor under <paramref name="at"/> for his body (a bounded march down, then up out of the rock): where a leap
-		/// lands and where eruptions burst.</summary>
+		private void Shockwaves(Vector2 feet) {
+			int damage = ExpertStats.HostileProjectile(NPC, ShockwaveDamage);
+			int type = ModContent.ProjectileType<HoracioShockwave>();
+			for (int side = -1; side <= 1; side += 2) {
+				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), feet + new Vector2(side * 18f, -HoracioShockwave.Height * 0.5f),
+					new Vector2(side * ShockwaveSpeed, 0f), type, damage, 4f, out _);
+			}
+		}
+
+		/// <summary>The floor under <paramref name="at"/> for his body (a bounded march down, then up out of the rock).</summary>
 		private Vector2 FloorUnder(Vector2 at) {
 			Vector2 half = new(NPC.width * 0.5f, NPC.height);
 			Vector2 p = at;
@@ -543,99 +585,182 @@ namespace Cogpunk.Content.Bosses.Horacio
 			return at;
 		}
 
-		// --- 4: the shoulder charge ---
-
-		private void RunCharge() {
-			SubTimer++;
-			switch ((int)Step) {
-				case 0:                                                   // the wind-up: head down, a foot pawing back
-					Brake(0.75f);
-					NPC.direction = NPC.spriteDirection = chargeDir;
-					if (IsAuthority && SubTimer >= ChargePaw + ChargeLow) {
-						Step = 1f;
-						SubTimer = 0f;
-						NPC.netUpdate = true;
-					}
-					break;
-				case 1: {                                                 // the run
-					float before = Math.Abs(NPC.velocity.X);
-					NPC.velocity.X += Math.Clamp(chargeDir * ChargeSpeed - NPC.velocity.X, -ChargeAccel, ChargeAccel);
-					Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
-					if (!IsAuthority) {
-						break;
-					}
-					Player target = TargetPlayer;
-					bool wall = NPC.collideX && SubTimer > 8 && before > 4f;
-					bool past = target != null && (NPC.Center.X - target.Center.X) * chargeDir > ChargeOvershoot;
-					if (wall) {
-						NPC.velocity.X = -chargeDir * 2f;
-						Step = 3f;
-						SubTimer = 0f;
-						NPC.netUpdate = true;
-					}
-					else if (past || SubTimer >= ChargeRunMax) {
-						Step = 2f;
-						SubTimer = 0f;
-						NPC.netUpdate = true;
-					}
-					break;
-				}
-				case 2:                                                   // the brake
-					Brake(0.86f);
-					if (IsAuthority && SubTimer >= ChargeBrake) {
-						EndAttack(DowntimeTicks);
-					}
-					break;
-				default:                                                  // into a wall: staggered
-					Brake(0.8f);
-					if (IsAuthority && SubTimer >= ChargeStagger) {
-						EndAttack(DowntimeTicks / 2);
-					}
-					break;
+		/// <summary>Every side: where the held player is pinned this tick (its own client moves it there), and whether that is the
+		/// ground (the slam's impact: its feet on his floor) rather than his hands.</summary>
+		public bool TryGetHold(int player, out Vector2 at, out bool ground) {
+			at = Vector2.Zero;
+			ground = false;
+			if (grabbed == NoGrab || player != grabbed || CurrentPhase != Phase.Leap || Step < 1f || Step > 2f) {
+				return false;
 			}
+			int frame = Math.Clamp(BodyFrame(), 0, R.Frames - 1);
+			at = HandsAt(frame);
+			if (Step == 2f && SubTimer >= GrabImpactTick) {
+				at = new Vector2(at.X, NPC.Bottom.Y);
+				ground = true;
+			}
+			return MathSafety.IsFinite(at);
 		}
 
-		// --- 5: the soul breath ---
-
-		private void RunBreath() {
-			Brake(0.8f);
-			int t = (int)Timer;
-			if (IsAuthority && t == BreathThrustTick) {
-				Breathe();
+		/// <summary>The held player's own client, at the slam's impact: the heavy hit (its boss immunity cleared first: the catch
+		/// already spent the warning), from him, so the server credits it to his shield.</summary>
+		private void SlamHeld() {
+			if (grabbed == NoGrab || grabbed != Main.myPlayer) {
+				return;
 			}
-			if (IsAuthority && t >= BreathTicks) {
+			Player me = Main.player[grabbed];
+			if (!me.active || me.dead) {
+				return;
+			}
+			int damage = Math.Max(1, (int)Math.Round(NPC.damage * (GrabSlamDamage / (float)ContactDamage)));
+			me.hurtCooldowns[ImmunityCooldownID.Bosses] = 0;
+			me.Hurt(Terraria.DataStructures.PlayerDeathReason.ByNPC(NPC.whoAmI), damage, NPC.direction, cooldownCounter: ImmunityCooldownID.Bosses,
+				dodgeable: false, knockback: 6f);
+		}
+
+		// --- 3: the fel orb ---
+
+		private void RunHadouken() {
+			Brake(0.8f);
+			NPC.noGravity = false;
+			int t = (int)Timer;
+			if (IsAuthority && t == OrbChargeStart && TargetPlayer != null) {
+				Face(TargetPlayer.Center.X);
+			}
+			if (IsAuthority && t == OrbThrowTick) {
+				ThrowOrb();
+			}
+			if (IsAuthority && t >= Total(OrbLens)) {
 				EndAttack(DowntimeTicks);
 			}
 		}
 
-		/// <summary>Server: a fan of soul fire from the grille at the target (wider in his rage).</summary>
-		private void Breathe() {
-			int frame = R.Breath + R.BreathThrust;
-			Vector2 vent = RigPoint(R.VentX[frame], R.VentY[frame]);
-			if (!IsAuthority) {
-				return;
-			}
+		/// <summary>Server: the orb leaves his palms at the target (it homes, grows and slows on its own: <see cref="HoracioFelOrb"/>).</summary>
+		private void ThrowOrb() {
 			Player target = TargetPlayer;
-			Vector2 aim = target != null ? (target.Center - vent).SafeNormalize(new Vector2(NPC.direction, 0f)) : new Vector2(NPC.direction, 0f);
-			int shots = rage ? RageBreathShots : BreathShots;
-			float spread = rage ? BreathSpread * 1.3f : BreathSpread;
-			int damage = ExpertStats.HostileProjectile(NPC, SoulFireDamage);
-			int type = ModContent.ProjectileType<HoracioSoulFire>();
-			for (int k = 0; k < shots; k++) {
-				float a = shots == 1 ? 0f : MathHelper.Lerp(-spread, spread, k / (float)(shots - 1));
-				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), vent, aim.RotatedBy(a) * SoulFireSpeed, type, damage, 2f, out _,
-					ai0: target?.whoAmI ?? -1);
+			Vector2 palms = HandsAt(R.Hadouken + R.HadoukenThrust) + new Vector2(NPC.direction * 16f, 0f);
+			Vector2 aim = target != null ? (target.Center - palms).SafeNormalize(new Vector2(NPC.direction, 0f)) : new Vector2(NPC.direction, 0f);
+			if (aim.X * NPC.direction < 0.2f) {
+				aim = new Vector2(NPC.direction * 0.6f, aim.Y < 0f ? -0.8f : 0.8f);   // never thrown backwards out of his palms
+			}
+			int damage = ExpertStats.HostileProjectile(NPC, FelOrbDamage);
+			SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), palms, aim.SafeNormalize(Vector2.UnitX) * OrbSpeed, ModContent.ProjectileType<HoracioFelOrb>(),
+				damage, 4f, out _, ai0: target?.whoAmI ?? -1);
+		}
+
+		// --- 4: the fel dash punches ---
+
+		private void RunDashPunch() {
+			SubTimer++;
+			int part = DashPart(out int local);
+			NPC.noGravity = false;
+			switch (part) {
+				case 0:
+					Brake(0.7f);
+					if (IsAuthority && local == 1 && TargetPlayer != null) {
+						Face(TargetPlayer.Center.X);                     // each dash at the target (co-op: it may have moved)
+					}
+					break;
+				case 1: {
+					float ease = local < DashRun - 4 ? 1f : (DashRun - local) / 4f;
+					NPC.velocity.X = NPC.direction * DashSpeed * ease;
+					Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
+					if (IsAuthority && NPC.collideX && local > 2) {
+						NPC.velocity.X = 0f;
+						SubTimer = DashCoil + DashRun;                     // a wall ends the run
+						NPC.netUpdate = true;
+					}
+					break;
+				}
+				default:
+					Brake(0.75f);
+					if (!IsAuthority) {
+						break;
+					}
+					bool last = (int)Step >= Dashes - 1;
+					if (local >= (last ? DashEnd : DashGap)) {
+						if (last) {
+							EndAttack(DowntimeTicks);
+						}
+						else {
+							Step++;
+							SubTimer = 0f;
+							NPC.netUpdate = true;
+						}
+					}
+					break;
 			}
 		}
 
-		// --- the rage (half life): he roars, untouchable, and fights harder after ---
+		// --- 5: the cog burst ---
 
-		private void RunRage() {
-			Brake(0.7f);
+		private void RunBurst() {
+			Brake(0.8f);
 			NPC.noGravity = false;
-			if (IsAuthority && Timer >= RageTicks) {
-				EndAttack(RageDowntimeTicks);
+			int t = (int)Timer;
+			if (IsAuthority && t == 1 && TargetPlayer != null) {
+				Face(TargetPlayer.Center.X);
 			}
+			if (IsAuthority && t == BurstFireTick) {
+				FireBurst();
+			}
+			if (IsAuthority && t >= Total(BurstLens)) {
+				EndAttack(DowntimeTicks);
+			}
+		}
+
+		/// <summary>Server: six rusted cogs in a fan from the grille in his belly, at the target (user: "a shotgun burst of 6 rusted
+		/// cogs").</summary>
+		private void FireBurst() {
+			int frame = R.Burst + R.BurstThrust;
+			Vector2 vent = RigPoint(R.VentX[frame], R.VentY[frame]);
+			Player target = TargetPlayer;
+			Vector2 aim = target != null ? (target.Center - vent).SafeNormalize(new Vector2(NPC.direction, 0f)) : new Vector2(NPC.direction, 0f);
+			if (aim.X * NPC.direction < 0.3f) {
+				aim = new Vector2(NPC.direction * 0.75f, Math.Sign(aim.Y) * 0.66f);
+			}
+			aim = aim.SafeNormalize(new Vector2(NPC.direction, 0f));
+			int damage = ExpertStats.HostileProjectile(NPC, BurstCogDamage);
+			int type = ModContent.ProjectileType<HoracioRustedCog>();
+			for (int k = 0; k < BurstCogs; k++) {
+				float a = MathHelper.Lerp(-BurstSpread, BurstSpread, k / (float)(BurstCogs - 1));
+				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), vent, aim.RotatedBy(a) * BurstSpeed, type, damage, 2f, out _);
+			}
+		}
+
+		// --- 6: the punch flurry ---
+
+		private void RunFlurry() {
+			Brake(0.85f);
+			NPC.noGravity = false;
+			int t = (int)Timer;
+			FlurryAt(t, out int punch, out int local);
+			if (IsAuthority && punch >= 0 && punch < FlurryPunches && local == 0) {
+				Player target = TargetPlayer;
+				if (target != null) {
+					Face(target.Center.X);
+				}
+				FlurryCog(punch, target);
+			}
+			if (IsAuthority && t >= FlurryTicks) {
+				EndAttack(DowntimeTicks);
+			}
+		}
+
+		/// <summary>Server: the punching fist throws a rusted cog at the target (user: "shooting rusted cog on every punch (10)"),
+		/// a hair above or below the line by turns.</summary>
+		private void FlurryCog(int punch, Player target) {
+			bool far = punch % 2 == 0;
+			int frame = R.Flurry + (far ? R.FlurryFar : R.FlurryNear);
+			Vector2 fist = far ? RigPoint(R.FarFistX[frame], R.FarFistY[frame]) : RigPoint(R.NearFistX[frame], R.NearFistY[frame]);
+			fist += new Vector2(NPC.direction * 10f, 0f);
+			Vector2 aim = target != null ? (target.Center - fist).SafeNormalize(new Vector2(NPC.direction, 0f)) : new Vector2(NPC.direction, 0f);
+			if (aim.X * NPC.direction < 0.25f) {
+				aim = new Vector2(NPC.direction * 0.7f, Math.Sign(aim.Y) * 0.7f);
+			}
+			aim = aim.SafeNormalize(new Vector2(NPC.direction, 0f)).RotatedBy((punch % 2 == 0 ? -1f : 1f) * FlurrySpread);
+			int damage = ExpertStats.HostileProjectile(NPC, FlurryCogDamage);
+			SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), fist, aim * FlurryCogSpeed, ModContent.ProjectileType<HoracioRustedCog>(), damage, 2f, out _);
 		}
 
 		// --- leaving and the death ---
@@ -645,6 +770,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 				return;
 			}
 			NPC.velocity.X = 0f;
+			ReleaseGrab();
 			ChangeState((int)Phase.Leave);
 		}
 

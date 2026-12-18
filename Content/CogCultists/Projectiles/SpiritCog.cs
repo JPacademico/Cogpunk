@@ -82,6 +82,13 @@ namespace Cogpunk.Content.CogCultists.Projectiles
 
 		public override bool CanHitPlayer(Player target) => Projectile.timeLeft > Harmless && Age >= FadeIn / 2;
 
+		/// <summary>A cultist's shot gives Tetanus (0.58.0, user: "all cultists should aply tetanus"), on the hit player's client.</summary>
+		public override void OnHitPlayer(Player target, Player.HurtInfo info) {
+			if (target.whoAmI == Main.myPlayer) {
+				target.AddBuff(ModContent.BuffType<Bosses.TrashTr0m.Buffs.TetanusDebuff>(), Bosses.TrashTr0m.Buffs.TetanusContactNPC.TouchTicks);
+			}
+		}
+
 		public override void OnKill(int timeLeft) {
 			if (Main.dedServ || timeLeft <= 0) {
 				return;                                              // faded out on its own: nothing to burst

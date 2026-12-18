@@ -11,21 +11,22 @@ using Terraria.ID;
 namespace Cogpunk.Content.Bosses.Horacio.Projectiles
 {
 	/// <summary>
-	/// The slam's shockwave: a crest of green soul fire and broken stone that runs along the ground away from Horacio's fists. Its
-	/// hitbox is the crest (<see cref="Width"/> x <see cref="Height"/>, a little inside the sprite's flames), so a jump clears it: a
-	/// vanilla jump keeps the feet above 40 px for about 25 ticks and the crest passes under a 20 px player in (32 + 20) / 7 = 8.
-	/// It follows the terrain like Trash-Tr0m's (every tick the surface under its leading edge: up a step of at most
+	/// The landing's high shockwave (0.58.0, user: "every time he lands from a jump he sends a high shockwave both directions"): a
+	/// tall crest of green soul fire and broken stone that runs along the ground away from his feet. Its hitbox is the crest's tall
+	/// front (<see cref="Width"/> x <see cref="Height"/>, a little inside the flames; the low tail behind it is only light), so it
+	/// takes wings, a double jump or a high jump to clear (T5: D3 assumes wings), and it is telegraphed by the leap itself and
+	/// the mark where he lands. It follows the terrain like Trash-Tr0m's (every tick the surface under its leading edge: up a step of at most
 	/// <see cref="MaxStepUp"/> tiles or down a drop of at most <see cref="MaxDrop"/>; a taller wall or a deeper pit breaks it),
 	/// deterministic on synced tiles, at most MaxStepUp + MaxDrop + 2 bounds-checked reads a tick. Boss cooldown slot (D3).
 	/// </summary>
 	public class HoracioShockwave : CogpunkProjectile
 	{
-		public const int Width = 32, Height = 40;
+		public const int Width = 26, Height = 100;
 		public const float RangePx = 1600f;
 		public const int Lifetime = (int)(RangePx / Horacio.ShockwaveSpeed) + 1;
 		public const int MaxStepUp = 3, MaxDrop = 8;
 		public const int Frames = 4, FrameTicks = 4;
-		public const int FrameW = 48, FrameH = 48;
+		public const int FrameW = 48, FrameH = 112, FrontInset = 4;
 
 		public override void SetStaticDefaults() {
 			Main.projFrames[Type] = Frames;
@@ -116,8 +117,10 @@ namespace Cogpunk.Content.Bosses.Horacio.Projectiles
 			Texture2D texture = TextureAssets.Projectile[Type].Value;
 			Rectangle source = new(0, Projectile.frame * (FrameH + 2), FrameW, FrameH);
 			Vector2 bottom = Projectile.Bottom - Main.screenPosition + new Vector2(0f, Projectile.gfxOffY + 2f);
-			Vector2 position = new((int)(bottom.X - FrameW * 0.5f), (int)(bottom.Y - FrameH));
-			SpriteEffects fx = Projectile.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;  // the art runs left
+			// the art runs left with its tall front at its left edge: that front rides the hitbox's leading edge, the tail trails
+			float left = Projectile.spriteDirection == 1 ? bottom.X + Width * 0.5f + FrontInset - FrameW : bottom.X - Width * 0.5f - FrontInset;
+			Vector2 position = new((int)left & ~1, (int)(bottom.Y - FrameH));
+			SpriteEffects fx = Projectile.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 			Main.EntitySpriteDraw(texture, position, source, Color.White * Projectile.Opacity, 0f, Vector2.Zero, 1f, fx);
 			return false;
 		}

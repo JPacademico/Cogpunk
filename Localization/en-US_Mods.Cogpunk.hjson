@@ -2058,7 +2058,7 @@ NPCs: {
 		DisplayName: Horacio, Co'ghuun Prelate
 		TitleName: Horacio
 		Epithet: Co'ghuun Prelate
-		Bestiary: Horacio served Co'ghuun, the eldritch cog god who turned the Ghedalar people into hostile mechs. His soul still burns green beneath the crimson hood of his hollow armor. He rises at night, striking with his gauntlets and sending soul fire along the ground. At dawn he kneels and the flame goes out.
+		Bestiary: Horacio served Co'ghuun, the eldritch cog god who turned the Ghedalar people into hostile mechs. His soul still burns green beneath the crimson hood of his hollow armor. He rises at night and calls the cult's ghost cogs to his side, runs down his foes, tears them out of the air and pounds the ground until it shakes. Every blow he lands hardens a shield of fel light around him. At dawn he kneels and the flame goes out.
 	}
 
 	Bezorro: {
@@ -2101,8 +2101,9 @@ Projectiles: {
 	BezorroSlash.DisplayName: Bezorro's Slash
 	BezorroCut.DisplayName: Bezorro's Cut
 	HoracioShockwave.DisplayName: Soul Quake
-	HoracioSoulFire.DisplayName: Soul Fire
-	HoracioEruption.DisplayName: Soul Eruption
+	HoracioGhostCog.DisplayName: Ghost Cog
+	HoracioFelOrb.DisplayName: Fel Orb
+	HoracioRustedCog.DisplayName: Rusted Cog
 	TarTyrantSkull.DisplayName: Tyrant Skull
 	ShiningStarBurst.DisplayName: Shining Star
 	EliteDeathBlast.DisplayName: Elite Death Blast

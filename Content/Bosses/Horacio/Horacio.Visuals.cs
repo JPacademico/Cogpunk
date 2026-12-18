@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Bosses.Horacio.Projectiles;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.UI;
@@ -8,6 +9,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
+using Terraria.GameContent;
 using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
 using Terraria.Localization;
@@ -20,9 +22,9 @@ namespace Cogpunk.Content.Bosses.Horacio
 	/// Horacio's looks (clients). Four grid sheets from the generator: the far arm and the cog pauldron (far), the body (middle),
 	/// the near arm under the spiked pauldron (near) and the soul fire (glow, drawn full-bright with a slow pulse), the far and near
 	/// planes shifted by a small parallax (D4 rule 14). The frame comes from the same timelines the fight uses, so the art and the
-	/// hurting fists agree. Effects: the leap's landing marker (<c>HoracioMark</c>), the soul that leaves the empty armour
-	/// (<c>HoracioSoul</c>), footfalls, the slam's and the charge's dust and shakes, the breath's roar, and the camera locks of
-	/// the awakening and the death (every Cogpunk boss).
+	/// hurting fists agree. Effects: the leap's landing mark (<c>HoracioMark</c>), the fel orb gathering in his palms, the dash
+	/// punches' telegraphed line and fel afterimages, a fel sheen while his shield holds, the soul that leaves the empty armour
+	/// (<c>HoracioSoul</c>), footfalls, dust, shakes, and the camera locks of the awakening and the death (every Cogpunk boss).
 	/// </summary>
 	public partial class Horacio
 	{
@@ -31,6 +33,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 		public const int SoulFrames = 6, SoulW = 32, SoulH = 48, SoulFrameTicks = 6;
 		public const int TitleHold = 110;
 		public const float CameraRange = 120f * 16f;
+		public const int Afterimages = 5, AfterimageLife = 12;
 
 		private static Asset<Texture2D> farSheet, midSheet, nearSheet, glowSheet, markTex, soulTex;
 		private static LocalizedText epithet;
@@ -40,11 +43,14 @@ namespace Cogpunk.Content.Bosses.Horacio
 		private int prevTimer = -1, prevStep = -1, prevSub = -1;
 
 		// clients
-		private float walkClock, runClock, animClock;
+		private float runClock, animClock;
 		private bool titleShown;
-
-		// synced (SendExtraAI): the rage's roar has played
-		private bool roared;
+		private int shieldFlash;
+		private readonly Vector2[] ghostAt = new Vector2[Afterimages];
+		private readonly int[] ghostFrame = new int[Afterimages];
+		private readonly sbyte[] ghostDir = new sbyte[Afterimages];
+		private readonly int[] ghostAge = { AfterimageLife, AfterimageLife, AfterimageLife, AfterimageLife, AfterimageLife };
+		private int ghostNext;
 
 		private void LoadVisuals() {
 			epithet = this.GetLocalization("Epithet");
@@ -87,18 +93,21 @@ namespace Cogpunk.Content.Bosses.Horacio
 			prevSub = (int)SubTimer;
 		}
 
-		// --- clients: sounds, dust, camera, the title ---
+		// --- clients: sounds, dust, camera, the title, the held player's slam ---
 
 		private void UpdateVisuals() {
 			int t = (int)Timer;
 			animClock = (animClock + 1f) % 7200f;
-			if (Grounded) {
-				if (CurrentPhase == Phase.Idle) {
-					walkClock += Math.Abs(NPC.velocity.X);
+			if (Grounded && CurrentPhase == Phase.Idle) {
+				runClock += Math.Min(Math.Abs(NPC.velocity.X), R.RunStep / 2f);     // at most a frame every 2 ticks (no flickering legs)
+			}
+			for (int k = 0; k < Afterimages; k++) {
+				if (ghostAge[k] < AfterimageLife) {
+					ghostAge[k]++;
 				}
-				if (Charging) {
-					runClock += Math.Min(Math.Abs(NPC.velocity.X), R.RunStep / 3f);   // at most a frame every 3 ticks: a charge this fast
-				}                                                                       // would flicker its legs (its feet slide a little)
+			}
+			if (shieldFlash > 0) {
+				shieldFlash--;
 			}
 			Player me = Main.LocalPlayer;
 			bool near = me != null && me.active && Vector2.DistanceSquared(me.Center, NPC.Center) < CameraRange * CameraRange;
@@ -107,48 +116,40 @@ namespace Cogpunk.Content.Bosses.Horacio
 					IntroEffects(t, near);
 					break;
 				case Phase.Idle:
-					WalkEffects();
+					RunEffects();
 					break;
-				case Phase.Combo:
-					ComboEffects(t);
-					break;
-				case Phase.Slam:
-					if (Once(SlamCrouch + SlamRaise)) {
-						SoundEngine.PlaySound(SoundID.Item45 with { Pitch = -0.5f, Volume = 0.9f }, NPC.Center);
-					}
-					if (t >= SlamCrouch + SlamRaise && t < SlamImpactTick) {
-						FistMotes(R.Slam + R.SlamApex);
-					}
-					if (Once(SlamImpactTick)) {
-						SlamEffects(ImpactPoint());
-					}
+				case Phase.Summon:
+					SummonEffects(t);
 					break;
 				case Phase.Leap:
 					LeapEffects();
 					break;
-				case Phase.Charge:
-					ChargeEffects();
+				case Phase.Hadouken:
+					OrbEffects(t);
 					break;
-				case Phase.Breath:
-					if (Once(BreathRear)) {
-						SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.6f, Volume = 0.7f }, NPC.Center);
+				case Phase.DashPunch:
+					DashEffects();
+					break;
+				case Phase.Burst:
+					if (Once(1)) {
+						SoundEngine.PlaySound(SoundID.Item23 with { Pitch = -0.6f, Volume = 0.7f }, NPC.Center);
 					}
-					if (t >= BreathRear && t < BreathThrustTick && t % 3 == 0) {
-						int f = R.Breath + 1;
+					if (t < BurstFireTick && t % 3 == 0) {
+						int f = R.Burst + 1;
 						Mote(RigPoint(R.VentX[f], R.VentY[f]), Main.rand.NextVector2Circular(1.2f, 1.2f) - Vector2.UnitY, DustID.CursedTorch);
 					}
-					if (Once(BreathThrustTick)) {
-						int f = R.Breath + R.BreathThrust;
-						BreathEffects(RigPoint(R.VentX[f], R.VentY[f]));
+					if (Once(BurstFireTick)) {
+						int f = R.Burst + R.BurstThrust;
+						Vector2 vent = RigPoint(R.VentX[f], R.VentY[f]);
+						SoundEngine.PlaySound(SoundID.Item38 with { Pitch = -0.3f, Volume = 0.9f }, vent);
+						SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.2f, Volume = 0.6f }, vent);
+						Punch(vent, 5f, 16);
+						Burst(vent, 12, DustID.Copper, 3.5f);
+						Burst(vent, 10, DustID.CursedTorch, 3f);
 					}
 					break;
-				case Phase.Rage:
-					if (Once(RageGather)) {
-						SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.4f, Volume = 1.1f }, NPC.Center);
-						SoundEngine.PlaySound(SoundID.Item74 with { Pitch = -0.3f }, NPC.Center);
-						Punch(NPC.Center, 9f, 40);
-						Burst(NPC.Top + new Vector2(0f, 24f), 30, DustID.CursedTorch, 6f);
-					}
+				case Phase.Flurry:
+					FlurryEffects(t);
 					break;
 				case Phase.Leave:
 					if (Once(40)) {
@@ -161,7 +162,10 @@ namespace Cogpunk.Content.Bosses.Horacio
 			}
 			if (CurrentPhase != Phase.Dying && CurrentPhase != Phase.Leave && !(CurrentPhase == Phase.Intro && t < IntroDark)) {
 				Vector2 face = RigPoint(R.FaceX[R.Idle], R.FaceY[R.Idle]);
-				Lighting.AddLight(face, 0.12f, rage ? 0.42f : 0.32f, 0.1f);
+				Lighting.AddLight(face, 0.12f, 0.36f, 0.1f);
+			}
+			if (shield > 0 && CogpunkClientConfig.RollEffect() && Main.rand.NextBool(7)) {
+				Mote(NPC.Center + Main.rand.NextVector2Circular(NPC.width * 0.6f, NPC.height * 0.5f), new Vector2(0f, -0.6f), DustID.CursedTorch);
 			}
 			EndSideTick();
 		}
@@ -189,39 +193,36 @@ namespace Cogpunk.Content.Bosses.Horacio
 			}
 		}
 
-		/// <summary>Footfalls: a clank and a puff each time a foot plants (the walk's frames 0 and 4).</summary>
-		private void WalkEffects() {
-			if (!Grounded || Math.Abs(NPC.velocity.X) < 0.3f) {
+		/// <summary>Footfalls: a clank and a puff each time a foot plants (the run's frames 0 and 3).</summary>
+		private void RunEffects() {
+			if (!Grounded || Math.Abs(NPC.velocity.X) < 0.5f) {
 				return;
 			}
-			int frame = (int)(walkClock / R.WalkStep) % R.WalkFrames;
-			int last = (int)((walkClock - Math.Abs(NPC.velocity.X)) / R.WalkStep) % R.WalkFrames;
-			if (frame != last && (frame == 0 || frame == 4)) {
+			int frame = (int)(runClock / R.RunStep) % R.RunFrames;
+			int last = (int)((runClock - Math.Min(Math.Abs(NPC.velocity.X), R.RunStep / 2f)) / R.RunStep) % R.RunFrames;
+			if (frame != last && (frame == 0 || frame == 3)) {
 				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.9f, Volume = 0.25f, MaxInstances = 2 }, NPC.Bottom);
 				for (int k = 0; k < 3 && CogpunkClientConfig.RollEffect(); k++) {
-					Mote(NPC.Bottom + new Vector2(Main.rand.NextFloat(-20f, 20f), -2f), new Vector2(Main.rand.NextFloat(-1f, 1f), -0.6f), DustID.Smoke);
+					Mote(NPC.Bottom + new Vector2(Main.rand.NextFloat(-20f, 20f), -2f), new Vector2(-NPC.velocity.X * 0.2f, -0.6f), DustID.Smoke);
 				}
 			}
 		}
 
-		private void ComboEffects(int t) {
-			ComboAt(t, out int punch, out int local);
-			if (punch < 0 || punch >= Punches) {
-				return;
+		private void SummonEffects(int t) {
+			int rise = SummonLens[0];
+			if (Once(rise)) {
+				SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -0.5f, Volume = 0.8f }, NPC.Center);
 			}
-			if (IsHook(punch)) {
-				if (local == HookCock) {
-					SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.6f, Volume = 0.6f }, NPC.Center);
-				}
-				if (local == HookCock + HookDeep) {
-					SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.6f, Volume = 1f }, NPC.Center);
-				}
-				if (local >= HookCock && local < HookCock + HookDeep) {
-					FistMotes(R.Hook + 1, near: true);
-				}
+			int frame = R.Summon + R.SummonHold;
+			Vector2 hand = RigPoint(R.NearFistX[frame], R.NearFistY[frame]);
+			if (t >= rise && t < SummonCogTick + 10 && t % 2 == 0) {
+				Vector2 into = hand - new Vector2(0f, CogRise);
+				Vector2 from = into + Main.rand.NextVector2CircularEdge(40f, 40f);
+				Mote(from, (into - from) * 0.08f, DustID.CursedTorch);
 			}
-			else if (local == JabWind) {
-				SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.3f, Volume = 0.8f, MaxInstances = 3 }, NPC.Center);
+			if (Once(SummonCogTick)) {
+				SoundEngine.PlaySound(SoundID.Item117 with { Pitch = -0.4f, Volume = 0.9f }, hand);
+				Burst(hand - new Vector2(0f, CogRise), 18, DustID.CursedTorch, 3.2f);
 			}
 		}
 
@@ -237,38 +238,25 @@ namespace Cogpunk.Content.Bosses.Horacio
 				SoundEngine.PlaySound(SoundID.Item74 with { Pitch = -0.5f, Volume = 0.8f }, NPC.Center);
 				Burst(NPC.Bottom, 12, DustID.Smoke, 2.5f);
 			}
-			if (OnceSub(2, 1)) {
-				SlamEffects(ImpactPoint());
+			if ((int)Step == 1 && grabbed != NoGrab && OnceSub(1, grabbedAt)) {
+				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.2f, Volume = 1f }, NPC.Center);
+				SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.5f, Volume = 0.7f }, NPC.Center);
+				Burst(HandsAt(R.Grab + R.GrabClutch), 10, DustID.CursedTorch, 2.5f);
+			}
+			if (OnceSub(2, 1) || OnceSub(3, 1)) {
+				SlamEffects(NPC.Bottom);                                   // the landing: its shockwaves leave (the server's)
+			}
+			if (OnceSub(2, GrabImpactTick)) {
+				SlamHeld();                                                // the held player's client strikes itself
+				Vector2 ground = new(HandsAt(R.Slam + R.SlamImpact).X, NPC.Bottom.Y);
+				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.6f, Volume = 1.2f }, ground);
+				Punch(ground, 11f, 30);
+				Burst(ground + new Vector2(0f, -6f), 22, DustID.Smoke, 5f);
+				Burst(ground + new Vector2(0f, -6f), 16, DustID.CursedTorch, 4.5f);
 			}
 		}
 
-		/// <summary>Where the slam's fists meet the ground (the impact frame's fists, on his floor).</summary>
-		private Vector2 ImpactPoint() {
-			int f = R.Slam + R.SlamImpact;
-			Vector2 a = RigPoint(R.FarFistX[f], R.FarFistY[f]), b = RigPoint(R.NearFistX[f], R.NearFistY[f]);
-			return new Vector2((a.X + b.X) * 0.5f, NPC.Bottom.Y);
-		}
-
-		private void ChargeEffects() {
-			if (OnceSub(0, 1)) {
-				SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.2f, Volume = 0.6f }, NPC.Center);
-			}
-			if ((int)Step == 0 && (int)SubTimer % 7 == 0) {
-				SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.4f, Volume = 0.5f, MaxInstances = 2 }, NPC.Bottom);
-				Mote(NPC.Bottom + new Vector2(NPC.direction * -18f, -2f), new Vector2(NPC.direction * -2.2f, -1.2f), DustID.Smoke);
-			}
-			if ((int)Step == 1 && Main.rand.NextBool(2) && CogpunkClientConfig.RollEffect()) {
-				Mote(NPC.Bottom + new Vector2(NPC.direction * -14f, -2f), new Vector2(-NPC.velocity.X * 0.2f, -0.8f), DustID.Smoke);
-			}
-			if (OnceSub(3, 1)) {
-				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.3f }, NPC.Center);
-				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.5f }, NPC.Center);
-				Punch(NPC.Center, 8f, 24);
-				Burst(NPC.Center + new Vector2(NPC.direction * 30f, 0f), 18, DustID.Stone, 4f);
-			}
-		}
-
-		/// <summary>The slam's (or the landing's) impact: the quake, the shake and the dust.</summary>
+		/// <summary>The landing's impact: the quake, the shake and the dust.</summary>
 		private void SlamEffects(Vector2 at) {
 			SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.4f, Volume = 1.1f }, at);
 			SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.7f }, at);
@@ -277,11 +265,59 @@ namespace Cogpunk.Content.Bosses.Horacio
 			Burst(at + new Vector2(0f, -6f), 14, DustID.CursedTorch, 4f);
 		}
 
-		/// <summary>The breath leaves the grille.</summary>
-		private void BreathEffects(Vector2 vent) {
-			SoundEngine.PlaySound(SoundID.Item20 with { Pitch = -0.4f, Volume = 1f }, vent);
-			SoundEngine.PlaySound(SoundID.Item74 with { Pitch = -0.6f, Volume = 0.7f }, vent);
-			Burst(vent, 16, DustID.CursedTorch, 3.5f);
+		private void OrbEffects(int t) {
+			if (Once(OrbChargeStart)) {
+				SoundEngine.PlaySound(SoundID.Item15 with { Pitch = -0.6f, Volume = 0.8f }, NPC.Center);
+			}
+			if (t >= OrbChargeStart && t < OrbThrowTick && t % 2 == 0 && CogpunkClientConfig.RollEffect()) {
+				Vector2 palms = HandsAt(R.Hadouken + R.HadoukenCharge);
+				Vector2 from = palms + Main.rand.NextVector2CircularEdge(34f, 34f);
+				Mote(from, (palms - from) * 0.09f, DustID.CursedTorch);
+			}
+			if (Once(OrbThrowTick)) {
+				Vector2 palms = HandsAt(R.Hadouken + R.HadoukenThrust);
+				SoundEngine.PlaySound(SoundID.Item74 with { Pitch = -0.2f, Volume = 1f }, palms);
+				SoundEngine.PlaySound(SoundID.Item20 with { Pitch = -0.4f, Volume = 0.8f }, palms);
+				Punch(palms, 4f, 14);
+				Burst(palms, 14, DustID.CursedTorch, 4f);
+			}
+		}
+
+		private void DashEffects() {
+			int part = DashPart(out int local);
+			bool far = DashFar;
+			int coil = R.DashPunch + (far ? R.DashCoilFar : R.DashCoilNear);
+			if (part == 0 && local == 1) {
+				SoundEngine.PlaySound(SoundID.Item15 with { Pitch = -0.3f, Volume = 0.6f, MaxInstances = 3 }, NPC.Center);
+			}
+			if (part == 0 && local % 2 == 0) {
+				Vector2 fist = far ? RigPoint(R.FarFistX[coil], R.FarFistY[coil]) : RigPoint(R.NearFistX[coil], R.NearFistY[coil]);
+				Mote(fist + Main.rand.NextVector2Circular(6f, 6f), Main.rand.NextVector2Circular(0.8f, 0.8f) - Vector2.UnitY * 0.6f, DustID.CursedTorch);
+			}
+			if (part == 1) {
+				if (local == 0) {
+					SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.6f, Volume = 1f, MaxInstances = 3 }, NPC.Center);
+					SoundEngine.PlaySound(SoundID.Item74 with { Pitch = 0.2f, Volume = 0.6f, MaxInstances = 3 }, NPC.Center);
+				}
+				if (local % 2 == 0) {
+					NoteAfterimage();
+				}
+				if (Main.rand.NextBool(2) && CogpunkClientConfig.RollEffect()) {
+					Mote(NPC.Bottom + new Vector2(-NPC.direction * 16f, -2f), new Vector2(-NPC.velocity.X * 0.15f, -0.8f), DustID.Smoke);
+				}
+			}
+		}
+
+		private void FlurryEffects(int t) {
+			FlurryAt(t, out int punch, out int local);
+			if (punch < 0 || punch >= FlurryPunches || local != 0) {
+				return;
+			}
+			bool far = punch % 2 == 0;
+			int frame = R.Flurry + (far ? R.FlurryFar : R.FlurryNear);
+			Vector2 fist = far ? RigPoint(R.FarFistX[frame], R.FarFistY[frame]) : RigPoint(R.NearFistX[frame], R.NearFistY[frame]);
+			SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.2f + 0.05f * (punch % 3), Volume = 0.8f, MaxInstances = 4 }, fist);
+			Burst(fist, 4, DustID.Copper, 2f);
 		}
 
 		private void DeathEffects(int t, bool near) {
@@ -323,15 +359,6 @@ namespace Cogpunk.Content.Bosses.Horacio
 			return NPC.Bottom + new Vector2(MathF.Sin(u * 9f) * 8f * NPC.direction, -30f - rise);
 		}
 
-		private void FistMotes(int frame, bool near = false) {
-			if (!CogpunkClientConfig.RollEffect() || !Main.rand.NextBool(2)) {
-				return;
-			}
-			frame = Math.Clamp(frame, 0, R.Frames - 1);
-			Vector2 p = near ? RigPoint(R.NearFistX[frame], R.NearFistY[frame]) : RigPoint(R.FarFistX[frame], R.FarFistY[frame]);
-			Mote(p + Main.rand.NextVector2Circular(8f, 8f), Main.rand.NextVector2Circular(0.6f, 0.6f) - Vector2.UnitY * 0.8f, DustID.CursedTorch);
-		}
-
 		private void HitSparks() {
 			for (int k = 0; k < 3 && CogpunkClientConfig.RollEffect(); k++) {
 				if (SafeSpawn.TryNewDust(NPC.position, NPC.width, NPC.height, k % 2 == 0 ? DustID.Iron : DustID.CursedTorch, out Dust d)) {
@@ -339,6 +366,26 @@ namespace Cogpunk.Content.Bosses.Horacio
 					d.noGravity = k % 2 == 1;
 				}
 			}
+		}
+
+		/// <summary>A hit his shield took: a fel flash over him, and a crack when it breaks.</summary>
+		private void ShieldStruck(bool broken) {
+			shieldFlash = 8;
+			if (broken) {
+				SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -0.3f, Volume = 0.9f }, NPC.Center);
+				Burst(NPC.Center, 18, DustID.CursedTorch, 4.5f);
+			}
+			else {
+				SoundEngine.PlaySound(SoundID.Item10 with { Pitch = 0.4f, Volume = 0.5f, MaxInstances = 3 }, NPC.Center);
+			}
+		}
+
+		private void NoteAfterimage() {
+			ghostAt[ghostNext] = NPC.Bottom;
+			ghostFrame[ghostNext] = BodyFrame();
+			ghostDir[ghostNext] = (sbyte)NPC.direction;
+			ghostAge[ghostNext] = 0;
+			ghostNext = (ghostNext + 1) % Afterimages;
 		}
 
 		private static void Mote(Vector2 at, Vector2 velocity, int type) {
@@ -378,8 +425,9 @@ namespace Cogpunk.Content.Bosses.Horacio
 
 		private static readonly int[] IntroLens = { IntroDark, IntroSpark, IntroLift, IntroRising, IntroUp, IntroGather, IntroRoar, IntroSettle };
 		private static readonly int[] DeathLens = { DeathStagger, DeathReel, DeathKnee, DeathSlump, DeathOut, DeathFall1, DeathFall2, DeathHeap };
-		private static readonly int[] RageLens = { RageGather, RageRoar, RageSettle };
 
+		/// <summary>The body's frame for the phase and its timers (every side the same, from the synced state; the run's legs and the
+		/// idle's breath use this side's clocks).</summary>
 		private int BodyFrame() {
 			int t = (int)Timer;
 			switch (CurrentPhase) {
@@ -387,45 +435,62 @@ namespace Cogpunk.Content.Bosses.Horacio
 					return R.Intro + Seq(IntroLens, t);
 				case Phase.Idle:
 					if (!Grounded) {
-						return R.Leap + (NPC.velocity.Y < 0f ? 2 : 3);
+						return R.Leap + (NPC.velocity.Y < 0f ? 2 : R.LeapFall);
 					}
-					return Math.Abs(NPC.velocity.X) > 0.3f ? R.Walk + (int)(walkClock / R.WalkStep) % R.WalkFrames : IdleFrameAt(animClock);
-				case Phase.Combo: {
-					ComboAt(t, out int punch, out int local);
-					if (punch < 0) {
-						return R.Jab;
-					}
-					if (punch >= Punches) {
-						return R.Idle;
-					}
-					return IsHook(punch) ? R.Hook + HookFrame(local, out _) : R.Jab + JabFrame(local, out _);
-				}
-				case Phase.Slam:
-					return R.Slam + SlamFrameAt(t);
+					return Math.Abs(NPC.velocity.X) > 0.5f ? R.Run + (int)(runClock / R.RunStep) % R.RunFrames : IdleFrameAt(animClock);
+				case Phase.Summon:
+					return R.Summon + Seq(SummonLens, t);
 				case Phase.Leap:
 					switch ((int)Step) {
 						case 0:
 							return R.Leap;
 						case 1:
-							return SubTimer < LeapLaunch ? R.Leap + 1 : R.Leap + (NPC.velocity.Y < 0f ? 2 : 3);
-						default:
-							return R.Slam + LandFrameAt((int)SubTimer);
-					}
-				case Phase.Charge:
-					switch ((int)Step) {
-						case 0:
-							return R.Charge + (SubTimer < ChargePaw ? 0 : 1);
-						case 1:
-							return R.Charge + R.ChargeRun + (int)(runClock / R.RunStep) % (R.ChargeFrames - R.ChargeRun);
+							if (SubTimer < LeapLaunchTicks) {
+								return R.Leap + R.LeapLaunch;
+							}
+							if (grabbed != NoGrab) {
+								return SubTimer < grabbedAt + ClutchTicks ? R.Grab + R.GrabClutch : R.Slam + R.SlamApex;   // the catch, then overhead
+							}
+							return NPC.velocity.Y < 3f ? R.Grab + R.GrabReach : R.Leap + R.LeapFall;
 						case 2:
-							return SubTimer < ChargeBrake / 2 ? R.Charge + R.ChargeRun : IdleFrameAt(animClock);
+							return R.Slam + R.SlamApex + Seq(GrabSlamLens, (int)SubTimer);
 						default:
-							return SubTimer < ChargeStagger * 2 / 3 ? R.Death : R.Death + 1;
+							return R.Slam + R.SlamImpact + Seq(LandLens, (int)SubTimer);
 					}
-				case Phase.Breath:
-					return R.Breath + Seq(BreathLens, t);
-				case Phase.Rage:
-					return R.Intro + 5 + Seq(RageLens, t);
+				case Phase.Hadouken: {
+					int f = Seq(OrbLens, t);
+					if (f == 1) {
+						return R.Hadouken + 1 + (t - OrbChargeStart) / 6 % 2;            // the charge breathes between its two frames
+					}
+					return R.Hadouken + (f == 0 ? 0 : f + 1);
+				}
+				case Phase.DashPunch: {
+					int part = DashPart(out _);
+					bool far = DashFar;
+					if (part == 0) {
+						return R.DashPunch + (far ? R.DashCoilFar : R.DashCoilNear);
+					}
+					if (part == 1) {
+						return R.DashPunch + (far ? R.DashLungeFar : R.DashLungeNear);
+					}
+					return R.DashPunch + R.DashRecover;
+				}
+				case Phase.Burst:
+					return R.Burst + Seq(BurstLens, t);
+				case Phase.Flurry: {
+					FlurryAt(t, out int punch, out int local);
+					if (punch < 0) {
+						return R.Flurry + R.FlurryGuard;
+					}
+					if (punch >= FlurryPunches) {
+						return R.Flurry + R.FlurryEnd;
+					}
+					bool far = punch % 2 == 0;
+					if (local < FlurryOut) {
+						return R.Flurry + (far ? R.FlurryFar : R.FlurryNear);
+					}
+					return R.Flurry + (far ? R.FlurryMid : R.FlurryMid2);
+				}
 				case Phase.Leave:
 					return R.Death + (t < 20 ? 2 : t < 40 ? 3 : 4);
 				case Phase.Dying:
@@ -434,7 +499,8 @@ namespace Cogpunk.Content.Bosses.Horacio
 			return R.Idle;
 		}
 
-		/// <summary>The soul fire's strength in the glow layer: dark while the armour sleeps, out when it dies or leaves.</summary>
+		/// <summary>The soul fire's strength in the glow layer: dark while the armour sleeps, out when it dies or leaves, blazing as he
+		/// summons, charges the orb or coils a dash.</summary>
 		private float GlowStrength() {
 			int t = (int)Timer;
 			float pulse = 0.88f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 4.2f);
@@ -445,12 +511,12 @@ namespace Cogpunk.Content.Bosses.Horacio
 					return MathHelper.Clamp(1f - t / 45f, 0f, 1f) * pulse;
 				case Phase.Dying:
 					return MathHelper.Clamp(1f - (t - (DeathStagger + DeathReel + DeathKnee)) / (float)(DeathSlump + DeathOut), 0f, 1f) * pulse;
-				case Phase.Slam when t >= SlamCrouch && t < SlamImpactTick:
-				case Phase.Breath when t >= BreathRear && t < BreathThrustTick + BreathThrust:
-				case Phase.Rage:
+				case Phase.Summon when t >= SummonLens[0]:
+				case Phase.Hadouken when t >= OrbChargeStart && t < OrbThrowTick + 6:
+				case Phase.Burst when t < BurstFireTick + 6:
 					return 1f;
 			}
-			return rage ? Math.Min(1f, pulse + 0.1f) : pulse;
+			return pulse;
 		}
 
 		// --- drawing ---
@@ -468,6 +534,8 @@ namespace Cogpunk.Content.Bosses.Horacio
 			bool dummy = NPC.IsABestiaryIconDummy;
 			if (!dummy) {
 				DrawLandingMark(spriteBatch, screenPos);
+				DrawDashLine(spriteBatch, screenPos);
+				DrawAfterimages(spriteBatch, screenPos);
 			}
 			Vector2 anchor = Snap(NPC.Bottom - screenPos + new Vector2(0f, NPC.gfxOffY));
 			bool flip = NPC.spriteDirection == 1;
@@ -483,7 +551,18 @@ namespace Cogpunk.Content.Bosses.Horacio
 				Cell(spriteBatch, glowSheet, frame, anchor, Color.White * glow * fade, flip);
 			}
 			Cell(spriteBatch, nearSheet, frame, anchor + nearShift, lit, flip);
-			if (!dummy && CurrentPhase == Phase.Dying && Timer >= DeathHeapTick) {
+			if (dummy) {
+				return false;
+			}
+			if (shield > 0 || shieldFlash > 0) {
+				// his shield: a fel sheen over the armour (an alpha-0 colour adds light; brighter for a beat when it takes a hit)
+				float k = (shield > 0 ? 0.16f + 0.06f * MathF.Sin(Main.GlobalTimeWrappedHourly * 5f) : 0f) + shieldFlash * 0.05f;
+				Color sheen = new Color(90, 255, 110, 0) * MathHelper.Clamp(k, 0f, 0.6f);
+				Cell(spriteBatch, midSheet, frame, anchor, sheen, flip);
+				Cell(spriteBatch, nearSheet, frame, anchor + nearShift, sheen, flip);
+			}
+			DrawChargingOrb(spriteBatch, screenPos);
+			if (CurrentPhase == Phase.Dying && Timer >= DeathHeapTick) {
 				DrawSoul(spriteBatch, screenPos);
 			}
 			return false;
@@ -500,6 +579,62 @@ namespace Cogpunk.Content.Bosses.Horacio
 			Vector2 at = Snap(leapLanding - screenPos - new Vector2(MarkW * 0.5f, MarkH - 4f));
 			Rectangle src = new(0, frame * (MarkH + 2), MarkW, MarkH);
 			sb.Draw(markTex.Value, at, src, Color.White * alpha, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+		}
+
+		/// <summary>A dash's run, telegraphed while he coils (D3, at least 20 ticks at T5): a row of fel dashes along the ground
+		/// line his fist will cross, brightening as the dash nears.</summary>
+		private void DrawDashLine(SpriteBatch sb, Vector2 screenPos) {
+			if (CurrentPhase != Phase.DashPunch || DashPart(out int local) != 0) {
+				return;
+			}
+			bool far = DashFar;
+			int frame = R.DashPunch + (far ? R.DashLungeFar : R.DashLungeNear);
+			Vector2 fist = far ? RigPoint(R.FarFistX[frame], R.FarFistY[frame]) : RigPoint(R.NearFistX[frame], R.NearFistY[frame]);
+			float k = MathHelper.Clamp(local / (float)DashCoil, 0f, 1f);
+			Color c = new Color(120, 255, 90, 0) * (0.25f + 0.55f * k);
+			Texture2D px = TextureAssets.MagicPixel.Value;
+			int step = 16;
+			int count = (int)(DashLine / step);
+			for (int i = 0; i < count; i++) {
+				if ((i + (int)(Main.GameUpdateCount / 3)) % 3 == 0) {
+					continue;                                               // a marching dash pattern
+				}
+				Vector2 p = Snap(fist + new Vector2(NPC.direction * i * step, 0f) - screenPos);
+				sb.Draw(px, new Rectangle((int)p.X, (int)p.Y, 10, 2), c);
+			}
+		}
+
+		/// <summary>The dash punches' fel afterimages: the body's past frames in fading fel green (the middle and near planes).</summary>
+		private void DrawAfterimages(SpriteBatch sb, Vector2 screenPos) {
+			for (int k = 0; k < Afterimages; k++) {
+				int age = ghostAge[k];
+				if (age >= AfterimageLife) {
+					continue;
+				}
+				float fade = (1f - age / (float)AfterimageLife) * 0.5f;
+				Color c = new Color(80, 255, 100, 0) * fade;
+				Vector2 at = Snap(ghostAt[k] - screenPos);
+				int f = Math.Clamp(ghostFrame[k], 0, R.Frames - 1);
+				bool flip = ghostDir[k] == 1;
+				Cell(sb, midSheet, f, at, c, flip);
+				Cell(sb, nearSheet, f, at, c, flip);
+			}
+		}
+
+		/// <summary>The fel orb gathering between his cupped hands while he charges it (its own sheet's smaller sizes, growing:
+		/// the telegraph of the throw).</summary>
+		private void DrawChargingOrb(SpriteBatch sb, Vector2 screenPos) {
+			if (CurrentPhase != Phase.Hadouken) {
+				return;
+			}
+			int t = (int)Timer;
+			if (t < OrbChargeStart || t >= OrbThrowTick) {
+				return;
+			}
+			float u = (t - OrbChargeStart) / (float)(OrbThrowTick - OrbChargeStart);
+			int size = Math.Clamp((int)(u * 4f), 0, 3);
+			Vector2 palms = HandsAt(t < OrbThrowTick - 4 ? R.Hadouken + R.HadoukenCharge : R.Hadouken + 3);
+			HoracioFelOrb.DrawOrb(sb, palms - screenPos, size, t / 4 % HoracioFelOrb.SwirlFrames, 0.35f + 0.65f * u);
 		}
 
 		/// <summary>The soul leaving the heap: a green wisp rising and fading (its own sheet; it glides, D4 smooth motion).</summary>

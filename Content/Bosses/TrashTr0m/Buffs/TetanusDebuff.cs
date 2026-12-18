@@ -71,7 +71,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Buffs
 	/// <summary>
 	/// The machines that give Tetanus on touch: the Mech Army's robots (Annoy-o-Tron, Boombot, the Jaeger, the Mech
 	/// Walker, the Rogue Mice Bot), Westworld's (the Brass Bandit, the Dinamitrom, the Mechanical Bull, the Sheriff)
-	/// and the Junkyard's (the Rust Collector and Trash-Tr0m); since 0.17.0 (user: "make so all mech enemies aply tetanus
+	/// and the Junkyard's (the Rust Collector and Trash-Tr0m), and since 0.58.0 every Cog Cultist; since 0.17.0 (user: "make so all mech enemies aply tetanus
 	/// on contact (not on projectyles, unless its a rusted cog)") every enemy in <see cref="CogpunkSets.Mechanical"/> as well
 	/// (Cogpunk's machines and vanilla's: the mechanical bosses and their parts and Probes, the Martians' machines, the Elf
 	/// Copter, the Deadly Sphere). Their contact hit gives the player <see cref="TouchTicks"/> ticks of Tetanus; their
@@ -90,6 +90,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Buffs
 				ModContent.NPCType<OldBrassTown.NPCs.BrassBandit>(), ModContent.NPCType<OldBrassTown.NPCs.Dinamitrom>(),
 				ModContent.NPCType<OldBrassTown.NPCs.MechanicalBull>(), ModContent.NPCType<OldBrassTown.NPCs.Sheriff>(),
 				ModContent.NPCType<Junkyard.NPCs.RustCollector>(), ModContent.NPCType<TrashTr0m>(),
+				// every Cog Cultist (0.58.0, user: "all cultists should aply tetanus"); their arrows and spirit cogs give it too
+				ModContent.NPCType<CogCultists.NPCs.CogCultist>(), ModContent.NPCType<CogCultists.NPCs.CogCultistMage>(),
+				ModContent.NPCType<CogCultists.NPCs.CogCultistArcher>(), ModContent.NPCType<CogCultists.NPCs.CogCultistAssassin>(),
 			};
 			foreach (int t in types) {
 				if (t > 0 && t < gives.Length) {

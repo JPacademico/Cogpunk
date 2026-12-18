@@ -2058,7 +2058,7 @@ NPCs: {
 		DisplayName: Horacio, Co'ghuun Prelate
 		TitleName: Horacio
 		Epithet: Co'ghuun Prelate
-		Bestiary: Horacio serviu a Co'ghuun, o deus sobrenatural das engrenagens que transformou o povo de Ghedalar em máquinas hostis. Sua alma ainda arde em verde sob o capuz carmesim de sua armadura vazia. Ele se ergue à noite, golpeia com as manoplas e espalha fogo da alma pelo chão. Ao amanhecer, ele se ajoelha e a chama se apaga.
+		Bestiary: Horacio serviu a Co'ghuun, o deus sobrenatural das engrenagens que transformou o povo de Ghedalar em máquinas hostis. Sua alma ainda arde em verde sob o capuz carmesim de sua armadura vazia. Ele se ergue à noite e chama as engrenagens fantasmas do culto para o seu lado, persegue os inimigos, arranca-os do ar e golpeia o chão até ele tremer. Cada golpe que ele acerta fortalece um escudo de luz vil ao seu redor. Ao amanhecer, ele se ajoelha e a chama se apaga.
 	}
 
 	Bezorro: {
@@ -2101,8 +2101,9 @@ Projectiles: {
 	BezorroSlash.DisplayName: Corte de Bezorro
 	BezorroCut.DisplayName: Talho de Bezorro
 	HoracioShockwave.DisplayName: Tremor da Alma
-	HoracioSoulFire.DisplayName: Fogo da Alma
-	HoracioEruption.DisplayName: Erupção da Alma
+	HoracioGhostCog.DisplayName: Engrenagem Fantasma
+	HoracioFelOrb.DisplayName: Orbe Vil
+	HoracioRustedCog.DisplayName: Engrenagem Enferrujada
 	TarTyrantSkull.DisplayName: Crânio do Tirano
 	ShiningStarBurst.DisplayName: Estrela Brilhante
 	EliteDeathBlast.DisplayName: Explosão de Elite

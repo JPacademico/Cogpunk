@@ -8,6 +8,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.ModLoader;
 
 namespace Cogpunk.Content.CogCultists.Projectiles
 {
@@ -47,6 +48,13 @@ namespace Cogpunk.Content.CogCultists.Projectiles
 				d.noGravity = true;
 				d.velocity *= 0.2f;
 				d.scale = 0.7f;
+			}
+		}
+
+		/// <summary>A cultist's shot gives Tetanus (0.58.0, user: "all cultists should aply tetanus"), on the hit player's client.</summary>
+		public override void OnHitPlayer(Player target, Player.HurtInfo info) {
+			if (target.whoAmI == Main.myPlayer) {
+				target.AddBuff(ModContent.BuffType<Bosses.TrashTr0m.Buffs.TetanusDebuff>(), Bosses.TrashTr0m.Buffs.TetanusContactNPC.TouchTicks);
 			}
 		}
 
