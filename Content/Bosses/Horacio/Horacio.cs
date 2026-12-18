@@ -100,10 +100,13 @@ namespace Cogpunk.Content.Bosses.Horacio
 		public const float OrbSpeed = 11f;
 
 		// --- 4: the fel dash punches ---
-		public const int Dashes = 3, DashCoil = 22, DashRun = 14, DashGap = 8, DashEnd = 16;
+		public const int Dashes = 3, DashCoil = 22, DashRun = 14, DashGap = 8;
+		public const int DashSlamWindup = 22, DashSlamMaxFall = 90;
 		public const float DashSpeed = 15f;
+		public const float DashLevelTolerance = 16f, DashSlamLift = 6.5f, DashSlamLiftBrake = 0.82f;
+		public const float DashSlamSpeed = 16f;              // one tile per tick keeps thin platforms in the NPC's collision scan
 		public const int DashFistW = 54, DashFistH = 42;
-		public const float DashLine = DashSpeed * DashRun;    // the telegraphed run (game px)
+		public const float DashLine = DashSpeed * (DashRun - 1.5f); // the final four ticks decelerate
 
 		// --- 5: the cog burst ---
 		public const int BurstCogs = 6;
@@ -136,6 +139,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 		private byte grabbedAt;
 		private int shield;
 		private Vector2 leapLanding;
+		private Vector2 dashDirection = Vector2.UnitX;
 		private bool playerScaled;
 
 		// server only
@@ -252,6 +256,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 			writer.Write(grabbedAt);
 			writer.Write(shield);
 			writer.WriteVector2(leapLanding);
+			writer.WriteVector2(dashDirection);
 		}
 
 		public override void ReceiveExtraAI(BinaryReader reader) {
@@ -264,6 +269,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 			shield = Math.Max(0, reader.ReadInt32());
 			Vector2 landing = reader.ReadVector2();
 			leapLanding = MathSafety.IsFinite(landing) ? landing : NPC.Bottom;
+			dashDirection = reader.ReadVector2().SafeNormalize(new Vector2(NPC.direction < 0 ? -1f : 1f, 0f));
 			if (grabbed != NoGrab && grabbed >= Main.maxPlayers) {
 				grabbed = NoGrab;
 			}

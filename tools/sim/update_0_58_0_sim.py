@@ -14,8 +14,8 @@ Writes to docs/media/:
                                           landing marked, the catch out of the air, the landing's two high shockwaves and the
                                           slam of the held player
     2026-12-18_boss-horacio-attacks.gif   the fel orb (gathering in his palms, then homing, slowing and growing for 2.5 s),
-                                          the three fel dash punches (each run telegraphed while he coils, fel afterimages),
-                                          the burst of six rusted cogs and the flurry of ten punches, one cog each
+                                          three aimed fel dash punches and their finishing slam, a six-cog burst,
+                                          and a flurry of punches that fire ricocheting cogs
     2026-12-18_boss-horacio-cinematics.gif: the awakening and the death in the revised armor
 
 A simulation: no lighting, no netcode, flat ground with walls at the frame's edges, the player is the sims' mannequin on a
@@ -192,20 +192,27 @@ class Wave:
 
 
 class Cog:
-    """A rusted cog: straight, then dipping; it breaks on the ground."""
+    """A rusted cog in the flat preview arena, with one ricochet."""
 
     def __init__(self, x, y, vx, vy):
         self.x, self.y, self.vx, self.vy, self.age, self.frame = x, y, vx, vy, 0, 0
+        self.bounces = 0
 
     def step(self):
         if self.age > RC["StraightTicks"] and self.vy < RC["MaxFall"]:
             self.vy += RC["Gravity"]
         self.x += self.vx
         self.y += self.vy
+        if self.y >= G - 9 and self.vy > 0:
+            if self.bounces >= RC["MaxBounces"]:
+                return False
+            self.bounces += 1
+            self.y = G - 9
+            self.vy = -max(RC["MinFloorBounce"], self.vy * RC["BounceKeep"])
         self.age += 1
         if self.age % ki("FrameTicks", RC) == 0:
             self.frame = (self.frame + (1 if self.vx >= 0 else len(RUST) - 1)) % len(RUST)
-        return self.y < G - 6 and -20 < self.x < W + 20 and self.age < RC["Lifetime"]
+        return -20 < self.x < W + 20 and self.age < RC["Lifetime"]
 
     def box(self):
         return box_at((self.x, self.y), 18, 18)
@@ -437,14 +444,13 @@ class Scene:
         for (x, y, f, face, age) in self.after:
             draw_boss(img, f, x, y, face, alpha=(1 - age / K["AfterimageLife"]) * 0.5, add=True)
         d = ImageDraw.Draw(img, "RGBA")
-        for (a, b, k) in lines:                                  # the dash's telegraphed run
-            n = int(abs(b - a[0]) // 16)
-            step = 16 if b > a[0] else -16
-            for i in range(n):
+        for (a, direction, k) in lines:
+            for i in range(int(K["DashLine"] // 16)):
                 if (i + self.tick // 3) % 3 == 0:
                     continue
-                x = int(a[0] + i * step) & ~1
-                d.rectangle([x, int(a[1]) & ~1, x + 9, (int(a[1]) & ~1) + 1], fill=FEL + (int(255 * k),))
+                x = int(a[0] + i * 16 * direction[0]) & ~1
+                y = int(a[1] + i * 16 * direction[1]) & ~1
+                d.rectangle([x, y, x + 3, y + 3], fill=FEL + (int(255 * k),))
         draw_boss(img, boss_frame, self.bx, self.by, self.face, glow)
         if extra is not None:
             extra(img)
@@ -633,23 +639,28 @@ def run_dashes(s):
     for k in range(int(K["Dashes"])):
         far = k % 2 == 0
         s.face_player()
+        dx, dy = s.px - s.bx, s.py - s.by
+        if abs(dy) <= K["DashLevelTolerance"]:
+            dy = 0
+        length = math.hypot(dx, dy)
+        direction = (dx / length, dy / length) if length else (s.face, 0)
         coil = ri("DashPunch") + (ri("DashCoilFar") if far else ri("DashCoilNear"))
         lunge = ri("DashPunch") + (ri("DashLungeFar") if far else ri("DashLungeNear"))
         fist_name = "FarFist" if far else "NearFist"
         for t in range(ki("DashCoil")):
-            s.bvx *= 0.7
             fist = rig(fist_name, lunge, s.bx, s.by, s.face)
-            if t == ki("DashCoil") - 8:                         # the player jumps the telegraphed run, over him
-                s.pvx = -3.4 if s.px > s.bx else 3.4
-                s.pvy, s.py = -11.0, s.py - 1
             s.player_physics()
             s.shots()
-            line = (fist, fist[0] + s.face * K["DashLine"], 0.25 + 0.55 * t / K["DashCoil"])
-            s.frame(coil, note="fel dash punch %d of 3: its run telegraphed" % (k + 1), lines=(line,))
+            line = (fist, direction, 0.25 + 0.55 * t / K["DashCoil"])
+            s.frame(coil, note="fel dash %d of 3: Horacio locks onto the player" % (k + 1), lines=(line,))
         for t in range(ki("DashRun")):
-            ease = 1.0 if t < K["DashRun"] - 4 else (K["DashRun"] - t) / 4.0
-            s.bvx = s.face * K["DashSpeed"] * ease
-            s.bx = max(60.0, min(W - 60.0, s.bx + s.bvx))
+            ease = min(1.0, (K["DashRun"] - t) / 4.0)
+            s.bx += direction[0] * K["DashSpeed"] * ease
+            s.by = min(G, s.by + direction[1] * K["DashSpeed"] * ease)
+            if k == 0 and t == 4:
+                s.hover = G - 150
+            elif k == 1 and t == 5:
+                s.pvx = 2.5
             if t % 2 == 0:
                 s.after.append((s.bx, s.by, lunge, s.face, 0))
             fist_box = box_at(rig(fist_name, lunge, s.bx, s.by, s.face), K["DashFistW"], K["DashFistH"])
@@ -661,14 +672,32 @@ def run_dashes(s):
             s.player_physics()
             s.shots()
             s.frame(lunge, boxes=(fist_box,), note="fel dash punch %d of 3 (%d Expert)" % (k + 1, K["DashPunchDamage"]))
-        for t in range(ki("DashEnd") if k == K["Dashes"] - 1 else ki("DashGap")):
-            s.bvx *= 0.75
-            s.bx += s.bvx
-            if s.py >= G:
-                s.pvx = 0.0
+        for _ in range(ki("DashGap") if k < K["Dashes"] - 1 else 0):
             s.player_physics()
             s.shots()
             s.frame(ri("DashPunch") + ri("DashRecover"))
+    s.bvy = -K["DashSlamLift"]
+    s.pvx = 0.0
+    for t in range(1, ki("DashSlamWindup") + 1):
+        s.by += s.bvy
+        s.bvy *= K["DashSlamLiftBrake"]
+        s.player_physics()
+        s.shots()
+        s.frame(ri("Slam") + (1 if t < 6 else ri("SlamApex")), note="after the third dash: Horacio winds up for the slam")
+    for _ in range(ki("DashSlamMaxFall")):
+        s.by = min(G, s.by + K["DashSlamSpeed"])
+        s.player_physics()
+        s.shots()
+        s.frame(ri("Slam") + ri("SlamSwing"), note="Horacio dives to the ground")
+        if s.by >= G:
+            for side in (-1, 1):
+                s.waves.append(Wave(s.bx + side * 18, side))
+            for t in range(sum(L["LandLens"])):
+                s.player_physics()
+                s.shots()
+                s.frame(ri("Slam") + ri("SlamImpact") + seq(L["LandLens"], t),
+                        note="the slam sends a high shockwave in both directions")
+            break
 
 
 def run_burst(s):
@@ -688,7 +717,9 @@ def run_burst(s):
             s.jump()
         s.player_physics()
         s.shots()
-        s.frame(ri("Burst") + seq(lens, t), note="a burst of six rusted cogs from his grille" if t >= ki("BurstFireTick") else "the cog burst: the grille blazes")
+        note = "the rusted cogs ricochet once" if any(c.bounces for c in s.cogs) else (
+            "a burst of six rusted cogs from his grille" if t >= ki("BurstFireTick") else "the cog burst: the grille blazes")
+        s.frame(ri("Burst") + seq(lens, t), note=note)
 
 
 def run_flurry(s):

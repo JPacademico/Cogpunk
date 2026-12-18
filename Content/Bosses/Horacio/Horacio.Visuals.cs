@@ -284,17 +284,20 @@ namespace Cogpunk.Content.Bosses.Horacio
 		}
 
 		private void DashEffects() {
-			int part = DashPart(out int local);
+			DashStage part = DashPart(out int local);
+			if (OnceSub(Dashes + 1, 0)) {
+				SlamEffects(NPC.Bottom);
+			}
 			bool far = DashFar;
 			int coil = R.DashPunch + (far ? R.DashCoilFar : R.DashCoilNear);
-			if (part == 0 && local == 1) {
+			if (part == DashStage.Coil && local == 1) {
 				SoundEngine.PlaySound(SoundID.Item15 with { Pitch = -0.3f, Volume = 0.6f, MaxInstances = 3 }, NPC.Center);
 			}
-			if (part == 0 && local % 2 == 0) {
+			if (part == DashStage.Coil && local % 2 == 0) {
 				Vector2 fist = far ? RigPoint(R.FarFistX[coil], R.FarFistY[coil]) : RigPoint(R.NearFistX[coil], R.NearFistY[coil]);
 				Mote(fist + Main.rand.NextVector2Circular(6f, 6f), Main.rand.NextVector2Circular(0.8f, 0.8f) - Vector2.UnitY * 0.6f, DustID.CursedTorch);
 			}
-			if (part == 1) {
+			if (part == DashStage.Lunge) {
 				if (local == 0) {
 					SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.6f, Volume = 1f, MaxInstances = 3 }, NPC.Center);
 					SoundEngine.PlaySound(SoundID.Item74 with { Pitch = 0.2f, Volume = 0.6f, MaxInstances = 3 }, NPC.Center);
@@ -465,15 +468,16 @@ namespace Cogpunk.Content.Bosses.Horacio
 					return R.Hadouken + (f == 0 ? 0 : f + 1);
 				}
 				case Phase.DashPunch: {
-					int part = DashPart(out _);
+					DashStage part = DashPart(out int local);
 					bool far = DashFar;
-					if (part == 0) {
-						return R.DashPunch + (far ? R.DashCoilFar : R.DashCoilNear);
-					}
-					if (part == 1) {
-						return R.DashPunch + (far ? R.DashLungeFar : R.DashLungeNear);
-					}
-					return R.DashPunch + R.DashRecover;
+					return part switch {
+						DashStage.Coil => R.DashPunch + (far ? R.DashCoilFar : R.DashCoilNear),
+						DashStage.Lunge => R.DashPunch + (far ? R.DashLungeFar : R.DashLungeNear),
+						DashStage.SlamWindup => R.Slam + (local < 6 ? 1 : R.SlamApex),
+						DashStage.SlamFall => R.Slam + R.SlamSwing,
+						DashStage.SlamImpact => R.Slam + R.SlamImpact + Seq(LandLens, local),
+						_ => R.DashPunch + R.DashRecover,
+					};
 				}
 				case Phase.Burst:
 					return R.Burst + Seq(BurstLens, t);
@@ -581,10 +585,9 @@ namespace Cogpunk.Content.Bosses.Horacio
 			sb.Draw(markTex.Value, at, src, Color.White * alpha, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
 		}
 
-		/// <summary>A dash's run, telegraphed while he coils (D3, at least 20 ticks at T5): a row of fel dashes along the ground
-		/// line his fist will cross, brightening as the dash nears.</summary>
+		/// <summary>The locked line his fist will cross, telegraphed and brightening as the dash nears.</summary>
 		private void DrawDashLine(SpriteBatch sb, Vector2 screenPos) {
-			if (CurrentPhase != Phase.DashPunch || DashPart(out int local) != 0) {
+			if (CurrentPhase != Phase.DashPunch || DashPart(out int local) != DashStage.Coil) {
 				return;
 			}
 			bool far = DashFar;
@@ -599,8 +602,8 @@ namespace Cogpunk.Content.Bosses.Horacio
 				if ((i + (int)(Main.GameUpdateCount / 3)) % 3 == 0) {
 					continue;                                               // a marching dash pattern
 				}
-				Vector2 p = Snap(fist + new Vector2(NPC.direction * i * step, 0f) - screenPos);
-				sb.Draw(px, new Rectangle((int)p.X, (int)p.Y, 10, 2), c);
+				Vector2 p = Snap(fist + dashDirection * (i * step) - screenPos);
+				sb.Draw(px, new Rectangle((int)p.X, (int)p.Y, 4, 4), c);
 			}
 		}
 

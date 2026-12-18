@@ -62,19 +62,28 @@ namespace Cogpunk.Content.Bosses.Horacio
 			local -= punch * FlurryEvery;
 		}
 
-		/// <summary>The dash punches' parts: <c>0</c> the coil, <c>1</c> the run, <c>2</c> the pause after it.</summary>
-		private int DashPart(out int local) {
+		private enum DashStage { Coil, Lunge, Pause, SlamWindup, SlamFall, SlamImpact }
+
+		private DashStage DashPart(out int local) {
 			int t = (int)SubTimer;
+			if (Step >= Dashes + 1) {
+				local = t;
+				return DashStage.SlamImpact;
+			}
+			if (Step == Dashes) {
+				local = t;
+				return t <= DashSlamWindup ? DashStage.SlamWindup : DashStage.SlamFall;
+			}
 			if (t < DashCoil) {
 				local = t;
-				return 0;
+				return DashStage.Coil;
 			}
 			if (t < DashCoil + DashRun) {
 				local = t - DashCoil;
-				return 1;
+				return DashStage.Lunge;
 			}
 			local = t - DashCoil - DashRun;
-			return 2;
+			return DashStage.Pause;
 		}
 
 		private bool DashFar => (int)Step % 2 == 0;                                // far fist, then near, then far
@@ -86,7 +95,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 			damage = 0;
 			switch (CurrentPhase) {
 				case Phase.DashPunch: {
-					if (DashPart(out _) != 1) {
+					if (DashPart(out _) != DashStage.Lunge) {
 						return false;
 					}
 					bool far = DashFar;
@@ -240,10 +249,10 @@ namespace Cogpunk.Content.Bosses.Horacio
 			Span<float> w = stackalloc float[5];
 			w[(int)Attack.Leap] = 1.1f + (airborne && dx < 34f ? 2.6f : 0f) + (dx > 30f ? 1.2f : 0f);
 			w[(int)Attack.Hadouken] = dx > 6f ? 1.6f : 0.6f;
-			w[(int)Attack.DashPunch] = dx >= 5f && dx <= 40f && Math.Abs(above) < 6f ? 1.7f : 0.2f;
+			w[(int)Attack.DashPunch] = dx <= 40f && (dx >= 5f || airborne) ? 1.7f : 0.2f;
 			w[(int)Attack.Burst] = dx <= 18f ? 1.6f : 0.4f;
 			w[(int)Attack.Flurry] = dx <= 26f ? 1.4f : 0.5f;
-			if (forceLeap || above > 10f || dx > 50f) {
+			if (forceLeap || above > 18f || dx > 50f) {
 				w.Clear();
 				w[(int)Attack.Leap] = 1f;
 			}
@@ -289,6 +298,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 					ChangeState((int)Phase.Leap);
 					break;
 				case Attack.DashPunch:
+					AimDash(target);
 					ChangeState((int)Phase.DashPunch);
 					break;
 				case Attack.Burst:
@@ -650,43 +660,81 @@ namespace Cogpunk.Content.Bosses.Horacio
 
 		// --- 4: the fel dash punches ---
 
+		/// <summary>Server: lock each dash's heading before its telegraph. Comparing feet heights keeps level dashes level.</summary>
+		private void AimDash(Player target) {
+			Vector2 forward = new(NPC.direction < 0 ? -1f : 1f, 0f);
+			if (target == null) {
+				dashDirection = forward;
+				return;
+			}
+			Face(target.Center.X);
+			Vector2 offset = target.Bottom - NPC.Bottom;
+			if (Math.Abs(offset.Y) <= DashLevelTolerance) {
+				offset.Y = 0f;
+			}
+			dashDirection = offset.SafeNormalize(new Vector2(NPC.direction < 0 ? -1f : 1f, 0f));
+		}
+
 		private void RunDashPunch() {
 			SubTimer++;
-			int part = DashPart(out int local);
-			NPC.noGravity = false;
+			DashStage part = DashPart(out int local);
+			NPC.noGravity = part != DashStage.SlamImpact;
 			switch (part) {
-				case 0:
+				case DashStage.Coil:
 					Brake(0.7f);
-					if (IsAuthority && local == 1 && TargetPlayer != null) {
-						Face(TargetPlayer.Center.X);                     // each dash at the target (co-op: it may have moved)
-					}
+					NPC.velocity.Y = 0f;
 					break;
-				case 1: {
-					float ease = local < DashRun - 4 ? 1f : (DashRun - local) / 4f;
-					NPC.velocity.X = NPC.direction * DashSpeed * ease;
-					Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
-					if (IsAuthority && NPC.collideX && local > 2) {
-						NPC.velocity.X = 0f;
-						SubTimer = DashCoil + DashRun;                     // a wall ends the run
+				case DashStage.Lunge: {
+					float ease = Math.Min(1f, (DashRun - local) / 4f);
+					NPC.velocity = dashDirection * (DashSpeed * ease);
+					if (dashDirection.Y == 0f) {
+						Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
+					}
+					if (IsAuthority && local > 0 && (NPC.collideX || (dashDirection.Y != 0f && NPC.collideY))) {
+						NPC.velocity = Vector2.Zero;
+						SubTimer = DashCoil + DashRun;
 						NPC.netUpdate = true;
 					}
 					break;
 				}
-				default:
-					Brake(0.75f);
-					if (!IsAuthority) {
-						break;
-					}
-					bool last = (int)Step >= Dashes - 1;
-					if (local >= (last ? DashEnd : DashGap)) {
-						if (last) {
-							EndAttack(DowntimeTicks);
+				case DashStage.Pause:
+					NPC.velocity = Vector2.Zero;
+					if (IsAuthority && (Step == Dashes - 1 || local >= DashGap)) {
+						Step++;
+						SubTimer = 0f;
+						if (Step == Dashes) {
+							NPC.velocity.Y = -DashSlamLift;
 						}
 						else {
-							Step++;
-							SubTimer = 0f;
-							NPC.netUpdate = true;
+							AimDash(EnsureTarget() ? TargetPlayer : null);
 						}
+						NPC.netUpdate = true;
+					}
+					break;
+				case DashStage.SlamWindup:
+					NPC.velocity.Y *= DashSlamLiftBrake;
+					break;
+				case DashStage.SlamFall:
+					// Only terrain that stopped a downward step counts as an impact.
+					if (IsAuthority && local > DashSlamWindup + 1 && NPC.collideY && NPC.velocity.Y <= 0f) {
+						NPC.velocity = Vector2.Zero;
+						NPC.noGravity = false;
+						Shockwaves(NPC.Bottom);
+						Step = Dashes + 1;
+						SubTimer = 0f;
+						NPC.netUpdate = true;
+					}
+					else if (IsAuthority && local >= DashSlamWindup + DashSlamMaxFall) {
+						EndAttack(DowntimeTicks);
+					}
+					else {
+						NPC.velocity = new Vector2(0f, DashSlamSpeed);
+					}
+					break;
+				case DashStage.SlamImpact:
+					Brake(0.7f);
+					if (IsAuthority && local >= Total(LandLens)) {
+						EndAttack(DowntimeTicks);
 					}
 					break;
 			}

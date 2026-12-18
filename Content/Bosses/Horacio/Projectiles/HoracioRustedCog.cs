@@ -1,3 +1,4 @@
+using System;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -14,7 +15,8 @@ namespace Cogpunk.Content.Bosses.Horacio.Projectiles
 	/// One of Horacio's rusted cogs (0.58.0): six blast from the grille in his belly at once (user: "a shotgun burst of 6 rusted
 	/// cogs") and his punch flurry throws one with every punch (user: "shooting rusted cog on every punch (10)"). A small copper
 	/// cog with his soul fire smouldering in its hub, spun by its frames (8 across 45 degrees: its 8 teeth repeat), flying
-	/// straight for <see cref="StraightTicks"/> and then dipping under <see cref="Gravity"/>; it breaks on the ground. A rusted
+	/// straight for <see cref="StraightTicks"/> and then dipping under <see cref="Gravity"/>. It ricochets off its first tile
+	/// collision and breaks on the next. A rusted
 	/// cog: its hit gives Tetanus (<see cref="Core.Systems.CogpunkSets.RustedCog"/>, 0.17.0). Boss cooldown slot (D3).
 	/// </summary>
 	public class HoracioRustedCog : CogpunkProjectile
@@ -22,6 +24,8 @@ namespace Cogpunk.Content.Bosses.Horacio.Projectiles
 		public const int Frames = 8, Cell = 24, Stride = 26, FrameTicks = 2;
 		public const int Lifetime = 240, StraightTicks = 14;
 		public const float Gravity = 0.16f, MaxFall = 12f;
+		public const int MaxBounces = 1;
+		public const float BounceKeep = 0.75f, MinFloorBounce = 2.5f;
 
 		public override void SetStaticDefaults() {
 			Main.projFrames[Type] = Frames;
@@ -67,6 +71,28 @@ namespace Cogpunk.Content.Bosses.Horacio.Projectiles
 				SafeSpawn.TryNewDust(Projectile.position, Projectile.width, Projectile.height, i % 2 == 0 ? DustID.Copper : DustID.CursedTorch, out _,
 					-Projectile.velocity.X * 0.2f, -1.5f);
 			}
+		}
+
+		public override bool OnTileCollide(Vector2 oldVelocity) {
+			if (Projectile.ai[0] >= MaxBounces) {
+				return true;
+			}
+			Projectile.ai[0]++;
+			if (Projectile.velocity.X != oldVelocity.X) {
+				Projectile.velocity.X = -oldVelocity.X * BounceKeep;
+			}
+			if (Projectile.velocity.Y != oldVelocity.Y) {
+				Projectile.velocity.Y = oldVelocity.Y > 0f
+					? -Math.Max(MinFloorBounce, oldVelocity.Y * BounceKeep)
+					: -oldVelocity.Y * BounceKeep;
+			}
+			if (Main.netMode == NetmodeID.Server) {
+				Projectile.netUpdate = true;
+			}
+			if (!Main.dedServ) {
+				SoundEngine.PlaySound(SoundID.Item10 with { Pitch = -0.15f, Volume = 0.5f, MaxInstances = 4 }, Projectile.Center);
+			}
+			return false;
 		}
 
 		public override bool PreDraw(ref Color lightColor) {

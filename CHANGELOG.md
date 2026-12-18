@@ -4,6 +4,13 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.58.2 (2026-12-18)
+
+- **Horacio** aims all three dash punches at the player, including in midair. Each dash telegraphs its locked direction.
+  After the third dash he winds up overhead, slams into the ground, and sends his existing high shockwave both ways.
+- His rusted cogs from the burst and flurry ricochet once off terrain before breaking. See the updated
+  `docs/media/2026-12-18_boss-horacio-attacks.gif` preview.
+
 ## 0.58.1 (2026-12-18)
 
 - **Horacio** has new rose-grey armor, a crimson hood and tabard, and a green soul flame based on the supplied reference
