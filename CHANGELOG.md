@@ -4,6 +4,12 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.58.3 (2026-12-18)
+
+- **Steam Dash** dodges toward the cursor in any direction. The key and horizontal double-tap both use cursor aim.
+  A level dash in midair no longer refills wing or rocket-boot flight time.
+  The current replay is `docs/media/2026-12-18_mechanist-steam-dash.gif`.
+
 ## 0.58.2 (2026-12-18)
 
 - **Horacio** aims all three dash punches at the player, including in midair. Each dash telegraphs its locked direction.
@@ -560,7 +566,7 @@ Eight updates (user, 2026-12-14).
   to the palette) while you are in the ruins; a water fountain still wins.
 - Balance rows: `npcs.csv` (the Nagas, the Cogscorpion's drop), `hazards.csv` (Infused Poison), `research.csv` (Steam Dash, The Dose
   Makes the Poison, Star Platinum; the Steam Dash row's unquoted comma fixed), `weapons.csv` (Cacti Whip, Stingwhip),
-  `accessories.csv` (Deathsting). Proofs: `docs/media/2026-12-14_mechanist-steam-dash.gif` (`tools/sim/steam_dash_sim.py`),
+  `accessories.csv` (Deathsting). Proofs: `docs/media/2026-12-18_mechanist-steam-dash.gif` (`tools/sim/steam_dash_sim.py`),
   `_biome-ruins-water.gif` and `_accessory-star-platinum-homing.gif` (`tools/sim/update_0_40_0_sim.py`). Not tested in game.
 
 ## 0.39.0 (2026-12-14)

@@ -2836,7 +2836,7 @@ Research: {
 
 		SteamDash: {
 			DisplayName: Investida a Vapor
-			Description: Aumenta levemente o vapor máximo e libera uma investida gratuita que atravessa inimigos e projéteis (recarga de 5 segundos). Use a tecla da Investida a Vapor ou toque duas vezes na direção desejada.
+			Description: Aumenta levemente o vapor máximo e libera uma investida gratuita na direção do cursor, com breve imunidade a inimigos e projéteis (recarga de 5 segundos). Use a tecla da Investida a Vapor ou toque duas vezes para a esquerda ou para a direita.
 		}
 
 		StopRightThere: {

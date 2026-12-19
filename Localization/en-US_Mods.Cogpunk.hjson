@@ -2836,7 +2836,7 @@ Research: {
 
 		SteamDash: {
 			DisplayName: Steam Dash
-			Description: Slightly increases maximum steam and unlocks a free dash that passes through enemies and projectiles (5 second cooldown). Use the Steam Dash key or double-tap a direction.
+			Description: Slightly increases maximum steam and unlocks a free dash toward the cursor with brief immunity to enemies and projectiles (5 second cooldown). Use the Steam Dash key or double-tap left or right.
 		}
 
 		StopRightThere: {

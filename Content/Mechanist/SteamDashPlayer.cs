@@ -32,6 +32,7 @@ namespace Cogpunk.Content.Mechanist
 		public const int DashDistance = 164;              // 12 ticks at the old 15 px/tick, minus one 16 px tile
 		public const float DashSpeed = DashDistance / (float)DashTicks;
 		public const float EndSpeedFactor = 0.55f;        // the speed it keeps when the burst ends
+		private const float LevelDashFallSpeed = 0.01f;
 		public const int DoubleTapWindow = 15;            // ticks (ExampleDashPlayer)
 		private const int TapRight = 2, TapLeft = 3;      // doubleTapCardinalTimer indices
 
@@ -39,12 +40,12 @@ namespace Cogpunk.Content.Mechanist
 
 		/// <summary>Ticks left in the dash (every client: drives the looks; the owner also moves).</summary>
 		public int DashTimer { get; private set; }
-		public int DashDirection { get; private set; } = 1;
+		private Vector2 dashDirection = Vector2.UnitX;
 		public int Cooldown { get; private set; }
 
 		private int iFrames;
 		private int clickTimer;
-		private int tapDirection;
+		private bool doubleTapped;
 		private bool keyPressed;
 		private bool legacyManualRead;
 
@@ -65,16 +66,9 @@ namespace Cogpunk.Content.Mechanist
 		}
 
 		public override void ResetEffects() {
-			tapDirection = 0;
-			if (Player.whoAmI != Main.myPlayer) {
-				return;
-			}
-			if (Player.controlRight && Player.releaseRight && Player.doubleTapCardinalTimer[TapRight] < DoubleTapWindow) {
-				tapDirection = 1;
-			}
-			else if (Player.controlLeft && Player.releaseLeft && Player.doubleTapCardinalTimer[TapLeft] < DoubleTapWindow) {
-				tapDirection = -1;
-			}
+			doubleTapped = Player.whoAmI == Main.myPlayer
+				&& ((Player.controlRight && Player.releaseRight && Player.doubleTapCardinalTimer[TapRight] < DoubleTapWindow)
+					|| (Player.controlLeft && Player.releaseLeft && Player.doubleTapCardinalTimer[TapLeft] < DoubleTapWindow));
 		}
 
 		public override void ProcessTriggers(TriggersSet triggersSet) {
@@ -87,12 +81,10 @@ namespace Cogpunk.Content.Mechanist
 			if (Player.whoAmI != Main.myPlayer) {
 				return;
 			}
-			bool wantKey = keyPressed;
+			bool wantDash = keyPressed || (doubleTapped && Player.dashType == 0 && !Player.setSolar);
 			keyPressed = false;
 			if (DashTimer > 0) {
-				Player.velocity.X = DashDirection * DashSpeed;
-				Player.velocity.Y = 0f;                      // a flat burst: it carries over a gap
-				Player.fallStart = (int)(Player.position.Y / 16f);
+				ApplyDashVelocity();
 				return;
 			}
 			if (clickTimer > 0) {
@@ -101,14 +93,7 @@ namespace Cogpunk.Content.Mechanist
 			if (!HasSteamDash || Cooldown > 0 || clickTimer > 0 || Player.dead || Player.CCed || Player.mount.Active || Player.pulley || Player.grappling[0] >= 0) {
 				return;
 			}
-			int dir = 0;
-			if (wantKey) {
-				dir = Player.controlRight ? 1 : (Player.controlLeft ? -1 : Player.direction);
-			}
-			else if (tapDirection != 0 && Player.dashType == 0 && !Player.setSolar) {
-				dir = tapDirection;                          // vanilla-style double tap, only without a vanilla dash
-			}
-			if (dir == 0) {
+			if (!wantDash) {
 				return;
 			}
 			if (Player.GetModPlayer<SteamPlayer>().Overheated) {
@@ -118,21 +103,34 @@ namespace Cogpunk.Content.Mechanist
 				clickTimer = 20;                             // no click spam
 				return;
 			}
-			StartDash(dir);
-			Player.velocity.X = dir * DashSpeed;
-			Player.velocity.Y = 0f;
+			Vector2 facing = new(Player.direction < 0 ? -1f : 1f, 0f);
+			Vector2 aim = (Main.MouseWorld - Player.MountedCenter).SafeNormalize(facing);
+			StartDash(aim);
+			ApplyDashVelocity();
 			if (Main.netMode == NetmodeID.MultiplayerClient) {
-				ModContent.GetInstance<SteamDashPacket>().Send(Player.whoAmI, dir);
+				ModContent.GetInstance<SteamDashPacket>().Send(Player.whoAmI, aim);
 			}
 		}
 
+		private void ApplyDashVelocity() {
+			Player.velocity = dashDirection * DashSpeed;
+			// Vanilla refills wings and rockets at zero vertical speed. A tiny fall keeps a level air dash airborne
+			// while tile collision still stops it and restores flight normally on a real landing.
+			if (Player.velocity.Y == 0f) {
+				Player.velocity.Y = LevelDashFallSpeed * Player.gravDir;
+			}
+			Player.fallStart = (int)(Player.position.Y / 16f);
+		}
+
 		/// <summary>Every side: a dash starts (the owner's own, or one reported by a <see cref="SteamDashPacket"/>).</summary>
-		internal void StartDash(int dir) {
-			DashDirection = dir >= 0 ? 1 : -1;
+		internal void StartDash(Vector2 aim) {
+			dashDirection = aim;
 			DashTimer = DashTicks;
 			iFrames = IFrameTicks;
 			Cooldown = CooldownTicks;
-			Player.direction = DashDirection;
+			if (aim.X != 0f) {
+				Player.direction = aim.X > 0f ? 1 : -1;
+			}
 			if (!Main.dedServ) {
 				BurstEffects();
 			}
@@ -145,7 +143,7 @@ namespace Cogpunk.Content.Mechanist
 					TrailEffects();
 				}
 				if (DashTimer == 0 && Player.whoAmI == Main.myPlayer) {
-					Player.velocity.X *= EndSpeedFactor;
+					Player.velocity *= EndSpeedFactor;
 				}
 			}
 			if (iFrames > 0) {
@@ -193,12 +191,13 @@ namespace Cogpunk.Content.Mechanist
 			SoundEngine.PlaySound(SoundID.DD2_SonicBoomBladeSlash with { Pitch = 0.4f, Volume = 0.6f }, Player.Center);
 			for (int i = 0; i < 18; i++) {                   // a ring of steam where it kicked off
 				if (SafeSpawn.TryNewDust(Player.Center - new Vector2(4f), 8, 8, DustID.Smoke, out Dust d, 0f, 0f, 90, SteamWhite, 1.5f)) {
-					d.velocity = (MathHelper.TwoPi * i / 18f).ToRotationVector2() * 3.2f - new Vector2(DashDirection * 2.5f, 0f);
+					d.velocity = (MathHelper.TwoPi * i / 18f).ToRotationVector2() * 3.2f - dashDirection * 2.5f;
 					d.noGravity = true;
 				}
 			}
 			for (int i = 0; i < 6; i++) {                    // brass sparks off the boiler
-				if (SafeSpawn.TryNewDust(Player.Center - new Vector2(6f), 12, 12, DustID.GoldCoin, out Dust s, -DashDirection * 3f, -1f)) {
+				if (SafeSpawn.TryNewDust(Player.Center - new Vector2(6f), 12, 12, DustID.GoldCoin, out Dust s)) {
+					s.velocity = -dashDirection * 3f - Vector2.UnitY;
 					s.noGravity = true;
 					s.scale = 0.8f;
 				}
@@ -209,10 +208,10 @@ namespace Cogpunk.Content.Mechanist
 			if (!CogpunkClientConfig.RollEffect()) {
 				return;
 			}
-			Vector2 back = new(Player.Center.X - DashDirection * Player.width * 0.5f, Player.position.Y + 6f);
+			Vector2 back = Player.Center - dashDirection * Player.Size * 0.5f;
 			for (int i = 0; i < 2; i++) {
-				if (SafeSpawn.TryNewDust(back, 4, Player.height - 12, DustID.Smoke, out Dust d, 0f, 0f, 110, SteamWhite, 1.3f)) {
-					d.velocity = new Vector2(-DashDirection * Main.rand.NextFloat(1f, 3f), Main.rand.NextFloat(-0.6f, 0.2f));
+				if (SafeSpawn.TryNewDust(back - new Vector2(5f), 10, 10, DustID.Smoke, out Dust d, 0f, 0f, 110, SteamWhite, 1.3f)) {
+					d.velocity = -dashDirection * Main.rand.NextFloat(1f, 3f) + Main.rand.NextVector2Circular(0.6f, 0.6f);
 					d.noGravity = true;
 				}
 			}
