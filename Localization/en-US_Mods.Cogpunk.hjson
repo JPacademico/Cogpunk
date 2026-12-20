@@ -74,6 +74,16 @@ Configs: {
 }
 
 Items: {
+	PortablePylon: {
+		DisplayName: Portable Pylon
+		Tooltip: Other players can select your pylon icon on the world map to teleport to you under Universal Pylon rules.
+	}
+
+	NagaScale: {
+		DisplayName: Naga Scale
+		Tooltip: A scale shed by the serpentine warriors of ancient times
+	}
+
 	CompactedHouse: {
 		DisplayName: Compacted House
 		Tooltip:
@@ -2560,6 +2570,7 @@ Manuals: {
 }
 
 Research: {
+	ReforgeProgress: Items reforged: {0}/{1}
 	Title: Ancient Research
 	Knowledge: Knowledge points: {0}
 	Close: Close
@@ -2672,6 +2683,11 @@ Research: {
 		WantedDeadManWalking: {
 			DisplayName: Wanted: Dead Man Walking
 			Description: Hunt the Infernal zombie roaming the surface with two other zombies.
+		}
+
+		TarTyrantQuest: {
+			DisplayName: Tar Tyrant
+			Description: Fish in the Junkyard's tar pool using a Scrapworm as bait to draw out what lurks below.
 		}
 
 		CulturalTreasure: {
@@ -3138,6 +3154,16 @@ Research: {
 			Description: Negative modifiers come up less often when you reforge
 		}
 
+		UsefullPets: {
+			DisplayName: Usefull Pets
+			Description: The Goblin Tinkerer can give pets and light pets accessory modifiers. Equip the pet item in its slot to receive the bonus.
+		}
+
+		ArmorPlus: {
+			DisplayName: Armor+
+			Description: The Goblin Tinkerer can give armor accessory modifiers. Wear the armor to receive the bonus.
+		}
+
 		XRay: {
 			DisplayName: X-Ray
 			Description: Unlocks crafting of the Ore GPS
@@ -3314,6 +3340,13 @@ Research: {
 	ShopPrevTab: Previous shop tab
 	ShopNextTab: Next shop tab
 	ShopTabTooltip: Shop tab {0} of {1}
+}
+
+Combat.EnemyCriticalHit: Critical Hit!
+
+PortablePylon: {
+	MapLabel: Portable Pylon ({0})
+	Unavailable: The Portable Pylon is unavailable or there is no room to arrive.
 }
 
 Artifacts: {

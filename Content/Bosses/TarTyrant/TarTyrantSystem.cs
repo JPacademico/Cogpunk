@@ -1,5 +1,9 @@
+using Cogpunk.Content.Junkyard;
+using Cogpunk.Content.Research;
 using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Bosses.TarTyrant
@@ -15,24 +19,47 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public const string DownedFlagName = "DownedTarTyrant";
 
 		private static int downedFlag = -1;
+		private static int discoveredFlag = -1;
 		private static int bossIndex = -1;
 		private static uint bossSeen;
 
 		public static bool Downed => WorldFlagSystem.Get(downedFlag);
+		public static bool Discovered => Downed || WorldFlagSystem.Get(discoveredFlag);
+		public const int DiscoveryRange = 12;
 
 		public static ref bool DownedFlag => ref WorldFlagSystem.Flag(downedFlag);
 
 		public override void Load() {
 			downedFlag = WorldFlagSystem.Register(DownedFlagName);
+			discoveredFlag = WorldFlagSystem.Register("TarTyrantPoolDiscovered");
 		}
 
 		public override void Unload() {
 			downedFlag = -1;
+			discoveredFlag = -1;
 			bossIndex = -1;
 		}
 
 		public override void OnWorldUnload() {
 			bossIndex = -1;
+		}
+
+		public override void PostUpdateWorld() {
+			Rectangle pool = JunkyardSystem.PoolArea;
+			if (Main.netMode == NetmodeID.MultiplayerClient || Discovered || pool.IsEmpty
+				|| Main.GameUpdateCount % ResearchPlayer.CheckInterval != 0) {
+				return;
+			}
+			pool.Inflate(DiscoveryRange, DiscoveryRange);
+			foreach (Player player in Main.ActivePlayers) {
+				if (!player.dead && !player.ghost && pool.Contains(player.Center.ToTileCoordinates())) {
+					WorldFlagSystem.Flag(discoveredFlag) = true;
+					if (Main.netMode == NetmodeID.Server) {
+						NetMessage.SendData(MessageID.WorldData);
+					}
+					return;
+				}
+			}
 		}
 
 		/// <summary>Called by a living Tar Tyrant every tick on every side.</summary>

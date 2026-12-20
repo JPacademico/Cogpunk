@@ -1,3 +1,5 @@
+using System;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -9,9 +11,7 @@ namespace Cogpunk.Content.MechArmy.Armor
 {
 	/// <summary>
 	/// Jaeger armor effects that need per-player state:
-	/// <para>The ram runs on the wearer's client (like a melee swing) through vanilla's <see
-	/// cref="Player.ApplyDamageToNPC"/>, which calls the hit hooks and sends the strike (decompiled
-	/// <c>Player.StrikeNPCDirect</c>: <c>NetMessage.SendStrikeNPC</c>).</para>
+	/// <para>The wearer's client calculates the ram and uses <see cref="Player.StrikeNPCDirect"/> to apply and sync it.</para>
 	/// </summary>
 	public sealed class JaegerArmorPlayer : ModPlayer
 	{
@@ -55,9 +55,10 @@ namespace Cogpunk.Content.MechArmy.Armor
 				lastRam[npc.whoAmI] = now == 0 ? 1u : now;
 				int damage = (int)Player.GetTotalDamage(DamageClass.Melee).ApplyTo(RamDamage);
 				float knockback = Player.GetTotalKnockback(DamageClass.Melee).ApplyTo(RamKnockback);
-				bool crit = Main.rand.Next(100) < Player.GetTotalCritChance(DamageClass.Melee);
+				int criticalChance = (int)MathF.Ceiling(Player.GetTotalCritChance(DamageClass.Melee));
+				bool crit = Main.rand.Next(100) < criticalChance;
 				int direction = npc.Center.X >= Player.Center.X ? 1 : -1;
-				Player.ApplyDamageToNPC(npc, damage, knockback, direction, crit, DamageClass.Melee);
+				Strike(npc, damage, knockback, direction, crit, criticalChance);
 				if (!Main.dedServ) {
 					SoundEngine.PlaySound(SoundID.Item52 with { Pitch = -0.5f, Volume = 0.7f }, npc.Center);
 					for (int i = 0; i < 5; i++) {
@@ -65,6 +66,19 @@ namespace Cogpunk.Content.MechArmy.Armor
 					}
 				}
 			}
+		}
+
+		private void Strike(NPC npc, int damage, float knockback, int direction, bool crit, int criticalChance) {
+			if (!PlayerLoader.CanHitNPC(Player, npc)) {
+				return;
+			}
+			// Mirrors ApplyDamageToNPC so the overflow modifier runs before the engine finalizes the hit.
+			NPC.HitModifiers modifiers = npc.GetIncomingStrikeModifiers(DamageClass.Melee, direction);
+			PlayerLoader.ModifyHitNPC(Player, npc, ref modifiers);
+			Player.ApplyBannerOffenseBuff(npc, ref modifiers);
+			modifiers.ArmorPenetration += Player.GetTotalArmorPenetration(DamageClass.Melee);
+			Hypercritical.ModifyHit(npc, criticalChance, 0, ref modifiers);
+			Player.StrikeNPCDirect(npc, modifiers.ToHitInfo(damage, crit, knockback, luck: Player.luck));
 		}
 
 		private bool CanRam(NPC npc) {

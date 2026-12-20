@@ -133,6 +133,7 @@ namespace Cogpunk.Content.Research
 			LaceUp = "LaceUp", UnholyCarpentry = "UnholyCarpentry", BadLuckProtection = "BadLuckProtection",
 			CrateExpectations = "CrateExpectations", WhoIsHe = "WhoIsHe",
 			PassiveIncome = "PassiveIncome", Twinkling = "Twinkling", YouBrokeIt = "YouBrokeIt", BuildTerraria2 = "BuildTerraria2",
+			UsefullPets = "UsefullPets", ArmorPlus = "ArmorPlus",
 			XRay = "XRay", DrillerPlus = "DrillerPlus", PreHardmodeDrill = "PreHardmodeDrill",
 			CanOpener = "CanOpener",
 			Sparkling = "Sparkling", BetterSparks = "BetterSparks", InducedCombustion = "InducedCombustion",
@@ -149,7 +150,7 @@ namespace Cogpunk.Content.Research
 		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const string EliteSlayer = "EliteSlayer";
 		public const string TheCogWays = "TheCogWays";
-		public const string CulturalTreasure = "CulturalTreasure";
+		public const string CulturalTreasure = "CulturalTreasure", TarTyrantQuest = "TarTyrantQuest";
 		public const string TrioParadaDura = "TrioParadaDura";
 		// 0.38.0: the second Wanted quest (Secrets.Wanted.EmperorScorpionQuest) and the node its end reveals (DosePoison)
 		public const string WantedEmperorScorpion = "WantedEmperorScorpion", TheDoseMakesThePoison = "TheDoseMakesThePoison";
@@ -216,6 +217,7 @@ namespace Cogpunk.Content.Research
 		public const float BrokenReforgeDiscount = 0.40f;
 		public const int YouBrokeItCogs = 30;
 		public const float NegativeRerollChance = 0.25f;
+		public const int PetReforges = 10, ArmorReforges = 25;
 		public const int BadLuckKills = 300;
 		public const long WhoIsHeCoins = 10L * 100L * 100L;
 		public const int MainTab = 0, MechanistTab = 1, MysteryTab = 2, ArtifactsTab = 3, SecretsTab = 4, TabCount = 5;
@@ -794,9 +796,30 @@ namespace Cogpunk.Content.Research
 			});
 			AddArtifactRecords(4, 5);
 			AddGhedalariMaskChain();
+			Add(new ResearchNode {
+				Name = TarTyrantQuest, Tab = SecretsTab, Column = 8, Row = 0, Record = true, Reveal = static _ => false,
+				IconItem = ModContent.ItemType<Bosses.TarTyrant.Summon.Scrapworm>(),
+				Completed = static () => Bosses.TarTyrant.TarTyrantSystem.Downed,
+			});
+			// Append the two reforge nodes to keep the older research sync bits in place.
+			Add(new ResearchNode {
+				Name = UsefullPets, Branch = ResearchBranch.Economics, Column = 6, Row = 2, Cost = 1, IconItem = ItemID.AmberMosquito,
+				Teaser = true, TeaserHint = "Reforge", Requires = new[] { BuildTerraria2 }, Links = new[] { BuildTerraria2 },
+				Reveal = static p => p.GetModPlayer<ResearchPlayer>().ReforgeCount >= PetReforges,
+				TeaserProgress = static p => ReforgeProgress(p, PetReforges),
+			});
+			Add(new ResearchNode {
+				Name = ArmorPlus, Branch = ResearchBranch.Economics, Column = 7, Row = 2, Cost = 2, IconItem = ItemID.IronHelmet,
+				Teaser = true, TeaserHint = "Reforge", Requires = new[] { UsefullPets }, Links = new[] { UsefullPets },
+				Reveal = static p => p.GetModPlayer<ResearchPlayer>().ReforgeCount >= ArmorReforges,
+				TeaserProgress = static p => ReforgeProgress(p, ArmorReforges),
+			});
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
+
+		private static string ReforgeProgress(Player player, int target) => Language.GetTextValue("Mods.Cogpunk.Research.ReforgeProgress",
+			Math.Min(player.GetModPlayer<ResearchPlayer>().ReforgeCount, target), target);
 
 		private static ResearchItemCost GlaiveJadeCost(int amount) =>
 			new(static item => item.type == ModContent.ItemType<Gems.Items.Jade>(), amount, "Jade");

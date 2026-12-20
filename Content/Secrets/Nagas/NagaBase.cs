@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent.Bestiary;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using R = Cogpunk.Content.Secrets.Nagas.NagaRigData;
@@ -58,6 +59,10 @@ namespace Cogpunk.Content.Secrets.Nagas
 		public bool Herald;
 
 		public override bool PreKill() => !Herald;
+
+		public override void ModifyNPCLoot(NPCLoot npcLoot) {
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<NagaScale>(), 1, 1, 3));
+		}
 
 		/// <summary>Ticks since it appeared (client-side, visual: the arrival shimmer).</summary>
 		protected ref float Age => ref NPC.localAI[3];

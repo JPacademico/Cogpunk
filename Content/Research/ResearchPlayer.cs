@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using Cogpunk.Content.Bosses.CursedConductor.Items;
 using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Content.Research.Items;
 using Cogpunk.Content.Secrets.CulturalTreasure;
 using Cogpunk.Content.Secrets.MetalCactus;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -129,6 +129,7 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>Has reforged an item at the Goblin Tinkerer: You broke it!'s reveal; saved.</summary>
 		public bool Reforged => (found2 & FoundReforge) != 0;
+		public int ReforgeCount { get; private set; }
 
 		/// <summary>
 		/// Has killed a Crystal Lizard (the hit that took its last life was theirs): Twinkling's reveal; saved.
@@ -215,6 +216,7 @@ namespace Cogpunk.Content.Research
 			edges = 0;
 			found = 0;
 			found2 = 0;
+			ReforgeCount = 0;
 			mechKills = 0;
 			consumerismSeen = 0u;
 			reportedConsumerism = 0u;
@@ -486,6 +488,10 @@ namespace Cogpunk.Content.Research
 			return true;
 		}
 
+		public override void UpdateEquips() {
+			ResearchReforge.ApplyEquipmentPrefixes(Player);
+		}
+
 		public override void PostUpdateEquips() {
 			var nodes = ResearchNodes.All;
 			for (int k = 0; k < nodes.Count && k < unlockedBits.Length; k++) {
@@ -528,16 +534,15 @@ namespace Cogpunk.Content.Research
 		}
 
 		public override void ModifyHitNPCWithItem(Item item, NPC target, ref NPC.HitModifiers modifiers) {
-			if (CogpunkSets.IsUndead(target) && Has(ResearchNodes.YouAreDeadLiterally)) {
+			if (CriticalBonusAgainst(target) > 0) {
 				ApplyUndeadCrit(item.DamageType.UseStandardCritCalcs ? Player.GetWeaponCrit(item) : 0, ref modifiers);
 			}
 		}
 
 		/// <summary>"Just the Tip" and "Trigger Finger". Runs where the hit is decided: the projectile's owner.</summary>
 		public override void ModifyHitNPCWithProj(Projectile proj, NPC target, ref NPC.HitModifiers modifiers) {
-			if (CogpunkSets.IsUndead(target) && Has(ResearchNodes.YouAreDeadLiterally)) {
-				bool rollsCrit = proj.DamageType.UseStandardCritCalcs || CogpunkSets.RollsOwnCritType(proj.type)
-					|| (Player.GetModPlayer<LostSoulsPlayer>().MinionCrits && LostSoulsPlayer.Applies(proj));
+			if (CriticalBonusAgainst(target) > 0) {
+				bool rollsCrit = Hypercritical.RollsProjectileCrit(Player, proj);
 				ApplyUndeadCrit(rollsCrit ? proj.CritChance : 0, ref modifiers);
 			}
 			if (Has(ResearchNodes.JustTheTip) && (AtTheTip(proj, Player) || WhipTipHits(proj, target.Hitbox))) {
@@ -547,6 +552,9 @@ namespace Cogpunk.Content.Research
 				modifiers.SourceDamage *= 1f + ResearchNodes.TriggerFingerBonus * missStacks;
 			}
 		}
+
+		internal int CriticalBonusAgainst(NPC target) => CogpunkSets.IsUndead(target) && Has(ResearchNodes.YouAreDeadLiterally)
+			? ResearchNodes.UndeadCritBonus : 0;
 
 		// The regular crit roll still runs. Converting this share of its misses adds five percentage points.
 		internal static float UndeadCritRollChance(int baseCrit) => baseCrit >= 100 ? 0f
@@ -828,6 +836,10 @@ namespace Cogpunk.Content.Research
 			if (treasure != null && !Has(treasure) && Secrets.CulturalTreasure.CulturalTreasureSystem.Started) {
 				DiscoverSecret(treasure);
 			}
+			ResearchNode tarTyrant = ResearchNodes.Get(ResearchNodes.TarTyrantQuest);
+			if (!Has(tarTyrant) && Bosses.TarTyrant.TarTyrantSystem.Discovered) {
+				DiscoverSecret(tarTyrant);
+			}
 			CheckReveals();
 			if (Main.mouseItem != null && !Main.mouseItem.IsAir) {
 				Collected(Main.mouseItem.type);                      // items crafted or bought onto the cursor (bench, Dynasty Wood, etc.)
@@ -1072,10 +1084,10 @@ namespace Cogpunk.Content.Research
 			ResearchEconomy.AddCopper(Player.bank.item, coins);
 		}
 
-		/// <summary>The owner: an item was just reforged at the Goblin Tinkerer (<see cref="ResearchReforge"/>): You broke it!'s
-		/// "?" is lifted.</summary>
+		/// <summary>The owner successfully completed a Goblin Tinkerer reforge.</summary>
 		public void NoteReforge() {
-			if (Player.whoAmI == Main.myPlayer && (found2 & FoundReforge) == 0) {
+			if (Player.whoAmI == Main.myPlayer && ReforgeCount < int.MaxValue) {
+				ReforgeCount++;
 				found2 |= FoundReforge;
 				MarkDirty();
 			}
@@ -1228,6 +1240,9 @@ namespace Cogpunk.Content.Research
 				tag["Edges"] = edges;
 				tag["Found"] = found;
 				tag["Found2"] = found2;
+				if (ReforgeCount > 0) {
+					tag["ReforgeCount"] = ReforgeCount;
+				}
 				tag["DistinctCoastVisits"] = true;
 				tag["Kills"] = Kills;
 				if (mechKills > 0) {
@@ -1267,6 +1282,11 @@ namespace Cogpunk.Content.Research
 				}
 				found = tag.GetByte("Found");
 				found2 = tag.GetByte("Found2");
+				// Old saves only tracked whether the first reforge occurred.
+				ReforgeCount = Math.Max(Reforged ? 1 : 0, tag.GetInt("ReforgeCount"));
+				if (ReforgeCount > 0) {
+					found2 |= FoundReforge;
+				}
 				Kills = Math.Clamp(tag.GetInt("Kills"), 0, MaxKills);
 				mechKills = tag.GetByte("MechKills");
 				consumerismSeen = tag.ContainsKey("ConsumerismSeen")

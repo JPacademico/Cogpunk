@@ -1,7 +1,9 @@
 using System;
+using Cogpunk.Content.Bosses.TarTyrant;
 using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Coghaven.Generation;
 using Cogpunk.Content.Coghaven.Tiles;
+using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.Research;
 using Cogpunk.Content.Secrets.MetalCactus;
 using Microsoft.Xna.Framework;
@@ -108,6 +110,12 @@ namespace Cogpunk.Core.Visuals
 		private static bool InView(Vector2 anchor, Vector2 viewStart, Vector2 viewEnd) =>
 			anchor.X >= viewStart.X && anchor.X <= viewEnd.X && anchor.Y >= viewStart.Y && anchor.Y <= viewEnd.Y;
 
+		private static bool TryGetTarPoolAnchor(Vector2 viewStart, Vector2 viewEnd, out Vector2 anchor) {
+			Rectangle pool = JunkyardSystem.PoolArea;
+			anchor = new Vector2(pool.Center.X * 16f + 8f, pool.Top * 16f);
+			return !pool.IsEmpty && !TarTyrantSystem.Downed && InView(anchor, viewStart, viewEnd);
+		}
+
 		public override void PostUpdateEverything() {
 			if (Main.dedServ || Main.gameMenu) {
 				return;
@@ -116,6 +124,9 @@ namespace Cogpunk.Core.Visuals
 			Vector2 padding = new(160f);
 			if (TryGetPondAnchor(start - padding, start + SceneFilterView.Size + padding, out Vector2 pond, out _)) {
 				Lighting.AddLight(pond - new Vector2(0f, 24f), MarkerLight);
+			}
+			if (TryGetTarPoolAnchor(start - padding, start + SceneFilterView.Size + padding, out Vector2 tar)) {
+				Lighting.AddLight(tar - new Vector2(0f, 24f), MarkerLight);
 			}
 		}
 
@@ -129,7 +140,8 @@ namespace Cogpunk.Core.Visuals
 			start -= padding;
 			bool drawCactus = TryGetCactusAnchor(start, end, out Vector2 cactusAnchor, out int cactusSeed);
 			bool drawPond = TryGetPondAnchor(start, end, out Vector2 pond, out int pondSeed);
-			if (!drawCactus && !drawPond) {
+			bool drawTar = TryGetTarPoolAnchor(start, end, out Vector2 tar);
+			if (!drawCactus && !drawPond && !drawTar) {
 				return;
 			}
 			SpriteBatch sb = Main.spriteBatch;
@@ -141,6 +153,9 @@ namespace Cogpunk.Core.Visuals
 				}
 				if (drawPond) {
 					Draw(sb, pond.X, pond.Y, pondSeed);
+				}
+				if (drawTar) {
+					Draw(sb, tar.X, tar.Y, (int)(tar.X / 16f));
 				}
 			}
 			finally {

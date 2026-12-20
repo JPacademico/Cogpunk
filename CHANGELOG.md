@@ -4,6 +4,26 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.60.0 (2026-12-20)
+
+- **Hypercritical** converts a player's crit chance above 100% into a chance for a stronger crit with a gleaming red damage number.
+  A Hypercritical deals 1.5 times the corresponding normal critical damage. The visual replay is
+  `docs/media/2026-12-20_combat-hypercritical.gif`.
+- **Ice Skates** can be crafted at an Anvil with 5 Iron or Lead Bars, 3 Silk, and 10 Ice Blocks.
+- **Usefull Pets** reveals after 10 reforges and costs 1 Knowledge Point. The Goblin Tinkerer can give pets and light pets
+  accessory prefixes. **Armor+** reveals after 25 reforges and costs 2 Knowledge Points. It extends the same reforges to armor.
+  Equip the prefixed item in its functional slot to receive the bonus.
+
+## 0.59.0 (2026-12-19)
+
+- Enemy hits and enemy-fired projectiles can crit for double damage after defense. Regular enemies have 4% crit chance,
+  minibosses have 6%, bosses have 8%, and Bezorro has 10%. Each elite tier adds 2 percentage points.
+- Scrappy Trunks can roll the **Portable Pylon**. While worn, it offers other players a map destination that follows
+  its wearer and uses Universal Pylon rules.
+- Nagas drop 1–3 **Naga Scales**. The scales are a material for future recipes.
+- Discovering the Junkyard tar pool now reveals the **Tar Tyrant** secret quest for everyone in the world. Its record
+  hints at fishing with a Scrapworm, and the quest completes when the boss is defeated. The existing rewards stay.
+
 ## 0.58.3 (2026-12-18)
 
 - **Steam Dash** dodges toward the cursor in any direction. The key and horizontal double-tap both use cursor aim.

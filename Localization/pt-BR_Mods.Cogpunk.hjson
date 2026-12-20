@@ -74,6 +74,16 @@ Configs: {
 }
 
 Items: {
+	PortablePylon: {
+		DisplayName: Pilar Portátil
+		Tooltip: Outros jogadores podem selecionar seu pilar no mapa-múndi para se teleportar até você pelas regras do Pilar Universal.
+	}
+
+	NagaScale: {
+		DisplayName: Escama de Naga
+		Tooltip: Uma escama dos guerreiros serpentinos dos tempos antigos
+	}
+
 	CompactedHouse: {
 		DisplayName: Casa Compactada
 		Tooltip:
@@ -2560,6 +2570,7 @@ Manuals: {
 }
 
 Research: {
+	ReforgeProgress: Itens reforjados: {0}/{1}
 	Title: Pesquisa Antiga
 	Knowledge: Pontos de conhecimento: {0}
 	Close: Fechar
@@ -2672,6 +2683,11 @@ Research: {
 		WantedDeadManWalking: {
 			DisplayName: Procura-se: Morto-vivo
 			Description: Cace o zumbi infernal que ronda a superfície na companhia de outros dois zumbis.
+		}
+
+		TarTyrantQuest: {
+			DisplayName: Tirano do Piche
+			Description: Pesque no lago de piche do Ferro-Velho com uma Minhoca de Sucata como isca para atrair o que espreita nas profundezas.
 		}
 
 		CulturalTreasure: {
@@ -3138,6 +3154,16 @@ Research: {
 			Description: Modificadores negativos aparecem com menos frequência ao reforjar
 		}
 
+		UsefullPets: {
+			DisplayName: Mascotes Úteis
+			Description: O Inventor Goblin pode aplicar modificadores de acessórios a mascotes e mascotes de luz. Equipe o item de mascote no espaço correspondente para receber o bônus.
+		}
+
+		ArmorPlus: {
+			DisplayName: Armadura+
+			Description: O Inventor Goblin pode aplicar modificadores de acessórios a armaduras. Vista a armadura para receber o bônus.
+		}
+
 		XRay: {
 			DisplayName: Raio-X
 			Description: Desbloqueia a criação do GPS de Minério
@@ -3314,6 +3340,13 @@ Research: {
 	ShopPrevTab: Aba anterior da loja
 	ShopNextTab: Próxima aba da loja
 	ShopTabTooltip: Aba da loja {0} de {1}
+}
+
+Combat.EnemyCriticalHit: Acerto crítico!
+
+PortablePylon: {
+	MapLabel: Pilar Portátil ({0})
+	Unavailable: O Pilar Portátil está indisponível ou não há espaço para chegar.
 }
 
 Artifacts: {

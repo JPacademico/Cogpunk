@@ -4,6 +4,7 @@ using Cogpunk.Core.Safety;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.Utilities;
 
 namespace Cogpunk.Content.Research
 {
@@ -95,6 +96,35 @@ namespace Cogpunk.Content.Research
 
 		private static ResearchPlayer Local => Main.myPlayer >= 0 && Main.myPlayer < Main.maxPlayers ? Main.LocalPlayer.GetModPlayer<ResearchPlayer>() : null;
 
+		internal static string RequiredResearch(Item item) {
+			if (item.type <= ItemID.None || item.type >= ItemID.Sets.CanGetPrefixes.Length || !ItemID.Sets.CanGetPrefixes[item.type]
+				|| (item.accessory && !item.vanity)) {
+				return null;
+			}
+			if (Secrets.FundamentalStoneAwakening.IsPetItem(item)) {
+				return ResearchNodes.UsefullPets;
+			}
+			return !item.vanity && (item.headSlot >= 0 || item.bodySlot >= 0 || item.legSlot >= 0) ? ResearchNodes.ArmorPlus : null;
+		}
+
+		private static bool IsPet(Item item, bool light) {
+			bool[] petBuffs = light ? Main.lightPet : Main.vanityPet;
+			int buff = item.buffType;
+			return buff > 0 && buff < petBuffs.Length && petBuffs[buff];
+		}
+
+		public override bool CanReforge(Item item) {
+			string node = RequiredResearch(item);
+			return node == null || Local?.Has(node) == true;
+		}
+
+		public override bool? PrefixChance(Item item, int pre, UnifiedRandom rand) {
+			if (pre >= 0 || RequiredResearch(item) is not string node) {
+				return null; // Already earned prefixes must load, refresh and sync without the wearer's research.
+			}
+			return (pre == -2 || pre == -3) && Local?.Has(node) == true ? null : false;
+		}
+
 		public override bool ReforgePrice(Item item, ref int reforgePrice, ref bool canApplyDiscount) {
 			ResearchPlayer r = Local;
 			if (r != null && r.Has(ResearchNodes.YouBrokeIt) && ResearchPrefixes.IsNegative(item.prefix)) {
@@ -109,7 +139,9 @@ namespace Cogpunk.Content.Research
 
 		public override void PostReforge(Item item) {
 			reforgeTick = uint.MaxValue;
-			Local?.NoteReforge();
+			if (item.prefix > 0) {
+				Local?.NoteReforge();
+			}
 		}
 
 		public override bool AllowPrefix(Item item, int pre) {
@@ -118,6 +150,28 @@ namespace Cogpunk.Content.Research
 			}
 			ResearchPlayer r = Local;
 			return r == null || !r.Has(ResearchNodes.BuildTerraria2) || Main.rand.NextFloat() >= ResearchNodes.NegativeRerollChance;
+		}
+
+		private static bool GrantsPrefix(Item item) => !item.IsAir && item.prefix > 0
+			&& (!item.expertOnly || Main.expertMode) && (!item.masterOnly || Main.masterMode);
+
+		internal static void ApplyEquipmentPrefixes(Player player) {
+			for (int slot = 0; slot < 3; slot++) {
+				Item piece = player.armor[slot];
+				if (piece.accessory || piece.vanity || !GrantsPrefix(piece) || !player.IsItemSlotUnlockedAndUsable(slot)) {
+					continue; // Vanilla applies the prefix for items flagged as accessories.
+				}
+				int equipSlot = slot switch { 0 => piece.headSlot, 1 => piece.bodySlot, _ => piece.legSlot };
+				if (equipSlot >= 0) {
+					player.GrantPrefixBenefits(piece);
+				}
+			}
+			for (int slot = 0; slot < 2; slot++) {
+				Item pet = player.miscEquips[slot];
+				if (GrantsPrefix(pet) && IsPet(pet, light: slot == 1)) {
+					player.GrantPrefixBenefits(pet);
+				}
+			}
 		}
 	}
 
@@ -131,6 +185,20 @@ namespace Cogpunk.Content.Research
 			ItemID.BandofRegeneration };
 
 		public static bool IsNegative(int prefix) => prefix > 0 && prefix < negative.Length && negative[prefix];
+
+		public override void Load() {
+			try {
+				On_Item.IsAPrefixableAccessory += AllowEquipmentPrefixCategory;
+			}
+			catch (Exception e) {
+				SafeLog.Error("Research.EquipmentPrefixCategory", e);
+			}
+		}
+
+		// Item.Prefix checks this before the tModLoader hooks, and uses it to build the accessory roll pool.
+		// The item keeps its original equipment type. PrefixChance controls new rolls without changing the cached pool.
+		private static bool AllowEquipmentPrefixCategory(On_Item.orig_IsAPrefixableAccessory orig, Item item) =>
+			orig(item) || ResearchReforge.RequiredResearch(item) != null;
 
 		public override void PostSetupContent() {
 			int count = Math.Max(PrefixID.Count, PrefixLoader.PrefixCount);
@@ -156,6 +224,7 @@ namespace Cogpunk.Content.Research
 		}
 
 		public override void Unload() {
+			On_Item.IsAPrefixableAccessory -= AllowEquipmentPrefixCategory;
 			negative = Array.Empty<bool>();
 		}
 	}
