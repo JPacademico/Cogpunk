@@ -33,17 +33,18 @@ namespace Cogpunk.Content.Dungeon.Projectiles
 		public const float KnockbackMultiplier = 1.5f;
 		private const int FistWidth = 28, FistHeight = 24, SpringCell = 8, SpringHeight = 10;
 
-		private static Asset<Texture2D> mic, spring;
+		private static Asset<Texture2D> spring;
+		private static readonly SoundStyle Whoosh = SoundID.Item1 with { Pitch = -0.6f, Volume = 0.8f, MaxInstances = 4 };
+		private static readonly SoundStyle Snare = SoundID.DrumTamaSnare with { Volume = 0.8f, PitchVariance = 0.05f, MaxInstances = 4 };
 
 		private int Age => Lifetime - Projectile.timeLeft;
 
 		public override void SetStaticDefaults() {
-			mic = DepthLayers.RequestOptional(Texture + "_Mic");
 			spring = DepthLayers.RequestOptional(Texture + "_Spring");
 		}
 
 		public override void Unload() {
-			mic = spring = null;
+			spring = null;
 		}
 
 		public override void SetDefaults() {
@@ -98,7 +99,8 @@ namespace Cogpunk.Content.Dungeon.Projectiles
 			Projectile.Center = shoulder + new Vector2(dir * (FistWidth * 0.5f + reach * Extension(Age)), 0f) - Projectile.velocity;
 			Projectile.direction = Projectile.spriteDirection = dir;
 			if (Age == 0 && !Main.dedServ) {
-				SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.6f, Volume = 0.8f, MaxInstances = 4 }, Projectile.Center);
+				SoundEngine.PlaySound(Whoosh, Projectile.Center);
+				SoundEngine.PlaySound(Snare, Projectile.Center);          // the punches land on the beat
 			}
 		}
 
@@ -131,7 +133,10 @@ namespace Cogpunk.Content.Dungeon.Projectiles
 			int arm = Projectile.ai[1] == FarArm ? FarArm : NearArm;
 			int dir = Projectile.direction >= 0 ? 1 : -1;
 			SpriteEffects effects = dir > 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-			Vector2 shoulder = boxer.Shoulder(arm) - Main.screenPosition;
+			if (arm == FarArm) {
+				lightColor = DepthLayers.Tint(lightColor, DepthLayers.Far);   // the far fist, a little darker like its arm
+			}
+			Vector2 shoulder = boxer.Socket(arm) - Main.screenPosition;
 			Vector2 fist = Projectile.Center - Main.screenPosition;
 			float length = Math.Abs(fist.X - shoulder.X) - FistWidth * 0.5f;
 			if (spring?.IsLoaded == true && length > 0f) {
@@ -147,7 +152,7 @@ namespace Cogpunk.Content.Dungeon.Projectiles
 					Main.EntitySpriteDraw(coil, at, new Rectangle(0, 0, w, SpringHeight), lightColor, 0f, Vector2.Zero, 1f, effects);
 				}
 			}
-			Texture2D texture = arm == FarArm && mic?.IsLoaded == true ? mic.Value : TextureAssets.Projectile[Type].Value;
+			Texture2D texture = TextureAssets.Projectile[Type].Value;
 			Vector2 position = new((int)(fist.X - FistWidth * 0.5f), (int)(fist.Y - FistHeight * 0.5f));
 			Main.EntitySpriteDraw(texture, position, new Rectangle(0, 0, FistWidth, FistHeight), lightColor, 0f, Vector2.Zero, 1f, effects);
 			return false;

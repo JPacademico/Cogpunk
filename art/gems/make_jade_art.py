@@ -50,6 +50,8 @@ for _k, _c in zip("KLMNOP", RAMP["crimson"]):          # crimson as K (outline) 
     make_scrap_art.PAL[_k] = _c
 from make_oldbrasstown_art import Block  # noqa: E402  (imported after the digits exist)
 import make_mechanist_art as mech  # noqa: E402  (the armor template, its torso composite and crop)
+sys.path.insert(0, os.path.join(HERE, "../templates"))
+import walkkit  # noqa: E402  (which leg, part and light every pixel of a walking player is)
 
 FW, FH = mech.FW, mech.FH
 LAYOUT = mech.LAYOUT
@@ -209,33 +211,8 @@ def back_shoulder_cell():
     return c
 
 
-def sleeve(mask, pivot, hand_len=2.2):
-    """An arm from the template: a jade sleeve, a gilt cuff, the hand left bare (the wearer's skin shows)."""
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    c = Canvas(FW, FH)
-    if not pts:
-        return c
-    dist = {p: math.hypot(p[0] - pivot[0], p[1] - pivot[1]) for p in pts}
-    far = max(dist.values())
-    cloth = {p for p in pts if dist[p] < far - hand_len}
-    for (x, y) in cloth:
-        d = dist[(x, y)]
-        cuff = d >= far - hand_len - 1.3
-        edge = any((x + dx, y + dy) not in cloth for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        lit = (x - 1, y) not in cloth or (x, y - 1) not in cloth
-        dark = (x + 1, y) not in cloth or (x, y + 1) not in cloth
-        if cuff:
-            ch = "D" if edge and dark else ("F" if lit else "E")
-        elif edge and not (lit and not dark):
-            ch = "0"
-        elif lit:
-            ch = "4"
-        elif dark:
-            ch = "2"
-        else:
-            ch = "3"
-        c.set(x, y, ch)
-    return c
+ARMS = {"sleeve": ("0", "4", "3", "2"), "elbow": ("0", "4", "3", "2"), "fore": ("0", "4", "3", "2"), "cuff": ("D", "G", "F", "E"), "hand": None,      # a jade sleeve, a gilt cuff, the hand
+        "farsleeve": ("0", "3", "2", "2"), "farelbow": ("0", "3", "2", "2"), "farfore": ("0", "3", "2", "2"), "farcuff": ("D", "F", "E", "E"), "farhand": None}   # bare (the wearer's skin shows)
 
 
 def body_sheet():
@@ -250,69 +227,30 @@ def body_sheet():
             else:
                 cell = back_shoulder_cell()
         else:
-            side = "front" if (col == 7 or (col <= 6 and row in (0, 1))) else "back"
-            cell = sleeve(mask, mech.ARM_PIVOT[side])
+            cell = walkkit.onto(Canvas(FW, FH), walkkit.arm(col, row, ARMS))
         sheet.blit(cell, col * FW, row * FH)
     return sheet
 
 
-WAIST = 20
+SKIRT = {"#": "0", "1": "4", "2": "3", "3": "2", "4": "1", "v": "E", "h": "E", "H": "F"}      # jade silk, a gilt placket down the front, a gilt hem
 
 
-def skirt_frame(mask):
-    """The robe's skirt for one leg frame: every row from the waist down covers the frame's legs (their span in that
-    row, the waist's at least), flaring a pixel each side from the knees; jade silk lit on the left, two folds, a gilt
-    placket down the front and a gilt hem."""
-    rows = {}
-    for y, row in enumerate(mask):
-        xs = [x for x, ch in enumerate(row) if ch == "#"]
-        if xs and y >= WAIST:
-            rows[y] = (min(xs), max(xs))
-    c = Canvas(FW, FH)
-    if not rows:
-        return c
-    top = min(rows)
-    bottom = max(rows)
-    waist = rows[top]
-    span = {}
-    for y in range(WAIST, bottom + 1):
-        x0, x1 = rows.get(y, waist)
-        x0, x1 = min(x0, waist[0]), max(x1, waist[1])
-        if y >= WAIST + 3:
-            x0, x1 = x0 - 1, x1 + 1
-        span[y] = (max(0, x0), min(FW - 1, x1))
-    inside = {(x, y) for y, (x0, x1) in span.items() for x in range(x0, x1 + 1)}
-    for (x, y) in inside:
-        x0, x1 = span[y]
-        edge = x in (x0, x1) or (x, y + 1) not in inside
-        if y == bottom:
-            ch = "D" if x in (x0, x1) else ("F" if x < (x0 + x1) // 2 else "E")      # the gilt hem
-        elif y == WAIST:
-            ch = "0" if x in (x0, x1) else ("F" if x < x1 - 2 else "E")              # the sash's lower edge
-        elif edge:
-            ch = "0"
-        elif x == x1 - 2:
-            ch = "E"                                                                  # the placket, at the front
-        elif x == x0 + 1:
-            ch = "4"                                                                  # the lit side
-        elif x == x0 + 3 or x == x1 - 4:
-            ch = "2"                                                                  # folds
-        else:
-            ch = "3"
-        c.set(x, y, ch)
-    return c
+def skirt_frame(f):
+    """The robe's skirt for one leg frame (0.71.0, walkkit.skirt): as wide in every step, a fold that swings with the leg under it, the hem lifted by a
+    raised foot, as vanilla's gem robes move."""
+    return walkkit.onto(Canvas(FW, FH), walkkit.skirt(f, SKIRT))
 
 
 def legs_sheet():
     sheet = Canvas(FW, FH * 20)
-    for f, mask in enumerate(LAYOUT["legs"]):
-        sheet.blit(skirt_frame(mask), 0, f * FH)
+    for f in range(20):
+        sheet.blit(skirt_frame(f), 0, f * FH)
     return sheet
 
 
 def robe_icon(body):
     c = mech.body_idle(body)
-    c.blit(skirt_frame(LAYOUT["legs"][0]), 0, 0)
+    c.blit(skirt_frame(0), 0, 0)
     return mech.crop(c)
 
 

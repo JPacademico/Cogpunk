@@ -40,6 +40,7 @@ namespace Cogpunk.Content.Research
 		private static readonly HashSet<string> paid = new();
 		private static bool noted;
 		private static int gemStaffsFlag = -1, stoneTouchedFlag = -1, ghedalariFlag = -1, benchFlag = -1, consumerismFlag = -1;
+		private static int brokerFlag = -1;
 		private static int jaegerDownedFlag = -1, sheriffDownedFlag = -1, mechromancerDownedFlag = -1;
 		/// <summary>Consumerism items unlocked in this world (bit k: <see cref="ResearchConsumerism.StockItems"/>[k]; saved by name).</summary>
 		private static uint consumerismMask;
@@ -62,6 +63,12 @@ namespace Cogpunk.Content.Research
 		public static bool GhedalariInvited => WorldFlagSystem.Get(ghedalariFlag);
 
 		/// <summary>
+		/// Someone in this world has researched Werewolf of Wallstreet (0.61.0): the Broker may move in (<see
+		/// cref="Town.Broker.CanTownNPCSpawn"/>). Set by the server as <see cref="GhedalariInvited"/> is; a world flag (saved, synced).
+		/// </summary>
+		public static bool BrokerInvited => WorldFlagSystem.Get(brokerFlag);
+
+		/// <summary>
 		/// Someone in this world has had a crafting table: The Basics' step is met for everyone here (<see
 		/// cref="ResearchPlayer.HasWorkBench"/> for the character's own); a world flag (saved, synced).
 		/// </summary>
@@ -72,7 +79,7 @@ namespace Cogpunk.Content.Research
 		/// Merchant's shop for everyone here.
 		/// </summary>
 		public static bool ConsumerismActive => WorldFlagSystem.Get(consumerismFlag);
-		public static bool SteamDashAvailable => WorldFlagSystem.Get(jaegerDownedFlag);
+		public static bool JaegerDefeated => WorldFlagSystem.Get(jaegerDownedFlag);
 		public static bool SheriffDefeated => WorldFlagSystem.Get(sheriffDownedFlag);
 		public static bool MechromancerDefeated => WorldFlagSystem.Get(mechromancerDownedFlag);
 
@@ -88,6 +95,7 @@ namespace Cogpunk.Content.Research
 			jaegerDownedFlag = WorldFlagSystem.Register("JaegerDefeated");
 			sheriffDownedFlag = WorldFlagSystem.Register("SheriffDefeated");
 			mechromancerDownedFlag = WorldFlagSystem.Register("MechromancerDefeated");
+			brokerFlag = WorldFlagSystem.Register("BrokerInvited");
 		}
 
 		public override void PostSetupContent() {
@@ -390,6 +398,14 @@ namespace Cogpunk.Content.Research
 					}
 				}
 			}
+			if (!BrokerInvited) {
+				foreach (Player player in Main.ActivePlayers) {
+					if (player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.WerewolfOfWallstreet)) {
+						SetFlag(brokerFlag);                         // Werewolf of Wallstreet researched: the Broker may come (Town.Broker)
+						break;
+					}
+				}
+			}
 			if (!ConsumerismActive) {
 				foreach (Player player in Main.ActivePlayers) {
 					if (player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.Consumerism)) {
@@ -468,7 +484,9 @@ namespace Cogpunk.Content.Research
 	/// </summary>
 	public sealed class ResearchGrantPacket : CogpunkPacket
 	{
-		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, Coghawk, Elite = 10, CogCultist }
+		/// <summary>0.64.0: the Coghawk's kill no longer pays (user: "killing a coghawk should not rewarda knowledge point anymore");
+		/// its slot is the Crystal Lizard's now, and the Nymph's comes last.</summary>
+		public enum Kind : byte { Boss, Event, PinkSlime, Gnome, DemonAltar, EvilHeart, NewTownNPC, Driller, CrystalLizard, Elite = 10, CogCultist, Nymph }
 
 		/// <summary>The server (or singleplayer): every player in the world.</summary>
 		public static void ToAll(Kind kind, int arg) {
@@ -556,8 +574,11 @@ namespace Cogpunk.Content.Research
 				case Kind.Driller:
 					r.Grant(KnowledgeTasks.Driller);
 					break;
-				case Kind.Coghawk:
-					r.Grant(KnowledgeTasks.Coghawk);
+				case Kind.CrystalLizard:
+					r.Grant(KnowledgeTasks.CrystalLizard);
+					break;
+				case Kind.Nymph:
+					r.Grant(KnowledgeTasks.Nymph);
 					break;
 				case Kind.Elite:
 					if (arg is >= (int)EliteTier.Bronze and <= (int)EliteTier.Infernal) {
@@ -687,7 +708,8 @@ namespace Cogpunk.Content.Research
 				|| t == NPCID.EaterofWorldsHead || t == NPCID.EaterofWorldsBody || t == NPCID.EaterofWorldsTail
 				|| t == NPCID.Retinazer || t == NPCID.Spazmatism || t == NPCID.MoonLordCore || t == NPCID.GolemHead || t == NPCID.Golem
 				|| t == NPCID.MartianSaucerCore || t == NPCID.WallofFlesh
-				|| t == ModContent.NPCType<Underground.NPCs.Driller>() || t == ModContent.NPCType<Desert.NPCs.Coghawk>();
+				|| t == ModContent.NPCType<Underground.NPCs.Driller>() || t == ModContent.NPCType<Underground.NPCs.CrystalLizard>()
+				|| t == NPCID.Nymph || t == NPCID.LostGirl;
 		}
 
 		public override void OnKill(NPC npc) {
@@ -706,8 +728,11 @@ namespace Cogpunk.Content.Research
 			else if (!npc.SpawnedFromStatue && npc.type == ModContent.NPCType<Underground.NPCs.Driller>()) {
 				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.Driller);
 			}
-			else if (!npc.SpawnedFromStatue && npc.type == ModContent.NPCType<Desert.NPCs.Coghawk>()) {
-				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.Coghawk);
+			else if (!npc.SpawnedFromStatue && npc.type == ModContent.NPCType<Underground.NPCs.CrystalLizard>()) {
+				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.CrystalLizard);   // 0.64.0 (user)
+			}
+			else if (!npc.SpawnedFromStatue && (npc.type == NPCID.Nymph || npc.type == NPCID.LostGirl)) {
+				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.Nymph);           // 0.64.0 (user)
 			}
 			else if (npc.ModNPC is CogCultistVariant or CogCultist) {
 				ResearchGrantPacket.ToPlayer(npc.lastInteraction, ResearchGrantPacket.Kind.CogCultist);

@@ -2,6 +2,7 @@ using System;
 using Cogpunk.Content.Bosses.Fungimancer.NPCs;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -25,6 +26,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Polymorph
 			Main.debuff[Type] = true;
 			Main.buffNoSave[Type] = true;
 			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
+			CogpunkSets.Cleansed[Type] = true;
 		}
 
 		public override void Update(Player player, ref int buffIndex) {
@@ -42,6 +44,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Polymorph
 			Main.debuff[Type] = true;
 			Main.buffNoSave[Type] = true;
 			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
+			CogpunkSets.Cleansed[Type] = true;
 		}
 
 		public override void Update(Player player, ref int buffIndex) {

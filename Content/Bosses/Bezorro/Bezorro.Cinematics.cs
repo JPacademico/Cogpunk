@@ -18,7 +18,9 @@ namespace Cogpunk.Content.Bosses.Bezorro
 	/// one stroke, standing past them with his blade out while the world slows; he sheathes, the click, and they fall apart.
 	/// Then the rift closes and his name is shown. Nobody can be hurt meanwhile (<see cref="BezorroIntroPlayer"/>).</item>
 	/// <item><b>Leaving</b>: nobody left to fight in the arena, he sheathes and steps back into a rift.</item>
-	/// <item><b>The death</b>: he staggers, kneels on his planted sword, bows his head, and comes apart into the ruins' light.</item>
+	/// <item><b>The death</b> (0.70.0): he totters, raises one last guard that his arms can't hold, plants the sword and kneels on it, bows his head;
+	/// the ruins' light cracks his armor from inside, plate after plate lifts off and burns away, and his helmet drops to the floor (the first time in
+	/// a world it stays: <see cref="Items.RhinoHelmet"/>).</item>
 	/// </list>
 	/// </summary>
 	public partial class Bezorro
@@ -170,12 +172,53 @@ namespace Cogpunk.Content.Bosses.Bezorro
 
 		// --- the death ---
 
+		/// <summary>How much of his slide is left each tick; how far he may slide; how far to each side of him the floor must hold: all of his kneel
+		/// (the planted sword, the back foot), or his body, or on a stair the middle of it.</summary>
+		private const float DeathSlide = 0.85f;
+		private const int FootSearch = 64;
+		private static readonly int[] FootSpans = { 32, 16, 8 };
+		private bool footed;                                            // server: he has been thrown onto firm floor
+
 		private void RunDying() {
 			UpdateDeath();
 			flying = false;
 			shieldLife = 0;
 			NPC.noGravity = false;
-			NPC.velocity.X *= 0.85f;
+			NPC.velocity.X *= DeathSlide;
+			if (IsAuthority && !footed && NPC.velocity.Y == 0f) {
+				footed = true;
+				NPC.velocity.X = FirmFloor() * (1f - DeathSlide);      // it adds up to the whole way
+				NPC.netUpdate = true;
+			}
+			else if (IsAuthority && footed && NPC.velocity.X != 0f && Math.Abs(NPC.velocity.X) < 0.05f) {
+				NPC.velocity.X = 0f;                                  // stopped: every client puts him where the server has him
+				NPC.netUpdate = true;
+			}
+		}
+
+		/// <summary>Server: how far from him the nearest floor is that holds the most of his kneel, so that he doesn't end half over a dip of
+		/// his hall's floor; 0 where he stands on it already.</summary>
+		private float FirmFloor() {
+			int row = (int)((NPC.Bottom.Y + 4f) / 16f);
+			for (int s = 0; s < FootSpans.Length; s++) {
+				for (int k = 0; k <= FootSearch / 2; k++) {
+					float shift = (k + 1) / 2 * (k % 2 == 0 ? 4f : -4f);      // 0, -4, 4, -8 ...
+					if (Holds(NPC.Bottom.X + shift, FootSpans[s], row) && !Collision.SolidCollision(NPC.position + new Vector2(shift, -2f), NPC.width, NPC.height)) {
+						return shift;
+					}
+				}
+			}
+			return 0f;
+		}
+
+		private static bool Holds(float x, int span, int row) {
+			int last = (int)((x + span) / 16f);
+			for (int column = (int)((x - span) / 16f); column <= last; column++) {
+				if (!TileSafety.TryGetTile(column, row, out Tile tile) || !tile.HasUnactuatedTile || !Main.tileSolid[tile.TileType]) {
+					return false;
+				}
+			}
+			return true;
 		}
 	}
 }

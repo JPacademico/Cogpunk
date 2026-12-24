@@ -1,0 +1,102 @@
+using Cogpunk.Content.Artifacts;
+using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.Localization;
+using Terraria.ModLoader;
+
+namespace Cogpunk.Content.Bosses.Bezorro.Items
+{
+	/// <summary>
+	/// The Rhino Helmet, Bezorro's own, the first artifact worn as armor (0.70.0, user: "make so defeating bezorro rewards a new melee artifact
+	/// head armor piece called "Rhino Helmet""): <see cref="Defense"/> defense, +<see cref="MeleeDamage"/>% melee damage, +<see
+	/// cref="MeleeCrit"/>% melee critical strike chance and +<see cref="MeleeSpeed"/>% melee attack speed, and it completes any set that a melee
+	/// or a classless helmet would (<see cref="ArtifactArmorSets"/>). Its node chain is the user's to give.
+	/// <para>Anchor: the Hallowed Mask, the melee helmet of the first mechanical boss's tier (decompiled 1.4.4: 24 defense, 10% melee damage,
+	/// critical strike chance and speed). The horns are taller than a head's frame, so <see cref="RhinoHornsLayer"/> draws them.</para>
+	/// </summary>
+	[AutoloadEquip(EquipType.Head)]
+	public class RhinoHelmet : CogpunkItem, IArtifactArmor
+	{
+		public const int Defense = 20, MeleeDamage = 12, MeleeCrit = 12, MeleeSpeed = 12;      // 0.72.0 (user; 28, 15 and 15 before)
+
+		public ArmorClasses SetClass => ArmorClasses.Melee;
+
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MeleeDamage, MeleeCrit, MeleeSpeed);
+
+		public override void SetStaticDefaults() {
+			Item.ResearchUnlockCount = 0;                              // an artifact: never duplicated in Journey mode
+			CogpunkSets.Artifact[Type] = true;
+			Terraria.ID.ArmorIDs.Head.Sets.DrawHead[Item.headSlot] = false;     // it covers the whole head
+		}
+
+		public override void SetDefaults() {
+			Item.width = 34;
+			Item.height = 34;
+			Item.defense = Defense;
+			Item.value = Item.sellPrice(gold: 10);
+			Item.rare = ModContent.RarityType<ArtifactRarity>();
+		}
+
+		public override void UpdateEquip(Player player) {
+			player.GetDamage(DamageClass.Melee) += MeleeDamage / 100f;
+			player.GetCritChance(DamageClass.Melee) += MeleeCrit;
+			player.GetAttackSpeed(DamageClass.Melee) += MeleeSpeed / 100f;
+		}
+	}
+
+	/// <summary>The helmet's horns (<c>RhinoHelmet_Horns.png</c>, facing right), over the head: placed and turned as vanilla places the head
+	/// (decompiled <c>PlayerDrawLayers.DrawPlayer_21_Head</c>), moved up with it as it bobs (<c>Main.OffsetsPlayerHeadgear</c>), dyed with it.</summary>
+	public sealed class RhinoHornsLayer : PlayerDrawLayer
+	{
+		/// <summary>Where the head's 40 x 56 frame starts in the horns' cell.</summary>
+		public const int FrameX = 16, FrameY = 34;
+
+		private static Asset<Texture2D> horns;
+		private static int slot = -1;
+
+		public override void Load() {
+			horns = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Bezorro/Items/RhinoHelmet_Horns");
+		}
+
+		public override void Unload() {
+			horns = null;
+			slot = -1;
+		}
+
+		public override bool IsHeadLayer => true;
+
+		public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.Head);
+
+		public override bool GetDefaultVisibility(PlayerDrawSet drawInfo) {
+			if (slot < 0) {
+				slot = EquipLoader.GetEquipSlot(Mod, nameof(RhinoHelmet), EquipType.Head);
+			}
+			return drawInfo.drawPlayer.head == slot && slot > 0;
+		}
+
+		protected override void Draw(ref PlayerDrawSet drawInfo) {
+			if (horns?.IsLoaded != true) {
+				return;
+			}
+			Player player = drawInfo.drawPlayer;
+			int frame = player.bodyFrame.Height > 0 ? player.bodyFrame.Y / player.bodyFrame.Height : 0;
+			float bob = frame >= 0 && frame < Main.OffsetsPlayerHeadgear.Length ? Main.OffsetsPlayerHeadgear[frame].Y - 2f : 0f;      // 0, or -2 on a step
+			Vector2 at = new Vector2((int)(drawInfo.Position.X - Main.screenPosition.X - player.bodyFrame.Width / 2 + player.width / 2),
+				(int)(drawInfo.Position.Y - Main.screenPosition.Y + player.height - player.bodyFrame.Height + 4f))
+				+ player.headPosition + drawInfo.headVect + new Vector2(0f, bob * player.gravDir);
+			Texture2D texture = horns.Value;
+			bool left = (drawInfo.playerEffect & SpriteEffects.FlipHorizontally) != 0, down = (drawInfo.playerEffect & SpriteEffects.FlipVertically) != 0;
+			Vector2 origin = new(left ? texture.Width - FrameX - player.bodyFrame.Width + drawInfo.headVect.X : FrameX + drawInfo.headVect.X,
+				down ? texture.Height - FrameY - player.bodyFrame.Height + drawInfo.headVect.Y : FrameY + drawInfo.headVect.Y);
+			drawInfo.DrawDataCache.Add(new DrawData(texture, at, null, drawInfo.colorArmorHead, player.headRotation, origin, 1f, drawInfo.playerEffect) {
+				shader = drawInfo.cHead,
+			});
+		}
+	}
+}

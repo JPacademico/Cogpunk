@@ -417,6 +417,13 @@ namespace Cogpunk.Content.Mechanist
 			}
 		}
 
+		/// <summary>Owner: a full cleanse ends an overheat (the tank keeps what it holds).</summary>
+		internal void CleanseOverheat() {
+			if (Overheated) {
+				EndOverheat();
+			}
+		}
+
 		private void EndOverheat() {
 			Overheated = false;
 			int index = Player.FindBuffIndex(ModContent.BuffType<Overheat>());

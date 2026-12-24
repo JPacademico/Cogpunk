@@ -24,8 +24,8 @@ namespace Cogpunk.Content.Bosses.Bezorro.Projectiles
 		public const float Flurry = 0f, Counter = 1f;
 		public const int Lifetime = 120;
 		public const int Frames = 3, FrameTicks = 3;
-		public const int FrameWidth = 40, FrameHeight = 72;
-		public const float EdgeHalf = 30f, EdgeRadius = 10f, EdgeForward = 10f;
+		public const int FrameWidth = 28, FrameHeight = 48;            // 40 x 72 until he was made smaller (0.71.0)
+		public const float EdgeHalf = 20f, EdgeRadius = 7f, EdgeForward = 7f;
 
 		private bool IsCounter => Projectile.ai[0] == Counter;
 
@@ -36,8 +36,8 @@ namespace Cogpunk.Content.Bosses.Bezorro.Projectiles
 		}
 
 		public override void SetDefaults() {
-			Projectile.width = 32;
-			Projectile.height = 32;
+			Projectile.width = 22;
+			Projectile.height = 22;
 			Projectile.hostile = true;
 			Projectile.friendly = false;
 			Projectile.penetrate = -1;
@@ -60,7 +60,7 @@ namespace Cogpunk.Content.Bosses.Bezorro.Projectiles
 			}
 			Lighting.AddLight(Projectile.Center, 0.45f, 0.42f, 0.75f);
 			if (Main.rand.NextBool(IsCounter ? 2 : 4) && CogpunkClientConfig.RollEffect()
-				&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(8f), 16, 16, Main.rand.NextBool() ? DustID.SilverFlame : DustID.PurpleTorch,
+				&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(6f), 12, 12, Main.rand.NextBool() ? DustID.SilverFlame : DustID.PurpleTorch,
 					out Dust d)) {
 				d.noGravity = true;
 				d.velocity = -Projectile.velocity * 0.15f + Main.rand.NextVector2Circular(0.6f, 0.6f);
@@ -115,7 +115,7 @@ namespace Cogpunk.Content.Bosses.Bezorro.Projectiles
 			if (IsCounter) {
 				Vector2 back = Projectile.velocity.SafeNormalize(Vector2.UnitX);
 				for (int k = 2; k >= 1; k--) {
-					Main.EntitySpriteDraw(tex, at - back * 14f * k, src, new Color(124, 107, 224, 0) * (0.45f / k), Projectile.rotation, origin,
+					Main.EntitySpriteDraw(tex, at - back * 10f * k, src, new Color(124, 107, 224, 0) * (0.45f / k), Projectile.rotation, origin,
 						1f, SpriteEffects.None);
 				}
 			}

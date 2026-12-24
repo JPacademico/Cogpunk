@@ -17,7 +17,8 @@ Why these rules (decompiled tModLoader v2026.08.3.0):
   co-op game one player takes it and the others get nothing.
 
 Checks (FAIL exits 1; WARN is informational):
-1. FAIL: a boss (NPC.boss = true) whose ModifyNPCLoot has no ItemDropRule.BossBag(...).
+1. FAIL: a boss (NPC.boss = true) whose ModifyNPCLoot has no ItemDropRule.BossBag(...). A boss in ONCE has none to hand out: he is
+   beaten once a world and drops one thing, an artifact (itself once a world); he fails without his ArtifactDropRule.
 2. FAIL: its bag class is missing ItemID.Sets.BossBag[Type] = true, Item.expert = true, Item.consumable = true,
    CanRightClick returning true, or ModifyItemLoot.
 3. FAIL: Item.NewItem / TryNewItem / QuickSpawnItem / DropItemInstanced in a boss's folder (outside world generation).
@@ -30,6 +31,7 @@ import os
 import re
 import sys
 
+ONCE = {"RatKing"}          # 0.67.0: the end of the Rat Fever; never comes back; drops The Shitgun and his coins
 BOSS_RE = re.compile(r"NPC\.boss\s*=\s*true")
 CLASS_RE = re.compile(r"\bclass\s+(\w+)\b")
 BAG_RE = re.compile(r"ItemDropRule\.BossBag\s*\(\s*ModContent\.ItemType<(\w+)>\s*\(\s*\)\s*\)")
@@ -82,7 +84,10 @@ def main():
         bosses.append(name)
         folder = os.path.dirname(p)
         bag = BAG_RE.search(src)
-        if not bag:
+        if name in ONCE:
+            if bag or not re.search(r"new\s+ArtifactDropRule\s*\(", src):
+                fails.append("%s (%s): listed as beaten once a world: he should drop his artifact and no bag" % (name, p))
+        elif not bag:
             fails.append("%s (%s): ModifyNPCLoot has no ItemDropRule.BossBag(...): its bag would not be one per player" % (name, p))
         else:
             bag_src = files_by_class.get(bag.group(1))
@@ -101,7 +106,7 @@ def main():
                                  % (name, bag.group(1)))
         if not re.search(r"NPCID\.Sets\.MPAllowedEnemies\[Type\]\s*=\s*true", src):
             fails.append("%s: NPCID.Sets.MPAllowedEnemies[Type] is not set (a multiplayer client could not summon it)" % name)
-        if not re.search(r"new\s+Conditions\.NotExpert\s*\(", loot_text(src, files_by_class)):
+        if name not in ONCE and not re.search(r"new\s+Conditions\.NotExpert\s*\(", loot_text(src, files_by_class)):
             warns.append("%s: no Classic drops under Conditions.NotExpert" % name)
         for q, qsrc in sources.items():
             if os.path.dirname(q).startswith(folder) and "Generation" not in q and "WorldGen" not in q:

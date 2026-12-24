@@ -59,6 +59,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		// swallow / spit
 		public const int SwallowTicks = 50;
+		public const int CrushTick = 24;                   // the jaws come down on the player they hold (GrabAttack)
 		public const int SpitPlayerTicks = 60;
 		public const int SpitReleaseTick = 24;
 		/// <summary>
@@ -384,6 +385,15 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
+		/// <summary>The held player's own client, as the jaws come down.</summary>
+		private void CrushHeld() {
+			int who = HeldPlayer;
+			if (who < 0 || who != Main.myPlayer) {
+				return;
+			}
+			Main.LocalPlayer.GetModPlayer<TrashTr0mPlayer>().TakeCrush(this);
+		}
+
 		private void DoSpitPlayer() {
 			if (Timer >= SpitPlayerTicks) {
 				EndAttack();
@@ -393,7 +403,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		/// <summary>
 		/// The launch speed that takes a player from <paramref name="fromBottom"/> to a little over
 		/// <see cref="MaxSpitFallTiles"/> tiles above <paramref name="groundY"/>, the boss's ground. The fall cap and damage
-		/// reduction in <see cref="TrashTr0mPlayer"/> limit that landing to 100 damage. Vanilla applies its gravity before
+		/// reduction in <see cref="TrashTr0mPlayer"/> limit that landing to 40 damage. Vanilla applies its gravity before
 		/// each move (decompiled
 		/// Player.Update; no cap on upward speed): height = v^2 / 2g - v / 2.
 		/// </summary>

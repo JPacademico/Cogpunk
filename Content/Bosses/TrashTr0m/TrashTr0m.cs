@@ -70,10 +70,14 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const int BaseDefense = 12;
 		public const int ExpertContactDamage = 25;
 		// Damage a player takes in Expert (ExpertStats.HostileProjectile halves the field: hostile hits are x2).
-		public const int SlamDamage = 60;
+		public const int SlamDamage = 60;                          // its hardest normal hit
+		/// <summary>The jaws closing on a swallowed player: a grab attack's hit (<see cref="GrabAttack"/>), 90. Until 0.72.0 only the landing
+		/// after the spit hurt, and not a player who takes no fall damage.</summary>
+		public static readonly int CrushDamage = GrabAttack.Damage(SlamDamage);
 		public const int ChewedScrapDamage = 25;
 		public const int ScrapBallDamage = 50;
 		public const int MaxSpitFallTiles = 45;            // vanilla fall damage = (tiles - 25 - extraFall) x 10 -> 200 max
+		public const float SpitFallDamage = 0.2f;          // ... of which this much lands: 40 at most (100 until the crush came, 0.72.0)
 		public const float EnrageLifeFraction = 0.33f;
 
 		// size and pacing
@@ -267,6 +271,10 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		// State machine (every side; only the server changes state)
+
+		/// <summary>Its grab attack: from the moment a player is in its mouth to the end of the spit. The suction before it can miss, and
+		/// can be shot at.</summary>
+		public override bool Grabbing => CurrentPhase is Phase.SwallowPlayer or Phase.SpitPlayer;
 
 		protected override void UpdateBoss() {
 			TrashTr0mSystem.Track(NPC.whoAmI);

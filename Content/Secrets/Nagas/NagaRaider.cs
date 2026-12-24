@@ -37,7 +37,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 		public const int WindupTicks = 24, RecoverTicks = 24, LungeCooldown = 80, MaxLeapTicks = 50;
 		public const float LungeSpeed = 12.5f, LungeSpeedMin = 6f, LungeLift = 4.5f, LungeOvershoot = 32f, LandingSkid = 0.35f;
 		public const int LungeAirTicks = 30;                              // 2 x LungeLift / 0.3 (vanilla's NPC gravity): ground to ground
-		public const int PoisonTicks = 6 * 60;                            // Expert (a modded debuff's written time)
+		public const int PoisonTicks = 10 * 60;                           // Expert (a modded debuff's written time); 0.69.0 (user: "to 10 seconds"), 6 before
 		public const float SpawnWeightRuins = 1f;
 
 		private static Asset<Texture2D> far, near, glow;

@@ -3,6 +3,7 @@ using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -526,7 +527,8 @@ namespace Cogpunk.Content.Scrap.Minions
 			int frame = Math.Clamp(Projectile.frame, 0, FrameCount - 1);
 			Rectangle source = new(0, frame * frameHeight, texture.Width, frameHeight);
 			Vector2 origin = new(texture.Width * 0.5f, frameHeight - FootPadding);
-			Vector2 position = (Projectile.Bottom + new Vector2(0f, Projectile.gfxOffY) - Main.screenPosition).Floor();
+			int sink = GroundContact.ProjectileSink(Type, frame);         // its feet 2 px into the ground (0.63.1)
+			Vector2 position = (Projectile.Bottom + new Vector2(0f, Projectile.gfxOffY + sink) - Main.screenPosition).Floor();
 			SpriteEffects effects = Projectile.spriteDirection == -1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 			Main.EntitySpriteDraw(texture, position, source, Projectile.GetAlpha(lightColor), 0f, origin, 1f, effects);
 			return false;

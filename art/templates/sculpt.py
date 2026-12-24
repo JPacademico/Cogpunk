@@ -9,6 +9,7 @@ a rim light one step up just inside the lit outline, a one-pixel cast shadow on 
 
 Shapes are in art pixels (1x), y down; a part's texture lives in its own frame (anchor + angle), so it moves with the part.
 """
+import copy
 import math
 
 LIGHT = (-0.55, -0.70, 0.46)
@@ -118,7 +119,8 @@ class Poly:
 class Part:
     """A part: a shape in its frame, a ramp (darkest first), a depth (higher is in front), a shading range [lo, hi] of the
     ramp, texture (bumps (x, y, r) that bend the normal outwards, spots (x, y, rx, ry, steps), fold lines [(x, y)...] one step
-    darker), whether it glows (its pixels also go to the glow layer at this ramp index or more), an outline flag."""
+    darker), whether it glows (its pixels also go to the glow layer at this ramp index or more), an outline flag ("outer": only where nothing
+    is behind it, for a part that lies on another)."""
 
     def __init__(self, name, shape, ramp, z, frame=None, lo=1, hi=None, gain=1.15, bias=0.0, ambient=0.18, dither=0.18,
                  bumps=(), spots=(), lines=(), glow_from=None, outline=True, plane="mid", bump_gain=1.0, bump_step=True):
@@ -154,15 +156,30 @@ class Part:
         return nx / m, ny / m, nz / m
 
 
-def render(parts, w, h, ox, oy, ss=4, light=LIGHT):
+def scaled(parts, s):
+    """The same parts at `s` times their size about the rig's origin: their frames shrink, their shapes, lines and light stay as written.
+    For making a finished puppet a bit smaller or bigger before it becomes pixels (never after: D4 rule 1)."""
+    out = []
+    for p in parts:
+        q, f = copy.copy(p), p.frame
+        q.frame = Frame(f.x * s, f.y * s, f.a, f.sx * s, f.sy * s)
+        out.append(q)
+    return out
+
+
+def render(parts, w, h, ox, oy, ss=4, light=LIGHT, inked=False):
     """Renders the parts into a w x h cell (art px), the rig origin at (ox, oy). Returns (px, glow, owner): pixel colours,
-    glow colours and the owning part per pixel, keyed (x, y) in cell coordinates."""
+    glow colours and the owning part per pixel, keyed (x, y) in cell coordinates.
+    inked (0.70.0): every outline in the ramp's darkest step, the lit side's too (a sprite drawn in ink, as the user's Bezorro), and the rim
+    light only on the pixel beside it; without it the rim light carries on through the part (every older sprite is drawn that way)."""
     parts = sorted(parts, key=lambda p: p.z)
     top = {}                                                   # sample (sx, sy) -> (z, index, normal)
+    left, high, right, low = w, h, -1, -1                      # the pixels any part can reach
     for idx, part in enumerate(parts):
         x0, y0, x1, y1 = part.world_bbox()
         sx0, sy0 = max(0, int(math.floor((x0 + ox) * ss))), max(0, int(math.floor((y0 + oy) * ss)))
         sx1, sy1 = min(w * ss - 1, int(math.ceil((x1 + ox) * ss))), min(h * ss - 1, int(math.ceil((y1 + oy) * ss)))
+        left, high, right, low = min(left, sx0 // ss), min(high, sy0 // ss), max(right, sx1 // ss), max(low, sy1 // ss)
         for sy in range(sy0, sy1 + 1):
             wy = (sy + 0.5) / ss - oy
             for sx in range(sx0, sx1 + 1):
@@ -172,8 +189,8 @@ def render(parts, w, h, ox, oy, ss=4, light=LIGHT):
                     top[(sx, sy)] = (part.z, idx, n)
     owner, normal = {}, {}
     half = ss * ss // 2
-    for y in range(h):
-        for x in range(w):
+    for y in range(high, low + 1):
+        for x in range(left, right + 1):
             counts = {}
             sums = {}
             for j in range(ss):
@@ -254,7 +271,7 @@ def render(parts, w, h, ox, oy, ss=4, light=LIGHT):
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 q = (x + dx, y + dy)
                 o = owner.get(q)
-                if o is None or parts[o].z < part.z and o != idx:
+                if o is None or parts[o].z < part.z and o != idx and part.outline != "outer":
                     lit_side = (dx * light[0] + dy * light[1]) > 0.1
                     if o is None:
                         if lit_side:
@@ -264,20 +281,21 @@ def render(parts, w, h, ox, oy, ss=4, light=LIGHT):
                     else:
                         behind.append(q)
                         edge_dark = edge_dark or not lit_side
-            if edge_dark:
+            if edge_dark or inked and (edge_lit or behind):
                 k = 0
             elif edge_lit:
                 k = max(1, min(k, (part.lo + part.hi) // 2))
             elif behind:
                 k = max(1, k - 2)
         out[(x, y)] = k
+    edges = {q for q in owner if out[q] == 0} if inked else ()
     for (x, y), idx in owner.items():                          # rim light just inside a lit outline
         part = parts[idx]
         if out[(x, y)] in (0,) or not part.outline:
             continue
         for dx, dy in ((-1, 0), (0, -1)):
             q = (x + dx, y + dy)
-            if owner.get(q) == idx and out[q] != index[q]:     # the neighbour towards the light is the outline
+            if owner.get(q) == idx and (q in edges if inked else out[q] != index[q]):     # the neighbour towards the light is the outline
                 out[(x, y)] = min(len(part.ramp) - 1, out[(x, y)] + 1)
                 break
     for (x, y), idx in owner.items():                          # a cast shadow on parts behind, under and right of a front part

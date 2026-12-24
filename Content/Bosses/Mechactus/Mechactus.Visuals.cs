@@ -126,7 +126,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		private Vector2 NukeLaunchWorld(int frame) {
 			int f = ClampFrame(frame);
 			Vector2 axis = NukeAxis(f);
-			return RigToWorld(R.NukeX[f] + axis.X * 22f, R.NukeY[f] + axis.Y * 22f);
+			return RigToWorld(R.NukeX[f] + axis.X * 44f, R.NukeY[f] + axis.Y * 44f);
 		}
 
 		/// <summary>How far (game px) the reloading nuke still sits down inside the rack: 0 when it is ready.</summary>
@@ -137,7 +137,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 				}
 				float u = missileClock / (float)NukeReloadTicks;
 				float eased = 1f - (1f - u) * (1f - u) * (1f - u);
-				return DepthLayers.Snap(MathHelper.Lerp(34f, 0f, eased));
+				return DepthLayers.Snap(MathHelper.Lerp(48f, 0f, eased));
 			}
 		}
 
@@ -185,12 +185,13 @@ namespace Cogpunk.Content.Bosses.Mechactus
 
 		private void UpdateAims() {
 			TargetAims(out float far, out float near, out bool snap);
-			if (snap || CurrentPhase == Phase.Intro) {
+			int t = (int)Timer;
+			if (snap || (CurrentPhase == Phase.Intro && (t <= 1 || t == IntroFallTicks))) {
 				FarAim = far;
 				NearAim = near;
 				return;
 			}
-			float turn = CurrentPhase == Phase.ShoulderSniper ? AimTurn * 1.6f : AimTurn;
+			float turn = CurrentPhase == Phase.ShoulderSniper ? AimTurn * 1.6f : (CurrentPhase == Phase.Intro ? 2.5f : AimTurn);
 			FarAim = Approach(FarAim, far, turn);
 			NearAim = Approach(NearAim, near, turn);
 		}
@@ -231,15 +232,23 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			switch (CurrentPhase) {
 				case Phase.Intro:
 					if (t < IntroFallTicks) {
-						return R.Air + 1;
+						return R.Intro;
 					}
 					if (t < IntroCrouchEnd) {
-						return R.Crouch;
+						int ct = t - IntroFallTicks;
+						return R.Intro + 1 + Math.Clamp(ct * 2 / Math.Max(1, IntroCrouchEnd - IntroFallTicks), 0, 1);
 					}
 					if (t < IntroEyesOnTick) {
-						return R.Crouch + 1;
+						int rt = t - IntroCrouchEnd;
+						return R.Intro + 3 + Math.Clamp(rt * 4 / Math.Max(1, IntroEyesOnTick - IntroCrouchEnd), 0, 3);
 					}
-					return R.Idle + ((t / 10) % R.IdleFrames);
+					{
+						int et = t - IntroEyesOnTick;
+						if (et < 16) {
+							return R.Intro + 7 + Math.Clamp(et / 8, 0, 1);
+						}
+						return R.Idle + (((et - 16) / 8) % R.IdleFrames);
+					}
 
 				case Phase.JumpCacti:
 					if (t < JumpCrouchTicks) {
@@ -284,9 +293,16 @@ namespace Cogpunk.Content.Bosses.Mechactus
 
 				case Phase.Dying:
 					if (t < DeathBlastTick) {
-						return R.Stun + ((t / 4) & 1);
+						int stage = Math.Clamp(t * 6 / Math.Max(1, DeathBlastTick), 0, 5);
+						return R.Death + stage;
 					}
-					return t < DeathBlastTick + 16 ? R.Kneel : R.Wreck;
+					{
+						int bt = t - DeathBlastTick;
+						if (bt < 24) {
+							return R.Death + 6 + Math.Clamp(bt / 8, 0, 2);
+						}
+						return R.Wreck;
+					}
 
 				case Phase.ShoulderSniper:
 					if (t >= SniperTrackTicks) {
@@ -335,7 +351,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 				return CinematicCamera.Envelope(Timer - (IntroFallTicks - 12), IntroTicks - (IntroFallTicks - 12), 16f, CameraEaseTicks);
 			}
 			if (CurrentPhase == Phase.Dying) {
-				return CinematicCamera.Envelope(Timer, DeathTicks, CameraEaseTicks, 28f);
+				return CinematicCamera.Envelope(Timer, DeathTicks, CameraEaseTicks, 24f);
 			}
 			return 0f;
 		}
@@ -417,7 +433,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		private void RunVisualEffects(int t) {
-			Lighting.AddLight(NPC.Center, 0.42f, 0.16f, 0.26f);
+			Lighting.AddLight(NPC.Center, 0.24f, 0.44f, 0.16f);
 			TickPuffs();
 			if (flashFar > 0) {
 				flashFar--;
@@ -572,7 +588,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 					if (Once(1)) {
 						SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.25f, Volume = 0.95f }, NPC.Center);
 					}
-					Lighting.AddLight(NPC.Center, 0.75f, 0.25f, 0.5f);
+					Lighting.AddLight(NPC.Center, 0.38f, 0.78f, 0.24f);
 					if (t % 2 == 0 && CogpunkClientConfig.RollEffect()) {
 						if (SafeSpawn.TryNewDust(NPC.Bottom - new Vector2(24f, 0f), 48, 8, DustID.Torch, out Dust rocket)) {
 							rocket.velocity = new Vector2(Main.rand.NextFloat(-1f, 1f), Main.rand.NextFloat(3.5f, 6.5f));
@@ -587,7 +603,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 						SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -0.35f, Volume = 1.1f }, NPC.Center);
 						int shards = CogpunkClientConfig.RollEffect() ? 32 : 12;
 						for (int i = 0; i < shards; i++) {
-							if (SafeSpawn.TryNewDust(NPC.Center - new Vector2(40f), 80, 80, DustID.PinkTorch, out Dust sh)) {
+							if (SafeSpawn.TryNewDust(NPC.Center - new Vector2(40f), 80, 80, DustID.GreenTorch, out Dust sh)) {
 								sh.velocity = Main.rand.NextVector2Circular(7f, 7f);
 								sh.noGravity = true;
 								sh.scale = 1.3f;
@@ -595,7 +611,6 @@ namespace Cogpunk.Content.Bosses.Mechactus
 						}
 					}
 					if (stunLandTick >= 0 && t % 6 == 0 && CogpunkClientConfig.RollEffect()) {
-						// the reference's stagger: cyan sparks round the head
 						if (SafeSpawn.TryNewDust(NPC.Top + new Vector2(Main.rand.NextFloat(-20f, 20f), 4f), 6, 6, DustID.Electric, out Dust sp)) {
 							sp.velocity = Main.rand.NextVector2Circular(2f, 2f);
 							sp.noGravity = true;
@@ -609,17 +624,17 @@ namespace Cogpunk.Content.Bosses.Mechactus
 					if (lockAmt > 0f) {
 						CinematicCamera.Request(NPC.Center, lockAmt);
 					}
-					if (t < DeathBlastTick && t % 5 == 0) {
-						// the reference's damaged loop: sparks, smoke, pops
+					if (t < DeathBlastTick && t % 4 == 0) {
+						// Progressive hydraulic buckling & circuit overload: green sparks, smoke, pops
 						Vector2 popAt = NPC.Center + Main.rand.NextVector2Circular(30f, 40f);
 						SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.25f, Volume = 0.5f, MaxInstances = 4 }, popAt);
 						for (int i = 0; i < 5; i++) {
-							if (SafeSpawn.TryNewDust(popAt, 6, 6, i % 2 == 0 ? DustID.PinkTorch : DustID.Electric, out Dust d)) {
+							if (SafeSpawn.TryNewDust(popAt, 6, 6, i % 2 == 0 ? DustID.GreenTorch : DustID.Electric, out Dust d)) {
 								d.velocity = Main.rand.NextVector2Circular(4f, 4f);
 								d.noGravity = true;
 							}
 						}
-						if (t % 15 == 0) {
+						if (t % 12 == 0) {
 							Puff(VentWorld(), new Vector2(0.5f * -NPC.spriteDirection, -0.9f), SmokeFrames * SmokeFrameTicks);
 						}
 					}
@@ -681,17 +696,19 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		/// <summary>One cell of a grid sheet with its origin on <paramref name="anchor"/> (no ground clip: the guns turn
-		/// about the middle of their cells and the hover's flames hang under the feet).</summary>
+		/// about the middle of their cells and the hover's flames hang under the feet). <paramref name="rows"/>: only the cell's
+		/// first px rows.</summary>
 		private static void DrawGrid(SpriteBatch sb, Asset<Texture2D> sheet, int frame, int cols, int cw, int ch, int ox, int oy,
-			Vector2 anchor, Color color, bool flip) {
+			Vector2 anchor, Color color, bool flip, int rows = int.MaxValue) {
 			if (sheet?.IsLoaded != true || frame < 0) {
 				return;
 			}
 			Texture2D tex = sheet.Value;
 			Rectangle src = CellRect(frame, cols, cw, ch);
-			if (src.Right > tex.Width || src.Bottom > tex.Height) {
+			if (src.Right > tex.Width || src.Bottom > tex.Height || rows <= 0) {
 				return;
 			}
+			src.Height = Math.Min(src.Height, rows);
 			float left = flip ? anchor.X - (cw - ox) : anchor.X - ox;
 			sb.Draw(tex, new Vector2(left, anchor.Y - oy), src, color, 0f, Vector2.Zero, 1f, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
 		}
@@ -715,6 +732,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			Color lit = NPC.GetAlpha(drawColor);
 			Color farLit = DepthLayers.Tint(lit, DepthLayers.Far);
 			bool lightsOn = dummy || !(CurrentPhase == Phase.Intro && t < IntroEyesOnTick) && !(CurrentPhase == Phase.Dying && t >= DeathBlastTick);
+			bool gunLightsOn = lightsOn && !(CurrentPhase == Phase.Dying && ((t / 5) % 3 == 1));
 			bool baked = R.GunsBaked[frame] != 0;
 
 			// The meteor's glow while it falls in the intro.
@@ -740,11 +758,13 @@ namespace Cogpunk.Content.Bosses.Mechactus
 				float slide = dummy ? 0f : NukeSlide;
 				Vector2 at = Snap(mouth - new Vector2(axis.X * sx, axis.Y) * slide);
 				int lean = Math.Clamp((int)R.NukeLean[frame], 0, R.NukeAngles - 1);
-				DrawGrid(spriteBatch, nukeSheet, lean, R.NukeAngles, R.NukeCellW, R.NukeCellH, R.NukeOriginX, R.NukeOriginY, at, lit, flip);
+				// A rising missile shows only above the rack's foot: its tail never hangs between the legs (0.65.1).
+				int rows = slide > 0f ? R.NukeOriginY + R.RackFloor - (int)(at.Y - Snap(mouth).Y) : R.NukeCellH;
+				DrawGrid(spriteBatch, nukeSheet, lean, R.NukeAngles, R.NukeCellW, R.NukeCellH, R.NukeOriginX, R.NukeOriginY, at, lit, flip, rows);
 			}
 
 			if (!baked) {
-				DrawGun(spriteBatch, false, anchor + new Vector2(R.FarPivotX[frame] * sx, R.FarPivotY[frame]), farLit, flip, dummy, lightsOn);
+				DrawGun(spriteBatch, false, anchor + new Vector2(R.FarPivotX[frame] * sx, R.FarPivotY[frame]), farLit, flip, dummy, gunLightsOn);
 			}
 
 			DrawGrid(spriteBatch, midSheet, frame, R.Columns, R.CellWidth, R.CellHeight, R.OriginX, R.OriginY, anchor, lit, flip);
@@ -754,18 +774,18 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			DrawGrid(spriteBatch, nearSheet, frame, R.Columns, R.CellWidth, R.CellHeight, R.OriginX, R.OriginY, anchor + nearShift, lit, flip);
 
 			if (!baked) {
-				DrawGun(spriteBatch, true, anchor + nearShift + new Vector2(R.NearPivotX[frame] * sx, R.NearPivotY[frame]), lit, flip, dummy, lightsOn);
+				DrawGun(spriteBatch, true, anchor + nearShift + new Vector2(R.NearPivotX[frame] * sx, R.NearPivotY[frame]), lit, flip, dummy, gunLightsOn);
 			}
 
 			if (dummy) {
 				return false;
 			}
 
-			// The damaged loop's pink flashes (the reference's): the whole body lit pink for a tick or two.
-			if (CurrentPhase == Phase.Dying && t < DeathBlastTick && t % 18 < 2 && CogpunkClientConfig.Instance?.ReduceFlashing != true) {
-				Color pink = new(255, 76, 140, 0);
-				DrawGrid(spriteBatch, midSheet, frame, R.Columns, R.CellWidth, R.CellHeight, R.OriginX, R.OriginY, anchor, pink, flip);
-				DrawGrid(spriteBatch, nearSheet, frame, R.Columns, R.CellWidth, R.CellHeight, R.OriginX, R.OriginY, anchor + nearShift, pink, flip);
+			// Circuit overload lime-green surge flashes while Mechactus buckles before the back missile detonates.
+			if (CurrentPhase == Phase.Dying && t < DeathBlastTick && t % 14 < 2 && CogpunkClientConfig.Instance?.ReduceFlashing != true) {
+				Color limeSurge = new(140, 236, 72, 0);
+				DrawGrid(spriteBatch, midSheet, frame, R.Columns, R.CellWidth, R.CellHeight, R.OriginX, R.OriginY, anchor, limeSurge, flip);
+				DrawGrid(spriteBatch, nearSheet, frame, R.Columns, R.CellWidth, R.CellHeight, R.OriginX, R.OriginY, anchor + nearShift, limeSurge, flip);
 			}
 
 			if (CurrentPhase == Phase.ShoulderSniper) {
@@ -778,7 +798,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			if (CurrentPhase == Phase.ShieldHover && shieldTexture?.IsLoaded == true) {
 				Texture2D sh = shieldTexture.Value;
 				float pulse = 0.65f + 0.25f * MathF.Sin(t * 0.2f);
-				Color shCol = new Color(255, 150, 190, 0) * pulse;
+				Color shCol = new Color(160, 246, 96, 0) * pulse;
 				Vector2 shPos = Snap(NPC.Center - screenPos);
 				spriteBatch.Draw(sh, shPos, null, shCol, 0f, sh.Size() * 0.5f, 1f, SpriteEffects.None, 0f);
 			}
@@ -831,7 +851,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 				return;
 			}
 			Texture2D pixel = TextureAssets.MagicPixel.Value;
-			Color beam = locked ? new Color(255, 240, 140, 0) * 0.95f : new Color(255, 60, 120, 0) * 0.7f;
+			Color beam = locked ? new Color(255, 240, 140, 0) * 0.95f : new Color(255, 96, 48, 0) * 0.72f;   // hostile: ember (D3)
 			int thickness = locked ? 4 : 2;
 			Vector2 dir = SniperShotDirection();
 			Vector2 start = Snap(MuzzleWorld(false) - screenPos);
@@ -848,7 +868,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			Rectangle src = new(0, f * (fh + 2), tex.Width, fh);
 			Vector2 at = Snap(MuzzleWorld(near) - screenPos);
 			sb.Draw(tex, at, src, new Color(255, 255, 255, 0), 0f, new Vector2(tex.Width * 0.5f, fh * 0.5f), 1f, SpriteEffects.None, 0f);
-			Lighting.AddLight(MuzzleWorld(near), 0.9f, 0.4f, 0.55f);
+			Lighting.AddLight(MuzzleWorld(near), 0.75f, 0.85f, 0.28f);
 		}
 
 		/// <summary>The pooled puffs: the reference's exhaust, curls that open up and break into dashes before they go.</summary>

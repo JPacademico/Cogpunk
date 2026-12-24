@@ -36,6 +36,7 @@ namespace Cogpunk.Content.Research
 		/// <summary>0.19.0: the Jade Coin's recipe node, gone with the recipe (the coin is an artifact, made by Make a Wish); its
 		/// knowledge point is given back as the character loads.</summary>
 		private const string RetiredJadeMenagerie = "JadeMenagerie";
+		private const string RenamedSteamDash = "SteamDash";              // the Jaeger's node, the parry since 0.71.0
 		private const int MaxSaved = 512;                        // a cap on what a save can make us hold
 		public const long PlatinumTarget = 10L * 1000000L;
 		public const int AnglerTarget = 5;
@@ -840,6 +841,27 @@ namespace Cogpunk.Content.Research
 			if (!Has(tarTyrant) && Bosses.TarTyrant.TarTyrantSystem.Discovered) {
 				DiscoverSecret(tarTyrant);
 			}
+			ResearchNode amber = ResearchNodes.Get(ResearchNodes.WellPreserved);
+			if (amber != null && !Has(amber) && (Secrets.WellPreserved.WellPreservedSystem.Found || Secrets.WellPreserved.WellPreservedSystem.Done)) {
+				DiscoverSecret(amber);                               // 0.62.0: Well Preserved, its Ancient Amber found in this world
+			}
+			ResearchNode umbuzeiro = ResearchNodes.Get(ResearchNodes.UmbuzeiroSagrado);
+			if (umbuzeiro != null && !Has(umbuzeiro) && (Secrets.Umbuzeiro.UmbuzeiroSystem.Found || Secrets.Umbuzeiro.UmbuzeiroSystem.Done)) {
+				DiscoverSecret(umbuzeiro);                           // 0.63.0: Umbuzeiro Sagrado, its tree found in this world
+			}
+			ResearchNode witch = ResearchNodes.Get(ResearchNodes.ShesMockingYou);
+			if (witch != null && !Has(witch) && (Secrets.Witch.MockingWitchSystem.Found || Secrets.Witch.MockingWitchSystem.Done)) {
+				DiscoverSecret(witch);                               // 0.66.0: Shes Mocking You!, the witch got away in this world
+			}
+			ResearchNode king = ResearchNodes.Get(ResearchNodes.TheKing);
+			if (king != null && !Has(king) && (Secrets.RatThief.RatQuestSystem.RatKingUnlocked || Secrets.RatFever.RatFeverInvasion.Won)) {
+				DiscoverSecret(king);                                // 0.67.0: The King, the rat thief caught in this world
+			}
+			ResearchNode snail = ResearchNodes.Get(ResearchNodes.GluttonousSnail);
+			if (snail != null && !Has(snail) && (Secrets.GrottoGarden.GluttonousSnailSystem.Found || Secrets.GrottoGarden.GluttonousSnailSystem.Done
+				|| Secrets.GrottoGarden.GluttonousSnailSystem.Failed)) {
+				DiscoverSecret(snail);                               // 0.73.0: Gluttonous Snail, somebody talked to it in this world, or drove it away
+			}
 			CheckReveals();
 			if (Main.mouseItem != null && !Main.mouseItem.IsAir) {
 				Collected(Main.mouseItem.type);                      // items crafted or bought onto the cursor (bench, Dynasty Wood, etc.)
@@ -1153,9 +1175,10 @@ namespace Cogpunk.Content.Research
 			}
 		}
 
-		internal void RestoreLegacySteamDash() {
+		/// <summary>A character that read the old Cogpunker Manual, from before the tree taught what it did.</summary>
+		internal void RestoreLegacyManual() {
 			if (Player.whoAmI == Main.myPlayer) {
-				UnlockWithoutPayment(ResearchNodes.Get(ResearchNodes.SteamDash));
+				UnlockWithoutPayment(ResearchNodes.Get(ResearchNodes.Parry));
 			}
 		}
 
@@ -1275,6 +1298,12 @@ namespace Cogpunk.Content.Research
 					Knowledge++;
 				}
 				revealed.Remove(RetiredJadeMenagerie);
+				if (unlocked.Remove(RenamedSteamDash)) {
+					unlocked.Add(ResearchNodes.Parry);           // paid for as the steam dash: the parry is theirs
+				}
+				if (revealed.Remove(RenamedSteamDash)) {
+					revealed.Add(ResearchNodes.Parry);
+				}
 				oreTiers = tag.GetByte("OreTiers");
 				edges = tag.GetByte("Edges");
 				if (!tag.GetBool("DistinctCoastVisits") && ReachedBothEdges && !unlocked.Contains(ResearchNodes.Jogger)) {

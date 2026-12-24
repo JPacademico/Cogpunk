@@ -157,6 +157,16 @@ namespace Cogpunk.Content.Elites
 			EliteTier tier = EliteNPC.GetTier(npc);
 			if (tier != EliteTier.None) {
 				GrantFirstKill(npc, tier);
+			}
+			DeathPowers(npc);
+		}
+
+		/// <summary>Server: what a death sets off by itself: an elite's blast and its halves, the souls it feeds to the auras near it. A body
+		/// whose loot is refused (<c>PreKill</c> false: vanilla then never gets to <see cref="OnKill"/>) calls it from there (0.72.1, the
+		/// Mechromancer's raised dead).</summary>
+		internal static void DeathPowers(NPC npc) {
+			EliteTier tier = EliteNPC.GetTier(npc);
+			if (tier != EliteTier.None) {
 				if (EliteNPC.HasPower(npc, ElitePower.DeathBlast)) {
 					SafeSpawn.TryNewProjectile(npc.GetSource_Death(), npc.Center, Vector2.Zero, ModContent.ProjectileType<EliteDeathBlast>(),
 						Math.Max(EliteDeathBlast.MinimumDamageField, npc.defDamage), 0f, out _);

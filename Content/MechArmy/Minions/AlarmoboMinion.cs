@@ -21,6 +21,8 @@ namespace Cogpunk.Content.MechArmy.Minions
 	/// one keeps its own spot behind them, so a pack spreads out), hops ledges, and zips back through walls when it
 	/// falls far behind or gets stuck. Every player within <see cref="NPCs.AnnoyOTron.AlarmRange"/> gets its bonus
 	/// (<see cref="AlarmPlayer"/>).
+	/// <para>0.62.0 (user: "alarmobots should be a bit smaller"): redrawn at 0.8 of the Annoy-o-tron's size in its own cells
+	/// (<c>MechArmyRigData.Alarmobo*</c>, art/mecharmy/make_mecharmy_art.py), its hitbox shrunk to match.</para>
 	/// </summary>
 	public class AlarmoboMinion : CogpunkProjectile
 	{
@@ -65,7 +67,7 @@ namespace Cogpunk.Content.MechArmy.Minions
 		}
 
 		public override void SetStaticDefaults() {
-			Main.projFrames[Type] = R.AnnoyFrames;
+			Main.projFrames[Type] = R.AlarmoboFrames;
 			Main.projPet[Type] = true;
 			ProjectileID.Sets.MinionSacrificable[Type] = true;
 			far = DepthLayers.RequestOptional(Texture + "_Far");          // null on a dedicated server
@@ -76,8 +78,8 @@ namespace Cogpunk.Content.MechArmy.Minions
 		}
 
 		public override void SetDefaults() {
-			Projectile.width = 24;
-			Projectile.height = 30;
+			Projectile.width = 20;
+			Projectile.height = 24;
 			Projectile.friendly = false;
 			Projectile.hostile = false;
 			Projectile.minion = true;
@@ -242,7 +244,7 @@ namespace Cogpunk.Content.MechArmy.Minions
 
 		private int BeaconFrame => (int)((Main.GameUpdateCount / BeaconTicks + (uint)Projectile.whoAmI) % R.BeaconFrames);
 
-		private Vector2 BeaconPoint => Projectile.Bottom + new Vector2(0f, -22f * 2f + R.AnnoyBeaconY[Math.Clamp(frame, 0, R.AnnoyFrames - 1)]);
+		private Vector2 BeaconPoint => Projectile.Bottom + new Vector2(0f, -R.AlarmoboBeaconRise + R.AnnoyBeaconY[Math.Clamp(frame, 0, R.AlarmoboFrames - 1)]);
 
 		/// <summary>Clients: a short chirp of the siren when it is set down, and its sweeping verdigris light.</summary>
 		private void Effects() {
@@ -268,26 +270,27 @@ namespace Cogpunk.Content.MechArmy.Minions
 		// Drawn by hand like the Annoy-o-tron (MechWalker): the planes from their grid sheets anchored on the ground
 		// under the hitbox, mirrored by direction, never rotated or scaled, then the glow and the spinning beacon.
 		public override bool PreDraw(ref Color lightColor) {
-			Vector2 anchor = Projectile.Bottom - Main.screenPosition + new Vector2(0f, Projectile.gfxOffY);
+			int f = Math.Clamp(frame, 0, R.AlarmoboFrames - 1);
+			int sink = GroundContact.ProjectileSink(Type, f);             // its treads 2 px into the ground (0.63.1)
+			Vector2 anchor = Projectile.Bottom - Main.screenPosition + new Vector2(0f, Projectile.gfxOffY + sink);
 			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));
 			bool flip = Projectile.spriteDirection == 1;             // the art faces left
 			Color light = Projectile.GetAlpha(lightColor);
-			int f = Math.Clamp(frame, 0, R.AnnoyFrames - 1);
-			DepthLayers.DrawWalker(Main.spriteBatch, far?.Value, TextureAssets.Projectile[Type].Value, near?.Value, f, R.AnnoyCellWidth,
-				R.AnnoyCellHeight, R.CellPadding, R.AnnoyOriginX, R.AnnoyOriginY, anchor, light, flip, MaxParallax);
+			DepthLayers.DrawWalker(Main.spriteBatch, far?.Value, TextureAssets.Projectile[Type].Value, near?.Value, f, R.AlarmoboCellWidth,
+				R.AlarmoboCellHeight, R.CellPadding, R.AlarmoboOriginX, R.AlarmoboOriginY, anchor, light, flip, MaxParallax, 1f, 1, 0, sink);
 			if (glow?.IsLoaded == true) {
-				DepthLayers.DrawCell(Main.spriteBatch, glow.Value, f, 1, R.AnnoyCellWidth, R.AnnoyCellHeight, R.CellPadding, R.AnnoyOriginX,
-					R.AnnoyOriginY, anchor, 0, Color.White, flip);
+				DepthLayers.DrawCell(Main.spriteBatch, glow.Value, f, 1, R.AlarmoboCellWidth, R.AlarmoboCellHeight, R.CellPadding, R.AlarmoboOriginX,
+					R.AlarmoboOriginY, anchor, 0, Color.White, flip, 1f, sink);
 			}
 			Vector2 at = anchor + new Vector2(0f, R.AnnoyBeaconY[f]);
 			int b = BeaconFrame;
 			if (beacon?.IsLoaded == true) {
-				DepthLayers.DrawCell(Main.spriteBatch, beacon.Value, b, 1, R.AnnoyCellWidth, R.AnnoyCellHeight, R.CellPadding, R.AnnoyOriginX,
-					R.AnnoyOriginY, at, 0, light, flip);
+				DepthLayers.DrawCell(Main.spriteBatch, beacon.Value, b, 1, R.AlarmoboCellWidth, R.AlarmoboCellHeight, R.CellPadding, R.AlarmoboOriginX,
+					R.AlarmoboOriginY, at, 0, light, flip);
 			}
 			if (beaconGlow?.IsLoaded == true) {
-				DepthLayers.DrawCell(Main.spriteBatch, beaconGlow.Value, b, 1, R.AnnoyCellWidth, R.AnnoyCellHeight, R.CellPadding, R.AnnoyOriginX,
-					R.AnnoyOriginY, at, 0, Color.White, flip);
+				DepthLayers.DrawCell(Main.spriteBatch, beaconGlow.Value, b, 1, R.AlarmoboCellWidth, R.AlarmoboCellHeight, R.CellPadding, R.AlarmoboOriginX,
+					R.AlarmoboOriginY, at, 0, Color.White, flip);
 			}
 			return false;
 		}

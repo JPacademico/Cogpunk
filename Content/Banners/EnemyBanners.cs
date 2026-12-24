@@ -19,7 +19,8 @@ namespace Cogpunk.Content.Banners
 	/// cref="SetBanner"/> in its <c>SetDefaults</c> (<c>Banner = Type</c>, <c>BannerItem</c> = its banner: the
 	/// ExampleMod pattern). Rare enemies drop theirs sooner (<see cref="Rare"/>: 10 kills, as vanilla's rare ones).
 	/// Not here: the bosses and mini-bosses (Mechromancer, Sheriff, Jaeger), the bosses' own summons (Jade Bat, Jade
-	/// Beetle, Conductor Ghost, Tar Tyrant's bubbles, the Fungimancer's mushrooms), critters (the Scrapworm).
+	/// Beetle, Conductor Ghost, Tar Tyrant's bubbles, the Fungimancer's mushrooms), critters (the Scrapworm). The Rat Fever's four
+	/// have one (0.67.0).
 	/// </summary>
 	public sealed class EnemyBanners : ILoadable
 	{
@@ -28,7 +29,8 @@ namespace Cogpunk.Content.Banners
 			"Toadstool", "Cogscorpion", "FlyingBuddhaHead", "JadeGolem", "Coghawk", "BeatBoxer", "RhinoBeetle", "Trapper", "LivingTar",
 			"RustCollector", "AnnoyOTron", "Boombot", "RogueMiceBot", "Cogtuna", "BrassBandit", "Dinamitrom", "MechanicalBull",
 			"Splasher", "DeliveryDrone", "CrystalLizard", "Driller", "PuxaFrango", "DragoneteMiudo", "Boombat", "NagaMage",
-			"NagaRaider", "ArmoredBeetle", "CogCultist",
+			"NagaRaider", "ArmoredBeetle", "CogCultist", "RabiesRonnie", "RatChariot", "PlagueRat", "RatTunneler",
+			"CogHog",
 		};
 
 		/// <summary>Rare enemies: their banner drops every 10 kills (vanilla's rare enemies, decompiled <c>KillsToBanner</c>).</summary>
@@ -41,8 +43,15 @@ namespace Cogpunk.Content.Banners
 			for (int k = 0; k < Enemies.Length; k++) {
 				EnemyBannerItem banner = new(Enemies[k], k);
 				mod.AddContent(banner);
-				if (Enemies[k] == nameof(Boombat)) {
-					ModTypeLookup<ModItem>.RegisterLegacyNames(banner, "CogbatBanner");
+				string before = Enemies[k] switch {                       // renamed since: banners already made keep working
+					nameof(Boombat) => "CogbatBanner",
+					"RabiesRonnie" => "FeverRatBanner",
+					"RatChariot" => "RatThugBanner",
+					"PlagueRat" => "RatDoctorBanner",
+					_ => null,
+				};
+				if (before != null) {
+					ModTypeLookup<ModItem>.RegisterLegacyNames(banner, before);
 				}
 			}
 		}

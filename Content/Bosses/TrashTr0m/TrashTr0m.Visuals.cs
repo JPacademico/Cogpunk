@@ -135,6 +135,9 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 				case Phase.Suck:
 					body = R.BodySuck0 + (t / 3) % 4;
 					break;
+				case Phase.SwallowPlayer when t is >= CrushTick - 5 and < CrushTick:
+					body = R.BodyJawOpen1;                                    // the jaw drops a little, then comes down on them
+					break;
 				case Phase.SwallowPlayer:
 				case Phase.Gulp:
 					body = t < 3 ? R.BodyJawOpen2 : (t < 6 ? R.BodyJawOpen1 : R.BodyGulp0 + (t / 8) % 2);   // the jaw shuts in steps
@@ -363,6 +366,13 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 					}
 					if (t % 8 == 0) {
 						SoundEngine.PlaySound(SoundID.Item22 with { Pitch = -0.2f, Volume = 0.6f, MaxInstances = 2 }, MouthWorld());
+					}
+					if (Once(CrushTick)) {
+						CrushHeld();
+						SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.7f }, MouthWorld());
+						SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.8f, Volume = 0.8f }, MouthWorld());
+						Punch(MouthWorld(), Vector2.UnitY, 8f, 18, "Cogpunk:TrashTr0mCrush");
+						SpitDust(10);
 					}
 					break;
 				case Phase.Gulp:
@@ -672,23 +682,30 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 				ResolvePose(out body, out arm);
 			}
 			int buried = dummy ? 0 : BuriedPixels();
-			Vector2 anchor = RigOrigin - screenPos + new Vector2(0f, NPC.gfxOffY);
+			int sink = GroundContact.Sink(Type, body);               // its treads 2 px into the ground (0.63.1); the arms ride along
+			Vector2 anchor = RigOrigin - screenPos + new Vector2(0f, NPC.gfxOffY + sink * scale);
 			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));
 			bool flip = NPC.spriteDirection == 1;
 			Color light = NPC.GetAlpha(drawColor);
 			Vector2 farShift = dummy ? Vector2.Zero : DepthLayers.Shift(anchor, DepthLayers.Far, MaxParallax);
 			Vector2 nearShift = dummy ? Vector2.Zero : DepthLayers.Shift(anchor, DepthLayers.Near, MaxParallax);
-			DepthLayers.DrawFrame(spriteBatch, farPages, R.FarFrames, arm, anchor + farShift, buried, DepthLayers.Tint(light, DepthLayers.Far), flip, scale);
-			DepthLayers.DrawFrame(spriteBatch, bodyPages, R.BodyFrames, body, anchor, buried, light, flip, scale);
+			DepthLayers.DrawFrame(spriteBatch, farPages, R.FarFrames, arm, anchor + farShift, buried, DepthLayers.Tint(light, DepthLayers.Far), flip, scale, sink);
+			DepthLayers.DrawFrame(spriteBatch, bodyPages, R.BodyFrames, body, anchor, buried, light, flip, scale, sink);
 			// Eyes, furnace, throat and the live wire at full brightness; they flicker out as it dies.
 			float pulse = 0.85f + 0.15f * MathF.Sin(Main.GlobalTimeWrappedHourly * 4f);
 			if (IsDying) {
 				pulse = Timer >= DeathDownTick ? 0f : (Main.rand.NextBool(4) ? 0.3f : 0.9f);
 			}
 			if (pulse > 0f) {
-				DepthLayers.DrawFrame(spriteBatch, glowPages, R.GlowFrames, body, anchor, buried, Color.White * pulse * NPC.Opacity, flip, scale);
+				DepthLayers.DrawFrame(spriteBatch, glowPages, R.GlowFrames, body, anchor, buried, Color.White * pulse * NPC.Opacity, flip, scale, sink);
 			}
-			DepthLayers.DrawFrame(spriteBatch, nearPages, R.NearFrames, arm, anchor + nearShift, buried, light, flip, scale);
+			DepthLayers.DrawFrame(spriteBatch, nearPages, R.NearFrames, arm, anchor + nearShift, buried, light, flip, scale, sink);
+			Color held = GrabSheen;
+			if (held.R > 0) {                                        // a player in its mouth: nothing hurts it
+				DepthLayers.DrawFrame(spriteBatch, farPages, R.FarFrames, arm, anchor + farShift, buried, held, flip, scale, sink);
+				DepthLayers.DrawFrame(spriteBatch, bodyPages, R.BodyFrames, body, anchor, buried, held, flip, scale, sink);
+				DepthLayers.DrawFrame(spriteBatch, nearPages, R.NearFrames, arm, anchor + nearShift, buried, held, flip, scale, sink);
+			}
 			return false;
 		}
 	}

@@ -596,12 +596,16 @@ namespace Cogpunk.Content.Research.UI
 					DrawBasicsPedestal(sb, px, r, state);
 				}
 				DrawNode(sb, px, r, state, over, k == flashNode ? flashTicks : 0);
-				Color tint = state == 0 ? new Color(120, 120, 130) : Color.White;
+				bool failed = state == 2 && node.Failed != null && node.Failed();
+				Color tint = state == 0 || failed ? new Color(120, 120, 130) : Color.White;
 				if (!DrawIconTexture(sb, k, r, tint) && !DrawGlyph(sb, node.IconGlyph, r, tint)) {
 					ItemSlot.DrawItemIcon(icons[k], ItemSlot.Context.InventoryItem, sb, r.Center.ToVector2(), Zoom, 32f, tint);
 				}
 				if (state == 2 && node.Completed != null && node.Completed()) {
-					DrawCheck(sb, px, r);
+					DrawMark(sb, px, r, CheckCells, 7, 6, CheckRim, CheckInk);
+				}
+				else if (failed) {
+					DrawMark(sb, px, r, CrossCells, 6, 6, CrossRim, CrossInk);
 				}
 				if (isBasics && state != 2) {
 					DrawBasicsCallout(sb, px, r, state == 1);
@@ -697,22 +701,29 @@ namespace Cogpunk.Content.Research.UI
 			new(1, 4), new(2, 4), new(3, 4), new(2, 5),
 		};
 		private static readonly Color CheckInk = new(140, 228, 88), CheckRim = new(21, 22, 28);
+		// a cross for a quest that failed for good, on a 6 x 6 grid
+		private static readonly Point[] CrossCells = {
+			new(0, 0), new(1, 0), new(4, 0), new(5, 0), new(1, 1), new(2, 1), new(3, 1), new(4, 1), new(2, 2), new(3, 2),
+			new(2, 3), new(3, 3), new(1, 4), new(2, 4), new(3, 4), new(4, 4), new(0, 5), new(1, 5), new(4, 5), new(5, 5),
+		};
+		private static readonly Color CrossInk = new(236, 86, 70), CrossRim = new(44, 12, 18);
 
 		/// <summary>
 		/// A completed secret quest's green check (0.16.0, user: "completed secret quests should get a green checked mark on the
-		/// node"), at the node's bottom-right: the dark rim (each cell's square grown by one cell) under the green. 14 cells, no allocation.
+		/// node"), or a failed one's red cross, at the node's bottom-right: the dark rim (each cell's square grown by one cell) under
+		/// the ink. A few cells, no allocation.
 		/// </summary>
-		private void DrawCheck(SpriteBatch sb, Texture2D px, Rectangle r) {
+		private void DrawMark(SpriteBatch sb, Texture2D px, Rectangle r, Point[] cells, int wide, int tall, Color rim, Color ink) {
 			int cell = Scaled(2);
-			int ox = r.Right - Scaled(6) - 7 * cell, oy = r.Bottom - Scaled(6) - 6 * cell;
+			int ox = r.Right - Scaled(6) - wide * cell, oy = r.Bottom - Scaled(6) - tall * cell;
 			for (int pass = 0; pass < 2; pass++) {
-				foreach (Point c in CheckCells) {
+				foreach (Point c in cells) {
 					int x = ox + c.X * cell, y = oy + c.Y * cell;
 					if (pass == 0) {
-						sb.Draw(px, new Rectangle(x - cell, y - cell, 3 * cell, 3 * cell), CheckRim);
+						sb.Draw(px, new Rectangle(x - cell, y - cell, 3 * cell, 3 * cell), rim);
 					}
 					else {
-						sb.Draw(px, new Rectangle(x, y, cell, cell), CheckInk);
+						sb.Draw(px, new Rectangle(x, y, cell, cell), ink);
 					}
 				}
 			}
@@ -938,9 +949,10 @@ namespace Cogpunk.Content.Research.UI
 					builder.Append('\n').Append("[c/EED26E:").Append(status.Replace("]", "")).Append(']');
 				}
 				bool completed = node.Completed != null && node.Completed();
-				string done = completed ? "Mods.Cogpunk.Research.QuestCompleted" : node.IsArtifactRecord ? "Mods.Cogpunk.Artifacts.Found"
-					: node.Record ? "Mods.Cogpunk.Research.Discovered" : "Mods.Cogpunk.Research.Researched";
-				builder.Append('\n').Append("[c/8CE458:").Append(Language.GetTextValue(done)).Append(']');
+				bool failed = !completed && node.Failed != null && node.Failed();
+				string done = completed ? "Mods.Cogpunk.Research.QuestCompleted" : failed ? "Mods.Cogpunk.Research.QuestFailed"
+					: node.IsArtifactRecord ? "Mods.Cogpunk.Artifacts.Found" : node.Record ? "Mods.Cogpunk.Research.Discovered" : "Mods.Cogpunk.Research.Researched";
+				builder.Append('\n').Append(failed ? "[c/EC5646:" : "[c/8CE458:").Append(Language.GetTextValue(done)).Append(']');
 				return tip = builder.ToString();
 			}
 			builder.Append('\n');

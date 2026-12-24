@@ -340,3 +340,64 @@ Columns: 6
   7 117 125	GhedalarSpirit 2 #07757d
   4 155 157	GhedalarSpirit 3 #049b9d
   7 249 248	GhedalarSpirit 4 #07f9f8
+#
+# Wolf (2026-12-21, 0.61.0): the Broker's fur, vanilla's Werewolf's slate blue (the user asked for the base game's
+# werewolf in a suit); the last step is a lifted highlight for the muzzle and the ear rims.
+ 15  23  53	Wolf 0 #0f1735
+ 34  42  78	Wolf 1 #222a4e
+ 51  62 101	Wolf 2 #333e65
+ 72  91 124	Wolf 3 #485b7c
+ 98 124 150	Wolf 4 #627c96
+126 152 181	Wolf 5 #7e98b5
+178 192 210	Wolf 6 #b2c0d2
+
+# Amber Hammer (2026-12-22, 0.62.0): the user's own design's colours ("The amber hammer design has to be EXACTLY as the one
+# on this prompt"): the resin from its red-orange rim to its yellow glow, the fossil's bone and its openings, the gold-brown of
+# the fossil's outline and the studs, and the maul's dark indigo metal.
+218  58   2	Amber 0 #da3a02
+247 107  32	Amber 1 #f76b20
+243 132  47	Amber 2 #f3842f
+243 175  47	Amber 3 #f3af2f
+253 192  77	Amber 4 #fdc04d
+255 233 126	Amber 5 #ffe97e
+101  61   0	Fossil 0 #653d00
+121  84  27	Fossil 1 #79541b
+142 107  54	Fossil 2 #8e6b36
+204 155  81	Fossil 3 #cc9b51
+230 199 129	Fossil 4 #e6c781
+251 204 131	Fossil 5 #fbcc83
+255 219 164	Fossil 6 #ffdba4
+191 133  24	FossilGold 0 #bf8518
+220 144   0	FossilGold 1 #dc9000
+ 15  17  29	Maul 0 #0f111d
+ 46  48  64	Maul 1 #2e3040
+ 59  62  86	Maul 2 #3b3e56
+108  99 159	Maul 3 #6c639f
+154 151 175	Maul 4 #9a97af
+
+# Umbuzeiro (2026-12-22, 0.63.0): the user's own Brazilian plum tree's colours ("both trees should look EXACTLY like the
+# image model on this prompt"): its bark from the crevices to the peach of its lit side, its branches' gold from the
+# orange edge to the cream tips.
+ 50  28  21	UmbuBark 0 #321c15
+ 72  44  33	UmbuBark 1 #482c21
+ 91  60  45	UmbuBark 2 #5b3c2d
+112  78  60	UmbuBark 3 #704e3c
+135  98  77	UmbuBark 4 #87624d
+168 127  99	UmbuBark 5 #a87f63
+212 163 119	UmbuBark 6 #d4a377
+251 201 140	UmbuBark 7 #fbc98c
+182 104  10	UmbuGold 0 #b6680a
+192 128  48	UmbuGold 1 #c08030
+252 208  46	UmbuGold 2 #fcd02e
+250 214 116	UmbuGold 3 #fad674
+253 240 172	UmbuGold 4 #fdf0ac
+
+# Witch (2026-12-23, 0.66.0): the hat and cape of the witch of "Shes Mocking You!". A vivid violet the palette lacked: Rogue is grey,
+# BezChitin blue, Amethyst magenta. Blue-violet shadows warming to an orchid light.
+ 22  10  36	Witch 0 #160a24
+ 42  20  66	Witch 1 #2a1442
+ 66  32 102	Witch 2 #422066
+ 94  50 140	Witch 3 #5e328c
+126  76 176	Witch 4 #7e4cb0
+162 112 208	Witch 5 #a270d0
+206 164 236	Witch 6 #cea4ec

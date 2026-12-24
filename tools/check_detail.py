@@ -114,6 +114,24 @@ def rig_consts(path):
     return {k: int(v) for k, v in re.findall(r"(\w+)\s*=\s*(-?\d+)\b", text)}
 
 
+def packed_image(base, tables, frame):
+    """A frame of a packed atlas (the tables of DepthLayers.DrawFrame), its planes put together at the rig origin."""
+    got = []
+    for plane, suffix in (("Far", "_Far"), ("Body", ""), ("Near", "_Near"), ("Glow", "_Glow")):
+        table = tables.get(plane)
+        if not table:
+            continue
+        page, x, y, w, h, ox, oy = table[frame * 7:frame * 7 + 7]
+        path = base + suffix + ("" if page == 0 else "_Page%d" % page) + ".png"
+        if w > 0 and os.path.exists(path):
+            got.append((Image.open(path).convert("RGBA").crop((x, y, x + w, y + h)), ox, oy))
+    ax, ay = max(ox for _, ox, _ in got), max(oy for _, _, oy in got)
+    cell = Image.new("RGBA", (max(ax - ox + im.width for im, ox, _ in got), max(ay - oy + im.height for im, _, oy in got)), (0, 0, 0, 0))
+    for im, ox, oy in got:
+        cell.alpha_composite(im, (ax - ox, ay - oy))
+    return cell
+
+
 def frame_image(base, consts, frame):
     cw, ch = consts["CellWidth"], consts["CellHeight"]
     cols = max(1, consts.get("Columns", 1))
@@ -165,8 +183,10 @@ def main():
                 ok &= judge(os.path.basename(path), m, a.report)
     else:
         consts = rig_consts(a.rig)
+        tables = {k: [int(v) for v in re.findall(r"-?\d+", body)] for k, body in
+                  re.findall(r"public static readonly (?:short|int)\[\] (Far|Body|Near|Glow)Frames = \{([^}]*)\};", open(a.rig, encoding="utf-8").read())}
         for f in (int(v) for v in a.frames.split(",")):
-            m = metrics(to_art(frame_image(a.base, consts, f)))
+            m = metrics(to_art(packed_image(a.base, tables, f) if tables and "CellWidth" not in consts else frame_image(a.base, consts, f)))
             if m:
                 ok &= judge(f"{os.path.basename(a.base)} frame {f}", m, a.report)
     sys.exit(0 if ok or a.report else 1)

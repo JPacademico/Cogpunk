@@ -42,7 +42,10 @@ namespace Cogpunk.Content.Research
 		public const string PlayerKill = "PlayerKill";
 		public const string PiggyBank = "PiggyBank";
 
-		public const string Driller = "Driller", Coghawk = "Coghawk";
+		/// <summary>Rare kills. 0.64.0 (user: "killing a coghawk should not rewarda knowledge point anymore but killing a crystal lizard
+		/// and nymph should"): the Coghawk's key is gone from here (a character that earned it keeps the point), the Crystal Lizard's and
+		/// the Nymph's (the Lost Girl's true form, either counts) are new.</summary>
+		public const string Driller = "Driller", CrystalLizard = "CrystalLizard", Nymph = "Nymph";
 
 		public static string Elite(EliteTier tier) => tier switch {
 			EliteTier.Bronze => "EliteBronze",

@@ -20,9 +20,10 @@ namespace Cogpunk.Content.Secrets
 	/// <para>The server decides (a client's touch is a <see cref="StoneTouchPacket"/>, checked: that stone at that
 	/// spot, the sender alive within reach); the stones' states are world flags (saved by name, sent with the world
 	/// data).</para>
-	/// <para>Offerings: a Honeyfin lying by Westworld's stone; any pet's item (a vanity or a light pet) lying by the Hidden
-	/// Grotto's (0.28.0, user: "then to activate it the player has to give it one of any pet iten"). Each is taken only
-	/// when its stone is the next to wake (unsealed, asleep): out of turn it is left where it lies, as the fish is.</para>
+	/// <para>Offerings: a Honeyfin lying by Westworld's stone; a Truffle Worm lying by the Hidden Grotto's (0.61.0, user: "make so
+	/// the groto fundamental stone does not requires a sacrifice anymore, it should only require a thruffle worm now"; from
+	/// 0.28.0 it took any pet's item). Each is taken only when its stone is the next to wake (unsealed, asleep): out of turn it
+	/// is left where it lies, as the fish is.</para>
 	/// </summary>
 	public sealed class FundamentalStoneAwakening : ModSystem
 	{
@@ -148,7 +149,7 @@ namespace Cogpunk.Content.Secrets
 		}
 
 		/// <summary>Server or singleplayer: the offering lying next to the stone that wakes next (unsealed, asleep) is taken,
-		/// and the stone wakes: a Honeyfin for Westworld's, a pet's item for the Hidden Grotto's.</summary>
+		/// and the stone wakes: a Honeyfin for Westworld's, a Truffle Worm for the Hidden Grotto's.</summary>
 		public override void PostUpdateWorld() {
 			if (++scanTimer < ScanTicks) {
 				return;
@@ -174,11 +175,11 @@ namespace Cogpunk.Content.Secrets
 			}
 		}
 
-		/// <summary>What stone <paramref name="stone"/> takes: a Honeyfin (Westworld's), any pet's item (the grotto's: an item
-		/// that gives a vanity or light pet's buff).</summary>
+		/// <summary>What stone <paramref name="stone"/> takes: a Honeyfin (Westworld's), a Truffle Worm (the grotto's; its pictogram
+		/// on the stone is the worm under the mushroom cap, <see cref="GhedalariScript.Word.Worm"/>).</summary>
 		public static bool IsOffering(Item item, int stone) => stone switch {
 			FundamentalStones.Westworld => item.type == ItemID.Honeyfin,
-			FundamentalStones.Grotto => IsPetItem(item),
+			FundamentalStones.Grotto => item.type == ItemID.TruffleWorm,
 			_ => false,
 		};
 

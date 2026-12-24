@@ -336,7 +336,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				Face(striker.Center);
 			}
 			if (IsAuthority && t == CounterWindup && striker != null) {
-				SpawnSlash(striker.Center, CounterDamage, CounterSlashSpeed, BezorroSlash.Counter, R.StrikeTipX, R.StrikeTipY);
+				SpawnSlash(striker.Center, CounterDamage, CounterSlashSpeed, BezorroSlash.Counter, R.Steep + 1);
 			}
 			if (IsAuthority && t >= CounterWindup + CounterRecover) {
 				EndAttack();
@@ -453,14 +453,23 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			if (t < windup + DashTicks) {
 				NPC.noGravity = true;
 				if (t == windup) {
-					NPC.velocity = dashDir * DashSpeed;
+					// 0.72.0 (user: "also fix bezorro slow ground dashes"): his middle is higher than a player's, so on a floor he aimed down
+					// at them and the floor braked the stroke to 4 px a tick; a stroke from a floor now runs along it
+					bool level = dashDir.Y > 0f && OnGround();
+					NPC.velocity = level ? new Vector2(dashDir.X >= 0f ? DashSpeed : -DashSpeed, 0f) : dashDir * DashSpeed;
 					Face(NPC.Center + dashDir * 16f);
 					if (!Main.dedServ) {
 						DashStarted();
 					}
 				}
+				else if (NPC.collideY && NPC.oldVelocity.Y > 0f && Math.Abs(dashDir.X) > DashSlide) {
+					NPC.velocity = new Vector2(Math.Sign(dashDir.X) * DashSpeed, 0f);   // down onto a floor: on along it
+				}
 				else if (NPC.collideX || NPC.collideY) {
-					NPC.velocity *= 0.3f;                            // a wall or the floor stops the stroke
+					NPC.velocity *= 0.3f;                            // a wall, a ceiling or a stroke straight down: it stops there
+				}
+				if (NPC.velocity.Y == 0f) {
+					Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
 				}
 				return;
 			}
@@ -526,9 +535,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 						Face(aim.Center);
 					}
 					if (phase == FlurryWindup && aim != null) {
-						bool rising = shot % 2 == 1;
-						SpawnSlash(aim.Center, SlashDamage, FlurrySlashSpeed, BezorroSlash.Flurry, rising ? R.RisingTipX : R.StrikeTipX,
-							rising ? R.RisingTipY : R.StrikeTipY);
+						SpawnSlash(aim.Center, SlashDamage, FlurrySlashSpeed, BezorroSlash.Flurry, (shot % 2 == 0 ? R.Steep : R.Flat) + 1);
 					}
 				}
 				return;
@@ -538,9 +545,10 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			}
 		}
 
-		/// <summary>Server: a slash wave from the blade's tip (his middle when the tip is in a wall) at <paramref name="at"/>.</summary>
-		private void SpawnSlash(Vector2 at, int expertDamage, float speed, float kind, int tipX, int tipY) {
-			Vector2 origin = NPC.Bottom + new Vector2(tipX * -NPC.spriteDirection, tipY + 2f);
+		/// <summary>Server: a slash wave from the tip of the blade in <paramref name="frame"/> of his sheets (his middle when the tip is in a
+		/// wall) at <paramref name="at"/>.</summary>
+		private void SpawnSlash(Vector2 at, int expertDamage, float speed, float kind, int frame) {
+			Vector2 origin = NPC.Bottom + new Vector2(R.TipX[frame] * -NPC.spriteDirection, R.TipY[frame] + 2f);
 			if (!Collision.CanHitLine(NPC.Center, 1, 1, origin, 1, 1)) {
 				origin = NPC.Center;
 			}

@@ -27,6 +27,7 @@ namespace Cogpunk.Content.Junkyard.Tar
 			Main.pvpBuff[Type] = false;
 			CogpunkSets.Poison[Type] = true;                     // 0.40.0: a poison ("tar poisoning"): The Dose Makes the Poison doubles it
 			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;   // it comes from the environment and returns at once anyway
+			CogpunkSets.Cleansed[Type] = true;
 			// The duration is only the linger after leaving the tar; Expert/Master stretching it (DebuffTimeMultiplier) would
 			// turn a dip into a death sentence, so it stays the same in every mode.
 			BuffID.Sets.LongerExpertDebuff[Type] = false;

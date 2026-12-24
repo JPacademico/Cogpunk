@@ -6,7 +6,8 @@ bosses)"). Run from the repo root:
 A Cogpunk banner, vanilla's size (1 x 3 tiles: 8 x 24 art px, 16 x 48 in game): a brass rod with a cog at each end, crimson
 cloth in a brass trim, a notched end with a brass rivet, and in the middle the enemy itself: its own first frame (every plane
 of it) shrunk to fit a 6 x 10 box by the commonest colour of each block (never an average: the palette stays), outlined in the
-cloth's darkest red so it reads on the cloth.
+cloth's darkest red so it reads on the cloth. The Beat-Boxer and the Rat Fever's four (0.67.0) turn to smudges at that size, so
+their heads are placed by hand instead (HAND); so is the Mechanical Bull's (0.72.1).
 
 Outputs (Content/Banners/): EnemyBannerTile.png (one column of three 8 px tiles per enemy, 9 px apart: 18 px at 2x, in
 EnemyBanners.Enemies' order) and Items/<Enemy>Banner.png (the whole banner).
@@ -40,12 +41,31 @@ ENEMIES = [
     ("Driller", "Content/Underground/NPCs"), ("PuxaFrango", "Content/Underground/NPCs"), ("DragoneteMiudo", "Content/Underworld/NPCs"),
     ("Boombat", "Content/Underground/NPCs"), ("NagaMage", "Content/Secrets/Nagas"), ("NagaRaider", "Content/Secrets/Nagas"),
     ("ArmoredBeetle", "Content/Secrets/Ruins/NPCs"), ("CogCultist", "Content/CogCultists/NPCs"),
+    ("RabiesRonnie", "Content/Secrets/RatFever/NPCs"), ("RatChariot", "Content/Secrets/RatFever/NPCs"),
+    ("PlagueRat", "Content/Secrets/RatFever/NPCs"), ("RatTunneler", "Content/Secrets/RatFever/NPCs"),
+    ("CogHog", "Content/CogCultists/NPCs"),
 ]
 
 
 SHARED_RIG = {"AnnoyOTron": "Annoy", "Boombot": "Boombot", "RogueMiceBot": "Mice"}     # MechArmyRigData's prefixes
 RIG_FILE = {"NagaMage": "NagaRigData.cs", "NagaRaider": "NagaRigData.cs",              # one rig shared by a family
             "ArmoredBeetle": os.path.join("..", "..", "..", "Jungle", "NPCs", "RhinoBeetleRigData.cs")}   # the Rhino Beetle's cells
+
+
+HI, BL, IV, OA, FE, AM, CR, RO, FR = (RAMP[k] for k in ("hide", "bloom", "ivory", "oak", "fel", "amber", "crimson", "rogue", "frog"))
+HAND_KEY = {"b": HI[4], "B": HI[5], "d": HI[2], "p": BL[4], "P": BL[2], "n": BL[1], "w": IV[5], "e": AM[4], "E": FE[4], "k": HI[0],
+            "c": OA[4], "C": OA[2], "r": CR[4], "v": RO[4], "V": RO[2], "i": IV[5], "I": IV[3], "g": G[6], "G": G[3], "h": G[8], "L": AM[5],
+            "q": CR[4], "Q": CR[5], "D": CR[1], "O": RAMP["copper"][3], "s": ST[5], "S": ST[7], "K": ST[0]}
+HAND = {
+    "BeatBoxer": (".QQqq.", "QQhqqD", "QqgqqD", "KeKeKD", "sSKSsD", "sKsKs.", ".sss.."),
+    "RabiesRonnie": ("..EEp.", ".bEEPp", ".bbEbC", "wrbbCC", "ncbbCC", ".wwwC.", ".w.w..", "..w..."),
+    "RatChariot": ("..IpIp", ".rrrrQ", ".IkiIr", "niiiI.", ".wiII.", "SSsghG", "KKKGGG"),
+    "PlagueRat": ("..vv..", ".vvvV.", ".rrrr.", "vvvVVV", ".iiIbp", "iiIEbp", "ii.Ib.", "i..vV."),
+    "RatTunneler": ("..hg..", ".hggG.", "LggggG", "GGGGpp", ".BBbPb", "Bekbbd", "nBbbd.", ".wdd.."),
+    "MechanicalBull": ("i....i", "Ii..iI", ".hSSh.", ".SssS.", ".LKKL.", "..OO..", ".OOOO.", ".KgGK."),
+    "DragoneteMiudo": ("..iIi.", ".Qr.iI", "QrrrD.", "rLKrDD", "rrrrrD", "iDiDD.", ".ghrD.", ".gGrDD", "..gDD."),
+    "CogHog": ("..h.g.", ".hhgG.", "hhgggG", "hKLggG", "OOwgGG", "OCwwG.", "..sS.."),
+}
 
 
 def frame_box(name, folder):
@@ -128,7 +148,11 @@ def banner(name, folder):
         px[(x, y)] = K[2] if x < 4 else K[1]              # the notched end: two points
     px[(3, 22)] = G[7]                                    # a rivet between them
     px[(4, 22)] = G[5]
-    icon, iw, ih = shrink(first_frame(name, folder), ICON[2], ICON[3])
+    if name in HAND:
+        rows = HAND[name]
+        icon, iw, ih = {(x, y): HAND_KEY[c] for y, r in enumerate(rows) for x, c in enumerate(r) if c != "."}, len(rows[0]), len(rows)
+    else:
+        icon, iw, ih = shrink(first_frame(name, folder), ICON[2], ICON[3])
     ox = ICON[0] + (ICON[2] - iw) // 2
     oy = ICON[1] + (ICON[3] - ih) // 2
     for (x, y), c in icon.items():

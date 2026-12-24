@@ -930,6 +930,16 @@ Items: {
 			'''
 	}
 
+	AutoDrinker: {
+		DisplayName: Auto-Drinker
+		Tooltip:
+			'''
+			Drinks a healing potion from your inventory as soon as you are missing as much life as it heals
+			Potion Sickness still applies
+			'Open wide'
+			'''
+	}
+
 	LawHat: {
 		DisplayName: Law Hat
 		Tooltip: "{0}% increased ranged damage and critical strike chance"
@@ -958,6 +968,40 @@ Items: {
 			'''
 			{0}% increased mechanist damage
 			Increases maximum steam by {1}
+			'''
+	}
+
+	CogCultistHood: {
+		DisplayName: Cog Cultist Hood
+		Tooltip:
+			'''
+			{0}% increased mechanist damage
+			{1}% increased mechanist critical strike chance
+			'''
+		SetBonus:
+			'''
+			Increases your max number of minions by 1
+			A ghost cog fights at your side: it spins up for {1} seconds, then throws itself at an enemy for {0} mechanist damage and bounces off
+			You are healed for {2}% of the damage it deals
+			It spins up again where it stops, and comes back to you when no enemy is near
+			'''
+	}
+
+	CogCultistRobes: {
+		DisplayName: Cog Cultist Robes
+		Tooltip:
+			'''
+			{0}% increased steam regeneration
+			Increases maximum steam by {1}
+			'''
+	}
+
+	CogCultistGreaves: {
+		DisplayName: Cog Cultist Greaves
+		Tooltip:
+			'''
+			{0}% increased mechanist attack speed
+			{1}% less steam cost
 			'''
 	}
 
@@ -1523,6 +1567,17 @@ Items: {
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
+	RhinoHelmet: {
+		DisplayName: Rhino Helmet
+		Tooltip:
+			'''
+			{0}% increased melee damage
+			{1}% increased melee critical strike chance
+			{2}% increased melee speed
+			'It never bowed to anyone before you'
+			'''
+	}
+
 	RiftSigil: {
 		DisplayName: Rift Sigil
 		Tooltip:
@@ -1566,12 +1621,69 @@ Items: {
 		Tooltip:
 			'''
 			Press its key to become a Mechactus for {0} seconds, or until its {1} plating breaks
-			Hold left click to fire twin Cak-ti miniguns, right click to launch a cactus nuke
-			Damage you take hits the plating instead of you
-			Recharges for {2} seconds afterwards
+			Hold left click to spin up twin Cak-ti miniguns, whose spikes stick and burst, and right click to launch a cactus nuke
+			The plating takes your hits with {2} armor of its own and can't be healed. You fly on rockets, but can't dodge or use items
+			Entering and leaving the mech clears your debuffs. Recharges for {3} minutes afterwards
 			'''
-		Bound: Transform key: {0}
-		Unbound: Transform key: not bound. Set 'Mechactus Transform' in Settings > Controls
+		TransformBound: Transform key: {0}
+		TransformUnbound: Transform key: not bound. Set 'Mechactus Transform' in Settings > Controls
+		RailBound: Pressurized spike key: {0}
+		RailUnbound: Pressurized spike key: not bound. Set 'Mechactus Pressurized Spike' in Settings > Controls
+		SelfDestructBound: Self destruction key: {0}
+		SelfDestructUnbound: Self destruction key: not bound. Set 'Mechactus Self Destruction' in Settings > Controls
+	}
+	AmberHammer: {
+		DisplayName: Amber Hammer
+		Tooltip:
+			'''
+			Hold to charge the slam: up to {0}% damage and twice the knockback
+			Right click to throw its amber: it strikes for {1}% and flies back
+			'''
+	}
+	AncientAmberMarker: {
+		DisplayName: Ancient Amber
+		Tooltip: ""
+	}
+	CursedCandle: {
+		DisplayName: Cursed Candle
+		Tooltip: Elite enemies appear twice as often nearby
+	}
+	MudaDoUmbuzeiro: {
+		DisplayName: Muda do Umbuzeiro
+		Tooltip:
+			'''
+			Plants a Brazilian plum tree where you place it, as sacred as the first
+			It can never be cut down, and evil can't spread past it towards the world's spawn
+			'''
+	}
+	EternalFruit: {
+		DisplayName: Eternal Fruit
+		Tooltip:
+			'''
+			Minor improvements to all stats for {0} minutes
+			Never runs out: it grows back in {1} minutes
+			'The one meal the snail could never finish'
+			'''
+	}
+
+	ElderWand: {
+		DisplayName: Elder Wand
+		Tooltip:
+			'''
+			Casts a fast, erratic bolt of silver light
+			'It serves whoever defeats its last owner'
+			'''
+	}
+
+	TheShitgun: {
+		DisplayName: The Shitgun
+		Tooltip:
+			'''
+			Turns bullets into rat droppings, a barrel of them at a time
+			Two blasts, then it has to be broken open and loaded again
+			What it hits catches the Bubonic Plague
+			'He never did wash his hands'
+			'''
 	}
 }
 
@@ -1584,7 +1696,7 @@ Buffs: {
 	MechactusFormBuff: {
 		DisplayName: Mechactus
 		Description: You are a Mechactus: left click fires the Cak-ti miniguns, right click launches a cactus nuke
-		Plating: Plating: {0}/{1}
+		Plating: Plating: {0}/{1}, {2} armor
 	}
 
 	MechactusCooldownBuff: {
@@ -1627,6 +1739,11 @@ Buffs: {
 		Description: Steaming tar is eating through you. Get out!
 	}
 
+	EternalFruitCooldown: {
+		DisplayName: Growing Back
+		Description: Your Eternal Fruit has nothing left to bite yet
+	}
+
 	RedClothCooldown: {
 		DisplayName: Folding the Cloth
 		Description: Your Red Cloth can't dodge again yet
@@ -1655,6 +1772,11 @@ Buffs: {
 	WrenchRiposteBuff: {
 		DisplayName: Riposte
 		Description: Your next Metal Wrench swing deals {0}x damage
+	}
+
+	ParryRecharge: {
+		DisplayName: Parry Recharging
+		Description: You can't parry again yet ({0} seconds after raising your guard)
 	}
 
 	WrenchParryCooldown: {
@@ -1809,6 +1931,18 @@ Buffs: {
 		DisplayName: Infused Poison
 		Description: Losing life and mana; the Naga that bit you drinks them
 	}
+	BubonicPlague: {
+		DisplayName: Bubonic Plague
+		Description: Your attacks are 20% slower and nothing can heal you
+	}
+	FundamentalSpringBuff: {
+		DisplayName: Fundamental Spring
+		Description: The ruins' water restores your mana faster
+	}
+	CursedCandleBuff: {
+		DisplayName: Cursed Candle
+		Description: Elite enemies appear twice as often around you
+	}
 }
 
 NPCs: {
@@ -1891,7 +2025,7 @@ NPCs: {
 
 	BeatBoxer: {
 		DisplayName: Beat-Boxer
-		Bestiary: A sparring robot wired to a jukebox, still waiting for the next bout in the halls of the Dungeon. It keeps time on the speakers bolted to its shoulders and throws its spring-loaded gloves in pairs, one-two, hard enough to send you flying.
+		Bestiary: A sparring robot wired to a jukebox, still waiting for the next bout in the halls of the Dungeon. It keeps time on the speaker in its chest, boom, tss, boom, and then throws its spring-loaded gloves, one-two, hard enough to send you flying.
 	}
 
 	Friendobo: {
@@ -1915,6 +2049,40 @@ NPCs: {
 		}
 	}
 
+	Broker: {
+		DisplayName: Broker
+		Bestiary: A werewolf who traded the hunt for the market. He still prowls under the full moon, but what he stalks now is a good return. Invest with him and every three days he puts a tenth of your money into your piggy bank. Taking it back out costs a tenth.
+
+		Dialogue: {
+			1: Buy low, howl high.
+			2: Money never sleeps. Neither do I, under a full moon.
+			3: A tenth of your fund, every three days, straight into your piggy bank. That's not a promise, that's a contract.
+			4: Greed is good. Fur is better.
+			5: Don't mention silver in my office.
+			6: I can smell a bad investment a mile away. It smells like slime.
+			Invested: Your {0} is working hard. Unlike some people I know.
+			FullMoon: The moon is full, and so is my portfolio.
+			ArmsDealer: Tell {0} to keep the silver bullets away from my office.
+		}
+
+		TownNPCMood: {
+			Content: Business is good.
+			NoHome: A wolf without a den is a bad investment.
+			FarFromHome: My office is too far away.
+			LoveSpace: Look at all this square footage!
+			DislikeCrowded: Too many tenants in this building.
+			HateCrowded: This place is packed tighter than a bear market.
+			LikeBiome: Property values in {BiomeName} are excellent.
+			DislikeBiome: Nothing in {BiomeName} is good for business.
+			LoveNPC: Now {NPCName} understands the value of money.
+			LikeNPC: My most reliable client is {NPCName}.
+			DislikeNPC: I wish {NPCName} would stop asking about my blood.
+			HateNPC: Keep {NPCName} and those silver bullets away from me.
+			LikeNPC_Princess: A valued customer, {NPCName}.
+			Princess_LovesNPC: I love {NPCName}'s suit!
+		}
+	}
+
 	Cogtuna: {
 		DisplayName: Cogtuna
 		Bestiary: A great tuna of riveted iron that never has to surface: a boiler breathes for it, and the furnace in its throat glows whenever it opens its jaws. Its plates turn most blades aside, it hits like a dropped anchor, and it will not leave the water to chase you.
@@ -1926,6 +2094,37 @@ NPCs: {
 	}
 
 	RatThief.DisplayName: Rat Thief
+	MockingWitch.DisplayName: Mocking Witch
+
+	RabiesRonnie: {
+		DisplayName: Rabies Ronnie
+		Bestiary: Raised under the grates on things nobody should name. The foam is real, the tin can is stuck, and the fever leaves room for one thought, which is biting. Watch for the crouch with the jaws wide open: the leap comes right after it.
+	}
+
+	RatChariot: {
+		DisplayName: Rat Chariot
+		Bestiary: A cheese cart, a war rat longer than you are tall, and a gunner in a red headband who aims mostly by ear. It never stops to shoot and it seldom shoots straight, which is little comfort at ten rounds a second. When you hear the barrels spin up, keep moving.
+	}
+
+	PlagueRat: {
+		DisplayName: Plague Rat
+		Bestiary: He wears the mask so that he will not catch what he hands out. What burns in your lungs is medicine to the horde: rats standing in the green gas close their wounds, so do not fight them there.
+	}
+
+	RatTunneler: {
+		DisplayName: Rat Tunneler
+		Bestiary: He dug every hole the horde came out of. When the ground under your feet starts to shake and spit dirt, he has already found you: step away before the drill comes up.
+	}
+
+	RatKing: {
+		DisplayName: The Rat King
+		TitleName: The Rat King
+		Epithet: His Filthiness
+		Bestiary: Nobody crowned him; he found the crown, and nobody dared to take it back. The same cloak, tooth and quick paws as his thieves, only quicker. Everything stolen in the land ends up under that cloak, the cheese first. The double-barreled gun he keeps there fires exactly what you think it fires.
+	}
+
+	RatCheeseSlice.DisplayName: Royal Snack
+	RatCheeseWheel.DisplayName: Cheese Wheel
 
 	WantedBandit: {
 		DisplayName: Wanted Bandit
@@ -1947,7 +2146,7 @@ NPCs: {
 
 	MechanicalBull: {
 		DisplayName: Mechanical Bull
-		Bestiary: A steam rodeo bull that threw its last rider decades ago and never stopped bucking. When it lowers its horns and paws the ground, get out of the way: once it starts its charge it does not turn.
+		Bestiary: A steam rodeo bull that threw its last rider decades ago and never stopped bucking: do not stand behind it. When it lowers its horns and rakes the ground, get out of the way. It cannot turn in a charge, but it comes round again, and again, until its boiler is blown.
 	}
 
 	Dinamitrom: {
@@ -1978,9 +2177,14 @@ NPCs: {
 		Bestiary: A rhinoceros beetle of the Fundamental Ruins, strapped into lamellar plates of steel and gilt by builders long gone, an old glyph still glowing on its back. Arrows and bullets glance off its plates as often as not and fly back the way they came. It hunts the Nagas that walk the ruins, and they hunt it.
 	}
 
+	MagicalSnail: {
+		DisplayName: Magical Snail
+		Bestiary: Older than the grotto it rests in, and hungrier than anything else in the jungle. Every flower it takes lives on as light in its shell and crystal on its back, and it has been without flowers for a long, long time.
+	}
+
 	DragoneteMiudo: {
 		DisplayName: Dragonete Miúdo
-		Bestiary: A baby dragon of the Underworld, still more head than wings. It keeps its distance and spits bolts of fire, and if one misses it loses its temper and comes flying in to bite. Its bite is worse than its bark.
+		Bestiary: A baby dragon of the Underworld, still more head than wings. It keeps its distance and spits three bolts of fire a breath, and if every one of them misses it loses its temper and comes flying in to bite. Its bite is worse than its bark.
 	}
 
 	Cogscorpion: {
@@ -1995,7 +2199,7 @@ NPCs: {
 
 	Mechromancer: {
 		DisplayName: Mechromancer
-		Bestiary: A robot necromancer that only walks the earth under a blood-red moon, though it has no legs to walk with. A brass skull grins out of the shadow of its horned hood, its claws burn with soul fire, and its mechanical eyes drift around it, never once looking away from you. Where it points, the ground opens and the dead climb out.
+		Bestiary: A robot necromancer that only walks the earth under a blood-red moon, though it has no legs to walk with. There is nothing in its hood but shadow and the light of two eyes and a grin, its claws burn with soul fire, and its mechanical eyes drift around it, never once looking away from you. Where it points, the ground opens and the blood-soaked dead climb out. The broken clockwork turning behind its head is no ornament: it throws it, and it always comes back.
 	}
 
 	Jadey: {
@@ -2096,6 +2300,11 @@ NPCs: {
 		DisplayName: Cog Cultist Assassin
 		Bestiary: The cult's hidden blade. Lighter on its feet than its brothers, it closes in with a small brass-hilted dagger, crouches as the blade glints, and darts across the ground to drive it home. While it prays the dagger rests; once it has seen you, every touch cuts.
 	}
+
+	CogHog: {
+		DisplayName: Cog-Hog
+		Bestiary: A boar of lacquered plates that the cog cult set loose in the Hallow. The great gear on its back ticks while it roots about and whines as it winds up. By the time its tusks come level there are only two good places to be: above it, or behind something solid.
+	}
 }
 
 Junkyard.TarDeath: "{0} sank into the tar."
@@ -2112,8 +2321,16 @@ Projectiles: {
 	BezorroCut.DisplayName: Bezorro's Cut
 	HoracioShockwave.DisplayName: Soul Quake
 	HoracioGhostCog.DisplayName: Ghost Cog
+	CogCultistGhostCog.DisplayName: Ghost Cog
 	HoracioFelOrb.DisplayName: Fel Orb
 	HoracioRustedCog.DisplayName: Rusted Cog
+	RatBullet.DisplayName: Gatling Round
+	RatFlask.DisplayName: Fever Flask
+	RatGas.DisplayName: Fever Gas
+	RatDropping.DisplayName: Rat Dropping
+	RatKingDropping.DisplayName: Royal Dropping
+	RatKingClod.DisplayName: Royal Dropping
+	RatCheeseWedge.DisplayName: Sharp Cheese
 	TarTyrantSkull.DisplayName: Tyrant Skull
 	ShiningStarBurst.DisplayName: Shining Star
 	EliteDeathBlast.DisplayName: Elite Death Blast
@@ -2185,6 +2402,7 @@ Projectiles: {
 	CombinatorBlast.DisplayName: Combinator Burst
 	SoulFireCog.DisplayName: Soul Fire Cog
 	MechromancerGrave.DisplayName: Soul Fire Grave
+	MechromancerHalo.DisplayName: Clockwork Halo
 	PossessedCogYoyo.DisplayName: Possessed Cog
 	JadeCoin.DisplayName: Jade Coin
 	JadeyRopeDart.DisplayName: Jade Rope Dart
@@ -2235,8 +2453,15 @@ Projectiles: {
 	MechactusCoreSpike.DisplayName: Cak-ti Spike
 	MechactusCoreNuke.DisplayName: Cactus Nuke
 	MechactusFormBurst.DisplayName: Mechactus Wreckage
+	MechactusCoreRail.DisplayName: Pressurized Spike
+	MechactusHusk.DisplayName: Mechactus Self Destruction
+	WitchPumpkin.DisplayName: Explosive Pumpkin
+	WitchPumpkinBlast.DisplayName: Explosive Pumpkin
+	ElderBolt.DisplayName: Elder Wand's Spell
 	NagaLightningOrb.DisplayName: Lightning Orb
 	NagaLightning.DisplayName: Naga Lightning
+	AmberHammerAmber.DisplayName: Amber
+	FallingStalactite.DisplayName: Falling Stalactite
 }
 
 Tiles: {
@@ -2277,6 +2502,7 @@ Tiles: {
 	FundamentalBrickTile.MapEntry: Fundamental Brick
 	FundamentalCoralTile.MapEntry: Coralstone
 	FundamentalRuneTile.MapEntry: Rune Brick
+	GlowVineTile.MapEntry: Glowing Vine
 	FundamentalKelpTile.MapEntry: Kelp
 	FundamentalArenaBrickTile.MapEntry: Ancient Brick
 	FundamentalArenaRuneTile.MapEntry: Rune Brick
@@ -2314,6 +2540,9 @@ Tiles: {
 	DemonTableTile.MapEntry: Demon Table
 	EnemyBannerTile.MapEntry: Banner
 	CogpunkFoliageTile.MapEntry: Sprout
+	AncientAmberTile.MapEntry: Ancient Amber
+	CursedCandleTile.MapEntry: Cursed Candle
+	BrazilianPlumTreeTile.MapEntry: Brazilian Plum Tree
 }
 
 WorldGen: {
@@ -2331,6 +2560,9 @@ WorldGen: {
 	HiddenGrotto: Hollowing a hidden grotto under the shore
 	SmokerBooks: Hiding smoky books in the Underworld
 	RatNote: Hiding a rat's note in the Dungeon
+	CursedCandles: Lighting cursed candles in the Dungeon
+	Umbuzeiro: Planting a sacred umbuzeiro at the edge of the evil
+	GrottoGarden: Watering a grotto-garden under the jungle
 }
 
 UI.BossDefeated: Defeated
@@ -2365,6 +2597,11 @@ Biomes: {
 		DisplayName: Fundamental Ruins
 		TownNPCDialogueName: the Fundamental Ruins Biome
 	}
+
+	GrottoGardenBiome: {
+		DisplayName: Grotto-Garden
+		TownNPCDialogueName: the Grotto-Garden
+	}
 }
 
 Conditions: {
@@ -2395,6 +2632,27 @@ Events: {
 		Defeated: The Mech Army has been defeated!
 	}
 
+	RatFeverInvasion: {
+		DisplayName: Rat Fever
+		Arrived: The night smells of sewer and sweat... the Rat Fever is here!
+		Ground: The ground is shaking. The Rat King is coming!
+		KingLeft: The Rat King slipped back underground, laughing. He will be back!
+		Unfinished: The sun rises and the rats scurry back to their holes. The Rat Fever isn't over...
+		Defeated: The Rat King is dead! The Rat Fever is over for good.
+	}
+
+	RatFeverCommand: {
+		Description: Starts, stops, wins or shows the Rat Fever, or calls its king (testing)
+		ConsoleOnly: In multiplayer, only the server console can use this command.
+		Started: The Rat Fever has been called.
+		CantStart: The Rat Fever can't start now: another invasion or event is running.
+		Stopped: The Rat Fever has been stopped.
+		King: Every rat counts as killed. The Rat King is coming.
+		Won: The Rat Fever counts as won.
+		NotRunning: The Rat Fever isn't running.
+		Status: Rat Fever: {0} of {1} left ({2}% cleared).
+	}
+
 	Command: {
 		Description: Starts, stops, wins or shows the Mech Army invasion (testing)
 		ConsoleOnly: In multiplayer, only the server console can use this command.
@@ -2409,9 +2667,17 @@ Events: {
 
 Keybinds: {
 	FellLink.DisplayName: Fell Link
-	SteamDash.DisplayName: Steam Dash
+	Parry.DisplayName: Parry
 	MechactusTransform.DisplayName: Mechactus Transform
+	MechactusRail.DisplayName: Mechactus Pressurized Spike
+	MechactusSelfDestruct.DisplayName: Mechactus Self Destruction
 	JadeNova.DisplayName: Jade Nova
+}
+
+Parry: {
+	Parried: Parry!
+	Key: "Parry key: {0}. Change it in Settings > Controls"
+	KeyUnbound: "Parry key: not bound. Set 'Parry' in Settings > Controls"
 }
 
 JadeNova: {
@@ -2440,11 +2706,76 @@ Secrets: {
 		OreUnearthed: The Ghedalar Gold Ore has already been unearthed.
 	}
 
+	WellPreserved: {
+		Found: An Ancient Amber glows in the dark... Secret quest unlocked: Well Preserved!
+		Shattered: The Ancient Amber shatters! Something heavy falls out of it.
+		Broken: Out of rhythm
+		GpsFound: Ore GPS locked onto the Ancient Amber.
+		GpsGone: The Ancient Amber is gone.
+	}
+
+	Umbuzeiro: {
+		Found: A Brazilian plum tree stands where the evil ends... Secret quest unlocked: Umbuzeiro Sagrado!
+		Blessed: The umbuzeiro takes the offering. A sapling drops from its golden branches!
+		Title: Umbuzeiro Sagrado
+		Instructions: Purification Powder in the heart, four different fruits around it.
+		CentreTip: The heart: Purification Powder
+		FruitTip: A fruit (four different ones)
+		SameFruit: Another socket already holds that fruit.
+		CentreOnly: Only Purification Powder fits the heart.
+		FruitOnly: Only fruits fit here.
+	}
+
+	GluttonousSnail: {
+		Found: The Magical Snail's hunger hums through the whole grotto... Secret quest unlocked: Gluttonous Snail!
+		Complete: The snail's crystals blaze: it is full at last! Secret quest complete: Gluttonous Snail!
+		Upset: The Magical Snail's lamps turn red. Somebody is tearing up its garden...
+		Gone: The Magical Snail has seen enough: its garden lies in ruins. It is gone in a burst of magic, and it will not be back.
+		Failed: Secret quest failed: Gluttonous Snail.
+		Status: Flowers eaten: {0}/{1}
+		RuinStatus: "Its garden: {0}% torn up (past {1}% it leaves for good)"
+		FailedStatus: Its garden was torn up, and it is gone for good. This quest can't be finished in this world.
+		GiveButton: Give flowers
+		ChatButton: Chat
+		Hello: Footsteps, after an age... The light of this garden's flowers is in my shell now, and still I hunger. Bring me 20 of every herb in the world, and the one fruit I could never finish is yours. Harm my garden, and you lose us both.
+		Hungry1: I can smell petals on the wind, even down here. There is room in this shell yet.
+		Hungry2: Every crystal on my back was a flower, a hundred years ago. Imagine how they will shine after this meal.
+		Hungry3: I have not moved since the jungle was young. Flowers come to those who wait.
+		Ate: Ahh... {0} flowers. I can feel each one light up in here. More...
+		Nothing: Your hands smell of earth, not of flowers. This is what I still hunger for:
+		Thanks: ...Quiet. For the first time in a century, quiet. I am full. Take my fruit: I have eaten it for a hundred years, and it always grows back.
+		Full1: Hush. Listen to them shine.
+		Full2: How is the fruit? A bite, a little patience, another bite. That was my whole century.
+		Full3: Look at my crest. The red one on the left was your daybloom, I think.
+		Full4: Come back whenever you like. Bring nothing. I mean it... well. A leaf, perhaps.
+		Angry1: My garden bleeds, and your hands are dirty. Put down the pickaxe while I am still here.
+		Angry2: Do you see my lamps? They have not been red for a thousand years. Do not dig out one more stone.
+	}
+
+	MockingWitch: {
+		Arrives: A shrill cackle rings across the night sky...
+		Found: The witch flies off, laughing at you... Secret quest unlocked: Shes Mocking You!
+		GotAway: The witch got away again. She will be back in 3 nights.
+		Slain: The witch falls out of the sky! Secret quest complete: Shes Mocking You!
+		OutThere: She is out there right now!
+		Tonight: She flies tonight
+		NextNight: She flies again next night
+		InNights: She flies again in {0} nights
+	}
+
 	RatThief: {
 		Unlocked: "{0} read the Rat Note. Secret quest unlocked: Loot Stolen!"
 		Done: The rat thief was caught! Secret quest complete: Loot Stolen.
 		RatKing: Somewhere deep below, the Rat King has heard of you...
 		Stole: The rat thief made off with {0}!
+		StashBack: The Rat King's hoard spills out: everything the rat thief took from you is here!
+	}
+
+	TheKing: {
+		Night: Out there right now!
+		Finale: The Rat King is coming!
+		Locked: Defeat a mechanical boss first
+		Waiting: Any night now...
 	}
 
 	Wanted: {
@@ -2496,6 +2827,10 @@ Secrets: {
 }
 
 Emotes.FriendoboEmote.Command: ghedalari
+Emotes.BrokerEmote.Command: broker
+Emotes.StonksEmote.Command: stonks
+Emotes.SilverBulletEmote.Command: silverbullet
+Emotes.FullMoonEmote.Command: fullmoon
 
 Prefixes: {
 	SteamCostLine: "{0}% steam cost"
@@ -2580,6 +2915,7 @@ Research: {
 	Researched: Researched
 	Discovered: Discovered
 	QuestCompleted: Completed!
+	QuestFailed: Failed for good
 	SecretDiscovered: Secret discovered: {0}
 	Cost: Costs {0} knowledge point(s) (you have {1})
 	Requires: Research {0} first
@@ -2652,6 +2988,11 @@ Research: {
 		BastStatue: "{0} {$ItemName.CatBast}"
 		PeaceCandle: "{0} {$ItemName.PeaceCandle}"
 		WaterCandle: "{0} {$ItemName.WaterCandle}"
+		MeteoriteBars: "{0} {$ItemName.MeteoriteBar}"
+		Wire: "{0} {$ItemName.Wire}"
+		HellstoneBars: "{0} {$ItemName.HellstoneBar}"
+		EnchantedCogs: "{0} Enchanted Cogs"
+		SolarTabletFragments: "{0} {$ItemName.LunarTabletFragment}"
 	}
 
 	Nodes: {
@@ -2693,6 +3034,23 @@ Research: {
 		CulturalTreasure: {
 			DisplayName: Cultural Treasure
 			Description: The Last Ghedalari spoke of gold buried in distant stone. Find the ore and bring it to him.
+		}
+
+		WellPreserved: {
+			DisplayName: Well Preserved
+			Description: It shines at you, there must be a way to break it.
+		}
+		UmbuzeiroSagrado: {
+			DisplayName: Umbuzeiro Sagrado
+			Description: A Brazilian plum tree holds the evil back. Its hollow has room for a purifying powder and four different fruits.
+		}
+		GluttonousSnail: {
+			DisplayName: Gluttonous Snail
+			Description: Under the jungle, in a garden it ate bare, a crystal-backed snail wants 20 of each of the world's seven herbs. Tear up its garden, and it leaves for good.
+		}
+		ShesMockingYou: {
+			DisplayName: Shes Mocking You!
+			Description: Every three nights a witch flies by, throwing pumpkins and laughing at you. Kill her before she gets away.
 		}
 
 		GhedalariMaskShiny: {
@@ -2830,6 +3188,11 @@ Research: {
 			Description: A rat stole your loot! Maybe you can lure and get him
 		}
 
+		TheKing: {
+			DisplayName: The King
+			Description: The rat thief worked for somebody. On some night after a mechanical boss falls, the Rat Fever will rise: beat it before dawn and the Rat King will come himself.
+		}
+
 		MakeAWish: {
 			DisplayName: Make a Wish
 			Description: Offer your riches.
@@ -2850,9 +3213,9 @@ Research: {
 			Description: Unlocks recipes that turn lower-tier ores and gems into higher-tier ones
 		}
 
-		SteamDash: {
-			DisplayName: Steam Dash
-			Description: Slightly increases maximum steam and unlocks a free dash toward the cursor with brief immunity to enemies and projectiles (5 second cooldown). Use the Steam Dash key or double-tap left or right.
+		Parry: {
+			DisplayName: Parry
+			Description: Slightly increases maximum steam and teaches you to parry. Press the Parry key to raise your guard for 0.33 seconds: the first hit deals no damage, time slows for a moment and nothing can hurt you for 0.5 seconds. You can't attack while your guard is up. Recharges in 30 seconds
 		}
 
 		StopRightThere: {
@@ -3213,6 +3576,10 @@ Research: {
 			DisplayName: Free Market
 			Description: Moderately improves shop buy and sell prices
 		}
+		WerewolfOfWallstreet: {
+			DisplayName: Werewolf of Wallstreet
+			Description: A werewolf in a suit, the Broker, moves into a free house. Invest any amount of money with him, and every 3 days he pays 10% of it into your piggy bank. Withdrawing everything returns 90%.
+		}
 
 		RestInPeace: {
 			DisplayName: Rest in Peace
@@ -3242,6 +3609,41 @@ Research: {
 		TheCogWays: {
 			DisplayName: The Cog Ways
 			Description: Slightly increases damage from cog weapons and projectiles. Loose cogs bounce one more time before breaking.
+		}
+
+		MechactusExtendedDuration: {
+			DisplayName: Extended Duration
+			Description: The mech lasts 10 seconds longer. Its spikes deal 1 more damage
+		}
+
+		MechactusReinforcedPlates: {
+			DisplayName: Reinforced Plates
+			Description: The mech gets +25 health and +5 armor. Its spikes deal 1 more damage
+		}
+
+		MechactusFindTheirTarget: {
+			DisplayName: How Do They Find Their Target?
+			Description: The mech's cactus nuke homes in on enemies, deals 50% more damage and has a slightly bigger blast. Its spikes deal 1 more damage
+		}
+
+		MechactusPointy: {
+			DisplayName: Pointy
+			Description: The mech's spikes gain 10 armor penetration, and the ones a burst throws home in on another enemy, or back on the same one if it is alone. Its spikes deal 1 more damage
+		}
+
+		MechactusUpgraded: {
+			DisplayName: Upgraded
+			Description: The mech gets +25 health, +5 armor and twice the rocket flight, and a new attack: a pressurized spike that deals 250 damage and pierces up to 5 enemies, once every 5 seconds (set its key in Controls). Its spikes deal 1 more damage
+		}
+
+		MechactusSpiked: {
+			DisplayName: Spiked
+			Description: 6 of the mech's spikes make an enemy burst instead of 7. Bursts deal 20% more damage, and each one takes 1 second off the cooldown of the mech's other attacks. Its spikes deal 1 more damage
+		}
+
+		MechactusSelfDestruction: {
+			DisplayName: Self Destruction
+			Description: The mech gets +50 health and +10 armor. When its time or its health runs out it ejects you and explodes, dealing 500 damage within 20 blocks. Set its key in Controls to do it at will. Its spikes deal 1 more damage
 		}
 	}
 
@@ -3275,7 +3677,8 @@ Research: {
 		PiggyBank: Saved coins in a piggy bank
 		Artifact: Found an artifact: {0}
 		Driller: Defeated a Driller
-		Coghawk: Defeated a Coghawk
+		CrystalLizard: Defeated a Crystal Lizard
+		Nymph: Defeated a nymph
 		EliteBronze: Defeated a Bronze Elite
 		EliteSilver: Defeated a Silver Elite
 		EliteGold: Defeated a Gold Elite
@@ -3353,6 +3756,7 @@ Artifacts: {
 	CarryGhedalarGoldBar: Carry or equip the Ancient Ghedalar Gold Bar to upgrade it
 	Tag: Artifact: one per world
 	OneAccessory: Only one artifact accessory can be worn at a time
+	AnySet: Completes any armor set as the piece of its own class, unless the set is made only for other classes
 	CantDrop: Artifacts can't be dropped, trashed or sold: use a chest to pass one on
 	Found: Found
 	DuplicateVanished: "{0} dissolved into dust — this world already holds one."
@@ -3378,6 +3782,55 @@ Artifacts: {
 			The cactus-flower heart of a war-walker that fell from the sky.
 			It still remembers how to be a Mechactus.
 			'''
+		ArtifactAmberHammer:
+			'''
+			A war maul whose head is a slab of ancient amber.
+			The beast sealed inside has waited a long time to strike again.
+			'''
+		ArtifactElderWand:
+			'''
+			A knotted wand of elder wood, far older than the witch who flew with it.
+			It knows no loyalty: it serves whoever defeats its last owner.
+			'''
+		ArtifactTheShitgun:
+			'''
+			The Rat King's own double barrel: gold skull, bandaged stock, and a smell that never leaves it.
+			It takes ordinary bullets. Nobody has worked out what it does to them, and nobody has asked twice.
+			'''
+		ArtifactRhinoHelmet:
+			'''
+			Bezorro's own helmet, the one thing left of him when the rest went back to the ruins' light.
+			A warrior made it to go with any armor he might ever wear. It still does.
+			'''
+		ArtifactEternalFruit:
+			'''
+			A fruit with a bite taken out of it, always the same bite, always a little smaller.
+			The snail tried to finish it for a hundred years. It says it was the best century of its life.
+			'''
+	}
+}
+
+Town: {
+	Broker: {
+		InvestButton: Investments
+		WithdrawButton: Withdraw
+		Title: Broker's fund
+		Invested: Invested: {0}
+		Dividend: Pays {0} (10%) into your piggy bank every 3 days
+		NoFund: Put coins in the slot to invest them
+		NextDividend: Next payment in {0}d {1}h
+		Waiting: Waiting for room in your piggy bank: {0}
+		SlotTip:
+			'''
+			Put coins here to invest them (or shift-click coins in your inventory)
+			Every 3 days 10% of the fund goes into your piggy bank. Withdrawing returns 90%.
+			'''
+		Deposited: Invested {0}.
+		Paid: The Broker put {0} into your piggy bank.
+		WithdrawNothing: You have nothing invested with me.
+		WithdrawConfirm: Withdraw all {0}? After my 10% fee you get {1}. Press Withdraw again to confirm.
+		WithdrawnBank: Done. {0} is in your piggy bank.
+		WithdrawnInventory: Done. Your piggy bank was full, so here is {0} in cash.
 	}
 }
 
@@ -3412,6 +3865,8 @@ BossChecklistIntegration: {
 	Mechactus.MaskedName: ???
 	Bezorro.MaskedName: ???
 	Fungimancer.MaskedName: ???
+	RatFever.MaskedName: ???
+	RatKing.MaskedName: ???
 	SecretQuest: Locked behind a secret quest.
 	TrashTr0m.SpawnInfo: Try opening the locked Junkyard Cache, or use Junkbait in the Junkyard.
 	MechArmy.SpawnInfo: The invasion can begin at dawn after Trash-Tr0m is defeated and a player has used at least five Life Crystals.

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Cogpunk.Content.Desert.Weapons;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
@@ -21,15 +22,21 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 {
 	/// <summary>
-	/// Cactus spike needle fired by Mechactus's rotary cactus miniguns, rolling cacti, and missile dome bursts.
+	/// The Cak-ti's own needle (its sprite and size, 0.64.5), hostile: fired by Mechactus's miniguns, rolling cacti and
+	/// missile dome bursts. Since 0.65.0 it stays in the player it hits, and enough of them burst (<see cref="MechactusNeedlePlayer"/>).
+	/// <para><c>ai[0]</c>: 0 fired, <see cref="Thrown"/> out of a burst (it hits, never sticks again: a burst can't feed another);
+	/// <c>ai[1]</c>: a thrown one passes the player it came out of (their index + 1).</para>
 	/// </summary>
 	public class MechactusSpike : CogpunkProjectile
 	{
 		public const int Lifetime = 180;
+		public const float Thrown = 1f;
+
+		public override string Texture => CaktiSpike.NeedleTexture;
 
 		public override void SetDefaults() {
-			Projectile.width = 12;
-			Projectile.height = 12;
+			Projectile.width = 8;
+			Projectile.height = 8;
 			Projectile.hostile = true;
 			Projectile.friendly = false;
 			Projectile.tileCollide = true;
@@ -40,36 +47,40 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 			CooldownSlot = ImmunityCooldownID.Bosses;
 		}
 
+		private bool IsThrown => Projectile.ai[0] == Thrown;
+
 		public override void AI() {
-			if (Projectile.velocity.LengthSquared() > 0.001f) {
-				Projectile.rotation = Projectile.velocity.ToRotation();
+			if (IsThrown) {
+				Projectile.timeLeft = Math.Min(Projectile.timeLeft, StickingNeedle.FlingTicks);      // every side: timeLeft isn't synced
 			}
-			if (!Main.dedServ && Projectile.timeLeft % 5 == 0 && CogpunkClientConfig.RollEffect()) {
-				if (SafeSpawn.TryNewDust(Projectile.Center - new Vector2(2f), 4, 4, DustID.OasisCactus, out Dust d)) {
-					d.noGravity = true;
-					d.velocity = -Projectile.velocity * 0.15f;
-					d.scale = 0.75f;
-				}
+		}
+
+		public override bool CanHitPlayer(Player target) => !IsThrown || target.whoAmI != (int)Projectile.ai[1] - 1;
+
+		// Both run on the struck player's own client, which alone knows what its needles are worth.
+		public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers) {
+			if (!IsThrown && target.GetModPlayer<MechactusNeedlePlayer>().NextBursts) {
+				modifiers.SourceDamage *= MechactusNeedlePlayer.BurstMultiplier;
+			}
+		}
+
+		public override void OnHitPlayer(Player target, Player.HurtInfo info) {
+			if (!IsThrown) {
+				target.GetModPlayer<MechactusNeedlePlayer>().Stick(Projectile);
 			}
 		}
 
 		public override void OnKill(int timeLeft) {
-			if (Main.dedServ || !CogpunkClientConfig.RollEffect()) {
-				return;
-			}
-			for (int i = 0; i < 4; i++) {
-				if (SafeSpawn.TryNewDust(Projectile.position, Projectile.width, Projectile.height, DustID.OasisCactus, out Dust d)) {
-					d.velocity = Main.rand.NextVector2Circular(2f, 2f);
-					d.scale = 0.85f;
-				}
+			if (!Main.dedServ && CogpunkClientConfig.RollEffect()) {
+				StickingNeedle.BreakDust(Projectile);
 			}
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
-			Texture2D tex = TextureAssets.Projectile[Type].Value;
-			Vector2 pos = Projectile.Center - Main.screenPosition;
-			pos = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
-			Main.EntitySpriteDraw(tex, pos, null, Projectile.GetAlpha(lightColor), Projectile.rotation, tex.Size() * 0.5f, 1f, SpriteEffects.None);
+			// Half lit at least: a hostile needle this thin must read in the dark (D3).
+			HeadingSprite.Draw(TextureAssets.Projectile[Type].Value, Projectile.Center - Main.screenPosition,
+				HeadingSprite.RowOf(Projectile.velocity, CaktiSpike.Headings), CaktiSpike.Cell, CaktiSpike.Gap,
+				Color.Lerp(Projectile.GetAlpha(lightColor), Color.White, 0.5f));
 			return false;
 		}
 	}
@@ -93,7 +104,7 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 		public const float DomeSpikeSpeed = 9.2f;
 		public const float ArcPeakHeight = 360f;
 		public const float SignHeight = 76f;
-		public const int CutHalf = 12;                   // the drawn nuke's half size, for a blade (SkillCut)
+		public const int CutHalf = 20;                   // the drawn Saguaro nuke's half size, for a blade (SkillCut)
 
 		// 6 upward dome angles (degrees, strictly in [-164, -16], never into the ground, with ~30-deg dodge gaps).
 		private static readonly float[] DomeAnglesDeg = { -162f, -131f, -102f, -78f, -49f, -18f };
@@ -426,6 +437,10 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 	{
 		public const int KillDamage = 999999;
 		public const int Lifetime = 120;
+		public const int TrailCopies = 6;
+		public const float TrailStep = 12f;
+
+		public override string Texture => CaktiSpike.NeedleTexture;
 
 		public override void SetDefaults() {
 			Projectile.width = 16;
@@ -442,9 +457,6 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 		}
 
 		public override void AI() {
-			if (Projectile.velocity.LengthSquared() > 0.001f) {
-				Projectile.rotation = Projectile.velocity.ToRotation();
-			}
 			if (!Main.dedServ) {
 				Lighting.AddLight(Projectile.Center, 0.9f, 0.25f, 0.15f);
 				if (CogpunkClientConfig.RollEffect()) {
@@ -464,15 +476,13 @@ namespace Cogpunk.Content.Bosses.Mechactus.Projectiles
 		public override bool PreDraw(ref Color lightColor) {
 			Texture2D tex = TextureAssets.Projectile[Type].Value;
 			Vector2 pos = Projectile.Center - Main.screenPosition;
-			pos = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
-			// Crisp glowing streak behind the pressurized spike
-			Texture2D pixel = TextureAssets.MagicPixel.Value;
-			Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-			for (int k = 1; k <= 3; k++) {
-				Vector2 trailPos = pos - dir * (k * 16f);
-				Main.EntitySpriteDraw(tex, trailPos, null, new Color(255, 90, 40, 0) * (0.45f - k * 0.1f), Projectile.rotation, tex.Size() * 0.5f, 1f, SpriteEffects.None);
+			int row = HeadingSprite.RowOf(Projectile.velocity, CaktiSpike.Headings);
+			// The same needle as every other spike: the ember streak behind it tells the lethal one apart.
+			Vector2 step = Projectile.velocity.SafeNormalize(Vector2.UnitX) * TrailStep;
+			for (int k = TrailCopies; k >= 1; k--) {
+				HeadingSprite.Draw(tex, pos - step * k, row, CaktiSpike.Cell, CaktiSpike.Gap, new Color(255, 90, 40, 0) * (0.9f - k * 0.12f));
 			}
-			Main.EntitySpriteDraw(tex, pos, null, Color.White, Projectile.rotation, tex.Size() * 0.5f, 1f, SpriteEffects.None);
+			HeadingSprite.Draw(tex, pos, row, CaktiSpike.Cell, CaktiSpike.Gap, Color.White);
 			return false;
 		}
 	}

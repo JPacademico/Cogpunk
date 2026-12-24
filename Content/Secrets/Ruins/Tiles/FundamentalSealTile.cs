@@ -1,5 +1,6 @@
 using System;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -44,6 +45,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			TileID.Sets.CanBeClearedDuringGeneration[Type] = false;
 			TileID.Sets.GeneralPlacementTiles[Type] = false;
 			TileID.Sets.DisableSmartCursor[Type] = true;
+			UnbreakableGround.Register(Type);                          // the block it stands on stays
 
 			DustType = DustID.Stone;
 			HitSound = SoundID.Tink;

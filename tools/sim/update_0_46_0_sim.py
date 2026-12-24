@@ -1,4 +1,5 @@
-"""D5 proofs for 0.46.0 (2026-12-16): Bezorro's marked dashes (each stroke a real cut and his stance slowed with the world
+"""NOTE (0.70.0): reads Bezorro's sheets as they were until then (git show b4ede66:Content/Bosses/Bezorro/...); his new ones: update_0_70_0_sim.py.
+D5 proofs for 0.46.0 (2026-12-16): Bezorro's marked dashes (each stroke a real cut and his stance slowed with the world
 since 0.47.0). An offline simulation from the real sheets
 (Content/Bosses/Bezorro/*.png, BezorroMark.png from art/bosses/bezorro/make_bezorro_art.py) and the constants parsed out of
 the C# files (Bezorro*.cs, Core/Systems/SlowMotion.cs), replayed tick by tick (60 ticks = 1 s) in the ruins' hall. Run from

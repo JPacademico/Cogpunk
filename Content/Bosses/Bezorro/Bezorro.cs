@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Cogpunk.Content.Artifacts;
 using Cogpunk.Content.Bosses.Bezorro.Items;
 using Cogpunk.Content.Secrets;
 using Cogpunk.Core.Safety;
@@ -19,7 +20,9 @@ namespace Cogpunk.Content.Bosses.Bezorro
 	/// <summary>
 	/// Bezorro, the Fundamental Ruins' guardian (0.44.0, user, 2026-12-15: "add the boss of the fundamental ruins called "Bezorro"
 	/// it should be a beetle knight/swordmaster (1.5x player size)"): a rhinoceros-beetle samurai in teal and violet plate, a
-	/// katana at his hip, drawn from the user's own design (art/bosses/bezorro/make_bezorro_art.py). He wakes when someone touches
+	/// katana at his hip, drawn from the user's own design (art/bosses/bezorro/make_bezorro_art.py). 34% smaller since 0.71.0, his body, blade,
+	/// waves and shield with him (user: "bezorro needs to be smaller (at least 32% smaller) so the fight is more balanced for his fast moves"):
+	/// a 32 x 76 body, 48 x 114 before. He wakes when someone touches
 	/// the ruins' sealed Fundamental Stone (<see cref="BezorroSummon"/>), and his death breaks its shield for good (<see
 	/// cref="FundamentalStones.GuardianDefeated"/>). The ruins open after the first mechanical boss defeat, and Queen Slime is his balance anchor.
 	/// <para><b>Intro</b> (<see cref="Bezorro"/>.Cinematics): a rift tears open, a Naga Raider and a Naga Mage come through it at
@@ -83,7 +86,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 
 		// --- dodging (downtime: winged flying dashes) ---
 		public const int DodgeLookAhead = 22;
-		public const float DodgeRadius = 54f;
+		public const float DodgeRadius = 40f;                      // 54 until he was made smaller (0.71.0)
 		public const float DodgeSpeed = 10f;
 		public const int DodgeTicks = 14, DodgeCooldown = 50;
 		public const float DodgeHop = 5.6f;
@@ -103,13 +106,15 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		// --- 2: the Z blink ---
 		public const int ZChargeTicks = 36;                         // "charge for 0.6 seconds marking a "z" shaped path"
 		public const int ZHoldTicks = 26, ZSheatheTicks = 16, ZCutTicks = 8;
-		public const float ZHalfWidth = 26f;
+		public const float ZHalfWidth = 18f;                       // 26 until 0.71.0
 		public const float ZWidthMin = 14f * 16f, ZWidthMax = 30f * 16f, ZHeightMin = 8f * 16f, ZHeightMax = 18f * 16f;
 
 		// --- 3: three dashes ---
 		public const int Dashes = 3;
 		public const int DashFirstWindup = 26, DashWindup = 18, DashTicks = 14, DashRecover = 12;
 		public const float DashSpeed = 17f;
+		/// <summary>A stroke this much sideways (of 1) goes on along the floor it comes down on.</summary>
+		public const float DashSlide = 0.3f;
 
 		// --- 4: the flurry ---
 		public const int FlurryDraw = 12, FlurryShots = 9, FlurryEvery = 20, FlurryWindup = 8, FlurryEnd = 20;  // "3 seconds (9 projectyles total)"
@@ -149,7 +154,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		public const int IntroKill = 172, IntroSheathe = 172, IntroClick = 186, IntroRiftClose = 186, IntroTitle = 194, IntroTicks = 250;
 		public const int IntroSlowTicks = 46;
 		public const int LeaveTicks = 70;
-		public const int DeathKneelTick = 54, DeathDissolveTick = 130, DeathTicks = 210;
+		public const int DeathTicks = 228, HelmetFade = 8;               // his end's frames and their ticks: Bezorro.Frames.cs
 
 		// synced state (SendExtraAI)
 		private bool flying;
@@ -314,6 +319,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
+			npcLoot.Add(new ArtifactDropRule(ModContent.ItemType<RhinoHelmet>(), 1));       // 0.70.0: his own helmet, once a world
 			npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<BezorroBag>()));
 			LeadingConditionRule classic = new(new Conditions.NotExpert());
 			BezorroBag.AddContents(classic);
@@ -331,7 +337,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		public override bool CheckActive() => false;                       // he leaves on his own (Phase.Leave)
 
 		public override void BossHeadSlot(ref int index) {
-			if (hidden || CurrentPhase == Phase.Dying && Timer >= DeathDissolveTick + 40) {
+			if (hidden || CurrentPhase == Phase.Dying && Timer >= DeathPartTick + 30) {
 				index = -1;
 			}
 		}

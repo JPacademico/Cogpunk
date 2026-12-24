@@ -29,7 +29,7 @@ namespace Cogpunk.Content.Dungeon.Items
 		}
 
 		public override void SetDefaults() {
-			Item.width = 32;
+			Item.width = 36;
 			Item.height = 28;
 			Item.accessory = true;
 			Item.value = Item.sellPrice(gold: 2);

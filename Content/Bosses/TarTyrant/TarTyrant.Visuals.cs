@@ -455,20 +455,21 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 				return false;                                  // under the tar
 			}
 			float scale = dummy ? NPC.scale : Size;
-			Vector2 anchor = (dummy ? NPC.Bottom : RigOrigin) - screenPos + new Vector2(0f, NPC.gfxOffY);
+			int sink = GroundContact.Sink(Type, frame);              // its base 2 px into the ground (0.63.1)
+			Vector2 anchor = (dummy ? NPC.Bottom : RigOrigin) - screenPos + new Vector2(0f, NPC.gfxOffY + sink * scale);
 			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));
 			bool flip = NPC.spriteDirection == 1;
 			Color light = NPC.GetAlpha(drawColor);
 			Vector2 farShift = dummy ? Vector2.Zero : new Vector2(DepthLayers.Shift(anchor, DepthLayers.Far, MaxParallax).X, 0f);
 			Vector2 nearShift = dummy ? Vector2.Zero : new Vector2(DepthLayers.Shift(anchor, DepthLayers.Near, MaxParallax).X, 0f);
-			DepthLayers.DrawFrame(spriteBatch, farPages, R.FarFrames, frame, anchor + farShift, 0, DepthLayers.Tint(light, DepthLayers.Far), flip, scale);
-			DepthLayers.DrawFrame(spriteBatch, bodyPages, R.BodyFrames, frame, anchor, 0, light, flip, scale);
+			DepthLayers.DrawFrame(spriteBatch, farPages, R.FarFrames, frame, anchor + farShift, 0, DepthLayers.Tint(light, DepthLayers.Far), flip, scale, sink);
+			DepthLayers.DrawFrame(spriteBatch, bodyPages, R.BodyFrames, frame, anchor, 0, light, flip, scale, sink);
 			float pulse = 0.8f + 0.2f * MathF.Sin(Main.GlobalTimeWrappedHourly * 4f);
-			DepthLayers.DrawFrame(spriteBatch, glowPages, R.GlowFrames, frame, anchor, 0, Color.White * pulse * NPC.Opacity, flip, scale);
+			DepthLayers.DrawFrame(spriteBatch, glowPages, R.GlowFrames, frame, anchor, 0, Color.White * pulse * NPC.Opacity, flip, scale, sink);
 			if (!dummy) {
 				DrawVent(spriteBatch, frame, anchor, flip, scale, light);
 			}
-			DepthLayers.DrawFrame(spriteBatch, nearPages, R.NearFrames, frame, anchor + nearShift, 0, light, flip, scale);
+			DepthLayers.DrawFrame(spriteBatch, nearPages, R.NearFrames, frame, anchor + nearShift, 0, light, flip, scale, sink);
 			return false;
 		}
 

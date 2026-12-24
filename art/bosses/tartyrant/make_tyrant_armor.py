@@ -45,6 +45,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "mechanist"))
 sys.path.insert(0, os.path.join(HERE, "..", "trashtr0m"))
 from make_scrap_art import Canvas as LCanvas, export as lexport  # noqa: E402
 import make_mechanist_art as mech  # noqa: E402  (shade, rows, the template layout and leg specs)
+sys.path.insert(0, os.path.join(HERE, "../../templates"))
+import walkkit  # noqa: E402  (which leg, part and light every pixel of a walking player is)
 
 OUT = "Content/Bosses/TarTyrant/Armor/"
 FW, FH = mech.FW, mech.FH
@@ -284,61 +286,32 @@ def write_drip_rig(path):
 # Sandals: a tar loincloth on a belt of vertebrae (the hip rows of the template), bone-soled sandals (its bottom rows),
 # the legs between them bare
 # ================================================================================================
-def legs_frame(mask):
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    c = LCanvas(FW, FH)
-    if not pts:
-        return c
-    inside = set(pts)
-    belt_rows, crotch, split = mech._leg_spec(mask)
+LEGS = {"waist": ("l", "s", "n", "s", "n", "s", "l"), "thigh": (("i", "m", "l", "l"), ("i", "l", "l")), "knee": ((None,) * 4, (None,) * 3),      # a belt of vertebrae, the
+        "shin": ((None,) * 4, (None,) * 3), "boot": (("l", None, "l", "s"), ("l", None, "n")), "sole": (("n",) * 4, ("n",) * 3)}                    # cloth, bare legs, the sandals
 
-    def outside(x, y):
-        return (x, y) not in inside
 
-    hips = [(x, y) for (x, y) in pts if y < crotch]
-    for (x, y) in hips:
-        if y in belt_rows:                                         # the belt: a chain of vertebrae
-            ch = "l" if outside(x - 1, y) or outside(x + 1, y) else ("s" if x % 2 == 0 else "n")
-        elif outside(x - 1, y) or outside(x + 1, y):
-            ch = "i"
-        elif y == crotch - 1 and x == split.get(crotch, 10):
-            ch = "i"                                               # the crease between the legs
-        elif outside(x - 2, y):
-            ch = "m"                                               # the lit side of the cloth
-        else:
-            ch = "l"
-        c.set(x, y, ch)
-    low_hip = max(y for _, y in hips)
-    run = sorted(x for (x, y) in hips if y == low_hip)
-    for (x0, side) in ((run[-2], 1), (run[0] + 1, -1)):           # the loincloth's flaps, in front and behind
-        for k, y in enumerate((crotch, crotch + 1)):
-            for x in (x0, x0 - side) if k == 0 else (x0,):
-                c.set(x, y, "l" if k == 0 else "i")
-        c.set(x0 + side, crotch, "i")
-    for leg in ("L", "R"):
-        mine = [(x, y) for (x, y) in pts if y >= crotch and ((x < split.get(y, 10)) == (leg == "L"))]
-        if not mine:
-            continue
-        low = max(y for _, y in mine)
-        for y in (low, low - 1):
-            run = sorted(x for (x, yy) in mine if yy == y)
-            for i, x in enumerate(run):
-                if y == low:
-                    ch = "l" if i in (0, len(run) - 1) else ("s" if i == len(run) - 2 else "n")   # the bone sole, its toe cap
-                elif i % 2 == 0:
-                    ch = "l"                                       # the straps over the foot, skin between them
-                else:
-                    continue
-                c.set(x, y, ch)
-            if y == low - 1 and run:
-                c.set(run[-1], y, "s")                             # a bone toggle on the front strap
+def legs_frame(f):
+    """The loincloth on its belt of vertebrae, its flap swinging between bare legs, bone-soled sandals strapped on the feet."""
+    c = walkkit.onto(LCanvas(FW, FH), walkkit.legs(f, LEGS))
+    knee = 23
+    x = 10 + round(walkkit.TRIM.get(f, 0) * 0.5)
+    for dx, ch in ((-1, "i"), (0, "m"), (1, "l"), (2, "i")):      # the flap in front: two rows, its end a pixel further along the swing
+        c.set(x + dx, knee, ch)
+    for dx, ch in ((0, "i"), (1, "l"), (2, "i")) if f != 5 else ():
+        c.set(x + dx + (1 if f in walkkit.TRIM else 0), knee + 1, ch)
+    parts = walkkit.leg_parts(f)
+    for near in (True, False):                                   # the soles: tar at the ends, a dry bone toe cap
+        xs = sorted(px for (px, y), (n, part, _) in parts.items() if part == "sole" and n == near)
+        for y in {y for (_, y), (n, part, _) in parts.items() if part == "sole" and n == near}:
+            for px in xs:
+                c.set(px, y, "l" if px in (xs[0], xs[-1]) else "s" if px == xs[-1] - 1 else "n")
     return c
 
 
 def legs_sheet():
     sheet = LCanvas(FW, FH * 20)
-    for f, mask in enumerate(LAYOUT["legs"]):
-        sheet.blit(legs_frame(mask), 0, f * FH)
+    for f in range(20):
+        sheet.blit(legs_frame(f), 0, f * FH)
     return sheet
 
 

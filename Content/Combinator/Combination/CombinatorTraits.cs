@@ -14,6 +14,9 @@ using Cogpunk.Content.OldBrassTown.Weapons;
 using Cogpunk.Content.Research.Items;
 using Cogpunk.Content.Research.Weapons;
 using Cogpunk.Content.Scrap.Weapons;
+using Cogpunk.Content.Secrets.WellPreserved;
+using Cogpunk.Content.Secrets.RatFever.Weapons;
+using Cogpunk.Content.Secrets.Witch;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Safety;
 using Terraria;
@@ -187,6 +190,9 @@ namespace Cogpunk.Content.Combinator.Combination
 			nameof(JadeClaws),
 			nameof(HandMadeGun),
 			nameof(DrillerExtractor),
+			nameof(AmberHammer),                             // its charge and its throw are its swing's own
+			nameof(ElderWand),                               // its spell's jumps are its flight
+			nameof(TheShitgun),                              // an artifact: it is never combined
 		};
 
 		public override void Unload() {

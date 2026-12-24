@@ -1,3 +1,4 @@
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ID;
@@ -17,6 +18,7 @@ namespace Cogpunk.Content.Mechanist
 			Main.buffNoSave[Type] = true;
 			Main.buffNoTimeDisplay[Type] = true;            // it lasts until the tank is full, not for a time
 			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
+			CogpunkSets.Cleansed[Type] = true;
 		}
 
 		public override void Update(Player player, ref int buffIndex) {

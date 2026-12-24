@@ -15,7 +15,7 @@ namespace Cogpunk.Content.Bosses.Bezorro.Projectiles
 	/// lines). Drawn by the boss (the trail). Allocation-free: the lines are sampled every <see cref="Sample"/> px.
 	/// <para>With <c>ai[2]</c> = k (1 or more) it is one stroke of the marked dashes (0.46.0: "dash slashes ... to the marked
 	/// points one after the other in straight lines dealing high damage to every player on the path"): only leg k (from point
-	/// k - 1 to point k), and everyone his body passes through as he dashes along it (<see cref="SweepHits"/>: his 48 x 114 body
+	/// k - 1 to point k), and everyone his body passes through as he dashes along it (<see cref="SweepHits"/>: his 32 x 76 body
 	/// slid along the leg; his drawn telegraph band is that sweep). Like every hit of his it ignores half the defense (<see
 	/// cref="Bezorro.Pierce"/>).</para>
 	/// </summary>

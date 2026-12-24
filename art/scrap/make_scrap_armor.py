@@ -33,6 +33,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_scrap_art import Canvas, export  # noqa: E402  (shared palette letters and 2x export)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../templates"))
+import walkkit  # noqa: E402  (which leg, part and light every pixel of a walking player is)
 
 ROOT = os.getcwd()
 OUT = "Content/Scrap/Armor"
@@ -200,42 +202,8 @@ def back_shoulder_cell():
     return c
 
 
-ARM_PIVOT = {"front": (6.0, 13.5), "back": (14.0, 13.5)}
-
-
-def shade_limb(mask, pivot, hand_len=2.6):
-    """Arm from a template mask: rust sleeve with a brass band, iron gauntlet on the far end (the hand).
-    Outline = the material's darkest shade; interior lit from the top-left."""
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    if not pts:
-        return Canvas(FW, FH)
-    inside = set(pts)
-    dist = {p: math.hypot(p[0] - pivot[0], p[1] - pivot[1]) for p in pts}
-    far = max(dist.values())
-    c = Canvas(FW, FH)
-    for (x, y) in pts:
-        d = dist[(x, y)]
-        hand = d >= far - hand_len
-        band = not hand and abs(d - far * 0.5) < 0.6
-        edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        lit = (x - 1, y) not in inside or (x, y - 1) not in inside
-        dark = (x + 1, y) not in inside or (x, y + 1) not in inside
-        if hand:
-            ramp = ("i", "j", "k", "q")
-        elif band:
-            ramp = ("B", "C", "D", "E")
-        else:
-            ramp = ("a", "b", "c", "d")
-        if edge and not (lit and not dark and ramp[0] != "B"):
-            ch = ramp[0]
-        elif lit:
-            ch = ramp[3]
-        elif dark:
-            ch = ramp[1]
-        else:
-            ch = ramp[2]
-        c.set(x, y, ch)
-    return c
+ARMS = {"sleeve": ("a", "d", "c", "b"), "elbow": ("B", "E", "D", "C"), "fore": ("i", "q", "k", "j"), "hand": ("i", "r", "q", "k"),      # a rusted sleeve, a
+        "farsleeve": ("a", "c", "b", "b"), "farelbow": ("B", "D", "C", "C"), "farfore": ("i", "k", "j", "j"), "farhand": ("i", "q", "k", "j")}   # brass band, an iron gauntlet
 
 
 def make_body_sheet(anim):
@@ -251,8 +219,7 @@ def make_body_sheet(anim):
             else:
                 cell = back_shoulder_cell()
         else:
-            side = "front" if (col == 7 or (col <= 6 and row in (0, 1))) else "back"
-            cell = shade_limb(mask, ARM_PIVOT[side])
+            cell = walkkit.onto(Canvas(FW, FH), walkkit.arm(col, row, ARMS))
         sheet.blit(cell, col * FW, row * FH)
     return sheet
 
@@ -260,56 +227,28 @@ def make_body_sheet(anim):
 # --------------------------------------------------------------------------------------------
 # Legs (20 frames from the template; belt on the top row, iron boots on the bottom two, rust greaves between)
 # --------------------------------------------------------------------------------------------
-HIP_COG_OFFSET = (1, 0)      # 4x4 hip cog, from the left end of the belt row
+LEGS = {"waist": ("l", "n", "m", "m", "m", "E", "l"), "thigh": (("a", "d", "c", "b"), ("a", "b", "b")), "knee": (("i", "r", "q", "k"), ("i", "k", "j")),
+        "shin": (("a", "d", "c", "b"), ("a", "b", "b")), "boot": (("i", "q", "k", "j"), ("i", "j", "j")), "sole": (("i",) * 4, ("i",) * 3)}
+HIP_COG = (7, -2)            # the 4x4 hip cog hangs half under the breastplate, on the belt, clear of the legs (0.71.0: it covered the walking leg)
 
 
-def legs_frame(mask, anim):
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    c = Canvas(FW, FH)
-    if not pts:
-        return c
-    inside = set(pts)
-    top = min(y for _, y in pts)
-    bottom = max(y for _, y in pts)
-    for (x, y) in pts:
-        edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        lit = (x - 1, y) not in inside or (x, y - 1) not in inside
-        dark = (x + 1, y) not in inside or (x, y + 1) not in inside
-        if y == top:
-            ramp = ("l", "l", "m", "n")                         # leather belt
-        elif y >= bottom - 1:
-            ramp = ("i", "j", "k", "q")                         # iron boots
-        elif y == top + 2:
-            ramp = ("i", "j", "k", "q")                         # iron knee caps
-        else:
-            ramp = ("a", "b", "c", "d")                         # rusted greaves
-        if edge and not (lit and not dark):
-            ch = ramp[0]
-        elif lit:
-            ch = ramp[3]
-        elif dark:
-            ch = ramp[1]
-        else:
-            ch = ramp[2]
-        c.set(x, y, ch)
-    # Brass buckle at the front of the belt.
-    belt = sorted(x for x, y in pts if y == top)
-    c.set(belt[-1] - 1, top, "E")
-    # Hip cog over the back of the belt; clipped to the leg silhouette so it never sticks out of the frame.
+def legs_frame(f, anim):
+    c = walkkit.onto(Canvas(FW, FH), walkkit.legs(f, LEGS))
+    if f == 5:
+        return c                                             # a jump: the legs apart, the cog behind the plate
+    top = 20 if f in walkkit.TALL else 21
     cog = cog4(anim, 1)
-    ox, oy = belt[0] + HIP_COG_OFFSET[0], top
     for y in range(cog.h):
         for x in range(cog.w):
-            ch = cog.get(x, y)
-            if ch != "." and (ox + x, oy + y) in inside:
-                c.set(ox + x, oy + y, ch)
+            if cog.get(x, y) != "." and y + HIP_COG[1] >= 0:
+                c.set(HIP_COG[0] + x, top + HIP_COG[1] + y, cog.get(x, y))
     return c
 
 
 def make_legs_sheet(anim):
     sheet = Canvas(FW, FH * 20)
-    for f, mask in enumerate(LAYOUT["legs"]):
-        sheet.blit(legs_frame(mask, anim), 0, f * FH)
+    for f in range(20):
+        sheet.blit(legs_frame(f, anim), 0, f * FH)
     return sheet
 
 
@@ -349,4 +288,4 @@ if __name__ == "__main__":
         export(make_legs_sheet(anim), f"{OUT}/ScrapLeggings_Legs{suffix}.png")
     export(crop_to_content(helmet_frame(0)), f"{OUT}/ScrapHelmet.png")
     export(crop_to_content(body_idle(make_body_sheet(0))), f"{OUT}/ScrapBreastplate.png")
-    export(crop_to_content(legs_frame(LAYOUT["legs"][5], 0)), f"{OUT}/ScrapLeggings.png")   # jump frame: legs apart
+    export(crop_to_content(legs_frame(5, 0)), f"{OUT}/ScrapLeggings.png")   # jump frame: legs apart

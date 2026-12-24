@@ -43,9 +43,10 @@ BOSSES = {
     "CursedConductor": [(18, 21, 38), (46, 58, 100), (46, 128, 160), (96, 196, 212), (156, 230, 232)],   # Denim, RuinsWater: ghost blue
     "Jadey": [(7, 48, 37), (61, 162, 122), (93, 201, 140), (123, 217, 167), (196, 250, 214)],            # JadeyJade, Ghost: jade
     "Fungimancer": [(22, 58, 52), (46, 108, 60), (72, 136, 62), (106, 162, 66), (190, 212, 120)],        # Frog: the toad
-    "Mechactus": [(86, 22, 62), (138, 30, 86), (194, 44, 112), (234, 76, 140), (250, 150, 178)],         # Bloom: cactus flowers
+    "Mechactus": [(26, 46, 20), (46, 84, 30), (74, 124, 42), (112, 164, 58), (140, 228, 88)],             # Cactus, Fel: saguaro & lime circuits
     "Bezorro": [(35, 29, 63), (62, 56, 116), (94, 92, 175), (135, 128, 201), (192, 156, 215)],           # BezChitin, BezLilac
     "Horacio": [(16, 76, 33), (30, 120, 40), (40, 168, 52), (72, 204, 62), (140, 228, 88)],              # Fel: his soul fire
+    "RatKing": [(218, 58, 2), (247, 107, 32), (243, 175, 47), (253, 192, 77), (255, 233, 126)],          # Amber: his cheese
 }
 
 # the fluid's rows, top to bottom (indices into its five colours; 'W' white): a glass tube lit from the top

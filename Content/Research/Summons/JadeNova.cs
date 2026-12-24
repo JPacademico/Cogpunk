@@ -60,7 +60,8 @@ namespace Cogpunk.Content.Research.Summons
 		}
 
 		private void TryNova() {
-			if (Player.whoAmI != Main.myPlayer || Player.dead || Player.CCed || !Player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.JadeNova)) {
+			if (Player.whoAmI != Main.myPlayer || Player.dead || Player.CCed || Mechanist.Parry.ParryPlayer.Guarding(Player)
+				|| !Player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.JadeNova)) {
 				return;
 			}
 			if (Player.HasBuff(ModContent.BuffType<JadeNovaCooldown>())) {

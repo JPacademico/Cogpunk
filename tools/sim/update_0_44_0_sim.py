@@ -1,4 +1,5 @@
-"""D5 proofs for 0.44.0 (2026-12-15): Bezorro, the Fundamental Ruins' guardian. Offline simulations from the real sheets
+"""NOTE (0.70.0): reads Bezorro's sheets as they were until then (git show b4ede66:Content/Bosses/Bezorro/...); his new ones: update_0_70_0_sim.py.
+D5 proofs for 0.44.0 (2026-12-15): Bezorro, the Fundamental Ruins' guardian. Offline simulations from the real sheets
 (Content/Bosses/Bezorro/*.png, art/bosses/bezorro/make_bezorro_art.py) and the constants parsed out of the C# files,
 replayed tick by tick (60 ticks = 1 s), in the ruins' own hall (its brick tile and wall). Run from the repo root:
 

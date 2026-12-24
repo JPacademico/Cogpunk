@@ -19,20 +19,20 @@ using R = Cogpunk.Content.Bosses.Bezorro.BezorroRigData;
 namespace Cogpunk.Content.Bosses.Bezorro
 {
 	/// <summary>
-	/// Bezorro's looks (clients; the slow motions every side). Six grid sheets from the generator: the lifted shell (far), the
-	/// hind wings (drawn see-through, <see cref="WingOpacity"/>: membranes), the closed shell, the body, the drawn sword's arm
-	/// (near) and the eye's glow. In the air the shell lifts and the wings beat under whatever pose he strikes: the flight's
-	/// layers are shifted by the pose's body offset (<see cref="R.BodyX"/>). Effects: the rift, the shield, the gleams, the
-	/// telegraphs and the cuts' trails (lines of light), the dodges' and dashes' afterimages (the Ninja's shadows), the stun's
-	/// stars and the death's motes; the camera locks for the intro and the death, as for every Cogpunk boss.
+	/// Bezorro's looks (clients; the slow motions every side). His sheets are packed (<see cref="DepthLayers.DrawFrame"/>, tables in <see cref="R"/>):
+	/// the shut wing cases behind him, him, what glows, the light his cuts leave (added to the scene). In the air the cases lift and the hind wings
+	/// beat behind whatever pose he strikes, joined where that pose's back is (<see cref="R.BackX"/>) and drawn for its lean (<see
+	/// cref="R.BackTilt"/>); the wings are see-through (<see cref="WingOpacity"/>: membranes). Which frame shows when: Bezorro.Frames.cs. Effects: the
+	/// rift, the shield, the gleams, the telegraphs and the strokes' trails (lines of light), the dodges' and dashes' afterimages (the Ninja's
+	/// shadows), the stun's stars, the sparks and motes of his end; the camera locks for the intro and the death, as for every Cogpunk boss.
 	/// </summary>
 	public partial class Bezorro
 	{
-		public const float ParallaxShift = 2f;
-		public const float WingOpacity = 0.62f;                     // the generator's WING_OPACITY
-		public const int WingFlapTicks = 2;                         // rapid 8-tick rhino-beetle hind-wing buzz (1 tick while dodge-dashing)
+		public const float WingOpacity = 0.62f;
+		public const float WingTicks = 6f;
+		public const int WingFlapTicks = 2;                         // a rhinoceros beetle's quick buzz: four beats in 8 ticks (4 while he dashes)
 		public const int RiftFrames = 11, RiftW = 76, RiftH = 180;
-		public const int ShieldFrames = 6, ShieldW = 156, ShieldH = 200;
+		public const int ShieldFrames = 6, ShieldW = 104, ShieldH = 132, ShieldMiddle = 56;       // 0.71.0: he is 34% smaller, and so is it
 		public const int GleamFrames = 4, GleamSize = 22;
 		/// <summary>The marked dashes' marks (BezorroMark.png, a vertical strip of <see cref="MarkSize"/> cells): the ring's
 		/// stamp-in frames, its steady frame and its hot frame, then the digits 1 to 4.</summary>
@@ -44,7 +44,8 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		public const int TitleHold = 100;
 		public const float CameraRange = 120f * 16f;
 
-		private static Asset<Texture2D> farSheet, wingSheet, shellSheet, midSheet, nearSheet, glowSheet, riftTex, shieldTex, gleamTex, markTex;
+		private static Asset<Texture2D>[] farPages, bodyPages, glowPages, lightPages, wingPages;
+		private static Asset<Texture2D> riftTex, shieldTex, gleamTex, markTex;
 		private static LocalizedText epithet;
 
 		// every side: the last phase and timer handled (one-shot events)
@@ -59,6 +60,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		private float animClock;
 		private float markAnim;                                     // the marking's own: his draw stance, slowed with the world
 		public const float AnimWrap = 7200f;
+		private float wingsOut;                                      // 0 shut, 1 out: the wing cases swing up and down over WingTicks
 		private int trailAge = 999;
 		private int flashAge = 999;
 		private int shieldHitAge = 999;
@@ -75,12 +77,11 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			if (Main.dedServ) {
 				return;
 			}
-			midSheet = DepthLayers.RequestOptional(Texture);
-			farSheet = DepthLayers.RequestOptional(Texture + "_Far");
-			wingSheet = DepthLayers.RequestOptional(Texture + "_Wings");
-			shellSheet = DepthLayers.RequestOptional(Texture + "_Shell");
-			nearSheet = DepthLayers.RequestOptional(Texture + "_Near");
-			glowSheet = DepthLayers.RequestOptional(Texture + "_Glow");
+			bodyPages = DepthLayers.RequestPages(Texture, 1);
+			farPages = DepthLayers.RequestPages(Texture + "_Far", 1);
+			glowPages = DepthLayers.RequestPages(Texture + "_Glow", 1);
+			lightPages = DepthLayers.RequestPages(Texture + "_Light", 1);
+			wingPages = DepthLayers.RequestPages(Texture + "_Wings", 1);
 			riftTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Bezorro/BezorroRift");
 			shieldTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Bezorro/BezorroShield");
 			gleamTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Bezorro/BezorroGleam");
@@ -88,7 +89,8 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		}
 
 		private static void UnloadVisuals() {
-			farSheet = wingSheet = shellSheet = midSheet = nearSheet = glowSheet = riftTex = shieldTex = gleamTex = markTex = null;
+			farPages = bodyPages = glowPages = lightPages = wingPages = null;
+			riftTex = shieldTex = gleamTex = markTex = null;
 			epithet = null;
 		}
 
@@ -136,6 +138,9 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		// --- clients: sounds, dust, camera, the title ---
 
 		private void UpdateVisuals() {
+			if (prevPhase != CurrentPhase) {
+				phaseFrom = shown;
+			}
 			PhaseEntered();
 			int t = (int)Timer;
 			float step = AnimStep();
@@ -155,7 +160,9 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				NoteGhost();
 			}
 			if (!hidden && !flying && NPC.velocity.Y == 0f) {
-				walkClock += Math.Abs(NPC.velocity.X);
+				// backing away from a target too close he steps backwards: the walk runs the other way
+				const float turn = R.WalkStep * R.WalkFrames;
+				walkClock = (walkClock + MathHelper.Clamp(NPC.velocity.X * NPC.spriteDirection, -turn, turn) + turn) % turn;
 			}
 			Player me = Main.LocalPlayer;
 			bool near = me != null && me.active && Vector2.DistanceSquared(me.Center, NPC.Center) < CameraRange * CameraRange;
@@ -173,7 +180,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 						flashAge = 0;
 						SoundEngine.PlaySound(SoundID.Item37 with { Pitch = 0.9f, Volume = 1f }, NPC.Center);
 						SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = 0.4f }, NPC.Center);
-						Burst(BladeWorld(R.GuardTipX, R.GuardTipY), 18, DustID.SilverFlame, 4f);
+						Burst(OnBlade(R.Guard, 0.6f), 18, DustID.SilverFlame, 4f);
 						Punch(NPC.Center, 5f, 14);
 					}
 					if (Once(CounterWindup)) {
@@ -185,7 +192,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 						SoundEngine.PlaySound(SoundID.Item15 with { Pitch = -0.5f, Volume = 0.8f }, NPC.Center);
 					}
 					if (t % 3 == 0 && CogpunkClientConfig.RollEffect()) {
-						Mote(NPC.Bottom + new Vector2(Main.rand.NextFloat(-24f, 24f), -4f), new Vector2(0f, -1.2f), DustID.PurificationPowder);
+						Mote(NPC.Bottom + new Vector2(Main.rand.NextFloat(-16f, 16f), -4f), new Vector2(0f, -1.2f), DustID.PurificationPowder);
 					}
 					break;
 				case Phase.ZCut:
@@ -196,13 +203,16 @@ namespace Cogpunk.Content.Bosses.Bezorro
 						Punch(NPC.Center, 6f, 16);
 						PathSparks();
 					}
-					if (Once(ZHoldTicks + 6)) {
-						SoundEngine.PlaySound(SoundID.Unlock with { Pitch = 0.5f, Volume = 0.8f }, NPC.Center);
+					if (Once(ZHoldTicks + ZSheatheTicks - 5)) {
+						Click();
 					}
 					break;
 				case Phase.Flurry:
 					if (t >= FlurryDraw && (t - FlurryDraw) % FlurryEvery == FlurryWindup && (t - FlurryDraw) / FlurryEvery < FlurryShots) {
 						SoundEngine.PlaySound(SoundID.Item1 with { Pitch = 0.3f + Main.rand.NextFloat(0.2f), Volume = 0.9f, MaxInstances = 3 }, NPC.Center);
+					}
+					if (Once(FlurryDraw + FlurryShots * FlurryEvery + FlurryEnd - 5)) {
+						Click();
 					}
 					break;
 				case Phase.Shield:
@@ -212,6 +222,9 @@ namespace Cogpunk.Content.Bosses.Bezorro
 					if (Once(1)) {
 						SoundEngine.PlaySound(SoundID.DD2_BetsyScream with { Pitch = 0.6f, Volume = 0.5f }, NPC.Center);
 					}
+					if (Once(PathTelegraph + FinalDashTicks + FinalHold + FinalSheathe - 5)) {
+						Click();
+					}
 					break;
 				case Phase.Stunned:
 					if (Once(1)) {
@@ -220,7 +233,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 						Punch(NPC.Center, 7f, 18);
 					}
 					if (t % 8 == 0) {
-						Mote(NPC.Top + new Vector2(MathF.Cos(t * 0.3f) * 14f, -6f), new Vector2(0f, -0.4f), DustID.GoldFlame);
+						Mote(NPC.Top + new Vector2(MathF.Cos(t * 0.3f) * 10f, -6f), new Vector2(0f, -0.4f), DustID.GoldFlame);
 					}
 					break;
 				case Phase.Leave:
@@ -238,6 +251,8 @@ namespace Cogpunk.Content.Bosses.Bezorro
 					MarkDashEffects(t);
 					break;
 			}
+			shown = BodyFrame();
+			wingsOut = MathHelper.Clamp(wingsOut + (Airborne ? 1f : -1f) / WingTicks, 0f, 1f);
 			if (hidden || CurrentPhase == Phase.Intro) {
 				EndSideTick();
 				return;
@@ -295,7 +310,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				int every = Math.Max(1, 6 - (int)(charge * 5f));
 				if (t % every == 0 && CogpunkClientConfig.RollEffect()) {
 					float a = Main.rand.NextFloat(MathHelper.TwoPi);
-					Vector2 from = NPC.Center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Main.rand.NextFloat(60f, 110f);
+					Vector2 from = NPC.Center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Main.rand.NextFloat(44f, 84f);
 					Mote(from, (NPC.Center - from) * 0.06f, Main.rand.NextBool(3) ? DustID.GemAmethyst : DustID.PurpleTorch);
 				}
 				if (t % 40 == 0) {
@@ -322,7 +337,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			}
 			if (t % 4 == 0 && CogpunkClientConfig.RollEffect()) {
 				float a = Main.rand.NextFloat(MathHelper.TwoPi);
-				Vector2 from = NPC.Center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Main.rand.NextFloat(50f, 90f);
+				Vector2 from = NPC.Center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Main.rand.NextFloat(38f, 72f);
 				Mote(from, (NPC.Center - from) * 0.05f, Main.rand.NextBool(3) ? DustID.GoldFlame : DustID.PurpleTorch);
 			}
 			MarkLights();
@@ -335,8 +350,8 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -0.5f, Volume = 0.8f }, NPC.Center);
 			}
 			int strokes = pathCount - 1;
-			if (strokes >= 1 && Once(MarkDashWindup + MarkDashEnd(strokes) - MarkSheathe / 2)) {
-				SoundEngine.PlaySound(SoundID.Unlock with { Pitch = 0.5f, Volume = 0.8f }, NPC.Center);
+			if (strokes >= 1 && Once(MarkDashWindup + MarkDashEnd(strokes) - 5)) {
+				Click();
 			}
 			MarkLights();
 		}
@@ -383,30 +398,63 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		/// <summary>The marking's tick on which mark <paramref name="mark"/> (1 or more) is set.</summary>
 		private static int MarkPlacedTick(int mark) => MarkFirst + (mark - 1) * MarkEvery;
 
+		/// <summary>Clients: the blade is home.</summary>
+		private void Click() => SoundEngine.PlaySound(SoundID.Unlock with { Pitch = 0.5f, Volume = 0.8f }, NPC.Center);
+
+		/// <summary>His end, with <see cref="EndTicks"/>' frames: the blow, the sword planted, the knee, the light breaking out of him three times, his
+		/// armor lifting off as motes, the helmet striking the floor.</summary>
 		private void DeathEffects(int t, bool near) {
 			if (near) {
 				CinematicCamera.Request(NPC.Center, CinematicCamera.Envelope(t, DeathTicks, 24f, 30f));
 			}
 			if (Once(1)) {
+				flashAge = 0;
 				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.4f, Volume = 1f }, NPC.Center);
+				Burst(NPC.Center, 16, DustID.SilverFlame, 5f);
+				Punch(NPC.Center, 6f, 16);
+			}
+			if (Once(DeathPlantTick)) {
+				SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.6f, Volume = 0.9f }, NPC.Bottom);
+				SoundEngine.PlaySound(SoundID.Item70 with { Pitch = -0.2f, Volume = 0.6f }, NPC.Bottom);
+				Vector2 at = BladeWorld(R.TipX[R.End + 6], -2);
+				Burst(at, 10, DustID.Stone, 2.4f);
+				Burst(at, 6, DustID.SilverFlame, 2f);
+				Punch(NPC.Bottom, 4f, 12);
 			}
 			if (Once(DeathKneelTick)) {
 				SoundEngine.PlaySound(SoundID.Item70 with { Pitch = -0.4f, Volume = 0.8f }, NPC.Bottom);
 				Punch(NPC.Bottom, 5f, 16);
 				Burst(NPC.Bottom, 14, DustID.Stone, 2.5f);
 			}
-			if (Once(DeathDissolveTick)) {
+			for (int k = 0; k < R.EndPart - R.EndCrack; k++) {
+				if (Once(EndAt(R.EndCrack - R.End + k))) {
+					SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -0.3f + 0.3f * k, Volume = 0.8f }, NPC.Center);
+					Burst(NPC.Center + new Vector2(0f, 7f), 8 + 4 * k, DustID.PurpleTorch, 3f + k);
+				}
+			}
+			if (Once(DeathPartTick)) {
 				SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.7f, Volume = 1f }, NPC.Center);
 				SoundEngine.PlaySound(SoundID.DD2_EtherianPortalDryadTouch with { Pitch = 0.2f }, NPC.Center);
 			}
-			if (t >= DeathDissolveTick && t < DeathDissolveTick + 72 && CogpunkClientConfig.RollEffect()) {
-				for (int k = 0; k < 2; k++) {
-					Vector2 at = NPC.position + new Vector2(Main.rand.NextFloat(NPC.width), Main.rand.NextFloat(NPC.height));
-					Mote(at, new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), -Main.rand.NextFloat(0.8f, 2.2f)),
-						k == 0 ? DustID.PurificationPowder : DustID.GemAmethyst);
+			if (t >= DeathPartTick && t < DeathHelmetTick) {
+				for (int k = 0; k < 2 && CogpunkClientConfig.RollEffect(); k++) {
+					Vector2 at = NPC.Bottom + new Vector2(Main.rand.NextFloat(-23f, 23f), -Main.rand.NextFloat(6f, 64f));
+					Mote(at, new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), -Main.rand.NextFloat(0.8f, 2.4f)), k == 0 ? DustID.PurificationPowder : DustID.GemAmethyst);
 				}
+				Lighting.AddLight(NPC.Center, 0.5f, 0.42f, 0.9f);
+			}
+			if (Once(DeathLandTick)) {
+				SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.3f, Volume = 0.7f }, NPC.Bottom);
+				SoundEngine.PlaySound(SoundID.Dig with { Pitch = 0.3f, Volume = 0.7f }, NPC.Bottom);
+				Burst(HelmetAt, 8, DustID.Stone, 1.8f);
+			}
+			if (Once(DeathTicks - HelmetFade)) {
+				Burst(HelmetAt, 14, DustID.GoldFlame, 2.6f);             // it is a helmet to wear now, or gone with him
 			}
 		}
+
+		/// <summary>Where his helmet lies at the end.</summary>
+		private Vector2 HelmetAt => BladeWorld(R.EyeX[R.End + R.EndFrames - 1], -11);
 
 		/// <summary>Clients: the shield took a hit (a crack sound; it shatters in the stun's start).</summary>
 		private void ShieldStruck(bool broke) {
@@ -492,7 +540,11 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			Main.instance.CameraModifiers.Add(new PunchCameraModifier(at, Main.rand.NextVector2Unit(), strength, 10f, frames, 1200f, "Cogpunk:Bezorro"));
 		}
 
+		/// <summary>A point of his sheets (from the origin, facing left) in the world.</summary>
 		private Vector2 BladeWorld(int x, int y) => NPC.Bottom + new Vector2(x * -NPC.spriteDirection, y);
+
+		/// <summary>On frame <paramref name="frame"/>'s blade: <paramref name="share"/> of the way from his eyes to its tip.</summary>
+		private Vector2 OnBlade(int frame, float share) => Vector2.Lerp(BladeWorld(R.EyeX[frame], R.EyeY[frame]), BladeWorld(R.TipX[frame], R.TipY[frame]), share);
 
 		private void NoteGhost() {
 			if (Main.GameUpdateCount % 2 != 0) {
@@ -505,218 +557,27 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			ghostNext = (ghostNext + 1) % Afterimages;
 		}
 
-		// --- frames ---
-
 		/// <summary>How far his animation moves this update: 1, or the slow motion's speed round him while he is exempt from it (when
 		/// he isn't, the slow motion already holds his updates back).</summary>
 		private float AnimStep() => SlowMotion.IsExemptNPC(NPC.whoAmI) ? SlowMotion.SpeedAt(NPC.Center) : 1f;
-
-		private int IdleFrame() => R.Idle + (int)(animClock / 8f) % R.IdleFrames;
-
-		private int HoverFrame() {
-			int div = dodgeTicks > 0 ? 1 : WingFlapTicks;
-			return R.Hover + (int)(animClock / div) % R.HoverFrames;
-		}
-
-		private int WalkFrame() => R.Walk + (int)(walkClock / R.WalkStep) % R.WalkFrames;
-
-		/// <summary>The body's frame for the phase and its timer (every client the same, from the synced state).</summary>
-		private int BodyFrame() {
-			int t = (int)Timer;
-			switch (CurrentPhase) {
-				case Phase.Intro:
-					if (t < IntroSlash + 14) {
-						return R.PostSlash;
-					}
-					if (t < IntroSheathe) {
-						return R.PostSlash + 1;
-					}
-					if (t < IntroSheathe + 8) {
-						return R.Sheathe;
-					}
-					return t < IntroSheathe + 16 ? R.Sheathe + 1 : IdleFrame();
-				case Phase.Idle:
-					if (dodgeTicks > 0) {
-						return R.FlyDodge + (dodgeTicks / 5 % 2);
-					}
-					if (flying) {
-						return Math.Abs(NPC.velocity.X) > 3.6f ? R.FlyDodge + (int)(animClock / 6f) % 2 : HoverFrame();
-					}
-					if (NPC.velocity.Y != 0f) {
-						return R.Walk + 2;
-					}
-					return Math.Abs(NPC.velocity.X) > 0.3f ? WalkFrame() : IdleFrame();
-				case Phase.Parry:
-					if (t < 4) {
-						return R.Windup + 1;
-					}
-					if (t < ParryRaise) {
-						return R.ParrySweep;
-					}
-					if (t < ParryRaise + ParryWindow) {
-						return R.Guard + t / 7 % 2;
-					}
-					return t < ParryRaise + ParryWindow + ParryLower / 2 ? R.Sheathe : R.Sheathe + 1;
-				case Phase.Counter:
-					if (t < CounterWindup) {
-						return t < CounterWindup / 2 ? R.Windup : R.Windup + 1;
-					}
-					if (t < CounterWindup + 5) {
-						return R.Strike;
-					}
-					if (t < CounterWindup + 10) {
-						return R.Strike + 1;
-					}
-					if (t < CounterWindup + CounterRecover - 8) {
-						return R.Follow;
-					}
-					return t < CounterWindup + CounterRecover - 4 ? R.Sheathe : R.Sheathe + 1;
-				case Phase.ZCharge:
-					return R.Crouch + t / 6 % 2;
-				case Phase.ZCut:
-					if (t < 6) {
-						return R.PostSlash;
-					}
-					if (t < ZHoldTicks) {
-						return R.PostSlash + 1;
-					}
-					return t < ZHoldTicks + ZSheatheTicks / 2 ? R.Sheathe : R.Sheathe + 1;
-				case Phase.Dashes: {
-					int windup = (int)Step == 0 ? DashFirstWindup : DashWindup;
-					if (t < windup) {
-						return t < windup - 6 ? R.Windup : R.Windup + 1;
-					}
-					if (t < windup + 4) {
-						return R.Dash;
-					}
-					if (t < windup + DashTicks) {
-						return R.Dash + 1;
-					}
-					if (t < windup + DashTicks + 4) {
-						return R.Strike;
-					}
-					return t < windup + DashTicks + 8 ? R.Strike + 1 : R.Follow;
-				}
-				case Phase.Flurry: {
-					if (t < FlurryDraw) {
-						return t < FlurryDraw / 2 ? R.Windup : R.Windup + 1;
-					}
-					int local = t - FlurryDraw;
-					int shot = local / FlurryEvery, ph = local % FlurryEvery;
-					if (shot >= FlurryShots) {
-						if (local < FlurryShots * FlurryEvery + FlurryEnd / 3) {
-							return R.Follow;
-						}
-						return local < FlurryShots * FlurryEvery + FlurryEnd * 2 / 3 ? R.Sheathe : R.Sheathe + 1;
-					}
-					bool rising = shot % 2 == 1;
-					if (ph < FlurryWindup) {
-						return rising ? R.Windup + 1 : (ph < FlurryWindup / 2 ? R.Windup : R.Windup + 1);
-					}
-					if (ph < FlurryWindup + 4) {
-						return rising ? R.Rising : R.Strike;
-					}
-					if (ph < FlurryWindup + 8) {
-						return rising ? R.Rising + 1 : R.Strike + 1;
-					}
-					return rising ? R.Rising + 1 : R.Follow;
-				}
-				case Phase.Shield:
-					if (t < ShieldDraw / 2) {
-						return R.Windup + 1;
-					}
-					return t < ShieldDraw ? R.Charge : R.Charge + t / 10 % 2;
-				case Phase.FinalDash:
-					if (t < PathTelegraph) {
-						return R.Charge + 1;
-					}
-					if (t < PathTelegraph + 3) {
-						return R.Dash;
-					}
-					if (t < PathTelegraph + FinalDashTicks) {
-						return R.Dash + 1;
-					}
-					if (t < PathTelegraph + FinalDashTicks + 7) {
-						return R.PostSlash;
-					}
-					if (t < PathTelegraph + FinalDashTicks + FinalHold) {
-						return R.PostSlash + 1;
-					}
-					return t < PathTelegraph + FinalDashTicks + FinalHold + FinalSheathe / 2 ? R.Sheathe : R.Sheathe + 1;
-				case Phase.Stunned:
-					return R.Stun + t / 12 % 2;
-				case Phase.Marking:
-					// his stance moves with the slowed world (markAnim), while the marks keep the real timer
-					if (t >= MarkSlowTicks - 8) {
-						return R.Windup + 1;                             // the world speeding up: the blade breaking out of the scabbard
-					}
-					if (markAnim < 6f) {
-						return R.Windup;                                 // the hand to the hilt
-					}
-					return R.Crouch + (int)((markAnim - 6f) / 12f) % 2; // the draw stance, breathing as slowly as the world
-				case Phase.MarkDash:
-					return MarkDashFrame(t);
-				case Phase.Leave:
-					return t < 10 ? R.Sheathe + 1 : IdleFrame();
-				case Phase.Dying:
-					if (t < DeathKneelTick) {
-						return R.Stun + t / 10 % 2;
-					}
-					if (t < DeathDissolveTick) {
-						return R.Kneel;
-					}
-					return R.Dissolve + Math.Clamp((t - DeathDissolveTick) / 12, 0, R.DissolveFrames - 1);
-			}
-			return IdleFrame();
-		}
-
-		/// <summary>The marked dash's frames (0.47.0, user: "bezorro should perform a slash animation on the sequencial dodge attack
-		/// not just a straight sword point movement"): the draw, then each stroke a real cut, the strokes taking turns between his
-		/// crescent cut (Strike) and his rising reverse cut (Rising), each an iaido draw: the smear while he crosses, the
-		/// follow-through held at the mark, the blade back in its scabbard and the low coil at its mouth (Windup + 1) just before the
-		/// next draw (in-betweens, never a snap from the raised blade to the coil); after the last, the follow-through held, then the
-		/// sheathe.</summary>
-		private int MarkDashFrame(int t) {
-			if (t < MarkDashWindup) {
-				return R.Windup + 1;
-			}
-			int strokes = Math.Max(1, pathCount - 1);
-			int local = t - MarkDashWindup;
-			int k = local / MarkDashEvery, into = local % MarkDashEvery;
-			if (k < strokes) {
-				bool rising = k % 2 == 1;
-				if (into < 2) {
-					return rising ? R.Rising : R.Strike;              // the cut leaves the scabbard's line
-				}
-				if (into < MarkDashTicks) {
-					return rising ? R.Rising + 1 : R.Strike + 1;      // its smear as he crosses
-				}
-				if (k + 1 < strokes && into >= MarkDashEvery - 3) {
-					return R.Windup + 1;                               // coiled low at the scabbard's mouth for the next cut
-				}
-				if (k + 1 < strokes && into >= MarkDashEvery - 7) {
-					return R.Sheathe;                                  // iaido: the blade back in its scabbard between draws
-				}
-				return R.Follow;                                       // the follow-through held at the mark (no smear)
-			}
-			int after = local - ((strokes - 1) * MarkDashEvery + MarkDashTicks);
-			if (after < MarkHold) {
-				return R.Follow;
-			}
-			return after < MarkHold + MarkSheathe / 2 ? R.Sheathe : R.Sheathe + 1;
-		}
-
-		private static int Clamp(int frame) => Math.Clamp(frame, 0, R.Frames - 1);
 
 		// --- drawing ---
 
 		private static Vector2 Snap(Vector2 v) => new(DepthLayers.Snap(v.X), DepthLayers.Snap(v.Y));
 
-		private static void Cell(SpriteBatch sb, Asset<Texture2D> sheet, int frame, Vector2 anchor, Color color, bool flip) {
-			if (sheet?.IsLoaded != true) {
-				return;
+		/// <summary>One plane of <paramref name="frame"/> with its origin on <paramref name="anchor"/>, which the caller lowered by <paramref
+		/// name="sink"/> px (<see cref="GroundContact"/>: his feet 2 px into the ground, 0.63.1).</summary>
+		private static void Plane(SpriteBatch sb, Asset<Texture2D>[] pages, short[] table, int frame, Vector2 anchor, Color color, bool flip, int sink) =>
+			DepthLayers.DrawFrame(sb, pages, table, frame, anchor, 0, color, flip, 1f, sink);
+
+		/// <summary>Off the ground with his wings out: hovering, dodging, striking in the air, and his three dashes wherever they take him.</summary>
+		private bool Airborne {
+			get {
+				if (CurrentPhase == Phase.Dashes && !flying) {
+					return Timer >= ((int)Step == 0 ? DashFirstWindup : DashWindup) && !OnGround();
+				}
+				return flying && CurrentPhase is not (Phase.Stunned or Phase.Dying or Phase.Intro or Phase.Leave);
 			}
-			DepthLayers.DrawCell(sb, sheet.Value, frame, R.Columns, R.Cell, R.Cell, R.Padding, R.OriginX, R.OriginY, anchor, 0, color, flip);
 		}
 
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
@@ -728,60 +589,64 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			if (hidden && !dummy) {
 				return false;
 			}
-			Vector2 anchor = Snap(NPC.Bottom - screenPos + new Vector2(0f, NPC.gfxOffY));
-			bool flip = NPC.spriteDirection == 1;
 			int frame = dummy ? R.Idle : Clamp(BodyFrame());
-			Color lit = NPC.GetAlpha(drawColor);
-			Vector2 farShift = dummy ? Vector2.Zero : new Vector2(DepthLayers.Shift(anchor, DepthLayers.Far, ParallaxShift).X, 0f);
-			Vector2 nearShift = dummy ? Vector2.Zero : new Vector2(DepthLayers.Shift(anchor, DepthLayers.Near, ParallaxShift).X, 0f);
+			int sink = GroundContact.Sink(Type, frame);
+			Vector2 anchor = Snap(NPC.Bottom - screenPos + new Vector2(0f, NPC.gfxOffY + sink));
+			bool flip = NPC.spriteDirection == 1;
+			Color lit = NPC.GetAlpha(drawColor), bright = Color.White;
 			if (!dummy) {
-				DrawGhosts(spriteBatch, screenPos, lit);
-			}
-			bool airborne = !dummy && flying && CurrentPhase is not (Phase.Stunned or Phase.Dying or Phase.Intro or Phase.Leave);
-			if (airborne) {
-				int wf = frame >= R.Hover && frame < R.Hover + R.HoverFrames ? frame : HoverFrame();
-				float sx = flip ? -1f : 1f;
-				Vector2 delta = new((R.BodyX[frame] - R.BodyX[wf]) * sx, R.BodyY[frame] - R.BodyY[wf]);
-				Cell(spriteBatch, farSheet, wf, anchor + farShift + delta, DepthLayers.Tint(lit, DepthLayers.Far), flip);
-				Cell(spriteBatch, wingSheet, wf, anchor + farShift + delta, DepthLayers.Tint(lit, DepthLayers.Far) * WingOpacity, flip);
-			}
-			else {
-				Cell(spriteBatch, shellSheet, frame, anchor, lit, flip);
-				if (frame >= R.Dissolve) {
-					Cell(spriteBatch, farSheet, frame, anchor + farShift, DepthLayers.Tint(lit, DepthLayers.Far), flip);
+				DrawGhosts(spriteBatch, screenPos);
+				if (IsDying && Timer > DeathTicks - HelmetFade) {
+					float left = MathHelper.Clamp((DeathTicks - Timer) / HelmetFade, 0f, 1f);
+					lit *= left;
+					bright *= left;
 				}
 			}
-			Cell(spriteBatch, midSheet, frame, anchor, lit, flip);
-			bool dissolving = frame >= R.Dissolve;
-			Cell(spriteBatch, glowSheet, frame, anchor, Color.White, flip);
-			Cell(spriteBatch, nearSheet, frame, anchor + nearShift, lit, flip);
+			if (!dummy && wingsOut > 0.2f) {
+				DrawWings(spriteBatch, frame, anchor, lit, flip);
+			}
+			else {
+				Plane(spriteBatch, farPages, R.FarFrames, frame, anchor, lit, flip, sink);
+			}
+			Plane(spriteBatch, bodyPages, R.BodyFrames, frame, anchor, lit, flip, sink);
+			Plane(spriteBatch, glowPages, R.GlowFrames, frame, anchor, bright, flip, sink);
 			if (dummy) {
 				return false;
 			}
-			if (flashAge < 8 && CogpunkClientConfig.Instance?.ReduceFlashing != true && !dissolving) {
-				Color white = new Color(255, 255, 255, 0) * (1f - flashAge / 8f);
-				Cell(spriteBatch, midSheet, frame, anchor, white, flip);
-				Cell(spriteBatch, nearSheet, frame, anchor + nearShift, white, flip);
+			if (flashAge < 8 && CogpunkClientConfig.Instance?.ReduceFlashing != true) {
+				Plane(spriteBatch, bodyPages, R.BodyFrames, frame, anchor, new Color(255, 255, 255, 0) * (1f - flashAge / 8f), flip, sink);
 			}
+			Plane(spriteBatch, lightPages, R.LightFrames, frame, anchor, new Color(255, 255, 255, 0), flip, sink);
 			DrawShield(spriteBatch, screenPos);
-			DrawGleams(spriteBatch, screenPos);
+			DrawGleams(spriteBatch, screenPos, frame);
 			return false;
 		}
 
+		/// <summary>The lifted wing cases and the hind wings under them, where this frame's back holds them.</summary>
+		private void DrawWings(SpriteBatch sb, int frame, Vector2 anchor, Color lit, bool flip) {
+			int tilt = R.BackTilt[frame];
+			int beat = (int)(animClock / (dodgeTicks > 0 || Dashing ? 1 : WingFlapTicks)) % R.Beats;
+			Vector2 joint = anchor + new Vector2(flip ? -R.BackX[frame] : R.BackX[frame], R.BackY[frame]);
+			Color far = DepthLayers.Tint(lit, DepthLayers.Far);
+			if (wingsOut < 0.8f) {
+				DepthLayers.DrawFrame(sb, wingPages, R.CaseFrames, R.Tilts + tilt, joint, 0, far, flip, whole: true);      // on their way
+				return;
+			}
+			DepthLayers.DrawFrame(sb, wingPages, R.CaseFrames, tilt, joint, 0, far, flip, whole: true);
+			DepthLayers.DrawFrame(sb, wingPages, R.WingFrames, tilt * R.Beats + beat, joint, 0, far * WingOpacity, flip, whole: true);
+		}
+
 		/// <summary>The last moments of a dodge or a dash: the body's past frames, fading violet shadows (the Ninja armor's look).</summary>
-		private void DrawGhosts(SpriteBatch sb, Vector2 screenPos, Color lit) {
+		private void DrawGhosts(SpriteBatch sb, Vector2 screenPos) {
 			for (int k = 0; k < Afterimages; k++) {
 				int age = ghostAge[k];
 				if (age >= 14) {
 					continue;
 				}
-				float fade = (1f - age / 14f) * 0.45f;
-				Color c = new Color(140, 120, 230) * fade;
-				Vector2 at = Snap(ghostAt[k] - screenPos);
+				Color c = new Color(140, 120, 230) * ((1f - age / 14f) * 0.45f);
 				int f = Clamp(ghostFrame[k]);
-				bool flip = ghostDir[k] == 1;
-				Cell(sb, midSheet, f, at, c, flip);
-				Cell(sb, nearSheet, f, at, c, flip);
+				int sink = GroundContact.Sink(Type, f);
+				Plane(sb, bodyPages, R.BodyFrames, f, Snap(ghostAt[k] - screenPos + new Vector2(0f, sink)), c, ghostDir[k] == 1, sink);
 			}
 		}
 
@@ -837,26 +702,27 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				return;
 			}
 			float pulse = 0.7f + 0.2f * MathF.Sin(t * 0.18f) + (shieldHitAge < 6 ? 0.3f : 0f);
-			Vector2 at = Snap(NPC.Bottom - screenPos - new Vector2(ShieldW * 0.5f, 84f + ShieldH * 0.5f));
+			Vector2 at = Snap(NPC.Bottom - screenPos - new Vector2(ShieldW * 0.5f, ShieldMiddle + ShieldH * 0.5f));
 			sb.Draw(tex, at, src, new Color(255, 255, 255, 0) * pulse, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
 		}
 
-		private void DrawGleams(SpriteBatch sb, Vector2 screenPos) {
+		private void DrawGleams(SpriteBatch sb, Vector2 screenPos, int frame) {
 			int t = (int)Timer;
-			if (CurrentPhase == Phase.Parry && t >= 2 && t < 2 + GleamFrames * 3) {
-				Gleam(sb, BladeWorld(R.GuardTipX, R.GuardTipY) - screenPos, (t - 2) / 3);
+			Vector2 eye = BladeWorld(R.EyeX[frame], R.EyeY[frame]) - screenPos, tip = BladeWorld(R.TipX[frame], R.TipY[frame]) - screenPos;
+			if (CurrentPhase == Phase.Parry && t >= ParryRaise - 2 && t < ParryRaise - 2 + GleamFrames * 3) {
+				Gleam(sb, tip, (t - ParryRaise + 2) / 3);
 			}
 			else if (CurrentPhase == Phase.ZCharge && t >= 2 && t < 2 + GleamFrames * 3) {
-				Gleam(sb, BladeWorld(R.EyeX, R.EyeY + 4) - screenPos, (t - 2) / 3);
+				Gleam(sb, eye, (t - 2) / 3);
 			}
 			else if (CurrentPhase == Phase.Shield && t >= ShieldDraw - 4 && t < ShieldDraw - 4 + GleamFrames * 3) {
-				Gleam(sb, BladeWorld(R.ChargeTipX, R.ChargeTipY) - screenPos, (t - ShieldDraw + 4) / 3);
+				Gleam(sb, tip, (t - ShieldDraw + 4) / 3);
 			}
 			else if (CurrentPhase == Phase.Marking) {
 				// his eye flashes as the world slows, and again with every mark he sets
 				int local = t < MarkFirst ? t : (t - MarkFirst) % MarkEvery;
 				if (local < GleamFrames * 3 && (t < MarkFirst || (t - MarkFirst) / MarkEvery < Marks)) {
-					Gleam(sb, BladeWorld(R.EyeX, R.EyeY + 4) - screenPos, local / 3);
+					Gleam(sb, eye, local / 3);
 				}
 			}
 		}
@@ -897,7 +763,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 					if (t < PathTelegraph) {
 						float pulse = calm ? 0.85f : 0.55f + 0.45f * MathF.Sin(t * 0.9f);
 						Polyline(sb, screenPos, 1f, 4f, new Color(255, 199, 90, 0) * pulse);
-						Polyline(sb, screenPos, 1f, 40f, new Color(163, 48, 26, 0) * 0.16f * pulse);
+						Polyline(sb, screenPos, 1f, ZHalfWidth * 2f, new Color(163, 48, 26, 0) * 0.16f * pulse);
 					}
 					else {
 						Trail(sb, screenPos);

@@ -39,6 +39,8 @@ from make_scrap_art import Canvas as LCanvas, export as lexport  # noqa: E402  (
 from rig import RAMP, WHITE, Xf, Poly, Ellipse, Ring, Capsule, Union, box, Canvas, flat, face, dome, cyl, line  # noqa: E402
 import make_trashtr0m_art as boss  # noqa: E402
 from make_trashtr0m_loot import img, img_fit  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "../templates"))
+import walkkit  # noqa: E402  (which leg, part and light every pixel of a walking player is)
 
 ROOT = os.getcwd()
 OUT = "Content/Mechanist/"
@@ -183,33 +185,8 @@ def back_shoulder_cell():
 ARM_PIVOT = {"front": (6.0, 13.5), "back": (14.0, 13.5)}
 
 
-def limb(mask, pivot, hand_len=2.6):
-    """Arm from a template mask: a polished steel sleeve with a brass band at the elbow, a dark iron gauntlet."""
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    c = LCanvas(FW, FH)
-    if not pts:
-        return c
-    inside = set(pts)
-    dist = {p: math.hypot(p[0] - pivot[0], p[1] - pivot[1]) for p in pts}
-    far = max(dist.values())
-    for (x, y) in pts:
-        d = dist[(x, y)]
-        hand = d >= far - hand_len
-        band = not hand and abs(d - far * 0.55) < 0.6
-        ramp = DARK if hand else (BRASS if band else STEEL)
-        edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        lit = (x - 1, y) not in inside or (x, y - 1) not in inside
-        dark = (x + 1, y) not in inside or (x, y + 1) not in inside
-        if edge and not (lit and not dark and ramp is not BRASS):
-            ch = ramp[0]
-        elif lit:
-            ch = ramp[3]
-        elif dark:
-            ch = ramp[1]
-        else:
-            ch = ramp[2]
-        c.set(x, y, ch)
-    return c
+ARMS = {"sleeve": ("i", "r", "q", "k"), "elbow": ("B", "G", "F", "E"), "fore": ("i", "q", "q", "k"), "hand": ("i", "q", "k", "j"),      # polished steel, a brass
+        "farsleeve": ("i", "q", "k", "j"), "farelbow": ("B", "F", "E", "D"), "farfore": ("i", "k", "k", "j"), "farhand": ("i", "k", "j", "j")}   # elbow, an iron gauntlet
 
 
 def body_sheet():
@@ -224,8 +201,7 @@ def body_sheet():
             else:
                 cell = back_shoulder_cell()
         else:
-            side = "front" if (col == 7 or (col <= 6 and row in (0, 1))) else "back"
-            cell = limb(mask, ARM_PIVOT[side])
+            cell = walkkit.onto(LCanvas(FW, FH), walkkit.arm(col, row, ARMS))
         sheet.blit(cell, col * FW, row * FH)
     return sheet
 
@@ -233,120 +209,20 @@ def body_sheet():
 # ================================================================================================
 # Legs (20 frames from the template)
 # ================================================================================================
-# Two legs, not a skirt (user, 2026-10-27): the template's leg silhouette is one solid block that flares at the feet, so
-# shading it as one shape with a brass band across it read as a skirt. Every frame is now split into a left and a right
-# leg below the crotch (split column per row, hand-picked per unique template shape), each outlined on its own so a
-# ramp-0 seam runs between them, with its own brass knee cap and its own dark iron boot.
-# spec: frame -> (belt rows, crotch row, {row: split x}); x < split is the left leg.
-LEG_SPECS = {
-    0: ({21}, 23, {23: 10, 24: 10, 25: 10, 26: 10}),
-    5: ({20, 21}, 22, {22: 10, 23: 10, 24: 10, 25: 10, 26: 10}),
-    6: ({21}, 22, {22: 10, 23: 10, 24: 10, 25: 10, 26: 10}),
-    7: ({20}, 23, {23: 10, 24: 9, 25: 9, 26: 9}),
-    8: ({20}, 23, {23: 10, 24: 11, 25: 11, 26: 11}),
-    9: ({20}, 23, {23: 10, 24: 10, 25: 10, 26: 10}),
-    10: ({21}, 23, {23: 10, 24: 10, 25: 10, 26: 10}),
-    13: ({21}, 23, {23: 10, 24: 10, 25: 10, 26: 10}),
-    14: ({20}, 22, {22: 10, 23: 10, 24: 10, 25: 10, 26: 10}),
-    16: ({20}, 23, {23: 10, 24: 10, 25: 10, 26: 10}),
-    17: ({21}, 23, {23: 10, 24: 10, 25: 10, 26: 10}),
-}
+# Two legs, not a skirt (user, 2026-10-27); since 0.71.0 painted through art/templates/walkkit.py, which knows the leg next to us from the far one and a
+# knee from a boot in every frame.
+LEGS = {"waist": ("l", "n", "m", "m", "F", "E", "l"), "thigh": (("i", "r", "q", "k"), ("i", "k", "j")), "knee": (("B", "G", "F", "E"), ("B", "E", "D")),
+        "shin": (("i", "r", "q", "k"), ("i", "k", "j")), "boot": (("i", "q", "k", "j"), ("i", "j", "j")), "sole": (("i",) * 4, ("i",) * 3)}
 
 
-def _leg_spec(mask):
-    """The spec of the first template frame with this exact shape (frames repeat shapes: 1-4, 11 and 19 are 0...)."""
-    for f, m in enumerate(LAYOUT["legs"]):
-        if m == mask:
-            for g in range(f, -1, -1):
-                if g in LEG_SPECS and LAYOUT["legs"][g] == mask:
-                    return LEG_SPECS[g]
-    raise KeyError("no leg spec for this template shape")
-
-
-def legs_frame(mask):
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    c = LCanvas(FW, FH)
-    if not pts:
-        return c
-    inside = set(pts)
-    belt_rows, crotch, split = _leg_spec(mask)
-    part = {}                                                       # pixel -> "belt" | "hip" | "L" | "R"
-    for (x, y) in pts:
-        if y in belt_rows:
-            part[(x, y)] = "belt"
-        elif y < crotch:
-            part[(x, y)] = "hip"
-        else:
-            part[(x, y)] = "L" if x < split[y] else "R"
-
-    def outside(x, y):
-        return (x, y) not in inside
-
-    # belt: leather, a brass buckle on the front (right) third
-    belt = sorted(x for (x, y) in pts if y == max(belt_rows))
-    for (x, y), p in part.items():
-        if p != "belt":
-            continue
-        ends = outside(x - 1, y) or outside(x + 1, y)
-        c.set(x, y, "l" if ends else ("n" if outside(x - 2, y) else "m"))
-    if len(belt) >= 5:
-        c.set(belt[-3], max(belt_rows), "F")
-        c.set(belt[-2], max(belt_rows), "E")
-    # hips: one polished plate, a dark crease above the split
-    for (x, y), p in part.items():
-        if p != "hip":
-            continue
-        if outside(x - 1, y) or outside(x + 1, y):
-            c.set(x, y, "i")
-        elif y == crotch - 1 and x == split.get(crotch, 10):
-            c.set(x, y, "k")
-        else:
-            c.set(x, y, "r" if outside(x - 2, y) else "q")
-    # legs: each one shaded on its own
-    for leg in ("L", "R"):
-        mine = {px for px, p in part.items() if p == leg}
-        if not mine:
-            continue
-        low = max(y for _, y in mine)
-        top = min(y for _, y in mine)
-        height = low - top + 1
-        knee = low - 2 if height <= 4 else low - 3
-        for y in range(top, low + 1):
-            run = sorted(x for (x, yy) in mine if yy == y)
-            if not run:
-                continue
-            for i, x in enumerate(run):
-                seam = leg == "R" and part.get((x - 1, y)) == "L"   # the line between the legs
-                edge = outside(x - 1, y) or outside(x + 1, y)
-                if seam or edge:
-                    ch = "i"
-                elif y == low:
-                    ch = "j"                                        # sole
-                elif i == 1:
-                    ch = "q" if y == low - 1 else "r"               # lit side (boot top / greave)
-                elif y == low - 1 or i == len(run) - 1 or (i == len(run) - 2 and outside(run[-1] + 1, y)):
-                    ch = "k"                                        # boot, or the shaded side
-                else:
-                    ch = "q"
-                c.set(x, y, ch)
-            if y == knee:                                           # brass knee cap on the front of the knee
-                inner = [x for x in run if c.get(x, y) != "i"]
-                if len(inner) >= 2:
-                    c.set(inner[-2], y, "F")
-                    c.set(inner[-1], y, "E")
-                elif inner:
-                    c.set(inner[-1], y, "E")
-            if y == top and leg == "R" and height >= 4:             # a shine on the front thigh
-                inner = [x for x in run if c.get(x, y) == "r"]
-                if inner:
-                    c.set(inner[0], y, "t")
-    return c
+def legs_frame(f):
+    return walkkit.onto(LCanvas(FW, FH), walkkit.legs(f, LEGS))
 
 
 def legs_sheet():
     sheet = LCanvas(FW, FH * 20)
-    for f, mask in enumerate(LAYOUT["legs"]):
-        sheet.blit(legs_frame(mask), 0, f * FH)
+    for f in range(20):
+        sheet.blit(legs_frame(f), 0, f * FH)
     return sheet
 
 
@@ -629,7 +505,7 @@ def export_all():
     lexport(legs_sheet(), OUT + "Armor/PolishedPants_Legs.png")
     lexport(crop(helmet_frame()), OUT + "Armor/PolishedHelmet.png")
     lexport(crop(body_idle(body)), OUT + "Armor/PolishedChestplate.png")
-    lexport(crop(legs_frame(LAYOUT["legs"][5])), OUT + "Armor/PolishedPants.png")
+    lexport(crop(legs_frame(5)), OUT + "Armor/PolishedPants.png")
     boss.export(gauge_sheet(), OUT + "SteamGauge.png")
     boss.export(overheat_icon(), OUT + "Overheat.png")
     boss.export(trapper_chain_item(), OUT + "Weapons/TrapperChain.png")

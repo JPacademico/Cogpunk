@@ -22,14 +22,15 @@ namespace Cogpunk.Content.Underworld.Projectiles
 	/// <c>Projectile.Damage</c>), and the projectile's hit hook runs there only (<c>PlayerLoader.OnHurt</c>: the
 	/// local player), so the server judges it by its own overlap with any living player (<see cref="Touched"/>; the
 	/// bolt goes out a tick later, so the player's client sees the hit first); in singleplayer the hit hook marks
-	/// it. A bolt that dies untouched tells its dragonet (<c>ai[0]</c>, checked to be one) it missed (<see
-	/// cref="DragoneteMiudo.BoltMissed"/>), on the server or in singleplayer only. The hit player's client puts its
+	/// it. A bolt that dies tells its dragonet (<c>ai[0]</c>, checked to be one) whether it hit (<see
+	/// cref="DragoneteMiudo.BoltSpent"/>), on the server or in singleplayer only. The hit player's client puts its
 	/// own copy out at once.</para>
 	/// </summary>
 	public class DragoneteFireBolt : CogpunkProjectile
 	{
 		public const int Lifetime = 90;
-		public const int Frames = 4, FrameTicks = 4, FrameSize = 16, FrameStride = 18;
+		public const int Frames = 4, FrameTicks = 4, FrameWidth = 28, FrameHeight = 18, FrameStride = 20;
+		public const float HeartX = 18f;                            // the ball's middle on its frame: the tail trails behind it
 		public const float BurnChance = 0.5f;
 		public const int BurnTicks = 120;
 
@@ -101,13 +102,12 @@ namespace Cogpunk.Content.Underworld.Projectiles
 			Projectile.Kill();
 		}
 
-		/// <summary>Server or singleplayer: a bolt that dies untouched missed; its dragonet hears of it. Every client: a puff of
-		/// flame.</summary>
+		/// <summary>Server or singleplayer: its dragonet hears how it ended. Every client: a puff of flame.</summary>
 		public override void OnKill(int timeLeft) {
-			if (Main.netMode != NetmodeID.MultiplayerClient && !touched) {
+			if (Main.netMode != NetmodeID.MultiplayerClient) {
 				int parent = (int)Projectile.ai[0];
 				if (parent >= 0 && parent < Main.maxNPCs && Main.npc[parent].active && Main.npc[parent].ModNPC is DragoneteMiudo dragonet) {
-					dragonet.BoltMissed();
+					dragonet.BoltSpent(touched);
 				}
 			}
 			if (Main.dedServ) {
@@ -126,12 +126,12 @@ namespace Cogpunk.Content.Underworld.Projectiles
 		/// <summary>Its frame at full brightness (it is fire), pointing the way it flies.</summary>
 		public override bool PreDraw(ref Color lightColor) {
 			Texture2D tex = TextureAssets.Projectile[Type].Value;
-			Rectangle source = new(0, Projectile.frame * FrameStride, FrameSize, FrameSize);
+			Rectangle source = new(0, Projectile.frame * FrameStride, FrameWidth, FrameHeight);
 			if (source.Bottom > tex.Height) {
 				return false;
 			}
 			Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, source, Color.White, Projectile.rotation,
-				new Vector2(FrameSize / 2f), 1f, SpriteEffects.None);
+				new Vector2(HeartX, FrameHeight / 2f), 1f, SpriteEffects.None);
 			return false;
 		}
 	}

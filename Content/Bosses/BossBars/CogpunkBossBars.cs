@@ -28,4 +28,7 @@ namespace Cogpunk.Content.Bosses.BossBars
 
 	/// <summary>Horacio's boss bar uses his soul fire's green.</summary>
 	public sealed class HoracioBossBar : CogpunkBossBar { }
+
+	/// <summary>The Rat King's bar: his cheese.</summary>
+	public sealed class RatKingBossBar : CogpunkBossBar { }
 }

@@ -3,6 +3,7 @@ using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -343,7 +344,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Weapons
 		public override bool PreDraw(ref Color lightColor) {
 			Texture2D texture = TextureAssets.Projectile[Type].Value;
 			Rectangle source = new(0, Projectile.frame * FrameStride, FrameWidth, FrameHeight);
-			Vector2 bottom = Projectile.Bottom - Main.screenPosition + new Vector2(0f, Projectile.gfxOffY + 2f);
+			Vector2 bottom = Projectile.Bottom - Main.screenPosition
+				+ new Vector2(0f, Projectile.gfxOffY + 2f + GroundContact.ProjectileSink(Type, Projectile.frame));   // the table: 0.63.1
 			Vector2 position = new((int)(bottom.X - FrameWidth * 0.5f), (int)(bottom.Y - FrameHeight));
 			SpriteEffects effects = FacingSign == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;   // the art faces left
 			Main.EntitySpriteDraw(texture, position, source, Projectile.GetAlpha(lightColor), 0f, Vector2.Zero, 1f, effects);

@@ -14,6 +14,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.Personalities;
+using Terraria.GameContent.UI;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
@@ -167,6 +168,12 @@ namespace Cogpunk.Content.Town
 				ModContent.GetInstance<CulturalTreasurePacket>().Request(NPC.whoAmI, turnIn: false);
 			}
 			return selected;
+		}
+
+		/// <summary>His emote bubbles when he stops to talk (<see cref="TownChats.GhedalariSays"/>; the server picks).</summary>
+		public override int? PickEmote(Player closestPlayer, List<int> emoteList, WorldUIAnchor otherAnchor) {
+			TownChats.GhedalariSays(emoteList, otherAnchor);
+			return null;
 		}
 
 		public override void SetChatButtons(ref string button, ref string button2) {

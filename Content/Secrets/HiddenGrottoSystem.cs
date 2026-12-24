@@ -20,13 +20,15 @@ namespace Cogpunk.Content.Secrets
 	/// before 0.28.0 builds it on its first load (the server or a single player, before anyone joins), once: a world flag
 	/// remembers the try, fitted or not, and the build refuses any footprint that isn't natural ground there (no player's
 	/// work is ever carved). Saved by name with defaults, sent with the world data.
+	/// <para>0.62.0: the grotto's shell is unbreakable (<see cref="Ruins.Tiles.GrottoRockTile"/>); a grotto built before it gets its
+	/// shell once on load (<see cref="HiddenGrottoBuilder.UpgradeShell"/>, a second world flag).</para>
 	/// </summary>
 	public sealed class HiddenGrottoSystem : ModSystem
 	{
 		private const string AfterEverything = "Final Cleanup";
 		private const int RetrofitSalt = 0x47524F54;              // "GROT": the older world's own stream of the seed
 
-		private static int triedFlag = -1;
+		private static int triedFlag = -1, shellFlag = -1;
 
 		public static Rectangle Chamber { get; private set; }
 		public static Rectangle Footprint { get; private set; }
@@ -43,6 +45,7 @@ namespace Cogpunk.Content.Secrets
 
 		public override void Load() {
 			triedFlag = WorldFlagSystem.Register("HiddenGrottoTried");
+			shellFlag = WorldFlagSystem.Register("HiddenGrottoShell");
 		}
 
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {
@@ -53,6 +56,9 @@ namespace Cogpunk.Content.Secrets
 			if (triedFlag >= 0) {
 				WorldFlagSystem.Flag(triedFlag) = true;            // a new world built it in its pass: never again on load
 			}
+			if (shellFlag >= 0) {
+				WorldFlagSystem.Flag(shellFlag) = true;            // and with its unbreakable shell
+			}
 		}
 
 		public override void ClearWorld() {
@@ -61,19 +67,33 @@ namespace Cogpunk.Content.Secrets
 			Stone = default;
 		}
 
-		/// <summary>An older world, first loaded with 0.28.0: build it once (the server or a single player, before anyone joins).</summary>
+		/// <summary>An older world, first loaded with 0.28.0: build it once (the server or a single player, before anyone joins).
+		/// A grotto built before 0.62.0 gets its unbreakable shell once.</summary>
 		public override void PostWorldLoad() {
-			if (Main.netMode == NetmodeID.MultiplayerClient || Exists || triedFlag < 0 || WorldFlagSystem.Get(triedFlag)) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || triedFlag < 0 || shellFlag < 0) {
 				return;
 			}
-			WorldFlagSystem.Flag(triedFlag) = true;
-			try {
-				if (HiddenGrottoBuilder.TryBuild(new UnifiedRandom(Main.worldID ^ RetrofitSalt), retrofit: true, out HiddenGrottoBuilder.Result result)) {
-					Set(result);
+			if (!Exists && !WorldFlagSystem.Get(triedFlag)) {
+				WorldFlagSystem.Flag(triedFlag) = true;
+				try {
+					if (HiddenGrottoBuilder.TryBuild(new UnifiedRandom(Main.worldID ^ RetrofitSalt), retrofit: true, out HiddenGrottoBuilder.Result result)) {
+						Set(result);
+						WorldFlagSystem.Flag(shellFlag) = true;     // built now: it has its shell
+					}
+				}
+				catch (System.Exception e) {
+					SafeLog.Warn("Grotto.Retrofit", "Hidden Grotto: the older world's build failed ({0}); the world is unchanged past that point.", e.Message);
 				}
 			}
-			catch (System.Exception e) {
-				SafeLog.Warn("Grotto.Retrofit", "Hidden Grotto: the older world's build failed ({0}); the world is unchanged past that point.", e.Message);
+			if (Exists && !WorldFlagSystem.Get(shellFlag)) {
+				WorldFlagSystem.Flag(shellFlag) = true;
+				try {
+					int changed = HiddenGrottoBuilder.UpgradeShell(Chamber, Footprint);
+					SafeLog.Info("Grotto.Shell", $"Hidden Grotto: an older world's grotto got its unbreakable shell ({changed} cells).");
+				}
+				catch (System.Exception e) {
+					SafeLog.Warn("Grotto.ShellFailed", "Hidden Grotto: the shell upgrade failed ({0}); the grotto is unchanged past that point.", e.Message);
+				}
 			}
 		}
 

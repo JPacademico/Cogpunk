@@ -4,6 +4,829 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.74.0 (2026-12-24)
+
+- **The Magical Snail, redesigned** (user: "rework/redesign the magical snail as it is bellow average in quality, it should look more mystical and cooler with a bigger
+  shell instead of stupid"):
+  - Drawn again from nothing. The ball eyes, the grin and the small shell are gone. Now an old spirit under a **great spiral shell** of indigo stone, half of the
+    whole animal: fluted round its rim, its seam and the runes on it inlaid with glowing gold, a light at its heart, flecks like stars deep in the stone, moss
+    and strands of the grotto's glowing vine hanging off its back. A crest of red crystals grows out of it and lights the stone around it.
+  - Under it a dark, slender body with lights along its flank, a swan's neck, long whiskers, a golden mark on its brow, and **a lamp on each stalk** where a snail has
+    eyes. Shards of crystal circle its crest. It stands 126 px tall with its crystals, about 80 to the top of its head (a player is 42).
+  - It moves: a slow breath, its lamps and whiskers adrift, light running along its body. It no longer munches: a flower hangs in the air before it, comes apart, and
+    its light streams into the heart of the shell. Full at last, every crystal blazes. Its words, and the quest's icon, were redone to match.
+- **Tear up its garden and the quest fails for good** (user: "if more than 30% of the garden grotto is destroied the snail gets pissed and puffs with magic making the
+  quest failed forever"):
+  - The world remembers how the garden was made and counts what is gone. **Past 30% of its blocks, or 30% of its walls, whichever is worse**, the snail's lights burn
+    orange, it rears up shaking, and it vanishes in a burst of magic. It never comes back, even if the garden is mended, and the quest can't be finished in that
+    world: the log shows it with a red cross.
+  - My calls: at 15% everyone gets a warning and its lamps turn red until the garden is mended; cutting plants and vines, picking the herbs and draining the pool never
+    count; blocks put back count again; if the quest was already done, the snail still leaves but the quest stays done and the fruit stays yours. With the
+    snail gone, enemies can spawn in the garden again. Four ordinary bombs were enough in the test.
+  - A garden made by 0.73.0 is counted from how it stands the first time this version loads the world.
+- For later content: a quest node can now fail (`ResearchNode.Failed`); `Assets/Effects/SoftHalo.png` is a soft banded light for any colour; `GrottoGardenSystem.Survey` and
+  `Measure` show how to count what is left of a structure.
+- Tested on a dedicated server without clients, in an older world and two new ones: 10%, 16%, 30% and 32% of the blocks and of the walls gone, every plant cut, the garden
+  mended before and after; the rage, the burst, no snail afterwards, flowers brought to nobody given back; after a finished quest; saved, loaded, and a 0.73.0 save;
+  real bombs. Every earlier suite again. No error. Not played in game: the drawing in motion, the sounds and a real session of two players are not tested.
+- Proofs: `docs/media/2026-12-24_grotto-garden-snail-rage.gif` (a garden blown up by real bombs on the test server), `2026-12-24_grotto-garden-magical-snail.gif`, `-frames.png`
+  (before and now), `2026-12-24_grotto-garden.png` (`tools/sim/update_0_74_0_sim.py`); the three of 0.73.0 that showed the old snail are gone.
+
+## 0.73.0 (2026-12-24)
+
+- **Dragonete Miúdo, redesigned and reworked** (user: "rework/redesign the "dragonete miudo" enemy as it is bellow average quality"):
+  - Drawn again from nothing. The old one was a red ball under two leaves with its head hanging in the air beside it. Now a baby dragon with a neck: a big
+    horned head with a golden eye, a belly plated in gold, bat's wings with veins and edges that glow like coals, claws, a spined tail that ends in a spade.
+    24 frames, 21 before, and bigger: its hitbox is 46 x 52 px, 44 x 40 before.
+  - Still your baby dragon that spits fire from afar and comes flying in to bite when it misses. It spits **three bolts a breath** instead of one, each at
+    where you stand at that moment; you see the fire climb from its belly to its throat first. **Only if all three miss** does it rear up with a cry, climb,
+    and dive, leaving its glow behind; a dive that goes past you gets one more try.
+  - The same: 200 life, 12 defense, 60 by touch, 84 a bite, 56 a bolt (a volley can hurt you once: a hit's own immunity outlasts it), its odds and coins. My
+    calls: the volley, the second try. New fire bolt, gores and banner.
+- **"Gluttonous Snail"**, a pre-Hardmode secret quest ("Caracol Guloso" in Portuguese) (user: "add a new pre hardmode secret quest called "Gluttonous Snail" that is
+  unlocked after a player finds and talks with the Magical Snail (with cristals on his back) on a new underground jungle small area of our mod called
+  "Grotto-Garden""):
+  - **The Grotto-Garden** ("kind like an undergound jungle small oasis grotto ... 40% smaller than a bee hive for reference"): one in every world, somewhere in the
+    underground jungle. About 37 x 33 tiles with its walls; the 51 bee hives I measured in six worlds average 54 x 55. A mound for the snail, a pool with
+    lilies and bamboo under a small waterfall, a planter box for each of the seven herbs, jungle and flower walls, vines, and a way in from the caves. All
+    vanilla's blocks and plants, but for one new thing: **glowing vines** that light it. Its name shows as you walk in, and no enemy spawns while you are inside.
+  - **A world you already have gets its garden** the first time it loads, only in natural ground: never through a player's blocks or walls, a chest, a hive or
+    the temple.
+  - **The Magical Snail** ("2x player size"): 84 px of height to your 42. A teal snail with a mossy spiral shell split open by glowing red crystals. Its eyes follow
+    you. Nothing can hurt it, move it or take the ground from under it. Your picture gave the idea; the animal is our own, not a copy of that art.
+  - **The quest**: talking to it unlocks the quest for the whole world. It wants 20 each of Daybloom, Moonglow, Blinkroot, Deathweed, Waterleaf, Fireblossom and
+    Shiverthorn. Bring them all at once or a few at a time, from any player: "Give flowers" takes what it still needs from your bags, and its window
+    and the quest log show the count (my call).
+- **Eternal Fruit** ("Fruta Eterna"), an artifact, the quest's reward, one per world (user: "a food that gives well fed buff but is not consumed when eaten (having a 10 minute
+  cooldown instead, thats why its eternal)"): Well Fed for 10 minutes (my number: as long as its cooldown), never used up. Quick Buff eats it too. The
+  cooldown is saved with your character. No node chain: that is yours to give.
+- Fixed: the **Rhino Helmet's record** was missing from the quest log's artifacts tab since 0.70.0 (its text was written, its entry never added).
+- For later content: `Content/Secrets/GrottoGarden` is a whole small area to copy (a plan checked before a tile changes, an older world's one try, an NPC that
+  is always there and talks); `tools/sim/region.py` draws a real generated world, lit; `tools/server-test --only garden|dragon`, `--seed`, `--size`.
+- Tested on a dedicated server without clients: gardens in small worlds of four seeds, a medium and a large world, and in an older world, plus twelve more built
+  in each (every one open to the caves, with a whole mound; about a tenth of a second at most in most worlds); the snail struck, removed and doubled; the quest from afar and beside it, too many flowers,
+  saving, loading and sending it, its reward given once; the fruit eaten, refused while it grows back, and eaten again; the Dragonete against a player who stands
+  and players who run. Every earlier suite again. No error. Not played in game: the drawing in motion, the sounds, the waterfall, the chat window and a real session
+  of two players are not tested.
+- Proofs: `docs/media/2026-12-24_underworld-dragonete-miudo.gif` and `-frames.png` (before and now) (`tools/sim/update_0_73_0_sim.py`); the garden's, the snail's and the
+  fruit's were made again in 0.74.0.
+
+## 0.72.1 (2026-12-24)
+
+- **The Mechanical Bull, redesigned and reworked** (user: "rework/redesign the mechanical bull enemy as it is bellow average in quality"):
+  - Drawn again from nothing: an iron longhorn, all of it in the shoulders. Its hump is a riveted copper boiler with a furnace door burning in the side and
+    two smokestacks; a worn saddle over a crimson blanket, ivory horns in gilt sockets, a ring through the nose. 40 frames, 19 before, and bigger: its
+    hitbox is 76 x 46 px, 56 x 40 before.
+  - **Up to three charges in a row**: one that misses ends in a skid, and it rears up, wheels round (0.6 seconds: the next warning) and comes back. After the
+    third it stands blown for 1.7 seconds and can't hurt you: that is when to hit it. A wall still stuns it.
+  - It needs room to run: too close to you, it turns its rump and trots off first. **Stay behind it and it bucks**: half a second's warning, then both hind
+    legs, 70 damage, up and away.
+  - Its horns hurt as far as they are drawn. Its banner shows the new head.
+  - The same: 450 life, 18 defense, 50 by touch, 100 and double knockback by a charge, its speeds, where it appears, its Red Cloth. My calls: everything new
+    above.
+- **Mechromancer** (user: "mechromancer design is great but the full face should not appear only appearing the light of his eyes and mouth on the shadow of its
+  hood, also remove the horns and make so the zombies that he spawn are blood zombies bronze tier and he should spawn 4 instead of 2"):
+  - No skull, no horns: a deep peaked hood with a gilt hem, and in the dark of it only two eyes and a jagged grin of soul fire. The grin opens as it chants, the
+    eyes flare as it casts.
+  - Every summon opens four graves, two each side of you, and a bronze elite Blood Zombie climbs out of each: 205 life in a Hardmode Expert world (164 for the
+    night's own), 25% more damage and two random elite powers.
+  - My calls: up to 8 at a time (4 before), and it summons only when there is room for four. As before they leave nothing and fall with their master; an elite's
+    blast or split at its death still comes, and the halves serve it too.
+- For later content: `MechromancerGraveSource` shows how to spawn someone's own elite of a set rank; `EliteEffectsNPC.DeathPowers` runs an elite's last act for a
+  body whose loot is refused; `tools/server-test --only bull`.
+- Tested on a dedicated server without clients: the bull against a player who stands, one who jumps (24 charges, three in a row, none caught them) and one who
+  follows its rump, and against walls; the Mechromancer's summons (four at once every time, all bronze), 240 of its dead killed; the grab attacks, the Cog-Hog,
+  the parry, Bezorro's fight, the whole Rat Fever. No error. Not played in game: the drawing in motion, the sounds, the feel and a real session of two players
+  are not tested.
+- Proofs: `docs/media/2026-12-24_westworld-mechanical-bull.gif` and `-frames.png` (before and now) (`tools/sim/update_0_72_1_sim.py`); made again:
+  `2026-12-24_bloodmoon-mechromancer.gif` and `-frames.png`.
+
+## 0.72.0 (2026-12-24)
+
+- **Cog-Hog**, a new enemy of the Hallow ("Javali-Engrenagem" in Portuguese) (user: "add a new enemy to the hallow biome called "Cog-Hog" a player sized
+  mechanical hog that rams at the player. as it is a creation of the cog cult it should drop 1-2 enchanted cogs 50% of the time. same rarity as unicorn"):
+  - The cult's indigo lacquer, a gilt mask with tusks, and a giant Enchanted Cog for a razorback. It trots off to take a run-up, paws the ground for 0.6
+    seconds while the cog spins up, then rams in a straight line. It hops over 2 or 3 tiles; a taller wall leaves it dazed for 1.3 seconds.
+  - My numbers, beside the Unicorn's: 800 life and 30 defense (the same), 84 damage by touch, 136 by a ram, which also tosses you up. In the test it caught
+    a player who stood still every time (18 of 18) and one who jumped once in 15.
+  - It appears where and when Unicorns do, at their exact odds, and leaves 1 or 2 Enchanted Cogs half the time. It has a banner.
+- **The Mechromancer, redesigned and reworked** (user: "redesign/rework the mechromancer so it looks cooler and better quality"):
+  - Drawn again from nothing: a gaunt machine in a torn violet robe, seen from the side, ram's horns, a brass skull whose jaw drops when it chants, a
+    furnace of soul fire behind its ribs, long brass claws. 30 frames, 18 before. A broken gear turns behind its head like a halo, soul fire burning where
+    its teeth are missing. New floating eyes, fire cogs and graves; its sparks are the fire's own mint green, not lime.
+  - **A new spell (my idea): it throws the halo.** One claw points at you, the other winds the halo up over its shoulder; it screams, and a third of a
+    second later the halo flies to where you were: 90 damage, 24 tiles out, a short stop, and back to its shoulders, so step aside twice. A weapon skill that
+    cuts projectiles breaks it, and it goes 8 seconds without one.
+  - Its graves burn open, a dead hand comes through, and they stay open while the zombies climb out.
+  - **Its life was wrong**: 3,000 in Expert instead of the 6,000 written for it, since it stopped hurting by touch in November (Terraria doesn't scale an
+    enemy that does no contact damage). It has its 6,000 now.
+  - The cogs (70, three a volley), the zombies, its timing, its drops and where it appears are the same.
+- **Grab attacks** (user: "attacks like the trashtr0m suck and spit and horacio grab slam should be called "grab attacks" and they render the boss invencible
+  during the animation, they should also deal more damage than normal attacks"):
+  - From the moment Trash-Tr0m or Horacio has hold of a player to the end of the animation, nothing can hurt the boss; a pale gold sheen shows it. My call:
+    the suction and the leap before it can still miss, so the boss can still be hurt then (the suction keeps its 60% less from projectiles).
+  - They deal one and a half times the boss's hardest normal hit (my number): Horacio's slam 225 (180 before), Trash-Tr0m's jaws 90 as they close on you
+    (new). The landing after the spit hurts less for it: 40 at most, 100 before. Once you are caught there is no dodge and no parry.
+- **Rhino Helmet** (user: "the rhino healm looks cooler but it is too big, decrease its size a bit. also lower the armor it gives to 20 and the damage and
+  crit buffs to 12%"): about a fifth smaller, the same design. 20 defense, +12% melee damage and critical strike chance (28, 15% and 15% before); its melee
+  speed was 12% already.
+- **Bezorro's ground dashes** (user: "also fix bezorro slow ground dashes you precisely pointed"): 17 px a tick along the floor, 4 before; the same as in the
+  air. A dash that comes down on the floor goes on along it, and he steps up single blocks on the way.
+- For later content: `Core/Templates/GrabAttack.cs` and `BossNPC.Grabbing` (a new grab only says when it holds someone and what it strikes with);
+  `tools/server-test --only hog`, `mech` and `grabs`.
+- Found, not changed: four more enemies have half the life written for them in Expert, for the Mechromancer's reason: the Fungimancer's channelling mushroom
+  (1,800 for 3,600), the Crystal Lizard (80 for 160), the Delivery Drone (15 for 30) and the rat thief (40 for 80, but he never dies).
+- Tested on a dedicated server without clients: the hog's odds, rams, walls and drop; the Mechromancer's three spells, its halo cut and left without a
+  master, dawn; both grabs shot at on every tick, and what they take from the player they hold; Bezorro's fight, the parry, the whole Rat Fever. No error.
+  Not played in game: the drawing in motion, the sounds, the feel and a real session of two players are not tested.
+- Proofs: `docs/media/2026-12-24_hallow-cog-hog.gif` and `-frames.png`, `2026-12-24_bloodmoon-mechromancer.gif` and `-frames.png` (before and now),
+  `2026-12-24_boss-grab-attacks.gif` (`tools/sim/update_0_72_0_sim.py`); made again: `2026-12-24_artifact-rhino-helmet.gif`,
+  `2026-12-24_boss-bezorro-z-and-dashes.gif`, `2026-12-22_boss-horacio-cogs.gif`.
+
+## 0.71.0 (2026-12-24)
+
+- **Bezorro is 34% smaller** (user: "bezorro needs to be smaller (at least 32% smaller) so the fight is more balanced for his fast moves"): 110 px
+  tall, 166 before. Drawn again at that size, not shrunk: fewer and bigger plates, thicker horns and limbs, the same colours. His hitbox (32 x 76,
+  48 x 114 before), slash waves, cuts, shield and haze went down with him. His life, damage, speeds and timing are the same.
+- **Rhino Helmet, redesigned** (user, with a picture: "redesign rhino helmet, it should look a bit more cooler"): two horns like blades, the long one
+  sweeping forward and up to a needle, its edge catching the light, the short one leaning over it from behind; a pale plate between them; a slanted
+  slit of gold light under the brow; silver-edged plates fanning down the neck. Bezorro's colours. Same stats.
+- **The armors' walks, drawn again** (user: "update our mod armors walking animations so they match base terraria armor walk animations quality (robes
+  should be compared with robes) and dont feel disruptive"): all ten, legs, sleeves and robes. The colours used to be worked out anew in every
+  frame, so knees, cuffs and folds jumped about as you walked. Now each leg, knee, boot and cuff is followed from step to step and keeps its colours.
+  How much the picture jumps from one step to the next, beside Terraria's own 33 armors, 28 bodies and 21 robes:
+  - legs: 5.4 to 12.5 before, 4.4 to 8.2 now (Terraria's middle one 8.1);
+  - sleeves: 3.2 to 8.2 before, 0.4 to 0.8 now (Terraria 0.9);
+  - robes: 4.5 to 6.6 before, 2.8 to 6.2 now (Terraria 5.8). They keep one width, a fold swings with the leg under it and a raised foot lifts the hem.
+  The Scrap and Spare sets' hip cog hangs half under the breastplate instead of over the walking leg.
+- **Parry, in place of the steam dash** (user: "make so instead of the steam dash the yeager node should unlock a parry mechanic were the player can set
+  a buton to activate a 0.33 seconds parry window that negates the first damage (ends early right when the first attack is negated) with a cool effect
+  and very brief slow motion (30 seconds cooldown) the player cannot attack while on the parry window, and a 0.5s invencibility right after a sucessfull
+  parry. Ensure coop compatbility"):
+  - The key is "Parry" in Settings > Controls, F unless you change it. A gear snaps shut round you, a line of light in it burning down with the window.
+  - The first hit does nothing and ends the window there and then: the gear's teeth fly off, time slows for 0.4 seconds, and for 0.5 seconds nothing can
+    hurt you. You can attack again at once.
+  - While the window is open, what you were using stops and no item can be used.
+  - My calls: the 30 seconds count from the press, hit or miss; any hit counts (enemies, shots, traps, falls, lava, other players), burns and poison
+    don't; a few attacks that can't be dodged at all still land (Horacio's slam); no parry as a Mechactus, a toad, a jade statue or while frozen.
+  - The node keeps its price and its +5 steam. Whoever had the steam dash has the parry.
+  - Co-op: the hurt player's game decides, the server checks and passes it on, and every side shows the same gear and slows the same enemies. It works
+    against other players too.
+- For later content: `art/templates/walkkit.py` (an armor's legs, sleeves and robe painted part by part) and `tools/check_armor_walk.py` (fails an armor
+  that jumps more than three in four of Terraria's), `tools/server-test --only parry`.
+- Found, not changed: with his feet on a floor, Bezorro's three dashes go about 4 px a tick instead of 17 (he aims down at you and the floor brakes him);
+  in the air they go at full speed. The same as before this version. Mending it would make him faster.
+- Tested on a dedicated server without clients: the parry's window, ward, recharge, refusals and its packets handed from the owner's game to the server to
+  another player's; Bezorro's whole fight and two deaths; the whole Rat Fever. No error. Not played in game: the drawing in motion, the sounds and the
+  feel are not tested, nor is a real session of two players.
+- Proofs: `docs/media/2026-12-24_mechanist-parry.gif`, `-parry-close.gif`, `2026-12-24_armor-walks.gif`, `2026-12-24_boss-bezorro-frames.png` (both sizes)
+  (`tools/sim/update_0_71_0_sim.py`); made again with the new art: Bezorro's seven GIFs, the Rhino Helmet, the Auto-Drinker, the ghost cog, the Tyrant
+  Cape's drips. Deleted: the steam dash's of 2026-12-18 and its script, the Cog Cultist armor's two of 2026-12-22.
+
+## 0.70.0 (2026-12-24)
+
+- **Bezorro, drawn again** (user: "improve the design of bezorro since some animations of him are visualy disruptive and below average quality.
+  including his death animation"). Still the user's own beetle samurai, part for part and colour for colour, but with joints now: his whole
+  body moves, where one stiff picture used to be cut up and pushed about. 123 frames, 49 before:
+  - He breathes, his plates and tassels hang and lag behind him, and he walks backwards when he backs away.
+  - Every cut is a real draw: hand on the grip, out of the scabbard, up in one sweep, and back into it. The cut's light follows the blade's own
+    path instead of hanging in front of him like a scythe.
+  - His wing cases swing open before the wings come out.
+  - **The death**: struck, he reels, tries to stand, plants his sword and kneels behind it; light breaks through the armor, he comes apart piece
+    by piece and burns away on the wind, and his helmet falls to the floor. 3.8 seconds, 38 frames. The last blow also throws him onto firm floor,
+    so that he never ends hovering over a dip of his hall.
+  - His life, damage and attacks are the same.
+- **Rhino Helmet** ("Elmo do Rinoceronte" in Portuguese), a melee artifact (user: "make so defeating bezorro rewards a new melee artifact head
+  armor piece called "Rhino Helmet""): his first defeat in a world leaves it behind. 28 defense, +15% melee damage, +15% melee critical strike
+  chance, +12% melee speed (my numbers). Its horns stand over the wearer's head. Its node chain is still to come.
+- **Artifact armor completes any set** (user: "Artifact armor pieces should complete any full set ... and the class is defined by the class of the
+  artifact piece (if the armor isnt already a class specific one ...)"):
+  - A set with a helmet for each class gives the artifact's class (Titanium, Hallowed, Chlorophyte, Cobalt...).
+  - A set of no class gives its one bonus (wood to platinum, Molten, Frost...).
+  - A set that belongs to another class stays incomplete (Spider, Shroomite, Spectre, the Brass and Cog Cultist sets...).
+  - The tooltip says so. Other mods' sets work too.
+- **Auto-Drinker**, a new accessory (user: "makes so the player automaticaly drinks health potions from his inventory when needed (if theres a
+  potion that heals 100 and he is missing 100 health it automaticaly drinks) still respecting potion cooldowns"): 1 in 7 of the Dungeon's locked
+  gold chests. It takes the strongest potion that wouldn't be wasted. My calls: it leaves alone what heals under 50 (mushrooms, water); in a world
+  you already have, the chests you haven't unlocked yet get it.
+- **The crystal lizards, drawn again** (user: "improve the design of the crystal lizards"): a cave gecko with cut crystals growing out of its back,
+  as big as it was. 22 frames, 13 before. It rests between its steps now (it used to walk without a stop), breathing, tasting the air, blinking;
+  it rears up when it sees you, runs in a real scuttle and digs itself in nose first.
+- **Bubonic Plague replaces Rat Fever** (user: "yeah it should replace the old rat fever debuff"): the rats and their king give only the plague.
+  The Shitgun's droppings give it to enemies for 3 seconds: the same 24 life a second, and they don't heal meanwhile.
+- **Cog Cultist** (user: "buff the cog cultist robes so it gives 15% steam regen instead of 10%. and the ghost cog should heal the player for 5%
+  the damage it causes"): both done; the cog's 120 damage gives back 6 life.
+- **The flying witch** has 36,000 health (user), 42,000 before.
+- For later content: `Content/Artifacts/ArtifactArmor.cs` (`IArtifactArmor`: one line makes an artifact armor piece), `Content/Dungeon/
+  DungeonChests.cs` (one line a find), `art/templates/sculpt.py`'s inked mode, `tools/server-test --only` and `--port`.
+- Tested on a dedicated server without clients (`tools/server-test`): 549,000 combinations of vanilla armor with and without the helmet, every
+  potion at its mark, the ghost cog's heal, 300 rolls of the chests, 225 seconds of Bezorro's fight, two deaths and the drop, the lizard, and the
+  whole Rat Fever again. No error. Not played in game: the drawing, the sounds and the feel are not tested.
+- Proofs: `docs/media/2026-12-24_boss-bezorro-*` (intro, moves, parry and flurry, Z and dashes, marks, shield, death, and every frame beside the
+  old ones), `2026-12-24_underground-crystal-lizard.gif` and `-frames.png`, `2026-12-24_artifact-rhino-helmet.gif`,
+  `2026-12-24_dungeon-auto-drinker.gif`, `2026-12-24_armor-cog-cultist-ghost-cog.gif` (`tools/sim/update_0_70_0_sim.py`). Deleted, as they showed
+  the old ones: Bezorro's two of 2026-12-17, the lizard's of 2026-12-08 and 2026-12-22, the ghost cog's of 2026-12-22.
+
+## 0.69.0 (2026-12-24)
+
+- **The Rat Fever's rats are smaller** (user: "all rat enemies from the invasion should be a bit smaller (including the boss)"): about
+  14% off all four and the Rat King, their hitboxes with them. Same life, damage and moves.
+- **The Rat Chariot, drawn again**:
+  - The war rat (user: "the chariot war hat walking animation is backwards and also his legs are high and looking more like a horse than a
+    rat"): a long low body highest over the hips, a pointed head carried low, short legs, long pink feet, a thick tail under the cart. His
+    gallop is new, and a foot on the ground now goes back exactly as fast as the ground does.
+  - The gunner (user: "visualy confusing and does not look like a rat"): a cream rat with his face in the open, both ears up, a long snout,
+    red eyes and a red headband, well behind a shorter gun. The helmet, the goggles and the flag are gone.
+- **The Rat King's run** had the same mistake in its feet and is mended too. He also stood with his boots 4 px off the ground, his tail
+  holding him up: his feet are down now.
+- **Bubonic Plague**, a new debuff (user: "rats from the rat fever should aply a new debuff called bubonic plague for 5 seconds that reduces
+  attack speed by 20% and inhibits healing/regen"): every hit of the four rats and their king gives it, touch or shot. While it lasts nothing
+  heals you: no regeneration, no life steal; healing potions can't be drunk and hearts stay on the ground, so neither is wasted. The Nurse
+  cures it. The Rat Fever debuff (10 life a second) stays next to it.
+- **The king's cheese slice** has 380 health (user), 340 before.
+- **Bag of Cogs** (user: "make the bag of cogs a mechanist weapon instead of a mage one"): Mechanist damage, 8 steam a burst in the place of
+  15 mana, Mechanist reforges and bonuses. Its 34 damage and its speed stay.
+- **Infused Poison**:
+  - The Nagas' lasts 10 seconds (user), 6 before: 160 life and 80 mana a bite.
+  - "infused poison should heal 50% of the damage it causes instead of 100% (for players, enemies keep the 100%)": a Naga gets back all the life
+    its poison takes, the part The Dose Makes the Poison doubles included. No weapon of the players' lays it yet; one that will calls
+    `InfusedPoison.Infect(npc, player, ticks)`, and half the life it takes comes back to that player.
+- **Jaeger** drops a piece of its armor 1 time in 2 (user: "increase the chance for yeager to drop one piece of armor"), 1 in 4 before.
+- For later content: `Core/Combat/HealBlock` (nothing heals a player while something holds it), `art/templates/sculpt.py`'s `scaled` (a
+  modelled creature a bit smaller or bigger before it becomes pixels), `tools/check_hitboxes.py` counts a vehicle's parts together.
+- **Balance** (`docs/balance/hazards.csv`, `npcs.csv`, `bosses.csv`, `weapons.csv`, `armor.csv`): the Bag of Cogs is weighed against the
+  Muramasa now, +30% for as long as the steam lasts and about 20% under it over a long fight.
+- Tested on a dedicated server without clients (`tools/server-test`): who gives the plague and for how long, attack speed of five classes,
+  refused heals, both ways of the poison, the bag's class and cost, Jaeger's odds, and again every rat, the whole event and the king's fight.
+  No error. Not played in game: the drawing, the sounds and the feel are not tested.
+- Proofs: `docs/media/2026-12-24_npcs-rat-fever-smaller.png` and `2026-12-24_npcs-war-rat-gallop.gif` (before and after), and every proof of the
+  rats and the king rendered again as `2026-12-24_*` (`tools/sim/update_0_69_0_sim.py`); the eleven of 2026-12-23 showed the old ones and are
+  gone.
+
+## 0.68.0 (2026-12-23)
+
+- **The Rat King, redesigned** (user: "The rat king should look exact like the thief rat for the first part of the quest but with a
+  crown, Redesign it. Also lets change his attacks"). He is the rat thief with a crown now: the same head, tooth, ears, violet cloak
+  and tail, at twice the thief's size (one and a half times the player's height), 117 frames.
+  - **He never stands still** ("he should be a fast running and jumpy boss, remove his slam and rat wave attacks"): he runs past you,
+    skids round, hops, and somersaults over your head. The Royal Leap, the Rat Tide, the reload and the rage are gone.
+  - **Burrow** ("keep his tuneling attack but make it faster since he is smaller now"): 2.4 s from the dive to the landing (3.5 before),
+    out of reach for 0.8 of them.
+  - **Double Barrel** ("quickly aim (0.45 seconds doted line tell, delimited gaps) and fire a burst of 5 projectiles with small bait
+    gaps (smaller than player size) and a single bigger gap (just a bit more than a player size, the correct gap to dodge the attack)
+    and repeat the attack one more time right after firing the first (different gap pattern)"): five dotted lanes, three gaps of about
+    half a player and one of a player and a tile; standing still always gets hit, and the second shot never repeats the first.
+  - **Royal Snack** ("throw a cheese slice on the air and wait for it to fall (2 seconds falling time) if the players dont destroy the
+    slice before it falls on his mouth he heals for 25% max health, he should gain 50% damage resist during this"): the slice has 340
+    health. Only under 80% of his health, and 22 s apart.
+  - **Court** ("summon 2 randon bronze elite rat enemies"): any two of the horde's four, only with fewer than two rats about.
+  - **Cheese Storm** ("jump and hover in the air channeling (0.65s doted line tell arround him) some sharp cheese slices then firing
+    them in a burst arround him (3 possible gaps) then repeat 2 more times (diferent gaps)"): three rings; the next one's gaps are
+    never where the last one's were.
+  - **Cheese Wheel** ("throw a flying homing cheese well (slower them his other projectiles) that explodes into chese slices when
+    destroied or on contact"): 300 health, ten slices.
+  - **At half health** ("two silver elite rat chariot should spawn (happens only once, in case he heals)"): he swears, whistles, and
+    they drive in from both sides. From then on he runs faster and pauses less.
+  - A new intro (he bursts out of the ground head over heels and his crown lands on him after) and a new death (knocked flat, carried
+    off by his own little rats; the last one comes back for the crown).
+  - 46,500 health in Expert (51,000 before): he is a small, fast target now and can heal.
+- **The horde** (user: "Rat fever enemies should be: 1 - rabies ronnie ... 2 - plague rat ... 3 - rat chariot ... Keep the tunneler"):
+  - **Rabies Ronnie** ("taking the place of fever rat ... should look like a sewer rat with rabies"): foaming, red-eyed, sewage down its
+    back, a tin can stuck on its tail. The Fever Rat's numbers and leap.
+  - **Plague Rat** ("in the place of rat doctor, just a name change ... now the gas cloud should also heal other rat enemies"): 36
+    health every half second to each hurt rat in the cloud, not to the king.
+  - **Rat Chariot** ("taking the place of rat thug ... a carriage with a rat and a gatling gun (low acuracy) being dragged by a big rat
+    instead of a horse (it should be the strongest basic enemy of the event, and it does not need to stop to shoot)"): 1,400 health. It
+    drives past, swings round and comes back, and the gunner fires all the while, backwards too, up to 11 degrees off.
+  - 35 rats and 20 more a player (55 alone, 60 before), so that a horde with chariots in it still leaves time for the king. A softer
+    green light over the night: the old one greyed the king's cloak.
+  - The old rats' banners turn into the new ones'.
+- **The witch's hair** (user: "the witch hair is good but now is comming out oh her neck aswell which feels visualy ugly"): it flows
+  from the hat over the back of her head and tapers behind it; her neck is bare. Only her sprite changed.
+- The Shitgun stays as it is, one a world; its node chain comes later (user: "i will give his artifact node chain later").
+- For later content: `Content/Elites/EliteRankSource` (an NPC spawned with it is an elite of exactly that rank).
+- **Balance** (`docs/balance/npcs.csv`, `bosses.csv`, `events.csv`): the king +11% over Skeletron Prime's health; the chariot between
+  the Pirate Corsair and the Pirate Captain.
+- Tested on a dedicated server without clients (`tools/server-test`): the nightfall roll, every rat, the whole event, each of
+  the king's attacks (80 shots of the double barrel, 36 rings of the storm), his fight with two players, his death, the drop, dawn.
+  No error. Not played in game: the
+  drawing, the sounds and the feel are not tested.
+- Proofs: `docs/media/2026-12-23_boss-rat-king-intro.gif`, `-gun-burrow.gif`, `-storm-wheel.gif`, `-snack.gif`, `-half-life.gif`,
+  `-death.gif` and `-frames.png`, `2026-12-23_event-rat-fever.gif` and `-frames.png`, `2026-12-23_npcs-rat-chariot.gif`,
+  `2026-12-23_npcs-plague-gas.gif` (drawn from that server's recording; rendered again under 2026-12-24 in 0.69.0); the witch's three are
+  re-rendered. `2026-12-23_boss-rat-king-attacks.gif` and `-rage.gif` showed the old king and are gone.
+
+## 0.67.0 (2026-12-23)
+
+- **"The King"**, the last step of the rat's quest (user: "add the final second step for the rat secret quest called "The king" it
+  is completed once the player defeats the rat king at the end of a new invasion event called "rat fever""). It shows up under
+  Loot Stolen in the quest log once the rat thief is caught and says what it is waiting for.
+- **Rat Fever** ("Febre do Rato"), a new night event:
+  - **When** (user: "can spawn at nightime (event roll, but with priority over other events) after at least one mech boss is
+    defeated"): 1 in 3 at every nightfall, rolled before the Blood Moon, the Eye and the mechanical bosses, so a night it wins has
+    none of them. Only once the rat thief was caught, since it is the quest's second step.
+  - **The horde**: 40 rats and 20 more a player (60 alone), all over the surface at once: the **Fever Rat** (fast, cowers, then leaps; its bite
+    gives the fever), the **Rat Thug** (a slow, heavy wrench), the **Rat Doctor** (lobs flasks that leave a cloud of gas) and the
+    **Rat Tunneler** (digs under you and comes up drill first). Each has a banner.
+  - **Rat Fever**, the debuff: 10 life a second and no regeneration. It counts as a poison, so The Dose Makes the Poison works on it.
+  - **The end** (user: "should have a boss at the end and only completes 100% when this boss is defeated (if invasion time runs out
+    it does not complete)"): the last kill leaves the bar at 99% and the Rat King digs himself up. If day breaks first it is over
+    unfinished, he can't be killed any more, and another night can bring it back.
+  - "once completed it the invasion should never spawn again": his death ends it for good in that world, so he has no summon, no
+    treasure bag and no refight.
+- **The Rat King**, its boss: 51,000 health in Expert. Double Barrel (he shows the cone first; after two shots he has to reload, the
+  moment to hit him), Royal Leap, Burrow, Rat Tide, Cheese Wheel and Court; he rages at half life. An intro with his title and a
+  death of his own: he loses the gun, sits down with the crown over his eyes and his own rats drag him under. When he dies he also
+  gives back everything the rat thief ever took from you.
+- **The Shitgun**, a ranged artifact he drops (user: "a playword on shotgun ... should look like a double barrel shotgun"): any
+  bullet becomes seven rat droppings a barrel, 32 damage each, and what they hit gets the Rat Fever. Two blasts, then the gun breaks
+  open, throws its empties out, takes two new shells and snaps shut. It is in the artifact records; it has no chain yet.
+- **The Beat-Boxer** redrawn (user: "rework/redesign the beatboxer enemy as it is bellow average in quality and does not propper look
+  like a boxing robot"): a heavyweight boxing robot with headgear, a champion's belt, trunks, laced boots and red gloves on spring
+  arms, 29 frames. The speaker is in its chest now and beats three times before the one-two. Same life, damage, reach and timing;
+  its hit area is as tall as the new body (62 px, 48 before). The Spring Gloves, its banner and its bestiary text follow.
+- **The witch's hair** (user: "seems to come out only of the back of the head and not the top making it visualy disruptive"): it
+  starts under the hat's brim now, with a fringe and a lock over the temple. Only her sprite changed, so it costs nothing.
+- For later content: invasions can be night events and can end in a boss (`Core/Events/CogpunkInvasion`: `NightEvent`,
+  `FinaleShare`, `UpdateFinale`), with a nightfall roll of ours before vanilla's (`Core/Hooks/NightfallHooks`); the art generators
+  share `art/templates/partkit.py`. A won invasion's bar now fades out at 100% (it dropped to 0%).
+- **Balance** (`docs/balance/npcs.csv`, `bosses.csv`, `weapons.csv`, `events.csv`): the rats against the Pirate Invasion's crew; the
+  king +21% over Skeletron Prime's health; The Shitgun 421 effective DPS with a Musket Ball, +48% over the Megashark (an artifact may
+  go up to +80%).
+- Tested on a dedicated server without clients (`tools/server-test`, new: a stand-in player and the mod's real code): the nightfall
+  roll, every rat, the whole event, the king alone and with two players, his death, the drop, dawn. No error. Not played in game: the
+  drawing, the sounds and the feel are not tested.
+- Proofs: `docs/media/2026-12-23_event-rat-fever.gif`, `2026-12-23_boss-rat-king-*.gif`, `2026-12-23_artifact-the-shitgun.gif`,
+  `2026-12-23_dungeon-beat-boxer.gif` and the frame sheets are new (`tools/sim/update_0_69_0_sim.py` since 0.69.0, drawn from that server's
+  recording); the witch's three are re-rendered.
+
+## 0.66.0 (2026-12-23)
+
+- **"Shes Mocking You!"**, a new secret quest (user: "add a new secret quest that unlocks after a witch passes flying on her broom
+  on the sky. This witch passes flying every at night every 3 days and throws explosive pumpkins while passing, the quest is
+  simply to manage to kill her before she goes away"):
+  - **The pass**: every third night, at a random hour between 8 PM and 1 AM, a witch crosses the sky over a player on the surface
+    (or in the sky), at the Lightning Boots' speed, from the left one time and from the right the next. She lasts 30 seconds and
+    goes in a puff of magic, or leaves quietly once she is out of everybody's sight; three nights later she is back. With everybody
+    underground or asleep, or a boss about, she waits.
+  - **Her pumpkins**: one every second and a half or so. She holds it up over her hat first (the warning), then lobs it at whoever
+    is under her; it explodes on the ground or on a player for 24 damage and breaks no blocks. She laughs when one lands.
+  - **42,000 health** and no touch damage ("more like a dps check"): in Expert 1,400 damage a second for the whole 30 seconds, as
+    much life as Plantera has.
+  - **The quest** unlocks for the whole world the first time she gets away and is done when she is killed (a kill on her first
+    pass does both). The quest log says in how many nights she is back. Once it is done she never comes again.
+  - **Her drawing**: a witch of the player's size on a broom with a lantern and two spare pumpkins, in three depth planes, 24
+    frames (flying, throwing, laughing), her hat, cape and broom falling when she is shot down. She adds a ramp of seven violets,
+    `witch`, to the palette (`art/palettes/cogpunk.gpl`, `art/bosses/trashtr0m/rig.py`).
+- **The Elder Wand** ("Varinha das Varinhas"), a magic artifact she drops (user: "that shoots a fast erratic high damage and
+  knockback white silver colored harry potter like projectile"):
+  - 210 damage, 9.5 knockback, a cast every 24 ticks for 16 mana. The bolt jumps from side to side but keeps crossing the line it
+    was aimed along, strikes the first enemy there and follows floors and walls instead of ending in them.
+  - Held in one hand like a wand, it flicks up after every cast. Dropped high in the sky, it sinks and waits just over the ground.
+  - Its artifact record is in the research menu; its chain comes later (user: "i will give the Elder wand artifact chain on the
+    future").
+- **The Mechactus Core's mech** lasts 20 seconds (user: "lower mechactus tranformation base duration to 20 seconds"), 30 before;
+  Extended Duration still adds 10.
+- New for effects: `Core/Visuals/FrameBurst`, a drawn effect that plays once where it is spawned (her puff, the wand's flash and
+  burst).
+- **Balance** (`docs/balance/npcs.csv`, `weapons.csv`, `research.csv`, `accessories.csv`): the Elder Wand 567 effective DPS on one
+  enemy, +46% over the Staff of Earth (an artifact may go up to +80%), which leaves room for its chain. The plain Core averages
+  +14% over the Clockwork Assault Rifle over a whole recharge (+21% before).
+- Proofs: `docs/media/2026-12-23_secret-mocking-witch-pass.gif`, `-killed.gif`, `-frames.png` and
+  `docs/media/2026-12-23_artifact-elder-wand.gif` are new (`tools/sim/update_0_66_0_sim.py`);
+  `docs/media/2026-12-23_artifact-mechactus-form.gif` is re-rendered. Not tested in game.
+
+## 0.65.1 (2026-12-23)
+
+- **Mechactus without cables** (user: "improve the mechactus boss design by removint those chains/wires conected from his guns to
+  his legs as they are feeling visualy disruptive on some attack animation (lacking movment and clippin trhough)"):
+  - The two cables from his guns to his legs are gone, and so are the two short loops under the guns themselves, which turned with
+    the barrels like sticks. All 63 body frames, both guns at every aim, the minigun his death throws off.
+  - Two things the cables had been hiding: the racked missile's right fin showed as a scrap under the minigun's tail (left off while it
+    is on his back; the missile in flight keeps it), and during a reload the next missile's tail hung between his legs (it now rises
+    out of its rack).
+  - His hitbox, aims, muzzles and timings are the same. His contact damage follows the drawing, so the cables no longer hurt.
+- **The Mechactus Core's mech** (user):
+  - "nerf the base armor of the mech transformation to 10" (20 before): 30 with the finished chain.
+  - "make so spiked increased burst damage is only 20% instead of 50%".
+  - "make it so the fire rate does not already start at full speed but instead increase at the course of 1.25 seconds (to give the
+    spinning machine gun feel)": from 2.5 spikes a second to 10. The first spike leaves at once, and once let go the guns wind down
+    over the same 1.25 s, so a short pause keeps most of the speed.
+  - The minigun's drum has four drawn phases (it had two, which only flickered), so it can be seen turning, slowly at first. The motors
+    whirr up and down with it and the shots rise in pitch. Other players see and hear the same.
+- **Balance** (`docs/balance/accessories.csv`, `research.csv`): the plain Core about 298 effective DPS while transformed (302 before),
+  still +21% over the Clockwork Assault Rifle averaged with its recharge. The finished chain about 714 with 3a and 973 with 3b on one
+  enemy without defense (771 and 1,030 before).
+- `tools/check_hitboxes.py` counts a near arm drawn from its own sheet (Mechactus's shoulder and minigun) as part of the art.
+- Proofs: `docs/media/2026-12-23_artifact-mechactus-spin-up.gif` is new; Mechactus's (`docs/media/2026-12-22_boss-mechactus-v3-*`,
+  `docs/media/2026-12-23_boss-mechactus-needles.gif`) and the mech's (`docs/media/2026-12-23_artifact-mechactus-form.gif`,
+  `-form-frames.png`, `-needles.gif`, `-self-destruction.gif`) are re-rendered.
+
+## 0.65.0 (2026-12-23)
+
+- **The Mechactus Core's mech, redrawn** (user: "improve its design as it is still below average quality"). It was the boss's art at
+  half scale, whose shapes fell between pixels; it is now drawn for its size, from the user's reference mech:
+  - **The look**: a bigger head and hat, so the saguaro face reads at once; layered shoulders, a chest with lime seams and gilt bolts,
+    faceted thigh guards with a knee plate; a four-bored minigun and a long rifle redrawn for each of 16 aims; the cactus missile on a
+    rack on its back.
+  - **18 body frames** (was 12): idle 4, a walk of 8 whose planted feet don't slide, jump, fall, a landing, and 3 with its boots'
+    jets lit. The guns kick and flash as they fire.
+  - **The reload shows**: the rack is empty after a launch and the next missile rises onto it; a thin bar under the plating's
+    shows the same.
+  - The Core's icon and its two buff icons are redrawn to match.
+  - Detail (check_detail, idle): 29 colours, edge density 0.60, patches 3.4 px. check_flicker: idle 0.38%, walk 1.01%.
+- **The mech's rules** (user):
+  - "20 base armor": it stands in for the wearer's own armor. Ichor and Broken Armor still bite.
+  - "rocket flying (just like lightning boots) but not wing flying (even if it has wings equiped)".
+  - "increase the cooldown to 3 minutes" (was 1). It is saved with the character, so leaving the world doesn't skip it.
+  - "cant dodge attacks with dodge chance while transformed and cant use itens except for the mecha arsenal": no Black Belt, Brain
+    of Confusion or Hallowed dodge. Items were already off; the quick heal, mana and buff keys are now too.
+  - "able to fire the missile without having to stop shotting the spikes": both buttons work together. A right click during the
+    missile's 4 s reload is remembered for half a second.
+  - "should not be able heal or regen heath": nothing heals the plating or the player inside it; hearts stay on the ground.
+  - "transforming into the mech should clear all debuff, leaving the mech should also clear debufs": Potion Sickness and an overheat
+    go too; recharge timers and ambient effects stay.
+- **The spikes stick, stack and burst like the Cak-ti's** (user: "they should stick like cak-ti"), the mech's and the boss's:
+  - **The mech's** follow the Cak-ti's own code, now shared in `Core/Combat/StickingNeedle`: 7 in one enemy burst for 4x.
+  - **Mechactus's** stay in the player they hit. The seventh bursts them: that hit is worth 3x (96 on Expert) and the spikes fly out at
+    the other players near. They come out on death, on turning into the mech, and when he is gone. A dodged spike leaves none.
+- **The Core's research**, seven nodes in the Artifacts tab (user's names, effects and materials; the amounts are mine). They only
+  change the mech, and each also adds 1 to its spikes' damage:
+  - **1. Extended Duration** (10 Meteorite Bars): +10 s.
+  - **2. Reinforced Plates** (15 Bones, 1 Life Crystal): +25 health, +5 armor.
+  - **3a. How Do They Find Their Target?** (15 Wire, 10 Hellstone Bars): the missile homes, 60 -> 90 damage, blast 4.5 -> 5.5 tiles.
+  - **3b. Pointy** (the same cost): +10 armor penetration, and the spikes a burst throws home on another enemy, or back on the same
+    one. 3a and 3b seal each other.
+  - **4. Upgraded** (20 Wire, 10 Enchanted Cogs): +25 health, +5 armor, twice the rocket flight, and the pressurized spike on its own
+    key: 250 damage through 5 enemies, every 5 s.
+  - **5. Spiked** (10 Souls of Might, 10 Souls of Sight): 6 spikes burst instead of 7, bursts deal 50% more, and each takes 1 s off
+    the other attacks' cooldowns.
+  - **6. Self Destruction** (30 Wire, 10 Solar Tablet Fragments): +50 health, +10 armor. Out of time, out of health or on its own key,
+    the mech throws its pilot clear and blows up for 500 damage within 20 tiles: a fuse that beeps and flashes, a green and gold
+    fireball, a ring of spikes, its parts flying, a shake and a flash (both follow the mod's settings).
+  - The two new keys are in Settings > Controls, unbound until set, like the transformation's.
+- **Balance** (`docs/balance/accessories.csv`, `research.csv`, `bosses.csv`): the plain Core deals about 302 effective DPS while
+  transformed (204 before), +148% over the Clockwork Assault Rifle and so above the +80% artifact band. Averaged with the 3-minute
+  recharge it is +21%, as before. The finished chain: about 771 (3a) or 1,030 (3b) on one enemy without defense.
+- **Files**: `MechactusForm_Guns.png` and `MechactusForm_GunsGlow.png` are removed (each gun has its own sheets now). The mech has its
+  own generator (`art/bosses/mechactus/make_mechactus_form.py`). The Amber Hammer is listed as having no Combinator passive, which
+  `tools/check_combinator.py` asked for (no change in game).
+- Proofs: `docs/media/2026-12-23_artifact-mechactus-form.gif`, `-form-frames.png` (both replace 0.64.4's), `-needles.gif`,
+  `-missile-and-rail.gif`, `-self-destruction.gif`, `docs/media/2026-12-23_boss-mechactus-needles.gif` and
+  `docs/media/2026-12-23_research-mechactus-core-chain.png` (simulations: `tools/sim/update_0_65_0_sim.py`).
+  `docs/media/2026-12-09_mechactus-cactus-reveal.gif` is re-rendered with the Core's new icon.
+
+## 0.64.5 (2026-12-23)
+
+- **Mechactus and his Core's form fire the Cak-ti's needle** (user: "make so the mechactus transformation and boss spike projectiles
+  are our spike projectiles that we already made for Cak-ti instead of this big grotesque spikes"). Every spike uses
+  `CaktiSpike.png`, its 16 pre-drawn headings (no runtime rotation) and its small break dust:
+  - **The boss's spikes** (minigun sweeps, barrage, hover fans, missile domes, rolling cacti): the hit area follows the smaller
+    sprite, 12 to 8 px as on the Cak-ti. The dust trail is gone, and they are drawn at least half lit so they read in the dark.
+  - **The pressurized spike** (the lethal shot): the same needle, always full bright, with a longer ember streak (6 copies, was 3)
+    so it stands apart from the others. Its hit area (16 px) is unchanged.
+  - **The form's spikes** (miniguns and the nuke's 6): hit area 10 to 8 px.
+  - **Unchanged**: damage, speeds, fire rates and patterns. The needles don't embed or burst as the Cak-ti's do.
+  - The heading drawing is shared in `Core/Visuals/HeadingSprite` (the Cak-ti uses it too). The two old spike sprites and their
+    generator code are removed. Proofs re-rendered: the three `boss-mechactus-v3` GIFs and `artifact-mechactus-form.gif`.
+
+## 0.64.4 (2026-12-23)
+
+- **The Mechactus Core's form, drawn from the new model** (user, on 0.64.3: "now update the acessory tarnsformation so it also uses
+  the new model"). Until now the form was the boss's finished frames shrunk to half size by a 2x2 filter, so the saguaro face, the
+  plates and their bolts blurred into noise. The generator now draws it from the boss's own parts at half scale (every bone and part
+  transform starts at a root scale that is off for the boss), so the form follows his design with crisp edges:
+  - **What changes at this size**: the head and hat are 1.25x the half scale, with the face stamped as an 8-pixel lime saguaro on a
+    dark visor plate. The gun bodies and the back missile are 1.25x too (big guns and a missile that towers over the hat, as on the
+    boss). The thigh pads, shins and feet are 1.2x round their own centres.
+  - **Edges**: plates 2 px thick have no outline of their own and one outline runs round the silhouette. Where one plate overlaps
+    another, its top/left edge is a lit rim and its bottom/right edge a dark seam, as light from the top-left shows it, instead of
+    a dark outline all round (at half scale that took half of each plate).
+  - **Left off at this size**: the boss's grooves, vent slits, brushed texture, lower shoulder lames, most bolts and the denser
+    lime trims (2 px apart on him, they fall on neighbouring pixels and make dark blocks).
+  - **Frames** (12, was 10): a 4-frame idle breath (the head dips, the body follows, the head rises, the body rises) where 0.64.3
+    bobbed on 2 frames; a 6-frame walk whose upper body moves by whole pixels; a jump and a fall without the boss's lean, so the
+    gun overlay stays on the shoulders. check_flicker: idle 0.00%, walk 1.05%.
+  - **The gun overlay** leaves out the far rifle where the body covers it, as the boss draws it behind his body (0.64.3's overlay
+    drew it over the chest).
+  - **The form's missile and buff icon** are drawn the same way. The missile gets chunkier tail fins, because the boss's 2-px fins
+    left lone tip pixels at half scale.
+  - **Detail** (check_detail, frame 0): 26 colours, edge density 0.59, patches 3.2 px, neighbour contrast 29.8, thin pixels 2.3%;
+    all inside the vanilla band.
+  - **Unchanged**: the hitbox (the player's), damage, fire rates, the plating and the recharge. The sprite is 104 game px tall with
+    its missile (was 92), and the rifle's muzzle sits 8 px further out with the longer barrel. The boss's own sprites are byte for
+    byte the same.
+  - Proofs: `docs/media/2026-12-23_artifact-mechactus-form.gif` and `docs/media/2026-12-23_artifact-mechactus-form-frames.png`;
+    the outdated `docs/media/2026-12-22_artifact-mechactus-core.gif` is deleted.
+
+## 0.64.3 (2026-12-22)
+
+- **Mechactus's face and armour, redrawn** (user, on 0.64.2: "it still needs improvments first the face was better when the cactus
+  pattern on it was more visible (example on the prompt). redesign The chest and shoulder they are too geometrical and inflated it
+  does not look like a propper mech boddy (the legs are fine) lacking detail density and color density for it to be on par to our
+  other designs"):
+  - **The face** is back to the one in the user's example: the five-pixel lime saguaro on a grey visor plate. The head sits 2.4 art
+    px higher, so six rows of face show between the hat brim and the collar (0.64.2 hid half of it behind the chest). The chest is
+    notched under the neck, so the face keeps a clear row when the head bobs.
+  - **The chest** is one armoured hull instead of two pillow plates. Each side folds from a bright upper facet to a darker lower
+    one along a lit ridge, with a dark near side. It has a three-slot vent, a collar, gilt and copper bolts, and the reference's
+    lime lines down the keel and under the far side. The belly is three bands over a waist ring.
+  - **The shoulders** are layered mech pauldrons instead of round pads. Each has a faceted cap with a lit top and a ridge glint
+    over two lames: the upper lame painted cactus green like the guns, the lower one trimmed in lime. The near cap has a
+    four-slit vent, and both sit over a dark ball joint.
+  - **The near arm's plates** on the minigun are two taller angular shells, each with a lit top facet, a seam, a bolt and the
+    reference's lime trace along its top.
+  - **The hips** get a steel belt plate with copper bolts and an armoured codpiece over the ribbed black core.
+  - **The plates' edges** read as one seam where they overlap, not two outlines side by side. Their brushed texture follows each
+    plate but not its small leans, so the intro's rise doesn't flicker.
+  - **Detail**: the body has 30 colours (was 20), edge density 0.49 (was 0.44) and mean patch size 5.2 px (was 6.3)
+    (check_detail, frame 0).
+  - **The intro and death** keep their 9 and 10 frames and timings; their hips now step by whole pixels (check_flicker: intro
+    1.58%, death 1.87%, reported as a rise and a slump; idle 0.00%, walk 0.36%).
+  - **Rebuilt**: all 63 body frames, the near gun at every aim, the half-size Mechactus Core form, the head gore and the map
+    icon. The legs, both guns' barrels and the missile are unchanged.
+  - **A slightly taller NPC box**: the higher hat makes his rectangle 106 x 152 px (was 106 x 146). Life, defense, damage and
+    attacks are unchanged.
+
+## 0.64.2 (2026-12-22)
+
+- **Mechactus and his missile, redesigned** (user: "update/redesign mechactus boss and its missile so it looks exaxtly like the
+  image references of this prompt (just a bit more terraria style). Make sure to rework all animations to match the new design. Also
+  make the starting and death animation a bit faster and smoother with some more frames"). He is drawn from the user's two reference
+  sprites at half their size, in the Cogpunk palette with Terraria's ramp outlines and banded shading:
+  - **The body** follows the reference part by part. A brown ten-gallon hat with an upturned brim sits on a silver head with the
+    glowing lime saguaro emblem. Below it are a broad silver chest with a big rounded shoulder on each side, lime trim and a black
+    waist.
+  - **The legs** stand in the reference's wide stance. Each one has a rounded thigh pad over a shin plate with a lime seam, black
+    ribbed ankles and a wide two-clawed silver foot.
+  - **The guns**: the far arm holds the long two-tone green rifle, and the near arm the big green minigun with its four-bore drum,
+    the arm's silver plates lying over it. Dark cables with lime nodes hang from both.
+  - **The missile** is the reference's saguaro rocket: a pointed tip over a seam, two cactus arms, swept fins and speckles. It
+    stands on his back and flies as his passive missile.
+  - **Every sprite is rebuilt** from the new design: all 63 body frames, both guns at every aim, the gores, map icon and boss bar,
+    and the half-size Mechactus Core form (its item and buff icons too).
+  - **Faster, smoother intro**: 9 frames in 1.8 s (was 3 frames in 2.5 s). The meteor falls, slams into a crouch, rises in four
+    steps and lights its visor.
+  - **Faster, smoother death**: 10 frames in 2 s (was 4 frames in 2.8 s). He buckles over six frames with lime surges, then the
+    back missile blows, he collapses and the wreck smokes.
+  - **A bigger NPC box**: the art is taller and wider, so his rectangle is 106 x 146 px (was 74 x 90). Contact still hurts only
+    where he is drawn. Life, defense, damage and attacks are unchanged.
+  - **Ember warnings**: the sniper's aim beam and the pressurized spike's trail stay orange (the hostile colour code); his own
+    lights, shield and surges are lime.
+
+## 0.64.1 (2026-12-22)
+
+- **The Cog Cultist set bonus, reworked** (user: "now it should give the player a single ghost cog that shoots at enemies (like
+  horacio ghost cog, green but smaller) dealing 120 mechanist damage boucing once then charge spin for 2 seconds to shoot again (if
+  theres no enemies it returns to the player)"): the ring of small homing cogs is gone. The set now gives one ghost cog, Horacio's
+  own in his green soul fire, smaller (30 px; his is 42). It floats by your shoulder. When an enemy is within 40 tiles and in its
+  sight, it spins up for 2 seconds, showing the aim line for the last moment, then throws itself at that enemy for 120 Mechanist
+  damage, raised by your Mechanist damage and crit. It bounces once, off the enemy or off a wall it meets first, settles where it
+  stops, and spins up there for the next throw. With no enemy left, it flies back to you. It keeps the extra minion slot, and it
+  goes for the target a summon weapon has marked first.
+- **Horacio's ghost cogs** (user: "make this the new behavior for the horacio boss ghost cogs aswell (instead of allways returning
+  to the boss)"): a cog no longer flies back to him after every throw. After its one bounce, off a wall, a floor or the player it
+  hits, it settles and spins up for its next throw right there, so it stays near the players and throws more often. It goes back to
+  its place by Horacio only when it has nobody to throw at. The co-op and singleplayer targeting rules from 0.62.0 and 0.63.0 are
+  unchanged.
+
+## 0.64.0 (2026-12-22)
+
+- **The Cog Cultist armor**, a new Hardmode Mechanist set (user: "add a new hardmode mechanist armor set crafted with enchanted
+  cogs and cobalt/paladium ... the set should give a total of 29 armor"): the Cog Cultists' own garb.
+  - **Cog Cultist Hood** (11 defense): +12% Mechanist damage and +12% Mechanist critical strike chance. The indigo cowl swept back
+    to its ritual peak and the brass clockwork mask with its ember lens; it hides the whole head.
+  - **Cog Cultist Robes** (10 defense): +10% steam regeneration and +70 maximum steam. A robe like vanilla's: its skirt, with the
+    crimson stole and the cultists' boots under its gilt hem, takes the legs' place, so the greaves don't show under it.
+  - **Cog Cultist Greaves** (8 defense): +7% Mechanist attack speed and 10% less steam a use. Indigo leg wraps, gilt knee guards
+    and steel-toed boots.
+  - **Set bonus**: one more minion slot. Every 3 seconds a small ghost cog forms and circles you, up to 5 while no enemy is near.
+    When an enemy comes within 36 tiles they fly at it one after another, homing and passing through blocks, each breaking on its
+    hit for 65 Mechanist damage (raised by your Mechanist damage and crit).
+  - 29 defense in all, as set. Crafted at a Mythril or Orichalcum Anvil from Cobalt or Palladium Bars (10/20/15, Cobalt armor's
+    counts) and Enchanted Cogs (3/5/4).
+- **Knowledge** (user: "killing a coghawk should not rewarda knowledge point anymore but killing a crystal lizard and nymph
+  should"): the first Coghawk a character kills no longer pays a knowledge point; one that already got it keeps it. The first
+  Crystal Lizard and the first Nymph (or the Lost Girl it disguises itself as) each pay one, once per character. Statue spawns
+  don't count.
+- **Crystal Lizards** (user: "when cristal lizards gue stuck on terrain and start jumping it should still counf for his timer to
+  dig away"): a lizard stuck against a wall it can't jump jumped again on the very tick it landed, so its 5-second flee never
+  ended and it never dug away. Now it digs away on its first landing after the 5 seconds, and in any case 1.5 seconds later (a pit
+  it can't climb out of, deep water).
+
+## 0.63.1 (2026-12-22)
+
+- **The ground under unbreakable objects** (user: "like all unbreakable objects blocks right under it should not be able to be
+  destroyed aswell"): the block right under an unbreakable object can't be mined, blown up, hammered, swapped or switched off with
+  an actuator, and sand there doesn't fall. A pickaxe no longer cracks it for nothing. That covers the Brazilian plum tree (and every
+  planted sapling), the Ancient Amber, the Fundamental Stones, Glyphs and Seal, and the Metal Cactus.
+- **The umbuzeiro's barrier** (user: "the tree should also block hardmode evil stripe but it should not affect hallow biome only
+  crimson and corruption"):
+  - Hardmode's first evil stripe, made when the Wall of Flesh dies, now leaves the tree's columns (to the spawn's, at every
+    depth) as they were. The Hallow's stripe goes through as before.
+  - The barrier is exact now: evil next to the line still spreads away from it, and only a tile in a protected column refuses
+    to turn. Before, an evil block within three tiles of the line couldn't spread at all.
+  - Nothing in it holds the Hallow back any more: 0.63.0's wall guard paused all spread from a block that had an evil wall behind it,
+    a hallowed one included.
+- **Ore GPS** (user: "verify if the ore gps also tracks the ghedalar gold from the quest. ore gps should stop showing the option to
+  track a quest objective once the quest is completed"): checked, no change needed. The GPS tracks the buried Ghedalar Gold Ore
+  while it is buried (in multiplayer the server finds it), and both quest options (that ore and the Ancient Amber) leave its menu
+  when their quest is completed.
+- **Quests for the whole world** (user: "verify if the quest unlocks and completes globaly"): checked, no change needed. The
+  Umbuzeiro Sagrado's found and done states belong to the world and reach every player. The research node unlocks for every
+  player in the world within half a second, players who join later included, and shows completed for all of them once anyone
+  completes it. Well Preserved and the Cultural Treasure work the same way.
+- **Feet on the ground** (user: "verify if the mod sprites are properly toutching the ground and not have that "floaty" feel (for
+  the ground fixed or waling sprites)"):
+  - Vanilla draws every walker's feet one art pixel (2 px) into the block. Most Cogpunk walkers stood exactly on top of it, and
+    some hovered. Horacio's idle floated 2-4 px, the Mechanical Bull's trot 2-4 px, Jaeger 2 px in every frame, and Bezorro's walk
+    up to 4 px. The Broker's walk bobbed between 4 px in and level with the ground.
+  - Every walking frame of all 38 walkers now lands 2 px into the ground. The 5 walking minions, pets and sentries do too (the
+    Alarmobô, the Mice Bot, the Scrappybot, the Tar Slime, the Tr0mhead). Jumps, hops, leaps and flights keep their lift.
+  - The Bronze Cog tile floated 2 px and now rests on its block. Every other ground object already touched the ground.
+  - A new check, `tools/check_grounding.py`, measures this from the sheets, so a redrawn walker can't float again unnoticed.
+- **The Cursed Candle** (found during that check): it could only stand on tables and platforms, so the Dungeon's brick floors
+  refused it and most Dungeons got fewer than two. It now also stands on floors, and the Dungeon placement looks for the floor under
+  each spot. A world made with 0.63.0 that got fewer than two is topped up to three once, on load.
+
+## 0.63.0 (2026-12-22)
+
+- **The Amber Hammer** (user: "the amber hammer is hitting with the wrong side, it should hit with the more blunt side instead of
+  the sharper one. Increase its base damage to 71. the charge should deal up to 400% now"): it now strikes with the blunt end of
+  its amber slab (the slab is drawn mirrored; the sprite is unchanged). 71 damage (was 60), and the held slam charges up to 400%
+  (was 300%): 284 at full charge. Its thrown amber hits for 89.
+- **The Hidden Grotto's way in** (user: "the grotto tunnel conection should not generate the extra tunnel on seeds where the
+  underwater tunel already is there, it should only have a allways free opening connected to the tunel"): when vanilla's flooded
+  sea cave is on the grotto's coast, the grotto no longer digs a tunnel of its own. A short passage joins its entrance to the
+  sea cave, so the way in is always open. Coasts without a sea cave keep the grotto's own tunnel. New worlds only.
+- **Horacio's ghost cogs** (user: "the ghost cogs should target the same target on single player but only when it is more than 20
+  blocks from the boss. also make the ghost cogs smaller"): when no other player is in a cog's reach (singleplayer, or the only
+  player nearby), the cog throws itself at Horacio's own target, but only while that player is more than 20 tiles from him. In
+  co-op the cogs still go for the other players. The cogs are drawn smaller (42 px, was 54), with a 30 px hitbox (was 40).
+- **Well Preserved** (user: "once the ancient amber spawns the ore radar item of our mod should be able to track it. and the quest
+  tooltip should only say "it shines at you, there must be a way to break it""): the Ore GPS lists the Ancient Amber once it has
+  appeared, until it breaks, and its arrow points at it. The quest's tooltip says only "It shines at you, there must be a way to
+  break it."
+- **The Cursed Candle**, a new decoration (user: "add a new decoration to our mod called cursed candle that increases spawn chance
+  of elites on a area (like water candle). make so at least 2 spawn in the dungeon in diferent places"):
+  - A black-violet candle with a green flame.
+  - Like the Water Candle, it works across the wide area the game scans round you (about 169 x 124 tiles on the largest
+    screen), shown by a debuff. While it lasts, an enemy that spawns nearest you rolls an elite rank twice as often (7% instead
+    of 3.5%; each rank's requirements are unchanged). Candles don't stack.
+  - Every Dungeon has three, at least 30 tiles apart. Worlds made before get them once, on load.
+  - A mined candle drops itself, so it can be moved.
+- **Umbuzeiro Sagrado**, a new pre-Hardmode secret quest (user: "add a new pre hardmode secret quest called "Umbuzeiro sagrado"
+  ..."; "both trees should look EXACTLY like the image model on this prompt"):
+  - **The Brazilian plum tree** (the umbuzeiro): a small tree, 8 x 7 tiles, drawn from the user's image (reduced 2.5x, its
+    colours kept). It grows at the right-hand edge of the evil biome left of the spawn; a world with no evil on the left gets it
+    at the left-hand edge of the right one. It can't be cut, mined or blown up, and the ground under it can't be mined. Worlds
+    made before get it once, on load.
+  - **The barrier**: no corruption or crimson spreads into the columns between the tree and the world's spawn, at any depth.
+    That covers grass, Hardmode's infection, and grass and sand walls. Player conversions (powders, the Clentaminator) and the
+    Hallow are unaffected. Hardmode's first evil stripe, made when the Wall of Flesh dies, is a world event rather than spread,
+    and is not blocked.
+  - **The quest**: getting within 30 tiles of the tree unlocks it in everyone's Secrets tab. Right-clicking the tree opens its
+    menu: a slice of umbu wood with a socket in the middle and four around it. Purification Powder goes in the middle and four
+    different fruits around it (click with the item on the cursor, or shift-click it in the inventory). Each socket takes one
+    item at once, so nothing can be lost by closing the menu. The last socket completes the quest, and the tree stops opening.
+  - **The reward, Muda do Umbuzeiro**: an artifact with no research record, as asked. It plants another Brazilian plum tree
+    where it is placed (it needs solid ground under the trunk). The new tree looks the same, is just as unbreakable and guards
+    its own columns towards the spawn, but has no menu.
+- Palette: two ramps from the user's tree (Umbu Bark, Umbu Gold).
+- Proofs, all in `docs/media/`:
+  - New: `2026-12-22_secrets-umbuzeiro-tree.png` (the user's tree beside the game sprite, the menu, the sapling, the icon),
+    `2026-12-22_secrets-umbuzeiro-barrier.gif`, `2026-12-22_secrets-umbuzeiro-menu.gif`, `2026-12-22_elites-cursed-candle.gif`
+    and `2026-12-22_boss-horacio-cogs-solo.gif`.
+  - Rendered again: `2026-12-22_weapon-amber-hammer.gif` / `.png`, `2026-12-22_boss-horacio-cogs.gif` and `-sprite.png`,
+    `2026-12-22_world-hidden-grotto.png`.
+- Balance: `docs/balance/weapons.csv` (Amber Hammer), `bosses.csv` (Horacio's cogs), `elites.csv` (Cursed Candle), `research.csv`
+  (Umbuzeiro Sagrado). Not tested in game.
+
+## 0.62.0 (2026-12-22)
+
+- **Horacio's entrance** (user: "now make horacio introduction animation faster and more smoother, also it should be different:
+  he should come running from a green portal"): a fel-green portal opens where he stands, and he runs out of it at the reader. He
+  leaves it as a green silhouette that fades into his colours, skids to a stop, then gathers and roars as the portal closes
+  behind him. The whole intro takes 2.3 s (the kneeling awakening took 4.3 s). His eight intro frames were redrawn: a brace out
+  of the run, a skid with the heels dug in, a plant, a rise, and in-betweens into and out of the roar.
+- **Horacio's ghost cogs** (user: "update his ghost cogs as they should never focus the same target that horacio is currently
+  focusing"): a cog never aims at, or throws itself at, the player Horacio is targeting. It checks again as it launches, in case
+  he turned to that player during its aim. **In singleplayer the only player is always his target, so the cogs only spin at their
+  stations and never throw.**
+- **Alarmobôs** (user: "alarmobots should be a bit smaller"): the Alarm Head's minion is redrawn at 0.8 of its old size with a
+  matching hitbox. The hostile Annoy-o-tron is unchanged (checked pixel for pixel).
+- **Falling stalactites** (user: "make so all stalactites and icicles have a small chance to drop from the ceiling when a player
+  is passing dealing 60 damage if it hits like its a natural trap"): any hanging stalactite or icicle straight above a player can
+  break off. While one hangs over a player there is a 1 in 50 chance every quarter second (about 12 s standing under it, a few percent
+  walking past). It falls from rest, hits players for 60 in Expert (30 Classic, 90 Master), and shatters on the floor. It looks
+  exactly like the tile it was.
+- **The Hidden Grotto** (user: "make hidden grotto walls unbreakable so it can only be reached through the underwater tunel. Also
+  make the tunel wider because in teh future we will add a miniboss there"):
+  - The rock round the chamber and the tunnel, two tiles all round, cannot be mined, blown up or actuated.
+  - It looks exactly like the stone and hardened sand it replaced, so the grotto stays hidden.
+  - The tunnel is now about 8 tiles wide (it was 5). It narrows back to its old width just before the chamber, so the pool, the
+    dais and the stone are unchanged.
+  - Worlds where the grotto already exists get the unbreakable shell once, on load. Their tunnel keeps its old width: widening
+    it there would carve into an existing world's ground.
+- **The Fundamental Ruins' water** (user: "make so the waters on fundamental ruins increase mana regen"): standing in it gives
+  Fundamental Spring. That is the Mana Regeneration Potion's effect plus the Mana Regeneration Band's, and it lasts 2 s after
+  leaving the water.
+- **Well Preserved**, a new Hardmode secret quest (user: "add a new hardmode secret quest called "well preserved"..."):
+  - Once any altar has been smashed, an **Ancient Amber** appears once somewhere in the plain, snowy, jungle or desert
+    underground. It is a slab of amber with a dinosaur skull inside, never in or near liquid, never in hell or an evil, hallowed,
+    mushroom or Cogpunk area, and never in view of a player. It never goes away.
+  - Getting within 30 tiles of it unlocks the quest in everyone's Secrets tab.
+  - It shines for 0.4 s every 3 to 6 s. To finish the quest, strike it with a pickaxe once on each of three shines in a row.
+    Any of these starts the count over: a strike between shines, a second strike in the same shine, or a shine passing without a
+    strike once the count has begun.
+  - The third strike shatters it and drops the **Amber Hammer**.
+- **The Amber Hammer**, a melee artifact (user: "chargeable slam attack animation (like iron wrench but bigger because the weapon
+  is bigger) ... 60 base damage and a one attack per second base attack speed"; "The amber hammer design has to be EXACTLY as the
+  one on this prompt"):
+  - **The slam**: hold the attack and the slam waits at the top of its wind-up, charging for 1.25 s. Let go and it comes down
+    for up to 300% damage and twice the knockback. A tap slams at once.
+  - **The throw**: right click throws the amber at the cursor. It hits for 125%, turns back at the first enemy or wall, and flies
+    home through everything. The hammer stays headless until its amber is back.
+  - **The sprite**: the user's 170 x 296 px art, reduced 4x to 76 x 146 px. Its skull, horns, studs and twisted haft were redrawn at
+    that size, and its colours kept. The artifact's research chain will come later, as the user said.
+- Palette: four ramps from the user's hammer colours (Amber, Fossil, Fossil Gold, Maul).
+- Proofs, all in `docs/media/`:
+  - New: `2026-12-22_boss-horacio-cinematics.gif`, `-cogs.gif` (now co-op: the cog goes for the other player) and `-sprite.png`,
+    replacing the 2026-12-21 ones; `2026-12-22_world-hidden-grotto.png`, replacing the 2026-12-08 one.
+  - Also new: `2026-12-22_weapon-amber-hammer.gif` / `.png`, `2026-12-22_secrets-well-preserved.gif`,
+    `2026-12-22_world-falling-stalactites.gif`, `2026-12-22_mecharmy-alarmobo-smaller.png` and `2026-12-22_secrets-ruins-spring.png`.
+- Balance: `docs/balance/weapons.csv` (Amber Hammer), `hazards.csv` (falling stalactite, Fundamental Spring), `research.csv`
+  (Well Preserved), `bosses.csv` (Horacio). Not tested in game.
+
+## 0.61.1 (2026-12-21)
+
+Fine-tuning of 0.61.0 (user: "ok needs fine tunning: horacio death animation needs to be a bit faster. broker walk animation
+is currently backwards, feeling visualy disruptive. also the suiticase should be in his other hand not the back hand (also his
+arms does not seem correctly positioned and arealmost on his backl). Add new talking balloons sunny interactions beetween the
+mod town npcs and other town npcs").
+
+- **Horacio's death** is faster: 190 ticks, 3.2 s (was 4 s). His collapse takes 110 ticks (was 148) and the soul's rise 80
+  (was 92), over the same 18 frames; the thuds, the camera lock and the finishing strike follow the new timings.
+- **The Broker**:
+  - His **walk** no longer runs backwards. Each foot used to lift while it swung back; now it lifts as it swings forward.
+  - His **arms** hang at the two sides of his jacket (both used to hang at his back), and the **briefcase** is in his front
+    hand (it was in the back one). His jump, sitting, gesture and throw poses were redrawn to match.
+- **Townsfolk chats** ("talking balloons": vanilla's emote bubbles, taken to be the funny interactions the user asked for).
+  When townsfolk stop to talk, our townsfolk and vanilla's now react to each other with their own emotes. The game still
+  picks at random, so vanilla's usual topics come up too:
+  - **The Broker** talks stonks to everyone, fears the Arms Dealer's silver bullets, loves the Tax Collector, winks at the
+    Merchant over gold, scowls at the Nurse (she wants a blood sample) and flees from her, eyes the Last Ghedalari's gold and
+    is confused by the Dryad. On a full-moon night he shows the full moon.
+  - **The others about him**: the Arms Dealer laughs and waves a silver bullet, the Tax Collector and the Merchant talk
+    money, the Nurse asks for that blood sample, the town dog growls and the town cat runs. Under a full moon, everyone is
+    afraid of him.
+  - **The Last Ghedalari** loves the Witch Doctor's masks and the Dryad's trees, and scowls at the Arms Dealer's guns and at
+    the Broker eyeing his gold. Everyone but the Witch Doctor and the Dryad is confused by him: nobody speaks Ghedalari.
+  - **Four new emotes**:
+    - The Broker's face: others show it when they talk about him.
+    - Stonks: a green chart jumping up off a pile of gold. It still rises when the game mirrors the bubble.
+    - A silver bullet.
+    - A full moon.
+  - All four are in the emote menu, with chat commands: `/broker`, `/stonks`, `/silverbullet`, `/fullmoon` (pt-BR:
+    `/corretor`, `/lucros`, `/balaprata`, `/luacheia`).
+- Proofs, rendered again: `docs/media/2026-12-21_boss-horacio-cinematics.gif` and `2026-12-21_town-broker.gif` / `.png`.
+  New: `2026-12-21_town-emote-chats.gif`. Balance: `docs/balance/bosses.csv` (Horacio's death length). Not tested in game.
+
+## 0.61.0 (2026-12-21)
+
+- **Horacio's animations** (user: "add more frames to horacio death animation so it is more seamless (follow the current design
+  deatils). Also to his slam animation as it has to feel more impactfull instead of feeling like he is casualy puting the
+  player down. His walk/running animation should also be a bit slower (just the animation not the speed, so he feels a bit
+  heavier and not cartoonishly fast walking)"):
+  - The **slam** now winds up: he arches back and swings the held player behind his hood, brings them down in two smeared
+    frames, and buries his fists at his feet in a deep crouch. The impact frame holds for a 10-tick hit-stop, then the hit
+    shakes back up through him. The camera punch is stronger and chips of the floor fly. The grab slam's hit lands 27 ticks
+    into the slam (was 17); the finishing slam of the dash punches and his landings use the same impact.
+  - The **run** is a heavier jog: 8 frames with longer strides, so his legs move 36% slower at the same 4.6 px a tick, and
+    the planted feet don't slide. He only ever runs in game; the 8 walk frames in his sheet are unused.
+  - The **death** has 18 frames (was 8): a recoil from the killing blow, the stagger easing into the reel, the knees
+    buckling before he kneels, the flame guttering out, the topple, and the heap landing while its loose armour settles.
+    Its 4 s length, camera lock and rising soul are unchanged.
+  - His sheets now use 100 px cells, 10 to a row, so all 95 frames still fit in one 2018 x 2018 px texture. The generator
+    stops with an error instead of cropping a pixel. Every sequence passes `check_flicker` at 0.00%.
+- **The Hidden Grotto's Fundamental Stone** (user: "make so the groto fundamental stone does not requires a sacrifice anymore,
+  it should only require a thruffle worm now"): it wakes when a Truffle Worm is dropped beside it, instead of any pet item.
+  Its inscription now reads "one worm to the stone", with a new Ghedalari word: a worm under a glowing mushroom cap.
+- **Werewolf of Wallstreet** (user: "add a new node to the economic node chain after free market called "werewolf of
+  wallstreet" that should cost 1 paltinum coin and unlocks a new town NPC"): a new economy research node after Free Market,
+  for 1 platinum coin. Once anyone in the world has it, **the Broker** can move in: a werewolf in a grey suit and red tie
+  with a briefcase (vanilla's Werewolf head on a townsperson; he throws gold coins at danger, and has a shimmered form).
+  - His **Investments** button opens a window under the inventory. Put any amount of coins in its slot, or shift-click
+    coins, to invest them. Every 3 in-game days, 10% of the invested sum goes straight into your piggy bank; a payment
+    that finds the piggy bank full waits until there is room.
+  - **Withdraw** takes everything out for 90%, after a second press to confirm, into the piggy bank (the inventory if the
+    bank is full). The fund belongs to the character and is saved with it.
+  - Palette: a Wolf ramp (vanilla's Werewolf fur).
+- Proofs: `docs/media/2026-12-21_boss-horacio-sprite.png`, `-cogs.gif`, `-attacks.gif` and `-cinematics.gif` (the outdated
+  2026-12-18 ones were deleted), `2026-12-21_town-broker.gif` / `.png` and `2026-12-21_secrets-grotto-truffle-worm.png`.
+  Balance rows: `docs/balance/economy.csv` (BrokerFund), `research.csv` (WerewolfOfWallstreet), `bosses.csv` (Horacio's
+  timings). Not tested in game.
+
 ## 0.60.0 (2026-12-20)
 
 - **Hypercritical** converts a player's crit chance above 100% into a chance for a stronger crit with a gleaming red damage number.
@@ -28,7 +851,7 @@ version of our mod so we keep traceability for updates"). Balance rows: `docs/ba
 
 - **Steam Dash** dodges toward the cursor in any direction. The key and horizontal double-tap both use cursor aim.
   A level dash in midair no longer refills wing or rocket-boot flight time.
-  The current replay is `docs/media/2026-12-18_mechanist-steam-dash.gif`.
+  The replay went with the dash in 0.71.0.
 
 ## 0.58.2 (2026-12-18)
 

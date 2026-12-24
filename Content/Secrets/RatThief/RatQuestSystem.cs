@@ -21,8 +21,9 @@ namespace Cogpunk.Content.Secrets.RatThief
 {
 	/// <summary>
 	/// Cogpunk's first secret quest chain (0.29.0, user, 2026-12-08: "add the first secret quest chain for our mod, one part on pre
-	/// hardmode, and last part on hardmode"). Part one, <b>Loot Stolen</b>; part two, <b>The Rat King</b>, is a later update's (it
-	/// is unlocked here, <see cref="RatKingUnlocked"/>, and finds the rat's <see cref="Stash"/> waiting).
+	/// hardmode, and last part on hardmode"). Part one, <b>Loot Stolen</b>; part two, <b>The King</b> (0.67.0), is the Rat Fever's
+	/// (<see cref="RatFever.RatFeverInvasion"/>): it is unlocked here, <see cref="RatKingUnlocked"/>, and its king gives back what is in
+	/// the rat's <see cref="Stash"/>.
 	/// <list type="bullet">
 	/// <item><b>The note</b> ("the player has to find a rat note inside a dungeon chest and use it ... only one chest on the world
 	/// can spawn a rat note and the chest that has it cant have any other item just the note, it also has to be a normal locked
@@ -158,7 +159,7 @@ namespace Cogpunk.Content.Secrets.RatThief
 		/// name (worldgen chests have none), one of the Dungeon's chest items still in it, and nothing that must not be lost (the
 		/// Shadow Key vanilla guarantees in one of these chests, another mod's items; Cogpunk's own Bag of Cogs may go).</summary>
 		internal static bool IsNoteCandidate(Chest chest) {
-			if (chest?.item == null || !string.IsNullOrEmpty(chest.name) || !BagOfCogsChests.IsLockedGold(chest.x, chest.y)
+			if (chest?.item == null || !string.IsNullOrEmpty(chest.name) || !DungeonChests.IsLockedGold(chest.x, chest.y)
 				|| !TileSafety.TryGetTile(chest.x, chest.y, out Tile tile, TileSafety.EditMargin)
 				|| tile.WallType >= Main.wallDungeon.Length || !Main.wallDungeon[tile.WallType]) {
 				return false;
@@ -181,7 +182,7 @@ namespace Cogpunk.Content.Secrets.RatThief
 			return loot;
 		}
 
-		/// <summary>Whether <paramref name="chest"/> holds the Rat Note (other chest passes leave it alone: <c>BagOfCogsChests</c>).</summary>
+		/// <summary>Whether <paramref name="chest"/> holds the Rat Note (other chest passes leave it alone: <c>DungeonChests</c>).</summary>
 		public static bool HoldsNote(Chest chest) {
 			if (chest?.item == null) {
 				return false;
@@ -305,6 +306,24 @@ namespace Cogpunk.Content.Secrets.RatThief
 			cooldown = CooldownTicks;
 			lure = 0;
 			baitChest = -1;
+		}
+
+		/// <summary>Server or singleplayer (0.67.0): the Rat King is dead: everything the thief carried off drops where he fell, each stack as
+		/// it was taken. What finds no free item slot stays in the stash.</summary>
+		internal static void ReturnStash(NPC king) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || king == null || stash.Count == 0) {
+				return;
+			}
+			bool any = false;
+			for (int k = stash.Count - 1; k >= 0; k--) {
+				if (stash[k] == null || stash[k].IsAir || SafeSpawn.TryNewItem(king.GetSource_Loot(), king.Hitbox, stash[k], out _)) {
+					any |= stash[k] != null && !stash[k].IsAir;
+					stash.RemoveAt(k);
+				}
+			}
+			if (any) {
+				Announce("Mods.Cogpunk.Secrets.RatThief.StashBack", "");
+			}
 		}
 
 		private static void SyncWorld() {

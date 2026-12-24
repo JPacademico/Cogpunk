@@ -163,19 +163,20 @@ namespace Cogpunk.Core.Templates
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
 			bool dummy = NPC.IsABestiaryIconDummy;
 			float scale = dummy ? NPC.scale : 1f;
-			Vector2 anchor = DrawAnchor - screenPos + new Vector2(0f, NPC.gfxOffY);
+			int frame = dummy ? 0 : Frame;
+			int sink = GroundContact.Sink(Type, frame);          // the frame's feet 2 px into the ground (0.63.1)
+			Vector2 anchor = DrawAnchor - screenPos + new Vector2(0f, NPC.gfxOffY + sink);
 			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));
 			bool flip = NPC.spriteDirection == 1;              // the art faces left
 			Color light = NPC.GetAlpha(drawColor);
-			int frame = dummy ? 0 : Frame;
 			Texture2D middle = TextureAssets.Npc[Type].Value;
 			int buried = dummy ? 0 : Math.Max(0, Buried);
 			DepthLayers.DrawWalker(spriteBatch, FarSheet?.Value, middle, NearSheet?.Value, frame, CellWidth, CellHeight,
-				CellPadding, OriginX, OriginY, anchor, light, flip, dummy ? 0f : MaxParallax, scale, Columns, buried);
+				CellPadding, OriginX, OriginY, anchor, light, flip, dummy ? 0f : MaxParallax, scale, Columns, buried, sink);
 			float glow = GlowStrength;
 			if (glow > 0f && GlowSheet?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, GlowSheet.Value, frame, Columns, CellWidth, CellHeight, CellPadding, OriginX, OriginY,
-					anchor, buried, Color.White * glow * NPC.Opacity, flip, scale);
+					anchor, buried, Color.White * glow * NPC.Opacity, flip, scale, sink);
 			}
 			DrawExtras(spriteBatch, anchor, light, flip, scale, dummy);
 			return false;

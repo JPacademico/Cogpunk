@@ -110,9 +110,9 @@ namespace Cogpunk.Content.Elites
 			if (Main.netMode == NetmodeID.MultiplayerClient || source is EliteBatSource || source is EliteEscortSource) {
 				return;
 			}
-			if (source is EliteSplitSource split) {
-				if (split.Tier != EliteTier.None && IsHostileBody(npc)) {
-					Promote(npc, split.Tier);
+			if (source is EliteRankSource ranked) {
+				if (ranked.Tier != EliteTier.None && IsHostileBody(npc)) {
+					Promote(npc, ranked.Tier);
 				}
 				return;
 			}
@@ -120,7 +120,9 @@ namespace Cogpunk.Content.Elites
 				|| (source is EntitySource_Parent { Entity: NPC } && npc.aiStyle == NPCAIStyleID.Worm)) {
 				return;
 			}
-			EliteTier natural = NaturalTier(Main.rand.Next(NaturalRollSize), NPC.downedBoss3, Main.hardMode);
+			// 0.63.0: by a Cursed Candle the roll's odds multiply (the rank bands keep their order: the die is smaller)
+			int size = CursedCandle.NearCandle(npc) ? NaturalRollSize / CursedCandle.EliteChanceMultiplier : NaturalRollSize;
+			EliteTier natural = NaturalTier(Main.rand.Next(size), NPC.downedBoss3, Main.hardMode);
 			if (natural != EliteTier.None) {
 				Promote(npc, natural);
 			}

@@ -138,6 +138,7 @@ MUST:
 11. **Artifacts (user, 2026-11-26: "Artifacts should not be bound by normal balancing metrics, being able to be up to 80% better than other itens on its category"):** an artifact (`Content/Artifacts`: once per world, the artifact tag) may sit up to **+80%** over the same-tier anchor of its category (weapons: effective DPS; accessories and armor: their bonuses' worth); its CSV row says `ARTIFACT` in `archetype` and the % in `delta_pct`. First: the Jade Cursed Glaives (2026-11-26).
 12. **Cut explosives explode (user, 2026-12-08: "if a projectile is explosive than destroying with any weapon skill still explodes it and deals damage (so the skill isnt too strong)"):** every weapon skill that destroys enemy projectiles cuts them through `Content/Mechanist/SkillCut` (`GunbladeSlash` does: the Bandit's Dream's and the Hellsparkler's slashes). A cut explosive blows up where it was cut with its full damage, and the blast always reaches the cutter; an explosion itself is never cut. A new Cogpunk hostile explosive implements `ICutDetonation` (its own blow-up) and its blast `IBlastProjectile`.
 13. **Either ore (user, 2026-12-08: "Verify if theres other recipes require only one specifique ore and add the counterpart option"):** a recipe never names one ore or bar of a pair (Copper/Tin, Iron/Lead, Silver/Tungsten, Gold/Platinum, Demonite/Crimtane, Cobalt/Palladium, Mythril/Orichalcum, Adamantite/Titanium): use `Core/Systems/VanillaRecipeGroups` (Copper, Silver, Gold, Cobalt, Mythril, Adamantite), `RecipeGroupID.IronBar`, or `AltarRecipes.EvilBar` for Demonite/Crimtane.
+14. **Grab attacks (user, 2026-12-24: "attacks like the trashtr0m suck and spit and horacio grab slam should be called "grab attacks" and they render the boss invencible during the animation, they should also deal more damage than normal attacks"):** an attack that takes hold of a player overrides `BossNPC.Grabbing` (true from the catch to the end of its animation, from synced state: the base makes the boss untouchable and gives it `GrabSheen` to draw), deals `GrabAttack.Damage(its hardest normal hit)` (x1.5) and strikes with `GrabAttack.Strike` on the held player's own client (undodgeable, so no parry either). The reach before it (a suction, a leap) can miss: the boss stays vulnerable there and it is telegraphed like any other attack.
 
 | Tier | Gate (already beaten) | Example anchors (pick the same class or role) | Boss anchor | Initial TTK target |
 |---|---|---|---|---|
@@ -210,8 +211,10 @@ MUST:
 20. **The 2x rule holds for every solid sprite** (verified 2026-11-23: Calamity's bosses, items, projectiles, tiles and UI are all strict 2x exports; so are Thorium's and Lunar Veil's). No 1x detail on a sprite, whatever a big mod seems to do: its 1x pixels are effect textures (rule 21).
 21. **Effects (glow, bloom, trails, smoke, particles)**: glow and bloom textures may be 1x gradients, opaque on black, drawn with additive blending (black adds nothing; Calamity's bloom set works this way). Translucency by semi-transparent pixels only for a translucent material (jelly, glass) and only on it. Batch effects by blend state (never Begin/End per particle), pool them (fixed capacity, no allocation per tick), and prefer a pixelated pass for soft curves: draw into a half-size render target, then back at 2x with point sampling, so the effect sits on the sprites' 2x2 grid (Calamity's `PrimitivePixelationSystem`; vanilla 1.4.4's `VertexStrip` for trails).
 22. **Animation quality**: ease in and out (never linear), anticipation before a big move and follow-through after it, rotating parts at most about 25 degrees a frame (more in-betweens otherwise; vanilla's Demon beats in 5 drawn in-betweens), seamless loops (the last frame next to the first on the proof sheet), small motion stays small. "4 great frames beat 12 mediocre ones": add frames only where the motion needs them.
+23. **Ground contact (user, 2026-12-22: "verify if the mod sprites are properly toutching the ground and not have that "floaty" feel (for the ground fixed or waling sprites)")**: every planted frame of a walker (NPC with gravity, walking minion, pet or sentry) ends **2 px under its hitbox**, vanilla's bite (every vanilla walker sheet, decompiled `Main.DrawNPCDirect`); a ground-standing object tile's bottom row ends on the block's top edge or 2 px into it. `python -P tools/check_grounding.py` must exit 0; after drawing or redrawing a walker run it with `--write` (it regenerates `Content/Visuals/GroundContactData.cs`, the px per frame; §3.29). A new walker's draw adds `GroundContact.Sink` (§3.29).
+24. **Armor walks like Terraria's (user, 2026-12-24: "update our mod armors walking animations so they match base terraria armor walk animations quality (robes should be compared with robes) and dont feel disruptive")**: legs, sleeves and robe skirts are painted through `art/templates/walkkit.py` (which leg, part and light each pixel of every frame is), never shaded anew from each frame's outline. `python -P tools/check_armor_walk.py` must exit 0: it measures how much a sheet jumps, crawls and pumps through the 14 walk frames against the steadiest three quarters of vanilla's own (§3.37).
 
-Verify: `python -P tools/check_sprite.py <png...> --palette art/palettes/cogpunk.gpl --max-colors <cap>` must exit 0, for generated animations `tools/check_flicker.py` (rule 17), and for detailed mobs `tools/check_detail.py` (rule 18). Then check a 2× preview over dark and light backgrounds. For animated sprites, also make the D5 GIF.
+Verify: `python -P tools/check_sprite.py <png...> --palette art/palettes/cogpunk.gpl --max-colors <cap>` must exit 0, for generated animations `tools/check_flicker.py` (rule 17), for detailed mobs `tools/check_detail.py` (rule 18), and for armor `tools/check_armor_walk.py` (rule 24). Then check a 2× preview over dark and light backgrounds. For animated sprites, also make the D5 GIF.
 
 ### D5: Visual proof (GIF)
 
@@ -281,7 +284,7 @@ Simulation scripts are throwaway unless reusable. Reusable ones go in `tools/sim
 
 The structure was chosen after comparing Calamity (type-based, 60+ top-level folders), Starlight River (`Core/` + type-based `Content/`) and Spirit Reforged (feature-based `Content/<Feature>/`):
 
-- **`Core/`** is the engine, with no player-facing content. It contains `Networking/` (`CogpunkPacket`, `PacketRegistry`), `Safety/` (`SafeSpawn`, `SafeLog`, `TileSafety`, `MathSafety`, `SpawnBudgetSystem`), `Templates/` (abstract bases, `StateMachineNPC`, `BossNPC`, `GridWalkerNPC`, `TextureFallback`), `Systems/` (`WorldFlagSystem`, `CrossMod`, `NPCHaste`, `SlowMotion`), `Events/` (`CogpunkInvasion` and its director, spawn rules, progress bar; see §3.9), `WorldGeneration/` (`SafeGenPass`, `GenPassUtils`), `Visuals/` (`AnimatedEquip`, `DepthLayers`, `CinematicCamera`), `UI/` (`BiomeTitleSystem`, `BossTitleSystem`), `Hooks/` (`SceneOverlayRegistry`: the one reflection touch; `SlowMotionHooks`: the `On_` detours behind `SlowMotion`; see §3.8) and `Configs/`. When a new cross-cutting mechanic is needed (UI framework, particles, primitives), add `Core/<Area>/`.
+- **`Core/`** is the engine, with no player-facing content. It contains `Networking/` (`CogpunkPacket`, `PacketRegistry`), `Safety/` (`SafeSpawn`, `SafeLog`, `TileSafety`, `MathSafety`, `SpawnBudgetSystem`), `Templates/` (abstract bases, `StateMachineNPC`, `BossNPC`, `GridWalkerNPC`, `TextureFallback`), `Systems/` (`WorldFlagSystem`, `CrossMod`, `NPCHaste`, `SlowMotion`), `Events/` (`CogpunkInvasion` and its director, spawn rules, progress bar; see §3.9), `WorldGeneration/` (`SafeGenPass`, `GenPassUtils`), `Visuals/` (`AnimatedEquip`, `DepthLayers`, `CinematicCamera`, `FrameBurst`), `UI/` (`BiomeTitleSystem`, `BossTitleSystem`), `Hooks/` (`SceneOverlayRegistry`: the one reflection touch; `SlowMotionHooks`: the `On_` detours behind `SlowMotion`; see §3.8) and `Configs/`. When a new cross-cutting mechanic is needed (UI framework, particles, primitives), add `Core/<Area>/`.
 - **`Content/<Slice>/`** holds one folder per cohesive piece of content: a biome (`Content/Foundry/`), a boss (`Content/Bosses/Boilerheart/`), the class (`Content/Mechanist/`), a shared material set (`Content/Materials/`). Inside a slice, use type subfolders as needed: `Items/`, `Tiles/`, `Walls/`, `NPCs/`, `Projectiles/`, `Buffs/`, `Biome/`, `WorldGen/`, `Gores/`, plus the slice's own `ModSystem`/`ModPlayer` at its root. A slice must not depend on another slice's internals. Shared code moves to `Core/`.
 - **`Assets/`** holds only shared assets (placeholder, shared effects, sounds, music). A content texture sits next to its `.cs`.
 - A tiny boilerplate companion class may share a file with its main class (a placed tile and its item). Two or more companions means split the file.
@@ -302,7 +305,7 @@ The structure was chosen after comparing Calamity (type-based, 60+ top-level fol
 - **Every Mechanist weapon inherits `MechanistWeapon`**, sets `SteamCost`, and overrides `CanUseMechanist` (never `CanUseItem`, which is sealed). It pays in `UseItem` (once per use, decompiled `Player.ApplyItemTime`) and adds the "Uses N steam" tooltip line. Using one without enough steam **overheats** the player (`Overheat` buff mirrors `SteamPlayer.Overheated`): `noItems`, forced movement in `SteamPlayer.SetControls`, until the tank is full. A weapon that costs more than the whole tank (no gear) can't be used and doesn't overheat (`SteamPlayer.NoteNoTank`: a click and a "No steam tank!" hint, at most once a second; a red tooltip line).
 - The gauge (`SteamGaugeSystem`, client-only) draws left of the hearts (`Main.screenWidth - 300`), hover shows the numbers; it only shows while steam matters (Mechanist weapon held, Mechanist gear, a tank that isn't full, an overheat).
 - A *Vent* keybind, if added later, is a `ModKeybind` handled in `ProcessTriggers` (owner only), and its world effect is an **owner-spawned projectile**, not a direct NPC hit.
-- **Permanent steam and the steam dash** (2026-10-28): the `CogpunkerManual` (Jaeger drop, once per character, saved by `SteamDashPlayer` as `CogpunkerManual`) adds +20 through `SteamPlayer.SteamMaxInnate` (re-added every tick in `PostUpdateEquips`; it alone doesn't keep the gauge up) and teaches the dash: `SteamDashSystem.Keybind` (default F) or a vanilla-style double tap when no other dash is equipped; since 0.40.0 (user: "the steam dash should now dont cost steam but have a cooldown of 5 seconds. make so it gives i frames and can go through projectiles and enemies (the eye frames end before the ending of the dash, so it isnt broken)") it is free with a 5 s cooldown (`CooldownTicks`), and for its first `IFrameTicks` (8) of its 12 ticks `CanBeHitByNPC` and `CanBeHitByProjectile` are false (contact and hostile projectiles are checked on the hit player's client, so it needs no sync), so it passes through bodies and shots; a body met in its last ticks hits and ends the dash (`OnHitByNPC`) so the knockback lands; still refused while overheated (it was 15, then 5 steam, a 4 s cooldown and projectile-only grace before). The research node keeps its +5 steam. Proof: `tools/sim/steam_dash_sim.py`. Looks: `armorEffectDrawShadowEOCShield` in `FrameEffects` (vanilla resets it in `PlayerFrame` just before), steam dust; a `SteamDashPacket` tells other clients to replay them.
+- **Permanent steam and the parry** (the steam dash until 0.71.0): the Jaeger's node (`ResearchNodes.Parry`, saved as `SteamDash` before; `ResearchPlayer.LoadData` renames it) adds +5 through `SteamPlayer.SteamMaxInnate` (re-added every tick in `PostUpdateEquips`; it alone doesn't keep the gauge up) and teaches the parry (`Content/Mechanist/Parry/`, §3.37). `ParryPlayer` keeps the old save slot (`[LegacyName("SteamDashPlayer")]`: the flag of characters that read the Cogpunker Manual of 2026-10-28). The Metal Wrench's older parry (`IParryWeapon`) is a weapon's right click, for a weapon to come.
 - **Steam paid in mana, mana in steam** (the Serene Tear, 2026-11-12): with `SteamAsMana`, `CanPayAttack` lets mana pay a steam cost the tank can't, at `SteamPlayer.ManaPerSteam` (2) a steam through vanilla's item-less `Player.CheckMana(int)` (no mana hook: no loop with the steam-pays-mana hook); `Spend` remembers how a use was paid, `SteamForUse` halves a mana-paid use for the steam-counting bonuses (the Spring Gloves); `NoteAttack` also holds vanilla's `manaRegenDelay` and `OnConsumeMana` holds the steam refill, so neither refills while either is spent.
 - **Mechanist reforges** (2026-11-12, `MechanistPrefix`): twelve `ModPrefix`es in the universal weapon category whose `CanRoll` is Mechanist weapons only, so they roll beside the 14 universal ones as the magic set rolls for spells (decompiled `PrefixLoader.Roll`); vanilla's magic set line for line with steam in mana's place (`docs/balance/prefixes.csv`). `Apply` sets `MechanistWeapon.PrefixSteamMultiplier`; every payment, check and tooltip asks `MechanistWeapon.ItemSteamCost(player)` (prefix and Combinator cost applied, vanilla's mana rounding), never `SteamCost` directly. pt-BR prefix names are masculine in parentheses: vanilla puts a "(...)" prefix after the name (decompiled `Item.AffixName`).
 - **Rocket Boots on steam** (2026-11-12, `SteamRocketPlayer`): only `Player.rocketBoots == 1` (the Rocket Boots item; vanilla's last-equipped boots win). `PostUpdateRunSpeeds` runs just before vanilla's jump/wing/rocket code and keeps `rocketTime` full while the tank can pay the next 0.1 s (empty otherwise); `PreUpdateMovement` runs just after and pays 2 steam a 6-tick window of thrust (`rocketFrame`) or of the boots' wing-time bonus above `wingTimeMax`, cutting it when the tank is dry.
@@ -433,7 +436,7 @@ public class Boilerheart : StateMachineNPC
 - **Replacing a vanilla region** (the Junkyard replaces the left beach/ocean): insert one late `SafeGenPass` after "Micro Biomes" (Calamity's Sulphurous Sea uses the same slot), rebuild the whole strip (`GenVars.leftBeachEnd` = 300–380 tiles on every world size), unregister `Main.chest`/`Main.sign` entries inside it first. **Keep vanilla's big structures out instead of shrinking around them** (2026-10-22): right after "Reset" mirror a left Dungeon to the right (`JunkyardLayoutPass`: every side-dependent pick is made in Reset, mirroring uses no RNG), right after "Terrain" claim the footprint with `GenVars.structures.AddProtectedStructure` so every `CanPlace`-aware structure stays out (`JunkyardReservePass`), and swap the vanilla "Shimmer" pass for a capped wrapper that places it past the footprint and falls back to vanilla (`ShimmerPlacementPass`, via `GenPassUtils.Replace`); `ShimmerMakeBiome` and the Dungeon never ask the structure map. After reserving, `CanPlace` always fails inside your own area, so the region's last safety net scans tiles (dungeon/temple brick and walls, Shimmer liquid) instead. No custom liquids in 1.4.4 (no ModLiquid; liquid arrays are sized `LiquidID.Count` = 4). **A biome liquid is vanilla water restyled the Calamity way** (2026-10-23, Sulphurous Sea pattern): `ModBiome.WaterStyle` returns a `ModWaterStyle` (client-only; textures: water 48x1360 = 16 frames of 80 px + the calm surface strip at y 1280, `_Block` 306x16, `_Slope` 72x16; waterfall 512x40; droplet gore 18x300; from `art/junkyard/make_tar_art.py`), and a `ModPlayer` applies the liquid's effect while `Player.wet` inside the biome (see `Content/Junkyard/Tar/`). Vanilla draws water opaque in a background pass and at 60% in front of entities, so keep the texture opaque. Only for something that must not behave like water, fall back to non-solid tiles drawn by a vanilla `Overlay` at `RenderLayers.Entities` (register/unregister through `Core/Hooks/SceneOverlayRegistry`). Store the region as rectangles in a `ModSystem` (saved by name, sent in `NetSend`) and test them in `IsBiomeActive`: O(1), no tile counting.
 - **Built structures from text blueprints** (Old Brass Town, 2026-11-03, `Content/OldBrassTown/Generation/`): draw each building as ASCII rows (`OldBrassTownBlueprints`, legend in its doc), write blocks and walls straight into the tiles, queue the furniture and place it afterwards with `WorldGen.PlaceObject` (anchored at the tile's `TileObjectData` origin: tables/pianos bottom-middle, chests/kegs bottom-left, chairs bottom with `direction` for the facing, hanging lanterns top) and `PlaceChest`, standing pieces first, then what stands on them (mugs on tables), then lanterns and torches; `RangeFrame` the area at the end (vanilla's `Item.NewItem` returns early while `WorldGen.gen`, so furniture a carve cut through just vanishes). A region carved inside another biome (the desert hive) can't use `CanPlace` either (`DesertBiome.Place` claims its whole area), so it scans for forbidden tiles like the Junkyard; anything it digs *outside* its cleared footprint (tunnels) stops at liquid and at frame-important or `GeneralPlacementTiles`-false tiles, so no chest loses its tile. Mark your own generated blocks `GeneralPlacementTiles` false. `tools/sim/old_brass_town_sim.py` checks the blueprints (`--check`), replays the pass and renders it, and `--sweep N` generates N seeds per world size to prove every building fits.
 - **Building over a vanilla feature** (the Fundamental Ruins over a spider nest, 2026-11-10b, `Content/Secrets/Generation/FundamentalRuinsPass`; a fixed 224x120 map since 2026-11-11b, centred on the nest, with random spots and a bounded sweep of the caverns as fallbacks): run after "Final Cleanup"; find the feature by its wall (Spider Wall, `WallID.SpiderUnsafe`), flood-fill each once with a cap; pick with `WorldGen.genRand`; `GenVars.structures.CanPlace(rect, allTrue, pad)` checks only the protected structures (the default tile set refuses pots and cobwebs, which every nest has), plus your own forbidden blocks (dungeon, temple, hive, shimmer); clear objects cell by cell (no `KillTile`: no drops, no chained framing; chests out of `Main.chest` too); fall back to open caverns so it always generates. (Its 2026-11-10b forcefield of solid see-through tiles was replaced on 2026-11-11 by a drawn shield and an unbreakable arena: see **Visual-only gates** and **Unbreakable blocks** below. Generation that must not be cut through fills the footprint solid first and carves its passages, so no old cave opens a way round them.)
-- **Unbreakable world objects** (the Fundamental Stones, 2026-11-10, `Content/Secrets/`): a frame-important multi-tile with no anchors (`AnchorData.Empty`), written whole by world generation (`FundamentalStones.TryPlace`: refuses a spot with anything but loose cuttable plants in it), `TileFrame` returning false (never reframed or broken by neighbours), `CanKillTile`/`CanExplode`/`CanReplace` false, lava/water death off, `CanBeClearedDuringGeneration` false and the `Prevents*IfOnTopOfIt` sets so the block under it stays; read with `RightClick` (local UI drawn in world space, the runes as pixel-art glyphs: the fonts can't draw them). Old Brass Town is shown to players as **Westworld** since 2026-11-10 (localization only; the code and saves keep `OldBrassTown`).
+- **Unbreakable world objects** (the Fundamental Stones, 2026-11-10, `Content/Secrets/`): a frame-important multi-tile with no anchors (`AnchorData.Empty`), written whole by world generation (`FundamentalStones.TryPlace`: refuses a spot with anything but loose cuttable plants in it), `TileFrame` returning false (never reframed or broken by neighbours), `CanKillTile`/`CanExplode`/`CanReplace` false, lava/water death off, `CanBeClearedDuringGeneration` false and `UnbreakableGround.Register(Type)` so the block under it stays (since 0.63.1, §3.29); read with `RightClick` (local UI drawn in world space, the runes as pixel-art glyphs: the fonts can't draw them). Old Brass Town is shown to players as **Westworld** since 2026-11-10 (localization only; the code and saves keep `OldBrassTown`).
 - **Unbreakable blocks** (the Fundamental Ruins' Ancient Brick, 2026-11-11): `CanKillTile` false (vanilla's actuators ask `WorldGen.CanKillTile` too, decompiled `Wiring.DeActive`), `CanExplode`, `CanReplace` and `Slope` false, `TileID.Sets.CanBeClearedDuringGeneration` false. Generation that carves near them tests the tile first (the ruins' `Brick`/`Open`), so a later passage never overwrites them.
 - **Visual-only gates over a world object** (the Fundamental Stones' shields, 2026-11-11): no tile and no wall. The object's top-left tile calls `Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomNonSolid)` in `DrawEffects`; `SpecialDraw` then draws the effect after the tiles, in screen space (no `offScreenRange`), with `new Color(255, 255, 255, 0) * opacity` (additive in vanilla's premultiplied batch). The gate is a world flag synced with the world data (`NPC.SetEventFlagCleared` sends `WorldData`), so it falls on every client at once; a one-shot break effect remembers per client whether it saw the gate up (an `sbyte[]` reset in `ClearWorld`), and the object's `MouseOver`/`RightClick` read the same flag.
 - **A world object on a townsperson's wall** (the wanted poster, 0.16.0, `Content/Secrets/Wanted`): the server picks a housed townsperson (`!homeless`, `homeTileX/Y`), scans a fixed box round the home tile for a 2x2 of empty, liquid-free tiles over `Main.wallHouse` walls with a floor 2-6 tiles below (a reservoir pick), writes the frame-important tiles itself (no anchors, `TileFrame` false: the Fundamental Stones' rules) and sends a tile square; a `GlobalWall` keeps the wall behind it (`KillWall` fail, `CanExplode` false). A click asks the server (`WantedPosterPacket`: that tile is the poster's top-left, the sender alive within reach), which clears only those tiles and sets the world flag. A marker over it is a special point drawn after the tiles.
@@ -678,12 +681,13 @@ When the user hands over a sprite ("just resize to match terraria but keep the d
 
 ### 3.22 The 0.44.0 batch's systems (2026-12-15)
 
-- **A boss from the user's design at another size** (Bezorro, `art/bosses/bezorro/make_bezorro_art.py`; user: "use the exact
+- **A boss from the user's design at another size** (Bezorro until 0.70.0, `art/bosses/bezorro/previous/make_bezorro_art_0-55-2.py`; now a jointed
+  model, 3.36; user: "use the exact
   model/sprite i provided as the base sprite" and "1.5x player size"): the reference was 54 x 87 cells, twice the size asked, so
   its cells were halved by hand (`BASE_RUNS`, read block by block off the reference under a 2 x 2 grid). Majority and point
   sampling both shredded its one-cell outlines, so a 2x reduction of outlined art needs that hand pass. Its own colours went into
   `cogpunk.gpl` (the Bezorro ramps).
-  - Poses move the model's parts: a mask function cuts head, shell, torso, sheathed arm and the two legs. `shear` swings a leg from
+  - Poses moved the sprite's parts: a mask function cuts head, shell, torso, sheathed arm and the two legs. `shear` swings a leg from
     the hip. `rotsprite` (scale2x three times, turn, sample back) lifts the shell and lays the kneeling shin, and only the
     generator turns anything. What the reference shows only in part (the drawn katana, the forearm) is drawn in its colours as clean
     pixel lines at any angle (`katana`, `arm`), on an "armless" base (`ARMLESS_RUNS`: what the sheathed arm hid).
@@ -797,6 +801,421 @@ When the user hands over a sprite ("just resize to match terraria but keep the d
   each enemy's own banner by exact name.
 - **Hostile projectiles pass the player they hit**: vanilla spends `penetrate` only for a few hostile types (decompiled
   `Projectile.Damage`). An arrow that should vanish on a hit has to do it itself; the Cultist Arrow keeps vanilla's behaviour.
+
+### 3.26 The 0.61.x batches' systems (2026-12-21)
+
+- **A townsperson with a window** (the Broker, `Content/Town/Broker*.cs`): his chat button opens it the way the Goblin
+  Tinkerer opens the reforge slot (decompiled `Main.GUIChatDrawInner`: `playerInventory = true`, `npcChatText = ""` hides the
+  dialogue box, `talkNPC` kept). Draw it in an interface layer after "Vanilla: Inventory" in UI scale, in vanilla's own panel
+  (`Utils.DrawInvBG`: `Inventory_Back13` nine-sliced and tinted), and close it when the inventory closes, `talkNPC` changes, a
+  chest opens or he is gone. Make its text again only when the numbers change (D1). Shift-click into it goes through
+  `ModPlayer.ShiftClickSlot`/`HoverSlot` (the Combinator's way). Coins show as item tags (`[i/s5:74]`), which the dialogue
+  box, the chat and `ChatManager.DrawColorCodedStringWithShadow` all draw; mood lines that start with `{NPCName}` must be
+  reworded or quoted (Hjson reads a value starting with `{` as an object).
+- **In-game days** (the Broker's dividend): count world time on the owner's client from the clock itself
+  (`Main.time` with night after day, 86 400 ticks a day; a step back of more than half a day is the wrap at dawn, a smaller one
+  is a client's clock set back by the server and counts nothing), from `OnEnterWorld` on, saved as ticks of progress. Sleeping,
+  the Enchanted Sundial and Journey's time speed pass days; time frozen passes none.
+- **Money into the piggy bank** (`BrokerBank.TryAdd`): all the bank's coins plus the sum laid out again as the fewest stacks, in
+  the slots that held coins first, then empty ones; refuse (nothing changed) when they don't fit. Vanilla re-syncs the local
+  player's bank slots by itself (decompiled `Main.TrySyncingMyPlayer`: `TrySyncingItemArray(... bank.item ...,
+  PlayerItemSlotID.Bank1_0)`), so no packet. A payment that can't fit waits in the save and is retried, never dropped as items
+  (ground items aren't saved with the world).
+- **A grid sheet near the texture limit** (Horacio, 95 frames): render every pose in a generous canvas, but export it in a
+  smaller cell round a shifted origin (`EXPORT_CELL`, `EXPORT_OX/OY` in `make_horacio_art.py`: 110 px rendered, 100 px exported,
+  10 to a row: 100 frames in 2018 x 2018). Measure the union of all frames first, and make the export stop with an error on a
+  pixel outside its cell: never crop silently.
+- **Townsfolk chats** (0.61.1, `Content/Town/TownChats.cs`). When townsfolk talk, the server picks each emote bubble
+  from a list of what is around (decompiled `EmoteBubble.PickNPCEmote`: the townsfolk nearby by `NPCID.Sets.FaceEmote`, the
+  biome, the weather, critters, bosses, events; `ProbeExceptions` holds vanilla's pairs), then asks `ModNPC.PickEmote` for the
+  speaker and every `GlobalNPC.PickEmote` (null keeps vanilla's random pick; a number forces it; -1 shows none). Add a
+  reaction several times over for weight and return null, so vanilla's topics still come up. In a talk, the partner's bubble
+  comes at tick 70 for 90 ticks, and the starter's at 216 for 70 and at 320 for 100 (`NPC.FindFrame`). The server sends each
+  one (message 91, emote id as a byte: fine while the game has under 256 emotes; vanilla has 151). A townsperson's face emote
+  is a `ModEmoteBubble` with 2 frames side by side in 34 x 28 cells, set in `NPCID.Sets.FaceEmote`. **Vanilla mirrors the
+  bubble and its emote when the speaker faces right** (`GetPosition`: `direction != -1`; it spares only the "?" and "z"
+  emotes). An emote that must not mirror (text, a rising chart) carries a mirrored pair and picks it in `GetFrame` (see
+  `StonksEmote`; override `GetFrameInEmoteMenu` too). Its proof places bubbles as vanilla does: above and behind the head,
+  at `Top.X - direction * width * 0.75`.
+
+### 3.27 The 0.62.0 batch's systems (2026-12-22)
+
+- **A held melee charge** (the Amber Hammer, `Content/Secrets/WellPreserved/AmberHammer.cs`): vanilla takes a tick off
+  `itemAnimation` before `UseStyle` runs and clears `channel` once the button is up (decompiled `Player.ItemCheck_Inner`), so a
+  swing can wait at a point of its curve: in `UseStyle`, while `controlUseItem` holds (it reaches other clients with the player's
+  controls, so every side poses it alike), set `itemAnimation` back to the hold value (and `itemTime` with it) and count the charge;
+  once released, let it run. The damage is the owner's (melee hits are judged there): scale it in `ModifyHitNPC` and `ModifyHitPvp`.
+- **A swung sprite drawn head-up** (not pointing to its top right): `noUseGraphic` plus a `PlayerDrawLayer` after `HeldItem` that turns
+  the texture along `SwingPose.HeldBladeDirection(player, itemRotation)` (+ pi/2), its bottom middle at the corner `SlamSwing.Pose`
+  leaves in `itemLocation`; measure the `SlamShape` from the sprite's bottom along its haft. Draw the smear yourself (the shared
+  `SlamSmearLayer` assumes a diagonal sprite): don't implement `ISlamWeapon`.
+- **A world object only a quest may break** (`AncientAmberTile`): `CanKillTile` false still lets a pickaxe strike it (vanilla gives no
+  damage, then calls `WorldGen.KillTile(fail: true)`, which runs `ModTile.KillTile`; `CheckTileBreakability` never refuses a
+  non-solid tile first). In multiplayer the striker's tile message (17) makes the server run it too: count strikes there (ignore
+  `effectOnly`), judge them on the server's clock, and allow for the round trip in the window. No anchor plus `TileFrame` returning
+  false (with `noBreak`) keeps it standing when the floor under it is mined.
+- **Unbreakable ground that looks natural** (the Hidden Grotto's shell, `GrottoShellTiles.cs`): a `ModTile` whose `Texture` is a
+  vanilla sheet (`"Terraria/Images/Tiles_" + TileID.Stone`), the vanilla tile's merge rows copied both ways and its map colour
+  (decompiled `MapHelper`), no conversion set (no spread or Clentaminator turns it breakable), and the Ancient Brick's refusals.
+- **A world-trap projectile without an NPC** (`FallingStalactite`): its damage field is `ExpertStats.WorldHazard(expert)`
+  (vanilla's mode lerp without an NPC, Journey's slider included). It can draw the vanilla tile it was with `TextureAssets.Tile`,
+  after `Main.instance.LoadTiles(type)`.
+
+### 3.28 The 0.63.0 batch's systems (2026-12-22)
+
+- **An unbreakable multi-tile object** (`BrazilianPlumTreeTile`): tModLoader's `TileLoader.CheckModTile`, run from
+  `WorldGen.TileFrame` on any piece, tears down a modded multi-tile whose anchor fails or whose piece is missing. It kills every
+  piece, then frames the area again, so a piece whose `KillTile` refuses starts it over: an endless recursion (a stack overflow).
+  Give such an object no anchor (ask for ground in `CanPlace`, which gets the origin tile: decompiled `Player.PlaceThing_Tiles`),
+  return false from `TileFrame` with `noBreak` (vanilla returns before the check), and let `KillTile` through while
+  `WorldGen.destroyObject` is set. The ground under it: `UnbreakableGround.Register` (§3.29).
+- **Stopping evil spread** (`Core/Hooks/InfectionBarrierHooks.cs`: `InfectionBarrier`, bands of columns): vanilla spreads
+  through `SpreadGrass` (evil grass onto dirt and mud, before Hardmode too), `SpreadInfectionToNearbyTile` (Hardmode: one tile
+  within 3, again half the time), grass walls in `UpdateWorld_OvergroundTile` and `UpdateWorld_UndergroundTile` (written directly,
+  gated by `WorldGen.AllowedToSpreadInfections`, which vanilla resets every world update) and `SpreadDesertWalls`.
+  `Content/Research/EvilSpreadSystem.cs` (the slow-spread node) detours the same methods; the two compose. Bands are cleared with
+  the world, so a newly generated world never inherits the last one's. 0.63.1 made it exact and added Hardmode's stripe (§3.29).
+- **A furniture effect with the Water Candle's range** (`CursedCandle`): `NearbyEffects(closer: false)` comes from the wide biome
+  scan (`Main.buffScanAreaWidth` x `Height`: 169 x 124 tiles at the largest screen), `closer: true` from the lit area on screen plus
+  28 tiles. Count in the wide pass, zero the count in `ModSystem.ResetNearbyTileEffects` (called as each scan starts), and apply
+  the buff every tick from a `ModPlayer` while the count holds. The scan doesn't run every tick, so a 2-tick buff given in
+  `NearbyEffects` itself would flicker.
+- **A menu where vanilla's crafting list stands** (`UmbuzeiroUI`): set `Main.hidePlayerCraftingMenu = true` every frame in
+  `ModifyInterfaceLayers` (vanilla clears it after each inventory draw). Sockets that take one item at once hold nothing, so
+  closing the menu can't lose an item. In multiplayer the client takes the item, the server checks it, and a refused one drops at
+  the player's feet.
+- **A reference from a lossy WebP** (the user's tree): the image had an alpha channel (the white was the viewer's background).
+  Its grid comes out of the edge energy (columns and rows of colour jumps) at a whole period (8 px). Sample each block's middle
+  4 x 4 by median over the opaque pixels, then cluster the colours per material before reducing: the trunk's own clusters gave
+  its peach highlight, which a whole-image median cut had merged into the branches' gold.
+
+
+### 3.29 The 0.63.1 batch's rules (2026-12-22)
+
+- **The ground under an unbreakable object stays** (user: "like all unbreakable objects blocks right under it should not be able
+  to be destroyed aswell"): every unbreakable object calls `UnbreakableGround.Register(Type)` (`Core/Systems/UnbreakableGround.cs`)
+  in `SetStaticDefaults`. It sets vanilla's four sets for the block under it (decompiled `WorldGen`:
+  `PreventsTileRemovalIfOnTopOfIt` makes `KillTile` refuse a solid block in `CheckTileBreakability`, `PreventsTileReplaceIfOnTopOfIt`
+  stops a swap, `PreventsTileHammeringIfOnTopOfIt` a hammer in `CanPoundTile`, `PreventsSandfall` falling sand) and
+  `CogpunkSets.UnbreakableObject`, which a `GlobalTile` reads for the rest: `WorldGen.CanKillTile` asks only about chests, trees
+  and a few vanilla objects above, so a pickaxe cracked the block for nothing and an actuator could switch it off. Registered:
+  the Fundamental Stones, Glyph and Seal, the Metal Cactus, the Ancient Amber, the Brazilian plum tree.
+- **Vetoing a biome conversion** (`InfectionBarrierHooks`): this tModLoader asks `TileLoader.Convert` / `WallLoader.Convert`
+  before every conversion (`WorldGen.Convert`, `GERunner`'s Hardmode stripes) and skips vanilla's when a delegate registered with
+  `RegisterConversion(type, conversionType, ...)` returns false (only after loading: `PostSetupContent`). A veto for the
+  Corruption and the Crimson only (the Hallow's conversion never asks it), on every tile and wall type, armed while vanilla's
+  natural spread runs (`SpreadInfectionToNearbyTile`, the main thread) or while `GERunner(..., good: false)` runs on its own
+  thread (`smCallBack` runs on a worker thread; a thread id, not a bool, so the main thread's player conversions stay free).
+  Grass-wall and desert-wall spreads write walls directly: note the 5 x 5 walls a source can reach before its tile update and
+  give back a guarded one that turned corrupt or crimson after it. Never gate `AllowedToSpreadInfections` for that: it also
+  holds the Hallow's spread from the same tile.
+- **Ground contact** (D4 rule 23, `Core/Visuals/GroundContact.cs`): `tools/check_grounding.py --write` measures every walker's
+  frames (through tools/check_hitboxes.py's placement; packed atlases and walking projectiles from tables in the tool) and writes
+  `Content/Visuals/GroundContactData.cs`: per frame, the px to draw it lower. A planted frame lands its lowest pixel 2 px under the
+  hitbox; a frame of a named airborne run (Air, Fly, TakeOff, Hover, Leap, Hop, Slam, Grab, Dissolve, Action) or more than 4 px
+  up keeps its lift and moves by the walker's usual amount. The draws: `GridWalkerNPC` and every layered drawer lower the anchor
+  by `GroundContact.Sink(Type, frame)` and pass it as `DepthLayers.DrawCell`/`DrawFrame`/`DrawWalker`'s `sink` (the art moves,
+  the ground cut-off stays on the true ground line); a walker vanilla draws gets it as `ModNPC.DrawOffsetY` (`GroundContactNPC`,
+  after vanilla picks the frame); a walking projectile adds `GroundContact.ProjectileSink`. The 0.63.1 audit: Horacio's idle
+  hovered 2-4 px, the Mechanical Bull's trot 2-4, Jaeger 2 in every frame, Bezorro's walk up to 4, the Broker's walk bobbed
+  -4..0, and most walkers stood exactly on the line (vanilla bites 2); the Bronze Cog tile floated 2 (`DrawYOffset = 2`).
+- **Vanilla's on-table style** (`TileObjectData.StyleOnTable1x1`): its anchor is `AnchorType.Table`, which takes tables and
+  platforms but no plain block (decompiled `TileObject.CanPlace`). A candle that also stands on floors sets
+  `AnchorBottom = new AnchorData(SolidTile | SolidWithTop | Table, 1, 0)`; world generation that places one drops the sampled
+  cell to the floor first.
+
+### 3.30 The 0.64.0 batch (2026-12-22)
+
+- **A robe set with greaves** (the Cog Cultist armor, `Content/CogCultists/Armor`): the robe is vanilla's (ExampleMod 1.4.4's
+  ExampleRobe: `SetMatch` sets `robes` and draws the robe's own `_Legs` texture, its skirt, where the legs go), so the greaves
+  give their stats but don't show under it; the greaves have their own legs sheet for other bodies. A hood that covers the
+  whole head sets `ArmorIDs.Head.Sets.DrawHead[Item.headSlot] = false` (no face under it). Art:
+  `art/cogcultists/make_cog_cultist_armor.py` on the shared layout (`art/templates/armor_layout.json`), drawn right-facing and
+  lit from the top-left (an NPC's left-facing art mirrored would be lit from the right: redraw it). In a sleeve, leave a bare
+  hand only on the long arm pieces (`far >= 4.5`): on the short back-arm pieces the "hand" swallowed the whole sleeve. Preview:
+  `tools/sim/armor_preview.py --skin --no-face` (`--no-face` for a head that hides the face).
+- **A companion that throws itself** (0.64.1: `CogCultistGhostCog` for the Cog Cultist set, and the same cycle in Horacio's
+  `HoracioGhostCog`): one per owner (the set's ModPlayer spawns it again 30 ticks after it is gone, when
+  `ownedProjectileCounts` is 0); states in `ai[0]` (the owner or the server decides and sets `netUpdate`): float by the owner,
+  spin up 120 ticks (the target picked 36 ticks before the throw, with the aim line), a straight throw with no lead, one bounce
+  (off a wall in `OnTileCollide`, off the target: `OnHitNPC` on the owner's client for a friendly one, a hitbox check on the
+  server for a hostile one, since a player's hit happens on that player's client), harmless after it, settle, spin up again where
+  it stopped (`anchored`, synced in `SendExtraAI`), and back to the owner only when nothing is left to pick. A friendly one takes
+  its damage and crit from the owner at each throw.
+- **"On the ground" in a walker's tick** (`GridWalkerNPC.Run`): Run jumps on the same tick a blocked walker lands, so a
+  `Grounded` check after it misses every landing against a wall. Read the ground before Run (the Crystal Lizard's dig, 0.64.0).
+- **A rare kill that pays knowledge** (`ResearchGlobalNPC.OnKill` on the server, `ResearchGrantPacket.Kind` to the killer,
+  `KnowledgeTasks` key, `Research.Tasks.<key>` text): retiring one drops the grant and its key; a character that earned it
+  keeps the point (0.64.0: the Coghawk out, the Crystal Lizard and the Nymph in).
+### 3.31 The 0.65.0 batch (2026-12-23)
+
+- **Needles that stick, stack and burst** (`Core/Combat/StickingNeedle`, the Cak-ti's own rules): a needle inherits it and gives
+  `NeedlesToBurst` and `BurstMultiplier`; research changes it through its hooks (`PiercesOnce`, `HoldsOn`, `OnBurst`, `OnFlung`,
+  `FlungAI`: `CaktiSpike`, `MechactusCoreSpike`). The owner decides each state and syncs it (`ai[0..2]`); a thrown needle never
+  sticks again, so a burst can't feed another (D0). **In a player** (`MechactusNeedlePlayer`): the struck player's client counts
+  them (vanilla resolves hostile hits there); the bursting hit itself is multiplied in `ModifyHitPlayer` (a second hit in the same
+  tick is swallowed by hurt immunity); a packet tells the server, which takes the spike out of the air and throws the burst.
+- **A transformation with stats of its own** (`MechactusFormPlayer`): its armor is set in `UpdateBadLifeRegen`, the last hook before
+  vanilla halves the defense for Broken Armor, so nothing adds to it and armor breaking still bites. Boots, wings and the dodge
+  chances (`blackBelt`, `brainOfConfusionItem`, `shadowDodge`, `onHitDodge`) go in `PostUpdateEquips`. Extra rocket time is taken
+  back every tick (vanilla never resets `rocketTimeMax`). No healing: `lifeRegen` zeroed in `UpdateLifeRegen`, `NaturalLifeRegen`
+  at 0, and the life held at its lowest in `PostUpdate` (that catches potions and life steal). Whatever ends it, one place cleans
+  up: the first tick without its buff (`Leave`). Research that only changes the form is asked by the form's code
+  (`MechactusCoreChain`), never added to the player.
+- **A cleanse** (`Core/Combat/Cleanse.Debuffs`, the owner's client): every debuff but those of `NurseCannotRemoveDebuff` (ambient
+  effects, recharge timers); a real one from that list goes in `CogpunkSets.Cleansed`. A new recharge buff sets
+  `NurseCannotRemoveDebuff`, or a cleanse ends it.
+- **An attack beside the fire button**: read the right button from `PlayerInput.Triggers.Current.MouseRight` as well as
+  `controlUseTile` (with a gamepad, vanilla holds that one back while the left is down: `ShouldLockTileUsage`), remember a click
+  for half a second, and show the reload, so a click during it is neither lost nor a mystery.
+- **A small version of a detailed boss is drawn for its size, never halved** (0.64.4's half-scale mech came back as "still below
+  average quality"): the head, hat, shoulders and chest as hand-placed pixel maps with the face a size up; plates in flat facets with
+  a seam, a lapped lame and a bolt (a smooth dome reads as an egg); guns drawn at 4x and brought to pixels for each aim
+  (`art/bosses/mechactus/make_mechactus_form.py`).
+- **An explosion at any size** (`MechBlast`, `art/effects/MechBlast.fx`): one shader drawn from the projectile's `PreDraw`, its fire
+  opaque on the 2 px grid and its light added, `Reaches` for the hit. The proof renders it through the game's own FNA
+  (`tools/sim/update_0_65_0_sim.py --harness`).
+- **Nothing hangs between parts that aim on their own** (0.65.1; user, on Mechactus's cables: "visualy disruptive on some attack
+  animation (lacking movment and clippin trhough)"): a cable baked into the body can't follow a gun drawn from its own sheet, and a loop
+  baked into the gun turns with it like a stick. Leave such cables off the design, whatever the reference shows.
+- **A weapon that winds up** (0.65.1, `MechactusFormPlayer.TurnGuns`): one speed from 0 to 1 that every side steps from the synced
+  "firing" flag, up while it fires and down as slowly once let go. Lerp the rate, not the interval, and round the interval up, so the
+  full rate comes exactly with the full speed; the drum, the whirr and the shots' pitch read the same speed. A drum needs four drawn
+  phases to be seen turning: two only flicker.
+### 3.32 The 0.66.0 batch (2026-12-23)
+
+- **A visitor that comes every few nights** (`Secrets/Witch/MockingWitchSystem`): count dusks on the server (a flip from day to night
+  seen while running, so loading a world at night counts none), save the count, roll the hour at dusk, and try once a second while
+  somebody fit is out there. The visit counts from the moment a player has it in view, not from the spawn, so leaving the world can't
+  bring it back early. The state the quest log shows goes in the world data; clients never run the clock.
+- **An NPC that flies over and leaves** (`MockingWitch`): no `CheckActive`; "nobody sees it" is a box a little wider than the widest
+  screen round every living player, held for 90 ticks; it leaves as vanilla despawns (`active = false`, `life = 0`, `netSkip = -1`,
+  `SyncNPC`), with no loot. An NPC without contact damage must set `NPCID.Sets.NeedsExpertScaling`, or vanilla skips its life's mode
+  scaling (decompiled `NPC.ScaleStats`: `damage == 0` returns early).
+- **A drawn effect played once** (`Core/Visuals/FrameBurst`): a `ModDust` with its own one-column sheet: give `Cell`, `Frames`,
+  `TicksPerFrame` and `Light`, and spawn it with `FrameBurst.TryPlay<T>(at, ridden)`; it can ride on an entity. Use it for puffs,
+  muzzle flashes and impacts instead of a projectile that only draws.
+- **An erratic bolt every side flies alike** (`ElderBolt`): its path is a function of three synced numbers (the aim, a seed its owner
+  rolled, its age), so nothing is sent on the way. Its corners fall on whole steps, or the drawn stream rounds them off. Only a block on
+  the aimed line stops it, and a jump shrinks to what fits (`Fit`): testing the strayed position loses half the shots along flat ground.
+  The whole step strikes (`Colliding` from `Center - velocity` to `Center`), or fast sideways steps pass small enemies.
+- **A wand in the hand** (`ElderWand`, `ElderWandLayer`): `noUseGraphic`, the arm posed in `UseItemFrame` (vanilla resets the composite
+  arms before it), the sprite turned about its grip in a `PlayerDrawLayer` after `HeldItem`. A wand is 22 art px with a two-pixel shaft:
+  drafts of 31 and 25 px read as a staff and a rifle in the hand.
+- **An artifact dropped high in the sky** sinks by itself (`ElderWand.Update`): artifacts float, and a floating item keeps 0.95 of its
+  speed a tick, so it must be let go about three tiles over where it should rest.
+### 3.33 The 0.67.0 batch (2026-12-23)
+
+- **A headless server test** (`tools/server-test`, see its README): a throwaway mod drives a real dedicated server, with no client and
+  its own save folder, as fast as it goes: a stand-in player in slot 0, the game's own `Main.Update` called in a loop, a script of
+  checks. It plays minutes of game time in seconds and catches what a compile can't: load errors, exceptions, stuck states, wrong odds,
+  shots that miss. Run it for every new enemy, boss, event or world rule, before the proofs. Its recorder writes every tick down, and the
+  D5 GIFs are drawn from that recording (`tools/sim/update_0_69_0_sim.py`), so they show the real AI. It does not test drawing, sounds,
+  UI or a client's side.
+- **Night events and finales** (`Core/Events/CogpunkInvasion`): `NightEvent` rolls at nightfall, is everywhere on the surface from the
+  start and is over at dawn (text `Unfinished`); `FinaleShare` is the part of the bar only the end fills and `UpdateFinale` brings the
+  boss and says when it is won; `HoldsDawn` lets a boss who is already falling finish. The bar keeps the start size after the end, so a
+  win fades out at 100%.
+- **Before vanilla's own night** (`Core/Hooks/NightfallHooks`): vanilla rolls the Eye, a mechanical boss and the Blood Moon inside
+  `Main.UpdateTime_StartNight(ref bool stopEvents)` and skips them when the flag is set. Roll first, then set the flag: no message of
+  theirs is ever shown. `Main.ShouldNormalEventsBeAbleToStart()` is misnamed: true means events must NOT start.
+- **A boss with a deadline**: from the moment day breaks he can't be hurt, and he leaves at once, or a kill in his last seconds would
+  still win.
+- **A boss who can't come back** has no summon, no bag and no refight (user: "once completed it the invasion should never spawn
+  again", which wins over the rule that a town NPC sells every summon). List him in `tools/check_boss_loot.py`'s `ONCE`.
+- **A shotgun's pellets start at the player's chest**, on the line of the barrels, and stay unseen until they leave the muzzle (`ai[0]`):
+  spawned at a long gun's muzzle they fly past whoever stands against the player.
+- **Two barrels and a reload in one item** (`TheShitgun`): the reload is the second blast's own longer use (`UseTimeMultiplier`,
+  `UseAnimationMultiplier`), so attack speed, sync and the held animation come free. Set which barrel it is in `UseAnimation`: vanilla
+  calls it on every side before it works out the length (decompiled `Player.ApplyItemAnimation`).
+- **Under the ground** (the king, the Rat Tunneler): while hidden an NPC is `noTileCollide`, `noGravity` and `dontTakeDamage`, not
+  drawn, and shows as thrown earth. Pick the exit on the server where its whole box is clear, keep it still through the warning, and keep
+  hidden phases under two seconds: a raging king who burrowed twice spent a third of the fight out of reach.
+- **Hand-placed creatures** (`art/templates/partkit.py`): letter maps per part, posed and shaded by the kit, for enemies whose look the
+  user judges closely; its header says how. A letter missing from a kit's key draws nothing, so check every map.
+- An enemy sets `NPC.width` and `NPC.height` in its own `SetDefaults` (from consts), not through a base's parameters, or the hitbox
+  and ground checks can't read them.
+
+### 3.34 The 0.68.0 batch (2026-12-23)
+
+- **"Exactly like X"** (user: "The rat king should look exact like the thief rat ... but with a crown"): build the new creature from X's own
+  parts (`art/secrets/ratfever/make_rat_king_art.py` starts from the thief's shapes and colours) and put X beside it on the frame sheet.
+- **Shots with one way out** (`RatKingPatterns.LaneVolley`): give the gaps the player's own size across the line of fire (42 px tall from the
+  side, 20 px wide from above), fan the shots into parallel lanes so that a gap is as wide far off as near, and let the server retry
+  until standing still is hit, the right gap has room to stand in, and the pattern differs from the last. Draw the tell from the same
+  numbers the shots fly by. A ring (`StormRing`) puts its next gaps halfway between the last ones.
+- **What a player can shoot down is an NPC** (the snack, the wheel: `RatKingCheese`), with life that grows with the players as the boss's
+  does, no banner, hidden in the bestiary, and cleared when the boss dies or leaves.
+- **An elite of a chosen rank**: spawn it with `EliteRankSource(leader, tier)`.
+- **A boss that jumps all the time carries his own weight**: `noGravity`, one `Fall()` a tick and his own `onGround`, so that every side
+  flies the same arcs and jump heights can be worked out. List him in `tools/check_grounding.py`'s `OWN_WEIGHT`.
+- **A vehicle in parts** (`RatChariot`): the puller and the cart follow the ground on their own (`pullerDrop`, `cartDrop`), the gunner turns
+  alone; the hitbox is the middle of the whole.
+- **A renamed enemy** keeps `[LegacyName("Old")]`, and its banner item registers the old banner's name (`EnemyBanners`).
+- **Constants the tools read** (the hitbox and ground checks, the sims' `consts()`): no `/* */` comment inside a list of constants.
+- **Count an attack's promises on the server test** (`CogTest.cs.txt`, `Fight()`): seconds of warning, gaps that fit, repeats, shots alive,
+  time out of reach, dozens of times over. It found two volleys in eighty that missed a player standing still.
+
+### 3.35 The 0.69.0 batch (2026-12-24)
+
+- **Which way a foot goes** (user: "the chariot war hat walking animation is backwards"): facing left, a planted foot moves to +x (back) and
+  a lifted one to -x (forward). Lift the foot while it swings forward, never the other way round, and make the planted foot cover exactly the
+  ground of a frame: `Cycle` px = frames x planted px a frame x 2. Prove it with posts in the ground going by (`update_0_69_0_sim.py`, gallop).
+- **A rat, not a horse**: low, long, highest over the hips, head carried low, legs short and folded, long flat hind feet. No bridle, no
+  blinkers. Two creatures in one enemy need different fur (the gunner is cream: he has to stand out from wood, brass and steel), and nothing
+  goes over the face of a small character.
+- **Making a finished creature a bit smaller**: a modelled one through `sculpt.scaled` (its poses stay in the old px), with what is placed by
+  hand drawn again smaller, and every small move rounded to a whole pixel of the new size (`step`), or the shading crawls (the king's run
+  flashed 13% before that). A hand-typed one gets its maps typed again. Then its hitbox, its rig points and whatever the code offsets from him.
+- **Feet on the line in the generator too**: `check_grounding.py` puts a frame's lowest pixel on the ground, and a tail can be it. Look at where
+  the boots are, not only at the check.
+- **Nothing heals** (`Core/Combat/HealBlock.Block(player)`, every tick on every side): regeneration, potions, hearts, life steal, any mod's
+  heal. Use it for any "no healing" debuff.
+- **A debuff's time on a player only runs on that player's own client** (decompiled `Player.UpdateBuffs`), so a server test has to count it
+  down itself, and hit hooks have to be called with `Main.myPlayer` set to the stand-in (`CogTest.cs.txt`, `As`).
+
+### 3.36 The 0.70.0 batch (2026-12-24)
+
+- **Artifact armor completes any set** (user rule: "Artifact armor pieces should complete any full set ex: if the player has titanium greaves and
+  chests and equips an artifact head piece it should give the titanium set bonus, and the class is defined by the class of the artifact piece (if
+  the armor isnt already a class specific one ...)"): a new piece implements `IArtifactArmor` (`SetClass`), is added to `ArtifactSystem.Names` and
+  has its lore; `ArtifactArmorSets` does the rest for Terraria's sets (its table), Cogpunk's and other mods' (`IsArmorSet` asked, the class read off
+  the missing piece). It lends the stand-in's equip slot number inside `UpdateArmorSets` and never swaps the worn item: what vanilla resets when a
+  set isn't worn (beetles, solar shields, the leaf crystal) keeps running, and a save on another thread never sees a borrowed item.
+- **A worn sprite taller than the head's 40 x 56 frame** (`RhinoHornsLayer`): the bowl in the head sheet, the rest in its own cell drawn by a
+  `PlayerDrawLayer` after the head with vanilla's head transform, moved with `Main.OffsetsPlayerHeadgear`, dyed with `cHead`, mirrored and flipped.
+- **A find for the Dungeon's chests** is one line in `DungeonChests.Finds` (item, 1 in N, a world flag's name): new worlds in a pass, older ones once
+  in the chests still locked.
+- **Doing what a vanilla key does** (the Auto-Drinker): call vanilla's own method (`Player.QuickHeal`) and steer it with a hook (`CanUseItem` allows
+  only the chosen potion), so the sickness, the Philosopher's Stone, the Void Bag and other mods count by themselves.
+- **From one stiff sprite to a body that moves** (Bezorro; it replaces 3.22's cut-and-shear way): the user's sprite measured part by part and
+  rebuilt with joints in its own colours (`bezorro_model.py` the body, `bezorro_moves.py` the poses, `bezorro_light.py` cuts, wings, cracks and the
+  coming apart, `bezorro_things.py` the shots and icons, `make_bezorro_art.py` packs them). Compare with `art/BeetleKnight.png` at every step.
+  - `sculpt.render(..., inked=True)`: dark ink round each part, for a design whose outlines are ink. Edges, rivets, eyes and steel go on as pixels after.
+  - Plates turn only in big moves. In the walk they shift by whole pixels, or the shading crawls (2.05% flashing, 0.32% after).
+  - A cut's light is a thin crescent along the path the blade's tip really took, frayed at the tail, added to the scene. A fat one reads as a scythe.
+  - Coming apart: every piece keeps its pixels, lifts off whole and burns in clumps. Straight to dust reads as noise.
+- **Packed sheets** (`BezorroRigData`: seven numbers a frame, `DepthLayers.DrawFrame`): 123 frames in the room of 49 equal cells.
+  `check_flicker`, `check_detail` and `check_grounding` read them; `check_hitboxes` skips them, so look by hand.
+- **Flicker in a one-off move**: look at the map (`check_flicker.py --out`). Marks along edges are motion, patches inside a plate are flicker.
+- **Where a cinematic ends** (`Bezorro.FirmFloor`): a wide pose on Terraria's floors hangs over dips and edges. Slide it, as part of the blow, to the
+  nearest floor that holds it.
+- **Redrawing keeps the size the user asked for** (the lizard came out 20% longer than 0.28.0's): measure the old frames' boxes first.
+- **Resting frames need a rest**: an animal that never stops walking never shows them. Ask the server test which frames were never shown.
+- **The server test in parts**: `--only bezorro` (sets, small items, lizard, his fight), `--only lizard`; two runs at once with a second `--work`
+  folder and `--port`. Nagas kill whatever wanders into their ruins (`NagaFeud`): keep them out of a test held there.
+
+### 3.37 The 0.71.0 batch (2026-12-24)
+
+- **Making a jointed model smaller** (Bezorro, `S = 0.66` in `bezorro_model.py`): never scale the pixels. The big shapes shrink with `S`; what must be
+  counted in pixels is given back in drawn pixels (`U = 1 / S`): line widths, eyes, the blade, rivets, small moves. Then take detail away: fewer, bigger
+  plates, thicker horns and limbs. Everything that touches the body follows: hitbox, `RigData`, shots, path widths, shield, haze, foot search,
+  `check_grounding --write`. Measure against the user's own low-density sprite (`art/BeetleKnight-LowDensity.png`).
+- **Armor that walks well** (`art/templates/walkkit.py`): each of vanilla's leg frames is typed out as near leg, far leg and part (thigh, knee, shin, boot,
+  sole), so a colour stays on its part while the leg moves. A set is a table of paints per part (lit, mid, dark; the far leg darker), a sleeve the same
+  along the arm (sleeve, elbow, forearm, cuff, hand; `None` shows the skin), a robe a skirt of constant width with a fold over the leg next to us, a
+  trim and a hem that sway a pixel. Nothing hangs over the walking leg (the hip cogs moved up behind the breastplate). The preview that tells: whole
+  players, all 14 frames side by side with vanilla's sets under them.
+- **A rule measured on vanilla** (`check_armor_walk.py --vanilla DIR`): when the user says "like Terraria's", export Terraria's sheets, find a number that
+  separates what they like from what they don't, set the limit at vanilla's upper quarter, and check that the old art fails it.
+- **The parry** (`Content/Mechanist/Parry/`; user's numbers: 0.33 s window, first hit negated and the window over, no attacking meanwhile, 0.5 s of
+  invincibility, very brief slow motion, 30 s cooldown):
+  - `ModPlayer.FreeDodge` is asked only on the hurt player's client, only for dodgeable hits, before every dodge chance. `ImmuneTo` is asked on every
+    side for every hit: the ward lives there, or undodgeable hits and other cooldown slots slip through `SetImmuneTimeForAllTypes`.
+  - Clocks count the player's own updates (`PreUpdate`), so a slow motion that holds the player holds its guard; drawn effects count
+    `Main.GameUpdateCount`, so they keep full speed in the slow motion they start.
+  - **A key in slow motion**: `ProcessTriggers` runs with the player's update, which a slow motion skips four times in five. Note the press in
+    `ModSystem.PostUpdateInput` (every frame), keep it a few frames, and use it up in `ProcessTriggers`.
+  - To stop an item in use, do what vanilla does to a stunned player: `channel = false; itemAnimation = itemAnimationMax = 0`. `itemTime` stays, or
+    the skill cancels a slow weapon's recovery.
+- **Something every side must run alike** (the parry's `ParryPacket`): the owner acts at once and tells the server; the server checks who speaks, that the
+  step before it was told, and the cooldown (with some slack: slow motions don't start on the same tick everywhere), runs it on its own copy (the slow
+  motion holds its enemies too) and passes it on. A spot in a packet that is too far or not a number becomes the player's own. Vanilla works a PvP hit out
+  on the attacker's client: only `ImmuneTo` can stop it there.
+- **Testing packets without clients** (`tools/server-test --only parry`): `ModPacket.Send` is detoured to catch the bytes, then handed to `Receive` as each
+  side in turn (`Main.netMode` and `Main.myPlayer` set for the call, the copy's state cleared between sides). A hit that lands needs `netMode` 2 there (a
+  server has no font for the damage number); a projectile's hit on a player isn't worked out in it, so that one is asked in singleplayer's name.
+- **When a node's skill is replaced**, keep the node: rename it in `LoadData`, keep its price and passive, and give the parry to whoever had paid.
+
+### 3.38 The 0.72.0 batch (2026-12-24)
+
+- **"Same rarity as a vanilla enemy"** (the Cog-Hog and the Unicorn): decompile `NPC.SpawnNPC`, find the vanilla enemy's branch, and work out its share of the
+  pool for each ground and hour; that share, over vanilla's own weight of 1, is the `SpawnChance` (0.1 for a 1 in 10). Test it by calling `SpawnChance` with a
+  `NPCSpawnInfo` made by hand for every ground.
+- **A charger that is fair and never looks stuck** (`CogHog`): it needs a run-up (closer than that it backs off, but only for so long: `CorneredTicks`), it
+  plants itself for the telegraph, it never turns in the ram, it looks a few columns ahead to hop in time, and a wall is a punish window. Run it against a
+  stand-in who stands and one who jumps: the first must always be hit, the second almost never.
+- **An enemy with no contact damage keeps its Classic life in Expert** (decompiled `NPC.ScaleStats`: skipped at damage 0) unless
+  `NPCID.Sets.NeedsExpertScaling[Type] = true`. The Mechromancer had half its life for a month. `tools/server-test --only mech` ends with the list of
+  every enemy with less life than its `SetExpertStats` says.
+- **A figure from parts** (`art/bloodmoon/mechromancer_parts.py`, over `partkit`): the head typed by hand as letter maps (cowl, skull, jaw apart so it can
+  drop), cloth as a function of the share of its width (so its folds swing with it and never crawl), sleeves and claws from a shoulder, a wrist and an
+  angle, one `Pose` a frame. Look at the head alone first, then one pose at 10x, then every pose; fix clutter by taking away, not by adding. Round things that
+  turn (a gear, a flame's tongues) are sampled 5 x 5 a pixel and take the commonest letter (`common`): clean teeth at every angle.
+- **A part that is also a shot** (the halo): one drawing routine for both (`MechromancerHalo.Draw`), a sheet of its own behind the body with its place in every
+  frame in the RigData, and the shot tells its master it is out every tick (`HaloAway`), so neither looks for the other. `OnKill` decides on every side whether
+  it was caught or broken, with some slack for where each side has it.
+- **A one-shot telegraph that hands over** (the graves): the projectile outlives its telegraph and stays open round what comes out of it; what still counts as
+  "to come" is a question on the projectile (`StillToRaise`), or a cap counts it twice.
+- **Sparks in the effect's own colour**: look at vanilla's `Dust.png` before picking a torch dust; 302 (`DustID.Terragrim`) is the mint one.
+- **Orbits and spins**: add to an angle every tick and ease its speed; an angle worked out from the game clock jumps when the speed changes.
+- **A dash on the ground** (Bezorro): aimed down at a target from a floor, a body loses its speed to the floor every tick. Fly level when it starts on one,
+  carry on along it when it comes down at a slant.
+
+### 3.39 The 0.72.1 batch (2026-12-24)
+
+- **A machine that must pitch** (`art/oldbrasstown/make_bull_art.py`): write the body as a function of its own space (`skin(x, y)`: which plate is there, how
+  lit) and ask it for every pixel, 4 x 4 samples, the commonest answer. For a small pitch (a gallop) **slide its columns by whole pixels** (`slide`) instead of
+  turning it: nothing on it crawls (the gallop's flicker fell from 4.7% to 0.6%). Turn it only for the big moves (a rear, a buck), report those in
+  `check_flicker` (`--report Rear Kick`), and keep the planted feet still with `held(point, pitch)`. Small details (rivets, tack) are single dots or maps
+  put at a point of the body, after it.
+- **A face in shadow** (the Mechromancer): fill the hood with its ramp's darkest step, draw only the lights (the glow letters), keep a pixel of dark between
+  every light and the hem, and let no more of the glow spill than the lights' own edge: a green wash turns the dark into a mask.
+- **A charger's room** (the bull): too close to run, it walks off with its back to the player for a while; give that back a danger of its own (the buck), or
+  following it is free. A blow that lands beside the body (hooves, horns) goes in `ModifyCollisionData`, from synced state: each client then checks its own
+  player against the box where it is drawn.
+- **Someone's own elites**: subclass `EliteRankSource` (the rank is set, never rolled) and let the thrall's `GlobalNPC.OnSpawn` know its master from that
+  source. `PreKill` false stops vanilla before `OnKill`, so an elite's death blast and split must be called from `PreKill` (`EliteEffectsNPC.DeathPowers`); the
+  halves of a split come with their parent as source: pass the master on.
+
+### 3.40 The 0.73.0 batch (2026-12-24)
+
+- **A small area in an old world and a new one** (`Content/Secrets/GrottoGarden`): plan first, touch nothing until the whole plan fits (`Fits`: every cell natural
+  ground, a small natural thing or empty; no wire, no placed wall, no liquid but water), then build. The same rule serves both: a new world's pass after
+  "Final Cleanup", an older world's single try in `PostWorldLoad` behind a flag. Clear an object whole (`Clear` floods its joined cells), or half a pot
+  stays. Give it a way in that a player fits: 5 tiles high (a step on each side of 3), ending in a cave a 2 x 3 body can walk 700 tiles of (`Room`).
+- **What hangs or grows needs a square hold**: `Tile.SmoothSlope` slopes nearly every tile of a steep vault, and a vine on a sloped tile falls. Choose the
+  vines' columns in the plan and leave those tiles out of the smoothing. Vanilla's own plants: `PlaceLilyPad` (3 deep over jungle grass, open air above),
+  bamboo as plain tiles then framed, `PlaceJunglePlant`; jungle plants' frames 144 and 162 are the spore and Nature's Gift: never pick them by accident.
+- **A waterfall** is a half block with water on one side and air on the other (decompiled `WaterfallManager.FindWaterfalls`), and nothing over it.
+- **An NPC that is always there** (`MagicalSnail`): not saved, not a town NPC: its area's system puts one back when none is there and takes away a second;
+  `CheckActive` false, `dontTakeDamage`, `dontTakeDamageFromHostiles`, `immortal`, no velocity. It talks through vanilla's window with `CanChat`, `GetChat`,
+  `SetChatButtons`, `OnChatButtonClicked` and `NPCID.Sets.ActsLikeTownNPC`; its text can hold item tags (`[i:313]`) and colours, ten lines of 460 px at most.
+  The window's text is the local player's: refresh it when the world data changes what it says. The ground under it is a `GlobalTile`'s to keep: a pickaxe
+  asks `CanKillTile`, a bare `WorldGen.KillTile` does not.
+- **Giving items to a quest over the network**: the client takes them out of its own bags and sends the counts; the server adds what fits and drops the rest at the
+  sender's feet, whatever the reason (too far, done, two players at once).
+- **A wing** (`art/underworld/make_dragonete_art.py`): lay it flat once (arm, forearm, three fingers, the skin's valleys), then turn it by two angles, the outer half a
+  beat late. The skin's trailing direction must never run along the bones, or the wing shuts into a stick for a frame: set it per frame (`TRAIL`).
+- **A volley that asks "did they all miss?"**: count the bolts in flight and let every bolt say how it ended, hit or not (`BoltSpent`); ask only when none is left.
+
+### 3.41 The 0.74.0 batch (2026-12-24)
+
+- **Mystical, not silly** (the Magical Snail's second drawing; user: "it should look more mystical and cooler ... instead of stupid"): what made the first one silly was
+  the cartoon face: white eyeballs with pupils, a grin, a head as big as its shell. What made the second one work: no face to read (lamps for eyes, one small mark on the
+  brow), one great shape that carries it (the shell, half of the sprite), a dark body under few, strong lights, three hues at most besides them, and things that
+  move without a cause (shards that circle it, light that runs along it). Try the silhouette and the biggest shape alone first.
+- **A spiral** (`whorl` in `art/secrets/grottogarden/make_snail_art.py`): one formula tells how many turns in from the mouth a point lies and how far across the whorl it is; the
+  shading, the seam, the flutes, the runes and the stars all ask it, so nothing on it can drift apart. Work the stone out once and keep it (`CACHE`).
+- **Lights in sheets of their own**: the base sheet holds each light still (nothing to flicker); `_Glow` holds the same lights with their wave running, and a second sheet the same
+  frames in another mood (`_Anger`), faded into each other by the code. A soft halo (`Assets/Effects/SoftHalo.png`, white on black, drawn with alpha 0) sits on each.
+- **A creature that lights itself gets dyed by its own lights** (one light colour for the whole sprite): give it a floor (`MagicalSnail.OwnLight`), or a violet shell turns brown.
+- **Counting what is left of a structure** (`GrottoGardenSystem.Survey`, `Measure`, `Watch`): a byte a cell, taken when the last world pass is over, saved with the world; compared
+  once a second on the server; count what must be broken on purpose (blocks, walls), never what is cut by a passing sword or grows back. Warn at half. The flag that ends it is
+  set at once, before the scene that shows it: leaving the world can't undo it.
+- **A quest that fails for good**: `ResearchNode.Failed` (the red cross and its line in the log), refuse what is still handed in, and say it in the chat, in the log and beforehand.
+- **GIFs of a still place** (`save` in `tools/sim/update_0_74_0_sim.py`): each frame holds only the pixels that changed, in a palette made for them alone: true colours at a third of
+  the size. Keep the ground's light still between events, or every pixel changes.
 
 ### 3.8 Ready for the 1.4.5 port
 Prefer public tModLoader hooks. IL edits, `On_` detours and reflection on vanilla internals are a last resort. If you must use one, put it in `Core/Hooks/` with a comment saying why and which vanilla method it touches.

@@ -20,7 +20,8 @@ using R = Cogpunk.Content.Underground.NPCs.CrystalLizardRigData;
 
 namespace Cogpunk.Content.Underground.NPCs
 {
-	/// <summary>The Crystal Lizard: a slate lizard armoured in crystal, a lucky find.</summary>
+	/// <summary>The Crystal Lizard: a slate gecko with cut crystals growing out of its back, a lucky find (redrawn in 0.70.0, user: "improve the design
+	/// of the crystal lizards"; art/underground/make_crystal_lizard_art.py).</summary>
 	public class CrystalLizard : GridWalkerNPC
 	{
 		private enum Phase { Calm, Flee, Dig }
@@ -28,9 +29,10 @@ namespace Cogpunk.Content.Underground.NPCs
 		public const int Life = 160, Defense = 32;
 		public const float AlertRange = 14f * 16f;
 		public const int FleeTicks = 5 * 60;
-		public const int DigTicks = 40, DigVulnerableTicks = 20;
+		public const int DigTicks = 40, DigVulnerableTicks = 20, DigGraceTicks = 90;
 		public const int CorneredTicks = 40;
 		public const float FleeSpeed = 6.2f, FleeAccel = 0.35f, JumpSpeed = 6.5f, CalmSpeed = 0.5f, CalmAccel = 0.05f;
+		public const int CalmWalkTicks = 90, CalmCycle = 270;
 		public const float SpawnWeight = 0.012f;
 		public const int TearstoneOdds = 10;
 		public const int GoldMin = 1, GoldMax = 5, GemMin = 1, GemMax = 3;
@@ -229,16 +231,17 @@ namespace Cogpunk.Content.Underground.NPCs
 			}
 		}
 
-		/// <summary>Calm: a slow potter that turns now and then; the server watches for a player coming close.</summary>
+		/// <summary>Calm: a few slow steps, a rest (0.70.0: it never stopped, so nobody saw it breathe, blink or taste the air), and back the way
+		/// it came; the server watches for a player coming close.</summary>
 		private void Calm() {
-			int dir = NPC.direction == 0 ? -1 : NPC.direction;
-			Run(dir, CalmSpeed, CalmAccel, 4f);
+			int dir = NPC.direction == 0 ? -1 : NPC.direction, beat = (int)Timer % CalmCycle;
+			Run(dir, beat < CalmWalkTicks ? CalmSpeed : 0f, CalmAccel, 4f);
 			FaceMotion(dir);
 			if (!IsAuthority) {
 				return;
 			}
-			if ((int)Timer % 180 == 179) {
-				NPC.direction = -dir;                                   // turns round now and then
+			if (beat == CalmCycle - 1) {
+				NPC.direction = -dir;                                   // turns round
 				NPC.netUpdate = true;
 			}
 			if ((int)Timer % 10 == 0) {
@@ -266,6 +269,7 @@ namespace Cogpunk.Content.Underground.NPCs
 
 		private void Flee() {
 			int dir = FleeDir >= 0f ? 1 : -1;
+			bool landed = Grounded;                                      // before Run: against a wall it jumps again this same tick
 			Run(dir, FleeSpeed, FleeAccel, JumpSpeed);
 			FaceMotion(dir);
 			Stuck = Math.Abs(NPC.velocity.X) < 0.3f ? Stuck + 1f : 0f;
@@ -288,7 +292,13 @@ namespace Cogpunk.Content.Underground.NPCs
 					}
 				}
 			}
-			if (Timer >= FleeTicks && Grounded) {
+			// 0.64.0 (user: "when cristal lizards gue stuck on terrain and start jumping it should still counf for his timer to dig
+			// away"): Run re-jumps on the very tick a stuck lizard lands, so the ground is read before it; and if the ground never
+			// holds it (a pit it can't climb, deep water) it digs away anyway DigGraceTicks later
+			if (Timer >= FleeTicks && (landed || Grounded || Timer >= FleeTicks + DigGraceTicks)) {
+				if (NPC.velocity.Y < 0f) {
+					NPC.velocity.Y = 0f;                                 // the jump Run just started is cancelled
+				}
 				ChangeState((int)Phase.Dig);
 			}
 		}
@@ -361,32 +371,37 @@ namespace Cogpunk.Content.Underground.NPCs
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
 			bool dummy = NPC.IsABestiaryIconDummy;
 			float scale = dummy ? NPC.scale : 1f;
-			Vector2 anchor = DrawAnchor - screenPos + new Vector2(0f, NPC.gfxOffY);
+			int frame = dummy ? 0 : Frame;
+			int sink = GroundContact.Sink(Type, frame);                 // its feet 2 px into the ground (0.63.1)
+			Vector2 anchor = DrawAnchor - screenPos + new Vector2(0f, NPC.gfxOffY + sink);
 			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));
 			bool flip = NPC.spriteDirection == 1;                       // the art faces left
 			Color light = NPC.GetAlpha(drawColor);
-			int frame = dummy ? 0 : Frame;
 			int buried = dummy ? 0 : Math.Max(0, Buried);
 			int g = Math.Clamp((int)gem, 0, GemCount - 1);
 			int column = g + (tailDropped && !dummy ? GemCount : 0);
 			DepthLayers.DrawWalker(spriteBatch, far?.Value, null, null, frame, CellWidth, CellHeight, 2, OriginX, OriginY, anchor, light,
-				flip, dummy ? 0f : MaxParallax, scale, 1, buried);
+				flip, dummy ? 0f : MaxParallax, scale, 1, buried, sink);
 			DepthLayers.DrawCell(spriteBatch, Terraria.GameContent.TextureAssets.Npc[Type].Value, frame * R.MiddleColumns + column, R.MiddleColumns,
-				CellWidth, CellHeight, 2, OriginX, OriginY, anchor, buried, light, flip, scale);
+				CellWidth, CellHeight, 2, OriginX, OriginY, anchor, buried, light, flip, scale, sink);
 			if (glow?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, glow.Value, frame * GemCount + g, GemCount, CellWidth, CellHeight, 2, OriginX, OriginY,
-					anchor, buried, Color.White * NPC.Opacity, flip, scale);
+					anchor, buried, Color.White * NPC.Opacity, flip, scale, sink);
 			}
 			return false;
 		}
+
+		/// <summary>A rest, 9 ticks a step: it breathes, puts its tongue out, flicks its tail, blinks.</summary>
+		private static readonly byte[] IdleSteps = { 0, 0, 1, 1, 0, 0, 1, 2, 3, 2, 1, 0, 0, 4, 4, 0, 1, 1, 5, 0 };
+		public const int AlertTicks = 9;
 
 		protected override int PickFrame() {
 			switch (CurrentPhase) {
 				case Phase.Dig:
 					return R.Dig + Math.Clamp((int)(Timer * R.DigFrames / DigTicks), 0, R.DigFrames - 1);
 				case Phase.Flee:
-					if (Timer < 8f) {
-						return R.Alert;                                  // the moment it notices you
+					if (Timer < AlertTicks) {
+						return R.Alert + (Timer < 3f ? 0 : 1);           // the moment it notices you: up on its forelegs
 					}
 					if (!Grounded) {
 						return R.Run + 1;
@@ -404,7 +419,7 @@ namespace Cogpunk.Content.Underground.NPCs
 				}
 				return R.Run + (int)(NPC.frameCounter / Math.Max(1, R.RunStep)) % R.RunFrames;
 			}
-			return R.Idle + (int)(Timer / 30f) % R.IdleFrames;
+			return R.Idle + IdleSteps[Math.Clamp(((int)Timer % CalmCycle - CalmWalkTicks) / 9, 0, IdleSteps.Length - 1)];
 		}
 	}
 }

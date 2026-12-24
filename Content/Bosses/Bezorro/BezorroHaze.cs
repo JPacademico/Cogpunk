@@ -21,7 +21,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 	public sealed class BezorroHaze : ModSystem
 	{
 		public const string FilterName = "Cogpunk:BezorroHaze";
-		public const float Radius = 15f * 16f;
+		public const float Radius = 11f * 16f;
 		private static Asset<Effect> shader;
 		private static Filter filter;
 		private static Vector4 haze;

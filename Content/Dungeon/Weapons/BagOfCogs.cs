@@ -1,6 +1,6 @@
 using System;
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Safety;
-using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
@@ -20,24 +20,23 @@ namespace Cogpunk.Content.Dungeon.Weapons
 	/// <see cref="Damage"/> and its speed falls as it grows (<see cref="BagOfCogsCog.SpeedFor"/>). They fall under gravity,
 	/// bounce off three walls and break on the first enemy, giving it Tetanus (<see cref="Core.Systems.CogpunkSets.RustedCog"/>).
 	/// Found in 1 in <see cref="ChestOneIn"/> of the Dungeon's Locked Gold Chests (as each of vanilla's main items is: 1 in 7),
-	/// an extra item, never in the biome chests (<see cref="BagOfCogsChests"/>).</para>
+	/// an extra item, never in the biome chests (<see cref="DungeonChests"/>).</para>
 	/// <para>The owner rolls the sizes and spawns the cogs in <see cref="Shoot"/> (the size rides <c>ai[1]</c>).</para>
 	/// <para>0.17.1 (user: "nerf bag of cogs damage to 34"): 34 damage, 37 before.</para>
+	/// <para>0.69.0 (user: "make the bag of cogs a mechanist weapon instead of a mage one"): Mechanist damage, and <see cref="Steam"/> steam a
+	/// burst in the place of its 15 mana (my call: what the Cog-launcher, its tier's other cog thrower, spends in the same time).</para>
 	/// </summary>
-	public class BagOfCogs : CogpunkItem
+	public class BagOfCogs : MechanistWeapon
 	{
-		public const int Damage = 34, ManaCost = 15, UseTime = 50, Cogs = 5;   // 0.17.1 (user: 'nerf bag of cogs damage to 34'; 37 before)
+		public const int Damage = 34, Steam = 8, UseTime = 50, Cogs = 5;   // 0.17.1 (user: 'nerf bag of cogs damage to 34'; 37 before)
 		public const float ShootSpeed = 8.5f, Spread = 0.36f, Knockback = 3f;   // the fan: radians from the first cog to the last
 		public const int ChestOneIn = 7;
 
-		public override void SetStaticDefaults() {
-			Item.ResearchUnlockCount = 1;
-		}
+		public override decimal SteamCost => Steam;
 
 		public override void SetDefaults() {
 			Item.damage = Damage;
-			Item.DamageType = DamageClass.Magic;
-			Item.mana = ManaCost;
+			Item.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Item.knockBack = Knockback;
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.useTime = UseTime;

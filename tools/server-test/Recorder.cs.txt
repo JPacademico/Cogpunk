@@ -1,0 +1,323 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Dungeon.NPCs;
+using Cogpunk.Content.Elites;
+using Cogpunk.Content.Secrets.RatFever;
+using Cogpunk.Content.Secrets.RatFever.Boss;
+using Cogpunk.Content.Secrets.RatFever.NPCs;
+using Cogpunk.Content.Secrets.RatFever.Weapons;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	/// <summary>Plays set scenes on a flat arena with the real AI and writes every tick of them down (one JSON object a line).</summary>
+	public static class Recorder
+	{
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Instance;
+		static StreamWriter w;
+		static int t, floor, left;
+		public const int Columns = 260;
+		// the stand-in's controls and gun, by the scene
+		public static float Want; public static bool Jump, Armed, On;
+		static Vector2? fly;                                                // where it flies to, as a player with wings would
+		static int shot; static Vector2 aimAt; static NPC mark;
+		static bool shitgun; static int anim, animMax, idle;                // The Shitgun's own scene
+
+		static Player P => Main.player[0];
+		static string F(float v) => v.ToString("0.##", C);
+
+		public static void Open(string name) { w?.Dispose(); w = new StreamWriter(Path.Combine(Main.SavePath, "trace_" + name + ".jsonl")); t = 0; }
+		public static void Close() { w?.Dispose(); w = null; }
+
+		/// <summary>A clear field: grass floor at one row with two low hills, sky over it.</summary>
+		public static void Field() {
+			floor = Main.spawnTileY; left = Main.spawnTileX - Columns / 2;
+			for (int x = left - 6; x < left + Columns + 6; x++) {
+				int top = floor + Height(x - left);
+				for (int y = floor - 90; y < floor + 30; y++) {
+					Tile tile = Main.tile[x, y];
+					tile.ClearEverything();
+					if (y >= top) { tile.HasTile = true; tile.TileType = y == top ? TileID.Grass : TileID.Dirt; }
+				}
+			}
+		}
+		static int Height(int c) => c >= 76 && c < 92 ? (c >= 81 && c < 87 ? -2 : -1) : c >= 186 && c < 200 ? -1 : 0;
+
+		public static Vector2 At(int column) => new((left + column) * 16 + 8, (floor + Height(column)) * 16);
+
+		public static void Place(int column, int face = 1) { P.Bottom = At(column); P.velocity = Vector2.Zero; P.direction = face; Want = 0; Jump = false; Armed = false; fly = null; shot = 0; mark = null; shitgun = false; anim = 0; }
+
+		/// <summary>Before the game's own tick.</summary>
+		public static void Controls() {
+			if (!On) return;
+			Player p = P;
+			p.controlLeft = Want < 0; p.controlRight = Want > 0; p.controlJump = Jump; p.maxRunSpeed = 5f; p.accRunSpeed = 5f; p.wingTime = 0; p.immune = true; p.immuneTime = 2; p.statLife = 500;
+			if (fly is Vector2 to) {
+				Vector2 d = to - p.Center; float far = d.Length();
+				p.velocity = far > 1f ? d / far * Math.Min(7f, far * 0.22f) : Vector2.Zero;
+				p.position += p.velocity; p.velocity = Vector2.Zero; p.fallStart = (int)(p.position.Y / 16f); p.gravity = 0f;
+				if (Math.Abs(d.X) > 4f && !Armed) p.direction = d.X > 0 ? 1 : -1;
+			}
+		}
+
+		static object Get(object o, string f) => o.GetType().GetField(f, Hid).GetValue(o);
+		static void Put(object o, string f, object v) => o.GetType().GetField(f, Hid).SetValue(o, v);
+		static void Force(RatKing k, RatKing.Phase phase) {
+			k.NPC.direction = P.Center.X > k.NPC.Center.X ? 1 : -1;
+			if (phase == RatKing.Phase.Snack) Put(k, "snackState", 0);
+			typeof(RatKing).GetMethod("StartPhase", Hid).Invoke(k, new object[] { phase });
+			if (phase == RatKing.Phase.Gun && Math.Abs(P.Center.X - k.NPC.Center.X) < RatKing.SpringBackRange) typeof(RatKing).GetMethod("Leap", Hid).Invoke(k, new object[] { -k.NPC.direction * RatKing.SpringBackX, RatKing.SpringBackY });
+		}
+
+		/// <summary>The stand-in's gun: a Megashark's worth of bullets (32 every 7 ticks), the server's own so that they hit.</summary>
+		static void Gun(float reach = 700f) {
+			if (shitgun) { Shitgun(); return; }
+			if (shot > 0) shot--;
+			mark = null;
+			if (!Armed) return;
+			float best = reach;
+			foreach (NPC n in Main.npc) {
+				if (!n.active || n.friendly || n.townNPC || n.dontTakeDamage || n.lifeMax <= 5) continue;
+				float d = Vector2.Distance(n.Center, P.Center) - (n.ModNPC is RatCheeseSlice ? 2000f : n.ModNPC is RatCheeseWheel ? 1000f : 0f);
+				if (d < best) { best = d; mark = n; }
+			}
+			if (mark == null) return;
+			aimAt = mark.Center + mark.velocity * (Vector2.Distance(mark.Center, P.Center) / 28f);
+			Vector2 to = aimAt - P.MountedCenter; P.direction = to.X >= 0 ? 1 : -1;
+			if (shot > 0) return;
+			shot = 7;
+			int q = Projectile.NewProjectile(null, P.MountedCenter + Vector2.Normalize(to) * 34f, Vector2.Normalize(to).RotatedBy(Main.rand.NextFloat(-0.03f, 0.03f)) * 14f, ProjectileID.Bullet, 32, 1f, Main.myPlayer);
+			Main.projectile[q].friendly = true; Main.projectile[q].hostile = false;
+		}
+
+		/// <summary>The Shitgun in its hands: the weapon's own pose, its own pellets (the server's, so that they hit).</summary>
+		static void Shitgun() {
+			TheShitgun gun = ModContent.GetInstance<TheShitgun>();
+			if (P.HeldItem.type != ModContent.ItemType<TheShitgun>()) { P.inventory[0].SetDefaults(ModContent.ItemType<TheShitgun>()); P.selectedItem = 0; }
+			if (anim > 0) anim--;
+			if (anim == 0 && idle > 0) idle--;
+			if (anim == 0 && idle == 0) {
+				NPC foe = null; float best = 620f;
+				foreach (NPC n in Main.npc) if (n.active && !n.friendly && !n.townNPC && !n.dontTakeDamage && n.lifeMax > 5 && Vector2.Distance(n.Center, P.Center) < best) { best = Vector2.Distance(n.Center, P.Center); foe = n; }
+				if (foe != null) {
+					gun.UseAnimation(P);
+					anim = animMax = (int)(TheShitgun.BlastTicks * gun.UseAnimationMultiplier(P));
+					Vector2 d = foe.Center + foe.velocity * (best / TheShitgun.ShotSpeed) * 0.7f - P.MountedCenter; P.direction = d.X >= 0 ? 1 : -1;
+					P.itemRotation = (float)Math.Atan2(d.Y * P.direction, d.X * P.direction); P.itemAnimationMax = animMax; P.itemAnimation = anim;
+					var source = new Terraria.DataStructures.EntitySource_ItemUse_WithAmmo(P, P.HeldItem, ItemID.MusketBall);
+					gun.Shoot(P, source, P.MountedCenter, Vector2.Normalize(d) * TheShitgun.ShotSpeed, gun.Item.shoot, TheShitgun.Damage + 7, TheShitgun.Knockback);
+					foreach (Projectile q in Main.projectile) if (q.active && q.owner == 0 && q.ModProjectile is RatDropping) q.owner = Main.myPlayer;   // the server's, so that they hit here
+				}
+			}
+			P.itemAnimation = anim; P.itemAnimationMax = Math.Max(1, animMax);
+		}
+
+		/// <summary>After the game's own tick: everything, written down.</summary>
+		public static void Write(string note = null) {
+			t++;
+			StringBuilder s = new();
+			s.Append("{\"t\":").Append(t).Append(",\"floor\":").Append(floor * 16).Append(",\"left\":").Append(left * 16);
+			if (note != null) s.Append(",\"note\":\"").Append(note).Append('"');
+			RatFeverInvasion fever = ModContent.GetInstance<RatFeverInvasion>();
+			s.Append(",\"ev\":[").Append(fever.Active ? 1 : 0).Append(',').Append(fever.Size).Append(',').Append(fever.SizeStart).Append(',').Append(F(fever.Progress * 100)).Append(']');
+			Player p = P;
+			s.Append(",\"p\":[").Append(F(p.position.X + p.width / 2)).Append(',').Append(F(p.position.Y + p.height)).Append(',').Append(F(p.velocity.X)).Append(',').Append(F(p.velocity.Y)).Append(',').Append(p.direction).Append(']');
+			if (shitgun && anim > 0) {
+				float up = TheShitgun.Upright(p); Vector2 h = TheShitgun.Hand(p, up), m = TheShitgun.MuzzleAt(p, up), breech = TheShitgun.BreechAt(p, up);
+				s.Append(",\"gun\":[").Append(F(TheShitgun.TimeOf(p))).Append(',').Append(up.ToString("0.###", C)).Append(',').Append(F(h.X)).Append(',').Append(F(h.Y)).Append(',').Append(TheShitgun.FrameAt(p)).Append(',')
+					.Append(p.GetModPlayer<ShitgunPlayer>().Second ? 1 : 0).Append(',').Append(F(m.X)).Append(',').Append(F(m.Y)).Append(',').Append(F(breech.X)).Append(',').Append(F(breech.Y)).Append(']');
+			}
+			if (!shitgun && mark != null) s.Append(",\"aim\":[").Append(F(aimAt.X)).Append(',').Append(F(aimAt.Y)).Append(',').Append(shot).Append(']');
+			s.Append(",\"n\":[");
+			bool first = true;
+			foreach (NPC n in Main.npc) {
+				if (!n.active || n.townNPC || n.ModNPC == null && n.friendly) continue;
+				if (!first) s.Append(','); first = false;
+				string name = n.ModNPC?.Name ?? ("NPC_" + n.type);
+				s.Append("{\"i\":").Append(n.whoAmI).Append(",\"k\":\"").Append(name).Append("\",\"x\":").Append(F(n.position.X + n.width / 2f)).Append(",\"y\":").Append(F(n.position.Y + n.height)).Append(",\"vx\":").Append(F(n.velocity.X)).Append(",\"vy\":").Append(F(n.velocity.Y))
+					.Append(",\"d\":").Append(n.spriteDirection).Append(",\"a\":[").Append(F(n.ai[0])).Append(',').Append(F(n.ai[1])).Append(',').Append(F(n.ai[2])).Append(',').Append(F(n.ai[3])).Append("],\"l\":").Append(n.life).Append(",\"m\":").Append(n.lifeMax)
+					.Append(",\"s\":").Append(F(n.localAI[3])).Append(",\"r\":").Append((int)EliteNPC.GetTier(n)).Append(",\"h\":[").Append(n.width).Append(',').Append(n.height).Append(']');
+				if (n.ModNPC is RatKing k) {
+					Vector2 at = (Vector2)Get(k, "landing"); LaneVolley v = (LaneVolley)Get(k, "volley"); object ring = Get(k, "ring");
+					s.Append(",\"at\":[").Append(F(at.X)).Append(',').Append(F(at.Y)).Append("],\"up\":").Append((bool)Get(k, "onGround") ? 0 : 1).Append(",\"vault\":").Append((bool)Get(k, "vaulting") ? 1 : 0)
+						.Append(",\"volley\":[").Append(F(v.From.X)).Append(',').Append(F(v.From.Y)).Append(',').Append(v.Angle.ToString("0.####", C)).Append(',').Append(F(v.Gap)).Append(',').Append(v.Before).Append(',').Append(F(v.Spread)).Append(']')
+						.Append(",\"ring\":[").Append(((float)Get(ring, "a")).ToString("0.####", C)).Append(',').Append(((float)Get(ring, "b")).ToString("0.####", C)).Append(',').Append(((float)Get(ring, "c")).ToString("0.####", C)).Append(']');
+				}
+				if (n.ModNPC is Cogpunk.Core.Templates.GridWalkerNPC g) s.Append(",\"fr\":").Append((int)g.GetType().GetMethod("PickFrame", Hid).Invoke(g, null));
+				if (n.ModNPC is Cogpunk.Content.BloodMoon.NPCs.Mechromancer m) s.Append(",\"halo\":").Append(m.WearsHalo ? 1 : 0).Append(",\"clock\":").Append(Main.GameUpdateCount % 100000);
+				if (n.type == Cogpunk.Content.BloodMoon.NPCs.MechromancerThrall.Body && n.TryGetGlobalNPC(out Cogpunk.Content.BloodMoon.NPCs.MechromancerThrall z)) s.Append(",\"rise\":").Append(z.Rising);
+				if (n.ModNPC is RatChariot r) {
+					s.Append(",\"gun\":[").Append((int)Get(r, "gunSide")).Append(',').Append(F((float)Get(r, "aim"))).Append(',').Append(F((float)Get(r, "pullerDrop"))).Append(',').Append(F((float)Get(r, "cartDrop"))).Append(']');
+				}
+				s.Append('}');
+			}
+			s.Append("],\"q\":[");
+			first = true;
+			foreach (Projectile q in Main.projectile) {
+				if (!q.active) continue;
+				if (!first) s.Append(','); first = false;
+				s.Append("{\"i\":").Append(q.whoAmI).Append(",\"k\":\"").Append(q.ModProjectile?.Name ?? "P_" + q.type).Append("\",\"x\":").Append(F(q.Center.X)).Append(",\"y\":").Append(F(q.Center.Y)).Append(",\"vx\":").Append(F(q.velocity.X)).Append(",\"vy\":").Append(F(q.velocity.Y))
+					.Append(",\"a\":[").Append(F(q.ai[0])).Append(',').Append(F(q.ai[1])).Append(',').Append(F(q.ai[2])).Append("],\"o\":[").Append(F(q.localAI[0])).Append(',').Append(F(q.localAI[1])).Append("],\"left\":").Append(q.timeLeft).Append(",\"h\":").Append(q.height).Append('}');
+			}
+			s.Append("],\"g\":[");
+			first = true;
+			foreach (Item i in Main.item) {
+				if (!i.active || i.type != ModContent.ItemType<Cogpunk.Content.Secrets.RatFever.Weapons.TheShitgun>()) continue;
+				if (!first) s.Append(','); first = false;
+				s.Append('[').Append(F(i.Center.X)).Append(',').Append(F(i.Center.Y)).Append(']');
+			}
+			s.Append("]}");
+			w.WriteLine(s.ToString());
+		}
+
+		static NPC Spawn(int type, int column) {
+			Vector2 at = At(column); int i = NPC.NewNPC(null, (int)at.X, (int)at.Y, type); NPC n = Main.npc[i];
+			n.direction = n.spriteDirection = P.Center.X > n.Center.X ? 1 : -1; n.target = 0; return n;
+		}
+
+		static RatFeverInvasion Fever => ModContent.GetInstance<RatFeverInvasion>();
+		static RatKing.Phase Of(NPC b) => (RatKing.Phase)(int)b.ai[0];
+
+		public static IEnumerator Scenes(Action clear, Action night) {
+			On = true; Field();
+			// ---- the king: his intro, each attack once, half his life, his end ----------------------------------------------------------------
+			clear(); night(); Place(128); Fever.TryStart(true); Fever.Credit(9999);
+			RatKing king = null; int wait = 0;
+			while (!RatKing.TryGet(out king) && wait++ < 1500) yield return null;
+			NPC b = king.NPC; Open("king"); b.life = b.lifeMax;
+			while (Of(b) == RatKing.Phase.Intro) { yield return null; Write(); }
+			var list = new (RatKing.Phase phase, string name)[] { (RatKing.Phase.Stalk, "Run"), (RatKing.Phase.Gun, "Gun"), (RatKing.Phase.Burrow, "Burrow"), (RatKing.Phase.Storm, "Storm"), (RatKing.Phase.Wheel, "Wheel"), (RatKing.Phase.Court, "Court"),
+				(RatKing.Phase.Snack, "SnackEaten"), (RatKing.Phase.Snack, "SnackShot"), (RatKing.Phase.Rally, "Rally") };
+			foreach (var (phase, name) in list) {
+				foreach (NPC n in Main.npc) if (n.active && n != b && !n.townNPC) n.active = false;
+				foreach (Projectile q in Main.projectile) q.active = false;
+				Put(king, "downtime", 999); b.life = phase == RatKing.Phase.Snack ? (int)(b.lifeMax * 0.62f) : (int)(b.lifeMax * 0.9f);
+				Place(118); b.velocity = Vector2.Zero; b.Bottom = At(name.StartsWith("Snack") ? 136 : 140); b.direction = b.spriteDirection = -1; Put(king, "vaulting", false);
+				for (int k = 0; k < (phase == RatKing.Phase.Stalk ? 260 : 24); k++) {
+					Put(king, "downtime", 999); if (phase != RatKing.Phase.Stalk) { b.velocity.X = 0f; Put(king, "hopCooldown", 30); Put(king, "vaultThisPass", false); } else Step(b); yield return null; Write(k == 0 ? name + "Before" : null);
+				}
+				if (phase == RatKing.Phase.Stalk) continue;
+				for (int k = 0; k < 60 && !(bool)Get(king, "onGround"); k++) { Put(king, "downtime", 999); Put(king, "hopCooldown", 30); yield return null; Write(); }      // as in the game: he only starts one on the ground
+				if (phase == RatKing.Phase.Rally) { b.life = b.lifeMax / 2 - 20; Put(king, "downtime", 999); int hold = 0; while (Of(b) != RatKing.Phase.Rally && hold++ < 200) { yield return null; Write(); } Write(name); }
+				else { Force(king, phase); yield return null; Write(name); }
+				int s = 0; Armed = name == "SnackShot";
+				while (Of(b) == phase && s++ < 900) { Put(king, "downtime", 999); Step(b); Gun(); yield return null; Write(); }
+				int after = phase switch { RatKing.Phase.Wheel => 260, RatKing.Phase.Rally => 330, RatKing.Phase.Court => 150, _ => 40 };
+				Armed = phase == RatKing.Phase.Wheel;
+				for (int k = 0; k < after; k++) { Put(king, "downtime", 999); if (phase == RatKing.Phase.Wheel && k < 90) Armed = false; else if (phase == RatKing.Phase.Wheel) Armed = true; Step(b); Gun(); yield return null; Write(); }
+				Armed = false;
+			}
+			foreach (NPC n in Main.npc) if (n.active && n != b && !n.townNPC) n.active = false;
+			foreach (Projectile q in Main.projectile) q.active = false;
+			Place(122); for (int k = 0; k < 120 && !(Of(b) == RatKing.Phase.Stalk && b.velocity.Y == 0f && Math.Abs(b.Center.X - At(136).X) < 60f && k > 10); k++) { Put(king, "downtime", 999); yield return null; Write(); }
+			b.life = 8; b.direction = b.Center.X > P.Center.X ? -1 : 1; b.StrikeNPC(b.CalculateHitInfo(900, 1)); Write("Death");
+			for (int k = 0; k < 330; k++) { yield return null; Write(); }
+			// ---- the horde ------------------------------------------------------------------------------------------------------------------------
+			clear(); night(); Place(130); for (int k = 0; k < 30; k++) yield return null;
+			Open("event"); Fever.TryStart(true); var mine = new HashSet<int>();
+			NPC Bring(int type, int column, float timer = 0f) { NPC n = Spawn(type, column); n.ai[1] = timer; mine.Add(n.whoAmI); return n; }
+			int ronnie = ModContent.NPCType<RabiesRonnie>(), chariot = ModContent.NPCType<RatChariot>(), plague = ModContent.NPCType<PlagueRat>(), tunneler = ModContent.NPCType<RatTunneler>();
+			for (int k = 0; k < 640; k++) {
+				if (k == 1) { Bring(ronnie, 152); Bring(ronnie, 160); }
+				if (k == 90) { Bring(chariot, 168); }
+				if (k == 210) { NPC a = Bring(plague, 117); NPC hurt = Bring(ronnie, 104); hurt.life = hurt.lifeMax / 2; }
+				if (k == 330) { Bring(tunneler, 158, 60); }
+				if (k == 440) { Bring(ronnie, 98); }
+				foreach (NPC n in Main.npc) if (n.active && !n.townNPC && !mine.Contains(n.whoAmI)) n.active = false;
+				Armed = k > 60 && k % 200 < 150;
+				Want = 0; bool hop = false;
+				foreach (NPC n in Main.npc) {
+					if (!n.active || n.ModNPC is not RatFeverRat) continue;
+					float d = n.Center.X - P.Center.X, away = Math.Abs(d); int state = (int)n.ai[0];
+					if (n.type == ronnie && state == 2 && away < 120 && n.ai[1] > 4) hop = true;
+					if (n.type == chariot && away < 190 && Math.Sign(n.velocity.X) == -Math.Sign(d)) hop = true;
+					if (n.type == tunneler && state == 3 && away < 80 && n.ai[1] > 12) Want = 1;
+				}
+				Jump = hop && P.velocity.Y == 0f || P.velocity.Y < -0.5f && Jump;
+				Gun(520f); yield return null; Write();
+			}
+			// ---- a chariot alone, and the gas on the hurt --------------------------------------------------------------------------------------------
+			clear(); night(); Fever.End(false); Place(130); for (int k = 0; k < 20; k++) yield return null;
+			Open("chariot"); NPC c = Spawn(chariot, 172);
+			for (int k = 0; k < 560; k++) {
+				foreach (NPC n in Main.npc) if (n.active && n != c && !n.townNPC) n.active = false;
+				float d = c.Center.X - P.Center.X; Want = 0; Jump = Math.Abs(d) < 200 && Math.Sign(c.velocity.X) == -Math.Sign(d) && P.velocity.Y == 0f || P.velocity.Y < -0.5f && Jump;
+				yield return null; Write();
+			}
+			clear(); night(); Place(120); for (int k = 0; k < 20; k++) yield return null;
+			Open("gas"); NPC doc = Spawn(plague, 138), one = Spawn(ronnie, 122), two = Spawn(tunneler, 117); one.life = one.lifeMax / 4; two.life = two.lifeMax / 3; doc.ai[1] = 30;
+			for (int k = 0; k < 420; k++) {
+				foreach (NPC n in Main.npc) if (n.active && n != doc && n != one && n != two && !n.townNPC) n.active = false;
+				one.velocity.X = two.velocity.X = 0f; two.ai[1] = Math.Min(two.ai[1], 20); one.ai[1] = Math.Min(one.ai[1], 5); one.ai[2] = 60;
+				yield return null; Write();
+			}
+			// ---- 0.67.0's: The Shitgun, the Beat-Boxer -----------------------------------------------------------------------------------------------
+			clear(); night(); Place(126); for (int k = 0; k < 20; k++) yield return null;
+			Open("gun"); shitgun = Armed = true; idle = 14;
+			for (int k = 0; k < 520; k++) {
+				if (k == 0) { Spawn(NPCID.Mummy, 140); Spawn(NPCID.Mummy, 144); Spawn(NPCID.Werewolf, 152); }
+				if (k == 150) { Spawn(NPCID.Mummy, 153); }
+				if (k == 270) { Spawn(NPCID.Mummy, 150); Spawn(NPCID.Mummy, 154); }
+				foreach (NPC n in Main.npc) if (n.active && !n.townNPC && n.type is not (NPCID.Werewolf or NPCID.Mummy)) n.active = false;
+				Gun(); yield return null; Write();
+			}
+			P.inventory[0].TurnToAir();
+			clear(); night(); Place(138, -1); for (int k = 0; k < 20; k++) yield return null;
+			Open("boxer"); NPC box = Spawn(ModContent.NPCType<BeatBoxer>(), 158);
+			for (int k = 0; k < 620; k++) {
+				foreach (NPC n in Main.npc) if (n.active && n != box && !n.townNPC) n.active = false;
+				Want = k is > 300 and < 345 ? -1 : 0; Jump = k is > 430 and < 446;
+				yield return null; Write();
+			}
+			box.StrikeInstantKill(); for (int k = 0; k < 40; k++) { yield return null; Write(); }
+			Close(); On = false;
+		}
+
+		/// <summary>The stand-in plays it well: into the safe gap of the lanes shown, into a gap of the ring, off the shaking ground, away from
+		/// the wheel, and otherwise a jump over whoever comes running.</summary>
+		static void Step(NPC b) {
+			RatKing king = (RatKing)b.ModNPC; RatKing.Phase phase = Of(b); int step = (int)b.ai[2];
+			float d = b.Center.X - P.Center.X, away = Math.Abs(d); Want = 0; Vector2? goal = null;
+			float ground = At(Math.Clamp((int)(P.Center.X / 16f) - left, 0, Columns - 1)).Y - 21f;
+			if (phase == RatKing.Phase.Gun && step is >= 1 and <= 4) {
+				LaneVolley v = (LaneVolley)Get(king, "volley"); Vector2 way = v.Way;
+				bool late = step is 1 or 3 && b.ai[3] < 9f;                                   // a moment to see it
+				goal = late ? P.Center : P.Center + new Vector2(-way.Y, way.X) * (v.Gap - Vector2.Dot(P.Center - v.From, new Vector2(-way.Y, way.X)));
+			}
+			else if (phase == RatKing.Phase.Storm && step is >= 1 and <= 7) {
+				StormRing ring = (StormRing)Get(king, "ring"); Vector2 from = P.Center - b.Center; float radius = Math.Clamp(from.Length(), 220f, 300f), best = 99f, at = from.ToRotation();
+				if (step >= 2) {
+					for (int k = 0; k < 360; k += 3) {
+						float a = MathHelper.ToRadians(k); Vector2 there = b.Center + a.ToRotationVector2() * radius;
+						if (there.Y > ground || !Clear(ring, a)) continue;
+						float off = Math.Abs(MathHelper.WrapAngle(a - from.ToRotation())); if (off < best) { best = off; at = a; }
+					}
+				}
+				goal = b.Center + at.ToRotationVector2() * radius;
+			}
+			else if (phase == RatKing.Phase.Burrow && step == 3 && Math.Abs(b.Center.X - P.Center.X) < 90f) Want = P.Center.X > At(118).X ? -1 : 1;
+			else if (phase is RatKing.Phase.Wheel or RatKing.Phase.Stalk && Main.npc.Any(n => n.active && n.ModNPC is RatCheeseWheel)) {
+				NPC wheel = Main.npc.First(n => n.active && n.ModNPC is RatCheeseWheel); if (Math.Abs(wheel.Center.X - P.Center.X) < 260f) Want = wheel.Center.X > P.Center.X ? -1 : 1;
+			}
+			fly = goal is Vector2 g ? new Vector2(g.X, Math.Min(g.Y, ground)) : fly is Vector2 && P.Center.Y < ground - 3f ? new Vector2(P.Center.X, ground) : null;
+			bool run = phase == RatKing.Phase.Stalk && away < 150 && Math.Sign(b.velocity.X) == -Math.Sign(d) && b.velocity.Y == 0f;
+			foreach (NPC n in Main.npc) run |= n.active && n.ModNPC is RatChariot && Math.Abs(n.Center.X - P.Center.X) < 200 && Math.Sign(n.velocity.X) == -Math.Sign(n.Center.X - P.Center.X);
+			Jump = run && P.velocity.Y == 0f || P.velocity.Y < -0.5f && Jump;
+		}
+
+		static bool Clear(StormRing ring, float angle) {
+			for (int k = 0; k < StormRing.Slices; k++) if (!ring.Open(k) && Math.Abs(MathHelper.WrapAngle(StormRing.AngleOf(k) - angle)) < 0.2f) return false;
+			return true;
+		}
+	}
+}

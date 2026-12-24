@@ -39,6 +39,7 @@ namespace Cogpunk.Content.Coghaven.Tiles
 			TileObjectData.newTile.CoordinateHeights = new[] { 16, 16, 16, 16, 16, 16 };
 			TileObjectData.newTile.CoordinateWidth = 16;
 			TileObjectData.newTile.CoordinatePadding = 2;
+			TileObjectData.newTile.DrawYOffset = 2;                 // its lowest teeth end 2 px above the bottom row's edge: down onto the block (0.63.1)
 			TileObjectData.newTile.StyleHorizontal = true;
 			TileObjectData.newTile.LavaDeath = false;
 			TileObjectData.addTile(Type);

@@ -1,4 +1,5 @@
-"""D5 proofs for 0.55.2 (2026-12-17): Bezorro's far pauldron and his forward blade. Run from the repo root:
+"""NOTE (0.70.0): reads Bezorro's sheets as they were until then (git show b4ede66:Content/Bosses/Bezorro/...); his new ones: update_0_70_0_sim.py.
+D5 proofs for 0.55.2 (2026-12-17): Bezorro's far pauldron and his forward blade. Run from the repo root:
 
     python -P tools/sim/update_0_55_2_sim.py [--only gif,png]
 

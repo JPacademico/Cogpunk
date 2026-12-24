@@ -75,6 +75,14 @@ namespace Cogpunk.Core.Systems
 			.RegisterBoolSet(false);
 
 		/// <summary>
+		/// Debuffs a full cleanse (<see cref="Combat.Cleanse"/>) takes off although the Nurse can't: real harm, not a recharge
+		/// timer or a place's effect. Set in the buff's <c>SetStaticDefaults</c>: <c>CogpunkSets.Cleansed[Type] = true;</c>
+		/// </summary>
+		public static bool[] Cleansed = BuffID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Cleansed))
+			.Description("Debuffs the Nurse can't remove that a full cleanse still takes off (real harm, not cooldowns).")
+			.RegisterBoolSet(false, BuffID.PotionSickness);
+
+		/// <summary>
 		/// NPCs whose own AI applies <see cref="NPCHaste.FactorOf"/>, so <see cref="NPCHaste"/> skips its generic extra
 		/// step for them. Set it in <c>SetStaticDefaults</c> only if the AI really reads the factor.
 		/// </summary>
@@ -180,6 +188,20 @@ namespace Cogpunk.Core.Systems
 			}
 			int head = npc.realLife;
 			return head >= 0 && head < Main.maxNPCs && head != npc.whoAmI && Main.npc[head].active && Main.npc[head].boss;
+		}
+
+		/// <summary>
+		/// Objects nothing breaks (the Fundamental Stones, the Metal Cactus, the Brazilian plum tree...): the block right under one
+		/// can't be destroyed either (<see cref="UnbreakableGround"/>). Set through <see cref="UnbreakableGround.Register"/> in the
+		/// tile's <c>SetStaticDefaults</c>, never by hand (it also sets vanilla's sets for the block under it).
+		/// </summary>
+		public static bool[] UnbreakableObject = TileID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(UnbreakableObject))
+			.Description("Unbreakable objects: the block right under one can't be mined, blown up, hammered, swapped or actuated.")
+			.RegisterBoolSet(false);
+
+		/// <summary>Bounds-checked lookup of <see cref="UnbreakableObject"/>.</summary>
+		public static bool IsUnbreakableObject(int type) {
+			return type >= 0 && type < UnbreakableObject.Length && UnbreakableObject[type];
 		}
 
 		/// <summary>Bounds-checked lookup of <see cref="Artifact"/>.</summary>

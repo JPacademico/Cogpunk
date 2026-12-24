@@ -34,8 +34,10 @@ namespace Cogpunk.Content.Bosses.Horacio
 		public const int TitleHold = 110;
 		public const float CameraRange = 120f * 16f;
 		public const int Afterimages = 5, AfterimageLife = 12;
+		// the intro's portal (art/bosses/horacio/make_horacio_portal.py): 4 opening frames (closing: backwards), 6 turning
+		public const int PortalFrames = 10, PortalOpenFrames = 4, PortalW = 96, PortalH = 176, PortalLoopTicks = 4;
 
-		private static Asset<Texture2D> farSheet, midSheet, nearSheet, glowSheet, markTex, soulTex;
+		private static Asset<Texture2D> farSheet, midSheet, nearSheet, glowSheet, markTex, soulTex, portalTex;
 		private static LocalizedText epithet;
 
 		// every side: the one-shot clock
@@ -63,10 +65,11 @@ namespace Cogpunk.Content.Bosses.Horacio
 			glowSheet = DepthLayers.RequestOptional(Texture + "_Glow");
 			markTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Horacio/HoracioMark");
 			soulTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Horacio/HoracioSoul");
+			portalTex = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Horacio/HoracioPortal");
 		}
 
 		private static void UnloadVisuals() {
-			farSheet = midSheet = nearSheet = glowSheet = markTex = soulTex = null;
+			farSheet = midSheet = nearSheet = glowSheet = markTex = soulTex = portalTex = null;
 			epithet = null;
 		}
 
@@ -98,7 +101,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 		private void UpdateVisuals() {
 			int t = (int)Timer;
 			animClock = (animClock + 1f) % 7200f;
-			if (Grounded && CurrentPhase == Phase.Idle) {
+			if (Grounded && (CurrentPhase == Phase.Idle || CurrentPhase == Phase.Intro && t >= PortalOpen && t < IntroSkidStart)) {
 				runClock += Math.Min(Math.Abs(NPC.velocity.X), R.RunStep / 2f);     // at most a frame every 2 ticks (no flickering legs)
 			}
 			for (int k = 0; k < Afterimages; k++) {
@@ -160,7 +163,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 					DeathEffects(t, near);
 					break;
 			}
-			if (CurrentPhase != Phase.Dying && CurrentPhase != Phase.Leave && !(CurrentPhase == Phase.Intro && t < IntroDark)) {
+			if (CurrentPhase != Phase.Dying && CurrentPhase != Phase.Leave && !(CurrentPhase == Phase.Intro && t < PortalOpen)) {
 				Vector2 face = RigPoint(R.FaceX[R.Idle], R.FaceY[R.Idle]);
 				Lighting.AddLight(face, 0.12f, 0.36f, 0.1f);
 			}
@@ -170,17 +173,44 @@ namespace Cogpunk.Content.Bosses.Horacio
 			EndSideTick();
 		}
 
+		/// <summary>The intro (0.62.0): the portal's hum and its fel light, the burst as he leaves it, his footfalls, the skid's
+		/// scrape and dust, the portal closing behind him, the roar and the title.</summary>
 		private void IntroEffects(int t, bool near) {
 			if (near) {
 				CinematicCamera.Request(NPC.Center, CinematicCamera.Envelope(t, IntroTicks, 24f, 30f));
 			}
-			if (Once(IntroDark)) {
-				SoundEngine.PlaySound(SoundID.Item20 with { Pitch = -0.5f, Volume = 0.8f }, NPC.Center);
-				Burst(RigPoint(R.FaceX[R.Intro + 1], R.FaceY[R.Intro + 1]), 10, DustID.CursedTorch, 1.5f);
+			Vector2 heart = portalAt - new Vector2(0f, PortalH * 0.5f);
+			if (t < PortalCloseAt + PortalCloseTicks) {
+				float open = t < PortalOpen ? t / (float)PortalOpen : t < PortalCloseAt ? 1f : 1f - (t - PortalCloseAt) / (float)PortalCloseTicks;
+				Lighting.AddLight(heart, 0.25f * open, 0.85f * open, 0.3f * open);
+				if (CogpunkClientConfig.RollEffect() && Main.rand.NextBool(3)) {
+					float a = Main.rand.NextFloat(MathHelper.TwoPi);
+					Vector2 rim = heart + new Vector2(MathF.Cos(a) * PortalW * 0.45f * open, MathF.Sin(a) * PortalH * 0.48f);
+					Mote(rim, (heart - rim) * 0.02f, DustID.CursedTorch);
+				}
 			}
-			if (Once(IntroDark + IntroSpark + IntroLift)) {
-				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.6f, Volume = 0.7f }, NPC.Bottom);
-				Burst(NPC.Bottom, 10, DustID.Smoke, 2f);
+			if (Once(1)) {
+				SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -0.75f, Volume = 0.9f }, heart);
+				SoundEngine.PlaySound(SoundID.Item45 with { Pitch = -0.6f, Volume = 0.5f }, heart);
+			}
+			if (Once(PortalOpen)) {
+				SoundEngine.PlaySound(SoundID.Item20 with { Pitch = -0.4f, Volume = 0.9f }, NPC.Center);
+				Burst(NPC.Center, 18, DustID.CursedTorch, 3.5f);
+			}
+			if (t >= PortalOpen && t < IntroSkidStart) {
+				RunEffects();
+			}
+			if (Once(IntroSkidStart)) {
+				SoundEngine.PlaySound(SoundID.Item52 with { Pitch = -0.7f, Volume = 0.8f }, NPC.Bottom);
+			}
+			if (t >= IntroSkidStart && t < IntroSkidStart + IntroSkidTicks && t % 2 == 0) {
+				Burst(NPC.Bottom + new Vector2(NPC.direction * 18f, -4f), 2, DustID.Smoke, 1.5f);
+			}
+			if (Once(PortalCloseAt)) {
+				SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -0.2f, Volume = 0.6f }, heart);
+			}
+			if (Once(PortalCloseAt + PortalCloseTicks - 1)) {
+				Burst(heart, 10, DustID.CursedTorch, 2f);
 			}
 			if (Once(IntroRoarTick)) {
 				SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.4f, Volume = 1.1f }, NPC.Center);
@@ -193,16 +223,16 @@ namespace Cogpunk.Content.Bosses.Horacio
 			}
 		}
 
-		/// <summary>Footfalls: a clank and a puff each time a foot plants (the run's frames 0 and 3).</summary>
+		/// <summary>Footfalls: a clank and a puff each time a foot plants (the run's two contact frames).</summary>
 		private void RunEffects() {
 			if (!Grounded || Math.Abs(NPC.velocity.X) < 0.5f) {
 				return;
 			}
 			int frame = (int)(runClock / R.RunStep) % R.RunFrames;
 			int last = (int)((runClock - Math.Min(Math.Abs(NPC.velocity.X), R.RunStep / 2f)) / R.RunStep) % R.RunFrames;
-			if (frame != last && (frame == 0 || frame == 3)) {
-				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.9f, Volume = 0.25f, MaxInstances = 2 }, NPC.Bottom);
-				for (int k = 0; k < 3 && CogpunkClientConfig.RollEffect(); k++) {
+			if (frame != last && (frame == R.RunFootfallA || frame == R.RunFootfallB)) {
+				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -1f, Volume = 0.32f, MaxInstances = 2 }, NPC.Bottom);
+				for (int k = 0; k < 4 && CogpunkClientConfig.RollEffect(); k++) {
 					Mote(NPC.Bottom + new Vector2(Main.rand.NextFloat(-20f, 20f), -2f), new Vector2(-NPC.velocity.X * 0.2f, -0.6f), DustID.Smoke);
 				}
 			}
@@ -246,23 +276,40 @@ namespace Cogpunk.Content.Bosses.Horacio
 			if (OnceSub(2, 1) || OnceSub(3, 1)) {
 				SlamEffects(NPC.Bottom);                                   // the landing: its shockwaves leave (the server's)
 			}
+			if (OnceSub(2, GrabSwingTick)) {
+				SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.85f, Volume = 1f }, NPC.Center);   // the swing down
+			}
 			if (OnceSub(2, GrabImpactTick)) {
 				SlamHeld();                                                // the held player's client strikes itself
 				Vector2 ground = new(HandsAt(R.Slam + R.SlamImpact).X, NPC.Bottom.Y);
-				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.6f, Volume = 1.2f }, ground);
-				Punch(ground, 11f, 30);
-				Burst(ground + new Vector2(0f, -6f), 22, DustID.Smoke, 5f);
-				Burst(ground + new Vector2(0f, -6f), 16, DustID.CursedTorch, 4.5f);
+				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.75f, Volume = 1.3f }, ground);
+				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.9f, Volume = 1f }, ground);
+				Punch(ground, 15f, 40);
+				Burst(ground + new Vector2(0f, -6f), 26, DustID.Smoke, 5.5f);
+				Burst(ground + new Vector2(0f, -6f), 18, DustID.CursedTorch, 5f);
+				Debris(ground, 3);
 			}
 		}
 
-		/// <summary>The landing's impact: the quake, the shake and the dust.</summary>
+		/// <summary>The landing's impact: the quake, the shake, the dust and chips of the floor.</summary>
 		private void SlamEffects(Vector2 at) {
-			SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.4f, Volume = 1.1f }, at);
-			SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.7f }, at);
-			Punch(at, 9f, 26);
+			SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.5f, Volume = 1.2f }, at);
+			SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.8f }, at);
+			Punch(at, 11f, 30);
 			Burst(at + new Vector2(0f, -6f), 24, DustID.Smoke, 4.5f);
 			Burst(at + new Vector2(0f, -6f), 14, DustID.CursedTorch, 4f);
+			Debris(at, 2);
+		}
+
+		/// <summary>Chips of the floor thrown up round <paramref name="at"/> (each tile's own dust, vanilla's pick for that tile),
+		/// <paramref name="perTile"/> a tile over five tiles each way: a fixed, small count.</summary>
+		private static void Debris(Vector2 at, int perTile) {
+			int x0 = (int)(at.X / 16f), y = (int)((at.Y + 4f) / 16f);
+			for (int dx = -5; dx <= 5; dx++) {
+				for (int k = 0; k < perTile && CogpunkClientConfig.RollEffect(); k++) {
+					SafeSpawn.TryTileDust(x0 + dx, y);
+				}
+			}
 		}
 
 		private void OrbEffects(int t) {
@@ -328,12 +375,13 @@ namespace Cogpunk.Content.Bosses.Horacio
 				CinematicCamera.Request(NPC.Center, CinematicCamera.Envelope(t, DeathTicks, 24f, 30f));
 			}
 			int knee = DeathStagger + DeathReel;
+			int kneeDown = knee + DeathBuckle + DeathDrop;                  // the kneeling frame: his knee meets the floor
 			int outTick = knee + DeathKnee + DeathSlump;
 			int fall = outTick + DeathOut;
 			if (Once(1)) {
 				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.4f, Volume = 1f }, NPC.Center);
 			}
-			if (Once(knee)) {
+			if (Once(kneeDown)) {
 				SoundEngine.PlaySound(SoundID.Item70 with { Pitch = -0.5f, Volume = 0.8f }, NPC.Bottom);
 				Punch(NPC.Bottom, 5f, 16);
 				Burst(NPC.Bottom, 12, DustID.Smoke, 2.5f);
@@ -341,10 +389,19 @@ namespace Cogpunk.Content.Bosses.Horacio
 			if (Once(outTick)) {
 				SoundEngine.PlaySound(SoundID.Item20 with { Pitch = -0.9f, Volume = 0.9f }, NPC.Center);
 			}
-			if (Once(fall) || Once(fall + DeathFall1)) {
-				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.2f - Main.rand.NextFloat(0.4f), Volume = 0.9f, MaxInstances = 3 }, NPC.Bottom);
-				Punch(NPC.Bottom, 4f, 12);
-				Burst(NPC.Bottom, 10, DustID.Smoke, 3f);
+			if (Once(fall + DeathTip)) {                                    // off his knees: the armour grinds as he topples
+				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.3f, Volume = 0.7f, MaxInstances = 3 }, NPC.Bottom);
+				Burst(NPC.Bottom, 6, DustID.Smoke, 2f);
+			}
+			if (Once(DeathHeapTick)) {                                      // the heap lands: the heaviest blow of the death
+				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.7f, Volume = 0.9f }, NPC.Bottom);
+				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.5f, Volume = 1f, MaxInstances = 3 }, NPC.Bottom);
+				Punch(NPC.Bottom, 6f, 18);
+				Burst(NPC.Bottom, 16, DustID.Smoke, 3.5f);
+				Debris(NPC.Bottom, 1);
+			}
+			if (Once(DeathHeapTick + DeathLand)) {                          // the loose pauldron and cog clatter down
+				SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = 0.2f, Volume = 0.55f, MaxInstances = 3 }, NPC.Bottom);
 			}
 			if (Once(DeathHeapTick + 6)) {
 				SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -0.6f, Volume = 0.9f }, NPC.Center);
@@ -426,8 +483,18 @@ namespace Cogpunk.Content.Bosses.Horacio
 			return lens.Length - 1;
 		}
 
-		private static readonly int[] IntroLens = { IntroDark, IntroSpark, IntroLift, IntroRising, IntroUp, IntroGather, IntroRoar, IntroSettle };
-		private static readonly int[] DeathLens = { DeathStagger, DeathReel, DeathKnee, DeathSlump, DeathOut, DeathFall1, DeathFall2, DeathHeap };
+		private static readonly int[] IntroLens = { SkidBrace, SkidSlide, SkidPlant, IntroRise, IntroGather, IntroSwing, IntroRoar, IntroSettle };
+		private static readonly int[] DeathLens = {
+			DeathRecoil, DeathStagger - DeathRecoil,                                   // the killing blow's recoil, the stagger
+			DeathReelIn, DeathReel - DeathReelIn,                                      // easing into the reel
+			DeathBuckle, DeathDrop, DeathKnee - DeathBuckle - DeathDrop,               // the knees buckle and drop: the kneel
+			DeathSag, DeathSlump - DeathSag,                                           // the sag into the slump
+			DeathGutter, DeathOut - DeathGutter,                                       // the flame gutters, then goes out
+			DeathTip, DeathTopple, DeathTumble, DeathFall1 + DeathFall2 - DeathTip - DeathTopple - DeathTumble,   // the fall
+			DeathLand, DeathSettle, DeathHeap - DeathLand - DeathSettle,               // the heap lands and its armour settles
+		};
+		/// <summary>Leaving (no defeat): from the death's buckle to the flame out, over <see cref="LeaveTicks"/> (the fade).</summary>
+		private static readonly int[] LeaveLens = { 8, 5, 11, 8, 12, 8, 28 };
 
 		/// <summary>The body's frame for the phase and its timers (every side the same, from the synced state; the run's legs and the
 		/// idle's breath use this side's clocks).</summary>
@@ -435,7 +502,10 @@ namespace Cogpunk.Content.Bosses.Horacio
 			int t = (int)Timer;
 			switch (CurrentPhase) {
 				case Phase.Intro:
-					return R.Intro + Seq(IntroLens, t);
+					if (t < IntroSkidStart) {
+						return R.Run + (int)(runClock / R.RunStep) % R.RunFrames;     // out of the portal on his run cycle
+					}
+					return R.Intro + Seq(IntroLens, t - IntroSkidStart);
 				case Phase.Idle:
 					if (!Grounded) {
 						return R.Leap + (NPC.velocity.Y < 0f ? 2 : R.LeapFall);
@@ -473,8 +543,8 @@ namespace Cogpunk.Content.Bosses.Horacio
 					return part switch {
 						DashStage.Coil => R.DashPunch + (far ? R.DashCoilFar : R.DashCoilNear),
 						DashStage.Lunge => R.DashPunch + (far ? R.DashLungeFar : R.DashLungeNear),
-						DashStage.SlamWindup => R.Slam + (local < 6 ? 1 : R.SlamApex),
-						DashStage.SlamFall => R.Slam + R.SlamSwing,
+						DashStage.SlamWindup => R.Slam + (local < 6 ? 1 : local < 14 ? R.SlamApex : R.SlamWindup),
+						DashStage.SlamFall => R.Slam + (local <= DashSlamWindup + 3 ? R.SlamSwing : R.SlamSwing2),
 						DashStage.SlamImpact => R.Slam + R.SlamImpact + Seq(LandLens, local),
 						_ => R.DashPunch + R.DashRecover,
 					};
@@ -496,7 +566,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 					return R.Flurry + (far ? R.FlurryMid : R.FlurryMid2);
 				}
 				case Phase.Leave:
-					return R.Death + (t < 20 ? 2 : t < 40 ? 3 : 4);
+					return R.Death + R.DeathBuckleAt + Seq(LeaveLens, t);
 				case Phase.Dying:
 					return R.Death + Seq(DeathLens, t);
 			}
@@ -510,7 +580,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 			float pulse = 0.88f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 4.2f);
 			switch (CurrentPhase) {
 				case Phase.Intro:
-					return t < IntroDark ? 0f : MathHelper.Clamp((t - IntroDark) / (float)IntroSpark, 0f, 1f) * pulse;
+					return t < PortalOpen ? 0f : t >= IntroRoarTick && t < IntroRoarTick + IntroRoar ? 1f : pulse;
 				case Phase.Leave:
 					return MathHelper.Clamp(1f - t / 45f, 0f, 1f) * pulse;
 				case Phase.Dying:
@@ -527,11 +597,14 @@ namespace Cogpunk.Content.Bosses.Horacio
 
 		private static Vector2 Snap(Vector2 v) => new(DepthLayers.Snap(v.X), DepthLayers.Snap(v.Y));
 
-		private static void Cell(SpriteBatch sb, Asset<Texture2D> sheet, int frame, Vector2 anchor, Color color, bool flip) {
+		/// <summary>One plane of <paramref name="frame"/> with its rig origin on <paramref name="anchor"/>, which the caller lowered by
+		/// <paramref name="sink"/> px (<see cref="GroundContact"/>: his boots 2 px into the ground, 0.63.1).</summary>
+		private static void Cell(SpriteBatch sb, Asset<Texture2D> sheet, int frame, Vector2 anchor, Color color, bool flip, int sink) {
 			if (sheet?.IsLoaded != true) {
 				return;
 			}
-			DepthLayers.DrawCell(sb, sheet.Value, frame, R.Columns, R.CellWidth, R.CellHeight, R.Padding, R.OriginX, R.OriginY, anchor, 0, color, flip);
+			DepthLayers.DrawCell(sb, sheet.Value, frame, R.Columns, R.CellWidth, R.CellHeight, R.Padding, R.OriginX, R.OriginY, anchor, 0, color, flip,
+				1f, sink);
 		}
 
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
@@ -541,20 +614,29 @@ namespace Cogpunk.Content.Bosses.Horacio
 				DrawDashLine(spriteBatch, screenPos);
 				DrawAfterimages(spriteBatch, screenPos);
 			}
-			Vector2 anchor = Snap(NPC.Bottom - screenPos + new Vector2(0f, NPC.gfxOffY));
-			bool flip = NPC.spriteDirection == 1;
+			float emerge = 1f;
+			if (!dummy && CurrentPhase == Phase.Intro) {
+				DrawPortal(spriteBatch, screenPos);
+				if (Timer < PortalOpen) {
+					return false;                                                // still in the portal
+				}
+				emerge = MathHelper.Clamp((Timer - PortalOpen) / EmergeTicks, 0f, 1f);
+			}
 			int frame = dummy ? R.Idle : Math.Clamp(BodyFrame(), 0, R.Frames - 1);
-			Color lit = NPC.GetAlpha(drawColor);
+			int sink = GroundContact.Sink(Type, frame);
+			Vector2 anchor = Snap(NPC.Bottom - screenPos + new Vector2(0f, NPC.gfxOffY + sink));
+			bool flip = NPC.spriteDirection == 1;
+			Color lit = NPC.GetAlpha(drawColor) * emerge;
 			Vector2 farShift = dummy ? Vector2.Zero : new Vector2(DepthLayers.Shift(anchor, DepthLayers.Far, ParallaxShift).X, 0f);
 			Vector2 nearShift = dummy ? Vector2.Zero : new Vector2(DepthLayers.Shift(anchor, DepthLayers.Near, ParallaxShift).X, 0f);
-			Cell(spriteBatch, farSheet, frame, anchor + farShift, DepthLayers.Tint(lit, DepthLayers.Far), flip);
-			Cell(spriteBatch, midSheet, frame, anchor, lit, flip);
+			Cell(spriteBatch, farSheet, frame, anchor + farShift, DepthLayers.Tint(lit, DepthLayers.Far), flip, sink);
+			Cell(spriteBatch, midSheet, frame, anchor, lit, flip, sink);
 			float glow = dummy ? 1f : GlowStrength();
 			if (glow > 0.01f) {
 				float fade = NPC.GetAlpha(Color.White).A / 255f;
-				Cell(spriteBatch, glowSheet, frame, anchor, Color.White * glow * fade, flip);
+				Cell(spriteBatch, glowSheet, frame, anchor, Color.White * glow * fade, flip, sink);
 			}
-			Cell(spriteBatch, nearSheet, frame, anchor + nearShift, lit, flip);
+			Cell(spriteBatch, nearSheet, frame, anchor + nearShift, lit, flip, sink);
 			if (dummy) {
 				return false;
 			}
@@ -562,14 +644,53 @@ namespace Cogpunk.Content.Bosses.Horacio
 				// his shield: a fel sheen over the armour (an alpha-0 colour adds light; brighter for a beat when it takes a hit)
 				float k = (shield > 0 ? 0.16f + 0.06f * MathF.Sin(Main.GlobalTimeWrappedHourly * 5f) : 0f) + shieldFlash * 0.05f;
 				Color sheen = new Color(90, 255, 110, 0) * MathHelper.Clamp(k, 0f, 0.6f);
-				Cell(spriteBatch, midSheet, frame, anchor, sheen, flip);
-				Cell(spriteBatch, nearSheet, frame, anchor + nearShift, sheen, flip);
+				Cell(spriteBatch, midSheet, frame, anchor, sheen, flip, sink);
+				Cell(spriteBatch, nearSheet, frame, anchor + nearShift, sheen, flip, sink);
+			}
+			Color held = GrabSheen;
+			if (held.R > 0) {
+				// holding a player: nothing hurts him
+				Cell(spriteBatch, farSheet, frame, anchor + farShift, held, flip, sink);
+				Cell(spriteBatch, midSheet, frame, anchor, held, flip, sink);
+				Cell(spriteBatch, nearSheet, frame, anchor + nearShift, held, flip, sink);
+			}
+			if (emerge < 1f) {
+				// leaving the portal: his fel silhouette, fading into his colours (an alpha-0 colour adds light)
+				Color fel = new Color(90, 255, 110, 0) * (0.9f * (1f - emerge));
+				Cell(spriteBatch, farSheet, frame, anchor + farShift, fel, flip, sink);
+				Cell(spriteBatch, midSheet, frame, anchor, fel, flip, sink);
+				Cell(spriteBatch, nearSheet, frame, anchor + nearShift, fel, flip, sink);
 			}
 			DrawChargingOrb(spriteBatch, screenPos);
 			if (CurrentPhase == Phase.Dying && Timer >= DeathHeapTick) {
 				DrawSoul(spriteBatch, screenPos);
 			}
 			return false;
+		}
+
+		/// <summary>The intro's fel portal at <see cref="portalAt"/>, standing on the ground: opening, turning while open, closing once he
+		/// is clear of it (the opening frames backwards). Full-bright (it is fire).</summary>
+		private void DrawPortal(SpriteBatch sb, Vector2 screenPos) {
+			if (portalTex?.IsLoaded != true) {
+				return;
+			}
+			int t = (int)Timer;
+			int frame;
+			if (t < PortalOpen) {
+				frame = Math.Min(PortalOpenFrames - 1, t * PortalOpenFrames / PortalOpen);
+			}
+			else if (t < PortalCloseAt) {
+				frame = PortalOpenFrames + t / PortalLoopTicks % (PortalFrames - PortalOpenFrames);
+			}
+			else if (t < PortalCloseAt + PortalCloseTicks) {
+				frame = PortalOpenFrames - 1 - Math.Min(PortalOpenFrames - 1, (t - PortalCloseAt) * PortalOpenFrames / PortalCloseTicks);
+			}
+			else {
+				return;
+			}
+			Vector2 at = Snap(portalAt - screenPos - new Vector2(PortalW * 0.5f, PortalH));
+			sb.Draw(portalTex.Value, at, new Rectangle(0, frame * (PortalH + 2), PortalW, PortalH), Color.White, 0f, Vector2.Zero, 1f,
+				SpriteEffects.None, 0f);
 		}
 
 		/// <summary>The leap's landing spot, marked in soul fire while he crouches (D3: the telegraph shows where it lands).</summary>
@@ -616,11 +737,12 @@ namespace Cogpunk.Content.Bosses.Horacio
 				}
 				float fade = (1f - age / (float)AfterimageLife) * 0.5f;
 				Color c = new Color(80, 255, 100, 0) * fade;
-				Vector2 at = Snap(ghostAt[k] - screenPos);
 				int f = Math.Clamp(ghostFrame[k], 0, R.Frames - 1);
+				int sink = GroundContact.Sink(Type, f);
+				Vector2 at = Snap(ghostAt[k] - screenPos + new Vector2(0f, sink));
 				bool flip = ghostDir[k] == 1;
-				Cell(sb, midSheet, f, at, c, flip);
-				Cell(sb, nearSheet, f, at, c, flip);
+				Cell(sb, midSheet, f, at, c, flip, sink);
+				Cell(sb, nearSheet, f, at, c, flip, sink);
 			}
 		}
 

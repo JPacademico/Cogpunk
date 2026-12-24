@@ -20,6 +20,8 @@ using Cogpunk.Content.MechArmy;
 using Cogpunk.Content.MechArmy.NPCs;
 using Cogpunk.Content.OldBrassTown.NPCs;
 using Cogpunk.Content.Research;
+using Cogpunk.Content.Secrets.RatFever;
+using Cogpunk.Content.Secrets.RatFever.Boss;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -64,7 +66,7 @@ namespace Cogpunk.Core.Systems
 			// Wall of Flesh 7 (Hardmode entries are above 7), Queen Slime 8, mechanical bosses 9–11, Duke Fishron 14.
 			RegisterNpc<TrashTr0m>(Boss, 1.8f, static () => TrashTr0mSystem.Downed, ModContent.ItemType<Junkbait>());
 			RegisterMechArmy();
-			RegisterNpc<Jaeger>(Miniboss, 2.25f, static () => ResearchWorld.SteamDashAvailable,
+			RegisterNpc<Jaeger>(Miniboss, 2.25f, static () => ResearchWorld.JaegerDefeated,
 				icon: JaegerIcon);
 			RegisterNpc<Sheriff>(Miniboss, 3.7f, static () => ResearchWorld.SheriffDefeated,
 				icon: SheriffIcon);
@@ -76,6 +78,8 @@ namespace Cogpunk.Core.Systems
 				icon: MechromancerIcon);
 			RegisterNpc<Horacio>(Boss, 8.3f, static () => HoracioSystem.Downed, ModContent.ItemType<CultistFlyer>());
 			RegisterNpc<Bezorro>(Boss, 9.1f, static () => BezorroSystem.Downed, discovery: static r => r.TouchedRuinsStone);
+			RegisterRatFever();
+			RegisterNpc<RatKing>(Boss, 9.6f, static () => RatFeverInvasion.Won, discovery: static r => r.Has(ResearchNodes.TheKing));
 			RegisterNpc<Fungimancer>(Boss, 14.1f, static () => FungimancerSystem.Downed, discovery: static r => r.FoundRainbowMushroom);
 		}
 
@@ -107,6 +111,22 @@ namespace Cogpunk.Core.Systems
 			List<int> roster = Mod.GetContent<ModNPC>().Select(npc => npc.Type).Where(type => invasion.KillValue(type) > 0).ToList();
 			const string name = "MechArmy";
 			Register(Event, name, 2.2f, () => invasion.Downed, roster, EntryData(name, invasion.DisplayName, invasion.IconPath));
+		}
+
+		/// <summary>The Rat Fever (0.67.0): a secret event, masked as the secret bosses are until the rat thief was caught.</summary>
+		private void RegisterRatFever() {
+			var invasion = ModContent.GetInstance<RatFeverInvasion>();
+			List<int> roster = Mod.GetContent<ModNPC>().Select(npc => npc.Type).Where(type => invasion.KillValue(type) > 0).ToList();
+			const string name = "RatFever";
+			var data = EntryData(name, invasion.DisplayName, invasion.IconPath, secret: true);
+			var entry = new SecretEntry(Mod.GetLocalization($"BossChecklistIntegration.{name}.MaskedName"), invasion.DisplayName,
+				static r => r.Has(ResearchNodes.TheKing));
+			data["displayName"] = entry.ChecklistName;
+			if (!Main.dedServ) {
+				secrets.Add(entry);
+				AddSecretPortrait(data, entry, invasion.IconPath);
+			}
+			Register(Event, name, 9.5f, () => invasion.Downed, roster, data);
 		}
 
 		private Dictionary<string, object> EntryData(string name, LocalizedText displayName, string icon, bool secret = false) {

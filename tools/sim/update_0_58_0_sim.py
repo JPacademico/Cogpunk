@@ -4,19 +4,25 @@ projectiles), replayed tick by tick (60 ticks = 1 s). Run from the repo root:
 
     python -P tools/sim/update_0_58_0_sim.py [--only sprite,cogs,attacks,cinematics]
 
+0.61.0 (2026-12-21): the 95-frame sheets (a heavier 8-frame run, an 11-frame slam with its wind-up, two swing frames, the
+impact's hit-stop and rebound, an 18-frame death), the camera's punch on the slams (Horacio.Punch: a PunchCameraModifier,
+replayed as a shake of the whole frame), and the proofs renamed to their date.
+
 Writes to docs/media/:
-    2026-12-18_boss-horacio-sprite.png    every frame of the sheets over dark and light, the attack sequences marked, and the
+    2026-12-21_boss-horacio-sprite.png    every frame of the sheets over dark and light, the attack sequences marked, and the
                                           sprites: the ghost cog's spin, the fel orb's sizes and swirl, the rusted cog, the
                                           high shockwave
-    2026-12-18_boss-horacio-cogs.gif      the opening summon of a ghost cog (it takes shape over his raised hand, glides to its
+    2026-12-21_boss-horacio-cogs.gif      the opening summon of a ghost cog (it takes shape over his raised hand, glides to its
                                           station, spins up for 2 s with its aim line, throws itself at the player, bounces
                                           once and drifts back), the run at the player, then the leap: the crouch with its
                                           landing marked, the catch out of the air, the landing's two high shockwaves and the
                                           slam of the held player
-    2026-12-18_boss-horacio-attacks.gif   the fel orb (gathering in his palms, then homing, slowing and growing for 2.5 s),
+    2026-12-21_boss-horacio-attacks.gif   the fel orb (gathering in his palms, then homing, slowing and growing for 2.5 s),
                                           three aimed fel dash punches and their finishing slam, a six-cog burst,
                                           and a flurry of punches that fire ricocheting cogs
-    2026-12-18_boss-horacio-cinematics.gif: the awakening and the death in the revised armor
+    2026-12-21_boss-horacio-cinematics.gif: the awakening and the death in the revised armor
+    2026-12-22_boss-horacio-cogs-solo.gif (0.63.0; 0.64.1: the cog stays out and throws again): singleplayer: the cog holds its throw while the player is within 20 tiles
+                                          of Horacio, then throws itself at the player once they are farther
 
 A simulation: no lighting, no netcode, flat ground with walls at the frame's edges, the player is the sims' mannequin on a
 script (red when hit); the shield he gains per hit is shown as a number; the glow layer and the ghost cog's translucency are
@@ -37,7 +43,7 @@ from update_2026_10_27_sim import Gif  # noqa: E402
 
 B = "Content/Bosses/Horacio/"
 P = B + "Projectiles/"
-OUT = "docs/media/2026-12-18_"
+OUT = "docs/media/2026-12-22_"
 TPF = 3                                                     # ticks a GIF frame (exact at 20 fps)
 
 
@@ -57,6 +63,7 @@ SW = consts(P + "HoracioShockwave.cs")
 SW.setdefault("Lifetime", int(SW["RangePx"] / K["ShockwaveSpeed"]) + 1)
 K.setdefault("HitboxWidth", R["BodyWidth"])                                   # = HoracioRigData.BodyWidth
 K.setdefault("HitboxHeight", R["BodyHeight"])
+K.setdefault("GrabSlamDamage", round(K["DashPunchDamage"] * consts("Core/Templates/GrabAttack.cs")["DamageScale"]))     # 0.72.0: a grab attack
 
 
 def int_arrays(path, kind):
@@ -269,12 +276,13 @@ class Orb:
 
 class GhostCog:
     """HoracioGhostCog.AI, line for line (one cog, slot 0): appear, glide to its station and spin up for 2 s with the aim
-    line, throw itself at the player, bounce once off the ground or a wall, drift back, again."""
+    line, throw itself at the player, bounce once (off the ground, a wall or a player it touches), settle, and (0.64.1) spin up
+    again where it stopped; with nobody to throw at it glides back to its station and spins up there."""
     STATION = (0.0, -140.0)
 
     def __init__(self, x, y):
         self.x, self.y, self.vx, self.vy = x, y, 0.0, 0.0
-        self.state, self.clock, self.bounced, self.spin = "appear", 0, False, 0.0
+        self.state, self.clock, self.bounced, self.anchored, self.spin = "appear", 0, False, False, 0.0
         self.aim = None
 
     def station(self, boss_c, tick):
@@ -290,7 +298,16 @@ class GhostCog:
         self.vx += (wx - self.vx) * ease
         self.vy += (wy - self.vy) * ease
 
-    def step(self, boss_c, target, tick):
+    def no_target(self):
+        """NoTarget: out in the field it goes home; at its station it looks again."""
+        self.aim = None
+        if self.anchored:
+            self.anchored = False
+            self.state, self.clock = "return", 0
+        else:
+            self.clock = GC["ChargeTicks"] - GC["AimTicks"] - 30
+
+    def step(self, boss_c, target, tick, bodies=()):
         self.clock += 1
         st = self.state
         if st == "appear":
@@ -299,45 +316,65 @@ class GhostCog:
             if self.clock >= GC["AppearTicks"]:
                 self.state, self.clock = "charge", 0
         elif st == "charge":
-            self.glide(boss_c, tick, GC["GlideSpeed"], 0.2)
+            if self.anchored:
+                self.vx, self.vy = self.vx * 0.85, self.vy * 0.85        # after a throw: it spins up where it stopped
+            else:
+                self.glide(boss_c, tick, GC["GlideSpeed"], 0.2)
             if self.clock == GC["ChargeTicks"] - GC["AimTicks"]:
-                self.aim = target
-            if self.clock >= GC["ChargeTicks"]:
+                self.aim = target                                  # never Horacio's target (0.62.0): None when nobody else is in range
+                if target is None:
+                    self.no_target()
+            if self.state == "charge" and self.clock >= GC["ChargeTicks"] and self.aim is not None and target is None:
+                self.no_target()                                   # Launch's check again (0.63.0: alone and back within 20 tiles)
+            if self.state == "charge" and self.clock >= GC["ChargeTicks"] and self.aim is not None:
+                target = self.aim
                 dx, dy = target[0] - self.x, target[1] - self.y
                 n = math.hypot(dx, dy) or 1.0
                 self.vx, self.vy = dx / n * GC["LaunchSpeed"], dy / n * GC["LaunchSpeed"]
                 self.state, self.clock, self.bounced = "fly", 0, False
         elif st == "fly":
-            if self.clock >= (GC["FlyAfterBounce"] if self.bounced else GC["FlyMax"]):
-                self.state, self.clock = "return", 0
+            if not self.bounced:
+                for b in bodies:                                    # BounceOffPlayers: straight back off a player it touches
+                    if overlaps(self.box(), b):
+                        self.vx, self.vy = -self.vx * GC["BounceKeep"], -self.vy * GC["BounceKeep"]
+                        self.bounced, self.state, self.clock = True, "settle", 0
+                        break
+            if self.state == "fly" and self.clock >= GC["FlyMax"]:
+                self.state, self.clock = "settle", 0
+        elif st == "settle":
+            self.vx, self.vy = self.vx * GC["SettleDrag"], self.vy * GC["SettleDrag"]
+            if self.clock >= GC["SettleTicks"]:
+                if target is not None:
+                    self.anchored, self.state, self.clock = True, "charge", 0
+                else:
+                    self.anchored, self.state, self.clock = False, "return", 0
         elif st == "return":
             self.glide(boss_c, tick, GC["ReturnSpeed"], 0.12)
             sx, sy = self.station(boss_c, tick)
             if math.hypot(sx - self.x, sy - self.y) < 24 or self.clock >= GC["ReturnMax"]:
-                self.state, self.clock = "charge", 0
+                self.anchored, self.state, self.clock = False, "charge", 0
         nx, ny = self.x + self.vx, self.y + self.vy
         half = GC["Size"] / 2
-        if self.state == "fly":                                # tile collision: the ground and the side walls
+        if self.state in ("fly", "settle"):                    # tile collision: the ground and the side walls
             hit_x = nx - half < 0 or nx + half > W
             hit_y = ny + half > G
             if hit_x or hit_y:
-                if not self.bounced:
+                if self.state == "fly" and not self.bounced:
                     if hit_x:
                         self.vx = -self.vx * GC["BounceKeep"]
                     if hit_y:
                         self.vy = -self.vy * GC["BounceKeep"]
-                    self.bounced, self.clock = True, 0
+                    self.bounced, self.state, self.clock = True, "settle", 0
                 else:
-                    self.vx, self.vy = self.vx * 0.3, self.vy * 0.3
-                    self.state, self.clock = "return", 0
+                    self.vx = self.vy = 0.0                   # settling: a wall just stops it
                 nx, ny = self.x + self.vx, self.y + self.vy
         self.x, self.y = nx, ny
         progress = min(1.0, self.clock / GC["ChargeTicks"]) if self.state == "charge" else 0.0
-        speed = {"appear": 0.15, "charge": 0.15 + 1.45 * progress * progress, "fly": 1.4, "return": 0.45}[self.state]
+        speed = {"appear": 0.15, "charge": 0.15 + 1.45 * progress * progress, "fly": 1.4, "settle": 0.7, "return": 0.45}[self.state]
         self.spin = (self.spin + speed) % 1024
 
     def harmful(self):
-        return self.state == "fly"
+        return self.state == "fly" and not self.bounced
 
     def box(self):
         return box_at((self.x, self.y), GC["Size"], GC["Size"])
@@ -372,9 +409,17 @@ class Scene:
         self.px, self.py, self.pvy, self.pvx, self.pface = float(px), float(G), 0.0, 0.0, -1
         self.waves, self.cogs, self.orbs, self.ghosts, self.after = [], [], [], [], []
         self.ghost = None
+        self.p2 = None                                           # a second (co-op) player standing still: the cogs' only target
+        self.solo = False                                        # 0.63.0: alone, Horacio's target past SoloTiles is fair game
         self.tick, self.hurt, self.shield, self.held = 0, 0, 0, False
         self.immune = 0
         self.hover = None                                        # wings: the height (bottom y) the player holds
+        self.punch = None                                        # (strength, frames, age, direction): the camera's punch
+
+    def shake(self, strength, frames):
+        """Horacio.Punch: vanilla's PunchCameraModifier (10 cycles a second, fading over its frames), as a shift of the picture."""
+        a = (self.tick * 2.399963) % (2 * math.pi)                # a fixed spread of directions (the game picks one at random)
+        self.punch = (strength, frames, 0, (math.cos(a), math.sin(a)))
 
     def stage(self, bx, px):
         """A clean start for the next attack (the demo's cut between attacks)."""
@@ -420,7 +465,18 @@ class Scene:
         self.cogs = [c for c in self.cogs if c.step()]
         self.orbs = [o for o in self.orbs if o.step(self.player_center())]
         if self.ghost:
-            self.ghost.step((self.bx, self.by - K["HitboxHeight"] / 2), self.player_center(), self.tick)
+            boss_c = (self.bx, self.by - K["HitboxHeight"] / 2)
+            if self.p2:
+                target = (self.p2[0], self.p2[1] - 21)           # never player 1 while another may be picked: Horacio's target
+            elif self.solo:
+                pc = self.player_center()                         # HoracioGhostCog.SoloTarget / FarFromBoss
+                target = pc if math.hypot(pc[0] - boss_c[0], pc[1] - boss_c[1]) > GC["SoloTiles"] * 16 else None
+            else:
+                target = None
+            bodies = [self.player_box()]
+            if self.p2:
+                bodies.append(box_at((self.p2[0], self.p2[1] - 21), 20, 42))
+            self.ghost.step(boss_c, target, self.tick, bodies)
         box = self.player_box()
         if self.held:
             return
@@ -436,8 +492,10 @@ class Scene:
         if self.ghost and self.ghost.harmful() and overlaps(self.ghost.box(), box):
             self.hit()
 
-    def frame(self, boss_frame, glow=1.0, boxes=(), mark=None, note="", lines=(), extra=None, soul=None):
+    def frame(self, boss_frame, glow=1.0, boxes=(), mark=None, note="", lines=(), extra=None, soul=None, under=None, alpha=1.0):
         img = self.bg.copy()
+        if under is not None:
+            under(img)
         if mark is not None:
             m = MARK[(self.tick // 5) % 4]
             N.blit(img, m, mark - m.width / 2, G - m.height + 4)
@@ -451,15 +509,20 @@ class Scene:
                 x = int(a[0] + i * 16 * direction[0]) & ~1
                 y = int(a[1] + i * 16 * direction[1]) & ~1
                 d.rectangle([x, y, x + 3, y + 3], fill=FEL + (int(255 * k),))
-        draw_boss(img, boss_frame, self.bx, self.by, self.face, glow)
+        if boss_frame is not None:
+            draw_boss(img, boss_frame, self.bx, self.by, self.face, glow, alpha=alpha)
         if extra is not None:
             extra(img)
         if soul is not None:
             N.blit(img, SOUL[(self.tick // 6) % 6], soul[0] - 16, soul[1] - 24, soul[2])
         if self.shield > 0:
             draw_boss(img, boss_frame, self.bx, self.by, self.face, alpha=0.18, add=True, tint=(90, 255, 110))
+        if self.p2:
+            im2 = MAN if self.p2[0] < self.bx else MAN.transpose(Image.FLIP_LEFT_RIGHT)
+            N.blit(img, im2, self.p2[0] - im2.width / 2, self.p2[1] - im2.height + 2)
+            self.gif.text(img, (int(self.p2[0]) - 30, int(self.p2[1]) - 64), "player 2")
         if self.ghost:
-            self.ghost.draw(img, self.ghost.aim if self.ghost.aim else self.player_center())
+            self.ghost.draw(img, self.ghost.aim)
         for w in self.waves:
             w.draw(img)
         for c in self.cogs:
@@ -476,6 +539,15 @@ class Scene:
         if note:
             self.gif.text(img, (12, 34), note)
         self.gif.text(img, (W - 200, 10), "shield %d" % self.shield, fill=(150, 255, 140))
+        if self.punch is not None:
+            strength, frames, age, (ux, uy) = self.punch
+            k = math.cos(2 * math.pi * 10.0 * age / 60.0) * strength * (1.0 - age / frames)
+            dx, dy = int(round(ux * k)), int(round(uy * k))
+            if dx or dy:
+                shifted = Image.new("RGBA", img.size, (0, 0, 0, 255))
+                shifted.paste(img, (dx, dy))
+                img = shifted
+            self.punch = (strength, frames, age + 1, (ux, uy)) if age + 1 < frames else None
         if self.tick % TPF == 0:
             self.gif.push(img)
         self.tick += 1
@@ -582,6 +654,7 @@ def run_leap(s, player_jumps=True):
     s.bvx = s.bvy = 0.0
     for side in (-1, 1):
         s.waves.append(Wave(s.bx + side * 18, side))
+    s.shake(11.0, 30)
     lens = L["GrabSlamLens"] if held else L["LandLens"]
     base = ri("Slam") + (ri("SlamApex") if held else ri("SlamImpact"))
     for t in range(sum(lens)):
@@ -595,13 +668,16 @@ def run_leap(s, player_jumps=True):
             if t == ki("GrabImpactTick"):
                 s.immune = 0
                 s.hit()                                          # the slam: its own heavy hit
+                s.shake(15.0, 40)
             if t == ki("GrabImpactTick") + 2:
                 s.held = held = False
         s.player_physics()
         s.shots()
         note = "the landing: a high shockwave each way" if t < 12 else ""
-        if t >= ki("GrabImpactTick") - 5 and lens is L["GrabSlamLens"]:
-            note = "slammed into the ground (%d Expert)" % K["GrabSlamDamage"]
+        if lens is L["GrabSlamLens"] and L["GrabSlamLens"][0] <= t < ki("GrabSwingTick"):
+            note = "the wind-up: the held player swung back behind his hood"
+        elif t >= ki("GrabSwingTick") and lens is L["GrabSlamLens"]:
+            note = "slammed into the ground (%d Expert): a hit-stop, then the rebound" % K["GrabSlamDamage"]
         s.frame(frame, note=note)
 
 
@@ -683,15 +759,19 @@ def run_dashes(s):
         s.bvy *= K["DashSlamLiftBrake"]
         s.player_physics()
         s.shots()
-        s.frame(ri("Slam") + (1 if t < 6 else ri("SlamApex")), note="after the third dash: Horacio winds up for the slam")
-    for _ in range(ki("DashSlamMaxFall")):
+        local = t - 1
+        s.frame(ri("Slam") + (1 if local < 6 else ri("SlamApex") if local < 14 else ri("SlamWindup")),
+                note="after the third dash: Horacio winds up for the slam")
+    for k in range(ki("DashSlamMaxFall")):
         s.by = min(G, s.by + K["DashSlamSpeed"])
         s.player_physics()
         s.shots()
-        s.frame(ri("Slam") + ri("SlamSwing"), note="Horacio dives to the ground")
+        local = ki("DashSlamWindup") + 1 + k
+        s.frame(ri("Slam") + (ri("SlamSwing") if local <= ki("DashSlamWindup") + 3 else ri("SlamSwing2")), note="Horacio dives to the ground")
         if s.by >= G:
             for side in (-1, 1):
                 s.waves.append(Wave(s.bx + side * 18, side))
+            s.shake(11.0, 30)
             for t in range(sum(L["LandLens"])):
                 s.player_physics()
                 s.shots()
@@ -759,15 +839,46 @@ def run_flurry(s):
 
 def scene_cogs(out):
     gif = Gif("C:/Windows/Fonts/arialbd.ttf")
-    s = Scene(gif, "Horacio: the ghost cog, the run, the leap that grabs", 260, 720)
+    s = Scene(gif, "Horacio: the ghost cog, the run, the leap that grabs (co-op)", 260, 720)
     s.face = 1
+    s.p2 = (96.0, float(G))                                      # 0.62.0: the cog never goes for the player Horacio targets
     run_summon(s)
-    run_chase(s, 150, "the run at the player (contact hurts); the ghost cog spins up for 2 s, then throws itself", kite=True)
+    run_chase(s, 150, "he runs at his target; the cog spins up for 2 s, then throws itself at the OTHER player", kite=True)
     s.pvx = 0.0
     s.hover = G - 128                                            # the player takes to the air on wings
     run_chase(s, 24, "the player takes to the air")
     run_leap(s, player_jumps=False)
     run_chase(s, 18, "")
+    gif.save(out)
+
+
+def run_hold(s, ticks, note, pvx=0.0):
+    """Horacio holds still (the sim leaves his chase out, to show the cog's rule alone); the player walks at pvx."""
+    s.pvx = pvx
+    for _ in range(ticks):
+        s.face_player()
+        s.bvx *= 0.8
+        s.bx += s.bvx
+        if s.px >= W - 40:
+            s.pvx = 0.0
+        s.player_physics()
+        s.shots()
+        d = math.hypot(s.px - s.bx, (s.py - 21) - (s.by - K["HitboxHeight"] / 2)) / 16
+        s.frame(ri("Idle") + (s.tick // 9) % 6, note=note.format(d))
+    s.pvx = 0.0
+
+
+def scene_cogs_solo(out):
+    """0.63.0 (user: "the ghost cogs should target the same target on single player but only when it is more than 20 blocks
+    from the boss"): alone, the cog's only possible target is Horacio's; it holds while that player is within SoloTiles tiles of
+    him, and throws once they are farther."""
+    gif = Gif("C:/Windows/Fonts/arialbd.ttf")
+    s = Scene(gif, "Horacio's ghost cog, singleplayer: it throws only past 20 tiles from him", 300, 470)
+    s.solo = True
+    run_summon(s)
+    run_hold(s, 110, "you stand {0:.0f} tiles from him: within 20, the cog spins and holds its throw")
+    run_hold(s, 90, "you walk away: {0:.0f} tiles", pvx=3.0)
+    run_hold(s, 300, "{0:.0f} tiles, past 20: it throws, bounces, settles and spins up again where it stopped")
     gif.save(out)
 
 
@@ -787,16 +898,59 @@ def scene_attacks(out):
 
 
 def scene_cinematics(out):
-    """The awakening and death using the rig frames, glow envelope, and soul trajectory from Horacio.Visuals."""
-    intro = [ki(n) for n in ("IntroDark", "IntroSpark", "IntroLift", "IntroRising", "IntroUp", "IntroGather", "IntroRoar", "IntroSettle")]
+    """The entrance and the death, from the rig frames, the glow and the soul's path in Horacio.Visuals. The entrance (0.62.0):
+    Horacio.RunIntro and DrawPortal line for line: hidden while the fel portal opens, the run out of it (EmergeSpeed up to his
+    run speed in 8 ticks, the run cycle by distance, his fel silhouette fading over EmergeTicks), the skid's speed falling to
+    nothing, the brace / slide / plant / rise / gather / swing / roar / settle frames, the portal closing once he is clear."""
+    portal = strip(B + "HoracioPortal.png", ki("PortalW"), ki("PortalH"), ki("PortalFrames"), ki("PortalH") + 2)
+    po, skid0 = ki("PortalOpen"), ki("PortalOpen") + ki("IntroRun")
+    lens = [ki(n) for n in ("SkidBrace", "SkidSlide", "SkidPlant", "IntroRise", "IntroGather", "IntroSwing", "IntroRoar", "IntroSettle")]
+    skid_ticks = sum(lens[:3])
+    roar = skid0 + sum(lens[:6])
+    close_at, close_t, loop_t = ki("PortalCloseAt"), ki("PortalCloseTicks"), ki("PortalLoopTicks")
     death = [ki(n) for n in ("DeathStagger", "DeathReel", "DeathKnee", "DeathSlump", "DeathOut", "DeathFall1", "DeathFall2", "DeathHeap")]
+    falls = ki("DeathFall1") + ki("DeathFall2") - ki("DeathTip") - ki("DeathTopple") - ki("DeathTumble")
+    frames18 = [ki("DeathRecoil"), death[0] - ki("DeathRecoil"), ki("DeathReelIn"), death[1] - ki("DeathReelIn"),
+                ki("DeathBuckle"), ki("DeathDrop"), death[2] - ki("DeathBuckle") - ki("DeathDrop"), ki("DeathSag"),
+                death[3] - ki("DeathSag"), ki("DeathGutter"), death[4] - ki("DeathGutter"), ki("DeathTip"), ki("DeathTopple"),
+                ki("DeathTumble"), falls, ki("DeathLand"), ki("DeathSettle"), death[7] - ki("DeathLand") - ki("DeathSettle")]
+    assert sum(frames18) == sum(death) and len(frames18) == ri("DeathFrames")
     gif = Gif("C:/Windows/Fonts/arialbd.ttf")
-    s = Scene(gif, "Horacio: the awakening", 420, 700)
-    roar = sum(intro[:6])
-    for t in range(sum(intro)):
-        glow = 0.0 if t < intro[0] else min(1.0, (t - intro[0]) / intro[1])
+    s = Scene(gif, "Horacio: the entrance through his fel portal (2.3 s)", 260, 760)
+    pfx = s.bx
+    run_clock = 0.0
+    for t in range(skid0 + sum(lens) + 24):
+        frame = None
+        if po <= t < skid0:
+            speed = K["RunSpeed"] * (K["EmergeSpeed"] + (1.0 - K["EmergeSpeed"]) * min(1.0, (t - po) / 8.0))
+            s.bx += s.face * speed
+            run_clock += min(speed, R["RunStep"] / 2)
+            frame = ri("Run") + int(run_clock / R["RunStep"]) % ri("RunFrames")
+        elif t >= skid0:
+            if t < skid0 + skid_ticks:
+                u = (t - skid0 + 1) / skid_ticks
+                s.bx += s.face * K["RunSpeed"] * (1 - u) * (1 - u * 0.5)
+            frame = ri("Intro") + seq(lens, min(t - skid0, sum(lens) - 1))
+
+        def under(img, t=t):
+            if t < po:
+                f = min(3, t * 4 // po)
+            elif t < close_at:
+                f = 4 + (t // loop_t) % 6
+            elif t < close_at + close_t:
+                f = 3 - min(3, (t - close_at) * 4 // close_t)
+            else:
+                return
+            N.blit(img, portal[f], pfx - portal[f].width / 2, G - portal[f].height)
+        emerge = 1.0 if t >= po + ki("EmergeTicks") else max(0.0, (t - po) / ki("EmergeTicks"))
+        extra = None
+        if frame is not None and emerge < 1.0:
+            extra = (lambda img, f=frame, e=emerge: draw_boss(img, f, s.bx, s.by, s.face, alpha=0.9 * (1 - e), add=True, tint=(90, 255, 110)))
+        if t == roar:
+            s.shake(7.0, 34)                                      # Horacio.IntroEffects: the roar's punch
         s.player_physics()
-        s.frame(ri("Intro") + seq(intro, t), glow=glow, note="Horacio, Co'ghuun Prelate" if roar <= t < roar + ki("TitleHold") else "")
+        note = "Horacio, Co'ghuun Prelate" if roar <= t < roar + ki("TitleHold") else ("the fel portal opens" if t < po else "")
+        s.frame(frame, glow=0.0 if t < po else 1.0, alpha=emerge, under=under, extra=extra, note=note)
     s.title = "Horacio: the death"
     heap = sum(death[:7])
     for t in range(sum(death)):
@@ -807,8 +961,10 @@ def scene_cinematics(out):
             rise = u * u * (3 - 2 * u) * 150
             alpha = u / 0.15 if u < 0.15 else 1 - max(0.0, min(1.0, (u - 0.6) / 0.4))
             soul = (s.bx + math.sin(u * 9) * 8 * -s.face, G - 30 - rise, alpha)
+        if t == heap:
+            s.shake(6.0, 18)                                      # the heap lands (Horacio.DeathEffects)
         s.player_physics()
-        s.frame(ri("Death") + seq(death, t), glow=glow, soul=soul)
+        s.frame(ri("Death") + seq(frames18, t), glow=glow, soul=soul)
     gif.save(out)
 
 
@@ -816,7 +972,7 @@ def sprite_png(out):
     gif = Gif("C:/Windows/Fonts/arialbd.ttf")
     seqs = [(name, ri(name), ri(name + "Frames")) for name in ("Idle", "Walk", "Run", "Slam", "Leap", "Grab", "Summon", "Hadouken",
                                                                "DashPunch", "Flurry", "Burst", "Intro", "Death")]
-    new = {"Grab", "Summon", "Hadouken", "DashPunch", "Flurry", "Burst"}
+    new = {"Intro"}                                                  # the sequence 0.62.0 redrew (green labels)
     bounds = [box for layer in (FAR, MID, NEAR, GLOW) for frame in layer if (box := frame.getbbox())]
     crop = (max(0, min(box[0] for box in bounds) - 4), max(0, min(box[1] for box in bounds) - 4),
             min(CELL, max(box[2] for box in bounds) + 4), min(CELL, max(box[3] for box in bounds) + 4))
@@ -824,7 +980,8 @@ def sprite_png(out):
     cols = 10
     rows = (NF + cols - 1) // cols
     sheet = Image.new("RGBA", (cols * (cw + 4) + 8, 2 * rows * (ch + 18) + 40 + 420), (24, 22, 32, 255))
-    gif.text(sheet, (8, 8), "Horacio: all %d frames in atlas order on dark and light backgrounds." % NF)
+    gif.text(sheet, (8, 8), "Horacio: all %d frames in atlas order on dark and light backgrounds (green: the intro's skid-to-roar"
+                            " frames, redrawn in 0.62.0)." % NF)
     y0 = 36
     for pass_, bg in enumerate(((40, 42, 56), (172, 184, 200))):
         for f in range(NF):
@@ -889,6 +1046,7 @@ def main():
         sprite_png(OUT + "boss-horacio-sprite.png")
     if "cogs" in want:
         scene_cogs(OUT + "boss-horacio-cogs.gif")
+        scene_cogs_solo(OUT + "boss-horacio-cogs-solo.gif")
     if "attacks" in want:
         scene_attacks(OUT + "boss-horacio-attacks.gif")
     if "cinematics" in want:

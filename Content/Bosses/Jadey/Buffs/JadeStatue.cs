@@ -1,3 +1,4 @@
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ID;
@@ -15,6 +16,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Buffs
 			Main.debuff[Type] = true;
 			Main.buffNoSave[Type] = true;
 			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
+			CogpunkSets.Cleansed[Type] = true;
 		}
 	}
 }

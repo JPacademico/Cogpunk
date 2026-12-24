@@ -331,7 +331,8 @@ namespace Cogpunk.Content.Junkyard.Weapons
 			int frame = Math.Clamp(Projectile.frame, 0, FrameCount - 1);
 			Rectangle source = new(0, frame * FrameStride, FrameWidth, FrameHeight);
 			Vector2 origin = new(FrameWidth * 0.5f, FrameHeight - FootPadding);
-			Vector2 position = (Projectile.Bottom + new Vector2(0f, Projectile.gfxOffY) - Main.screenPosition).Floor();
+			int sink = GroundContact.ProjectileSink(Type, frame);         // its base 2 px into the ground (0.63.1)
+			Vector2 position = (Projectile.Bottom + new Vector2(0f, Projectile.gfxOffY + sink) - Main.screenPosition).Floor();
 			SpriteEffects effects = Projectile.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 			Color color = Projectile.GetAlpha(lightColor);
 			if (State == Mode.Fly && wings?.IsLoaded == true) {

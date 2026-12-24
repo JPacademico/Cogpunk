@@ -66,8 +66,8 @@ def load(p):
 S = {n: load(MB + "Mechactus%s.png" % n) for n in ("", "_Far", "_Near", "_Glow", "_GunFar", "_GunFar_Glow", "_GunFar_Heat",
                                                     "_GunNear", "_GunNear_Glow", "_GunNear_Heat", "_Nuke", "_Smoke",
                                                     "_Flash", "_Blast", "_Shield")}
-P = {n: load(MB + "Projectiles/%s.png" % n) for n in ("MechactusSpike", "MechactusMissile", "MechactusMissile_Warning",
-                                                      "MechactusRollingCactus", "MechactusPressurizedSpike")}
+P = {n: load(MB + "Projectiles/%s.png" % n) for n in ("MechactusMissile", "MechactusMissile_Warning",
+                                                      "MechactusRollingCactus")}
 FS = {n: load(MF + "MechactusForm%s.png" % n) for n in ("", "_Glow", "_Guns", "_GunsGlow")}
 CORE_NUKE = load(MF + "MechactusCoreNuke.png")
 PL = polished_player(flip=False)
@@ -415,8 +415,8 @@ class Shots:
         self.booms = [b for b in self.booms if b[2] < 18]
 
     def draw(self, img):
-        sp = P["MechactusSpike"]
-        rs = P["MechactusPressurizedSpike"]
+        sp = load("Content/Desert/Weapons/CaktiSpike.png").crop((0, 0, 18, 18))
+        rs = sp
         for s in self.spikes:
             src = rs if s[5] else sp
             rot = src.rotate(-math.degrees(math.atan2(s[3], s[2])), expand=True, resample=Image.NEAREST)

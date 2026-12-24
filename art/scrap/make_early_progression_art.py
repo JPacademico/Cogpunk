@@ -31,6 +31,8 @@ from sculpt import Frame, Ell, Tube, Part, render  # noqa: E402
 from rig import RAMP  # noqa: E402
 from make_trashtr0m_art import export as export_img, vertical  # noqa: E402
 
+sys.path.insert(0, os.path.join(HERE, "../templates"))
+import walkkit  # noqa: E402  (which leg, part and light every pixel of a walking player is)
 LAYOUT = json.load(open(os.path.join(ROOT, "art/templates/armor_layout.json"), encoding="utf-8"))
 
 # Palette ramps (every RGB tuple is in art/palettes/cogpunk.gpl)
@@ -524,33 +526,10 @@ def spare_body_sheet(anim):
         (14, 15): DENIM[2], (15, 15): DENIM[0],
     }, FW, FH)
 
-    def limb_im(mask, pivot):
-        pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-        if not pts:
-            return Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
-        inside = set(pts)
-        dist = {p: math.hypot(p[0] - pivot[0], p[1] - pivot[1]) for p in pts}
-        far = max(dist.values())
-        lpx = {}
-        for (x, y) in pts:
-            d = dist[(x, y)]
-            cuff = abs(d - far * 0.56) < 0.72
-            glove = d >= far - 2.35
-            edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            lit = (x - 1, y) not in inside or (x, y - 1) not in inside
-            if glove:
-                # Tan leather construction work gloves
-                lpx[(x, y)] = LEATHER[0] if edge else (HIDE[4] if lit else LEATHER[1])
-            elif cuff:
-                # Rolled denim shirt cuff
-                lpx[(x, y)] = DENIM[0] if edge else (DENIM[4] if lit else DENIM[3])
-            else:
-                # Blue denim work shirt sleeve
-                if edge:
-                    lpx[(x, y)] = DENIM[2] if (lit and d < far * 0.4) else DENIM[0]
-                else:
-                    lpx[(x, y)] = DENIM[4] if lit else (DENIM[3] if (x + y) % 2 == 0 else DENIM[2])
-        return to_rgba(lpx, FW, FH)
+    arms = {"sleeve": (DENIM[0], DENIM[4], DENIM[3], DENIM[2]), "elbow": (DENIM[0], DENIM[4], DENIM[4], DENIM[3]),      # a denim sleeve, its rolled cuff,
+            "fore": (LEATHER[0], HIDE[4], LEATHER[1], LEATHER[1]), "hand": (LEATHER[0], HIDE[4], HIDE[4], LEATHER[1]),    # a tan work glove
+            "farsleeve": (DENIM[0], DENIM[3], DENIM[2], DENIM[2]), "farelbow": (DENIM[0], DENIM[3], DENIM[3], DENIM[2]),
+            "farfore": (LEATHER[0], LEATHER[1], LEATHER[1], LEATHER[1]), "farhand": (LEATHER[0], HIDE[4], LEATHER[1], LEATHER[1])}
 
     for key, mask in cells.items():
         col, row = (int(v) for v in key.split(","))
@@ -564,68 +543,26 @@ def spare_body_sheet(anim):
             else:
                 cell = back_sh
         else:
-            pivot = (6.0, 13.5) if (col == 7 or (col <= 6 and row in (0, 1))) else (14.0, 13.5)
-            cell = limb_im(mask, pivot)
+            cell = to_rgba(walkkit.arm(col, row, arms), FW, FH)
         sheet.alpha_composite(cell, (col * FW, row * FH))
     return sheet
 
 
-def spare_legs_frame(mask, anim):
-    """Blue denim carpenter work pants with knee-pad patches, leather tool belt + spinning 4x4 hip cog,
-    and heavy tan leather steel-toe construction boots. 16 colours exact."""
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    if not pts:
-        return Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
-    inside = set(pts)
-    top = min(y for _, y in pts)
-    bottom = max(y for _, y in pts)
-    row_xs = {}
-    for (x, y) in pts:
-        row_xs.setdefault(y, []).append(x)
-    for y in row_xs:
-        row_xs[y].sort()
+SPARE_LEGS = {"waist": (LEATHER[0], HIDE[4], LEATHER[1], LEATHER[1], LEATHER[1], BRASS[4], LEATHER[0]),
+              "thigh": ((DENIM[0], DENIM[4], DENIM[3], DENIM[2]), (DENIM[0], DENIM[2], DENIM[1])), "knee": ((DENIM[0], IRON[4], IRON[2], IRON[2]), (DENIM[0], IRON[2], DENIM[1])),
+              "shin": ((DENIM[0], DENIM[4], DENIM[3], DENIM[2]), (DENIM[0], DENIM[2], DENIM[1])),
+              "boot": ((LEATHER[0], HIDE[5], HIDE[4], IRON[4]), (LEATHER[0], LEATHER[1], IRON[2])), "sole": ((LEATHER[0],) * 4, (LEATHER[0],) * 3)}
+HIP_COG = (7, -2)                                            # as the Scrap set's: half under the vest, clear of the legs
 
-    px = {}
-    for (x, y) in pts:
-        xs = row_xs[y]
-        edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        lit = (x - 1, y) not in inside or (x, y - 1) not in inside
-        if y == top:
-            # Leather belt + brass buckle
-            px[(x, y)] = LEATHER[0] if edge else (HIDE[4] if lit else LEATHER[1])
-        elif y >= bottom - 2:
-            # Heavy tan construction boots with steel toe cap at front (rightmost 2 columns of boot)
-            toe = (x >= xs[-1] - 1) and (y >= bottom - 1)
-            if toe:
-                px[(x, y)] = IRON[0] if y == bottom else (IRON[4] if x == xs[-1] - 1 else IRON[2])
-            elif y == bottom:
-                px[(x, y)] = LEATHER[0]                                # thick dark lug sole
-            elif edge:
-                px[(x, y)] = LEATHER[1] if lit else LEATHER[0]
-            else:
-                px[(x, y)] = HIDE[5] if lit else HIDE[4]
-        else:
-            # Blue denim work pants + reinforced carpenter knee patch (y == bottom - 4..bottom - 3)
-            seam = len(xs) >= 6 and x == xs[len(xs) // 2 - 1]
-            knee = (bottom - 4 <= y <= bottom - 3) and (not edge) and (x >= xs[-1] - 2)
-            if edge:
-                px[(x, y)] = DENIM[1] if lit else DENIM[0]
-            elif seam:
-                px[(x, y)] = DENIM[1]
-            elif knee:
-                px[(x, y)] = IRON[2] if y == bottom - 3 else IRON[4]
-            elif lit:
-                px[(x, y)] = DENIM[4]
-            else:
-                px[(x, y)] = DENIM[3] if y <= top + 2 else DENIM[2]
 
-    belt = row_xs[top]
-    if len(belt) >= 2:
-        px[(belt[-1] - 1, top)] = BRASS[4]
-    ox, oy = belt[0], top
-    for (cx, cy), c in cog4_px(anim, 1, dark_hub=LEATHER[0]).items():
-        if (ox + cx, oy + cy) in inside:
-            px[(ox + cx, oy + cy)] = BRASS[2] if c == BRASS[5] else c
+def spare_legs_frame(f, anim):
+    """Blue denim work trousers with knee pads, a leather tool belt with its turning hip cog, tan boots with a steel toe."""
+    px = walkkit.legs(f, SPARE_LEGS)
+    if f != 5:
+        top = 20 if f in walkkit.TALL else 21
+        for (cx, cy), c in cog4_px(anim, 1, dark_hub=LEATHER[0]).items():
+            if cy + HIP_COG[1] >= 0:
+                px[(HIP_COG[0] + cx, top + HIP_COG[1] + cy)] = BRASS[2] if c == BRASS[5] else c
     return to_rgba(px, FW, FH)
 
 
@@ -653,8 +590,8 @@ def make_spare_armor():
         export_img(body_sheet, f"{out}/SpareVest_Body{suf}.png")
 
         legs_sheet = Image.new("RGBA", (FW, FH * 20), (0, 0, 0, 0))
-        for f, mask in enumerate(LAYOUT["legs"]):
-            legs_sheet.alpha_composite(spare_legs_frame(mask, anim), (0, f * FH))
+        for f in range(20):
+            legs_sheet.alpha_composite(spare_legs_frame(f, anim), (0, f * FH))
         export_img(legs_sheet, f"{out}/SpareBoots_Legs{suf}.png")
 
         if anim == 0:
@@ -665,7 +602,7 @@ def make_spare_armor():
                 cell = body_sheet.crop((col * FW, row * FH, (col + 1) * FW, (row + 1) * FH))
                 idle.alpha_composite(cell, (0, 0))
             export_img(crop_rgba(idle), f"{out}/SpareVest.png")
-            export_img(crop_rgba(spare_legs_frame(LAYOUT["legs"][0], 0)), f"{out}/SpareBoots.png")
+            export_img(crop_rgba(spare_legs_frame(0, 0)), f"{out}/SpareBoots.png")
 
 
 # ============================================================================================

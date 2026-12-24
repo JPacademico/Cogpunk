@@ -87,13 +87,13 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		public const float HoldDistance = 7.5f * 16f;
 		public const int SurfaceScanUp = 6, SurfaceScanDown = 14;
 
-		// --- Intro (meteor fall -> crater crouch -> hydraulic rise -> visor eye ON) ---
-		public const int IntroFallTicks = 44;
-		public const int IntroCrouchEnd = 78;
-		public const int IntroEyesOnTick = 106;
-		public const int IntroTicks = 152;
+		// --- Intro (0.63.2: faster, smoother 9-frame meteor fall -> crater slam/settle -> 4-stage hydraulic rise -> visor ignition) ---
+		public const int IntroFallTicks = 30;
+		public const int IntroCrouchEnd = 44;
+		public const int IntroEyesOnTick = 76;
+		public const int IntroTicks = 108;
 		public const int TitleHoldTicks = 90;
-		public const int CameraEaseTicks = 28;
+		public const int CameraEaseTicks = 22;
 		public const float CameraLockRange = 160f * 16f;
 
 		// --- Attack 1: Passive Back Cactus Nuke ---
@@ -150,10 +150,10 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		public const int HoverRiseTicks = 30;
 		public const int StunDurationTicks = 180;
 
-		// --- Retreat & Death ---
+		// --- Retreat & Death (0.63.2: faster, smoother 10-frame hydraulic buckling -> back-missile blast -> desert collapse & wreck) ---
 		public const int RetreatTicks = 75;
-		public const int DeathBlastTick = 96;
-		public const int DeathTicks = 170;
+		public const int DeathBlastTick = 64;
+		public const int DeathTicks = 118;
 
 		// Synced state fields (via SendExtraAI)
 		private Vector2 introStart;
@@ -203,10 +203,10 @@ namespace Cogpunk.Content.Bosses.Mechactus
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.OnFire] = true;
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() {
-				Scale = 0.8f,
-				PortraitScale = 1f,
-				Position = new Vector2(10f, 14f),
-				PortraitPositionYOverride = 20f,
+				Scale = 0.72f,
+				PortraitScale = 0.9f,
+				Position = new Vector2(6f, 22f),
+				PortraitPositionYOverride = 28f,
 			});
 			CogpunkSets.Mechanical[Type] = true;
 			LoadVisuals();

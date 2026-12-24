@@ -1,0 +1,54 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Underworld.NPCs;
+using Cogpunk.Content.Underworld.Projectiles;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using R = Cogpunk.Content.Underworld.NPCs.DragoneteMiudoRigData;
+
+namespace CogTest
+{
+	/// <summary>0.73.0: the Dragonete Miudo: its volleys at a player who stands and at one who runs, its swoops, its bite, its frames.</summary>
+	public static class DragonTest
+	{
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+		static Player P => Main.player[0];
+		static readonly string[] Names = { "Hover", "Inhale", "Spit", "Rear", "Swoop", "Bite", "Retreat" };
+		static int Frame(NPC n) => (int)typeof(DragoneteMiudo).GetMethod("PickFrame", Hid).Invoke(n.ModNPC, null);
+		static void To(NPC n, int state) => typeof(StateMachineNPC).GetMethod("ChangeState", Hid).Invoke(n.ModNPC, new object[] { state });
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Recorder.Field(); Driver.ClearAll(); Recorder.On = true; Recorder.Place(120); for (int k = 0; k < 60; k++) yield return null; int type = ModContent.NPCType<DragoneteMiudo>(), bolt = ModContent.ProjectileType<DragoneteFireBolt>();
+			foreach (string who in new[] { "stands", "runs to and fro", "runs from the volley and stands for the dive" }) {
+				Driver.ClearAll(); Recorder.Place(120); for (int k = 0; k < 20; k++) yield return null; NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Center.Y - 90, type)]; n.target = 0; int last = -1, inhales = 0, bolts = 0, hits = 0, rears = 0, swoops = 0, bites = 0, outside = 0, solid = 0, most = 0, wrong = 0; var states = new SortedDictionary<int, int>(); var frames = new HashSet<int>(); float far = 0, up = 0, top = 0; int hovering = 0; bool hitThis = false; var dmg = new SortedSet<int>();
+				for (int t = 0; t < 3600 && n.active; t++) {
+					int s = (int)n.ai[0]; float side = P.Center.X - (Recorder.At(120).X); if (who == "stands" || who.EndsWith("dive") && s is 3 or 4 or 5) Recorder.Want = 0; else if (Recorder.Want == 0 || Math.Abs(side) > 260 && Math.Sign(side) == Math.Sign(Recorder.Want)) Recorder.Want = side > 0 ? -1 : 1;
+					yield return null; n.life = n.lifeMax; s = (int)n.ai[0]; states[s] = states.GetValueOrDefault(s) + 1; int alive = 0;
+					foreach (Projectile q in Main.projectile) if (q.active && q.type == bolt) { alive++; dmg.Add(q.damage * 2); if (q.timeLeft >= DragoneteFireBolt.Lifetime - 1) bolts++; if (((DragoneteFireBolt)q.ModProjectile).Touched) hitThis = true; }
+					most = Math.Max(most, alive);
+					if (s != last) { if (s == 1) { inhales++; if (hitThis) hits++; hitThis = false; } if (s == 3) { rears++; if (last == 0 && hitThis) wrong++; } if (s == 4) swoops++; if (s == 5) bites++; last = s; }
+					if (s == 0 && n.ai[1] > 60) { hovering++; far += Math.Abs(n.Center.X - P.Center.X); up += P.Center.Y - n.Center.Y; } if (s == 4) top = Math.Max(top, n.velocity.Length());
+					int f = Frame(n); if (f < 0 || f >= R.Frames) outside++; else frames.Add(f); if (Collision.SolidCollision(n.position, n.width, n.height)) solid++;
+				}
+				say($"{(who == "stands" ? "-- dragonete, " : "   ")}a player who {who}, 60 s: {inhales} volleys, {bolts} bolts of {string.Join("/", dmg)} (up to {most} in the air), {hits} volleys hit; {rears} rears, {swoops} swoops at up to {top:0.0} px a tick, {bites} bites; reared after a hit {wrong}; hovers {far / Math.Max(1, hovering) / 16f:0.0} tiles off and {up / Math.Max(1, hovering) / 16f:0.0} up; in rock {solid}, frames outside the sheet {outside}, never shown: {string.Join(",", Enumerable.Range(0, R.Frames).Where(f => !frames.Contains(f)))}; {string.Join(" ", states.Select(k => Names[k.Key] + ":" + k.Value))}");
+				n.active = false;
+			}
+			NPC x = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Center.Y, type)]; say($"   in Expert {x.lifeMax} life, {x.damage} touch, {x.defense} defense, box {x.width}x{x.height}, banner item {x.ModNPC.BannerItem > 0}"); x.active = false;
+			for (int k = 0; k < 12; k++) { NPC q = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 200 + k * 20, (int)P.Center.Y - 100, type)]; q.target = 0; q.ai[1] = 100; } int peak = 0; for (int k = 0; k < 400; k++) { Recorder.Want = k / 40 % 2 == 0 ? 1 : -1; yield return null; peak = Math.Max(peak, Main.projectile.Count(q => q.active && q.type == bolt)); if (k == 90) foreach (NPC q in Main.npc) if (q.active && q.type == type && q.whoAmI % 2 == 0) q.StrikeInstantKill(); } say($"   twelve at once, half of them killed with their bolts in the air: up to {peak} bolts"); Driver.ClearAll(); Recorder.On = false;
+		}
+
+		/// <summary>A volley sidestepped, the rear, the swoop and the bite, for the GIF.</summary>
+		public static IEnumerator Scenes(Action<string> say) {
+			Driver.Move = false; Recorder.Field(); Driver.ClearAll(); Recorder.On = true; Recorder.Place(118); for (int k = 0; k < 60; k++) yield return null; int type = ModContent.NPCType<DragoneteMiudo>();
+			NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 236, (int)P.Center.Y - 60, type)]; n.target = 0; for (int k = 0; k < 40; k++) yield return null; n.ai[1] = 90; Recorder.Open("dragon"); int after = 0; bool bitten = false;
+			for (int k = 0; k < 600 && after < 100; k++) { int s = (int)n.ai[0]; Recorder.Want = s == 1 && n.ai[1] > 22 || s == 2 || s == 0 && k > 60 && n.ai[1] < 30 ? -1 : 0; string note = k == 0 ? "Hover" : null; if (s == 5 && !bitten) { bitten = true; note = "Bite"; } yield return null; if (bitten) after++; Recorder.Write(note); }
+			Recorder.Close(); Recorder.On = false; say("recorded the dragonete: bitten " + bitten);
+		}
+	}
+}

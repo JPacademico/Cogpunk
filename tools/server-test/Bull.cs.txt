@@ -1,0 +1,64 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.OldBrassTown.NPCs;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using R = Cogpunk.Content.OldBrassTown.NPCs.MechanicalBullRigData;
+
+namespace CogTest
+{
+	/// <summary>0.72.1: the Mechanical Bull: its runs of charges at a player who stands and at one who jumps, its buck, a wall, its frames.</summary>
+	public static class BullTest
+	{
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+		static Player P => Main.player[0];
+		static readonly string[] Names = { "Trot", "Paw", "Charge", "Skid", "Rear", "Winded", "Stunned", "Kick" };
+		static object Get(object o, string f) => o.GetType().GetField(f, Hid).GetValue(o);
+		static int Frame(NPC n) => (int)typeof(MechanicalBull).GetMethod("PickFrame", Hid).Invoke(n.ModNPC, null);
+		static void To(NPC n, int state) => typeof(StateMachineNPC).GetMethod("ChangeState", Hid).Invoke(n.ModNPC, new object[] { state });
+
+		/// <summary>What its touch would do to the player now, worked out as the player's own client does (0: nothing).</summary>
+		static int Touch(NPC n) { int slot = -1; float times = 1f; Rectangle box = n.Hitbox; NPC.GetMeleeCollisionData(P.Hitbox, n.whoAmI, ref slot, ref times, ref box); return n.damage > 0 && box.Intersects(P.Hitbox) ? (int)(n.damage * times) : 0; }
+
+		public static IEnumerator Run(Action<string> say) {
+			Main.hardMode = false; Main.dayTime = true; Main.time = 20000; Driver.Move = false; Recorder.Field(); Driver.ClearAll(); Recorder.On = true; Recorder.Place(120); for (int k = 0; k < 60; k++) yield return null; int type = ModContent.NPCType<MechanicalBull>();
+			foreach (string who in new[] { "stands", "jumps", "follows its rump" }) {
+				Driver.ClearAll(); Recorder.Place(120); for (int k = 0; k < 20; k++) yield return null; NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Bottom.Y - 2, type)]; n.target = 0; int last = -1, charges = 0, runs = 0, inRun = 0, bestRun = 0, hits = 0, kicks = 0, kicked = 0, outside = 0, solid = 0, soft = 0, safe = 0; bool touched = false; var states = new SortedDictionary<int, int>(); var frames = new HashSet<int>(); var hurt = new SortedSet<string>(); float top = 0; var home = P.Bottom; var gaps = new List<string>();
+				for (int t = 0; t < 3600 && n.active; t++) {
+					int s = (int)n.ai[0]; Recorder.Want = 0; Recorder.Jump = false;
+					if (who == "jumps") Recorder.Jump = s == 2 && Math.Abs(n.Center.X - P.Center.X) < 200 && n.ai[2] > 0 == P.Center.X > n.Center.X;
+					if (who == "follows its rump" && (s == 0 && Math.Abs(n.velocity.X) > 0.4f || s == 7)) { P.position.X = n.Center.X - n.direction * 62 - 10; P.position.Y = n.Bottom.Y - 42; P.velocity = Vector2.Zero; }
+					yield return null; n.life = n.lifeMax; s = (int)n.ai[0]; states[s] = states.GetValueOrDefault(s) + 1; int touch = Touch(n);
+					if (s != last) { if (s == 2) { charges++; inRun++; touched = false; gaps.Add($"{Math.Abs(n.Center.X - P.Center.X) / 16f:0}{(inRun > 1 ? "r" : "")}"); } if (s == 0) { if (inRun > 0) runs++; bestRun = Math.Max(bestRun, inRun); inRun = 0; } if (s == 7) { kicks++; touched = false; } last = s; }
+					if (touch > 0 && !touched && s is 2 or 3 && n.ai[1] > 0) { if (s == 2 || last == 2) { touched = true; hits++; hurt.Add("charge " + touch); } } if (touch > 0 && !touched && s == 7) { touched = true; kicked++; hurt.Add("buck " + touch); } if (s == 0 && touch > 0) { soft++; hurt.Add("trot " + touch); } if (s is 5 or 6 && touch > 0) safe++;
+					if (s == 2) top = Math.Max(top, Math.Abs(n.velocity.X)); int f = Frame(n); if (f < 0 || f >= R.Frames) outside++; else frames.Add(f); if (Collision.SolidCollision(n.position, n.width, n.height)) solid++;
+					if (Math.Abs(P.Center.X - home.X) > 1200) { P.Bottom = home; n.Bottom = home + new Vector2(300, -2); }
+				}
+				say($"{(who == "stands" ? "-- mechanical bull, " : "   ")}a player who {who}, 60 s: {charges} charges in {runs} runs, up to {bestRun} in a row, {hits} caught them; {kicks} bucks, {kicked} landed; {string.Join(", ", hurt)}; from {string.Join(" ", gaps)} tiles; up to {top:0.0} px a tick; touching while it stands blown or stunned {safe} ticks; in rock {solid}, frames outside the sheet {outside}, never shown: {string.Join(",", Enumerable.Range(0, R.Frames).Where(f => !frames.Contains(f)))}; {string.Join(" ", states.Select(k => Names[k.Key] + ":" + k.Value))}");
+				n.active = false;
+			}
+			foreach (int high in new[] { 1, 6 }) {
+				Driver.ClearAll(); Recorder.Place(110); int wx = (int)(P.Center.X / 16f) + 9, fy = 0; for (int y = (int)(P.Bottom.Y / 16f) - 12; y < (int)(P.Bottom.Y / 16f) + 30; y++) if (WorldGen.SolidTile(wx, y)) { fy = y; break; } for (int k = 1; k <= high; k++) WorldGen.PlaceTile(wx, fy - k, TileID.Stone, true, true); for (int k = 0; k < 20; k++) yield return null;
+				NPC n = Main.npc[NPC.NewNPC(null, wx * 16 + 260, (int)P.Bottom.Y - 2, type)]; n.target = 0; for (int k = 0; k < 10; k++) yield return null; n.ai[2] = -1; To(n, 2); n.ai[2] = -1; bool crossed = false, stunned = false; for (int k = 0; k < 90 && !stunned; k++) { yield return null; if (n.Center.X < wx * 16) crossed = true; if ((int)n.ai[0] == 6) stunned = true; }
+				say($"   a wall {high} tile(s) high: {(stunned ? "stunned" : crossed ? "ran over it" : "state " + Names[(int)n.ai[0]])}"); n.active = false; for (int k = 1; k <= high; k++) WorldGen.KillTile(wx, fy - k, noItem: true);
+			}
+			NPC up = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Center.Y, type)]; say($"   in Expert {up.lifeMax} life, {up.damage} touch, {up.defense} defense, box {up.width}x{up.height}, banner item {up.ModNPC.BannerItem > 0}"); up.active = false; Recorder.On = false; Recorder.Jump = false;
+		}
+
+		/// <summary>A run of charges jumped over, then a buck, for the GIF.</summary>
+		public static IEnumerator Scenes(Action<string> say) {
+			Main.hardMode = false; Main.dayTime = true; Main.time = 20000; Driver.Move = false; Recorder.Field(); Driver.ClearAll(); Recorder.On = true; Recorder.Place(118); for (int k = 0; k < 60; k++) yield return null; int type = ModContent.NPCType<MechanicalBull>();
+			NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 250, (int)P.Bottom.Y - 2, type)]; n.target = 0; n.direction = n.spriteDirection = -1; for (int k = 0; k < 3; k++) yield return null; Recorder.Open("bull"); To(n, 1); int winded = 0;
+			for (int k = 0; k < 620 && winded < 40; k++) { int s = (int)n.ai[0]; float gap = Math.Abs(n.Center.X - P.Center.X); Recorder.Want = 0; Recorder.Jump = s == 2 && gap < 150 && n.ai[2] > 0 == P.Center.X > n.Center.X || s == 2 && P.velocity.Y < 0; yield return null; if (s == 5) winded++; Recorder.Write(k == 0 ? "Paw" : null); }
+			Driver.ClearAll(); Recorder.Place(118); Recorder.Jump = false; n = Main.npc[NPC.NewNPC(null, (int)P.Center.X - 62, (int)P.Bottom.Y - 2, type)]; n.target = 0; for (int k = 0; k < 4; k++) yield return null; n.ai[3] = 200; n.direction = n.spriteDirection = -1; n.velocity = Vector2.Zero; Recorder.Open("bullkick"); To(n, 7); bool struck = false;
+			for (int k = 0; k < 110; k++) { string note = k == 0 ? "Kick" : null; if (!struck && (int)n.ai[0] == 7 && Touch(n) > 0) { struck = true; P.velocity = new Vector2(7.2f, -MechanicalBull.KickLift); note = "Hit"; } yield return null; Recorder.Write(note); }
+			Recorder.Close(); Recorder.On = false; say("recorded the bull");
+		}
+	}
+}

@@ -1,33 +1,16 @@
-"""Source for the Dragonete Miudo (D4), 2026-11-11 (user: "add a new enemy to the hell biome called Dragonete miudo it
-should be a baby dragon that spits fire bolts at a distance and if it misses it comes flying trying to bite the
-player"). Run from the repo root:
+"""Source for the Dragonete Miudo, the Underworld's baby dragon, and its fire bolt (D4). Run from the repo root:
 
-    python -P art/underworld/make_dragonete_art.py [--preview FILE]
+    python -P art/underworld/make_dragonete_art.py [--preview FILE] [--only Fly0,Bite1] [--scale 8] [--no-export]
 
-Design (my calls): a chubby baby dragon of the Underworld, three-quarter side view facing left (D4 rule 13), chibi
-(D4 rule 18: the head nearly as big as the body). Crimson scales lit from the top-left with a scale lattice in their own
-space, a warm gilt belly in plates, a short snout with two nostrils and a little fang, big gilt eyes with a slit pupil,
-two ivory horn nubs and a row of ivory spines down the back, stubby legs with ivory claws, a curling tail ending in a
-spade, and bat wings of ember membrane on crimson finger bones.
+v3, 0.73.0 (user: "rework/redesign the "dragonete miudo" enemy as it is bellow average quality"). v2 (2026-11-23, a red ball under two leaves, its head
+hanging in the air beside it) is previous/make_dragonete_art_0-72-1.py. Still the user's baby dragon that spits fire and flies in to bite: big-headed and
+short-legged like any hatchling, facing left (D4 rule 8), crimson scales, a belly plated in gold with the fire showing through it when it breathes in,
+bat's wings whose skin glows like coals at its edge, horns, a frill, a tail that ends in a flame.
 
-Three planes (DepthLayers.DrawWalker grid sheets): far (the far wing, the far legs, the far horn, a step darker), middle
-(tail, body, belly, head, jaw, the near horn), near (the near wing and legs); the glow sheet holds the eyes, the throat's
-fire while it inhales and the burst in its mouth. Stable pixels (D4 rule 17): every part lit in its own space, placed by
-whole pixels; the bob of the flight is done in code (the whole sprite, every plane together).
-
-Frames:
-- Fly x10: one wing beat eased on a sine (2026-11-19: up, down through four in-betweens, the wing folding as it comes
-  back up), the tail swinging a pixel a beat behind.
-- Inhale x3: the telegraph: the head rears back, the chest swells, the throat glows brighter each frame.
-- Spit x3: the head lunges, the jaw drops on a burst of fire, the recoil.
-- Swoop x2: tipped nose-down, wings swept back, jaws open, a wing twitch.
-- Bite x3: jaws wide, snapped shut, the recoil.
-
-Outputs:
-    Content/Underworld/NPCs/DragoneteMiudo.png, _Far.png, _Near.png, _Glow.png   grid sheets
-    Content/Underworld/NPCs/DragoneteMiudoRigData.cs   cells, origin, frames, the mouth (from the origin, facing left)
-    Content/Underworld/Projectiles/DragoneteFireBolt.png   16x16 a frame, 4 frames, stride 18
-    Content/Underworld/Gores/DragoneteMiudo_GoreHead.png, _GoreWing.png, _GoreTail.png
+Hand-placed maps for the head, shaped parts for the rest (art/templates/partkit.py). The wings are a real wing: an arm, a forearm, three fingers
+and the skin between them, laid out flat (WING) and turned by two angles, the outer half following the inner one a beat late. Three planes
+(DepthLayers.DrawWalker grid sheets): far (far wing and legs, a step darker), middle (tail, body, neck, head), near (near wing and legs); the glow sheet
+holds the eye, the fire and the hot edges.
 """
 import argparse
 import math
@@ -37,348 +20,443 @@ import sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "oldbrasstown"))
-sys.path.insert(0, os.path.join(HERE, "..", "bosses", "trashtr0m"))
-sys.path.insert(0, os.path.join(HERE, "..", "mecharmy"))
 sys.path.insert(0, os.path.join(HERE, "..", "templates"))
-from westbots import (RAMP, Xf, Poly, Ellipse, Capsule, Union, Canvas, flat, dome, P, limb, finish, texture)  # noqa: E402
-from make_trashtr0m_art import export, to_image  # noqa: E402
-from make_mecharmy_art import fit_cell, grid_layer  # noqa: E402
-import pixkit  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "..", "bosses", "trashtr0m"))
+from partkit import Canvas, Cells, Kit, bend, check, cover, cropped, export, flat, glow_of, image, sheet_preview, tidy  # noqa: E402,F401
+from rig import RAMP  # noqa: E402
 
-ROOT = os.getcwd()
 OUT = "Content/Underworld/"
-K, G, IV, EM, SM = RAMP["crimson"], RAMP["gilt"], RAMP["ivory"], RAMP["ember"], RAMP["steam"]
-FAR = (2, -1)                                  # the far side's wing, legs and horn: back and up a pixel (whole px)
+COLUMNS = 6
+CR, GI, IV, EM, AM = (RAMP[k] for k in ("crimson", "gilt", "ivory", "ember", "amber"))
+# letters: crimson a-f; gilt A-J; ivory i-n; coals W X (cold); x y z the fire (glow)
+KEY = {}
+KEY.update(zip("abcdef", CR))
+KEY.update(zip("ABCDEFGHIJ", GI))
+KEY.update(zip("ijklmn", IV))
+KEY.update(W=EM[0], X=EM[1], x=EM[2], y=EM[3], z=AM[5], Z=GI[9])
+KIT = Kit(KEY, [CR, GI, IV, EM, AM], glow="xyzZ")
 
-# --- the rig (art px, facing left, y down, the origin under its middle where its feet would touch the ground) ---------
-BODY = (3.0, -11.0, 7.4, 6.0)                  # the round body: centre, radii
-BELLY = (1.4, -9.0, 5.2, 4.4)
-NECK = (-3.0, -13.0)                           # the head's pivot
-HEAD = (-7.8, -17.0, 7.0, 6.2)                 # big chibi head
-SNOUT = (-13.8, -15.0, 3.4, 2.6)
-JAW_PIVOT = (-9.0, -12.6)
-SHOULDER = (2.0, -15.0)                        # the wing's root
-TAIL = [(9.0, -9.0, 2.8), (13.0, -6.6, 2.1), (16.6, -6.8, 1.6), (19.2, -9.4, 1.2)]
-SPADE = (20.4, -11.0)
-HIPS = {"fore": (-2.4, -7.2), "hind": (5.0, -6.6)}
-FEET = {"fore": (-1.6, -4.6), "hind": (7.6, -3.6)}   # tucked for flight: fore under the chest, hind trailing
-EYE = (-9.8, -18.2)
-MOUTH = (-17.6, -13.2)                         # where the bolt leaves, before the head's pose
+SHUT = check((                                                 # facing left, a little towards us; the neck at its lower right
+    "...........aa......",
+    ".......aaaaeeaa....",
+    ".....aaeeffeeddaa..",
+    "...aaeeffffeedddca.",
+    "..aeeefffeedddddcba",
+    ".aeeeefeddaaaadcccb",
+    ".aeeeeedaazzyyaccba",
+    "aeaaeeddayzaayacbba",
+    "aeeeeddddayaaxabbba",
+    "adddddccccaaaaccbba",
+    "aaaccccccccccccbbba",
+    ".namaaaaacccccbbaa.",
+    "..a.nabbbaaaabbba..",
+    "..acccccccbbbbba...",
+    "...aabbbbbbbbaa....",
+    ".....aaaaaaaa......",
+))
+OPEN = check((                                                 # the same head, its jaws apart
+    "...........aa......",
+    ".......aaaaeeaa....",
+    ".....aaeeffeeddaa..",
+    "...aaeeffffeedddca.",
+    "..aeeefffeedddddcba",
+    ".aeeeefeddaaaadcccb",
+    ".aeeeeedaazzyyaccba",
+    "aeaaeeddayzaayacbba",
+    "aeeeeddddayaaxabbba",
+    "adddddccccaaaaccbba",
+    "aanancaccccccccbbba",
+    ".n.n.aXXacccccbbaa.",
+    ".....XXxXXaccbbba..",
+    "..n.XXxxxXaabbba...",
+    ".anaXXXXXaabbbba...",
+    ".acbaaaaabbbbaa....",
+    "..accbbbbbbbaa.....",
+    "...aaaaaaaaa.......",
+))
+NECK = (15, 11)
+MOUTH = (3, 12)                                                # where the fire leaves
+EAR = check((                                                  # the fin behind the jaw, its skin hot at the edge
+    "aaa....",
+    "adeaaa.",
+    ".aXdcda",
+    "..axXca",
+    "aaaXWba",
+    "adcXba.",
+    ".aaaa..",
+))
+BODY = check((                                                 # upright, round, its plated belly towards us
+    "....aaaaaa....",
+    "..aaGHGeedaa..",
+    ".aGHHGFFeddca.",
+    ".aCCCCCBeeddca",
+    "aGHIHGGFFeddca",
+    "aHHHHGGFFeddca",
+    "aCCCCCCCBeddca",
+    "aHHIHGGGFFedcb",
+    "aHHHHGGGFFedcb",
+    "aCCCCCCCCBdccb",
+    "aGHHHGGFFEdcba",
+    ".aGHGGFFFEccba",
+    ".aBCCCCCBBcba.",
+    "..aFGGFFEbaa..",
+    "...aaaaaaa....",
+))
+DIVE = check((                                                 # stretched out, the belly under it
+    "....aaaaaaa......",
+    "..aaeeeeeddaaa...",
+    ".aeeeeeddddddcaa.",
+    "aGeeedddddddcccba",
+    "aHBeedddddddccbba",
+    "aHGBGddddddcccbba",
+    "aGHGBGGdddccccbba",
+    ".aGHGBGGGcccccba.",
+    "..aGGGBFFFBFcba..",
+    "...aaFFCFFFCaa...",
+    ".....aaaaaaa.....",
+))
+FOOT = check((                                                 # toes, two claws
+    "..aaaa.",
+    ".aeddca",
+    "aeddccb",
+    "nanabba",
+))
+TOES = check((                                                 # the same foot, trailing behind it
+    "aaaa..",
+    "adcdan",
+    "abcca.",
+    ".aabdn",
+    "...aa.",
+))
+PAW = check(("aaaa", "nedc", "aacb", "naaa"))
+SPADE = check((                                                # the tail's end (pointing left: `turned` sets it on the tail)
+    "....aa..",
+    "..aadda.",
+    "aaedcba.",
+    "aeddcccc",
+    "aabcbba.",
+    "..aabba.",
+    "....aa..",
+))
 
 
 class Pose:
-    def __init__(self, wing=0.0, spread=1.0, head=0.0, jaw=0.0, tilt=0.0, puff=0.0, tail=0, throat=0, fire=0, legs=0):
-        self.wing = wing                # degrees the wings beat (- up, + down)
-        self.spread = spread            # how far they are opened (1 open, less swept back)
-        self.head = head                # degrees the head turns (+ down/forward, - reared back)
-        self.jaw = jaw                  # degrees the jaw drops
-        self.tilt = tilt                # degrees the whole body tips (+ nose down)
-        self.puff = puff                # px the chest swells (inhale)
-        self.tail = tail                # whole px the tail tip swings (0 / 1 / -1)
-        self.throat = throat            # 0..3: the throat's fire (glow)
-        self.fire = fire                # 0..2: the burst in the mouth (glow)
-        self.legs = legs                # whole px the legs tuck up
+    def __init__(self, inner, outer, fold=1.0, at=(0, 0), torso="up", lean=0, head="shut", nod=(0, 0), fire=0, legs=0.0, arm=0, tail=0.0, trail=None):
+        self.inner, self.outer, self.fold = inner, outer, fold   # the wing's two halves' height, degrees (90 straight up); how far it is spread
+        self.at, self.torso, self.lean = at, torso, lean       # px; "up" or "dive"; degrees the body leans back (+) or on (-)
+        self.head, self.nod, self.fire = head, nod, fire         # shut or open; px; the fire in it: 0 none, 1-3 climbing to its throat
+        c = math.cos(math.radians(inner))                        # how steeply the wing's skin trails off its bones: under them as they rise, over as they fall
+        self.trail = trail if trail is not None else 0.10 + 0.20 * c * (1 if inner > -10 else -1.6)
+        self.legs, self.arm, self.tail = legs, arm, tail         # 0 hanging .. 1 streaming behind; 0 at its chest, 1 reaching, -1 swept back; the tail's swing
 
 
-# --- shading -------------------------------------------------------------------------------------------------------------
-def scaled(base, seed):
-    """Dragon scales in the part's own space: a staggered lattice of small arcs, one shade down (stable, D4 rule 17)."""
-    def fn(i):
-        k = base(i)
-        x, y = int(math.floor(i.lx)), int(math.floor(i.ly))
-        row = y // 2
-        if y % 2 == 0 and (x + (row % 2) * 2) % 4 == 0:
-            k -= 1
-        return max(1, k)
-    return texture(fn, "speckle", seed=seed, density=0.04, lo=1, hi=5)
+# where everything joins the body: (upright, diving), px from the origin
+JOINTS = {"neck": ((-0.6, -16.4), (-4.0, -12.6)), "head": ((-3, -21), (-8, -14)), "arm": ((4.6, -13.4), (-1.0, -10.4)), "arm2": ((-3.4, -13.0), (-3.4, -9.6)),
+          "leg": ((5.8, -6.4), (7.6, -10.0)), "leg2": ((-1.4, -4.8), (6.4, -8.6)), "tail": ((6.6, -7.0), (9.0, -12.4)),
+          "wing": ((4.6, -15.6), (2.6, -15.6)), "wing2": ((0.6, -17.0), (0.0, -16.6))}
+WAIST = (2.0, -8.0)
 
 
-def body(mid, T, p):
-    cx, cy, rx, ry = BODY
-    inner = mid.part(T, Ellipse(cx, cy, rx + p.puff * 0.3, ry + p.puff), "crimson",
-                     scaled(dome(cx - 3.0, cy - 3.6, 8.4, lo=1, hi=5, gain=1.35, bias=0.05, fixed=True, dither=0.22), 61), rust=0.0)
-    bx, by, brx, bry = BELLY
-    belly = mid.part(T, Ellipse(bx, by + p.puff * 0.4, brx, bry + p.puff * 0.6), "gilt", plates(bx, by, bry), rust=0.0, outline=False,
-                     clip=inner)
-    return inner, belly
+def joint(name, p):
+    x, y = JOINTS[name][p.torso == "dive"]
+    a = math.radians(p.lean)
+    dx, dy = x - WAIST[0], y - WAIST[1]
+    return WAIST[0] + dx * math.cos(a) - dy * math.sin(a) + p.at[0], WAIST[1] + dx * math.sin(a) + dy * math.cos(a) + p.at[1]
 
 
-def plates(bx, by, ry):
-    """The belly's plates: gilt bands across it, dark seams between, lit at the top."""
-    def fn(i):
-        k = 6 if i.ly < by - 1.0 else 5
-        if int(math.floor(i.ly - by + 20)) % 3 == 0:
-            k = 3
-        if i.ly > by + ry * 0.55:
-            k -= 1
-        return max(2, k)
-    return fn
+# the wing laid flat: u out along the span, v back along the body
+SHOULDER, ELBOW, WRIST = (0.0, 0.0), (7.0, 2.4), (15.0, -0.8)
+TIPS = ((31.0, 5.0), (27.0, 15.4), (17.5, 20.4))               # the three fingers' ends
+VALLEYS = ((25.4, 9.0), (19.6, 15.2))                          # where the skin hangs in between them
+ROOT = ((10.0, 14.6), (1.0, 9.6))                              # the skin's last edge, and where it meets the back
 
 
-def tail(mid, T, p):
-    pts = [(x, y + (p.tail if k == len(TAIL) - 1 else 0), r) for k, (x, y, r) in enumerate(TAIL)]
-    caps = [Capsule((a[0], a[1]), (b[0], b[1]), a[2], b[2]) for a, b in zip(pts, pts[1:])]
-    sx, sy = SPADE
-    sy += p.tail
-    caps.append(Poly([(sx - 1.6, sy + 1.2), (sx + 0.2, sy - 2.2), (sx + 2.6, sy + 0.2), (sx + 0.6, sy + 1.8)]))
-    return mid.part(T, Union(*caps), "crimson", scaled(dome(12.0, -10.0, 9.0, lo=1, hi=4, gain=1.2, fixed=True, dither=0.2), 63),
-                    rust=0.0)
+def wing(cv, p, near):
+    base = joint("wing" if near else "wing2", p)
+    a, b = math.radians(p.inner), math.radians(p.outer)
+
+    def at(q):
+        u, v = q[0] * p.fold, q[1] * (0.55 + 0.45 * p.fold)
+        i, o = min(u, 15.0 * p.fold), max(0.0, u - 15.0 * p.fold)
+        if near:
+            x = 0.36 * i * math.cos(a) + 0.12 * i + 0.50 * o * math.cos(b) + 0.16 * o + v * 0.82
+        else:                                                  # the far one opens the other way, behind its head
+            x = -0.34 * i * math.cos(a) - 0.14 * i - 0.46 * o * math.cos(b) - 0.18 * o + v * 0.62
+        return base[0] + x, base[1] - i * math.sin(a) - o * math.sin(b) + v * p.trail
+    s, e, w = at(SHOULDER), at(ELBOW), at(WRIST)
+    tips = [at(t) for t in TIPS]
+    val, root = [at(v) for v in VALLEYS], [at(r) for r in ROOT]
+    skin = [s, e, w, tips[0], val[0], tips[1], val[1], tips[2], root[0], root[1]]
+    rim = [tips[0], val[0], tips[1], val[1], tips[2], root[0], root[1]]
+    xs, ys = [q[0] for q in skin], [q[1] for q in skin]
+    bones = [(w, t) for t in tips]
+
+    def reach(q, p1, p2):
+        ex, ey = p2[0] - p1[0], p2[1] - p1[1]
+        n = ex * ex + ey * ey or 1.0
+        t = max(0.0, min(1.0, ((q[0] - p1[0]) * ex + (q[1] - p1[1]) * ey) / n))
+        return math.hypot(q[0] - p1[0] - ex * t, q[1] - p1[1] - ey * t), (q[0] - p1[0]) * ey - (q[1] - p1[1]) * ex
+    cells = {}
+    for y in range(math.floor(min(ys)) - 1, math.ceil(max(ys)) + 2):
+        for x in range(math.floor(min(xs)) - 1, math.ceil(max(xs)) + 2):
+            if cover(skin, x, y) < 0.5:
+                continue
+            q = (x + 0.5, y + 0.5)
+            edge = min(reach(q, rim[k], rim[k + 1])[0] for k in range(len(rim) - 1))
+            d, side = min((reach(q, *b_) for b_ in bones), key=lambda r: r[0])
+            # the skin: lit along each finger's near side, dark on its far one, hot towards its hanging edge
+            cells[(x, y)] = "x" if edge < 0.9 else "X" if edge < 2.1 else "b" if d < 1.7 and side < 0 else "W" if edge < 3.4 else "c"
+    for (x, y) in list(cells):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + dx, y + dy) not in cells:
+                cv.dot(x + dx, y + dy, "a")
+    for (x, y), c in cells.items():
+        cv.dot(x, y, c)
+    for p1, p2 in bones[::-1]:                                 # the fingers: one pixel wide, pixel-perfect
+        n = max(abs(p2[0] - p1[0]), abs(p2[1] - p1[1]))
+        for k in range(int(n) + 1):
+            t = k / max(1.0, n)
+            cv.dot(math.floor(p1[0] + (p2[0] - p1[0]) * t), math.floor(p1[1] + (p2[1] - p1[1]) * t), "f" if t < 0.3 else "e" if t < 0.8 else "d")
+    cv.tube([s, e, w], [3.6, 3.0, 2.4], [KEY[c] for c in "feedc"], KEY["a"])
+    wx, wy = math.floor(w[0]), math.floor(w[1])
+    cv.rows(wx - 2, wy - 3, check((".n..", ".ml.", "..ka")))    # the thumb's claw
 
 
-def wing(cv, T, p, depth):
-    """A bat wing at the shoulder: an arm bone to the wrist, three fingers fanning back from it, the membrane scalloped
-    between their tips (ember, lit along the top), the bones dark crimson; it beats about its root."""
-    off = FAR if depth else (0, 0)
-    root = (SHOULDER[0] + off[0], SHOULDER[1] + off[1])
-    W = T.then(Xf.pose(p.wing, root, (0.0, 0.0))).then(Xf(p.spread, 0.0, 0.0, 1.0, root[0] * (1 - p.spread), 0.0))
-    rx, ry = root
-    wrist = (rx + 5.0, ry - 7.6)
-    tips = ((rx + 11.6, ry - 13.4), (rx + 16.4, ry - 7.0), (rx + 14.6, ry + 0.2))
-    pts = [(rx - 1.2, ry + 0.8), (rx - 0.2, ry - 1.6), (wrist[0] - 0.6, wrist[1] - 0.8), tips[0], (rx + 11.0, ry - 9.0), tips[1],
-           (rx + 12.6, ry - 4.0), tips[2], (rx + 9.0, ry - 0.8), (rx + 4.6, ry + 1.4)]
-    bones = (((rx, ry), wrist, 0.8),) + tuple((wrist, t, 0.55) for t in tips)
-
-    def near_bone(x, y):
-        for a, b, w in bones:
-            ax, ay = a
-            bx, by = b
-            dx, dy = bx - ax, by - ay
-            ln2 = dx * dx + dy * dy or 1e-6
-            t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / ln2))
-            if math.hypot(x - (ax + dx * t), y - (ay + dy * t)) < w:
-                return True
-        return False
-
-    def shade(i):
-        if depth:
-            return 1
-        return 2 if i.ly < ry - 7.0 or near_bone(i.lx, i.ly + 1.0) else 1
-    inner = cv.part(W, Poly(pts), "ember", shade, rust=0.0)
-    for q in list(inner):                                # the bones in crimson over the membrane
-        lx, ly = W.inv((q[0] + 0.5, q[1] + 0.5))
-        if near_bone(lx, ly):
-            cv.put(q[0], q[1], K[1] if depth else K[2])
-    if depth == 0:                                       # a claw at the wrist
-        c = P(W, (wrist[0] - 0.4, wrist[1] - 1.4))
-        cv.put(c[0], c[1], IV[3])
-    return inner
+def leg(cv, p, near):
+    """A stubby leg that hangs, or streams behind in a dive."""
+    h = joint("leg" if near else "leg2", p)
+    cols = [KEY[c] for c in ("eeddcb" if near else "dccb")]
+    if p.legs < 0.5:
+        f = (h[0] - 1.6 + 3.0 * p.legs, h[1] + 4.6 - 1.4 * p.legs)
+        cv.tube([h, (h[0] - 0.2, h[1] + 1.8), f], [6.6, 5.6, 3.4], cols, KEY["b" if near else "a"])
+        cv.rows(f[0] - 4, f[1] - 1, FOOT)
+    else:
+        f = (h[0] + 6.4 * p.legs, h[1] + 2.6)
+        cv.tube([h, (h[0] + 2.4, h[1] + 1.0), f], [6.4, 5.0, 3.0], cols, KEY["b" if near else "a"])
+        cv.rows(f[0] - 1, f[1] - 2, TOES)
 
 
-def leg(cv, T, key, p, depth):
-    off = FAR if depth else (0, 0)
-    hx, hy = HIPS[key]
-    fx, fy = FEET[key]
-    a = T.fwd((hx + off[0], hy + off[1]))
-    b = T.fwd((fx + off[0], fy + off[1] - p.legs))
-    limb(cv, a, b, 1.7 if key == "hind" else 1.45, "crimson", depth, lo=2, hi=4)
-    if depth == 0:
-        for k in (-1, 0, 1):                             # three ivory claws
-            q = P(Xf(), (b[0] - 1.2 + k * 1.1, b[1] + 1.4))
-            cv.put(q[0], q[1], IV[3] if k < 1 else IV[2])
+def arm(cv, p, near):
+    s = joint("arm" if near else "arm2", p)
+    k, h = {0: ((1.6, 2.6), (-0.2, 5.0)), 1: ((-1.6, 2.6), (-5.6, 2.2)), -1: ((2.4, 1.8), (3.0, 4.4))}[p.arm]
+    cv.tube([s, (s[0] + k[0], s[1] + k[1]), (s[0] + h[0], s[1] + h[1])], [4.0, 3.2, 2.6], [KEY[c] for c in ("eedc" if near else "dcb")], KEY["b" if near else "a"])
+    cv.rows(s[0] + h[0] - 3, s[1] + h[1] - 1, PAW)
 
 
-def head(mid, far, T, p):
-    Hx = T.then(Xf.pose(p.head, NECK, (0.0, 0.0)))
-    # the far horn first, behind
-    horn(far, Hx, (-4.4 + FAR[0], -20.6 + FAR[1]), 1)
-    cx, cy, rx, ry = HEAD
-    hinner = mid.part(Hx, Union(Ellipse(cx, cy, rx, ry), Ellipse(*SNOUT)), "crimson",
-                      scaled(dome(cx - 2.6, cy - 2.8, 7.4, lo=1, hi=5, gain=1.4, bias=0.02, fixed=True, dither=0.22), 67), rust=0.0)
-    J = Hx.then(Xf.pose(-p.jaw, JAW_PIVOT, (0.0, 0.0)))
-    jaw = mid.part(J, Union(Capsule((-9.0, -12.2), (-15.6, -12.4), 1.9, 1.5)), "crimson",
-                   dome(-12.0, -13.4, 5.0, lo=1, hi=3, gain=1.2, fixed=True), rust=0.0)
-    horn(mid, Hx, (-4.4, -20.6), 0)
-    return Hx, J, hinner, jaw
+def tail(cv, p):
+    """Out behind it in a long curve, spined, a spade at its end."""
+    pts, a = [joint("tail", p)], math.radians(24 + 14 * p.tail) * (1 - 0.8 * p.legs)
+    for k in range(8):
+        q = pts[-1]
+        pts.append((q[0] + 2.9 * math.cos(a), q[1] + 2.9 * math.sin(a)))
+        a -= math.radians((18 - 13 * p.tail * math.cos(k * 0.6)) * (1 - 0.75 * p.legs))
+    end, a = pts[-1], a + math.radians((18 - 13 * p.tail * math.cos(7 * 0.6)) * (1 - 0.75 * p.legs))
+    cv.turned(SPADE, (7.0, 3.5), 180 - math.degrees(a), end, "a", flip=False)
+    cv.tube(pts, [8.4, 7.0, 5.8, 4.8, 4.0, 3.2, 2.6, 2.2, 2.0], [KEY[c] for c in "eeddcb"], KEY["a"])
+    for k, w in ((1, 7.0), (3, 4.8), (5, 3.2)):                # its spines
+        (x1, y1), (x2, y2) = pts[k], pts[k + 1]
+        nx, ny = (y2 - y1), -(x2 - x1)
+        n = math.hypot(nx, ny) or 1.0
+        spine(cv, x1 + nx / n * (w / 2 + 0.4), y1 + ny / n * (w / 2 + 0.4))
 
 
-def horn(cv, Hx, base, depth):
-    bx, by = base
-    shape = Union(Capsule((bx, by + 1.0), (bx + 2.4, by - 2.6), 1.5, 0.7))
-    cv.part(Hx, shape, "ivory", flat(2 if depth else 3, bevel=False), rust=0.0)
+def spine(cv, x, y):
+    x, y = math.floor(x), math.floor(y)
+    cv.dot(x, y, "l")
+    cv.dot(x + 1, y - 1, "n")
+    cv.dot(x + 1, y, "k")
 
 
-def spines(mid, T, inner):
-    """Ivory spines down the back, over the body's top edge."""
-    for (x, y) in ((-1.0, -17.0), (2.4, -17.4), (5.8, -16.4), (8.8, -14.4), (11.6, -11.2)):
-        q = P(T, (x, y))
-        mid.put(q[0], q[1], IV[3])
-        mid.put(q[0], q[1] + 1, IV[2])
+HOT = {1: "x", 2: "y", 3: "z"}
 
 
-# --- a frame ---------------------------------------------------------------------------------------------------------------
+def body(cv, p):
+    """Its body: a hand-placed map, its rows slid when it leans; the lines between its plates light up with the fire in it, from the lowest."""
+    rows = BODY if p.torso == "up" else DIVE
+    x0, y0 = (-5, -18) if p.torso == "up" else (-6, -17)
+    if p.fire and p.torso == "up":
+        lit = {1: (12, 9), 2: (12, 9, 6), 3: (12, 9, 6, 3)}[p.fire]
+        rows = tuple("".join((HOT[max(1, p.fire - (k < 6))] if c in "C" else "X" if c == "B" else c) for c in r) if k in lit else r for k, r in enumerate(rows))
+    for k, row in enumerate(rows):                              # a lean slides its rows by whole pixels: every plate keeps its shape
+        cv.rows(x0 + p.at[0] - round((y0 + k - WAIST[1]) * math.sin(math.radians(p.lean)) * -1), y0 + p.at[1] + k, (row,))
+    back = ((5, -18), (8, -15), (9, -11)) if p.torso == "up" else ((3, -17), (7, -16), (10, -14))
+    for x, y in back:
+        a = math.radians(p.lean)
+        dx, dy = x - WAIST[0], y - WAIST[1]
+        spine(cv, WAIST[0] + dx * math.cos(a) - dy * math.sin(a) + p.at[0], WAIST[1] + dx * math.sin(a) + dy * math.cos(a) + p.at[1])
+
+
+def horn(cv, x, y, near):
+    pts = [(0, 0), (3.2, -2.6), (7.0, -3.4), (10.0, -1.8)] if near else [(0, 0), (2.4, -3.2), (5.6, -5.0), (8.6, -4.6)]
+    cv.tube([(x + a, y + b) for a, b in pts], [3.8, 3.2, 2.2, 0.9], [KEY[c] for c in "nmlk"], KEY["i"], rings=(2.2, 1))
+
+
+def head(mid, far, near, p):
+    j, n = joint("head", p), joint("neck", p)
+    hx, hy = round(j[0]) + p.nod[0], round(j[1]) + p.nod[1]
+    x0, y0 = hx - NECK[0], hy - NECK[1]
+    mid.tube([n, (hx + 0.5, hy)], [9.0, 7.6], [KEY[c] for c in "eeddcb"], KEY["a"])
+    ax, ay, bx, by = n[0] - 4.0, n[1] + 2.8, hx - 3.2, hy + 3.0    # the plates go on up its throat
+    steps = max(2, round(ay - by))
+    for k in range(steps + 1):
+        x, y = math.floor(ax + (bx - ax) * k / steps + 0.5), math.floor(ay - (ay - by) * k / steps + 0.5)
+        seam = k % 3 == 2
+        for d, c in enumerate("CCCB" if seam else "GHGF"):
+            if (x + d, y) in mid.px:
+                mid.dot(x + d, y, ("z" if p.fire == 3 else "y") if seam and p.fire > 1 and d < 3 else c)
+        mid.dot(x - 1, y, "a")
+    horn(far, x0 + 11.5, y0 + 1.5, False)
+    mid.rows(x0 + 14, y0 + 6, EAR)
+    mid.rows(x0, y0, OPEN if p.head == "open" else SHUT)
+    horn(near, x0 + 13.6, y0 + 2.4, True)
+    return x0 + MOUTH[0], y0 + MOUTH[1]
+
+
 def frame(p):
-    far, mid, near, glow = Canvas(), Canvas(), Canvas(), Canvas()
-    T = Xf.pose(p.tilt, (0.0, -11.0), (0.0, 0.0))
-    # far: the far wing, the far legs
-    wing(far, T, p, 1)
-    for key in ("fore", "hind"):
-        leg(far, T, key, p, 1)
-    # middle: tail, body, head, jaw
-    tail(mid, T, p)
-    binner, belly = body(mid, T, p)
-    spines(mid, T, binner)
-    Hx, J, hinner, jaw = head(mid, far, T, p)
-    # near: the legs, the wing
-    for key in ("hind", "fore"):
-        leg(near, T, key, p, 0)
-    wing(near, T, p, 0)
+    far, mid, near = Canvas(KIT, 1), Canvas(KIT), Canvas(KIT)
+    wing(far, p, False)
+    leg(far, p, False)
+    arm(far, p, False)
+    tail(mid, p)
+    body(mid, p)
+    p.mouth = head(mid, far, near, p)
+    leg(near, p, True)
+    arm(near, p, True)
+    wing(near, p, True)
     for cv in (far, mid, near):
-        finish(cv)
-    stamps(mid, glow, T, Hx, J, p, binner)
-    return far, mid, near, glow, J.fwd(MOUTH)
+        tidy(cv)
+    return far, mid, near
 
 
-def stamps(mid, glow, T, Hx, J, p, binner):
-    """Under 3 px, after finish(): the eye, the nostril, the fang, the throat's fire, the burst in the mouth."""
-    e = P(Hx, EYE)
-    for (dx, dy, col) in ((0, 0, G[8]), (1, 0, G[7]), (0, 1, G[6]), (1, 1, G[6]), (0, -1, G[7]), (1, -1, K[1]), (-1, 0, K[1]),
-                          (-1, 1, K[1])):
-        mid.put(e[0] + dx, e[1] + dy, col)
-    mid.put(e[0] + 1, e[1], K[0])                          # the slit pupil
-    mid.put(e[0] + 1, e[1] + 1, K[0])
-    mid.put(e[0], e[1] - 1, SM[3])                         # the glint
-    for (dx, dy, col) in ((0, -1, G[8]), (0, 0, G[8]), (0, 1, G[6])):
-        glow.put_glow(e[0] + dx, e[1] + dy, col)
-    n = P(Hx, (-15.8, -16.0))                             # the nostril
-    mid.put(n[0], n[1], K[0])
-    f = P(J, (-13.4, -11.2))                              # a little fang over the jaw
-    mid.put(f[0], f[1], IV[4])
-    if p.throat:                                          # the throat's fire, brighter each inhale frame
-        for k, (x, y) in enumerate(((-4.0, -11.6), (-3.0, -10.6), (-5.0, -10.6), (-4.0, -9.6), (-2.0, -11.6), (-6.0, -11.6))):
-            if k >= p.throat * 2:
-                break
-            q = P(T, (x, y))
-            col = (EM[3] if k < 2 else EM[2]) if p.throat >= 2 else EM[2]
-            mid.put_glow(q[0], q[1], col)
-            glow.put_glow(q[0], q[1], col)
-    if p.fire:                                            # the burst at the mouth
-        m = J.fwd(MOUTH)
-        pts = ((0, 0, G[9]), (-1, 0, G[8]), (0, -1, EM[3]), (0, 1, EM[3]), (-2, 0, EM[3]), (-1, -1, EM[2]), (-1, 1, EM[2]))
-        if p.fire >= 2:
-            pts += ((-3, 0, EM[2]), (-2, -1, EM[2]), (-2, 1, EM[2]), (1, -1, EM[2]))
-        for (dx, dy, col) in pts:
-            x, y = int(math.floor(m[0])) + dx, int(math.floor(m[1])) + dy
-            mid.put_glow(x, y, col)
-            glow.put_glow(x, y, col)
+BEAT = ((80, 88, 1.0), (62, 84, 1.0), (28, 62, 1.0), (-6, 36, 1.0), (-40, -30, 1.0), (-34, -58, 0.88), (14, -36, 0.88), (54, 14, 0.90))
+TRAIL = (None, None, None, None, None, None, -0.30, 0.34)
 
 
-# --- poses -------------------------------------------------------------------------------------------------------------------
-# 2026-11-19 (user: "improve wing animation for the dragonete miudo enemy as it is to instant now, take example from default
-# terraria demon enemy wings animation"): vanilla's Demon (decompiled NPC.FindFrame, type 62) beats in 5 drawn in-betweens
-# of 5 ticks; the six poses here jumped up to 38 degrees a frame. Now ten, eased on a sine (at most 25 degrees a step), the
-# wing folding in on the upstroke (SPREAD) and opening for the downstroke, the tail a beat behind. The 2026-11-12 beat is in
-# previous/make_dragonete_art_2026-11-19.py.
-BEAT = tuple(round(-15.0 - 41.0 * math.cos(2.0 * math.pi * k / 10.0), 1) for k in range(10))
-SPREAD = (1.0, 1.0, 1.0, 1.0, 1.0, 0.96, 0.86, 0.8, 0.84, 0.94)
-TAIL_SWING = (0, 0, 0, 1, 1, 1, 1, 0, 0, 0)
-FRAMES = ([("Fly%d" % k, Pose(wing=w, spread=SPREAD[k], tail=TAIL_SWING[k])) for k, w in enumerate(BEAT)]
-          + [("Inhale0", Pose(wing=-20.0, head=-8.0, puff=0.5, throat=1)),
-             ("Inhale1", Pose(wing=-24.0, head=-14.0, puff=1.0, throat=2)),
-             ("Inhale2", Pose(wing=-26.0, head=-18.0, puff=1.0, throat=3))]
-          + [("Spit0", Pose(wing=-10.0, head=10.0, jaw=26.0, fire=2)),
-             ("Spit1", Pose(wing=0.0, head=6.0, jaw=18.0, fire=1)),
-             ("Spit2", Pose(wing=-14.0, head=-2.0, jaw=6.0))]
-          + [("Swoop0", Pose(wing=34.0, spread=0.72, tilt=-22.0, head=6.0, jaw=24.0, legs=1)),
-             ("Swoop1", Pose(wing=26.0, spread=0.7, tilt=-22.0, head=6.0, jaw=26.0, legs=1))]
-          + [("Bite0", Pose(wing=10.0, tilt=-12.0, head=8.0, jaw=34.0)),
-             ("Bite1", Pose(wing=0.0, tilt=-8.0, head=12.0, jaw=0.0)),
-             ("Bite2", Pose(wing=-20.0, tilt=-2.0, head=0.0, jaw=4.0))])
-INDEX = {n: k for k, (n, _) in enumerate(FRAMES)}
+def frames():
+    out = []
+    for k, (i, o, s) in enumerate(BEAT):                        # a beat: down in three, folded on its way up; the body rises as they fall
+        lift = (1, 0, -1, -2, -2, -1, 0, 1)[k]
+        out.append(("Fly", Pose(i, o, s, at=(0, lift), nod=(0, (0, 0, 1, 1, 0, 0, -1, 0)[k]), tail=math.sin(math.tau * k / 8), legs=(0, 0, 0.1, 0.2, 0.2, 0.1, 0, 0)[k], trail=TRAIL[k])))
+    for k in range(4):                                         # breathing in: the head draws back, the fire climbs from its belly to its throat
+        i, o, s = BEAT[(1, 2, 3, 2)[k]]
+        out.append(("Inhale", Pose(i, o, s, at=(0, (0, -1, -1, 0)[k]), lean=(0, 8, 14, 14)[k], nod=((1, 0), (2, 0), (3, 1), (3, 1))[k], fire=(1, 2, 3, 3)[k], tail=(0, 0.4, 0.8, 0.6)[k])))
+    for k in range(3):                                         # the spit: the head shoots out, the jaws wide, the wings brace
+        i, o, s = BEAT[(4, 5, 7)[k]]
+        out.append(("Spit", Pose(i, o, s, at=((1, -1), (1, 0), (0, 0))[k], lean=(-12, -8, 0)[k], head="open" if k < 2 else "shut", nod=((-4, 1), (-3, 1), (-1, 0))[k], fire=(2, 1, 0)[k],
+                                arm=-1 if k < 2 else 0, tail=(-0.8, -0.4, 0)[k])))
+    for k in range(3):                                         # it missed: up on its tail, wings high, claws out, a cry
+        out.append(("Rear", Pose((66, 82, 86)[k], (84, 94, 90)[k], 1.0, at=(0, (0, -2, -2)[k]), lean=(6, 14, 14)[k], head="shut" if k == 0 else "open", nod=((1, 0), (2, -1), (2, -2))[k], arm=0 if k == 0 else 1,
+                                legs=(0, 0.2, 0.2)[k], tail=(0.3, 0.9, 0.6)[k])))
+    for k in range(4):                                         # the dive: wings half shut and swept, everything streaming behind the open jaws
+        up = k in (1, 2)
+        out.append(("Swoop", Pose(58 if up else 54, 32 if up else 22, 1.0, at=(0, -1 if up else 0), torso="dive", head="open", legs=1.0, arm=1, tail=0.3 if up else -0.3)))
+    for k in range(3):                                         # the bite: thrown forward, shut, shaken
+        i, o, s = ((70, 80, 1.0), (52, 70, 1.0), (34, 60, 1.0))[k]
+        out.append(("Bite", Pose(i, o, s, at=((-1, 0), (0, 1), (0, 0))[k], lean=(-10, -18, -8)[k], head="open" if k == 0 else "shut", nod=((-2, -1), (-5, 2), (-3, 1))[k], arm=1 if k < 2 else 0,
+                                legs=(0.4, 0.4, 0.2)[k], tail=(-0.5, 0.6, 0.2)[k])))
+    return out
 
 
-# --- the fire bolt ------------------------------------------------------------------------------------------------------------
-BOLT_ROWS = (
-    ("........", "...ab...", "..abcb..", ".abccdba", ".abccdba", "..abcb..", "...ab...", "........"),
-    ("........", "..ab....", ".abcb...", "abccdba.", "abccdcba", ".abcb...", "..ab....", "........"),
-    ("........", "....ab..", "..abcba.", ".abcdcba", "abccdba.", "..abcb..", "...a....", "........"),
-    ("........", "...ab...", ".aabcb..", "abccdba.", ".abccdba", "..abcb..", "....a...", "........"),
-)
+BOLT = (check((                                                # a ball of fire and its tail, flying right
+    "......XX......",
+    "..X..XxxXXX...",
+    ".Xx.XxyyyxxX..",
+    "X.xXxyyzzyyxX.",
+    ".XxxyyzZZzyyxX",
+    "..XxxyyzzyyxX.",
+    ".X.XXxyyyxxX..",
+    "..X..XXxxXX...",
+    "......XXX.....",
+)), check((
+    "....X..XX.....",
+    ".X..XXXxxXX...",
+    "..XXxxxyyyxX..",
+    ".XxxyyyzzyyxX.",
+    "XxxxyyzZZzyyxX",
+    ".XXxxyyzzyyxX.",
+    "...XxxyyyyxX..",
+    ".X...XxxxXX...",
+    "....X..XX.....",
+)))
 
 
-def bolt():
-    """4 frames, 8x8 at 1x, pointing right (the way it flies): a white-gold heart, ember round it, flickering."""
-    key = {"a": (EM, 1), "b": (EM, 2), "c": (EM, 3), "d": (G, 9)}
-    frames = []
-    for rows in BOLT_ROWS:
-        px = pixkit.Pix(8, 8)
-        px.rows(0, 0, rows, key)
-        frames.append(px.image())
-    return frames
-
-
-# --- outputs -----------------------------------------------------------------------------------------------------------------
-def crop(px):
-    xs = [x for (x, _) in px]
-    ys = [y for (_, y) in px]
-    x0, y0 = min(xs), min(ys)
-    return to_image(px, x0, y0, max(xs) - x0 + 1, max(ys) - y0 + 1)
+def bolts():
+    out = []
+    for k, rows in enumerate((BOLT[0], BOLT[1], BOLT[0][::-1], BOLT[1][::-1])):
+        cv = Canvas(KIT)
+        cv.rows(0, 0, rows)
+        out.append(cv)
+    sheet = Image.new("RGBA", (14, 10 * len(out)), (0, 0, 0, 0))
+    for k, cv in enumerate(out):
+        sheet.paste(image(cv, 14, 9, 0, 0), (0, 10 * k))
+    return sheet
 
 
 def gores():
-    far, mid, near, glow, _ = frame(dict(FRAMES)["Fly2"])
-    return {"DragoneteMiudo_GoreHead": crop({q: c for q, c in mid.px.items() if q[0] <= -3 and q[1] <= -9}),
-            "DragoneteMiudo_GoreWing": crop({q: c for q, c in near.px.items() if q[1] <= -9}),   # the wing, not the legs
-            "DragoneteMiudo_GoreTail": crop({q: c for q, c in mid.px.items() if q[0] >= 9})}
+    p = Pose(70, 80)
+    head_, wing_, tail_, leg_ = Canvas(KIT), Canvas(KIT), Canvas(KIT), Canvas(KIT)
+    horn(head_, 11.5, 1.5, False)
+    head_.rows(0, 0, SHUT)
+    horn(head_, 13.6, 2.4, True)
+    wing(wing_, p, True)
+    tail(tail_, p)
+    leg(leg_, p, True)
+    return {"Head": head_, "Wing": wing_, "Tail": tail_, "Leg": leg_}
 
 
-def write_rig(path, cell, mouth):
-    w, h, ox, oy = cell
-    L = ["// <auto-generated> by art/underworld/make_dragonete_art.py - do not edit by hand. </auto-generated>",
-         "namespace Cogpunk.Content.Underworld.NPCs",
-         "{",
-         "\t/// <summary>The Dragonete Miudo's grid sheets (game px, left-facing): far, middle, near planes and the glow, equal",
-         "\t/// cells with 2 px under each; the origin is the point under its middle. The mouth (in the first spit frame) is from",
-         "\t/// the origin, facing left.</summary>",
-         "\tpublic static class DragoneteMiudoRigData",
-         "\t{",
-         "\t\tpublic const int CellWidth = %d, CellHeight = %d, OriginX = %d, OriginY = %d, Frames = %d;" % (w * 2, h * 2, ox * 2, oy * 2, len(FRAMES)),
-         "\t\tpublic const int Fly = 0, FlyFrames = %d, Inhale = %d, InhaleFrames = 3, Spit = %d, SpitFrames = 3;"
-         % (len(BEAT), INDEX["Inhale0"], INDEX["Spit0"]),
-         "\t\tpublic const int Swoop = %d, SwoopFrames = 2, Bite = %d, BiteFrames = 3;" % (INDEX["Swoop0"], INDEX["Bite0"]),
-         "\t\tpublic const int MouthX = %d, MouthY = %d;" % (round(mouth[0] * 2), round(mouth[1] * 2)),
-         "\t}",
-         "}"]
-    with open(os.path.join(ROOT, path), "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(L) + "\n")
+def write_rig(path, cells, fr):
+    first, count = {}, {}
+    for i, (n, _) in enumerate(fr):
+        first.setdefault(n, i)
+        count[n] = count.get(n, 0) + 1
+    low = cells.h - 1 - cells.oy                               # the origin lies under everything: a flyer has no ground line to be cut at
+    seqs = ", ".join("%s = %d, %sFrames = %d" % (n, first[n], n, count[n]) for n in first)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("""// <auto-generated> by art/underworld/make_dragonete_art.py - do not edit by hand. </auto-generated>
+namespace Cogpunk.Content.Underworld.NPCs
+{
+	/// <summary>The Dragonete Miudo's grid sheets (game px, facing left): far, middle, near planes and the glow, equal cells with 2 px beside
+	/// and under each; the origin is under the middle of its body, <c>FeetY</c> under its hanging feet. MouthX/MouthY: its mouth in each frame.</summary>
+	public static class DragoneteMiudoRigData
+	{
+		public const int CellWidth = %d, CellHeight = %d, OriginX = %d, OriginY = %d, Columns = %d, Frames = %d, FeetY = %d;
+		public const int %s;
+		public static readonly int[] MouthX = { %s };
+		public static readonly int[] MouthY = { %s };
+	}
+}
+""" % (cells.w * 2, cells.h * 2, cells.ox * 2, (cells.oy + low) * 2, COLUMNS, len(fr), low * 2, seqs, ", ".join(str(p.mouth[0] * 2) for _, p in fr), ", ".join(str((p.mouth[1] - low) * 2) for _, p in fr)))
     print("wrote", path)
 
 
-def export_all():
-    frames = [frame(p) for _, p in FRAMES]
-    cell = fit_cell([fr[:3] for fr in frames])
-    for suffix, idx in (("_Far", 0), ("", 1), ("_Near", 2)):
-        export(grid_layer([fr[idx] for fr in frames], cell), OUT + "NPCs/DragoneteMiudo%s.png" % suffix)
-    export(grid_layer([fr[3] for fr in frames], cell, glow=True), OUT + "NPCs/DragoneteMiudo_Glow.png")
-    write_rig(OUT + "NPCs/DragoneteMiudoRigData.cs", cell, frames[INDEX["Spit0"]][4])
-    for name, im in gores().items():
-        export(im, OUT + "Gores/" + name + ".png")
-    pixkit.export(pixkit.sheet(bolt()), OUT + "Projectiles/DragoneteFireBolt.png")
-
-
-def preview(path, scale=4):
-    cw, ch = 56, 44
-    cols = 6
-    rows = (len(FRAMES) + cols - 1) // cols
-    sheet = Image.new("RGBA", (cw * cols, ch * rows * 2), (0, 0, 0, 0))
-    for half, bg in ((0, (40, 22, 20, 255)), (1, (150, 170, 190, 255))):
-        tile = Image.new("RGBA", (cw * cols, ch * rows), bg)
-        for k, (n, p) in enumerate(FRAMES):
-            far, mid, near, _, _ = frame(p)
-            t = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-            for cv in (far, mid, near):
-                t.alpha_composite(to_image(cv.px, -cw // 2, -ch + 6, cw, ch))
-            tile.alpha_composite(t, ((k % cols) * cw, (k // cols) * ch))
-        sheet.paste(tile, (0, half * ch * rows))
-    sheet.resize((sheet.width * scale, sheet.height * scale), Image.NEAREST).save(path)
-    print("preview", path)
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview")
+    ap.add_argument("--only")
+    ap.add_argument("--scale", type=int, default=6)
+    ap.add_argument("--cols", type=int, default=6)
+    ap.add_argument("--no-export", action="store_true")
+    a = ap.parse_args()
+    fr = frames()
+    count, names = {}, []
+    for n, _ in fr:
+        names.append("%s%d" % (n, count.setdefault(n, 0)))
+        count[n] += 1
+    if a.preview:
+        pick_ = [names.index(n) for n in a.only.split(",")] if a.only else list(range(len(fr)))
+        sheet_preview([flat(frame(fr[i][1])) for i in pick_], a.preview, a.scale, a.cols, bgs=((58, 30, 26), (150, 178, 208)))
+    if a.no_export:
+        return
+    planes = [frame(p) for _, p in fr]
+    cells = Cells([cv for pl in planes for cv in pl], COLUMNS)
+    for k, suffix in enumerate(("_Far", "", "_Near")):
+        export(cells.grid([pl[k] for pl in planes]), OUT + "NPCs/DragoneteMiudo%s.png" % suffix)
+    export(cells.grid([glow_of(pl) for pl in planes], True), OUT + "NPCs/DragoneteMiudo_Glow.png")
+    write_rig(OUT + "NPCs/DragoneteMiudoRigData.cs", cells, fr)
+    export(bolts(), OUT + "Projectiles/DragoneteFireBolt.png")
+    for name, cv in gores().items():
+        export(cropped(cv), OUT + "Gores/DragoneteMiudo_Gore%s.png" % name)
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--preview")
-    a = ap.parse_args()
-    if a.preview:
-        preview(a.preview)
-    else:
-        export_all()
+    main()

@@ -32,8 +32,10 @@ namespace Cogpunk.Content.Research.Items
 			public readonly int ExposedGemStyle;
 			public readonly bool IsGem;
 			public readonly bool IsQuestOre;
+			public readonly bool IsAncientAmber;                     // 0.63.0: the Well Preserved quest's amber, once it stands
 
-			public TargetEntry(int itemType, int tileType, bool isGem = false, int exposedGemStyle = -1, bool isQuestOre = false) {
+			public TargetEntry(int itemType, int tileType, bool isGem = false, int exposedGemStyle = -1, bool isQuestOre = false, bool isAncientAmber = false) {
+				IsAncientAmber = isAncientAmber;
 				ItemType = itemType;
 				TileType = tileType;
 				IsGem = isGem;
@@ -75,6 +77,9 @@ namespace Cogpunk.Content.Research.Items
 				new TargetEntry(ItemID.Amber, TileID.AmberStoneBlock, isGem: true, exposedGemStyle: 6),
 				new TargetEntry(ModContent.ItemType<Gems.Items.Jade>(), ModContent.TileType<Gems.Tiles.JadeTile>(), isGem: true),
 				new TargetEntry(ModContent.ItemType<GhedalarGoldOre>(), ModContent.TileType<GhedalarGoldOreTile>(), isQuestOre: true),
+				// 0.63.0 (user: "once the ancient amber spawns the ore radar item of our mod should be able to track it")
+				new TargetEntry(ModContent.ItemType<Secrets.WellPreserved.AncientAmberMarker>(), ModContent.TileType<Secrets.WellPreserved.AncientAmberTile>(),
+					isAncientAmber: true),
 			};
 		}
 
@@ -83,7 +88,8 @@ namespace Cogpunk.Content.Research.Items
 		}
 
 		public static bool IsSelectable(int index) => index >= 0 && index < Targets.Length
-			&& (!Targets[index].IsQuestOre || CulturalTreasureSystem.Active);
+			&& (!Targets[index].IsQuestOre || CulturalTreasureSystem.Active)
+			&& (!Targets[index].IsAncientAmber || Secrets.WellPreserved.WellPreservedSystem.Placed && !Secrets.WellPreserved.WellPreservedSystem.Done);
 
 		public static bool Matches(Tile tile, in TargetEntry entry) {
 			if (!tile.HasTile || tile.IsActuated) {
@@ -105,6 +111,14 @@ namespace Cogpunk.Content.Research.Items
 			TargetEntry entry = Targets[targetIndex];
 			if (entry.IsQuestOre) {
 				return CulturalTreasureSystem.TryGetBuriedOre(out clumpCenter);
+			}
+			if (entry.IsAncientAmber) {
+				if (!Secrets.WellPreserved.WellPreservedSystem.Placed) {
+					return false;
+				}
+				Point at = Secrets.WellPreserved.WellPreservedSystem.AmberAt;
+				clumpCenter = new Point(at.X + Secrets.WellPreserved.AncientAmberTile.Width / 2, at.Y + Secrets.WellPreserved.AncientAmberTile.Height / 2);
+				return true;
 			}
 			long bestDistSq = long.MaxValue;
 			Point best = default;
@@ -268,6 +282,7 @@ namespace Cogpunk.Content.Research.Items
 				string name = Lang.GetItemNameValue(entry.ItemType);
 				string message = entry.IsQuestOre
 					? Language.GetTextValue(CulturalTreasureSystem.Key + (HasTarget ? "OreFound" : "OreUnearthed"))
+					: entry.IsAncientAmber ? Language.GetTextValue("Mods.Cogpunk.Secrets.WellPreserved." + (HasTarget ? "GpsFound" : "GpsGone"))
 					: HasTarget ? Language.GetTextValue("Mods.Cogpunk.Items.OreGps.FoundChat", name)
 					: Language.GetTextValue("Mods.Cogpunk.Items.OreGps.MissingChat", name, OreGps.MinClumpBlocks);
 				Main.NewText(message, HasTarget ? new Color(140, 228, 88) : new Color(236, 122, 88));

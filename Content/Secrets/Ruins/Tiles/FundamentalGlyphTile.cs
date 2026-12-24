@@ -1,6 +1,7 @@
 using System;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -47,9 +48,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			Main.tileWaterDeath[Type] = false;
 			Main.tileLighted[Type] = true;
 			TileID.Sets.CanBeClearedDuringGeneration[Type] = false;
-			TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
-			TileID.Sets.PreventsTileReplaceIfOnTopOfIt[Type] = true;
-			TileID.Sets.PreventsTileHammeringIfOnTopOfIt[Type] = true;
+			UnbreakableGround.Register(Type);                          // the block it stands on stays
 			TileID.Sets.DisableSmartCursor[Type] = true;
 
 			DustType = DustID.Cobalt;

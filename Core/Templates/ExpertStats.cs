@@ -1,5 +1,6 @@
 using System;
 using Terraria;
+using Terraria.GameContent.Creative;
 
 namespace Cogpunk.Core.Templates
 {
@@ -53,6 +54,21 @@ namespace Cogpunk.Core.Templates
 		public static int HostileProjectile(NPC npc, float expert) {
 			float field = expert * 0.5f;                   // hostile hits are x2
 			return npc.GetAttackDamage_ForProjectiles_MultiLerp(field * ClassicFactor + 0.5f, field + 0.5f, field * MasterFactor + 0.5f);
+		}
+
+		/// <summary>The damage field for a hostile projectile no NPC shot (a world hazard, such as a falling stalactite) that should
+		/// hit for <paramref name="expert"/> in Expert (half in Classic, 1.5x in Master): vanilla's
+		/// <c>NPC.GetAttackDamage_ForProjectiles_MultiLerp</c> without an NPC (decompiled: Classic 0, Expert 0.5, Master 1 along the
+		/// lerp; Journey's slider as it gives NPCs their strength, <c>DifficultySliderPower.StrengthMultiplierToGiveNPCs</c>).</summary>
+		public static int WorldHazard(float expert) {
+			float field = expert * 0.5f;                   // hostile hits are x2
+			float percent = Main.masterMode ? 1f : (Main.expertMode ? 0.5f : 0f);
+			if (Main.GameModeInfo.IsJourneyMode) {
+				CreativePowers.DifficultySliderPower power = CreativePowerManager.Instance.GetPower<CreativePowers.DifficultySliderPower>();
+				float strength = power != null && power.GetIsUnlocked() ? power.StrengthMultiplierToGiveNPCs : 1f;
+				percent = Math.Clamp(strength - 1f, 0f, 2f) / 2f;
+			}
+			return Math.Max(1, (int)Utils.MultiLerp(percent, field * ClassicFactor + 0.5f, field + 0.5f, field * MasterFactor + 0.5f));
 		}
 	}
 }

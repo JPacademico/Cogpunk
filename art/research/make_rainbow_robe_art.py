@@ -41,12 +41,19 @@ BAND_PX = 2
 TOP = 13                                               # the collar's row in a 20x28 cell: the bands count from it
 
 
-def dye(img, cell_h=J.FH, top=TOP):
+def skirt_band(row):
+    """The skirt's bands, by the row of its cell: emerald (with the extra row the frames of a step have on top, or it would flash at every step),
+    sapphire, and amethyst down to the gilt hem and under it."""
+    return 4 if row <= 21 else 5 if row <= 23 else 6
+
+
+def dye(img, cell_h=J.FH, top=TOP, band_of=None):
     """Each jade pixel takes its band's gem ramp at the same step; the band from the row inside its cell."""
     out = img.copy()
     px = out.load()
     for y in range(img.height):
-        band = BANDS[((y % cell_h) - top) // BAND_PX % len(BANDS)]     # 1x: the art row inside its cell
+        row = y % cell_h                                       # 1x: the art row inside its cell
+        band = BANDS[band_of(row) if band_of else ((row - top) // BAND_PX) % len(BANDS)]
         for x in range(img.width):
             c = px[x, y]
             if c[3] == 0:
@@ -81,7 +88,7 @@ def build():
     body = J.body_sheet()
     legs = J.legs_sheet()
     icon = J.robe_icon(body)
-    return {"RainbowRobe_Body": dye(body.image()), "RainbowRobe_Legs": dye(legs.image()), "RainbowRobe": dye_icon(icon.image())}
+    return {"RainbowRobe_Body": dye(body.image()), "RainbowRobe_Legs": dye(legs.image(), band_of=skirt_band), "RainbowRobe": dye_icon(icon.image())}
 
 
 def save(img, rel):

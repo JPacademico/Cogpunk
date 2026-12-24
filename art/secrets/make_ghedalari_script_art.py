@@ -18,7 +18,8 @@ Every word has two forms, drawn on one 9x11 art px cell (18x22 in game):
 The tar pit's stone says only "...": the DOT is the same in both forms.
 
 The words (their index is GhedalariScript.Word in the code): DOT, ROD, ARROW, LAKE, BEE, GHEDALARI, ONE, MANY, NOT, YOU, EAT,
-HAPPY, GOLD, STONE, SLEEP, SUN. "Honey" has no word of its own: the Ghedalari never met it and call it bee-water (LAKE BEE,
+HAPPY, GOLD, STONE, SLEEP, SUN, WORM (0.61.0: the Hidden Grotto's stone asks for a Truffle Worm; the pictogram is a worm under a
+glowing mushroom cap). "Honey" has no word of its own: the Ghedalari never met it and call it bee-water (LAKE BEE,
 as Westworld's stone writes it: "a lake + a bee").
 
 Output: Content/Secrets/GhedalariGlyphs.png: the runes on the first row, the pictograms on the second; cells 18x22 on a
@@ -39,7 +40,7 @@ from rig import RAMP  # noqa: E402
 CW, CH, SX, SY = 9, 11, 10, 12                             # art px: the cell and the stride (2 game px of gap)
 OUT = "Content/Secrets/GhedalariGlyphs.png"
 WORDS = ("DOT", "ROD", "ARROW", "LAKE", "BEE", "GHEDALARI", "ONE", "MANY", "NOT", "YOU", "EAT", "HAPPY", "GOLD", "STONE",
-         "SLEEP", "SUN")
+         "SLEEP", "SUN", "WORM")
 
 AE, DN, SM, OK, GI, CR, ST, EM = (RAMP[k] for k in ("aether", "denim", "steam", "oak", "gilt", "crimson", "steel", "emerald"))
 RUNE = (DN[5], SM[3])                                       # the strokes, the mark
@@ -92,6 +93,9 @@ RUNES = {
     # sun: a ring cut as a diamond, four rays
     "SUN": ("....#....", "....#....", "...#.#...", "..#...#..", "##..*..##", "..#...#..", "...#.#...", "....#....",
             "....#....", ".........", "........."),
+    # worm (0.61.0): a body cut as one wave along the ground, its head raised under a cap, the cap's glow marked
+    "WORM": (".........", "...###...", "..#.*.#..", "....#....", "....#....", "...#.....", "..#...#..", ".#.#.#.#.",
+             "#...#...#", ".........", "........."),
 }
 
 # --- the pictograms: letters for colours ------------------------------------------------------------------------------------
@@ -104,7 +108,7 @@ P_KEY = {
     "k": (ST, 1), "K": (ST, 3),                             # the bee's black stripes, eyes
     "s": (AE, 3), "S": (SM, 2),                             # wings, glint
     "u": (DN, 2), "U": (DN, 4), "V": (DN, 5), "e": (AE, 3), "E": (SM, 3),   # a Ghedalari's blue skin, his eye glow
-    "r": (CR, 1), "R": (CR, 3), "P": (CR, 4),               # red
+    "r": (CR, 1), "R": (CR, 3), "P": (CR, 4), "q": (CR, 5),  # red (q: the worm's pale highlight)
     "g": (EM, 1), "G": (EM, 3), "H": (EM, 5),               # green
     "d": (ST, 3), "D2": (ST, 6),
 }
@@ -140,6 +144,9 @@ PICTOS = {
               ".........", ".........", "........."),
     "SUN": ("....Y....", ".Y..Y..Y.", "..yZZZy..", ".yZXXZZy.", "YyZXZZZyY", ".yZZZZZy.", "..yZZZy..", ".Y..Y..Y.",
             "....Y....", ".........", "........."),
+    # the Truffle Worm: a salmon worm curled along the ground, its head under a glowing blue mushroom cap
+    "WORM": ("..bbbbb..", ".bCDDDCb.", "bCDeSeDCb", "bbbbbbbbb", "...rRr...", "...rqr...", "..rPr....", ".rPr..rr.",
+             ".rPRrrPqr", "..rrRRrr.", "........."),
 }
 
 

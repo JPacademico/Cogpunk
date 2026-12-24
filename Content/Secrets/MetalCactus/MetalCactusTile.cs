@@ -1,5 +1,6 @@
 using Cogpunk.Content.Research;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -30,10 +31,7 @@ namespace Cogpunk.Content.Secrets.MetalCactus
 			Main.tileLighted[Type] = true;
 			TileID.Sets.CanBeClearedDuringGeneration[Type] = false;
 			TileID.Sets.AvoidedByMeteorLanding[Type] = true;
-			TileID.Sets.PreventsSandfall[Type] = true;
-			TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
-			TileID.Sets.PreventsTileReplaceIfOnTopOfIt[Type] = true;
-			TileID.Sets.PreventsTileHammeringIfOnTopOfIt[Type] = true;
+			UnbreakableGround.Register(Type);                          // the block it stands on stays
 
 			TileObjectData.newTile.Width = Columns;
 			TileObjectData.newTile.Height = Rows;

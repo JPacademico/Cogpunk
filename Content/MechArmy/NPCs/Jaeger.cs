@@ -49,7 +49,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 		public const float MaxParallax = 4f;
 		public const int Width = 136, Height = -R.JaegerTop;
 		public const int SpawnSearchColumns = 16, SpawnSearchRows = 8;
-		public const int ArmorPieceOdds = 4;
+		public const int ArmorPieceOdds = 2;                             // 0.69.0 (user: "increase the chance for yeager to drop one piece of armor"): 1 in 2; 1 in 4 before
 
 		private static Asset<Texture2D>[] bodyPages, glowPages, nearPages, farPages;
 
@@ -372,18 +372,19 @@ namespace Cogpunk.Content.MechArmy.NPCs
 			bool dummy = NPC.IsABestiaryIconDummy;
 			float scale = dummy ? NPC.scale : 1f;
 			int frame = dummy ? R.JaegerIdle : ResolveFrame();
-			Vector2 anchor = RigOrigin - screenPos + new Vector2(0f, NPC.gfxOffY);
+			int sink = GroundContact.Sink(Type, frame);              // its feet 2 px into the ground (0.63.1)
+			Vector2 anchor = RigOrigin - screenPos + new Vector2(0f, NPC.gfxOffY + sink * scale);
 			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));
 			bool flip = NPC.spriteDirection == 1;
 			Color light = NPC.GetAlpha(drawColor);
 			// Feet planted on the ground line: the planes slide against each other horizontally only.
 			Vector2 farShift = dummy ? Vector2.Zero : new Vector2(DepthLayers.Shift(anchor, DepthLayers.Far, MaxParallax).X, 0f);
 			Vector2 nearShift = dummy ? Vector2.Zero : new Vector2(DepthLayers.Shift(anchor, DepthLayers.Near, MaxParallax).X, 0f);
-			DepthLayers.DrawFrame(spriteBatch, farPages, R.JaegerFarFrames, frame, anchor + farShift, 0, DepthLayers.Tint(light, DepthLayers.Far), flip, scale);
-			DepthLayers.DrawFrame(spriteBatch, bodyPages, R.JaegerBodyFrames, frame, anchor, 0, light, flip, scale);
+			DepthLayers.DrawFrame(spriteBatch, farPages, R.JaegerFarFrames, frame, anchor + farShift, 0, DepthLayers.Tint(light, DepthLayers.Far), flip, scale, sink);
+			DepthLayers.DrawFrame(spriteBatch, bodyPages, R.JaegerBodyFrames, frame, anchor, 0, light, flip, scale, sink);
 			float pulse = 0.8f + 0.2f * MathF.Sin(Main.GlobalTimeWrappedHourly * 3f);
-			DepthLayers.DrawFrame(spriteBatch, glowPages, R.JaegerGlowFrames, frame, anchor, 0, Color.White * pulse * NPC.Opacity, flip, scale);
-			DepthLayers.DrawFrame(spriteBatch, nearPages, R.JaegerNearFrames, frame, anchor + nearShift, 0, light, flip, scale);
+			DepthLayers.DrawFrame(spriteBatch, glowPages, R.JaegerGlowFrames, frame, anchor, 0, Color.White * pulse * NPC.Opacity, flip, scale, sink);
+			DepthLayers.DrawFrame(spriteBatch, nearPages, R.JaegerNearFrames, frame, anchor + nearShift, 0, light, flip, scale, sink);
 			return false;
 		}
 	}

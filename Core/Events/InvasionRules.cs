@@ -123,16 +123,19 @@ namespace Cogpunk.Core.Events
 	/// One invasion at a time: vanilla's invasion items (decompiled <c>Player.ItemCheck_UseEventItems</c>: the Goblin Battle
 	/// Standard, the Pirate Map and the Snow Globe, which vanilla refuses while its own invasion runs) are refused while a
 	/// Cogpunk invasion runs, so they are not used up for nothing. <see cref="CogpunkInvasion.Active"/> is synced, so the
-	/// client that uses the item agrees with the server.
+	/// client that uses the item agrees with the server. During a night event (0.67.0) the items that start vanilla's own nights are
+	/// refused too: the Bloody Tear, the Pumpkin Moon Medallion and the Naughty Present.
 	/// </summary>
 	public sealed class InvasionItemGuard : GlobalItem
 	{
 		public override bool AppliesToEntity(Item entity, bool lateInstantiation) {
-			return entity.type == ItemID.GoblinBattleStandard || entity.type == ItemID.PirateMap || entity.type == ItemID.SnowGlobe;
+			return entity.type is ItemID.GoblinBattleStandard or ItemID.PirateMap or ItemID.SnowGlobe || StartsNight(entity.type);
 		}
 
+		private static bool StartsNight(int type) => type is ItemID.BloodMoonStarter or ItemID.PumpkinMoonMedallion or ItemID.NaughtyPresent;
+
 		public override bool CanUseItem(Item item, Player player) {
-			return !CogpunkInvasion.AnyActive;
+			return StartsNight(item.type) ? !CogpunkInvasion.AnyNightActive : !CogpunkInvasion.AnyActive;
 		}
 	}
 }

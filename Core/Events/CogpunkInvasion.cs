@@ -34,6 +34,11 @@ namespace Cogpunk.Core.Events
 	/// items are refused while it runs (<see cref="InvasionRules"/>), and a vanilla invasion that starts anyway (the
 	/// dawn roll, a Martian Probe) is cancelled the same tick, before vanilla's first warning (<see
 	/// cref="InvasionDirector"/>).</item>
+	/// <item><b>A night event</b> (<see cref="NightEvent"/>, 0.67.0: the Rat Fever) is rolled as the night falls instead, before
+	/// vanilla rolls its own (<c>Core/Hooks/NightfallHooks</c>), is all over the surface at once (no approach) and is over at dawn,
+	/// done or not.</item>
+	/// <item><b>A finale</b> (<see cref="FinaleShare"/>, <see cref="UpdateFinale"/>, 0.67.0): with every kill in, the bar stops short
+	/// of 100% until the subclass says it is won (its boss fell).</item>
 	/// </list>
 	/// </summary>
 	public abstract class CogpunkInvasion : ModSystem
@@ -68,15 +73,24 @@ namespace Cogpunk.Core.Events
 
 		private int warn;
 		private int flagId = -1;
-		private LocalizedText displayName, approachingWest, approachingEast, arrived, defeated;
+		private LocalizedText displayName, approachingWest, approachingEast, arrived, defeated, unfinished;
 
 		// Client display (vanilla's invasionProgressDisplayLeft / Alpha / NearInvasion), driven by InvasionProgressBar.
 		internal int DisplayLeft;
 		internal float Alpha;
 		internal bool Near;
 
-		/// <summary>Fraction of the invasion done, 0.1.</summary>
-		public float Progress => SizeStart > 0 ? MathHelper.Clamp((SizeStart - Size) / (float)SizeStart, 0f, 1f) : 0f;
+		/// <summary>Fraction of the invasion done, 0 to 1: the kills, up to what the finale leaves open (<see cref="FinaleShare"/>) while
+		/// it runs; 1 once it is won.</summary>
+		public float Progress {
+			get {
+				if (SizeStart <= 0) {
+					return 0f;
+				}
+				float kills = MathHelper.Clamp((SizeStart - Size) / (float)SizeStart, 0f, 1f);
+				return !Active && Size == 0 ? 1f : kills * (1f - FinaleShare);
+			}
+		}
 
 		public bool Downed => WorldFlagSystem.Get(flagId);
 
@@ -91,6 +105,26 @@ namespace Cogpunk.Core.Events
 		/// <summary>1 in N chance per dawn while <see cref="CanHappen"/> (the goblin army: 3 until its first defeat, then
 		/// 30, 60 in Hardmode). 0 = never naturally.</summary>
 		public abstract int NaturalChanceDenominator { get; }
+
+		/// <summary>
+		/// A night event (0.67.0): <see cref="NaturalChanceDenominator"/> is rolled at every nightfall, before vanilla's own night
+		/// events (<c>Core/Hooks/NightfallHooks</c>), instead of at dawn; it is everywhere on the surface from the start (no
+		/// approach); and dawn ends it, unfinished unless it was won (text <c>Unfinished</c>).
+		/// </summary>
+		public virtual bool NightEvent => false;
+
+		/// <summary>The kills it takes, for <paramref name="players"/> players with 5 Life Crystals.</summary>
+		public virtual int StartSize(int players) => BaseSize + SizePerPlayer * players;
+
+		/// <summary>The part of the progress bar that only the finale fills (0: the last kill wins).</summary>
+		public virtual float FinaleShare => 0f;
+
+		/// <summary>Server, every tick once every kill is in: true when it is won (at once, by default). A subclass with a boss at the end
+		/// brings it here and answers true once it fell.</summary>
+		protected virtual bool UpdateFinale() => true;
+
+		/// <summary>Server: a night event waits past dawn while this holds (its boss is already falling).</summary>
+		protected virtual bool HoldsDawn => false;
 
 		/// <summary>How many points killing <paramref name="type"/> takes off the size; 0 = not part of this invasion.</summary>
 		public abstract int KillValue(int type);
@@ -115,8 +149,13 @@ namespace Cogpunk.Core.Events
 			flagId = WorldFlagSystem.Register(FlagName);
 			string key = "Events." + Name + ".";
 			displayName = Mod.GetLocalization(key + "DisplayName");
-			approachingWest = Mod.GetLocalization(key + "ApproachingWest");
-			approachingEast = Mod.GetLocalization(key + "ApproachingEast");
+			if (NightEvent) {
+				unfinished = Mod.GetLocalization(key + "Unfinished");
+			}
+			else {
+				approachingWest = Mod.GetLocalization(key + "ApproachingWest");
+				approachingEast = Mod.GetLocalization(key + "ApproachingEast");
+			}
 			arrived = Mod.GetLocalization(key + "Arrived");
 			defeated = Mod.GetLocalization(key + "Defeated");
 			if (!Main.dedServ && ModContent.HasAsset(IconPath)) {
@@ -135,7 +174,8 @@ namespace Cogpunk.Core.Events
 			Reset();
 		}
 
-		private void Reset() {
+		/// <summary>Everything about the running invasion (a new or another world, a bad save); subclasses add their own.</summary>
+		protected virtual void Reset() {
 			Active = false;
 			Size = SizeStart = 0;
 			X = 0.0;
@@ -159,19 +199,35 @@ namespace Cogpunk.Core.Events
 			}
 		}
 
+		/// <summary>A night event running (<see cref="NightEvent"/>).</summary>
+		public static bool AnyNightActive {
+			get {
+				for (int i = 0; i < all.Count; i++) {
+					if (all[i].Active && all[i].NightEvent) {
+						return true;
+					}
+				}
+				return false;
+			}
+		}
+
 		/// <summary>The running invasion whose spawn zone <paramref name="player"/> is in (server: decided once per tick by
 		/// <see cref="InvasionRules"/>), or null.</summary>
 		public static CogpunkInvasion ZoneOf(Player player) => InvasionRules.ZoneOf(player);
 
 		/// <summary>Vanilla's spawn zone test (decompiled <c>NPC.SpawnNPC</c>): on the surface, and within
 		/// <see cref="ZoneRange"/> of the invasion, or, once it sits in the middle of the world, near a town NPC 2 times in 3
-		/// (the roll happens here, so call it once per player per tick).</summary>
+		/// (the roll happens here, so call it once per player per tick). A night event has every player on the surface, through its finale
+		/// too (its pool decides what still comes).</summary>
 		internal bool RollZone(Player player) {
-			if (!Active || Size <= 0 || !player.active || player.dead) {
+			if (!Active || (Size <= 0 && !NightEvent) || !player.active || player.dead) {
 				return false;
 			}
 			if (player.position.Y >= Main.worldSurface * 16.0 + NPC.sHeight && !Main.remixWorld) {
 				return false;
+			}
+			if (NightEvent) {
+				return true;
 			}
 			double px = player.position.X;
 			if (px > X * 16.0 - ZoneRange && px < X * 16.0 + ZoneRange) {
@@ -224,40 +280,70 @@ namespace Cogpunk.Core.Events
 				}
 				players = 1;
 			}
-			Size = SizeStart = Math.Min(MaxSize, BaseSize + SizePerPlayer * players);
-			X = Main.rand.NextBool(2) ? 0.0 : Main.maxTilesX;
+			Size = SizeStart = Math.Clamp(StartSize(players), 1, MaxSize);
+			X = NightEvent ? Main.spawnTileX : Main.rand.NextBool(2) ? 0.0 : Main.maxTilesX;
 			warn = 0;
 			Active = true;
-			Broadcast(report: false);
+			if (NightEvent) {
+				Announce(arrived);
+			}
+			Broadcast(report: NightEvent);
 			return true;
 		}
 
-		/// <summary>Server or singleplayer: ends it; <paramref name="won"/> sets the downed flag and says "has been defeated".</summary>
+		/// <summary>Server or singleplayer: ends it; <paramref name="won"/> sets the downed flag and says "has been defeated". The size it
+		/// started with stays, so the progress bar fades out on what was reached (100% when it was won).</summary>
 		public void End(bool won) {
 			if (Main.netMode == NetmodeID.MultiplayerClient || !Active) {
 				return;
 			}
+			Active = false;
 			if (won) {
 				Size = 0;
 				Announce(defeated);
 				NPC.SetEventFlagCleared(ref WorldFlagSystem.Flag(flagId), -1);
 			}
-			Active = false;
-			Size = SizeStart = 0;
+			else {
+				Size = Math.Max(1, Size);                       // not won, whatever was left of it
+				DisplayLeft = 0;
+			}
 			if (Main.netMode == NetmodeID.Server) {
 				NetMessage.SendData(MessageID.WorldData);       // the downed flag (vanilla does the same for the goblins)
 			}
 			Broadcast(report: won);
 		}
 
-		/// <summary>Server, every tick (vanilla <c>UpdateInvasion_Inner</c>): the end, the approach and its warnings.</summary>
+		/// <summary>Server or singleplayer: the first time its flag is set by something other than <see cref="End"/> (its boss killed after
+		/// the event was over).</summary>
+		protected void MarkDowned() {
+			if (Main.netMode == NetmodeID.MultiplayerClient || Downed) {
+				return;
+			}
+			NPC.SetEventFlagCleared(ref WorldFlagSystem.Flag(flagId), -1);
+			if (Main.netMode == NetmodeID.Server) {
+				NetMessage.SendData(MessageID.WorldData);
+			}
+		}
+
+		/// <summary>Server, every tick (vanilla <c>UpdateInvasion_Inner</c>): the end (a night event's: dawn), the finale, the approach and
+		/// its warnings.</summary>
 		internal void UpdateServer() {
 			if (!Active) {
 				return;
 			}
-			if (Size <= 0) {
-				End(won: true);
+			if (NightEvent && Main.dayTime && !HoldsDawn) {
+				Announce(unfinished);
+				End(won: false);
 				return;
+			}
+			if (Size <= 0) {
+				if (UpdateFinale() && Active) {
+					End(won: true);
+				}
+				return;
+			}
+			if (NightEvent) {
+				return;                                         // no approach: it is everywhere
 			}
 			double spawn = Main.spawnTileX;
 			if (X == spawn) {
@@ -299,7 +385,8 @@ namespace Cogpunk.Core.Events
 			Broadcast(report: true);
 		}
 
-		private void Announce(LocalizedText text) {
+		/// <summary>Server or singleplayer: a chat line in the invasion's colour, for everyone.</summary>
+		protected void Announce(LocalizedText text) {
 			if (text == null) {
 				return;
 			}
@@ -329,6 +416,9 @@ namespace Cogpunk.Core.Events
 			if (report) {
 				DisplayLeft = InvasionProgressBar.DisplayTicks;
 			}
+			else if (!active) {
+				DisplayLeft = 0;                                // it ended without being won: the bar fades at once
+			}
 		}
 
 		// Save and sync
@@ -350,12 +440,12 @@ namespace Cogpunk.Core.Events
 					return;
 				}
 				int size = Math.Clamp(tag.GetInt("size"), 0, MaxSize);
-				if (size <= 0) {
+				if (size <= 0 && !NightEvent) {
 					return;
 				}
 				Active = true;
-				Size = size;
-				SizeStart = Math.Clamp(tag.GetInt("sizeStart"), size, MaxSize);
+				Size = size;                                    // 0: saved during a night event's finale
+				SizeStart = Math.Clamp(tag.GetInt("sizeStart"), Math.Max(1, size), MaxSize);
 				double x = tag.GetDouble("x");
 				X = double.IsFinite(x) ? Math.Clamp(x, 0.0, Main.maxTilesX) : Main.spawnTileX;
 			}

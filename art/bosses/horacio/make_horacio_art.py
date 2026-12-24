@@ -44,10 +44,15 @@ BRASS = [(43, 26, 14), (90, 58, 23), (138, 93, 34), (184, 138, 51), (223, 185, 7
 VOID = (26, 14, 26)
 VOIDS = [VOID, VOID, VOID]
 
-CELL = 110
+CELL = 110                       # the render canvas (art px); every pose is rendered round the origin OX, OY in it
 OX, OY = 55, 101
-COLUMNS = 9
 PAD = 2
+# 0.61.0: the sheets' cells (art px) and their origin. 0.58.1 exported the 110 px render canvas whole, 9 to a row: 80 frames
+# filled the 2048 px sheet. Every pose fits in 100 px round this origin (the union of all frames: -51..+38 across, -82..+1 up),
+# so 10 cells a row and 10 rows hold 100 frames in 2018 x 2018 px. export_sheets refuses a pixel that would fall outside.
+EXPORT_CELL = 100
+EXPORT_OX, EXPORT_OY = 54, 92
+COLUMNS = 10
 
 LIGHT = (-0.55, -0.70, 0.46)
 _l = math.sqrt(sum(c * c for c in LIGHT))
@@ -1027,9 +1032,9 @@ def whole(p):
     return p
 
 
-IDLE_F, WALK_F, RUN_F = 6, 8, 6
+IDLE_F, WALK_F, RUN_F = 6, 8, 8
 WALK_STEP = 4
-RUN_STEP = 6
+RUN_STEP = 7
 
 
 def idle_frames():
@@ -1066,25 +1071,34 @@ def walk_frames():
 
 
 def run_frames():
-    """Matched directly to Prompt Image 2: deep aggressive forward lean, lead knee driving high, trailing leg kicking back,
-    near spiked gauntlet bent ~90 deg at the elbow with a clenched fist pumping from flank to forward-drive, tabard streaming!"""
-    near_ft = [(-10.5, -4.5), (-4.0, -5.5), (7.0, -10.5), (17.5, -9.5), (9.0, -14.5), (-4.5, -10.0)]
-    far_ft = [(17.5, -9.5), (9.0, -14.5), (-4.5, -10.0), (-12.5, -4.5), (-6.0, -5.5), (5.0, -10.5)]
-    near_toe = [0.0, -0.15, -0.55, -0.65, -0.35, 0.20]
-    far_toe = [-0.65, -0.35, 0.20, 0.0, -0.15, -0.55]
-    near_hd = [(14.5, -32.5), (11.5, -34.0), (5.0, -35.5), (1.0, -36.5), (7.0, -35.0), (12.5, -33.5)]
-    far_hd = [(-22.5, -37.0), (-20.0, -35.5), (-15.0, -33.5), (-12.0, -32.5), (-16.5, -34.5), (-21.0, -36.0)]
-    bob = [1, 0, -1, 1, 0, -1]
+    """A heavy armoured jog (0.61.0, user, 2026-12-21: "His walk/running animation should also be a bit slower (just the animation
+    not the speed, so he feels a bit heavier and not cartoonishly fast walking)"): two long strides over 8 frames at 7 art px a
+    frame (14 game px: 112 a cycle; 0.58.1 ran 6 frames of 12 px, 72), so at his unchanged 4.6 px a tick the legs turn 36%
+    slower. Each foot stays down half the cycle (contact, load, drive, push-off: 7 px back a frame, exactly the body's step, so
+    nothing slides) and swings through the other half (the lift, the knee passing high, the reach, the drop); the body sinks into
+    each loading frame (the weight) and rises off the push-off. The arms pump against the legs and the tabard streams behind:
+    the prompt's sprint (the lean, the bent near arm, its fist) is kept. The far foot runs half a cycle behind; its stance sits
+    12.5 px further forward, under its own hip (the three-quarter view puts the far hip 15 px ahead of the near one), so both
+    planted feet stay within reach of their legs (checked: every planted ankle lands on its target)."""
+    near_ft = [(-9.0, -4.5), (-2.0, -4.5), (5.0, -4.5), (12.0, -5.0),          # contact, load, drive, push-off
+               (15.5, -9.0), (7.0, -14.0), (-4.5, -13.0), (-11.5, -8.0)]       # lift, pass, reach, drop
+    far_ft = [(-21.5, -4.5), (-14.5, -4.5), (-7.5, -4.5), (-0.5, -5.0),
+              (2.5, -9.0), (-6.5, -14.0), (-17.0, -13.0), (-24.0, -8.0)]
+    near_toe = [0.0, 0.0, -0.15, -0.55, -0.70, -0.35, 0.05, 0.20]
+    bob = [1, 3, 2, 0, 1, 3, 2, 0]
     out = []
     for i in range(RUN_F):
         t = i / RUN_F
         c = math.cos(2 * math.pi * t)
         s_ = math.sin(2 * math.pi * t)
-        p = Pose(lean=-0.28, pelvis=(-2, bob[i] + 3), head=0.10,
-                 near_foot=near_ft[i], far_foot=far_ft[i], near_toe=near_toe[i], far_toe=far_toe[i],
+        j = (i + RUN_F // 2) % RUN_F
+        b = bob[i]
+        p = Pose(lean=-0.26, pelvis=(-2, b + 2), head=0.10,
+                 near_foot=near_ft[i], far_foot=far_ft[j],
+                 near_toe=near_toe[i], far_toe=near_toe[j],
                  near_hip=(-2.2 * c, 0.0), far_hip=(2.4 * c, 0.0),
-                 near_hand=(near_hd[i][0], near_hd[i][1] + bob[i]),
-                 far_hand=(far_hd[i][0], far_hd[i][1] + bob[i]),
+                 near_hand=(8.0 + 6.0 * c, -34.75 + 1.75 * c + b),
+                 far_hand=(-17.25 - 5.25 * c, -34.75 - 2.25 * c + b),
                  near_claw=False, far_claw=True,
                  pauldron_off=(-0.5, 0.5, -0.14),
                  cog_off=(3.8, -1.8, 0.16),
@@ -1193,6 +1207,12 @@ def flurry_frames():
 
 
 def slam_frames():
+    """The slam, 11 frames (0.61.0, user: "his slam animation ... has to feel more impactfull instead of feeling like he is casualy
+    puting the player down"): crouch, raise and apex as before; a wind-up that arches him back past the apex (the anticipation:
+    the held player swung behind his hood); the swing down in two smeared frames (high in front, then low); the impact buried at
+    his feet in a deep crouch, the cloth thrown forward by the stop and the pauldron jolted; a rebound frame as the hit shakes up
+    through him; then the hold, the rise and the settle (0.58.1's). Key frames: SlamApex 2, SlamWindup 3, SlamSwing 4,
+    SlamSwing2 5, SlamImpact 6, SlamRebound 7, SlamHold 8."""
     crouch = Pose(pelvis=(1.0, 3.0), lean=-0.10, far_hand=(-17.0, -36.0), near_hand=(11.0, -37.0),
                   far_claw=False, near_claw=False, far_foot=(-15.5, -4.5), near_foot=(15.5, -4.5))
     raise_ = Pose(pelvis=(0.0, -1.0), lean=0.06, far_hand=(-12.0, -71.0), near_hand=(5.0, -73.0),
@@ -1201,19 +1221,29 @@ def slam_frames():
     apex = Pose(pelvis=(1.0, -2.0), lean=0.12, far_hand=(-10.0, -77.0), near_hand=(6.0, -78.0),
                 far_claw=False, near_claw=False, far_foot=(-15.5, -4.5), near_foot=(15.5, -4.5),
                 pauldron_lift=1, soul=3, joint_glow=2)
-    swing = Pose(pelvis=(-2.0, 2.0), lean=-0.28, far_hand=(-29.0, -49.0), near_hand=(-20.0, -51.0),
-                 far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5),
-                 soul=3, joint_glow=1, tabard=0.1)
-    impact = Pose(pelvis=(-3.0, 7.0), lean=-0.55, head=0.1, far_hand=(-30.0, -6.0), near_hand=(-21.0, -6.0),
+    windup = Pose(pelvis=(3.0, 1.0), lean=0.32, head=0.16, far_hand=(1.0, -75.0), near_hand=(16.0, -72.0),
                   far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5),
-                  soul=3, tabard=0.22, flap=0.15)
-    swing.smear = (("far", (-13.0, -73.0), (-26.0, -51.0), 4.0, 13), ("near", (2.0, -75.0), (-18.0, -53.0), 4.6, 63))
+                  pauldron_lift=1, soul=3, joint_glow=2, tabard=-0.14, flap=-0.08)
+    swing = Pose(pelvis=(-1.0, 1.0), lean=-0.16, far_hand=(-27.0, -62.0), near_hand=(-17.0, -64.0),
+                 far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5),
+                 soul=3, joint_glow=2, tabard=0.04)
+    swing.smear = (("far", (0.0, -73.0), (-24.0, -63.0), 4.2, 13), ("near", (14.0, -70.0), (-15.0, -64.0), 4.8, 63))
+    swing2 = Pose(pelvis=(-2.0, 4.0), lean=-0.42, head=0.06, far_hand=(-32.0, -32.0), near_hand=(-23.0, -33.0),
+                  far_claw=False, near_claw=False, far_foot=(-16.5, -4.5), near_foot=(15.5, -4.5),
+                  soul=3, joint_glow=1, tabard=0.18, flap=0.10)
+    swing2.smear = (("far", (-26.0, -60.0), (-31.0, -36.0), 4.2, 13), ("near", (-17.0, -62.0), (-22.0, -37.0), 4.8, 63))
+    impact = Pose(pelvis=(-3.0, 9.0), lean=-0.64, head=0.14, far_hand=(-31.0, -5.0), near_hand=(-22.0, -5.0),
+                  far_claw=False, near_claw=False, far_foot=(-17.0, -4.5), near_foot=(16.0, -4.5),
+                  soul=3, joint_glow=2, pauldron_lift=1, tabard=0.36, flap=0.26)
+    rebound = Pose(pelvis=(-3.0, 6.0), lean=-0.56, head=0.08, far_hand=(-30.0, -7.0), near_hand=(-21.0, -7.0),
+                   far_claw=False, near_claw=False, far_foot=(-17.0, -4.5), near_foot=(16.0, -4.5),
+                   soul=3, joint_glow=1, tabard=0.24, flap=0.16)
     hold = Pose(pelvis=(-3.0, 7.0), lean=-0.55, head=0.1, far_hand=(-30.0, -6.0), near_hand=(-21.0, -6.0),
                 far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5),
                 soul=2, tabard=0.14, flap=0.1)
     rise = Pose(pelvis=(-1.0, 3.0), lean=-0.25, far_hand=(-24.0, -23.0), near_hand=(-11.0, -25.0),
                 far_claw=False, near_claw=False, far_foot=(-16.0, -4.5), near_foot=(15.5, -4.5))
-    return [crouch, raise_, apex, swing, impact, hold, rise, blend(rise, Pose(), 0.6)]
+    return [crouch, raise_, apex, windup, swing, swing2, impact, rebound, hold, rise, blend(rise, Pose(), 0.6)]
 
 
 def leap_frames():
@@ -1251,36 +1281,74 @@ KNEEL = dict(pelvis=(1.0, 13.0), far_foot=(-13.5, -5.0), near_foot=(17.0, -2.5),
 
 
 def intro_frames():
-    dark = P(KNEEL, lean=-0.32, head=-0.25, far_hand=(-17.0, -16.0), near_hand=(11.0, -7.0), soul=0, joint_glow=0, tabard=0.15, flap=0.1)
-    spark = P(KNEEL, lean=-0.32, head=-0.25, far_hand=(-17.0, -16.0), near_hand=(11.0, -7.0), soul=1, joint_glow=0, tabard=0.15, flap=0.1)
-    lift = P(KNEEL, lean=-0.22, head=-0.05, far_hand=(-17.0, -17.0), near_hand=(11.0, -8.0), soul=2, tabard=0.12, flap=0.08)
-    rising = Pose(pelvis=(0.0, 7.0), lean=-0.16, far_hand=(-19.0, -20.0), near_hand=(15.0, -18.0), far_foot=(-13.5, -5.0),
-                  near_foot=(15.0, -4.5), near_toe=-0.4, soul=2, tabard=0.06)
-    up = Pose(pelvis=(0.0, 2.0), lean=-0.06, far_hand=(-20.0, -25.0), near_hand=(19.0, -24.0), soul=2)
+    """The intro (0.62.0, user: "make horacio introduction animation faster and more smoother, also it should be different: he
+    should come running from a green portal"): he runs out of a fel portal on his run cycle (the Run sequence), and these eight
+    frames take him from that sprint to the roar: the brace (upright, the far heel thrown forward, the arms swinging up for
+    balance: the in-between out of any run frame), the skid (the weight back, both heels dug in, the tabard swinging past him),
+    the plant (feet wide, catching the weight), the rise, the gather (arms drawn in, the soul flaring), the swing up into the roar,
+    the roar (kept: index 6, IntroRoar) and the settle (kept). The kneeling awakening of 0.58.0 is gone (its frames were only the
+    intro's)."""
+    brace = Pose(lean=0.0, pelvis=(-1.0, 4.0), head=0.04,
+                 far_foot=(-20.0, -6.0), near_foot=(10.0, -7.0), far_toe=0.30, near_toe=-0.40,
+                 far_hip=(1.2, 0.0), near_hip=(-1.0, 0.0),
+                 far_hand=(-25.0, -39.0), near_hand=(-2.0, -40.0), near_claw=False,
+                 tabard=-0.55, flap=-0.35, pauldron_off=(-0.5, 0.0, -0.06), cog_off=(2.0, -1.0, 0.08))
+    skid = Pose(lean=0.16, pelvis=(0.0, 7.0), head=-0.04,
+                far_foot=(-23.0, -5.0), near_foot=(13.0, -5.0), far_toe=0.45, near_toe=0.10,
+                far_hand=(-27.0, -33.0), near_hand=(-5.0, -35.0), near_claw=False,
+                tabard=0.28, flap=0.22)
+    plant = Pose(lean=0.08, pelvis=(0.0, 5.0),
+                 far_foot=(-19.0, -5.0), near_foot=(15.0, -5.0), far_toe=0.10,
+                 far_hand=(-22.0, -27.0), near_hand=(17.0, -25.0),
+                 tabard=0.16, flap=0.10)
     gather = Pose(pelvis=(0.0, 1.0), lean=0.06, far_hand=(-17.0, -36.0), near_hand=(16.0, -37.0), soul=3, pauldron_lift=1)
     roar = Pose(pelvis=(0.0, -1.0), lean=0.14, head=0.12, far_hand=(-33.0, -52.0), near_hand=(33.0, -54.0), soul=3,
                 pauldron_lift=1, joint_glow=2, far_foot=(-15.0, -5.0), near_foot=(15.0, -5.0), tabard=-0.08, flap=-0.06)
-    return [dark, spark, lift, rising, up, gather, roar, blend(roar, Pose(), 0.6)]
+    rise = blend(plant, gather, 0.5, soul=3)
+    swing = blend(gather, roar, 0.5, soul=3)
+    return [whole(brace), whole(skid), whole(plant), whole(rise), gather, whole(swing), roar, blend(roar, Pose(), 0.6)]
 
 
 def death_frames():
+    """The death, 18 frames (0.61.0, user: "add more frames to horacio death animation so it is more seamless (follow the current
+    design deatils)"): 0.58.1's eight key poses (stagger, reel, kneel, slump, out, two falling frames, the heap) kept, with
+    in-betweens: the killing blow's recoil (the flame flaring), the stagger easing into the reel, the knees buckling and
+    dropping before the kneel, the sag into the slump, the flame guttering out, the tip off the knees into the fall, the
+    tumble between the falling frames, and the heap landing with its loose armour still bouncing before it settles. Key frames:
+    DeathBuckleAt 4 (the leave starts here), DeathKneelAt 6, DeathHeapAt 15."""
+    recoil = Pose(lean=0.30, pelvis=(2.0, -1.0), head=0.28, far_hand=(-30.0, -44.0), near_hand=(30.0, -42.0), soul=3,
+                  near_foot=(16.5, -4.5), far_foot=(-12.0, -4.5), tabard=-0.16, flap=-0.12, joint_glow=2, pauldron_lift=1)
     stagger = Pose(lean=0.20, pelvis=(3.0, 1.0), head=0.15, far_hand=(-26.0, -36.0), near_hand=(28.0, -34.0), soul=2,
                    near_foot=(16.0, -5.0), far_foot=(-10.0, -5.0), tabard=-0.12, flap=-0.1, joint_glow=1)
     reel = Pose(lean=0.10, pelvis=(4.0, 3.0), head=0.05, far_hand=(-22.0, -29.0), near_hand=(27.0, -28.0), soul=1,
                 near_foot=(17.0, -5.0), far_foot=(-10.0, -5.0), tabard=-0.06, joint_glow=0)
+    reel_in = blend(stagger, reel, 0.5, soul=2, joint_glow=1)
+    buckle = Pose(lean=0.02, pelvis=(3.0, 7.0), head=-0.02, far_hand=(-20.0, -23.0), near_hand=(22.0, -19.0), soul=1,
+                  near_foot=(17.0, -4.5), far_foot=(-11.5, -5.0), near_toe=-0.4, tabard=0.02, flap=0.0, joint_glow=0)
+    drop = P(KNEEL, pelvis=(2.0, 10.0), lean=-0.10, head=-0.06, far_hand=(-18.5, -19.0), near_hand=(15.0, -12.0), soul=1,
+             joint_glow=0, tabard=0.06, flap=0.03)
     knee = P(KNEEL, lean=-0.18, head=-0.1, far_hand=(-18.0, -17.0), near_hand=(14.0, -9.0), soul=1, joint_glow=0, tabard=0.08)
     slump = P(KNEEL, lean=-0.42, head=-0.3, far_hand=(-19.0, -4.5), near_hand=(10.0, -4.5), soul=1, joint_glow=0, tabard=0.2, flap=0.12)
+    sag = blend(knee, slump, 0.5, soul=1, joint_glow=0)
     out_ = P(KNEEL, lean=-0.48, head=-0.18, far_hand=(-19.0, -3.5), near_hand=(10.0, -3.5), soul=0, joint_glow=0, tabard=0.22, flap=0.14)
+    gutter = blend(slump, out_, 0.5, soul=1, joint_glow=0)
     fall1 = Pose(pelvis=(1.0, 17.0), far_foot=(-13.5, -4.5), near_foot=(18.0, -2.5), near_toe=-1.3, far_toe=0.3,
                  lean=-0.78, head=-0.06, head_off=(-1.5, 2.0), far_hand=(-22.0, -3.5), near_hand=(2.0, -3.5), soul=0, joint_glow=0,
                  pauldron_off=(4.0, 4.0, 0.35), cog_off=(-3.0, 5.0, -0.5), tabard=0.6, flap=0.4, clamp=True)
+    tip = blend(out_, fall1, 0.45, soul=0, joint_glow=0)
     fall2 = Pose(pelvis=(2.0, 20.0), far_foot=(-13.5, -3.5), near_foot=(19.0, -2.5), near_toe=-1.4, far_toe=0.5,
                  lean=-1.04, head=0.12, head_off=(-2.5, 4.5), far_hand=(-24.0, -3.5), near_hand=(-3.0, -3.5), soul=0, joint_glow=0,
                  pauldron_off=(10.0, 17.0, 0.85), cog_off=(-7.0, 15.0, -1.1), tabard=0.95, flap=0.7, clamp=True)
+    tumble = blend(fall1, fall2, 0.5, soul=0, joint_glow=0)
     heap = Pose(pelvis=(2.0, 21.0), far_foot=(-13.5, -3.5), near_foot=(19.0, -2.5), near_toe=-1.45, far_toe=0.55,
                 lean=-1.14, head=0.20, head_off=(-3.0, 5.5), far_hand=(-25.0, -3.5), near_hand=(-5.0, -3.5), soul=0, joint_glow=0,
                 pauldron_off=(13.0, 23.0, 1.15), cog_off=(-8.0, 19.0, -1.35), tabard=1.08, flap=0.8, clamp=True)
-    return [stagger, reel, knee, slump, out_, fall1, fall2, heap]
+    land = Pose(pelvis=(2.0, 21.0), far_foot=(-13.5, -3.5), near_foot=(19.0, -2.5), near_toe=-1.45, far_toe=0.55,
+                lean=-1.18, head=0.24, head_off=(-3.0, 6.0), far_hand=(-25.5, -3.5), near_hand=(-6.0, -3.5), soul=0, joint_glow=0,
+                pauldron_off=(13.0, 20.5, 1.05), cog_off=(-8.5, 16.5, -1.25), tabard=1.16, flap=0.88, clamp=True)
+    settle = blend(land, heap, 0.6, soul=0, joint_glow=0)
+    return [recoil, stagger, reel_in, reel, buckle, drop, knee, sag, slump, gutter, out_, tip, fall1, tumble, fall2, land,
+            settle, heap]
 
 
 SEQUENCES = [
@@ -1327,26 +1395,30 @@ def sheet(frames, path, scale=3, bg=(30, 30, 36), cols=8, label=True):
 # Export: grid sheets (2x, equal square cells) and HoracioRigData.cs
 # =============================================================================================================================
 
-VERSION = "0.58.1"
+VERSION = "0.61.0"
 
 
 def export_sheets(rendered):
+    """The four layers' grid sheets (2x): EXPORT_CELL art px cells, COLUMNS a row, PAD game px apart, the origin of each pose at
+    (EXPORT_OX, EXPORT_OY) of its cell. A pixel that would fall outside its cell is an error, never a silent crop."""
     n = len(rendered)
-    cg = CELL * 2
+    cg = EXPORT_CELL * 2
     rows = (n + COLUMNS - 1) // COLUMNS
     W = COLUMNS * cg + (COLUMNS - 1) * PAD
     H = rows * cg + (rows - 1) * PAD
+    assert W <= 2048 and H <= 2048, "sheet %dx%d is over the 2048 px texture limit" % (W, H)
+    dx, dy = EXPORT_OX - OX, EXPORT_OY - OY
     layers = {k: Image.new("RGBA", (W, H), (0, 0, 0, 0)) for k in ("far", "mid", "near", "glow")}
     for i, (planes, glow, pts) in enumerate(rendered):
         ox, oy = (i % COLUMNS) * (cg + PAD), (i // COLUMNS) * (cg + PAD)
-        for k in ("far", "mid", "near"):
+        for k, src in (("far", planes["far"]), ("mid", planes["mid"]), ("near", planes["near"]), ("glow", glow)):
             im = layers[k]
-            for (x, y), c in planes[k].items():
-                if 0 <= x < CELL and 0 <= y < CELL:
-                    im.paste(tuple(c) + (255,), (ox + x * 2, oy + y * 2, ox + x * 2 + 2, oy + y * 2 + 2))
-        for (x, y), c in glow.items():
-            if 0 <= x < CELL and 0 <= y < CELL:
-                layers["glow"].paste(tuple(c) + (255,), (ox + x * 2, oy + y * 2, ox + x * 2 + 2, oy + y * 2 + 2))
+            for (x, y), c in src.items():
+                ex, ey = x + dx, y + dy
+                if not (0 <= ex < EXPORT_CELL and 0 <= ey < EXPORT_CELL):
+                    raise SystemExit("frame %d, %s layer: pixel (%d, %d) from the origin falls outside the %d px cell"
+                                     % (i, k, x - OX, y - OY, EXPORT_CELL))
+                im.paste(tuple(c) + (255,), (ox + ex * 2, oy + ey * 2, ox + ex * 2 + 2, oy + ey * 2 + 2))
     names = {"far": "Horacio_Far.png", "mid": "Horacio.png", "near": "Horacio_Near.png", "glow": "Horacio_Glow.png"}
     os.makedirs(OUT, exist_ok=True)
     for k, nm in names.items():
@@ -1395,21 +1467,24 @@ def write_rig(rendered, seqs):
         "\tpublic static class HoracioRigData",
         "\t{",
         "\t\tpublic const int Cell = %d, CellWidth = %d, CellHeight = %d, OriginX = %d, OriginY = %d, Frames = %d, Columns = %d, Padding = %d;"
-        % (CELL * 2, CELL * 2, CELL * 2, OX * 2, OY * 2, n, COLUMNS, PAD),
+        % (EXPORT_CELL * 2, EXPORT_CELL * 2, EXPORT_CELL * 2, EXPORT_OX * 2, EXPORT_OY * 2, n, COLUMNS, PAD),
     ]
     for (name, start, count) in seqs:
         lines.append("\t\tpublic const int %s = %d, %sFrames = %d;" % (name, start, name, count))
     lines += [
         "\t\t/// <summary>Game px the body moves a walk frame (the planted foot slides back exactly that much), and a run frame.</summary>",
         "\t\tpublic const int WalkStep = %d, RunStep = %d;" % (WALK_STEP * 2, RUN_STEP * 2),
-        "\t\t/// <summary>Key frames, sequence-relative: the slam's apex (the carry), swing and impact; the leap's launch and fall; the",
-        "\t\t/// grab's reach and clutch; the summon's raised hand and its sweep; the fel blast's charge and thrust; the dash",
-        "\t\t/// punches' lunges; the flurry's far and near punches; the cog burst's thrust; the intro's roar.</summary>",
-        "\t\tpublic const int SlamApex = 2, SlamSwing = 3, SlamImpact = 4, LeapLaunch = 1, LeapFall = 3, GrabReach = 0, GrabClutch = 1;",
+        "\t\t/// <summary>Key frames, sequence-relative: the slam's apex (the carry), wind-up, two swing frames, impact, rebound and hold;",
+        "\t\t/// the leap's launch and fall; the grab's reach and clutch; the summon's raised hand and its sweep; the fel blast's charge",
+        "\t\t/// and thrust; the dash punches' lunges; the flurry's far and near punches; the cog burst's thrust; the intro's roar;",
+        "\t\t/// the death's buckle (where leaving starts), kneel and heap; the run's two footfalls.</summary>",
+        "\t\tpublic const int SlamApex = 2, SlamWindup = 3, SlamSwing = 4, SlamSwing2 = 5, SlamImpact = 6, SlamRebound = 7, SlamHold = 8;",
+        "\t\tpublic const int LeapLaunch = 1, LeapFall = 3, GrabReach = 0, GrabClutch = 1;",
         "\t\tpublic const int SummonHigh = 2, SummonHold = 3, SummonSweep = 4, HadoukenCharge = 1, HadoukenThrust = 4;",
         "\t\tpublic const int DashCoilFar = 0, DashLungeFar = 1, DashCoilNear = 2, DashLungeNear = 3, DashRecover = 4;",
         "\t\tpublic const int FlurryGuard = 0, FlurryFar = 1, FlurryMid = 2, FlurryNear = 3, FlurryMid2 = 4, FlurryEnd = 5;",
-        "\t\tpublic const int BurstThrust = 2, IntroRoar = 6;",
+        "\t\tpublic const int BurstThrust = 2, IntroRoar = 6, DeathBuckleAt = 4, DeathKneelAt = 6, DeathHeapAt = 15;",
+        "\t\tpublic const int RunFootfallA = 0, RunFootfallB = %d;" % (RUN_F // 2),
         "\t\t/// <summary>The body's hurtbox (game px): the torso, hood and legs of the standing frames.</summary>",
         "\t\tpublic const int BodyWidth = %d, BodyHeight = %d;" % (bw, bh),
         "\t\t/// <summary>Each frame's fists, the belly's vent and the soul's face (game px from the origin, facing left).</summary>",
@@ -1477,7 +1552,8 @@ def export_all(preview=None):
 IVORY = [(52, 38, 30), (104, 84, 64), (152, 132, 104), (196, 180, 150), (228, 218, 192), (250, 246, 230)]
 COPPER = [(42, 18, 12), (94, 40, 23), (147, 68, 31), (196, 104, 58), (233, 160, 107)]
 
-GHOST_COG_CELL, GHOST_COG_FRAMES = 27, 16
+GHOST_COG_CELL, GHOST_COG_FRAMES = 21, 16                 # 0.63.0: three quarters of its old size (27 px, k 1.4)
+GHOST_COG_K = 1.05
 ORB_CELL, ORB_FRAMES = 48, 4
 ORB_SIZES = (12, 14, 16, 18, 21, 24, 27, 30, 34, 38, 42, 46)
 RUST_COG_CELL, RUST_COG_FRAMES = 12, 8
@@ -1545,11 +1621,12 @@ def _strip(frames, w, h, path):
     img.save(path)
 
 
-def ghost_cog_frame(angle_deg, cell=GHOST_COG_CELL):
+def ghost_cog_frame(angle_deg, cell=GHOST_COG_CELL, k=GHOST_COG_K):
+    """One frame of the ghost cog turned angle_deg; cell and k (the radii's scale) also draw the Cog Cultist set's smaller one
+    (0.64.1: art/cogcultists/make_cog_cultist_armor.py)."""
     c = (cell - 1) * 0.5
     rad = math.radians(angle_deg)
     ca, sa = math.cos(rad), math.sin(rad)
-    k = 1.4
     px = {}
     for y in range(cell):
         for x in range(cell):

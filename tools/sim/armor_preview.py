@@ -20,6 +20,8 @@ Replayed from decompiled tModLoader v2026.08.3.0:
 * --back (2026-10-30): a back equip such as a body's cape (ArmorIDs.Body.Sets.IncludedCapeBack), a 20-frame 40x56 strip
   drawn behind everything (the BackAcc layer comes before Skin) with the body frame, centred like the body
   (DrawPlayer_10_BackAcc: (width/2, height - 28 - 4 + 8) = the torso's centre); it carries the walk bob in its frames.
+* --no-face (2026-12-22): no stand-in face under the helmet, for a helmet that hides the head
+  (ArmorIDs.Head.Sets.DrawHead false: the Cog Cultist Hood).
 * --skin (2026-10-30): a stand-in skin body (copper tones) cut from the template's full-coverage masks (torso, the arm
   cells of the frame, the legs), drawn where vanilla draws the wearer's skin under armor that leaves it bare
   (HidesTopSkin / HidesBottomSkin false, HidesHands false).
@@ -105,7 +107,7 @@ def skin_cell(col, row):
     return skin_from_mask(mask) if mask else Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
 
 
-def compose(head, body, legs, frame, bob, back=None, skin=False, female=False):
+def compose(head, body, legs, frame, bob, back=None, skin=False, female=False, face=True):
     img = Image.new("RGBA", (FW, FH + 4), (0, 0, 0, 0))
     base = 2                                       # canvas margin so a lifted part never leaves the image
     lift = HEADGEAR_OFFSET[frame] - 2              # composite parts: 0, or -2 px in frames 7-9 / 14-16
@@ -126,7 +128,9 @@ def compose(head, body, legs, frame, bob, back=None, skin=False, female=False):
     layers.append((cell(body, *torso), lift))
     if frame != 5:
         layers.append((cell(body, 1, 1 + g), lift))             # back shoulder
-    layers += [(stand_in_head(bob[frame]), 0), (strip_frame(head, frame), 0)]
+    if face:
+        layers.append((stand_in_head(bob[frame]), 0))
+    layers.append((strip_frame(head, frame), 0))
     front_arm = [(cell(body, fa_col, fa_row), lift)]
     if skin:
         front_arm.insert(0, (skin_cell(fa_col, fa_row), lift))
@@ -151,6 +155,8 @@ def main():
     ap.add_argument("--back")
     ap.add_argument("--skin", action="store_true")
     ap.add_argument("--female", action="store_true")
+    ap.add_argument("--no-face", action="store_true",
+                    help="no stand-in face under the helmet (a helmet with ArmorIDs.Head.Sets.DrawHead off hides the head)")
     a = ap.parse_args()
     bob = [int(v) for v in a.head_bob.split(",")]
 
@@ -158,7 +164,7 @@ def main():
     bodies = load_frames(a.body, a.anim_frames)
     legs = load_frames(a.legs, a.anim_frames)
     back = Image.open(a.back).convert("RGBA") if a.back else None
-    extra = dict(back=back, skin=a.skin, female=a.female)
+    extra = dict(back=back, skin=a.skin, female=a.female, face=not a.no_face)
 
     # Timeline in game ticks: idle, a walk cycle (3 ticks/frame) twice, a jump, an item swing (6 ticks/frame).
     timeline = [0] * 60 + [f for _ in range(2) for f in range(6, 20) for _t in range(3)] + [5] * 30

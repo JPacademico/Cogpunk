@@ -33,14 +33,19 @@ namespace Cogpunk.Content.Research
 			return (uint)owner < Main.maxPlayers && Main.player[owner] is { active: true } player
 				? player.GetModPlayer<ResearchPlayer>() : null;
 		}
+
+		/// <summary>Cactus Handling's share of a needle burst: the burst strikes the enemy directly, not through the projectile's
+		/// own hit, so <see cref="CactusResearchProjectile"/> never sees it.</summary>
+		internal static double BurstBonus(Projectile needle) =>
+			OwnerResearch(needle)?.Has(ResearchNodes.CactusHandling) == true ? DamageMultiplier : 1d;
 	}
 
-	/// <summary>Applies cactus research to player projectiles. Cak-ti handles its own embedding and piercing.</summary>
+	/// <summary>Applies cactus research to player projectiles. The sticking needles handle their own embedding and piercing.</summary>
 	public sealed class CactusResearchProjectile : GlobalProjectile
 	{
 		public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) => lateInstantiation
 			&& entity.friendly && !entity.hostile
-			&& entity.ModProjectile is CaktiSpike or MechactusCoreSpike or MechactusCoreNuke;
+			&& entity.ModProjectile is CaktiSpike or MechactusCoreSpike or MechactusCoreRail or MechactusCoreNuke;
 
 		public override void OnSpawn(Projectile projectile, IEntitySource source) {
 			if (projectile.owner == Main.myPlayer && projectile.penetrate > 0 && projectile.penetrate < int.MaxValue
@@ -64,7 +69,7 @@ namespace Cogpunk.Content.Research
 
 		public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone) {
 			if (projectile.owner != Main.myPlayer || damageDone <= 0
-				|| projectile.ModProjectile is not (CaktiSpike or MechactusCoreSpike)) {
+				|| projectile.ModProjectile is not (CaktiSpike or MechactusCoreSpike or MechactusCoreRail)) {
 				return;
 			}
 			ResearchPlayer research = CactusResearch.OwnerResearch(projectile);

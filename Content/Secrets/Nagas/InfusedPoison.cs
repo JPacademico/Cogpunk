@@ -22,10 +22,16 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// instead of 1, so it is more dangerous"; it was 8 a second through the life regeneration), drains <see
 	/// cref="InfusedPoisonPlayer.ManaPerSecond"/> mana a second and holds mana's refill, and gives the life it takes back to the
 	/// Raider that bit (<see cref="InfusedPoisonPlayer"/>). A poison (<see cref="CogpunkSets.Poison"/>): The Dose Makes the Poison
-	/// doubles its chunks on its researcher. A player debuff; the Nurse can cure it.
+	/// doubles its chunks on its researcher. The Nurse can cure it.
+	/// <para>0.69.0 (user: "infused poison should heal 50% of the damage it causes instead of 100% (for players, enemies keep the 100%)"): a
+	/// Raider drinks all the life its poison takes (<see cref="EnemyDrain"/>), a player half of it (<see cref="PlayerDrain"/>, <see
+	/// cref="InfusedPoisonNPC"/>). No weapon of the players' lays it yet: one that will calls <see cref="Infect(NPC, Player, int)"/> from its
+	/// hit.</para>
 	/// </summary>
 	public sealed class InfusedPoison : CogpunkBuff
 	{
+		public const float EnemyDrain = 1f, PlayerDrain = 0.5f;            // of the life the poison takes, what its giver gets back
+
 		public override void SetStaticDefaults() {
 			Main.debuff[Type] = true;
 			Main.pvpBuff[Type] = true;
@@ -36,19 +42,91 @@ namespace Cogpunk.Content.Secrets.Nagas
 		public override void Update(Player player, ref int buffIndex) {
 			player.GetModPlayer<InfusedPoisonPlayer>().Poisoned = true;
 		}
+
+		public override void Update(NPC npc, ref int buffIndex) {
+			if (npc.TryGetGlobalNPC(out InfusedPoisonNPC poison)) {
+				poison.Poisoned = true;
+			}
+		}
+
+		/// <summary>A player's hit poisons an enemy (call it on that player's own client, from a hit hook): half the life it takes comes back to
+		/// them.</summary>
+		public static void Infect(NPC target, Player giver, int ticks) {
+			if (giver.whoAmI != Main.myPlayer) {
+				return;
+			}
+			target.AddBuff(ModContent.BuffType<InfusedPoison>(), ticks);
+			if (target.TryGetGlobalNPC(out InfusedPoisonNPC poison)) {
+				poison.Mine = true;
+			}
+		}
+	}
+
+	/// <summary>
+	/// The poison on an enemy (0.69.0), as hard as on a player (<see cref="InfusedPoisonPlayer.LifePerSecond"/> a second in chunks of <see
+	/// cref="InfusedPoisonPlayer.TickDamage"/>, times its dose). Every side works the damage out, as vanilla's own; the heal is only on the
+	/// client of the player who laid it (<see cref="Mine"/>), which is where a player's life is decided: half of what the poison takes, through
+	/// vanilla's life steal budget (decompiled <c>Projectile.vampireHeal</c>), so a poisoned crowd can't heal past what vanilla allows.
+	/// </summary>
+	public sealed class InfusedPoisonNPC : GlobalNPC
+	{
+		internal bool Poisoned, Mine;
+		private float owed;
+
+		public override bool InstancePerEntity => true;
+
+		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) => lateInstantiation && !entity.friendly && entity.lifeMax > 5;
+
+		public override void ResetEffects(NPC npc) {
+			Poisoned = false;
+		}
+
+		public override void UpdateLifeRegen(NPC npc, ref int damage) {
+			if (!Poisoned) {
+				Mine = false;
+				owed = 0f;
+				return;
+			}
+			if (npc.lifeRegen > 0) {
+				npc.lifeRegen = 0;
+			}
+			int perSecond = InfusedPoisonPlayer.LifePerSecond * PoisonDose.Factor(npc);
+			npc.lifeRegen -= perSecond * 2;                            // vanilla counts it in halves a second
+			damage = Math.Max(damage, InfusedPoisonPlayer.TickDamage);
+			if (Mine && !npc.immortal) {
+				Drink(npc, perSecond * InfusedPoison.PlayerDrain / 60f);
+			}
+		}
+
+		/// <summary>The giver's client: a tick's worth, handed over in whole sips.</summary>
+		private void Drink(NPC npc, float life) {
+			owed += life;
+			int sip = (int)owed;
+			if (sip < InfusedPoisonPlayer.TickDamage * InfusedPoison.PlayerDrain) {
+				return;
+			}
+			owed -= sip;
+			Player giver = Main.player[Main.myPlayer];
+			if (!giver.active || giver.dead || giver.moonLeech || giver.lifeSteal <= 0f || giver.statLife >= giver.statLifeMax2
+				|| Vector2.DistanceSquared(npc.Center, giver.Center) > InfusedPoisonPlayer.HealRange * InfusedPoisonPlayer.HealRange) {
+				return;
+			}
+			giver.lifeSteal -= sip;
+			giver.Heal(sip);
+		}
 	}
 
 	/// <summary>
 	/// The poison's work. Life: <c>UpdateBadLifeRegen</c> on every side, in chunks the way the Tar Plague's are (<c>TarPlayer</c>:
 	/// positive regeneration stops, a DoT number, only the owner kills, which syncs the death and the life total). Mana: the owner
-	/// drains it and holds its refill. The heal: the server (or a single player) gives the bitten
-	/// player's <see cref="LifePerSecond"/> to the Raider every second while the poison lasts and the Raider lives, near enough;
+	/// drains it and holds its refill. The heal: the server (or a single player) gives the life the poison takes (<see
+	/// cref="LifePerSecond"/>, times the player's dose) to the Raider every second while the poison lasts and the Raider lives, near enough;
 	/// it learns which Raider from the bitten client (<see cref="InfusedPoisonPacket"/>: one message a bite, validated).
 	/// </summary>
 	public sealed class InfusedPoisonPlayer : ModPlayer
 	{
 		public const int TickDamage = 8, TickInterval = 30;   // 0.40.0 (user): "8 damage every 0.5 seconds instead of 1"
-		public const int LifePerSecond = TickDamage * 60 / TickInterval;   // 16: also what the Raider that bit drinks a second
+		public const int LifePerSecond = TickDamage * 60 / TickInterval;   // 16
 		public const int ManaPerSecond = 8;
 		public const float HealRange = 60f * 16f;
 
@@ -139,7 +217,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 				source = -1;
 				return;
 			}
-			int heal = Math.Min(LifePerSecond, raider.lifeMax - raider.life);
+			int heal = Math.Min((int)(LifePerSecond * PoisonDose.Factor(Player) * InfusedPoison.EnemyDrain), raider.lifeMax - raider.life);
 			if (heal <= 0) {
 				return;
 			}

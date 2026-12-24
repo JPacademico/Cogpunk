@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Mechanist;
 using Cogpunk.Content.Research;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -49,7 +50,7 @@ namespace Cogpunk.Content.Dungeon.Weapons
 			Projectile.height = 20;
 			Projectile.friendly = true;
 			Projectile.hostile = false;
-			Projectile.DamageType = DamageClass.Magic;
+			Projectile.DamageType = ModContent.GetInstance<MechanistDamage>();
 			Projectile.penetrate = 1;
 			Projectile.tileCollide = true;
 			Projectile.timeLeft = Lifetime;

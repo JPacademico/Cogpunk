@@ -53,7 +53,16 @@ namespace Cogpunk.Content.Secrets.Generation
 		public const int CeilingRock = 9;                         // solid rows between the deepest falling block and the dome
 		public const int MinDepthUnderSurface = 28;               // the dome's top at least this far under the beach's surface
 		public const int DropMin = 12, DropMax = 22;              // the tunnel's lowest point, rows under the mouth or the floor
-		public const float TunnelRadius = 2.6f, TunnelWobble = 0.45f, PathStep = 0.35f;
+		// 0.62.0 (user: "make the tunel wider because in teh future we will add a miniboss there"): 4.2 round the path (2.6 before),
+		// narrowing back to the old 2.6 over its last ThroatLength tiles into the chamber, so the pool's depth, the dais and the
+		// stone above the water stay as they were
+		public const float TunnelRadius = 4.2f, ThroatRadius = 2.6f, ThroatLength = 14f, TunnelWobble = 0.45f, PathStep = 0.35f;
+		// 0.63.0 (user: "the grotto tunnel conection should not generate the extra tunnel on seeds where the underwater tunel already is
+		// there, it should only have a allways free opening connected to the tunel"): a world with vanilla's sea cave on this side (its
+		// "Create Ocean Caves" pass, decompiled WorldGen.oceanCave: a flooded tunnel dug from 55-95 columns off the edge, down and
+		// inland) gets no tunnel of ours: a short passage from the chamber to the cave's nearest water, its shell left open where it
+		// meets the cave (FindSeaCave, MakeJoinPlan)
+		public const int CaveMinCells = 150, CaveScanInland = 260, CaveScanDepth = 200, JoinAttempts = 60, JoinMaxReach = 140;
 		public const int Liner = 2;                               // solid rows kept round every carved cell
 		public const int DaisWidth = 12, DaisHeight = 7, DaisInset = 3;   // the dais: from DaisInset columns in from the left wall
 		public const int StoneInset = 4;                          // the stone's left column, from the dais's left
@@ -77,6 +86,7 @@ namespace Cogpunk.Content.Secrets.Generation
 		private sealed class Plan
 		{
 			public int Shore, Gx, Top, Floor, Mx, My, Low;
+			public HashSet<Point> Cave;                           // joined: vanilla's sea cave (never lined, never carved over)
 			public readonly HashSet<Point> Carve = new(), Chamber = new(), Dais = new(), LinerCells = new();
 			public readonly List<Vector2> Path = new();
 			public Rectangle Box;
@@ -238,50 +248,50 @@ namespace Cogpunk.Content.Secrets.Generation
 			return Math.Max(6, (int)Math.Round(ChamberHeight * Math.Sqrt(1.0 - u * u)));
 		}
 
-		private static Plan MakePlan(UnifiedRandom rand, int shore, int[] floors) {
-			Plan p = new() { Shore = shore };
+		/// <summary>The chamber's place: inland of the shore, its dome's top under the beach's falling blocks and deep enough
+		/// under the surface. False when the beach has no surface there.</summary>
+		private static bool PlaceChamber(Plan p, UnifiedRandom rand, int shore) {
 			p.Gx = shore - rand.Next(InlandMin, InlandMax + 1);
 			int deepest = DeepestFalling(p.Gx - ChamberHalfWidth - 2, p.Gx + ChamberHalfWidth + 2, out int surface);
 			if (surface < 0) {
-				return null;
+				return false;
 			}
 			p.Top = Math.Max(deepest + CeilingRock + 1, surface + MinDepthUnderSurface);
 			p.Floor = p.Top + ChamberHeight;
-			p.Mx = shore + rand.Next(MouthMin, MouthMax + 1);
-			int k = p.Mx - shore;
-			if (k < 0 || k >= floors.Length || floors[k] <= 0) {
-				return null;
-			}
-			p.My = floors[k];
-			p.Low = Math.Max(p.My, p.Floor) + rand.Next(DropMin, DropMax + 1);
-			// the path: the sea over the mouth, down under the shore, inland, up into the chamber's right side
-			// the path: the sea over the mouth, a long slope down and inland under the sea floor, its lowest point under the shore, a
-			// run under the beach rising gently into the chamber's right side (the user's picture: a vanilla ocean cave's long dive)
-			Vector2[] pts = {
-				new(p.Mx + 3, p.My - 6), new(p.Mx, p.My - 2), new(p.Mx - rand.Next(18, 29), p.My + rand.Next(12, 19)),
-				new(shore + rand.Next(4, 21), p.Low), new(p.Gx + ChamberHalfWidth + rand.Next(10, 21), p.Floor + rand.Next(3, 7)),
-				new(p.Gx + ChamberHalfWidth - 2, p.Floor - EntranceHeight * 0.5f), new(p.Gx + ChamberHalfWidth - 8, p.Floor - EntranceHeight * 0.5f),
-			};
-			float phase = (float)rand.NextDouble() * MathHelper.TwoPi;
-			int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
+			return true;
+		}
+
+		/// <summary>The passage along <paramref name="pts"/> (Catmull-Rom over its inner points), <see cref="TunnelRadius"/> round its
+		/// path, narrowing to <see cref="ThroatRadius"/> over its last <see cref="ThroatLength"/> tiles into the chamber.</summary>
+		private static void CarveAlong(Plan p, Vector2[] pts, float phase) {
 			for (int s = 1; s < pts.Length - 2; s++) {
 				float len = Vector2.Distance(pts[s], pts[s + 1]);
 				int steps = Math.Max(2, (int)(len / PathStep));
 				for (int i = 0; i < steps; i++) {
-					Vector2 c = CatmullRom(pts[s - 1], pts[s], pts[s + 1], pts[s + 2], i / (float)steps);
-					p.Path.Add(c);
-					float r = TunnelRadius + TunnelWobble * MathF.Sin(phase + p.Path.Count * 0.07f);
-					int r0 = (int)Math.Ceiling(r);
-					for (int x = (int)c.X - r0; x <= (int)c.X + r0; x++) {
-						for (int y = (int)c.Y - r0; y <= (int)c.Y + r0; y++) {
-							float dx = x + 0.5f - c.X, dy = y + 0.5f - c.Y;
-							if (dx * dx + dy * dy <= r * r) {
-								p.Carve.Add(new Point(x, y));
-							}
+					p.Path.Add(CatmullRom(pts[s - 1], pts[s], pts[s + 1], pts[s + 2], i / (float)steps));
+				}
+			}
+			int pathCount = p.Path.Count;
+			int throat = Math.Max(1, (int)(ThroatLength / PathStep));
+			for (int i = 0; i < pathCount; i++) {
+				Vector2 c = p.Path[i];
+				float u = Math.Clamp((i - (pathCount - throat)) / (float)throat, 0f, 1f);
+				float r = MathHelper.Lerp(TunnelRadius, ThroatRadius, u * u * (3f - 2f * u)) + TunnelWobble * MathF.Sin(phase + (i + 1) * 0.07f);
+				int r0 = (int)Math.Ceiling(r);
+				for (int x = (int)c.X - r0; x <= (int)c.X + r0; x++) {
+					for (int y = (int)c.Y - r0; y <= (int)c.Y + r0; y++) {
+						float dx = x + 0.5f - c.X, dy = y + 0.5f - c.Y;
+						if (dx * dx + dy * dy <= r * r) {
+							p.Carve.Add(new Point(x, y));
 						}
 					}
 				}
 			}
+		}
+
+		/// <summary>The chamber (a dome over a flat floor), the dais in it, the liner round everything carved (never the open sea,
+		/// never a joined sea cave: that stays open) and the footprint's box.</summary>
+		private static void FinishPlan(Plan p, int shore, int[] floors) {
 			for (int dx = -ChamberHalfWidth; dx <= ChamberHalfWidth; dx++) {
 				int h = DomeHeight(dx);
 				for (int y = p.Floor - h; y < p.Floor; y++) {
@@ -298,6 +308,7 @@ namespace Cogpunk.Content.Secrets.Generation
 					p.Dais.Add(new Point(left + i, y));
 				}
 			}
+			int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
 			foreach (Point q in p.Carve) {
 				minX = Math.Min(minX, q.X);
 				minY = Math.Min(minY, q.Y);
@@ -308,13 +319,124 @@ namespace Cogpunk.Content.Secrets.Generation
 				for (int x = q.X - Liner; x <= q.X + Liner; x++) {
 					for (int y = q.Y - Liner; y <= q.Y + Liner; y++) {
 						Point n = new(x, y);
-						if (!p.Carve.Contains(n) && !InSea(x, y, shore, floors)) {
+						if (!p.Carve.Contains(n) && !InSea(x, y, shore, floors) && (p.Cave == null || !p.Cave.Contains(n))) {
 							p.LinerCells.Add(n);
 						}
 					}
 				}
 			}
 			p.Box = new Rectangle(minX - Liner - 1, minY - Liner - 1, maxX - minX + 2 * Liner + 3, maxY - minY + 2 * Liner + 3);
+		}
+
+		private static Plan MakePlan(UnifiedRandom rand, int shore, int[] floors) {
+			Plan p = new() { Shore = shore };
+			if (!PlaceChamber(p, rand, shore)) {
+				return null;
+			}
+			p.Mx = shore + rand.Next(MouthMin, MouthMax + 1);
+			int k = p.Mx - shore;
+			if (k < 0 || k >= floors.Length || floors[k] <= 0) {
+				return null;
+			}
+			p.My = floors[k];
+			p.Low = Math.Max(p.My, p.Floor) + rand.Next(DropMin, DropMax + 1);
+			// the path: the sea over the mouth, a long slope down and inland under the sea floor, its lowest point under the shore, a
+			// run under the beach rising gently into the chamber's right side (the user's picture: a vanilla ocean cave's long dive)
+			Vector2[] pts = {
+				new(p.Mx + 3, p.My - 6), new(p.Mx, p.My - 2), new(p.Mx - rand.Next(18, 29), p.My + rand.Next(12, 19)),
+				new(shore + rand.Next(4, 21), p.Low), new(p.Gx + ChamberHalfWidth + rand.Next(10, 21), p.Floor + rand.Next(3, 7)),
+				new(p.Gx + ChamberHalfWidth - 2, p.Floor - EntranceHeight * 0.5f), new(p.Gx + ChamberHalfWidth - 8, p.Floor - EntranceHeight * 0.5f),
+			};
+			CarveAlong(p, pts, (float)rand.NextDouble() * MathHelper.TwoPi);
+			FinishPlan(p, shore, floors);
+			return p;
+		}
+
+		/// <summary>
+		/// Vanilla's sea cave on this side, if this world has one: the water the open sea reaches under its own floor or under the
+		/// land (a flood from the sea's surface through open water cells, bounded to <see cref="CaveScanInland"/> columns inland of
+		/// the shore and <see cref="CaveScanDepth"/> rows under the caverns' top). Null when it is smaller than <see
+		/// cref="CaveMinCells"/> (no cave: a dip in the sea floor is not one).
+		/// </summary>
+		private static HashSet<Point> FindSeaCave(int shore, int[] floors) {
+			int x0 = Math.Max(TileSafety.EditMargin + 1, shore - CaveScanInland), x1 = Main.maxTilesX - EdgeMargin;
+			int yMax = Math.Min(Main.maxTilesY - TileSafety.EditMargin - 1, (int)Main.rockLayer + CaveScanDepth);
+			HashSet<Point> seen = new();
+			Queue<Point> todo = new();
+			for (int k = 0; k < floors.Length; k++) {
+				int x = shore + k;
+				if (floors[k] <= 0 || x >= x1) {
+					continue;
+				}
+				int top = TopOf(x, out bool water);
+				if (water && top > 0) {
+					Point q = new(x, top);
+					if (seen.Add(q)) {
+						todo.Enqueue(q);
+					}
+				}
+			}
+			int cap = (x1 - x0) * Math.Max(1, yMax);
+			while (todo.Count > 0 && seen.Count < cap) {
+				Point q = todo.Dequeue();
+				for (int d = 0; d < 4; d++) {
+					int x = q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), y = q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+					if (x < x0 || x >= x1 || y < TileSafety.EditMargin + 1 || y > yMax) {
+						continue;
+					}
+					Point n = new(x, y);
+					if (seen.Contains(n)) {
+						continue;
+					}
+					Tile t = Main.tile[x, y];
+					bool open = !(t.HasTile && !t.IsActuated && Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType]);
+					if (open && t.LiquidAmount > 0 && t.LiquidType == LiquidID.Water) {
+						seen.Add(n);
+						todo.Enqueue(n);
+					}
+				}
+			}
+			HashSet<Point> cave = new();
+			foreach (Point q in seen) {
+				int k = q.X - shore;
+				bool underFloor = k >= 0 && k < floors.Length && floors[k] > 0 && q.Y > floors[k];
+				if (q.X < shore || underFloor) {
+					cave.Add(q);
+				}
+			}
+			return cave.Count >= CaveMinCells ? cave : null;
+		}
+
+		/// <summary>A grotto joined to vanilla's sea cave (<paramref name="cave"/>): the chamber where it always is, and a passage from its
+		/// entrance to the cave's nearest water (at most <see cref="JoinMaxReach"/> tiles away), wide where it meets the cave and
+		/// narrowing into the chamber; the cave itself is never lined, so the opening into it stays free.</summary>
+		private static Plan MakeJoinPlan(UnifiedRandom rand, int shore, int[] floors, HashSet<Point> cave) {
+			Plan p = new() { Shore = shore, Cave = cave };
+			if (!PlaceChamber(p, rand, shore)) {
+				return null;
+			}
+			Vector2 entrance = new(p.Gx + ChamberHalfWidth - 2, p.Floor - EntranceHeight * 0.5f);
+			Point near = default;
+			float best = float.MaxValue;
+			foreach (Point q in cave) {
+				float d = Vector2.DistanceSquared(entrance, new Vector2(q.X + 0.5f, q.Y + 0.5f));
+				if (d < best) {
+					best = d;
+					near = q;
+				}
+			}
+			if (best > JoinMaxReach * (float)JoinMaxReach) {
+				return null;
+			}
+			Vector2 a = new(near.X + 0.5f, near.Y + 0.5f);
+			Vector2 into = (a - entrance).SafeNormalize(Vector2.UnitX);
+			Vector2 mid = (a + entrance) * 0.5f + new Vector2(0f, rand.Next(-3, 4));
+			Vector2[] pts = {
+				a + into * 6f, a + into * 2f, mid, new(p.Gx + ChamberHalfWidth + rand.Next(6, 12), p.Floor - EntranceHeight * 0.5f + rand.Next(0, 3)),
+				entrance, new(p.Gx + ChamberHalfWidth - 8, p.Floor - EntranceHeight * 0.5f),
+			};
+			CarveAlong(p, pts, (float)rand.NextDouble() * MathHelper.TwoPi);
+			FinishPlan(p, shore, floors);
 			return p;
 		}
 
@@ -348,8 +470,8 @@ namespace Cogpunk.Content.Secrets.Generation
 				if (!TileSafety.TryGetTile(q.X, q.Y, out Tile t, TileSafety.EditMargin) || Forbidden(t) || OtherLiquid(t) || (retrofit && !Natural(t))) {
 					return false;
 				}
-				if (InSea(q.X, q.Y, p.Shore, floors) || t.HasTile) {
-					continue;
+				if (InSea(q.X, q.Y, p.Shore, floors) || t.HasTile || p.Cave != null && p.Cave.Contains(q)) {
+					continue;                                     // the sea, a block, or the joined sea cave's own water
 				}
 				if (t.LiquidAmount > 0) {
 					if (strict || round.Contains(q)) {
@@ -390,6 +512,18 @@ namespace Cogpunk.Content.Secrets.Generation
 				floors[k] = water ? FloorOf(shore + k, top) : -1;
 			}
 			Plan chosen = null;
+			HashSet<Point> cave = FindSeaCave(shore, floors);
+			if (cave != null) {
+				for (int a = 0; a < JoinAttempts && chosen == null; a++) {
+					Plan p = MakeJoinPlan(rand, shore, floors, cave);
+					if (p != null && Fits(p, floors, retrofit, strict: true)) {
+						chosen = p;                                   // joined: no tunnel of ours beside vanilla's
+					}
+				}
+				if (chosen == null) {
+					SafeLog.Warn("Grotto.NoJoin", "Hidden Grotto: no passage of {0} reached the sea cave; it digs its own tunnel instead.", JoinAttempts);
+				}
+			}
 			for (int a = 0; a < Attempts && chosen == null; a++) {
 				Plan p = MakePlan(rand, shore, floors);
 				if (p != null && Fits(p, floors, retrofit, strict: a < StrictAttempts)) {
@@ -417,7 +551,7 @@ namespace Cogpunk.Content.Secrets.Generation
 				}
 			}
 			result = new Result(chamberBox, chosen.Box, new Point(stoneLeft, stoneFloor - FundamentalStoneTile.Height));
-			SafeLog.Info("WorldGen.Grotto", $"Hidden Grotto: the chamber at ({chamberBox.X}, {chamberBox.Y}), the mouth at ({chosen.Mx}, {chosen.My}), the shore at {chosen.Shore}, {chosen.Path.Count} path points{(retrofit ? " (an older world)" : "")}.");
+			SafeLog.Info("WorldGen.Grotto", $"Hidden Grotto: the chamber at ({chamberBox.X}, {chamberBox.Y}), {(chosen.Cave != null ? "joined to the sea cave" : $"the mouth at ({chosen.Mx}, {chosen.My})")}, the shore at {chosen.Shore}, {chosen.Path.Count} path points{(retrofit ? " (an older world)" : "")}.");
 			return true;
 		}
 
@@ -428,18 +562,10 @@ namespace Cogpunk.Content.Secrets.Generation
 			ushort kelp = (ushort)ModContent.TileType<FundamentalKelpTile>();
 			ushort apse = (ushort)ModContent.WallType<FundamentalBrickWallTile>();
 			int waterline = p.Floor - EntranceHeight;
-			// 1. the liner: open cells round the carving become rock (a sandy kind near the sea), falling blocks settle
+			// 1. the liner is the grotto's unbreakable shell (0.62.0): every cell of it, open or not, flooded cave included (the sea
+			// tunnel must be the only way in), as the look of the ground there (hardened sand by the sea and in sand, stone elsewhere)
 			foreach (Point q in p.LinerCells) {
-				Tile t = Main.tile[q.X, q.Y];
-				if (!t.HasTile && t.LiquidAmount > 0) {
-					continue;                                     // a flooded cave the tunnel joins: water meets water
-				}
-				if (!t.HasTile) {
-					Solid(t, q.X >= p.Shore - 10 ? TileID.HardenedSand : TileID.Stone);
-				}
-				else if (IsFalling(t.TileType)) {
-					Solid(t, Settled(t.TileType));
-				}
+				Shell(Main.tile[q.X, q.Y], q.X >= p.Shore - 10);
 			}
 			// 2. the carving: water in the tunnel and the pool, air over the pool; walls (none in the sea)
 			foreach (Point q in p.Carve) {
@@ -512,6 +638,85 @@ namespace Cogpunk.Content.Secrets.Generation
 					t.TileFrameY = 0;
 				}
 			}
+		}
+
+		/// <summary>
+		/// An older world's grotto (built before 0.62.0): its shell made unbreakable, once (<see cref="HiddenGrottoSystem"/>, the
+		/// server or a single player, before anyone joins). The plan isn't saved, so the grotto's open cells are found again: a flood
+		/// from the chamber's open cells through every cell that isn't a solid block, inside the saved footprint and never into the
+		/// open sea. Every cell within <see cref="Liner"/> of them becomes the shell where it is natural ground or empty (an empty
+		/// pocket is sealed); a player's own block, an object and the ruins' blocks stay as they are. The tunnel keeps its old width:
+		/// widening it would carve an older world's ground, so the wider tunnel comes with new worlds. Returns the cells changed.
+		/// </summary>
+		public static int UpgradeShell(Rectangle chamber, Rectangle footprint) {
+			int shore = FindShore();
+			if (shore < 0 || chamber.Width <= 0 || footprint.Width <= 0) {
+				return 0;
+			}
+			int[] floors = new int[Math.Max(0, Main.maxTilesX - EdgeMargin - shore)];
+			for (int k = 0; k < floors.Length; k++) {
+				int top = TopOf(shore + k, out bool water);
+				floors[k] = water ? FloorOf(shore + k, top) : -1;
+			}
+			HashSet<Point> open = new();
+			Queue<Point> todo = new();
+			for (int x = chamber.Left; x < chamber.Right; x++) {
+				for (int y = chamber.Top; y < chamber.Bottom; y++) {
+					Point q = new(x, y);
+					if (footprint.Contains(q) && OpenCell(x, y) && !InSea(x, y, shore, floors) && open.Add(q)) {
+						todo.Enqueue(q);
+					}
+				}
+			}
+			int cap = footprint.Width * footprint.Height;
+			while (todo.Count > 0 && open.Count < cap) {
+				Point q = todo.Dequeue();
+				for (int d = 0; d < 4; d++) {
+					Point n = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0));
+					if (footprint.Contains(n) && !open.Contains(n) && OpenCell(n.X, n.Y) && !InSea(n.X, n.Y, shore, floors)) {
+						open.Add(n);
+						todo.Enqueue(n);
+					}
+				}
+			}
+			int changed = 0;
+			int rock = ModContent.TileType<GrottoRockTile>(), sand = ModContent.TileType<GrottoSandTile>();
+			foreach (Point q in open) {
+				for (int x = q.X - Liner; x <= q.X + Liner; x++) {
+					for (int y = q.Y - Liner; y <= q.Y + Liner; y++) {
+						if (open.Contains(new Point(x, y)) || InSea(x, y, shore, floors) || !TileSafety.TryGetTile(x, y, out Tile t, TileSafety.EditMargin)) {
+							continue;
+						}
+						if (t.HasTile && (t.TileType == rock || t.TileType == sand)) {
+							continue;
+						}
+						if (!Natural(t) || Forbidden(t)) {
+							continue;                                   // a player's block, an object, the ruins' bricks
+						}
+						Shell(t, x >= shore - 10);
+						changed++;
+					}
+				}
+			}
+			Rectangle box = footprint;
+			box.Inflate(Liner + 1, Liner + 1);
+			WorldGen.RangeFrame(Math.Max(TileSafety.EditMargin, box.Left), Math.Max(TileSafety.EditMargin, box.Top),
+				Math.Min(Main.maxTilesX - TileSafety.EditMargin, box.Right), Math.Min(Main.maxTilesY - TileSafety.EditMargin, box.Bottom));
+			return changed;
+		}
+
+		/// <summary>A cell that isn't a solid block (air, water, a plant, an object, a platform).</summary>
+		private static bool OpenCell(int x, int y) {
+			return TileSafety.TryGetTile(x, y, out Tile t, TileSafety.EditMargin)
+				&& !(t.HasTile && !t.IsActuated && Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType]);
+		}
+
+		/// <summary>The cell becomes the grotto's shell (<see cref="GrottoRockTile"/>, or <see cref="GrottoSandTile"/> by the sea or
+		/// where sand was).</summary>
+		private static void Shell(Tile t, bool bySea) {
+			bool sandy = bySea || t.HasTile && (IsFalling(t.TileType) || TileID.Sets.Conversion.HardenedSand[t.TileType]
+				|| TileID.Sets.Conversion.Sandstone[t.TileType] || TileID.Sets.Conversion.Sand[t.TileType]);
+			Solid(t, (ushort)(sandy ? ModContent.TileType<GrottoSandTile>() : ModContent.TileType<GrottoRockTile>()));
 		}
 
 		private static void Solid(Tile t, ushort type) {

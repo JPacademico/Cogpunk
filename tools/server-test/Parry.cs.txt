@@ -1,0 +1,126 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Mechanist.Parry;
+using Cogpunk.Content.Research;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+using N = Cogpunk.Content.Mechanist.Parry.ParryNumbers;
+
+namespace CogTest
+{
+	/// <summary>Calls what it is given where a key press is read: inside the player's update, after its clocks have moved.</summary>
+	public sealed class Presser : ModPlayer
+	{
+		public static Action Press; public static int Updates;
+		public override void PreUpdate() { if (Player.whoAmI != 0) return; Updates++; Action a = Press; Press = null; a?.Invoke(); }
+	}
+
+	/// <summary>0.71.0: the parry: its window, what it stops, its ward, its recharge, and its packets handed from side to side.</summary>
+	public static class ParryTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static ParryPlayer Parry => P.GetModPlayer<ParryPlayer>();
+		static int failed;
+		static void Set(object o, string f, object v) => (o.GetType().GetField(f, Any) ?? o.GetType().GetField("<" + f + ">k__BackingField", Any)).SetValue(o, v);
+		static object Get(object o, string f) => (o.GetType().GetField(f, Any) ?? o.GetType().GetField("<" + f + ">k__BackingField", Any)).GetValue(o);
+		static object Call(object o, string f, params object[] a) => o.GetType().GetMethod(f, Any).Invoke(o, a);
+		static void Fresh(ParryPlayer p) { Set(p, "Guard", 0); Set(p, "Ward", 0); Set(p, "Cooldown", 0); Set(p, "sinceGuard", int.MaxValue); Set(p, "landed", false); }
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+
+		/// <summary>As one side of a game: its net mode and its own player.</summary>
+		public static void On(int mode, int me, Action what) { int m = Main.netMode, p = Main.myPlayer; Main.netMode = mode; Main.myPlayer = me; try { what(); } finally { Main.netMode = m; Main.myPlayer = p; } }
+		public static void AsOwner(Action what) => On(NetmodeID.Server, 0, what);      // not SinglePlayer: a hit that lands writes its number, and a server has no font
+
+		// ---- the packets, caught instead of sent ------------------------------------------------------------------------------------------------------
+
+		delegate void Sending(ModPacket self, int to, int but);
+		static readonly List<(byte[] bytes, int to, int but)> sent = new();
+		static bool catching;
+		static void Catch(Sending orig, ModPacket self, int to, int but) {
+			if (!catching) { orig(self, to, but); return; }
+			self.Flush(); byte[] all = ((MemoryStream)self.BaseStream).ToArray(); int head = all.Length - 12; sent.Add((all[head..], to, but));      // the length, the mod and the packet's own number come first
+		}
+		static bool Deliver(byte[] bytes, int sender) { using MemoryStream m = new(bytes); using BinaryReader r = new(m); r.ReadByte(); ModContent.GetInstance<ParryPacket>().Receive(r, sender); return m.Position == m.Length; }
+		static byte[] Made(byte kind, byte player, byte angle, float x, float y) { using MemoryStream m = new(); using BinaryWriter w = new(m); w.Write((byte)0); w.Write(kind); w.Write(player); w.Write(angle); w.Write(x); w.Write(y); return m.ToArray(); }
+
+		static double Hit(PlayerDeathReason by, int damage, bool dodgeable = true, bool pvp = false) { P.immune = false; for (int k = 0; k < P.hurtCooldowns.Length; k++) P.hurtCooldowns[k] = 0; return P.Hurt(by, damage, 1, pvp: pvp, dodgeable: dodgeable); }
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; Driver.Move = false; Main.dayTime = true; Main.time = 1000; Driver.ClearAll(); for (int k = 0; k < 60; k++) yield return null;
+			// the node: an old character's, by its old name
+			ResearchPlayer research = P.GetModPlayer<ResearchPlayer>();
+			Presser.Press = () => AsOwner(() => Call(Parry, "TryRaise")); yield return null; bool before = Parry.Guard > 0;
+			TagCompound old = new() { ["Unlocked"] = new List<string> { "TheBasics", "SteamDash" }, ["Revealed"] = new List<string> { "SteamDash" } }; research.LoadData(old); TagCompound now = new(); research.SaveData(now);
+			bool found = ModContent.TryFind("Cogpunk", "SteamDashPlayer", out ModPlayer slot);
+			say($"-- parry: without the node the key does nothing {Ok(!before)}; a save with the steam dash has the parry {Ok(research.Has(ResearchNodes.Parry))}, saved as {string.Join("/", now.GetList<string>("Unlocked"))} {Ok(!now.GetList<string>("Unlocked").Contains("SteamDash") && now.GetList<string>("Revealed").Contains("Parry"))}; the old save slot is read by {slot?.Name} {Ok(found && slot is ParryPlayer)}");
+			// the window, with no hit
+			NPC foe = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 40, (int)P.Center.Y, NPCID.BlueSlime)]; foe.damage = 0; foe.aiStyle = -1; Item sword = new(); sword.SetDefaults(ItemID.TerraBlade); P.inventory[P.selectedItem] = sword;
+			Fresh(Parry); P.itemAnimation = P.itemAnimationMax = 30; P.itemTime = 20; P.channel = true; Presser.Press = () => AsOwner(() => Call(Parry, "TryRaise")); yield return null;
+			bool dropped = P.itemAnimation == 0 && !P.channel; int window = 0, refused = 0; bool recharge = P.HasBuff(ModContent.BuffType<ParryRecharge>());
+			while (Parry.Guard > 0 && window < 200) { window++; if (!CombinedHooks.CanUseItem(P, sword)) refused++; yield return null; }
+			bool after = CombinedHooks.CanUseItem(P, sword); double through = 0; AsOwner(() => through = Hit(PlayerDeathReason.ByNPC(foe.whoAmI), 100));
+			say($"   the window stays open {window} ticks {Ok(window == N.WindowTicks)}; the item in use is let go {Ok(dropped)}, no item can be used in {refused} of them {Ok(refused == window)}, one can right after {Ok(after)}; the recharge icon is on {Ok(recharge)}; a hit after it lands ({through:0}) {Ok(through > 0)}");
+			// the recharge
+			int start = Presser.Updates - window; int tries = 0, early = 0;
+			while (Presser.Updates - start < N.CooldownTicks + 30 && tries++ < 4000) { Presser.Press = () => AsOwner(() => Call(Parry, "TryRaise")); yield return null; if (Parry.Guard > 0) break; early++; }
+			int took = Presser.Updates - start; say($"   it can be raised again {took} ticks after the press {Ok(Math.Abs(took - N.CooldownTicks) <= 2)}");
+			// the parry, on the last tick of the window
+			int left = Parry.Guard; while (Parry.Guard > 1) yield return null;
+			double hit = -1; float speed = 1f; P.statLife = 500; AsOwner(() => hit = Hit(PlayerDeathReason.ByNPC(foe.whoAmI), 400)); bool ended = Parry.Guard == 0; float angle = (float)Get(Parry, "HitAngle");
+			say($"   a hit on its last tick deals {hit:0} {Ok(hit == 0 && P.statLife == 500)}, the window ends there and then {Ok(ended)}, struck from {MathHelper.ToDegrees(angle):0} degrees {Ok(Math.Abs(MathHelper.WrapAngle(angle - (foe.Center - P.Center).ToRotation())) < 0.1f)}");
+			int updates = Presser.Updates, real = 0, slow = 0, foeUpdates = 0; bool free = CombinedHooks.CanUseItem(P, sword); double hurt = 0, hard = 0; NPC far = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 4000, (int)P.Center.Y, NPCID.BlueSlime)]; far.aiStyle = -1; far.damage = 0;
+			while (hurt <= 0 && real < 400) {
+				AsOwner(() => { hard = Hit(PlayerDeathReason.ByProjectile(255, 0), 100, dodgeable: false); hurt = hard > 0 ? hard : Hit(PlayerDeathReason.ByNPC(foe.whoAmI), 100); }); if (hurt > 0) break;
+				foe.frameCounter = -5; yield return null; real++; if (SlowMotion.AnyActive) { slow++; speed = Math.Min(speed, SlowMotion.SpeedAt(P.Center)); }
+			}
+			int warded = Presser.Updates - updates;
+			say($"   attacks are free again at once {Ok(free)}; nothing hits for {warded} of the player's ticks ({real} real ones), undodgeable hits neither {Ok(warded == N.WardTicks)}; time slows for {slow} ticks, down to {speed:0.00} {Ok(slow == N.SlowMotionTicks && speed < 0.25f)}");
+			// what a guard doesn't take, and who can't raise one
+			Fresh(Parry); Presser.Press = () => AsOwner(() => Call(Parry, "TryRaise")); yield return null; double un = 0; AsOwner(() => un = Hit(PlayerDeathReason.ByNPC(foe.whoAmI), 100, dodgeable: false)); bool still = Parry.Guard > 0; double fall = -1; AsOwner(() => fall = Hit(PlayerDeathReason.ByOther(0), 100)); float below = (float)Get(Parry, "HitAngle");
+			say($"   an undodgeable hit lands ({un:0}) and leaves the guard up {Ok(un > 0 && still)}; a fall is parried too, from below {Ok(fall == 0 && Math.Abs(below - MathHelper.PiOver2) < 0.01f)}");
+			for (int k = 0; k < 90; k++) yield return null;
+			string Refuses(string what, Action begin, Action end) { Fresh(Parry); begin(); AsOwner(() => Call(Parry, "TryRaise")); bool no = Parry.Guard == 0; end(); return $"{what} {Ok(no)}"; }
+			var form = P.GetModPlayer<Cogpunk.Content.Bosses.Mechactus.Form.MechactusFormPlayer>(); var toad = P.GetModPlayer<Cogpunk.Content.Bosses.Fungimancer.Polymorph.PolymorphPlayer>();
+			say("   refused when: " + string.Join(", ", Refuses("frozen", () => P.frozen = true, () => P.frozen = false), Refuses("a Mechactus", () => form.Form = true, () => form.Form = false), Refuses("a toad", () => toad.Toad = true, () => toad.Toad = false), Refuses("shell-shocked", () => toad.Stunned = true, () => toad.Stunned = false), Refuses("dead", () => P.dead = true, () => P.dead = false)));
+			// from side to side: the owner's client, the server, another client
+			MonoModHooks.Add(typeof(ModPacket).GetMethod("Send"), (Action<Sending, ModPacket, int, int>)((orig, self, to, but) => Catch(orig, self, to, but)));
+			Driver.Two = true; for (int k = 0; k < 5; k++) yield return null; catching = true; sent.Clear(); Player other = Main.player[1]; ParryPlayer mine = Parry;
+			Fresh(mine); On(NetmodeID.MultiplayerClient, 0, () => Call(mine, "TryRaise")); byte[] a = sent.Count > 0 ? sent[^1].bytes : null; int n1 = sent.Count(s => s.bytes[1] == 0); sent.Clear();
+			Fresh(mine); bool read = Deliver(a, 0); var relay = sent.ToList(); int onServer = mine.Guard; sent.Clear();
+			Fresh(mine); if (relay.Count > 0) On(NetmodeID.MultiplayerClient, 1, () => read &= Deliver(relay[0].bytes, 256)); int onOther = mine.Guard, extra = sent.Count; sent.Clear();
+			say($"-- co-op: raising it sends {n1} packet of {a.Length - 1} bytes {Ok(n1 == 1 && a.Length == 12)}, all read {Ok(read)}; the server's copy guards {onServer} ticks {Ok(onServer == N.WindowTicks)} and tells {relay.Count} (all but client {(relay.Count > 0 ? relay[0].but : -9)}) {Ok(relay.Count == 1 && relay[0].but == 0)}; another client's copy guards {onOther} {Ok(onOther == N.WindowTicks && extra == 0)}");
+			Fresh(mine); Set(mine, "Guard", 5); Set(mine, "sinceGuard", 15); double coop = -1; On(NetmodeID.MultiplayerClient, 0, () => coop = Hit(PlayerDeathReason.ByNPC(foe.whoAmI), 100)); a = sent.Where(s => s.bytes[1] == 1).Select(s => s.bytes).FirstOrDefault(); sent.Clear();
+			SlowMotion slowSystem = ModContent.GetInstance<SlowMotion>(); void Quiet() => slowSystem.ClearWorld(); bool Running() => (bool)typeof(SlowMotion).GetMethod("Running", Any).Invoke(null, null);
+			Quiet(); Fresh(mine); Set(mine, "sinceGuard", 15 + 12); read = Deliver(a, 0); relay = sent.ToList(); int ward = mine.Ward; bool serverSlow = Running(); sent.Clear(); read &= Deliver(a, 0); int twice = sent.Count; sent.Clear();
+			Quiet(); Fresh(mine); if (relay.Count > 0) On(NetmodeID.MultiplayerClient, 1, () => read &= Deliver(relay[0].bytes, 256)); bool otherSlow = Running(); int ward2 = mine.Ward; Quiet();
+			say($"   a parried hit deals {coop:0} and is told {Ok(coop == 0 && a != null)}; 12 ticks late the server still takes it: ward {ward}, time slowed {Ok(ward == N.WardTicks && serverSlow)}, told once to the others {Ok(relay.Count == 1 && relay[0].but == 0)}, a second time ignored {Ok(twice == 0)}; another client: ward {ward2}, time slowed {Ok(ward2 == N.WardTicks && otherSlow)}");
+			// words the server doesn't take
+			string Dropped(string what, Action set, byte[] bytes, int sender) { Fresh(mine); set(); int g = mine.Guard, w = mine.Ward; sent.Clear(); bool fine = Deliver(bytes, sender) && sent.Count == 0 && mine.Guard == g && mine.Ward == w; sent.Clear(); return $"{what} {Ok(fine)}"; }
+			byte[] raise = Made(0, 0, 0, P.Center.X, P.Center.Y), land = Made(1, 0, 200, P.Center.X, P.Center.Y), strike = Made(2, 0, 0, P.Center.X, P.Center.Y);
+			say("   dropped: " + string.Join(", ", Dropped("another player's guard", () => { }, raise, 1), Dropped("another player's parry", () => Set(mine, "sinceGuard", 3), land, 1), Dropped("a parry with no guard", () => { }, land, 0), Dropped("a parry far too late", () => Set(mine, "sinceGuard", 90), land, 0),
+				Dropped("a guard 20 s early", () => Set(mine, "Cooldown", 1200), raise, 0), Dropped("an unknown kind", () => { }, Made(9, 0, 0, 0, 0), 0), Dropped("an empty slot's", () => { }, Made(0, 77, 0, 0, 0), 77), Dropped("slot 255's", () => { }, Made(1, 255, 0, 0, 0), 255), Dropped("a strike outside PvP", () => Set(mine, "sinceGuard", 3), strike, 1)));
+			Quiet(); Fresh(mine); Set(mine, "sinceGuard", 3); sent.Clear(); Deliver(Made(1, 0, 0, float.NaN, float.PositiveInfinity), 0); byte[] mended = sent.Count > 0 ? sent[0].bytes : null; float mx = mended == null ? 0 : BitConverter.ToSingle(mended, 4), my = mended == null ? 0 : BitConverter.ToSingle(mended, 8);
+			say($"   a spot that isn't a number becomes the player's own {Ok(mended != null && Math.Abs(mx - P.Center.X) < 1 && Math.Abs(my - P.Center.Y) < 1)}"); Quiet(); sent.Clear();
+			// PvP: the attacker's client holds its hit back and says so; the server passes it on to the owner; the owner parries it
+			P.hostile = other.hostile = true; Fresh(mine); Set(mine, "Guard", 9); Set(mine, "sinceGuard", 11); double pvp = -1; On(NetmodeID.MultiplayerClient, 1, () => pvp = Hit(PlayerDeathReason.ByPlayerItem(1, sword), 100, pvp: true)); a = sent.Select(s => s.bytes).FirstOrDefault(b => b[1] == 2); int told = sent.Count; sent.Clear();
+			double again = -1; On(NetmodeID.MultiplayerClient, 1, () => again = Hit(PlayerDeathReason.ByPlayerItem(1, sword), 100, pvp: true)); told += sent.Count; sent.Clear();
+			Fresh(mine); Set(mine, "Guard", 6); Set(mine, "sinceGuard", 14); if (a != null) Deliver(a, 1); relay = sent.ToList(); sent.Clear(); if (relay.Count > 0) On(NetmodeID.MultiplayerClient, 0, () => Deliver(relay[0].bytes, 256)); bool won = mine.Ward == N.WardTicks && mine.Guard == 0 && sent.Any(s => s.bytes[1] == 1);
+			say($"   PvP: the attacker's blow deals {pvp:0}, a second one {again:0} {Ok(pvp == 0 && again == 0)}, told {told}x {Ok(told == 1)}; the server passes it to client {(relay.Count > 0 ? relay[0].to : -9)} {Ok(relay.Count == 1 && relay[0].to == 0)}, who parries it {Ok(won)}");
+			P.hostile = other.hostile = false; Quiet(); Fresh(mine); catching = false; Driver.Two = false; foe.active = far.active = false; P.inventory[P.selectedItem] = new Item();
+			// it dies with its player, and the recharge goes on
+			Set(mine, "Guard", 10); Set(mine, "Cooldown", 600); Driver.Dead = true; for (int k = 0; k < 60; k++) yield return null; int deadGuard = mine.Guard, deadCool = mine.Cooldown; Driver.Dead = false; for (int k = 0; k < 5; k++) yield return null;
+			say($"   dead mid-guard: guard {deadGuard} {Ok(deadGuard == 0)}, the recharge at {deadCool} of 600 a second later {Ok(Math.Abs(deadCool - 540) <= 2)}"); Fresh(mine);
+			say(failed == 0 ? "   parry: every check ok" : $"   parry: {failed} CHECKS WRONG");
+		}
+	}
+}

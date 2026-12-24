@@ -930,6 +930,16 @@ Items: {
 			'''
 	}
 
+	AutoDrinker: {
+		DisplayName: Bebedor Automático
+		Tooltip:
+			'''
+			Bebe uma poção de cura do seu inventário assim que faltar tanta vida quanto ela cura
+			O tempo de espera entre poções continua valendo
+			'Abra bem a boca'
+			'''
+	}
+
 	LawHat: {
 		DisplayName: Chapéu da Lei
 		Tooltip: "{0}% de dano e chance de acerto crítico à distância aumentados"
@@ -958,6 +968,40 @@ Items: {
 			'''
 			{0}% de dano mecanista aumentado
 			Aumenta o vapor máximo em {1}
+			'''
+	}
+
+	CogCultistHood: {
+		DisplayName: Capuz do Cultista das Engrenagens
+		Tooltip:
+			'''
+			{0}% de dano mecanista aumentado
+			{1}% de chance de acerto crítico mecanista aumentada
+			'''
+		SetBonus:
+			'''
+			Aumenta em 1 o número máximo de lacaios
+			Uma engrenagem fantasma luta ao seu lado: gira por {1} segundos e então se lança contra um inimigo, causando {0} de dano mecanista, e ricocheteia
+			Você recupera {2}% do dano que ela causa como vida
+			Ela volta a girar onde parar e retorna para você quando não houver inimigos por perto
+			'''
+	}
+
+	CogCultistRobes: {
+		DisplayName: Vestes do Cultista das Engrenagens
+		Tooltip:
+			'''
+			{0}% de regeneração de vapor
+			Aumenta o vapor máximo em {1}
+			'''
+	}
+
+	CogCultistGreaves: {
+		DisplayName: Grevas do Cultista das Engrenagens
+		Tooltip:
+			'''
+			{0}% de velocidade de ataque mecanista aumentada
+			{1}% a menos de custo de vapor
 			'''
 	}
 
@@ -1523,6 +1567,17 @@ Items: {
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
+	RhinoHelmet: {
+		DisplayName: Elmo do Rinoceronte
+		Tooltip:
+			'''
+			{0}% de dano corpo a corpo aumentado
+			{1}% de chance de acerto crítico corpo a corpo aumentada
+			{2}% de velocidade corpo a corpo aumentada
+			'Nunca se curvou a ninguém antes de você'
+			'''
+	}
+
 	RiftSigil: {
 		DisplayName: Sigilo da Fenda
 		Tooltip:
@@ -1566,12 +1621,69 @@ Items: {
 		Tooltip:
 			'''
 			Pressione a tecla dele para virar um Mechactus por {0} segundos, ou até a blindagem de {1} quebrar
-			Segure o clique esquerdo para disparar as metralhadoras Cak-ti gêmeas, clique direito para lançar uma bomba nuclear de cacto
-			O dano que você recebe atinge a blindagem no seu lugar
-			Recarrega por {2} segundos depois
+			Segure o clique esquerdo para fazer girar e disparar as metralhadoras Cak-ti gêmeas, cujos espinhos grudam e estouram, e use o clique direito para lançar uma bomba nuclear de cacto
+			A blindagem recebe os golpes no seu lugar com {2} de armadura própria e não pode ser curada. Você voa com foguetes, mas não pode esquivar nem usar itens
+			Entrar no mecha e sair dele remove seus efeitos negativos. Recarrega por {3} minutos depois
 			'''
-		Bound: Tecla de transformação: {0}
-		Unbound: Tecla de transformação: sem tecla. Defina 'Transformação Mechactus' em Configurações > Controles
+		TransformBound: Tecla de transformação: {0}
+		TransformUnbound: Tecla de transformação: sem tecla. Defina 'Transformação Mechactus' em Configurações > Controles
+		RailBound: Tecla do espinho pressurizado: {0}
+		RailUnbound: Tecla do espinho pressurizado: sem tecla. Defina 'Espinho Pressurizado do Mechactus' em Configurações > Controles
+		SelfDestructBound: Tecla de autodestruição: {0}
+		SelfDestructUnbound: Tecla de autodestruição: sem tecla. Defina 'Autodestruição do Mechactus' em Configurações > Controles
+	}
+	AmberHammer: {
+		DisplayName: Martelo de Âmbar
+		Tooltip:
+			'''
+			Segure para carregar a pancada: até {0}% de dano e o dobro de repulsão
+			Clique direito para arremessar o âmbar: ele acerta com {1}% e volta
+			'''
+	}
+	AncientAmberMarker: {
+		DisplayName: Âmbar Antigo
+		Tooltip: ""
+	}
+	CursedCandle: {
+		DisplayName: Vela Amaldiçoada
+		Tooltip: Inimigos de elite aparecem com o dobro de frequência por perto
+	}
+	MudaDoUmbuzeiro: {
+		DisplayName: Muda do Umbuzeiro
+		Tooltip:
+			'''
+			Planta um umbuzeiro onde você a colocar, tão sagrado quanto o primeiro
+			Ele nunca pode ser derrubado, e o mal não se espalha além dele em direção ao início do mundo
+			'''
+	}
+	EternalFruit: {
+		DisplayName: Fruta Eterna
+		Tooltip:
+			'''
+			Pequenas melhorias em todos os atributos por {0} minutos
+			Nunca acaba: cresce de volta em {1} minutos
+			'A única refeição que o caracol nunca conseguiu terminar'
+			'''
+	}
+
+	ElderWand: {
+		DisplayName: Varinha das Varinhas
+		Tooltip:
+			'''
+			Lança um raio de luz prateada, rápido e errático
+			'Ela serve a quem derrota seu último dono'
+			'''
+	}
+
+	TheShitgun: {
+		DisplayName: The Shitgun
+		Tooltip:
+			'''
+			Transforma balas em cocô de rato, um cano cheio de cada vez
+			Dois disparos, e então precisa ser aberta e recarregada
+			Quem for atingido pega a Peste Bubônica
+			'Ele nunca lavou as mãos'
+			'''
 	}
 }
 
@@ -1584,7 +1696,7 @@ Buffs: {
 	MechactusFormBuff: {
 		DisplayName: Mechactus
 		Description: Você é um Mechactus: clique esquerdo dispara as metralhadoras Cak-ti, clique direito lança uma bomba nuclear de cacto
-		Plating: Blindagem: {0}/{1}
+		Plating: Blindagem: {0}/{1}, {2} de armadura
 	}
 
 	MechactusCooldownBuff: {
@@ -1627,6 +1739,11 @@ Buffs: {
 		Description: O piche fervente está corroendo você. Saia daí!
 	}
 
+	EternalFruitCooldown: {
+		DisplayName: Crescendo de Volta
+		Description: Sua Fruta Eterna ainda não tem o que morder
+	}
+
 	RedClothCooldown: {
 		DisplayName: Dobrando o Pano
 		Description: Seu Pano Vermelho ainda não pode esquivar de novo
@@ -1655,6 +1772,11 @@ Buffs: {
 	WrenchRiposteBuff: {
 		DisplayName: Contra-ataque
 		Description: Seu próximo golpe com a Chave Inglesa de Metal causa {0}x de dano
+	}
+
+	ParryRecharge: {
+		DisplayName: Aparo Recarregando
+		Description: Você ainda não pode aparar de novo ({0} segundos depois de erguer a guarda)
 	}
 
 	WrenchParryCooldown: {
@@ -1809,6 +1931,18 @@ Buffs: {
 		DisplayName: Veneno Infundido
 		Description: Perdendo vida e mana; a Naga que te mordeu se cura com elas
 	}
+	BubonicPlague: {
+		DisplayName: Peste Bubônica
+		Description: Seus ataques estão 20% mais lentos e nada pode te curar
+	}
+	FundamentalSpringBuff: {
+		DisplayName: Fonte Fundamental
+		Description: A água das ruínas restaura sua mana mais depressa
+	}
+	CursedCandleBuff: {
+		DisplayName: Vela Amaldiçoada
+		Description: Inimigos de elite aparecem com o dobro de frequência ao seu redor
+	}
 }
 
 NPCs: {
@@ -1891,7 +2025,7 @@ NPCs: {
 
 	BeatBoxer: {
 		DisplayName: Beat-Boxer
-		Bestiary: Um robô de treino ligado a uma jukebox, ainda esperando a próxima luta nos corredores da Masmorra. Marca o ritmo nos alto-falantes presos aos ombros e solta as luvas de mola em pares, um-dois, com força para te arremessar longe.
+		Bestiary: Um robô de treino ligado a uma jukebox, ainda esperando a próxima luta nos corredores da Masmorra. Marca o ritmo no alto-falante do peito, tum, tss, tum, e então solta as luvas de mola, um-dois, com força para te arremessar longe.
 	}
 
 	Friendobo: {
@@ -1915,6 +2049,40 @@ NPCs: {
 		}
 	}
 
+	Broker: {
+		DisplayName: Corretor
+		Bestiary: Um lobisomem que trocou a caça pelo mercado. Ainda ronda sob a lua cheia, mas o que ele persegue agora é um bom retorno. Invista com ele e a cada três dias ele põe um décimo do seu dinheiro no seu cofrinho. Retirar o dinheiro custa um décimo.
+
+		Dialogue: {
+			1: Compre na baixa, uive na alta.
+			2: O dinheiro nunca dorme. Nem eu, na lua cheia.
+			3: Um décimo do seu fundo, a cada três dias, direto no seu cofrinho. Isso não é promessa, é contrato.
+			4: A ganância é boa. O pelo é melhor.
+			5: Não fale em prata no meu escritório.
+			6: Sinto o cheiro de um mau investimento a quilômetros. Cheira a gosma.
+			Invested: Seu {0} está trabalhando duro. Ao contrário de certas pessoas.
+			FullMoon: A lua está cheia, e minha carteira também.
+			ArmsDealer: Diga a {0} para manter as balas de prata longe do meu escritório.
+		}
+
+		TownNPCMood: {
+			Content: Os negócios vão bem.
+			NoHome: Um lobo sem toca é um mau investimento.
+			FarFromHome: Meu escritório está longe demais.
+			LoveSpace: Olhe só esta metragem!
+			DislikeCrowded: Inquilinos demais neste prédio.
+			HateCrowded: Isto aqui está mais lotado que um mercado em queda.
+			LikeBiome: O valor imobiliário em {BiomeName} é ótimo.
+			DislikeBiome: Nada em {BiomeName} é bom para os negócios.
+			LoveNPC: Já {NPCName} entende o valor do dinheiro.
+			LikeNPC: Meu cliente mais confiável é {NPCName}.
+			DislikeNPC: Queria que {NPCName} parasse de perguntar sobre o meu sangue.
+			HateNPC: Mantenha {NPCName} e aquelas balas de prata longe de mim.
+			LikeNPC_Princess: Uma cliente valiosa, {NPCName}.
+			Princess_LovesNPC: Eu amo o terno de {NPCName}!
+		}
+	}
+
 	Cogtuna: {
 		DisplayName: Atum-Engrenagem
 		Bestiary: Um grande atum de ferro rebitado que nunca precisa subir à tona: uma caldeira respira por ele, e a fornalha na garganta brilha sempre que abre as mandíbulas. Suas placas desviam a maioria das lâminas, ele bate como uma âncora jogada ao mar, e não sai da água para te perseguir.
@@ -1926,6 +2094,37 @@ NPCs: {
 	}
 
 	RatThief.DisplayName: Rato Ladrão
+	MockingWitch.DisplayName: Bruxa Zombeteira
+
+	RabiesRonnie: {
+		DisplayName: Ronnie Raivoso
+		Bestiary: Criado debaixo dos bueiros com coisas que ninguém deveria nomear. A espuma é de verdade, a lata está entalada, e a febre só deixa espaço para um pensamento, que é morder. Fique de olho quando se agachar de boca escancarada: o bote vem logo depois.
+	}
+
+	RatChariot: {
+		DisplayName: Carruagem de Ratos
+		Bestiary: Uma carroça de queijo, um rato de guerra mais comprido do que você é alto e um artilheiro de faixa vermelha na testa que mira mais de ouvido. Nunca para para atirar e quase nunca atira reto, o que não consola muito a dez tiros por segundo. Quando ouvir os canos girando, não fique parado.
+	}
+
+	PlagueRat: {
+		DisplayName: Rato da Peste
+		Bestiary: Usa a máscara para não pegar o que distribui. O que queima os seus pulmões é remédio para a horda: ratos dentro do gás verde fecham as feridas, então não lute com eles ali.
+	}
+
+	RatTunneler: {
+		DisplayName: Rato Escavador
+		Bestiary: Cavou cada buraco de onde a horda saiu. Quando o chão sob os seus pés começar a tremer e cuspir terra, ele já te achou: saia de cima antes que a broca suba.
+	}
+
+	RatKing: {
+		DisplayName: O Rei Rato
+		TitleName: O Rei Rato
+		Epithet: Sua Imundície
+		Bestiary: Ninguém o coroou; ele achou a coroa, e ninguém teve coragem de pegá-la de volta. A mesma capa, o mesmo dente e as mesmas patas ligeiras dos seus ladrões, só que mais ligeiras. Tudo o que se rouba na terra vai parar debaixo daquela capa, o queijo primeiro. A arma de cano duplo que ele guarda ali dispara exatamente o que você está pensando.
+	}
+
+	RatCheeseSlice.DisplayName: Lanche Real
+	RatCheeseWheel.DisplayName: Roda de Queijo
 
 	WantedBandit: {
 		DisplayName: Bandido Procurado
@@ -1947,7 +2146,7 @@ NPCs: {
 
 	MechanicalBull: {
 		DisplayName: Touro Mecânico
-		Bestiary: Um touro de rodeio a vapor que derrubou o último peão há décadas e nunca parou de pular. Quando ele baixa os chifres e cava o chão, saia da frente: depois que começa a investida, ele não faz curva.
+		Bestiary: Um touro de rodeio a vapor que derrubou o último peão há décadas e nunca parou de pular: não fique atrás dele. Quando ele baixa os chifres e cava o chão, saia da frente. Na investida ele não faz curva, mas dá a volta e vem de novo, e de novo, até a caldeira perder o fôlego.
 	}
 
 	Dinamitrom: {
@@ -1978,9 +2177,14 @@ NPCs: {
 		Bestiary: Um besouro-rinoceronte das Ruínas Fundamentais, preso em placas lamelares de aço e ouro por construtores há muito desaparecidos, um glifo antigo ainda brilhando nas costas. Flechas e balas ricocheteiam nas placas uma vez a cada duas e voltam por onde vieram. Ele caça as Nagas que andam pelas ruínas, e elas o caçam.
 	}
 
+	MagicalSnail: {
+		DisplayName: Caracol Mágico
+		Bestiary: Mais velho que a gruta onde repousa, e mais faminto que qualquer coisa na selva. Cada flor que ele recebe continua viva, como luz na sua concha e cristal nas suas costas, e faz muito, muito tempo que as flores acabaram.
+	}
+
 	DragoneteMiudo: {
 		DisplayName: Dragonete Miúdo
-		Bestiary: Um filhote de dragão do Submundo, ainda mais cabeça do que asas. Mantém distância e cospe bolas de fogo, e se uma erra ele perde a paciência e vem voando para morder. A mordida é pior que o rugido.
+		Bestiary: Um filhote de dragão do Submundo, ainda mais cabeça do que asas. Mantém distância e cospe três bolas de fogo por fôlego, e se todas erram ele perde a paciência e vem voando para morder. A mordida é pior que o rugido.
 	}
 
 	Cogscorpion: {
@@ -1995,7 +2199,7 @@ NPCs: {
 
 	Mechromancer: {
 		DisplayName: Mecromante
-		Bestiary: Um robô necromante que só anda pela terra sob uma lua vermelha como sangue, embora não tenha pernas para andar. Um crânio de latão sorri na sombra do seu capuz de chifres, suas garras ardem com fogo das almas, e seus olhos mecânicos flutuam ao seu redor sem nunca desviar o olhar de você. Para onde ele aponta, o chão se abre e os mortos saem.
+		Bestiary: Um robô necromante que só anda pela terra sob uma lua vermelha como sangue, embora não tenha pernas para andar. No seu capuz não há nada além de sombra e da luz de dois olhos e de um sorriso, suas garras ardem com fogo das almas, e seus olhos mecânicos flutuam ao seu redor sem nunca desviar o olhar de você. Para onde ele aponta, o chão se abre e os mortos encharcados de sangue saem. O relógio quebrado que gira atrás da sua cabeça não é enfeite: ele o arremessa, e ele sempre volta.
 	}
 
 	Jadey: {
@@ -2096,6 +2300,11 @@ NPCs: {
 		DisplayName: Assassino Cultista das Engrenagens
 		Bestiary: A lâmina oculta do culto. Mais ligeiro que os irmãos, aproxima-se com uma pequena adaga de punho de latão, agacha-se quando a lâmina reluz e dispara pelo chão para cravá-la. Enquanto reza, a adaga descansa; depois que ele o vê, cada toque corta.
 	}
+
+	CogHog: {
+		DisplayName: Javali-Engrenagem
+		Bestiary: Um javali de placas laqueadas que o culto das engrenagens soltou no Sagrado. A grande engrenagem nas costas dele faz tique-taque enquanto ele fuça o chão e zune quando ganha corda. Quando as presas ficam na horizontal, só há dois bons lugares para estar: acima dele ou atrás de algo sólido.
+	}
 }
 
 Junkyard.TarDeath: "{0} afundou no piche."
@@ -2112,8 +2321,16 @@ Projectiles: {
 	BezorroCut.DisplayName: Talho de Bezorro
 	HoracioShockwave.DisplayName: Tremor da Alma
 	HoracioGhostCog.DisplayName: Engrenagem Fantasma
+	CogCultistGhostCog.DisplayName: Engrenagem Fantasma
 	HoracioFelOrb.DisplayName: Orbe Vil
 	HoracioRustedCog.DisplayName: Engrenagem Enferrujada
+	RatBullet.DisplayName: Bala de Metralhadora
+	RatFlask.DisplayName: Frasco de Febre
+	RatGas.DisplayName: Gás da Febre
+	RatDropping.DisplayName: Cocô de Rato
+	RatKingDropping.DisplayName: Cocô Real
+	RatKingClod.DisplayName: Cocô Real
+	RatCheeseWedge.DisplayName: Queijo Afiado
 	TarTyrantSkull.DisplayName: Crânio do Tirano
 	ShiningStarBurst.DisplayName: Estrela Brilhante
 	EliteDeathBlast.DisplayName: Explosão de Elite
@@ -2185,6 +2402,7 @@ Projectiles: {
 	CombinatorBlast.DisplayName: Explosão do Combinador
 	SoulFireCog.DisplayName: Engrenagem de Fogo das Almas
 	MechromancerGrave.DisplayName: Cova de Fogo das Almas
+	MechromancerHalo.DisplayName: Auréola de Relojoaria
 	PossessedCogYoyo.DisplayName: Engrenagem Possuída
 	JadeCoin.DisplayName: Moeda de Jade
 	JadeyRopeDart.DisplayName: Dardo de Corda de Jade
@@ -2235,8 +2453,15 @@ Projectiles: {
 	MechactusCoreSpike.DisplayName: Espinho Cak-ti
 	MechactusCoreNuke.DisplayName: Bomba Nuclear de Cacto
 	MechactusFormBurst.DisplayName: Destroços de Mechactus
+	MechactusCoreRail.DisplayName: Espinho Pressurizado
+	MechactusHusk.DisplayName: Autodestruição do Mechactus
+	WitchPumpkin.DisplayName: Abóbora Explosiva
+	WitchPumpkinBlast.DisplayName: Abóbora Explosiva
+	ElderBolt.DisplayName: Feitiço da Varinha das Varinhas
 	NagaLightningOrb.DisplayName: Orbe de Relâmpagos
 	NagaLightning.DisplayName: Relâmpago Naga
+	AmberHammerAmber.DisplayName: Âmbar
+	FallingStalactite.DisplayName: Estalactite Caindo
 }
 
 Tiles: {
@@ -2277,6 +2502,7 @@ Tiles: {
 	FundamentalBrickTile.MapEntry: Tijolo Fundamental
 	FundamentalCoralTile.MapEntry: Pedra-coral
 	FundamentalRuneTile.MapEntry: Tijolo Rúnico
+	GlowVineTile.MapEntry: Cipó Brilhante
 	FundamentalKelpTile.MapEntry: Alga
 	FundamentalArenaBrickTile.MapEntry: Tijolo Ancestral
 	FundamentalArenaRuneTile.MapEntry: Tijolo Rúnico
@@ -2314,6 +2540,9 @@ Tiles: {
 	DemonTableTile.MapEntry: Mesa Demoníaca
 	EnemyBannerTile.MapEntry: Estandarte
 	CogpunkFoliageTile.MapEntry: Broto
+	AncientAmberTile.MapEntry: Âmbar Antigo
+	CursedCandleTile.MapEntry: Vela Amaldiçoada
+	BrazilianPlumTreeTile.MapEntry: Umbuzeiro
 }
 
 WorldGen: {
@@ -2331,6 +2560,9 @@ WorldGen: {
 	HiddenGrotto: Escavando uma gruta escondida sob a praia
 	SmokerBooks: Escondendo livros fumegantes no Submundo
 	RatNote: Escondendo o bilhete de um rato na Masmorra
+	CursedCandles: Acendendo velas amaldiçoadas na Masmorra
+	Umbuzeiro: Plantando um umbuzeiro sagrado na borda do mal
+	GrottoGarden: Regando uma gruta-jardim debaixo da selva
 }
 
 UI.BossDefeated: Derrotado
@@ -2365,6 +2597,11 @@ Biomes: {
 		DisplayName: Ruínas Fundamentais
 		// TownNPCDialogueName: the Fundamental Ruins Biome
 	}
+
+	GrottoGardenBiome: {
+		DisplayName: Gruta-Jardim
+		TownNPCDialogueName: a Gruta-Jardim
+	}
 }
 
 Conditions: {
@@ -2395,6 +2632,27 @@ Events: {
 		Defeated: O Exército Mecânico foi derrotado!
 	}
 
+	RatFeverInvasion: {
+		DisplayName: Febre do Rato
+		Arrived: A noite cheira a esgoto e suor... a Febre do Rato chegou!
+		Ground: O chão está tremendo. O Rei Rato está vindo!
+		KingLeft: O Rei Rato voltou para debaixo da terra, rindo. Ele vai voltar!
+		Unfinished: O sol nasce e os ratos correm de volta para as tocas. A Febre do Rato não acabou...
+		Defeated: O Rei Rato está morto! A Febre do Rato acabou de vez.
+	}
+
+	RatFeverCommand: {
+		Description: Inicia, para, vence ou mostra a Febre do Rato, ou chama o seu rei (testes)
+		ConsoleOnly: No multijogador, só o console do servidor pode usar este comando.
+		Started: A Febre do Rato foi convocada.
+		CantStart: A Febre do Rato não pode começar agora: outra invasão ou evento está em andamento.
+		Stopped: A Febre do Rato foi interrompida.
+		King: Todos os ratos contam como mortos. O Rei Rato está vindo.
+		Won: A Febre do Rato conta como vencida.
+		NotRunning: A Febre do Rato não está em andamento.
+		Status: Febre do Rato: faltam {0} de {1} ({2}% concluído).
+	}
+
 	Command: {
 		Description: Inicia, para, vence ou mostra a invasão do Exército Mecânico (testes)
 		ConsoleOnly: No multijogador, só o console do servidor pode usar este comando.
@@ -2409,9 +2667,17 @@ Events: {
 
 Keybinds: {
 	FellLink.DisplayName: Vínculo Vil
-	SteamDash.DisplayName: Investida a Vapor
+	Parry.DisplayName: Aparar
 	MechactusTransform.DisplayName: Transformação Mechactus
+	MechactusRail.DisplayName: Espinho Pressurizado do Mechactus
+	MechactusSelfDestruct.DisplayName: Autodestruição do Mechactus
 	JadeNova.DisplayName: Nova de Jade
+}
+
+Parry: {
+	Parried: Aparou!
+	Key: "Tecla de aparar: {0}. Mude em Configurações > Controles"
+	KeyUnbound: "Tecla de aparar: sem tecla. Defina 'Aparar' em Configurações > Controles"
 }
 
 JadeNova: {
@@ -2440,11 +2706,76 @@ Secrets: {
 		OreUnearthed: O Minério de Ouro de Ghedalar já foi desenterrado.
 	}
 
+	WellPreserved: {
+		Found: Um Âmbar Antigo brilha no escuro... Missão secreta desbloqueada: Bem Preservado!
+		Shattered: O Âmbar Antigo se estilhaça! Algo pesado cai de dentro dele.
+		Broken: Fora do ritmo
+		GpsFound: GPS de Minério travado no Âmbar Antigo.
+		GpsGone: O Âmbar Antigo não está mais lá.
+	}
+
+	Umbuzeiro: {
+		Found: Um umbuzeiro guarda o fim do mal... Missão secreta desbloqueada: Umbuzeiro Sagrado!
+		Blessed: O umbuzeiro aceita a oferenda. Uma muda cai de seus galhos dourados!
+		Title: Umbuzeiro Sagrado
+		Instructions: Pó Purificador no coração, quatro frutas diferentes ao redor.
+		CentreTip: O coração: Pó Purificador
+		FruitTip: Uma fruta (quatro diferentes)
+		SameFruit: Outro encaixe já tem essa fruta.
+		CentreOnly: Só Pó Purificador cabe no coração.
+		FruitOnly: Só frutas cabem aqui.
+	}
+
+	GluttonousSnail: {
+		Found: A fome do Caracol Mágico ressoa pela gruta inteira... Missão secreta desbloqueada: Caracol Guloso!
+		Complete: Os cristais do caracol resplandecem: ele enfim está cheio! Missão secreta concluída: Caracol Guloso!
+		Upset: As lanternas do Caracol Mágico ficam vermelhas. Alguém está destruindo o jardim dele...
+		Gone: O Caracol Mágico viu o bastante: seu jardim está em ruínas. Ele some numa explosão de magia, e não vai voltar.
+		Failed: Missão secreta fracassada: Caracol Guloso.
+		Status: Flores comidas: {0}/{1}
+		RuinStatus: "O jardim dele: {0}% destruído (acima de {1}% ele vai embora para sempre)"
+		FailedStatus: O jardim foi destruído, e ele se foi para sempre. Esta missão não pode mais ser concluída neste mundo.
+		GiveButton: Dar flores
+		ChatButton: Conversar
+		Hello: Passos, depois de tanto tempo... A luz das flores deste jardim está na minha concha agora, e ainda tenho fome. Traga 20 de cada erva do mundo, e a única fruta que nunca terminei será sua. Fira o meu jardim, e você perde nós dois.
+		Hungry1: Sinto cheiro de pétalas no vento, mesmo aqui embaixo. Ainda há espaço nesta concha.
+		Hungry2: Cada cristal nas minhas costas foi uma flor, cem anos atrás. Imagine como vão brilhar depois desta refeição.
+		Hungry3: Não saio do lugar desde que a selva era jovem. As flores vêm a quem espera.
+		Ate: Ahh... {0} flores. Sinto cada uma se acender aqui dentro. Mais...
+		Nothing: Suas mãos cheiram a terra, não a flores. É disto que ainda tenho fome:
+		Thanks: ...Silêncio. Pela primeira vez em um século, silêncio. Estou cheio. Leve a minha fruta: eu a comi por cem anos, e ela sempre cresce de volta.
+		Full1: Shhh. Escute como eles brilham.
+		Full2: E a fruta? Uma mordida, um pouco de paciência, outra mordida. Esse foi o meu século inteiro.
+		Full3: Olhe a minha crista. O vermelho da esquerda era a sua flor-do-dia, eu acho.
+		Full4: Volte quando quiser. Não traga nada. É sério... bom. Uma folha, talvez.
+		Angry1: Meu jardim sangra, e as suas mãos estão sujas. Largue a picareta enquanto eu ainda estou aqui.
+		Angry2: Está vendo as minhas lanternas? Elas não ficam vermelhas há mil anos. Não arranque nem mais uma pedra.
+	}
+
+	MockingWitch: {
+		Arrives: Uma gargalhada estridente ecoa pelo céu noturno...
+		Found: A bruxa vai embora rindo da sua cara... Missão secreta desbloqueada: Ela Está Zombando de Você!
+		GotAway: A bruxa escapou de novo. Ela volta em 3 noites.
+		Slain: A bruxa despenca do céu! Missão secreta concluída: Ela Está Zombando de Você!
+		OutThere: Ela está voando agora mesmo!
+		Tonight: Ela voa esta noite
+		NextNight: Ela volta a voar na próxima noite
+		InNights: Ela volta a voar em {0} noites
+	}
+
 	RatThief: {
 		Unlocked: "{0} leu o Bilhete do Rato. Missão secreta desbloqueada: Saque Roubado!"
 		Done: O rato ladrão foi pego! Missão secreta concluída: Saque Roubado.
 		RatKing: Em algum lugar lá embaixo, o Rei Rato ouviu falar de você...
 		Stole: O rato ladrão fugiu com {0}!
+		StashBack: O tesouro do Rei Rato se espalha pelo chão: tudo o que o rato ladrão levou de você está aqui!
+	}
+
+	TheKing: {
+		Night: Está acontecendo agora!
+		Finale: O Rei Rato está vindo!
+		Locked: Derrote um chefe mecânico primeiro
+		Waiting: Qualquer noite dessas...
 	}
 
 	Wanted: {
@@ -2496,6 +2827,10 @@ Secrets: {
 }
 
 Emotes.FriendoboEmote.Command: ghedalari
+Emotes.BrokerEmote.Command: corretor
+Emotes.StonksEmote.Command: lucros
+Emotes.SilverBulletEmote.Command: balaprata
+Emotes.FullMoonEmote.Command: luacheia
 
 Prefixes: {
 	SteamCostLine: "{0}% de custo de vapor"
@@ -2580,6 +2915,7 @@ Research: {
 	Researched: Pesquisado
 	Discovered: Descoberto
 	QuestCompleted: Concluída!
+	QuestFailed: Fracassada para sempre
 	SecretDiscovered: Segredo descoberto: {0}
 	Cost: Custa {0} ponto(s) de conhecimento (você tem {1})
 	Requires: Pesquise {0} antes
@@ -2652,6 +2988,11 @@ Research: {
 		BastStatue: "{0} {$ItemName.CatBast}"
 		PeaceCandle: "{0} {$ItemName.PeaceCandle}"
 		WaterCandle: "{0} {$ItemName.WaterCandle}"
+		MeteoriteBars: "{0} {$ItemName.MeteoriteBar}"
+		Wire: "{0} {$ItemName.Wire}"
+		HellstoneBars: "{0} {$ItemName.HellstoneBar}"
+		EnchantedCogs: "{0} Engrenagens Encantadas"
+		SolarTabletFragments: "{0} {$ItemName.LunarTabletFragment}"
 	}
 
 	Nodes: {
@@ -2693,6 +3034,23 @@ Research: {
 		CulturalTreasure: {
 			DisplayName: Tesouro Cultural
 			Description: O Último Ghedalari falou de ouro enterrado em pedra distante. Encontre o minério e leve-o até ele.
+		}
+
+		WellPreserved: {
+			DisplayName: Bem Preservado
+			Description: Ele brilha para você, deve haver um jeito de quebrá-lo.
+		}
+		UmbuzeiroSagrado: {
+			DisplayName: Umbuzeiro Sagrado
+			Description: Um umbuzeiro segura o avanço do mal. Seu oco tem espaço para um pó purificador e quatro frutas diferentes.
+		}
+		GluttonousSnail: {
+			DisplayName: Caracol Guloso
+			Description: Debaixo da selva, num jardim que ele comeu inteiro, um caracol de costas de cristal quer 20 de cada uma das sete ervas do mundo. Destrua o jardim dele, e ele vai embora para sempre.
+		}
+		ShesMockingYou: {
+			DisplayName: Ela Está Zombando de Você!
+			Description: A cada três noites uma bruxa passa voando, jogando abóboras e rindo de você. Mate-a antes que ela escape.
 		}
 
 		GhedalariMaskShiny: {
@@ -2830,6 +3188,11 @@ Research: {
 			Description: Um rato roubou seu saque! Talvez você consiga atraí-lo e pegá-lo
 		}
 
+		TheKing: {
+			DisplayName: O Rei
+			Description: O rato ladrão trabalhava para alguém. Em alguma noite depois que um chefe mecânico cair, a Febre do Rato vai começar: vença-a antes do amanhecer e o próprio Rei Rato virá.
+		}
+
 		MakeAWish: {
 			DisplayName: Faça um Pedido
 			Description: Ofereça suas riquezas.
@@ -2850,9 +3213,9 @@ Research: {
 			Description: Libera receitas que transformam minérios e gemas em materiais do nível seguinte
 		}
 
-		SteamDash: {
-			DisplayName: Investida a Vapor
-			Description: Aumenta levemente o vapor máximo e libera uma investida gratuita na direção do cursor, com breve imunidade a inimigos e projéteis (recarga de 5 segundos). Use a tecla da Investida a Vapor ou toque duas vezes para a esquerda ou para a direita.
+		Parry: {
+			DisplayName: Aparar
+			Description: Aumenta levemente o vapor máximo e ensina você a aparar. Aperte a tecla de Aparar para erguer a guarda por 0,33 segundo: o primeiro golpe não causa dano, o tempo desacelera por um instante e nada pode ferir você por 0,5 segundo. Você não pode atacar com a guarda erguida. Recarrega em 30 segundos
 		}
 
 		StopRightThere: {
@@ -3213,6 +3576,10 @@ Research: {
 			DisplayName: Livre Mercado
 			Description: Melhora moderadamente os preços de compra e venda nas lojas
 		}
+		WerewolfOfWallstreet: {
+			DisplayName: Lobisomem de Wall Street
+			Description: Um lobisomem de terno, o Corretor, se muda para uma casa livre. Invista qualquer quantia com ele, e a cada 3 dias ele deposita 10% dela no seu cofrinho. Sacar tudo devolve 90%.
+		}
 
 		RestInPeace: {
 			DisplayName: Descanse em Paz
@@ -3242,6 +3609,41 @@ Research: {
 		TheCogWays: {
 			DisplayName: O Caminho das Engrenagens
 			Description: Aumenta um pouco o dano de armas e projéteis de engrenagem. Engrenagens soltas ricocheteiam mais uma vez antes de quebrar.
+		}
+
+		MechactusExtendedDuration: {
+			DisplayName: Duração Estendida
+			Description: O mecha dura 10 segundos a mais. Os espinhos dele causam 1 de dano a mais
+		}
+
+		MechactusReinforcedPlates: {
+			DisplayName: Placas Reforçadas
+			Description: O mecha ganha +25 de vida e +5 de armadura. Os espinhos dele causam 1 de dano a mais
+		}
+
+		MechactusFindTheirTarget: {
+			DisplayName: Como Eles Encontram o Alvo?
+			Description: A bomba nuclear de cacto do mecha persegue inimigos, causa 50% a mais de dano e tem uma explosão um pouco maior. Os espinhos dele causam 1 de dano a mais
+		}
+
+		MechactusPointy: {
+			DisplayName: Pontudo
+			Description: Os espinhos do mecha ganham 10 de penetração de armadura, e os que um estouro lança perseguem outro inimigo, ou voltam para o mesmo se ele estiver sozinho. Os espinhos dele causam 1 de dano a mais
+		}
+
+		MechactusUpgraded: {
+			DisplayName: Aprimorado
+			Description: O mecha ganha +25 de vida, +5 de armadura e o dobro do voo de foguete, e um novo ataque: um espinho pressurizado que causa 250 de dano e atravessa até 5 inimigos, uma vez a cada 5 segundos (defina a tecla em Controles). Os espinhos dele causam 1 de dano a mais
+		}
+
+		MechactusSpiked: {
+			DisplayName: Espinhoso
+			Description: 6 espinhos do mecha fazem um inimigo estourar, em vez de 7. Os estouros causam 20% a mais de dano, e cada um tira 1 segundo da recarga dos outros ataques do mecha. Os espinhos dele causam 1 de dano a mais
+		}
+
+		MechactusSelfDestruction: {
+			DisplayName: Autodestruição
+			Description: O mecha ganha +50 de vida e +10 de armadura. Quando o tempo ou a vida dele acaba, ele ejeta você e explode, causando 500 de dano em até 20 blocos. Defina a tecla em Controles para fazer isso quando quiser. Os espinhos dele causam 1 de dano a mais
 		}
 	}
 
@@ -3275,7 +3677,8 @@ Research: {
 		PiggyBank: Guardou moedas num cofrinho
 		Artifact: Encontrou um artefato: {0}
 		Driller: Derrotou um Perfurador
-		Coghawk: Derrotou um Falcão-Engrenagem
+		CrystalLizard: Derrotou um Lagarto de Cristal
+		Nymph: Derrotou uma ninfa
 		EliteBronze: Derrotou um Elite de Bronze
 		EliteSilver: Derrotou um Elite de Prata
 		EliteGold: Derrotou um Elite de Ouro
@@ -3353,6 +3756,7 @@ Artifacts: {
 	CarryGhedalarGoldBar: Carregue ou equipe a Barra de Ouro Ancestral de Ghedalar para aprimorá-la
 	Tag: Artefato: um por mundo
 	OneAccessory: Só um acessório artefato pode ser usado por vez
+	AnySet: Completa qualquer conjunto de armadura como a peça da própria classe, a menos que o conjunto seja só de outras classes
 	CantDrop: Artefatos não podem ser largados, jogados no lixo nem vendidos: use um baú para passá-los adiante
 	Found: Encontrado
 	DuplicateVanished: "{0} se desfez em pó — este mundo já possui um exemplar."
@@ -3378,6 +3782,55 @@ Artifacts: {
 			O coração de flor de cacto de um colosso de guerra que caiu do céu.
 			Ele ainda se lembra de como ser um Mechactus.
 			'''
+		ArtifactAmberHammer:
+			'''
+			Uma marreta de guerra cuja cabeça é um bloco de âmbar antigo.
+			A fera selada lá dentro esperou muito tempo para golpear de novo.
+			'''
+		ArtifactElderWand:
+			'''
+			Uma varinha nodosa de sabugueiro, bem mais velha que a bruxa que voava com ela.
+			Ela não conhece lealdade: serve a quem derrota seu último dono.
+			'''
+		ArtifactTheShitgun:
+			'''
+			O cano duplo do próprio Rei Rato: caveira de ouro, coronha enfaixada e um cheiro que nunca sai.
+			Usa balas comuns. Ninguém descobriu o que ela faz com elas, e ninguém perguntou duas vezes.
+			'''
+		ArtifactRhinoHelmet:
+			'''
+			O elmo do próprio Bezorro, a única coisa que restou dele quando todo o resto voltou à luz das ruínas.
+			Um guerreiro o fez para combinar com qualquer armadura que viesse a vestir. Ainda combina.
+			'''
+		ArtifactEternalFruit:
+			'''
+			Uma fruta com uma mordida, sempre a mesma mordida, sempre um pouco menor.
+			O caracol tentou terminá-la por cem anos. Ele diz que foi o melhor século da sua vida.
+			'''
+	}
+}
+
+Town: {
+	Broker: {
+		InvestButton: Investimentos
+		WithdrawButton: Sacar
+		Title: Fundo do Corretor
+		Invested: Investido: {0}
+		Dividend: Rende {0} (10%) no seu cofrinho a cada 3 dias
+		NoFund: Coloque moedas no espaço para investi-las
+		NextDividend: Próximo pagamento em {0}d {1}h
+		Waiting: Esperando espaço no seu cofrinho: {0}
+		SlotTip:
+			'''
+			Coloque moedas aqui para investi-las (ou clique com Shift nas moedas do inventário)
+			A cada 3 dias 10% do fundo vai para o seu cofrinho. Sacar devolve 90%.
+			'''
+		Deposited: Investido: {0}.
+		Paid: O Corretor depositou {0} no seu cofrinho.
+		WithdrawNothing: Você não tem nada investido comigo.
+		WithdrawConfirm: Sacar tudo ({0})? Depois da minha taxa de 10% você recebe {1}. Aperte Sacar de novo para confirmar.
+		WithdrawnBank: Feito. {0} está no seu cofrinho.
+		WithdrawnInventory: Feito. Seu cofrinho estava cheio, então aqui está {0} em dinheiro.
 	}
 }
 
@@ -3412,6 +3865,8 @@ BossChecklistIntegration: {
 	Mechactus.MaskedName: ???
 	Bezorro.MaskedName: ???
 	Fungimancer.MaskedName: ???
+	RatFever.MaskedName: ???
+	RatKing.MaskedName: ???
 	SecretQuest: Bloqueado por uma missão secreta.
 	TrashTr0m.SpawnInfo: Tente abrir o baú trancado do Ferro-Velho ou use uma Isca de Sucata no bioma.
 	MechArmy.SpawnInfo: A invasão pode começar ao amanhecer após a derrota de Trash-Tr0m, quando um jogador já tiver usado pelo menos cinco Cristais de Vida.

@@ -12,9 +12,9 @@ namespace Cogpunk.Content.Secrets
 	/// </summary>
 	public static class GhedalariScript
 	{
-		public enum Word : byte { Dot, Rod, Arrow, Lake, Bee, Ghedalari, One, Many, Not, You, Eat, Happy, Gold, Stone, Sleep, Sun }
+		public enum Word : byte { Dot, Rod, Arrow, Lake, Bee, Ghedalari, One, Many, Not, You, Eat, Happy, Gold, Stone, Sleep, Sun, Worm }
 
-		public const int WordCount = 16;
+		public const int WordCount = 17;
 		public const int CellW = 18, CellH = 22, StrideX = 20, StrideY = 24;   // game px in GhedalariGlyphs.png
 		public const int SigilW = 14, SigilH = 18, SigilStride = 16;            // FundamentalRunes.png
 		public const string Sheet = "Cogpunk/Content/Secrets/GhedalariGlyphs";
@@ -25,7 +25,7 @@ namespace Cogpunk.Content.Secrets
 			new[] { Word.Rod, Word.Arrow, Word.Lake, Word.Bee },
 			new[] { Word.Stone, Word.Sleep },                              // the ruins' stone: to come
 			new[] { Word.Stone, Word.Sleep },                              // the fourth stone: to come
-			new[] { Word.Happy, Word.One, Word.Arrow, Word.Stone },        // the grotto's (0.28.0): a happy one (a pet) to the stone
+			new[] { Word.One, Word.Worm, Word.Arrow, Word.Stone },         // the grotto's (0.61.0): one (truffle) worm to the stone
 		};
 
 		/// <summary>The research node that translates stone <paramref name="stone"/> (its sigil in the Mystery of the Past).</summary>

@@ -23,7 +23,8 @@ namespace Cogpunk.Content.Artifacts
 	public sealed class ArtifactSystem : ModSystem
 	{
 		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one; a new one goes at the end).</summary>
-		public static readonly string[] Names = { "JadeCursedGlaives", "StarOfHonor", "JadeCoin", "MechactusCore", "AncientGhedalarGoldBar" };
+		public static readonly string[] Names = { "JadeCursedGlaives", "StarOfHonor", "JadeCoin", "MechactusCore", "AncientGhedalarGoldBar", "AmberHammer",
+			"MudaDoUmbuzeiro", "ElderWand", "TheShitgun", "RhinoHelmet", "EternalFruit" };
 
 		private static int[] flags = Array.Empty<int>();
 		private static int[] types = Array.Empty<int>();
@@ -698,6 +699,11 @@ namespace Cogpunk.Content.Artifacts
 			tooltips.Insert(at >= 0 ? at + 1 : 0, tag);
 			if (item.accessory) {
 				tooltips.Add(new TooltipLine(Mod, "ArtifactOneWorn", Language.GetTextValue("Mods.Cogpunk.Artifacts.OneAccessory")) {
+					OverrideColor = new Color(190, 190, 200),
+				});
+			}
+			if (item.ModItem is IArtifactArmor) {
+				tooltips.Add(new TooltipLine(Mod, "ArtifactAnySet", Language.GetTextValue("Mods.Cogpunk.Artifacts.AnySet")) {
 					OverrideColor = new Color(190, 190, 200),
 				});
 			}

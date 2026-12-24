@@ -65,9 +65,10 @@ namespace Cogpunk.Core.Visuals
 		/// rectangle). Placement and clipping are the same as <see cref="DrawCell"/>: the origin lands on <paramref
 		/// name="anchor"/>, nothing is drawn more than <see cref="GroundOverlap"/> below it, <paramref name="buried"/>
 		/// px more are cut off while the sprite sinks, and it mirrors around the origin when <paramref name="flip"/>.
+		/// <paramref name="whole"/>: nothing is cut off under the origin (a part whose origin is a joint).
 		/// </summary>
 		public static void DrawFrame(SpriteBatch spriteBatch, Asset<Texture2D>[] pages, short[] table, int frame, Vector2 anchor,
-			int buried, Color color, bool flip, float scale = 1f) {
+			int buried, Color color, bool flip, float scale = 1f, int sink = 0, bool whole = false) {
 			int i = frame * FrameFields;
 			if (pages == null || table == null || frame < 0 || i + FrameFields > table.Length) {
 				return;
@@ -76,7 +77,7 @@ namespace Cogpunk.Core.Visuals
 			if (page < 0 || page >= pages.Length || width <= 0 || height <= 0 || pages[page]?.IsLoaded != true) {
 				return;
 			}
-			int visible = Math.Min(height, originY + GroundOverlap - buried);
+			int visible = whole ? height : Math.Min(height, originY + GroundOverlap - buried - sink);   // sink: as DrawCell's
 			if (visible <= 0) {
 				return;
 			}
@@ -125,17 +126,17 @@ namespace Cogpunk.Core.Visuals
 		/// </summary>
 		public static void DrawWalker(SpriteBatch spriteBatch, Texture2D far, Texture2D middle, Texture2D near, int frame, int cellWidth,
 			int cellHeight, int padding, int originX, int originY, Vector2 anchor, Color light, bool flip, float maxShift, float scale = 1f,
-			int columns = 1, int buried = 0) {
+			int columns = 1, int buried = 0, int sink = 0) {
 			Vector2 farShift = new(Shift(anchor, Far, maxShift).X, 0f);
 			Vector2 nearShift = new(Shift(anchor, Near, maxShift).X, 0f);
 			if (far != null) {
-				DrawCell(spriteBatch, far, frame, columns, cellWidth, cellHeight, padding, originX, originY, anchor + farShift, buried, Tint(light, Far), flip, scale);
+				DrawCell(spriteBatch, far, frame, columns, cellWidth, cellHeight, padding, originX, originY, anchor + farShift, buried, Tint(light, Far), flip, scale, sink);
 			}
 			if (middle != null) {
-				DrawCell(spriteBatch, middle, frame, columns, cellWidth, cellHeight, padding, originX, originY, anchor, buried, light, flip, scale);
+				DrawCell(spriteBatch, middle, frame, columns, cellWidth, cellHeight, padding, originX, originY, anchor, buried, light, flip, scale, sink);
 			}
 			if (near != null) {
-				DrawCell(spriteBatch, near, frame, columns, cellWidth, cellHeight, padding, originX, originY, anchor + nearShift, buried, light, flip, scale);
+				DrawCell(spriteBatch, near, frame, columns, cellWidth, cellHeight, padding, originX, originY, anchor + nearShift, buried, light, flip, scale, sink);
 			}
 		}
 
@@ -145,13 +146,17 @@ namespace Cogpunk.Core.Visuals
 		/// origin are never drawn past <see cref="GroundOverlap"/> (the ground line: planted parts sink one art pixel into
 		/// the ground and no further), and <paramref name="buried"/> px more are cut off the bottom while the sprite sinks
 		/// below it (emerging / burrowing). Mirrors around the origin when <paramref name="flip"/>.
+		/// <para><paramref name="sink"/>: px the caller lowered <paramref name="anchor"/> by so the frame's feet bite into the ground
+		/// (<see cref="GroundContact"/>); the cut-off stays on the true ground line, <see cref="GroundOverlap"/> under the unlowered
+		/// anchor.</para>
+		/// <para><paramref name="whole"/>: nothing is cut off under the origin (a frame off the ground, or a part whose origin is a joint).</para>
 		/// </summary>
 		public static void DrawCell(SpriteBatch spriteBatch, Texture2D texture, int frame, int columns, int cellWidth, int cellHeight,
-			int padding, int originX, int originY, Vector2 anchor, int buried, Color color, bool flip, float scale = 1f) {
+			int padding, int originX, int originY, Vector2 anchor, int buried, Color color, bool flip, float scale = 1f, int sink = 0, bool whole = false) {
 			if (texture == null || columns <= 0 || frame < 0) {
 				return;
 			}
-			int visible = Math.Min(cellHeight, originY + GroundOverlap - buried);
+			int visible = whole ? cellHeight : Math.Min(cellHeight, originY + GroundOverlap - buried - sink);
 			if (visible <= 0) {
 				return;
 			}

@@ -83,11 +83,25 @@ RAMP = {
     # Naga scale (2026-12-12, 0.37.0, the user's Naga reference): a dusky mauve-brown the palette lacked (plum is too dark and
     # purple, hide too orange, rogue too blue); plum-cool shadows warming to a rose-tan top.
     "nagascale": [(30, 16, 24), (48, 26, 36), (66, 38, 50), (84, 52, 62), (104, 66, 76), (124, 84, 90), (148, 106, 106)],
+    # 0.61.0: the Broker's fur, vanilla's Werewolf's own slate blue (user: "base game werewolf with a suitcase and suit and
+    # tie"; denim is purer blue), its highlight lifted a step for the muzzle and the ear rims
+    "wolf": [(15, 23, 53), (34, 42, 78), (51, 62, 101), (72, 91, 124), (98, 124, 150), (126, 152, 181), (178, 192, 210)],
     # 0.47.0: the Emperor Scorpion's glossy black chitin, a teal sheen in its light end (violet-black to sea-glass)
     "emperor": [(14, 12, 24), (20, 20, 34), (26, 30, 46), (32, 40, 56), (38, 52, 66), (46, 64, 76), (58, 82, 90), (78, 108, 112), (118, 150, 150), (178, 206, 200)],
     # Ghedalari mask (2026-12-17): amber metal and cyan spirit fire sampled from the user's two poses.
     "ghedalar_gold": [(53, 30, 15), (105, 61, 16), (158, 93, 10), (208, 134, 13), (250, 187, 45), (255, 228, 85)],
     "ghedalar_spirit": [(5, 25, 28), (5, 69, 75), (7, 117, 125), (4, 155, 157), (7, 249, 248)],
+    # Amber Hammer (2026-12-22, 0.62.0): the user's own design's colours (art/artifacts/amber_hammer/make_amber_hammer_art.py)
+    "amber": [(218, 58, 2), (247, 107, 32), (243, 132, 47), (243, 175, 47), (253, 192, 77), (255, 233, 126)],
+    "fossil": [(101, 61, 0), (121, 84, 27), (142, 107, 54), (204, 155, 81), (230, 199, 129), (251, 204, 131), (255, 219, 164)],
+    "fossil_gold": [(191, 133, 24), (220, 144, 0)],
+    "maul": [(15, 17, 29), (46, 48, 64), (59, 62, 86), (108, 99, 159), (154, 151, 175)],
+    # Umbuzeiro (2026-12-22, 0.63.0): the user's own Brazilian plum tree's colours (art/secrets/umbuzeiro/make_umbuzeiro_art.py)
+    "umbu_bark": [(50, 28, 21), (72, 44, 33), (91, 60, 45), (112, 78, 60), (135, 98, 77), (168, 127, 99), (212, 163, 119), (251, 201, 140)],
+    "umbu_gold": [(182, 104, 10), (192, 128, 48), (252, 208, 46), (250, 214, 116), (253, 240, 172)],
+    # Witch (2026-12-23, 0.66.0): the mocking witch's hat and cape (art/secrets/make_witch_art.py), a vivid violet the palette lacked:
+    # Rogue is grey, BezChitin blue, Amethyst magenta
+    "witch": [(22, 10, 36), (42, 20, 66), (66, 32, 102), (94, 50, 140), (126, 76, 176), (162, 112, 208), (206, 164, 236)],
 }
 WHITE = RAMP["steam"][3]
 COLOR_INDEX = {}

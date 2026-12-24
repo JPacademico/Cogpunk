@@ -21,7 +21,10 @@ namespace Cogpunk.Content.Bosses.Horacio
 	/// the eldritch cog god who turned the Ghedalar people into hostile machines.
 	/// <para><b>Summon</b>: read a <see cref="CultistFlyer"/> at night in Hardmode. The Last Ghedalari sells it
 	/// after Horacio's defeat. He leaves at dawn, kneeling as his flame goes out.</para>
-	/// <para><b>Intro</b>: the armour kneels dark, the soul catches in the hood and the breastplate, it rises and roars.</para>
+	/// <para><b>Intro</b> (0.62.0, user: "make horacio introduction animation faster and more smoother, also it should be different:
+	/// he should come running from a green portal"): a fel portal opens where he stands (<see cref="PortalOpen"/>), he runs out of it
+	/// at the reader, his fel silhouette fading into his colours as he leaves it, skids to a stop, gathers and roars; the portal
+	/// closes behind him. 136 ticks (2.3 s; the kneeling awakening before took 260).</para>
 	/// <para><b>Fight</b> (0.58.0 remake, the user's six attacks; <see cref="Horacio"/>.Fight): he always opens by summoning a
 	/// ghost cog (the cultists' worship cog, <see cref="HoracioGhostCog"/>) that spins up for 2 s, throws itself at a player,
 	/// bounces once and comes back to do it again for the whole fight; another joins it each time he loses 20% of his life.
@@ -58,9 +61,10 @@ namespace Cogpunk.Content.Bosses.Horacio
 		public const int ContactDamage = 104;
 		public const int GhostCogDamage = 100;                 // up to five at once, each throwing itself every ~4 s
 		public const int ShockwaveDamage = 96;
-		public const int GrabSlamDamage = 180;                 // "doing heavy damage": a punish above Queen Slime's smash
 		public const int FelOrbDamage = 130;
-		public const int DashPunchDamage = 150;                // "deal heavy damage"
+		public const int DashPunchDamage = 150;                // "deal heavy damage": his hardest normal hit
+		/// <summary>"doing heavy damage": a grab attack's (<see cref="GrabAttack"/>), 225 since 0.72.0 (180 before).</summary>
+		public static readonly int GrabSlamDamage = GrabAttack.Damage(DashPunchDamage);
 		public const int BurstCogDamage = 80;                  // six in a fan
 		public const int FlurryCogDamage = 64;                 // ten in a row (vanilla's immunity spaces the hits)
 		public const int FlurryFistDamage = 110;
@@ -118,14 +122,29 @@ namespace Cogpunk.Content.Bosses.Horacio
 		public const int FlurryFistW = 42, FlurryFistH = 36;
 
 		// --- the intro, leaving and the death ---
-		public const int IntroDark = 60, IntroSpark = 30, IntroLift = 30, IntroRising = 20, IntroUp = 20, IntroGather = 25, IntroRoar = 60,
-			IntroSettle = 15;
+		// the intro (0.62.0): the portal opens; the run out of it; the skid (brace, slide, plant); the rise, the gather, the swing up,
+		// the roar and the settle (the frames R.Intro + 0..7 from the skid on; the run is the run cycle)
+		public const int PortalOpen = 24, IntroRun = 34, SkidBrace = 4, SkidSlide = 6, SkidPlant = 5, IntroRise = 5, IntroGather = 8,
+			IntroSwing = 4, IntroRoar = 36, IntroSettle = 10;
+		public const int EmergeTicks = 14;                     // his fel silhouette fades into his colours as he steps out
+		public const int PortalCloseAt = PortalOpen + 26, PortalCloseTicks = 18;     // once he is clear of it (~110 px out)
+		public const float EmergeSpeed = 0.55f;                // of his run speed as he leaves the portal (he is at full speed after 8 ticks)
 		public const int LeaveTicks = 80;
-		public const int DeathStagger = 20, DeathReel = 20, DeathKnee = 24, DeathSlump = 30, DeathOut = 30, DeathFall1 = 12, DeathFall2 = 12;
-		public const int DeathHeap = 92;
+		// 0.61.1 (user: "horacio death animation needs to be a bit faster"): the collapse takes 110 ticks (was 148) and the soul's
+		// rise 80 (was 92): 190 in all (3.2 s, was 4)
+		public const int DeathStagger = 15, DeathReel = 15, DeathKnee = 18, DeathSlump = 22, DeathOut = 22, DeathFall1 = 9, DeathFall2 = 9;
+		public const int DeathHeap = 80;
+		/// <summary>0.61.0 (user: "add more frames to horacio death animation so it is more seamless"): the death's 18 frames split
+		/// those key timings, so the camera, the soul and the glow keep their ticks: the recoil and the ease into the reel; the
+		/// knees' buckle and drop before the kneel; the sag; the guttering flame; the tip, topple and tumble of the fall; the
+		/// heap's landing and its armour settling.</summary>
+		public const int DeathRecoil = 5, DeathReelIn = 5, DeathBuckle = 7, DeathDrop = 4, DeathSag = 8, DeathGutter = 8;
+		public const int DeathTip = 6, DeathTopple = 5, DeathTumble = 4, DeathLand = 5, DeathSettle = 6;
 
-		public static int IntroTicks => IntroDark + IntroSpark + IntroLift + IntroRising + IntroUp + IntroGather + IntroRoar + IntroSettle;
-		public static int IntroRoarTick => IntroDark + IntroSpark + IntroLift + IntroRising + IntroUp + IntroGather;
+		public static int IntroSkidStart => PortalOpen + IntroRun;
+		public static int IntroSkidTicks => SkidBrace + SkidSlide + SkidPlant;
+		public static int IntroRoarTick => IntroSkidStart + IntroSkidTicks + IntroRise + IntroGather + IntroSwing;
+		public static int IntroTicks => IntroRoarTick + IntroRoar + IntroSettle;
 		public static int DeathTicks => DeathStagger + DeathReel + DeathKnee + DeathSlump + DeathOut + DeathFall1 + DeathFall2 + DeathHeap;
 		public static int DeathHeapTick => DeathTicks - DeathHeap;
 
@@ -139,6 +158,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 		private byte grabbedAt;
 		private int shield;
 		private Vector2 leapLanding;
+		private Vector2 portalAt;                                    // the intro's portal: its bottom middle (where he spawned)
 		private Vector2 dashDirection = Vector2.UnitX;
 		private bool playerScaled;
 
@@ -242,6 +262,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 			NPC.dontTakeDamage = true;
 			Player t = TargetPlayer;
 			NPC.direction = NPC.spriteDirection = t != null && t.Center.X > NPC.Center.X ? 1 : -1;
+			portalAt = NPC.Bottom;
 			NPC.netUpdate = true;
 		}
 
@@ -257,6 +278,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 			writer.Write(shield);
 			writer.WriteVector2(leapLanding);
 			writer.WriteVector2(dashDirection);
+			writer.WriteVector2(portalAt);
 		}
 
 		public override void ReceiveExtraAI(BinaryReader reader) {
@@ -270,6 +292,8 @@ namespace Cogpunk.Content.Bosses.Horacio
 			Vector2 landing = reader.ReadVector2();
 			leapLanding = MathSafety.IsFinite(landing) ? landing : NPC.Bottom;
 			dashDirection = reader.ReadVector2().SafeNormalize(new Vector2(NPC.direction < 0 ? -1f : 1f, 0f));
+			Vector2 portal = reader.ReadVector2();
+			portalAt = MathSafety.IsFinite(portal) ? portal : NPC.Bottom;
 			if (grabbed != NoGrab && grabbed >= Main.maxPlayers) {
 				grabbed = NoGrab;
 			}
@@ -410,7 +434,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 
 		// --- his boss bar: hidden while he kneels dark in the intro; his shield over his life ---
 
-		bool IBossBarInfo.HideBossBar => CurrentPhase == Phase.Intro && Timer < IntroDark + IntroSpark;
+		bool IBossBarInfo.HideBossBar => CurrentPhase == Phase.Intro && Timer < PortalOpen;
 
 		bool IBossBarInfo.TryGetBossBarShield(out float value, out float max) {
 			value = shield;
@@ -426,6 +450,9 @@ namespace Cogpunk.Content.Bosses.Horacio
 		}
 
 		protected override bool PauseAutoTargeting => CurrentPhase is Phase.Intro or Phase.Leap or Phase.DashPunch or Phase.Leave;
+
+		/// <summary>His grab attack: from the catch in the air to the end of the slam.</summary>
+		public override bool Grabbing => CurrentPhase == Phase.Leap && (grabbed != NoGrab || (int)Step == 2);
 
 		protected override void UpdateBoss() {
 			HoracioSystem.Track(NPC.whoAmI);

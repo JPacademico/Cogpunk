@@ -16,10 +16,14 @@ namespace Cogpunk.Content.Elites
 	/// <summary>Spawned to escort a quest elite (the Wanted Bandit's two outlaws, 0.16.0): never rolls a rank of its own.</summary>
 	public sealed class EliteEscortSource(NPC leader) : EntitySource_Parent(leader);
 
-	internal sealed class EliteSplitSource(NPC parent, EliteTier tier) : EntitySource_Parent(parent)
+	/// <summary>Spawned with exactly this rank, whatever the luck of the roll (the Rat King's bronze court and his silver chariots, 0.68.0; the
+	/// halves of a Split elite). <see cref="EliteTier.None"/>: never an elite.</summary>
+	public class EliteRankSource(NPC leader, EliteTier tier) : EntitySource_Parent(leader)
 	{
-		internal EliteTier Tier { get; } = tier;
+		public EliteTier Tier { get; } = tier;
 	}
+
+	internal sealed class EliteSplitSource(NPC parent, EliteTier tier) : EliteRankSource(parent, tier);
 
 	internal static class EliteSummons
 	{

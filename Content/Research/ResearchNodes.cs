@@ -100,6 +100,9 @@ namespace Cogpunk.Content.Research
 		/// node shows a green check and its tooltip says so; null: not a quest.
 		/// </summary>
 		public Func<bool> Completed { get; init; }
+		/// <summary>A secret quest that can never be finished in this world any more (0.74.0, the Gluttonous Snail's): its icon dims under a
+		/// red cross and its tooltip says so; null: it can't fail.</summary>
+		public Func<bool> Failed { get; init; }
 		/// <summary>A line its tooltip shows once it is had (a quest's progress: "Last seen at: ..."); null or an empty string: none.</summary>
 		public Func<Player, string> StatusText { get; init; }
 		public bool IsArtifactRecord => Record && Tab == ResearchNodes.ArtifactsTab;
@@ -138,6 +141,7 @@ namespace Cogpunk.Content.Research
 			CanOpener = "CanOpener",
 			Sparkling = "Sparkling", BetterSparks = "BetterSparks", InducedCombustion = "InducedCombustion",
 			Consumerism = "Consumerism", RealEstateSpeculation = "RealEstateSpeculation", FreeMarket = "FreeMarket",
+			WerewolfOfWallstreet = "WerewolfOfWallstreet",
 			RestInPeace = "RestInPeace", ThatsPunk = "ThatsPunk";
 		public const string Superhot = "Superhot", Frontliner = "Frontliner", Backliner = "Backliner", LooseWires = "LooseWires";
 		// 0.41.0 (user, 2026-12-15): the third path of the Mechanist's fork ("add a new node to the mechanist bifurcation (the
@@ -145,12 +149,19 @@ namespace Cogpunk.Content.Research
 		// live in Mechanist.Summons (BuilderPlayer, MechanistSummons, BuilderTag, BuilderMinionSlots)
 		public const string Builder = "Builder";
 		public const int MechanistPathBars = 10;             // each path's 10 Demonite or Crimtane Bars (no longer doubled: the others seal)
-		public const string SteamDash = "SteamDash";
+		/// <summary>0.71.0 (user, 2026-12-24): "make so instead of the steam dash the yeager node should unlock a parry mechanic"; saved as
+		/// "SteamDash" until then (<see cref="ResearchPlayer.LoadData"/> renames it).</summary>
+		public const string Parry = "Parry";
 		public const string StopRightThere = "StopRightThere";
 		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const string EliteSlayer = "EliteSlayer";
 		public const string TheCogWays = "TheCogWays";
 		public const string CulturalTreasure = "CulturalTreasure", TarTyrantQuest = "TarTyrantQuest";
+		public const string WellPreserved = "WellPreserved";
+		// 0.63.0: the pre-Hardmode secret quest "Umbuzeiro Sagrado" (Secrets.Umbuzeiro)
+		public const string UmbuzeiroSagrado = "UmbuzeiroSagrado";
+		// 0.66.0: the secret quest "Shes Mocking You!" (Secrets.Witch)
+		public const string ShesMockingYou = "ShesMockingYou";
 		public const string TrioParadaDura = "TrioParadaDura";
 		// 0.38.0: the second Wanted quest (Secrets.Wanted.EmperorScorpionQuest) and the node its end reveals (DosePoison)
 		public const string WantedEmperorScorpion = "WantedEmperorScorpion", TheDoseMakesThePoison = "TheDoseMakesThePoison";
@@ -158,8 +169,10 @@ namespace Cogpunk.Content.Research
 		public const string WantedDeadManWalking = "WantedDeadManWalking", YouAreDeadLiterally = "YouAreDeadLiterally";
 		public const int UndeadCritBonus = 5;
 		public const int TheDoseMakesThePoisonCost = 2;        // "costs 2 knowledge points"
-		// 0.29.0: the first secret quest chain, part one (Secrets.RatThief.RatQuestSystem); part two, The Rat King, comes later
-		public const string LootStolen = "LootStolen";
+		// 0.29.0: the first secret quest chain, part one (Secrets.RatThief.RatQuestSystem); part two, The King, since 0.67.0
+		// (Secrets.RatFever.RatFeverInvasion)
+		public const string LootStolen = "LootStolen", TheKing = "TheKing";
+		public const string GluttonousSnail = "GluttonousSnail";   // 0.73.0 (Secrets.GrottoGarden.GluttonousSnailSystem)
 		public const string Manamaxxing = "Manamaxxing";
 		public const string GoldenHour = "GoldenHour";
 		// Usurper (ResearchUsurper): periodically releases a bee in combat after the Queen Bee
@@ -199,6 +212,25 @@ namespace Cogpunk.Content.Research
 		public const string Buffet = "Buffet";
 		public const int BuffetCost = 3;                       // "it should cost 3 research points"
 		public const int Jademancy1Jade = 10, GreenTargetJade = 20, Jademancy2Jade = 20, Jademancy2Bones = 25;
+		// 0.65.0 (user, 2026-12-23): the Mechactus Core's chain. Only the mech gets any of it (Bosses.Mechactus.Form.MechactusCoreChain:
+		// "all the core node effects should be aplyed to the transformation and are not for the player to keep"). The effects' numbers
+		// are the user's; the item amounts are mine, and 3b, which was given no cost, takes 3a's.
+		public const string CoreDuration = "MechactusExtendedDuration", CorePlates = "MechactusReinforcedPlates",
+			CoreHoming = "MechactusFindTheirTarget", CorePointy = "MechactusPointy", CoreUpgraded = "MechactusUpgraded",
+			CoreSpiked = "MechactusSpiked", CoreSelfDestruct = "MechactusSelfDestruction";
+		public const int CoreSpikeDamagePerNode = 1;           // "every unlocked node on this artifact chain should increase spike damage by +1"
+		public const int CoreDurationSeconds = 10, CoreDurationMeteorite = 10;
+		public const int CorePlatesLife = 25, CorePlatesArmor = 5, CorePlatesBones = 15;
+		public const int CoreForkWire = 15, CoreForkHellstone = 10;
+		public const int CoreHomingNukeDamage = 90;            // "+50% damage" on the missile's 60
+		public const float CoreHomingNukeRadiusTiles = 5.5f;   // "slightly bigger explosion area" (4.5 before)
+		public const int CorePointyArmorPen = 10;
+		public const int CoreUpgradedLife = 25, CoreUpgradedArmor = 5, CoreUpgradedWire = 20, CoreUpgradedCogs = 10;
+		public const int CoreUpgradedRocketTime = 7;           // "extends rocket flying time": twice the Lightning Boots'
+		public const int CoreSpikedNeedles = 6, CoreSpikedSouls = 10;
+		public const double CoreSpikedBurst = 1.2;             // "increased burst damage is only 20% instead of 50%" (0.65.1)
+		public const int CoreSpikedCooldownTicks = 60;         // "every burst reduces cooldown for the other attacks by 1 second"
+		public const int CoreSelfDestructLife = 50, CoreSelfDestructArmor = 10, CoreSelfDestructWire = 30, CoreSelfDestructFragments = 10;
 		public const float GreenTargetBonus = 0.50f;           // "jade summons deal 50% more damage to petrified enemies"
 		public const int ManamaxxingMana = 200;               // "reveals after the player reaches 200 max mana"
 		public const int ManamaxxingBonus = 20;               // "increase the mana restored by mana potions in 20"
@@ -662,13 +694,14 @@ namespace Cogpunk.Content.Research
 				Requires = new[] { MineAndCraft }, Links = new[] { MineAndCraft },
 			});
 			Add(new ResearchNode {
-				Name = SteamDash, Branch = ResearchBranch.Skill, Column = 1, Row = -1,
-				IconTexture = "Cogpunk/Content/MechArmy/Items/CogpunkerManual", Reveal = static _ => ResearchWorld.SteamDashAvailable,
+				Name = Parry, Branch = ResearchBranch.Skill, Column = 1, Row = -1,
+				IconTexture = "Cogpunk/Content/MechArmy/Items/CogpunkerManual", Reveal = static _ => ResearchWorld.JaegerDefeated,
 				Items = new[] {
 					new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedCog>(), 20, "RustedCogs"),
 					new ResearchItemCost(static item => item.type == ModContent.ItemType<Scrap.Items.RustedMetal>(), 5, "RustedMetal"),
 				},
-				Passive = static p => p.GetModPlayer<Mechanist.SteamPlayer>().SteamMaxInnate += Mechanist.SteamDashPlayer.SkillSteamMax,
+				Passive = static p => p.GetModPlayer<Mechanist.SteamPlayer>().SteamMaxInnate += Mechanist.Parry.ParryNumbers.NodeSteam,
+				StatusText = static _ => Mechanist.Parry.ParrySystem.KeyHint(),
 			});
 			Add(new ResearchNode {
 				Name = StopRightThere, Branch = ResearchBranch.Utility, Column = 1, Row = 4, IconItem = ItemID.Sunflower,
@@ -814,6 +847,65 @@ namespace Cogpunk.Content.Research
 				Reveal = static p => p.GetModPlayer<ResearchPlayer>().ReforgeCount >= ArmorReforges,
 				TeaserProgress = static p => ReforgeProgress(p, ArmorReforges),
 			});
+			// 0.61.0, appended (an index is a sync bit): the economy chain's fourth node, after Free Market (user: "add a new node to the
+			// economic node chain after free market called "werewolf of wallstreet" that should cost 1 paltinum coin and unlocks a new
+			// town NPC"): the Broker may move in once anyone in the world has it (ResearchWorld.BrokerInvited).
+			Add(new ResearchNode {
+				Name = WerewolfOfWallstreet, Branch = ResearchBranch.Economics, Column = 6, Row = 3, Coins = Item.buyPrice(platinum: 1),
+				IconTexture = "Cogpunk/Content/Town/Broker_Head",
+				Requires = new[] { FreeMarket }, Links = new[] { FreeMarket },
+				Reveal = static p => p.GetModPlayer<ResearchPlayer>().UsedPiggyBank || p.GetModPlayer<ResearchPlayer>().Has(PassiveIncome),
+			});
+			// 0.62.0, appended (an index is a sync bit): the Hardmode secret quest "Well Preserved" (Secrets.WellPreserved), found with
+			// its Ancient Amber, done when the amber breaks; and the Amber Hammer's artifact record (its chain comes later: user, "i will
+			// give its artifact node chain on future updates")
+			Add(new ResearchNode {
+				Name = WellPreserved, Tab = SecretsTab, Column = 9, Row = 0, Record = true, Reveal = static _ => false,
+				IconTexture = "Cogpunk/Content/Secrets/WellPreserved/AncientAmberIcon",
+				Completed = static () => Secrets.WellPreserved.WellPreservedSystem.Done,
+			});
+			AddArtifactRecords(5, 6);
+			// 0.63.0, appended (an index is a sync bit): the pre-Hardmode secret quest "Umbuzeiro Sagrado" (Secrets.Umbuzeiro), found
+			// with its Brazilian plum tree, done when the tree's last socket fills. Its reward, the Muda do Umbuzeiro, is an artifact
+			// with no record node (user: "no artifact chain node"), so no AddArtifactRecords for it.
+			Add(new ResearchNode {
+				Name = UmbuzeiroSagrado, Tab = SecretsTab, Column = 10, Row = 0, Record = true, Reveal = static _ => false,
+				IconTexture = "Cogpunk/Content/Secrets/Umbuzeiro/UmbuzeiroIcon",
+				Completed = static () => Secrets.Umbuzeiro.UmbuzeiroSystem.Done,
+			});
+			AddMechactusCoreChain();                          // 0.65.0, appended (an index is a sync bit)
+			// 0.66.0, appended (an index is a sync bit): the secret quest "Shes Mocking You!" (Secrets.Witch), found when the witch first
+			// gets away, done when she is killed; it says when she flies next. And the Elder Wand's artifact record (its chain comes
+			// later: user, "i will give the Elder wand artifact chain on the future")
+			Add(new ResearchNode {
+				Name = ShesMockingYou, Tab = SecretsTab, Column = 11, Row = 0, Record = true, Reveal = static _ => false,
+				IconTexture = "Cogpunk/Content/Secrets/Witch/MockingWitchIcon",
+				Completed = static () => Secrets.Witch.MockingWitchSystem.Done,
+				StatusText = static _ => Secrets.Witch.MockingWitchSystem.StatusText,
+			});
+			AddArtifactRecords(7, 8);
+			// 0.67.0, appended (an index is a sync bit): "The King", the second and last step of the rat's quest (user: "add the final
+			// second step for the rat secret quest called "The king" it is completed once the player defeats the rat king at the end of a
+			// new invasion event called "rat fever""), under Loot Stolen: found once the thief is caught, done when the Rat King dies. And
+			// The Shitgun's artifact record
+			Add(new ResearchNode {
+				Name = TheKing, Tab = SecretsTab, Column = 3, Row = 1, Record = true, Reveal = static _ => false, Links = new[] { LootStolen },
+				IconTexture = "Cogpunk/Content/Secrets/RatFever/TheKingIcon",
+				Completed = static () => Secrets.RatFever.RatFeverInvasion.Won,
+				StatusText = static _ => Secrets.RatFever.RatFeverInvasion.StatusText,
+			});
+			AddArtifactRecords(8, 9);
+			// 0.73.0: the secret quest "Gluttonous Snail" (user: "add a new pre hardmode secret quest called "Gluttonous Snail" that is unlocked
+			// after a player finds and talks with the Magical Snail"): appended (an index is a sync bit). Then the Eternal Fruit's artifact
+			// record, and the Rhino Helmet's, whose lore was written in 0.70.0 and whose record was never added
+			Add(new ResearchNode {
+				Name = GluttonousSnail, Tab = SecretsTab, Column = 12, Row = 0, Record = true, Reveal = static _ => false,
+				IconTexture = "Cogpunk/Content/Secrets/GrottoGarden/GluttonousSnailIcon",
+				Completed = static () => Secrets.GrottoGarden.GluttonousSnailSystem.Done,
+				Failed = static () => Secrets.GrottoGarden.GluttonousSnailSystem.Failed,
+				StatusText = static _ => Secrets.GrottoGarden.GluttonousSnailSystem.StatusText,
+			});
+			AddArtifactRecords(9, 11);
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -1143,6 +1235,76 @@ namespace Cogpunk.Content.Research
 				ConditionText = static p => ForkText(p, GhedalariMaskPeacefull),
 			});
 		}
+
+		/// <summary>
+		/// The Mechactus Core's chain (0.65.0, user, 2026-12-23): Extended Duration, Reinforced Plates, the fork "How Do They Find
+		/// Their Target?" (3a) or "Pointy" (3b), Upgraded, Spiked, Self Destruction. Items only, no knowledge points: the user named
+		/// a material for each.
+		/// </summary>
+		private static void AddMechactusCoreChain() {
+			int core = ModContent.ItemType<Bosses.Mechactus.Items.MechactusCore>();
+			string record = ArtifactNode(nameof(Bosses.Mechactus.Items.MechactusCore));
+			Add(new ResearchNode {
+				Name = CoreDuration, Tab = ArtifactsTab, ArtifactItemType = core, Column = 0, Row = 1, IconItem = ItemID.Stopwatch,
+				Requires = new[] { record }, Links = new[] { record },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.MeteoriteBar, CoreDurationMeteorite, "MeteoriteBars") },
+			});
+			Add(new ResearchNode {
+				Name = CorePlates, Tab = ArtifactsTab, ArtifactItemType = core, Column = 0, Row = 2, IconItem = ItemID.TitaniumBreastplate,
+				Requires = new[] { CoreDuration }, Links = new[] { CoreDuration },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ItemID.Bone, CorePlatesBones, "Bones"),
+					new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal"),
+				},
+			});
+			ResearchItemCost[] forkCost = {
+				WireCost(CoreForkWire), new(static item => item.type == ItemID.HellstoneBar, CoreForkHellstone, "HellstoneBars"),
+			};
+			Add(new ResearchNode {
+				Name = CoreHoming, Tab = ArtifactsTab, ArtifactItemType = core, Column = -1, Row = 3, IconItem = ItemID.MiniNukeI,
+				Requires = new[] { CorePlates }, Links = new[] { CorePlates }, Items = forkCost,
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(CorePointy),
+				ConditionText = static p => ForkText(p, CorePointy),
+			});
+			Add(new ResearchNode {
+				Name = CorePointy, Tab = ArtifactsTab, ArtifactItemType = core, Column = 1, Row = 3, IconItem = ItemID.Spike,
+				Requires = new[] { CorePlates }, Links = new[] { CorePlates }, Items = forkCost,
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(CoreHoming),
+				ConditionText = static p => ForkText(p, CoreHoming),
+			});
+			Add(new ResearchNode {
+				Name = CoreUpgraded, Tab = ArtifactsTab, ArtifactItemType = core, Column = 0, Row = 4, IconItem = ItemID.LightningBoots,
+				Links = new[] { CoreHoming, CorePointy },
+				Items = new[] {
+					WireCost(CoreUpgradedWire),
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<CogCultists.Items.EnchantedCog>(), CoreUpgradedCogs, "EnchantedCogs"),
+				},
+				Condition = static p => {
+					ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
+					return research.Has(CoreHoming) || research.Has(CorePointy);
+				},
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(CoreHoming).DisplayName.Value,
+					Get(CorePointy).DisplayName.Value),
+			});
+			Add(new ResearchNode {
+				Name = CoreSpiked, Tab = ArtifactsTab, ArtifactItemType = core, Column = 0, Row = 5, IconItem = ItemID.SpikyBall,
+				Requires = new[] { CoreUpgraded }, Links = new[] { CoreUpgraded },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ItemID.SoulofMight, CoreSpikedSouls, "SoulsOfMight"),
+					new ResearchItemCost(static item => item.type == ItemID.SoulofSight, CoreSpikedSouls, "SoulsOfSight"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = CoreSelfDestruct, Tab = ArtifactsTab, ArtifactItemType = core, Column = 0, Row = 6, IconItem = ItemID.Detonator,
+				Requires = new[] { CoreSpiked }, Links = new[] { CoreSpiked },
+				Items = new[] {
+					WireCost(CoreSelfDestructWire),
+					new ResearchItemCost(static item => item.type == ItemID.LunarTabletFragment, CoreSelfDestructFragments, "SolarTabletFragments"),
+				},
+			});
+		}
+
+		private static ResearchItemCost WireCost(int amount) => new(static item => item.type == ItemID.Wire, amount, "Wire");
 
 		/// <summary>The fork's line: a warning that researching this seals the other path, or, once the other was taken, that this one
 		/// is sealed.</summary>

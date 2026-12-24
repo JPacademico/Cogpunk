@@ -23,6 +23,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "scrap"))
 sys.path.insert(0, os.path.join(HERE, "..", "mechanist"))
 from make_scrap_art import Canvas as LCanvas, export as lexport  # noqa: E402
 import make_mechanist_art as mech  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "../templates"))
+import walkkit  # noqa: E402  (which leg, part and light every pixel of a walking player is)
 
 OUT = "Content/OldBrassTown/Items/"
 FW, FH = mech.FW, mech.FH
@@ -144,33 +146,8 @@ def back_shoulder_cell():
     return c
 
 
-def sleeve_limb(mask, pivot, glove_len=2.7):
-    """Linen frontier shirt sleeve with a tarnished-brass dealer's garter band and dark leather shooting glove."""
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    c = LCanvas(FW, FH)
-    if not pts:
-        return c
-    inside = set(pts)
-    dist = {p: math.hypot(p[0] - pivot[0], p[1] - pivot[1]) for p in pts}
-    far = max(dist.values())
-    for (x, y) in pts:
-        d = dist[(x, y)]
-        is_glove = d >= far - glove_len
-        is_garter = (not is_glove) and abs(d - far * 0.52) < 0.65
-        ramp = GLOVE if is_glove else (BRASS if is_garter else SHIRT)
-        edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        lit = (x - 1, y) not in inside or (x, y - 1) not in inside
-        dark = (x + 1, y) not in inside or (x, y + 1) not in inside
-        if edge and not (lit and not dark and ramp is SHIRT):
-            ch = ramp[0]
-        elif lit:
-            ch = ramp[3]
-        elif dark:
-            ch = ramp[1]
-        else:
-            ch = ramp[2]
-        c.set(x, y, ch)
-    return c
+ARMS = {"sleeve": ("j", "t", "s", "q"), "elbow": ("B", "F", "E", "D"), "fore": ("j", "t", "s", "q"), "hand": ("l", "n", "m", "m"),      # linen, a dealer's garter,
+        "farsleeve": ("j", "s", "q", "k"), "farelbow": ("B", "E", "D", "D"), "farfore": ("j", "q", "q", "k"), "farhand": ("l", "m", "m", "l")}   # a shooting glove
 
 
 def body_sheet():
@@ -185,8 +162,7 @@ def body_sheet():
             else:
                 cell = back_shoulder_cell()
         else:
-            side = "front" if (col == 7 or (col <= 6 and row in (0, 1))) else "back"
-            cell = sleeve_limb(mask, mech.ARM_PIVOT[side])
+            cell = walkkit.onto(LCanvas(FW, FH), walkkit.arm(col, row, ARMS))
         sheet.blit(cell, col * FW, row * FH)
     return sheet
 
@@ -209,99 +185,21 @@ def vest_icon():
 # ================================================================================================
 # Law Boots (20 frames): gunbelt + hip holster, dark slate trousers, leather riding boots + brass spurs
 # ================================================================================================
-def legs_frame(mask):
-    pts = [(x, y) for y, row in enumerate(mask) for x, ch in enumerate(row) if ch == "#"]
-    c = LCanvas(FW, FH)
-    if not pts:
-        return c
-    inside = set(pts)
-    belt_rows, crotch, split = mech._leg_spec(mask)
-    part = {}
-    for (x, y) in pts:
-        if y in belt_rows:
-            part[(x, y)] = "belt"
-        elif y < crotch:
-            part[(x, y)] = "hip"
-        else:
-            part[(x, y)] = "L" if x < split[y] else "R"
+LEGS = {"waist": ("a", "n", "m", "m", "G", "E", "a"), "thigh": (("i", "q", "m", "l"), ("i", "k", "j")), "knee": (("i", "q", "k", "j"), ("i", "k", "j")),      # the holster on the thigh
+        "shin": (("a", "E", "d", "c"), ("a", "D", "b")), "boot": (("a", "e", "d", "c"), ("a", "c", "b")), "sole": (("l",) * 4, ("l",) * 3)}              # beside us, a stud on the boot
 
-    def outside(x, y):
-        return (x, y) not in inside
 
-    # Tooled leather gunbelt with brass buckle
-    belt_y = max(belt_rows)
-    belt = sorted(x for (x, y) in pts if y == belt_y)
-    for (x, y), p in part.items():
-        if p == "belt":
-            ends = outside(x - 1, y) or outside(x + 1, y)
-            c.set(x, y, "a" if ends else ("n" if outside(x - 2, y) else "m"))
-    if len(belt) >= 5:
-        c.set(belt[-3], belt_y, "G")
-        c.set(belt[-2], belt_y, "E")
-
-    # Hips: dark slate trail trousers + leather drop-holster with brass rivet on the side
-    for (x, y), p in part.items():
-        if p != "hip":
-            continue
-        if outside(x - 1, y) or outside(x + 1, y):
-            c.set(x, y, "i")
-        elif y == crotch - 1 and x == split.get(crotch, 10):
-            c.set(x, y, "i")
-        else:
-            c.set(x, y, "q" if outside(x - 2, y) else "k")
-    hip_ys = sorted({y for (_, y), p in part.items() if p == "hip"})
-    for idx, hy in enumerate(hip_ys[:2]):
-        hxs = sorted(x for (x, y), p in part.items() if p == "hip" and y == hy)
-        if len(hxs) >= 5:
-            hx = hxs[len(hxs) // 2]
-            c.set(hx, hy, "F" if idx == 0 else "m")
-            if hx + 1 < hxs[-1]:
-                c.set(hx + 1, hy, "l")
-
-    # Two distinct trouser legs + tall stitched saddle-leather boots + gleaming brass heel spur
-    for leg in ("L", "R"):
-        mine = {px for px, p in part.items() if p == leg}
-        if not mine:
-            continue
-        low = max(y for _, y in mine)
-        top = min(y for _, y in mine)
-        boot_top = max(top, low - 2)
-        for y in range(top, low + 1):
-            run = sorted(x for (x, yy) in mine if yy == y)
-            if not run:
-                continue
-            boot = y >= boot_top
-            for i, x in enumerate(run):
-                seam = leg == "R" and part.get((x - 1, y)) == "L"
-                edge = outside(x - 1, y) or outside(x + 1, y)
-                if seam or edge:
-                    ch = "a" if boot else "i"
-                elif y == low:
-                    ch = "l"  # dark leather boot sole
-                elif boot:
-                    if y == boot_top and i == 1:
-                        ch = "E"  # brass boot-cuff stud
-                    else:
-                        ch = "d" if i == 1 else "c"  # russet saddle-leather boot shaft
-                elif i == 1:
-                    ch = "q"  # lit slate trouser crease
-                elif i == len(run) - 1:
-                    ch = "j"
-                else:
-                    ch = "k"
-                c.set(x, y, ch)
-            # Brass rowel spur jutting 1px off the back heel
-            if y == low - 1 and run:
-                heel_x = run[0] - 1
-                if heel_x >= 1 and c.get(heel_x, y) == ".":
-                    c.set(heel_x, y, "F" if leg == "R" else "E")
+def legs_frame(f):
+    c = walkkit.onto(LCanvas(FW, FH), walkkit.legs(f, LEGS))
+    for x, y, near in walkkit.heels(f):                        # the spurs, each on its own heel
+        c.set(x, y, "F" if near else "D")
     return c
 
 
 def legs_sheet():
     sheet = LCanvas(FW, FH * 20)
-    for f, mask in enumerate(LAYOUT["legs"]):
-        sheet.blit(legs_frame(mask), 0, f * FH)
+    for f in range(20):
+        sheet.blit(legs_frame(f), 0, f * FH)
     return sheet
 
 

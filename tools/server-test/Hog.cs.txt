@@ -1,0 +1,84 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.CogCultists.Items;
+using Cogpunk.Content.CogCultists.NPCs;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using R = Cogpunk.Content.CogCultists.NPCs.CogHogRigData;
+
+namespace CogTest
+{
+	/// <summary>0.72.0: the Cog-Hog: its odds against the Unicorn's, its rams at a player who stands and at one who jumps, its crash, its drop.</summary>
+	public static class HogTest
+	{
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+		static Player P => Main.player[0];
+		static string[] Names = { "Trot", "Paw", "Ram", "Skid", "Dazed" };
+
+		public static IEnumerator Run(Action<string> say) {
+			Main.hardMode = true; Main.dayTime = true; Main.time = 20000; Main.eclipse = false; Driver.Move = false; Driver.ClearAll(); for (int k = 0; k < 40; k++) yield return null;
+			ModNPC kind = ModContent.GetInstance<CogHog>(); int type = ModContent.NPCType<CogHog>();
+			// the odds: what the hook says for each ground and hour, beside the decompiled Unicorn's
+			float Odds(int tile, bool day, bool candle, int deep = 0, bool water = false, bool town = false) {
+				Main.dayTime = day; P.ZoneWaterCandle = candle; float w = kind.SpawnChance(new NPCSpawnInfo { Player = P, SpawnTileX = 100, SpawnTileY = (int)Main.worldSurface - 20 + deep, SpawnTileType = tile, Water = water, PlayerInTown = town }); P.ZoneWaterCandle = false; Main.dayTime = true; return w; }
+			int below = (int)(Main.rockLayer - Main.worldSurface) + 60;
+			say($"-- cog-hog's odds against vanilla's whole pool (the Unicorn's share of it): grass by day {Odds(TileID.HallowedGrass, true, false):0.###} (0.1), by night {Odds(TileID.HallowedGrass, false, false):0.###} (0.05), with a water candle {Odds(TileID.HallowedGrass, true, true):0.###} (0.19), pearlstone {Odds(TileID.Pearlstone, true, false):0.###} (0.1), pearlsand {Odds(TileID.Pearlsand, true, false):0.###} (0.05); plain grass {Odds(TileID.Grass, true, false)}, in the caverns {Odds(TileID.Pearlstone, true, false, below)}, in water {Odds(TileID.HallowedGrass, true, false, 0, true)}, in town {Odds(TileID.HallowedGrass, true, false, 0, false, true)}");
+			Main.hardMode = false; say($"     before Hardmode {Odds(TileID.HallowedGrass, true, false)}"); Main.hardMode = true;
+			// rams: a player who stands, one who jumps as it comes
+			foreach (string who in new[] { "stands", "jumps" }) {
+				Driver.ClearAll(); P.velocity = Vector2.Zero; for (int k = 0; k < 20; k++) yield return null;
+				Vector2 at = P.Bottom + new Vector2(22 * 16, -48); NPC n = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, type)]; var states = new SortedDictionary<int, int>(); var frames = new HashSet<int>();
+				int rams = 0, hits = 0, last = -1, ran = 0, outside = 0, solid = 0, dazed = 0; float top = 0f, start = 0f, longest = 0f; bool touched = false; var hurt = new SortedSet<int>();
+				for (int t = 0; t < 3000 && n.active; t++) {
+					int s = (int)n.ai[0]; if (who == "jumps" && s == 2 && P.velocity.Y == 0f && Math.Abs(n.Center.X - P.Center.X) < 9 * 16 && n.ai[2] > 0 == P.Center.X > n.Center.X) P.velocity.Y = -7.5f;
+					yield return null; n.life = n.lifeMax; s = (int)n.ai[0]; states[s] = states.GetValueOrDefault(s) + 1;
+					if (s == 2 && last != 2) { rams++; start = n.Center.X; touched = false; } if (s != 2 && last == 2) longest = Math.Max(longest, Math.Abs(n.Center.X - start)); if (s == 4 && last != 4) dazed++; ran = s == 2 ? ran + 1 : s == 3 && last == 2 ? 1 : 0; last = s;
+					if (s == 2 || last == 2) top = Math.Max(top, Math.Abs(n.velocity.X)); if (s == 2 && ran > 1 || s == 3 && ran > 0 && !touched) { if (!touched && n.Hitbox.Intersects(P.Hitbox)) { touched = true; hits++; hurt.Add(n.damage); } }
+					int f = (int)kind.GetType().GetMethod("PickFrame", Hid).Invoke(n.ModNPC, null); if (f < 0 || f >= R.Frames) outside++; else frames.Add(f); if (Collision.SolidCollision(n.position, n.width, n.height)) solid++;
+				}
+				say($"   a player who {who}: {rams} rams in 50 s, {hits} caught them{(hurt.Count > 0 ? $" ({string.Join("/", hurt)} damage)" : "")}, up to {top:0.0} px a tick and {longest / 16f:0} tiles long, dazed {dazed}x; states {string.Join(" ", states.Select(k => Names[k.Key] + ":" + k.Value))}; in rock {solid} ticks, frames outside the sheet {outside}, never shown: {string.Join(",", Enumerable.Range(0, R.Frames).Where(f => !frames.Contains(f)))}");
+				if (n.active) n.active = false;
+			}
+			// a wall in its way: four tiles high it crashes, two it hops
+			foreach (int high in new[] { 2, 3, 5 }) {
+				Driver.ClearAll(); P.controlJump = false; for (int k = 0; k < 40; k++) yield return null;
+				int wx = (int)(P.Center.X / 16f) + 14, fy = 0; for (int y = (int)(P.Bottom.Y / 16f) - 12; y < (int)(P.Bottom.Y / 16f) + 30; y++) if (WorldGen.SolidTile(wx, y)) { fy = y; break; }
+				if (fy == 0) continue; var kept = new List<int>(); for (int k = 1; k <= high; k++) { if (Main.tile[wx, fy - k].HasTile) WorldGen.KillTile(wx, fy - k, noItem: true); WorldGen.PlaceTile(wx, fy - k, TileID.Stone, true, true); kept.Add(fy - k); }
+				NPC n = Main.npc[NPC.NewNPC(null, wx * 16 + 160, fy * 16 - 20, type)]; for (int k = 0; k < 30; k++) yield return null; n.Bottom = new Vector2(wx * 16 + 8 + 150, n.Bottom.Y); n.velocity = Vector2.Zero;
+				n.target = 0; n.ai[2] = -1; typeof(StateMachineNPC).GetMethod("ChangeState", Hid).Invoke(n.ModNPC, new object[] { 2 }); n.ai[2] = -1; bool crossed = false, crashed = false; for (int k = 0; k < 90 && !crashed; k++) { yield return null; if (n.Center.X < wx * 16) crossed = true; if ((int)n.ai[0] == 4) crashed = true; }
+				say($"   a wall {high} tiles high ({kept.Count} placed): {(crashed ? "crashed, dazed" : crossed ? "hopped over it" : "stopped, state " + Names[(int)n.ai[0]])}"); n.active = false; foreach (int y in kept) WorldGen.KillTile(wx, y, noItem: true);
+			}
+			// what it leaves
+			int cogs = ModContent.ItemType<EnchantedCog>(), dropped = 0, one = 0, two = 0, other = 0, elites = 0; const int kills = 600;
+			for (int k = 0; k < kills; k++) {
+				foreach (Item i in Main.item) i.active = false; NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Center.Y - 100, type)]; n.playerInteraction[0] = true; n.lastInteraction = 0; bool elite = false; try { n.StrikeInstantKill(); } catch (NullReferenceException) { elite = true; }      // an elite's reward goes to a client there isn't
+				if (elite) { elites++; n.active = false; continue; }
+				int got = Main.item.Where(i => i.active && i.type == cogs).Sum(i => i.stack); if (got > 0) dropped++; if (got == 1) one++; else if (got == 2) two++; else if (got > 2) other++; n.active = false;
+			}
+			NPC stats = new(); stats.SetDefaults(type); NPC up = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Center.Y, type)];
+			say($"   {kills - elites} killed: {dropped} left Enchanted Cogs ({100f * dropped / (kills - elites):0.0}%): one {one}x, two {two}x{(other > 0 ? $", OTHER {other}" : "")}; in Expert {up.lifeMax} life, {up.damage} touch, {up.defense} defense, box {up.width}x{up.height}, banner item {stats.ModNPC.BannerItem > 0}"); up.active = false;
+		}
+
+		/// <summary>A ram jumped over, one that lands, one that ends in a wall, for the GIF.</summary>
+		public static IEnumerator Scenes(Action<string> say) {
+			Main.hardMode = true; Main.dayTime = true; Main.time = 20000; Main.eclipse = false; Driver.Move = false; Recorder.Field(); Driver.ClearAll(); Recorder.On = true; Recorder.Place(112); for (int k = 0; k < 60; k++) yield return null;
+			int type = ModContent.NPCType<CogHog>(); NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 330, (int)P.Bottom.Y - 2, type)]; n.target = 0; Recorder.Open("hog"); int rams = 0, last = -1; bool struck = false; int after = 0;
+			for (int k = 0; k < 520 && after < 50; k++) {
+				int s = (int)n.ai[0]; if (s == 2 && last != 2) { rams++; struck = false; } last = s; Recorder.Want = 0; Recorder.Jump = rams == 1 && s == 2 && Math.Abs(n.Center.X - P.Center.X) < 120;
+				string note = k == 0 ? "Trot" : null; if (s == 2 && rams >= 2 && !struck && n.Hitbox.Intersects(P.Hitbox)) { struck = true; P.velocity = new Vector2(Math.Sign(n.velocity.X) * 6f, -9f); note = "Hit"; } if (struck) after++;
+				yield return null; Recorder.Write(note);
+			}
+			// the wall: five tiles of it between them
+			Driver.ClearAll(); Recorder.Place(100); int wx = (int)(P.Center.X / 16f) + 9, fy = 0; for (int y = (int)(P.Bottom.Y / 16f) - 12; y < (int)(P.Bottom.Y / 16f) + 30; y++) if (WorldGen.SolidTile(wx, y)) { fy = y; break; } for (int k = 1; k <= 5; k++) WorldGen.PlaceTile(wx, fy - k, TileID.Stone, true, true); for (int k = 0; k < 20; k++) yield return null;
+			n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 400, (int)P.Bottom.Y - 2, type)]; n.target = 0; for (int k = 0; k < 24; k++) yield return null; Recorder.Open("hogwall"); n.velocity.X = 0; n.direction = n.spriteDirection = -1; typeof(StateMachineNPC).GetMethod("ChangeState", Hid).Invoke(n.ModNPC, new object[] { 1 }); n.ai[2] = -1;
+			for (int k = 0; k < 170; k++) { yield return null; Recorder.Write(k == 0 ? "Wall" : null); }
+			for (int k = 1; k <= 5; k++) WorldGen.KillTile(wx, fy - k, noItem: true); Recorder.Close(); Recorder.On = false; Recorder.Jump = false; say("recorded the cog-hog, its wall at column " + (wx - (int)(Recorder.At(0).X / 16f)));
+		}
+	}
+}

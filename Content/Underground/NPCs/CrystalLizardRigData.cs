@@ -6,16 +6,16 @@ namespace Cogpunk.Content.Underground.NPCs
 	/// the tail left out). RunStep: game px a foot slides back per run frame.</summary>
 	public static class CrystalLizardRigData
 	{
-		public const int CellWidth = 100, CellHeight = 48, OriginX = 44, OriginY = 44, Frames = 13;
-		public const int Idle = 0, IdleFrames = 2, Alert = 2, Run = 3, RunFrames = 6, Dig = 9, DigFrames = 4;
-		public const int BodyLeft = -28, BodyRight = 24, BodyTop = -20;
-		public const int RunStep = 4;
+		public const int CellWidth = 104, CellHeight = 52, OriginX = 46, OriginY = 48, Frames = 22;
+		public const int Idle = 0, IdleFrames = 6, Alert = 6, AlertFrames = 2, Run = 8, RunFrames = 8, Dig = 16, DigFrames = 6;
+		public const int BodyLeft = -32, BodyRight = 20, BodyTop = -20;
+		public const int RunStep = 5;
 		/// <summary>The gems (2026-11-26): the middle sheet's column k is gem k with its tail, column GemCount + k without it;
 		/// the glow sheet's column k is gem k's.</summary>
 		public const int GemCount = 8, MiddleColumns = 16;
 		/// <summary>The dropped tail (Gores/CrystalLizard_Tail.png): cells, its base point in the cell, and where it joins the
 		/// body, game px from the origin (facing left, the Idle frame).</summary>
 		public const int TailCellWidth = 52, TailCellHeight = 20, TailFrames = 4, TailBaseX = 4, TailBaseY = 14;
-		public const int TailJoinX = 13, TailJoinY = -7;
+		public const int TailJoinX = 12, TailJoinY = -10;
 	}
 }

@@ -1,5 +1,6 @@
 using System;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
@@ -16,13 +17,13 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 	/// it simply subtracts up to <see cref="TrashTr0m.MaxPull"/> from their own speed. Walls and slopes still stop
 	/// them. Near the mouth it also lifts them towards it.</item>
 	/// <item><b>Swallowed</b> (<see cref="TrashTr0m.HeldPlayer"/>): locked in the mouth, hidden, controls off,
-	/// immune to everything. On the spit tick the owning client throws them up (<see
+	/// immune to everything but the jaws (<see cref="TakeCrush"/>). On the spit tick the owning client throws them up (<see
 	/// cref="TrashTr0m.SpitLaunchSpeed"/>) and back over the boss (<see cref="TrashTr0m.SpitSideSpeed"/>), out of
 	/// any tile the mouth may be in.</item>
 	/// <item><b>Spat</b>: vanilla only resets <c>fallStart</c> on the ground or while jumping (decompiled
 	/// Player.Update), so a launch would count the fall from the mouth. While rising we move <c>fallStart</c> up
 	/// with the player (as a jump does), and while falling we never let the fall exceed <see
-	/// cref="TrashTr0m.MaxSpitFallTiles"/> + extraFall tiles: half the vanilla damage from that height, at most 100,
+	/// cref="TrashTr0m.MaxSpitFallTiles"/> + extraFall tiles: a fifth of the vanilla damage from that height, at most 40,
 	/// less with fall protection (Lucky Horseshoe, wings and Featherfall negate it, a double jump or a hook breaks
 	/// it).</item>
 	/// <item><b>Burst</b>: when it erupts from the heap, players near the cache are thrown back once.</item>
@@ -41,6 +42,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		private int spatTicks;
 		private bool finishSpat;
 		private int knockedBy = -1;
+		private bool crushing;
 
 		public bool IsHeld => held;
 
@@ -103,6 +105,17 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
+		/// <summary>The owner, once a swallow: the jaws close on them (<see cref="GrabAttack"/>). No knockback: they are held.</summary>
+		internal void TakeCrush(TrashTr0m boss) {
+			crushing = true;
+			try {
+				GrabAttack.Strike(boss.NPC, Player.whoAmI, TrashTr0m.CrushDamage, TrashTr0m.ExpertContactDamage, 0, 0f);
+			}
+			finally {
+				crushing = false;
+			}
+		}
+
 		private void UpdateSpat() {
 			finishSpat = false;
 			if (spatTicks <= 0) {
@@ -129,7 +142,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		public override void ModifyHurt(ref Player.HurtModifiers modifiers) {
 			if (IsSpitFall(modifiers.DamageSource)) {
-				modifiers.FinalDamage *= 0.5f;
+				modifiers.FinalDamage *= TrashTr0m.SpitFallDamage;
 			}
 		}
 
@@ -205,7 +218,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) {
-			return held;                                   // nothing reaches a player inside the boss
+			return held && !crushing;                      // nothing reaches a player inside the boss but its jaws
 		}
 
 		public override void HideDrawLayers(PlayerDrawSet drawInfo) {

@@ -1,0 +1,145 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using System.IO;
+using System.Text;
+using Cogpunk.Content.Secrets.GrottoGarden;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	/// <summary>0.73.0: the Grotto-Garden, its snail, the quest and the Eternal Fruit.</summary>
+	public static class GardenTest
+	{
+		static Player P => Main.player[0];
+
+		/// <summary>The bee hives of this world: their boxes and how many cells they fill.</summary>
+		public static List<(Rectangle box, int cells)> Hives() {
+			var seen = new HashSet<Point>(); var found = new List<(Rectangle, int)>();
+			bool Is(int x, int y) { Tile t = Main.tile[x, y]; return t.HasTile && t.TileType == TileID.Hive || t.WallType is WallID.HiveUnsafe or WallID.Hive; }
+			for (int x = 20; x < Main.maxTilesX - 20; x++) for (int y = 20; y < Main.maxTilesY - 20; y++) {
+				if (!Is(x, y) || seen.Contains(new Point(x, y))) continue;
+				var todo = new Queue<Point>(); todo.Enqueue(new Point(x, y)); seen.Add(new Point(x, y)); int x0 = x, x1 = x, y0 = y, y1 = y, n = 0;
+				while (todo.Count > 0) { Point q = todo.Dequeue(); n++; x0 = Math.Min(x0, q.X); x1 = Math.Max(x1, q.X); y0 = Math.Min(y0, q.Y); y1 = Math.Max(y1, q.Y); for (int d = 0; d < 4; d++) { Point m = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (WorldGen.InWorld(m.X, m.Y, 20) && Is(m.X, m.Y) && seen.Add(m)) todo.Enqueue(m); } }
+				if (n > 300) found.Add((new Rectangle(x0, y0, x1 - x0 + 1, y1 - y0 + 1), n));
+			}
+			return found;
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			var hives = Hives(); say($"-- hives in this world ({Main.maxTilesX}x{Main.maxTilesY}): {string.Join("; ", hives.Select(h => $"{h.box.Width}x{h.box.Height} tiles, {h.cells} cells at {h.box.X},{h.box.Y}"))}");
+			if (!GrottoGardenSystem.Exists) { say("   NO GARDEN in this world"); yield break; }
+			Look(say); Recorder.Field(); IEnumerator q = Quest(say); while (q.MoveNext()) yield return null; q = Ruined(say); while (q.MoveNext()) yield return null; More(say);
+		}
+
+		static int Items(int type) => Main.item.Where(i => i.active && i.type == type).Sum(i => i.stack);
+		static NPC[] Snails() => Main.npc.Where(n => n.active && n.type == ModContent.NPCType<MagicalSnail>()).ToArray();
+		static byte[] Pack(int each, int only = -1) => Enumerable.Range(0, 7).Select(k => (byte)(only < 0 || only == k ? each : 0)).ToArray();
+
+		/// <summary>The snail stays, the quest counts, gives back, completes once, and the fruit feeds and grows back.</summary>
+		static IEnumerator Quest(Action<string> say) {
+			Driver.Move = false; for (int k = 0; k < 130; k++) yield return null; NPC[] s = Snails(); Vector2 seat = GrottoGardenSystem.Seat; var said = new List<string>();
+			said.Add($"{s.Length} snail(s), {(s.Length > 0 ? Vector2.Distance(s[0].Bottom, seat) : -1):0.0} px off its seat, box {s[0].width}x{s[0].height}, talks {s[0].ModNPC.CanChat()}, hurt by nothing {s[0].dontTakeDamage && s[0].dontTakeDamageFromHostiles && s[0].immortal}");
+			s[0].StrikeInstantKill(); for (int k = 0; k < 3; k++) yield return null; said.Add($"struck to kill: {Snails().Length} left"); foreach (NPC n in Snails()) n.active = false; for (int k = 0; k < 130; k++) yield return null; said.Add($"taken away: {Snails().Length} back after 2 s"); NPC.NewNPC(null, (int)seat.X, (int)seat.Y, ModContent.NPCType<MagicalSnail>()); NPC.NewNPC(null, (int)seat.X, (int)seat.Y, ModContent.NPCType<MagicalSnail>()); for (int k = 0; k < 130; k++) yield return null; said.Add($"three of them: {Snails().Length} kept"); say("   " + string.Join("; ", said)); said.Clear();
+			Rectangle st = GrottoGardenSystem.Stand; ParryTest.AsOwner(() => { P.position = seat; for (int k = 0; k < 6; k++) { P.PickTile(st.X + 4, st.Y, 210); P.PickTile(st.X + 4, st.Y + 1, 210); } }); bool held = Main.tile[st.X + 4, st.Y].HasTile; int px = st.X + 4; said.Add($"the block under it mined: {(held ? "stays" : "GONE")}, the one below that: {(Main.tile[px, st.Y + 1].HasTile ? "stays" : "goes")}; can be blown up {TileLoader.CanExplode(px, st.Y)}, hammered {WorldGen.CanPoundTile(px, st.Y) && TileLoader.Slope(px, st.Y, Main.tile[px, st.Y].TileType)}");
+			P.Center = seat + new Vector2(0, -40); int rate = 600, most = 5; NPCLoader.EditSpawnRate(P, ref rate, ref most); said.Add($"spawns allowed in the garden {most}, title biome {ModContent.GetInstance<GrottoGardenBiome>().IsBiomeActive(P)}"); say("   " + string.Join("; ", said)); said.Clear();
+			void Near(bool near) { P.position = near ? seat + new Vector2(60 * GrottoGardenSystem.Facing, -42) : seat + new Vector2(0, -1600); P.velocity = Vector2.Zero; P.dead = false; P.statLife = 400; P.active = true; } int moon = ItemID.Moonglow, fruit = ModContent.ItemType<EternalFruit>();
+			Near(false); GluttonousSnailSystem.MarkFound(P); said.Add($"talk from afar: found {GluttonousSnailSystem.Found}"); GluttonousSnailSystem.Eat(P, Pack(5)); said.Add($"flowers from afar: {GluttonousSnailSystem.TotalGiven} eaten, {Items(moon)} moonglow back"); foreach (Item i in Main.item) i.active = false;
+			Near(true); GluttonousSnailSystem.MarkFound(P); said.Add($"beside it: found {GluttonousSnailSystem.Found}, \"{GluttonousSnailSystem.StatusText}\""); Near(true); GluttonousSnailSystem.Eat(P, Pack(12)); said.Add($"12 of each: {GluttonousSnailSystem.TotalGiven} eaten, state {Snails()[0].ai[0]}, kinds {Snails()[0].ai[2]}"); Near(true); GluttonousSnailSystem.Eat(P, Pack(20, 1)); said.Add($"20 moonglow more: {GluttonousSnailSystem.Given(1)} kept, {Items(moon)} back"); say("   " + string.Join("; ", said)); said.Clear();
+			var tag = new Terraria.ModLoader.IO.TagCompound(); var sys = ModContent.GetInstance<GluttonousSnailSystem>(); var place = ModContent.GetInstance<GrottoGardenSystem>(); sys.SaveWorldData(tag); place.SaveWorldData(tag); string was = string.Join(",", Enumerable.Range(0, 7).Select(GluttonousSnailSystem.Given)) + " " + GrottoGardenSystem.Inside + GrottoGardenSystem.Stand + GrottoGardenSystem.Facing; string Now() => string.Join(",", Enumerable.Range(0, 7).Select(GluttonousSnailSystem.Given)) + " " + GrottoGardenSystem.Inside + GrottoGardenSystem.Stand + GrottoGardenSystem.Facing;
+			var bytes = new MemoryStream(); var w = new BinaryWriter(bytes); sys.NetSend(w); place.NetSend(w); w.Flush(); sys.ClearWorld(); place.ClearWorld(); sys.LoadWorldData(tag); place.LoadWorldData(tag); bool saved = Now() == was; sys.ClearWorld(); place.ClearWorld(); bytes.Position = 0; var rd = new BinaryReader(bytes); sys.NetReceive(rd); place.NetReceive(rd); said.Add($"saved and loaded the same {saved}, sent and received the same {Now() == was} ({bytes.Length} bytes, {bytes.Length - bytes.Position} left over)"); place.LoadWorldData(tag); sys.LoadWorldData(new Terraria.ModLoader.IO.TagCompound()); said.Add($"a world without the data: {GluttonousSnailSystem.TotalGiven} eaten"); sys.LoadWorldData(tag);
+			Near(true); GluttonousSnailSystem.Eat(P, Pack(8)); said.Add($"the last 8: {GluttonousSnailSystem.TotalGiven}/{GluttonousSnailSystem.Total}, done {GluttonousSnailSystem.Done}, {Items(fruit)} Eternal Fruit on the ground, {Items(moon)} moonglow back, state {Snails()[0].ai[0]}"); foreach (Item i in Main.item) if (i.type != fruit) i.active = false; Near(true); GluttonousSnailSystem.Eat(P, Pack(3)); said.Add($"fed again: {GluttonousSnailSystem.TotalGiven}, {Items(ItemID.Daybloom)} daybloom back, {Items(fruit)} fruit"); say("   " + string.Join("; ", said)); said.Clear();
+			int bad = 0; var seen = new HashSet<int>(); var live = typeof(MagicalSnail).GetMethod("Live", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); var fr = typeof(MagicalSnail).GetField("frame", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); foreach (int state in new[] { 0, 1, 2 }) { NPC n = Snails()[0]; n.ai[0] = state; n.ai[1] = 0; for (int k = 0; k < 260; k++) { live.Invoke(n.ModNPC, new object[] { (int)n.ai[0] }); int f = (int)fr.GetValue(n.ModNPC); if (f < 0 || f >= MagicalSnailRigData.Frames) bad++; else seen.Add(f); yield return null; } said.Add($"state {state} is over after {(n.ai[0] == 0 ? "a while" : "NEVER")}"); } said.Add($"{seen.Count} of {MagicalSnailRigData.Frames} frames shown, {bad} outside the sheet"); say("   " + string.Join("; ", said)); said.Clear();
+			ParryTest.AsOwner(() => { said.Add($"its talk once full: \"{Snails()[0].ModNPC.GetChat()}\""); var fs = (byte[])typeof(GluttonousSnailSystem).GetField("given", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null); fs[2] = 3; said.Add("its list: " + GluttonousSnailSystem.List().Replace("\n", " / ")); fs[2] = 20; });
+			ParryTest.AsOwner(() => { for (int b = 0; b < P.buffType.Length; b++) { P.buffType[b] = 0; P.buffTime[b] = 0; } for (int i = 0; i < P.inventory.Length; i++) P.inventory[i].TurnToAir(); P.inventory[0].SetDefaults(fruit); int cool = ModContent.BuffType<EternalFruitCooldown>(); string Buffs() => $"Well Fed {(P.HasBuff(BuffID.WellFed) ? P.buffTime[P.FindBuffIndex(BuffID.WellFed)] / 60 : 0)} s, recharge {(P.HasBuff(cool) ? P.buffTime[P.FindBuffIndex(cool)] / 60 : 0)} s, {P.inventory[0].stack} fruit left"; bool can = ItemLoader.CanUseItem(P.inventory[0], P); P.QuickBuff(); said.Add($"eaten (could {can}): {Buffs()}"); P.ClearBuff(BuffID.WellFed); P.QuickBuff(); said.Add($"again at once (could {ItemLoader.CanUseItem(P.inventory[0], P)}): {Buffs()}"); P.ClearBuff(cool); P.QuickBuff(); said.Add($"grown back: {Buffs()}"); P.inventory[0].TurnToAir(); });
+			say("   " + string.Join("; ", said)); foreach (Item i in Main.item) i.active = false; said.Clear();
+		}
+
+		/// <summary>The garden a while later, and a dozen more of them.</summary>
+		static void More(Action<string> say) {
+			var said = new List<string>();
+			int water = 0, vines = 0; Rectangle g = GrottoGardenSystem.Inside; for (int x = g.Left; x < g.Right; x++) for (int y = g.Top; y < g.Bottom; y++) { water += Main.tile[x, y].LiquidAmount; vines += Main.tile[x, y].HasTile && Main.tile[x, y].TileType == ModContent.TileType<GlowVineTile>() ? 1 : 0; } said.Add($"a while later: {water / 255f:0.0} tiles of water, {vines} pieces of glowing vine");
+			var build = typeof(GluttonousSnailSystem).Assembly.GetType("Cogpunk.Content.Secrets.GrottoGarden.GrottoGardenBuilder").GetMethod("TryBuild", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); int built = 0, wrong = 0, shut = 0; double slow = 0, all = 0; const int Tries = 12;
+			for (int k = 0; k < Tries; k++) {
+				var arg = new object[] { new Terraria.Utilities.UnifiedRandom(1000 + k), true, null }; var watch = System.Diagnostics.Stopwatch.StartNew(); bool ok = (bool)build.Invoke(null, arg); double ms = watch.Elapsed.TotalMilliseconds; slow = Math.Max(slow, ms); all += ms; if (!ok) continue; built++; var res = arg[2]; Rectangle inside = (Rectangle)res.GetType().GetField("Inside").GetValue(res), stand = (Rectangle)res.GetType().GetField("Stand").GetValue(res);
+				if (!Enumerable.Range(stand.X, stand.Width).All(x => WorldGen.SolidTile(x, stand.Y) && Enumerable.Range(1, 6).All(j => !Main.tile[x, stand.Y - j].HasTile && Main.tile[x, stand.Y - j].LiquidAmount == 0)) || !inside.Contains(stand)) wrong++; if (Reach(new Point(stand.X + 5, stand.Y - 1), inside) < 150) shut++;
+			}
+			said.Add($"built {built} of {Tries} more in this world, {wrong} with a bad mound, {shut} shut in; {all / Tries:0} ms each, {slow:0} ms at most"); say("   " + string.Join("; ", said));
+		}
+
+		// ---- 0.74.0: what the garden stands ------------------------------------------------------------------------------------------------------------
+
+		const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
+		static object Hid(string name) => typeof(GrottoGardenSystem).GetField(name, Any).GetValue(null);
+		static void Unflag(Type t, string name, bool to = false) => Cogpunk.Core.Systems.WorldFlagSystem.Flag((int)t.GetField(name, Any).GetValue(null)) = to;
+		struct Cell { public bool Has, Half; public ushort Type, WallType; public short X, Y; public byte Liquid, Slope; }
+		static Cell[] Copy(Rectangle r) { var all = new Cell[r.Width * r.Height]; for (int k = 0; k < all.Length; k++) { Tile t = Main.tile[r.X + k % r.Width, r.Y + k / r.Width]; all[k] = new Cell { Has = t.HasTile, Half = t.IsHalfBlock, Type = t.TileType, WallType = t.WallType, X = t.TileFrameX, Y = t.TileFrameY, Liquid = t.LiquidAmount, Slope = (byte)t.Slope }; } return all; }
+		static void Paste(Rectangle r, Cell[] all) { for (int k = 0; k < all.Length; k++) { Tile t = Main.tile[r.X + k % r.Width, r.Y + k / r.Width]; Cell c = all[k]; t.HasTile = c.Has; t.TileType = c.Type; t.WallType = c.WallType; t.TileFrameX = c.X; t.TileFrameY = c.Y; t.LiquidAmount = c.Liquid; t.Slope = (SlopeType)c.Slope; t.IsHalfBlock = c.Half; } }
+
+		/// <summary>Takes away a share of what the garden was made of: its blocks (1) or its walls (2), from the first cell on.</summary>
+		static int Break(Rectangle whole, int what, float share) { var made = (byte[])Hid("made"); int total = made.Count(c => (c & what) != 0), goal = (int)Math.Ceiling(total * share), n = 0; for (int k = 0; k < made.Length && n < goal; k++) if ((made[k] & what) != 0) { Tile t = Main.tile[whole.X + k % whole.Width, whole.Y + k / whole.Width]; if (what == 1) t.HasTile = false; else t.WallType = 0; n++; } return n; }
+
+		/// <summary>Cut plants never count; blocks and walls do; a warning at half, the rage and the burst past 30%, and never again.</summary>
+		static IEnumerator Ruined(Action<string> say) {
+			var said = new List<string>(); Rectangle g = GrottoGardenSystem.Inside, whole = new(g.X - 2, g.Y - 2, g.Width + 4, g.Height + 4), st = GrottoGardenSystem.Stand; Type sys = typeof(GrottoGardenSystem), quest = typeof(GluttonousSnailSystem); IEnumerator Wait(int n) { for (int k = 0; k < n; k++) yield return null; }
+			void Fresh(Cell[] c, bool done) { Paste(whole, c); Unflag(sys, "goneFlag"); Unflag(quest, "doneFlag", done); foreach (NPC n in Snails()) n.active = false; sys.GetField("warned", Any).SetValue(null, false); }
+			foreach (Item i in Main.item) i.active = false; Cell[] was = Copy(whole); Fresh(was, false); var given = (byte[])quest.GetField("given", Any).GetValue(null); for (int k = 0; k < 7; k++) given[k] = 9; IEnumerator w = Wait(130); while (w.MoveNext()) yield return null;
+			said.Add($"made of {Hid("madeBlocks")} blocks and {Hid("madeWalls")} walls; ruined {GrottoGardenSystem.Ruin}%");
+			for (int x = g.Left; x < g.Right; x++) for (int y = g.Top; y < g.Bottom; y++) if (Main.tile[x, y].HasTile && (Main.tileCut[Main.tile[x, y].TileType] || Main.tile[x, y].TileType is TileID.Bamboo or TileID.LilyPad or TileID.MatureHerbs or TileID.PlantDetritus)) { Tile t = Main.tile[x, y]; t.HasTile = false; } w = Wait(70); while (w.MoveNext()) yield return null; said.Add($"every plant cut: {GrottoGardenSystem.Ruin}%"); Cell[] bare = Copy(whole);
+			foreach ((int what, float share) in new[] { (1, 0.10f), (1, 0.16f), (1, 0.05f), (1, 0.30f), (2, 0.30f), (2, 0.12f) }) { Fresh(bare, false); int n = Break(whole, what, share); w = Wait(130); while (w.MoveNext()) yield return null; said.Add($"{n} {(what == 1 ? "blocks" : "walls")} gone ({share:P0}): {GrottoGardenSystem.Ruin}%, {(GrottoGardenSystem.Upset ? "upset" : "calm")}, {(GrottoGardenSystem.Gone ? "GONE" : "stays")}, warned {Hid("warned")}, {Snails().Length} snail"); }
+			say("   ruin: " + string.Join("; ", said)); said.Clear();
+			foreach (int what in new[] { 1, 2 }) {
+				Fresh(bare, false); w = Wait(130); while (w.MoveNext()) yield return null; NPC n = Snails()[0]; int hurt = Break(whole, what, 0.32f), t = 0, rage = 0, frames = 0; var seen = new HashSet<int>(); var live = typeof(MagicalSnail).GetMethod("Live", Any); var fr = typeof(MagicalSnail).GetField("frame", Any); bool chat = true, hid = false;
+				for (; t < 400 && n.active; t++) { yield return null; if (n.active && (int)n.ai[0] == 3) { rage++; chat &= n.ModNPC.CanChat(); live.Invoke(n.ModNPC, new object[] { 3 }); int f = (int)fr.GetValue(n.ModNPC); if (f < MagicalSnailRigData.Rage || f >= MagicalSnailRigData.Rage + MagicalSnailRigData.RageFrames) frames++; seen.Add(f); hid |= (bool)typeof(MagicalSnail).GetProperty("Hidden", Any).GetValue(n.ModNPC); } }
+				said.Add($"{hurt} {(what == 1 ? "blocks" : "walls")} (32%): it rages {rage} ticks ({seen.Count} of {MagicalSnailRigData.RageFrames} frames, {frames} wrong), talks meanwhile {chat}, hidden in its burst {hid}, gone {GrottoGardenSystem.Gone && !n.active}, quest failed {GluttonousSnailSystem.Failed}"); w = Wait(400); while (w.MoveNext()) yield return null; said.Add($"{Snails().Length} snails after 7 s");
+			}
+			P.position = GrottoGardenSystem.Seat + new Vector2(40, -42); P.dead = false; P.active = true; foreach (Item i in Main.item) i.active = false; GluttonousSnailSystem.Eat(P, Pack(3)); said.Add($"flowers brought to nobody: {GluttonousSnailSystem.TotalGiven} of 63 still, {Items(ItemID.Moonglow)} moonglow back; \"{GluttonousSnailSystem.StatusText}\""); int rate = 600, most = 5; P.Center = GrottoGardenSystem.Seat + new Vector2(0, -40); NPCLoader.EditSpawnRate(P, ref rate, ref most); int free = Enumerable.Range(st.X, st.Width).First(x => Main.tile[x, st.Y].HasTile); said.Add($"spawns allowed {most}, its mound can be dug {WorldGen.CanKillTile(free, st.Y)}");
+			Fresh(bare, false); Unflag(sys, "goneFlag", true); Paste(whole, was); w = Wait(200); while (w.MoveNext()) yield return null; said.Add($"the garden mended after it left: {GrottoGardenSystem.Ruin}%, still gone {GrottoGardenSystem.Gone}, {Snails().Length} snails"); say("   ruin: " + string.Join("; ", said)); said.Clear();
+			Fresh(bare, true); w = Wait(130); while (w.MoveNext()) yield return null; Break(whole, 1, 0.4f); w = Wait(330); while (w.MoveNext()) yield return null; said.Add($"after the quest was done: gone {GrottoGardenSystem.Gone}, done {GluttonousSnailSystem.Done}, failed {GluttonousSnailSystem.Failed}, status \"{GluttonousSnailSystem.StatusText}\"");
+			Fresh(was, false); w = Wait(130); while (w.MoveNext()) yield return null; var place = ModContent.GetInstance<GrottoGardenSystem>(); var tag = new Terraria.ModLoader.IO.TagCompound(); place.SaveWorldData(tag); int blocks = (int)Hid("madeBlocks"), walls = (int)Hid("madeWalls"); place.ClearWorld(); place.LoadWorldData(tag); said.Add($"saved and loaded: {Hid("madeBlocks")}/{blocks} blocks, {Hid("madeWalls")}/{walls} walls, {tag.GetByteArray("gardenMade").Length} bytes");
+			tag.Remove("gardenMade"); place.ClearWorld(); place.LoadWorldData(tag); bool none = Hid("made") == null; Break2(whole, 40); place.PostWorldLoad(); said.Add($"a garden of 0.73.0, 40 blocks already gone: no survey {none}, then {Hid("madeBlocks")} blocks and {Hid("madeWalls")} walls as it stands, ruined {GrottoGardenSystem.Ruin}%"); Paste(whole, was); place.ClearWorld(); tag["gardenMade"] = new byte[3]; place.LoadWorldData(tag); said.Add($"a broken save: survey {(Hid("made") == null ? "made again" : "KEPT")}"); place.PostWorldLoad(); say("   ruin: " + string.Join("; ", said));
+		}
+		static void Break2(Rectangle r, int n) { for (int y = r.Bottom - 1; y >= r.Top && n > 0; y--) for (int x = r.Left; x < r.Right && n > 0; x++) { Tile t = Main.tile[x, y]; if (t.HasTile && t.TileType is TileID.Mud or TileID.JungleGrass) { t.HasTile = false; n--; } } }
+
+		/// <summary>How many cells outside <paramref name="g"/> a player can get to from <paramref name="from"/>.</summary>
+		static int Reach(Point from, Rectangle g) {
+			var way = new HashSet<Point> { from }; var todo = new Queue<Point>(way); bool Air(int x, int y) => WorldGen.InWorld(x, y, 20) && !(Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType]);
+			while (todo.Count > 0 && way.Count < 6000) { Point q = todo.Dequeue(); for (int d = 0; d < 4; d++) { Point m = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (Air(m.X, m.Y) && Air(m.X, m.Y - 1) && Air(m.X, m.Y - 2) && Air(m.X + 1, m.Y) && way.Add(m)) todo.Enqueue(m); } } return way.Count(q => !g.Contains(q));
+		}
+
+		/// <summary>The garden as it stands: its size against the hives', what is in it, what leaks, and a dump of its tiles for the picture.</summary>
+		static void Look(Action<string> say) {
+			Rectangle g = GrottoGardenSystem.Inside, st = GrottoGardenSystem.Stand; var kinds = new SortedDictionary<int, int>(); int open = 0, water = 0, leaves = 0, strange = 0;
+			for (int x = g.Left - 2; x < g.Right + 2; x++) for (int y = g.Top - 2; y < g.Bottom + 2; y++) { Tile t = Main.tile[x, y]; if (t.HasTile) kinds[t.TileType] = kinds.GetValueOrDefault(t.TileType) + 1; if (!(t.HasTile && Main.tileSolid[t.TileType])) open++; if (t.LiquidAmount > 0) water++; if (t.WallType is WallID.JungleUnsafe or WallID.FlowerUnsafe or WallID.GrassUnsafe) leaves++; if (t.LiquidAmount > 0 && t.LiquidType != LiquidID.Water) strange++; }
+			var way = new HashSet<Point>(); var todo = new Queue<Point>(); Point seat = GrottoGardenSystem.Seat.ToTileCoordinates(); seat.Y--; todo.Enqueue(seat); way.Add(seat); bool Air(int x, int y) => WorldGen.InWorld(x, y, 20) && !(Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType]);
+			while (todo.Count > 0 && way.Count < 20000) { Point q = todo.Dequeue(); for (int d = 0; d < 4; d++) { Point m = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (Air(m.X, m.Y) && Air(m.X, m.Y - 1) && Air(m.X, m.Y - 2) && Air(m.X + 1, m.Y) && way.Add(m)) todo.Enqueue(m); } }
+			say($"-- garden at {g.X},{g.Y}: {g.Width}x{g.Height} inside, depth {g.Y - (int)Main.worldSurface} under the surface (rock layer {(int)Main.rockLayer}, underworld {Main.UnderworldLayer}); {open} open cells, {water} of water, {leaves} leafy walls, other liquids {strange}; a player walks from the snail to {way.Count(q => !g.Contains(q))} cells outside it; stand {st.X},{st.Y} {st.Width} wide, all solid {Enumerable.Range(st.X, st.Width).All(x => WorldGen.SolidTile(x, st.Y))}, free over it {Enumerable.Range(st.X, st.Width).All(x => Enumerable.Range(1, 6).All(k => !Main.tile[x, st.Y - k].HasTile))}, facing {GrottoGardenSystem.Facing}");
+			say("   tiles: " + string.Join(" ", kinds.Select(k => $"{(k.Key < TileID.Count ? TileID.Search.GetName(k.Key) : TileLoader.GetTile(k.Key).Name)}:{k.Value}")));
+			Dump(new Rectangle(g.X - 34, g.Y - 14, g.Width + 68, g.Height + 28), "garden");
+		}
+
+		/// <summary>Every tile of a region, for the picture (type, frame, wall, wall frame, liquid, slope), framed as the game frames it.</summary>
+		public static void Dump(Rectangle r, string name) {
+			WorldGen.RangeFrame(r.Left, r.Top, r.Right, r.Bottom); for (int x = r.Left; x < r.Right; x++) for (int y = r.Top; y < r.Bottom; y++) Framing.WallFrame(x, y);
+			var s = new StringBuilder(); s.Append($"{{\"x\":{r.X},\"y\":{r.Y},\"w\":{r.Width},\"h\":{r.Height},\"stand\":[{GrottoGardenSystem.Stand.X},{GrottoGardenSystem.Stand.Y},{GrottoGardenSystem.Stand.Width}],\"inside\":[{GrottoGardenSystem.Inside.X},{GrottoGardenSystem.Inside.Y},{GrottoGardenSystem.Inside.Width},{GrottoGardenSystem.Inside.Height}],\"facing\":{GrottoGardenSystem.Facing},\"glow\":{ModContent.TileType<GlowVineTile>()},\"cells\":[");
+			for (int y = r.Top; y < r.Bottom; y++) for (int x = r.Left; x < r.Right; x++) { Tile t = Main.tile[x, y]; if (x != r.Left || y != r.Top) s.Append(','); s.Append($"[{(t.HasTile ? t.TileType : -1)},{t.TileFrameX},{t.TileFrameY},{t.WallType},{t.WallFrameX},{t.WallFrameY},{(t.LiquidAmount > 0 ? t.LiquidAmount * (t.LiquidType == LiquidID.Water ? 1 : -1) : 0)},{(t.IsHalfBlock ? 9 : (int)t.Slope)}]"); }
+			s.Append("]}"); File.WriteAllText(Path.Combine(Main.SavePath, "region_" + name + ".json"), s.ToString());
+		}
+
+		/// <summary>For the GIF: real bombs in the garden, one after another, its tiles dumped after each (region_ruin0.json on), and what the snail did
+		/// (trace_ruin.json).</summary>
+		public static IEnumerator Scenes(Action<string> say) {
+			if (!GrottoGardenSystem.Exists) { say("NO GARDEN in this world"); yield break; }
+			Driver.Move = false; for (int k = 0; k < 130; k++) yield return null; Rectangle g = GrottoGardenSystem.Inside, view = new(g.X - 34, g.Y - 14, g.Width + 68, g.Height + 28); Dump(view, "ruin0"); var log = new StringBuilder("["); int stage = 0;
+			foreach ((int x, int y) in new[] { (2, 24), (30, 15), (13, 28), (25, 8), (5, 14), (19, 28), (14, 3), (31, 22), (8, 27), (20, 4) }) {
+				if (GrottoGardenSystem.Gone) break; int bx = GrottoGardenSystem.Facing < 0 ? g.X + x : g.Right - 1 - x, by = g.Y + y; int q = Projectile.NewProjectile(null, new Vector2(bx * 16 + 8, by * 16 + 8), Vector2.Zero, ProjectileID.Bomb, 0, 0f, Main.myPlayer); Main.projectile[q].timeLeft = 3; for (int k = 0; k < 75; k++) yield return null; stage++; Dump(view, "ruin" + stage);
+				NPC n = Snails().FirstOrDefault(); log.Append(stage > 1 ? "," : "").Append($"{{\"bomb\":[{bx},{by}],\"ruin\":{GrottoGardenSystem.Ruin},\"upset\":{(GrottoGardenSystem.Upset ? 1 : 0)},\"gone\":{(GrottoGardenSystem.Gone ? 1 : 0)},\"state\":{(n == null ? -1 : (int)n.ai[0])}}}"); say($"bomb {stage} at {bx},{by}: {GrottoGardenSystem.Ruin}% {(GrottoGardenSystem.Upset ? "upset" : "calm")} {(GrottoGardenSystem.Gone ? "leaving" : "")}");
+			}
+			File.WriteAllText(Path.Combine(Main.SavePath, "trace_ruin.json"), log.Append(']').ToString()); int t = 0; while (Snails().Length > 0 && t++ < 400) yield return null; say($"gone {t} ticks later, quest failed {GluttonousSnailSystem.Failed}");
+		}
+	}
+}

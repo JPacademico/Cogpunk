@@ -185,6 +185,35 @@ namespace Cogpunk.Core.Templates
 			ReportFight();
 			UpdateTargeting();
 			UpdateBoss();
+			if (Grabbing && !IsDying) {
+				NPC.dontTakeDamage = true;                       // after the boss's own rule, which each one sets anew every tick
+				if (grabTicks < short.MaxValue) {
+					grabTicks++;
+				}
+			}
+			else {
+				grabTicks = 0;
+			}
+		}
+
+		/// <summary>
+		/// A grab attack is on (<see cref="GrabAttack"/>): from the moment the boss has hold of a player to the end of the attack's
+		/// animation, read from the synced state on every side. Nothing can hurt the boss meanwhile.
+		/// </summary>
+		public virtual bool Grabbing => false;
+
+		private int grabTicks;
+
+		/// <summary>Clients: how strongly the sheen of a boss that can't be hurt shows on its sprite (an alpha-0 colour adds light): quick to
+		/// come, then a slow pulse; transparent when no grab is on.</summary>
+		protected Color GrabSheen {
+			get {
+				if (grabTicks <= 0) {
+					return Color.Transparent;
+				}
+				float k = Math.Min(1f, grabTicks / 8f) * (0.26f + 0.10f * MathF.Sin(grabTicks * 0.22f));
+				return new Color(255, 236, 190, 0) * k;
+			}
 		}
 
 		/// <summary>Vanilla's hit hook, sealed to credit the hit to its player first (see <see cref="BossHitEffect"/>).</summary>

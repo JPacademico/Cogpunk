@@ -24,6 +24,7 @@ import argparse
 import math
 import os
 import random
+import re
 import sys
 import time
 
@@ -330,7 +331,7 @@ class Westworld(Shot):
         sx = self.x0 + 560                                                                 # the Sheriff, at his post
         v.sheet(self.sheriff, self.ks["Idle"] + int(f / 30) % self.ks["IdleFrames"], sx, gy)
         ux = self.x0 - 200 + f * 2.0                                                       # the Mechanical Bull trotting through
-        v.sheet(self.bull, self.ku["Trot"] + int(f * 2.0 / self.ku["TrotStep"] / 2) % self.ku["TrotFrames"], ux, gy, flip=True)
+        v.sheet(self.bull, self.ku["Trot"] + int(f * 2.0 * self.ku["TrotFrames"] / self.ku["TrotCycle"]) % self.ku["TrotFrames"], ux, gy, flip=True)
         return v.out()
 
 
@@ -1132,11 +1133,14 @@ class MechromancerShot(BossShot):
         self.boss, self.k = sheet_of("Content/BloodMoon/NPCs/Mechromancer", "Content/BloodMoon/NPCs/MechromancerRigData.cs")
         self.eye = strip("Content/BloodMoon/NPCs/Mechromancer_Eye.png", 9)
         self.eye_glow = strip("Content/BloodMoon/NPCs/Mechromancer_EyeGlow.png", 9)
-        self.grave = strip("Content/BloodMoon/Projectiles/MechromancerGrave.png", 4, gap=0)
-        self.grave_glow = strip("Content/BloodMoon/Projectiles/MechromancerGrave_Glow.png", 4, gap=0)
+        self.tables = {m.group(1): [int(v) for v in m.group(2).split(",")] for m in                     # the halo's place in each frame
+                       re.finditer(r"int\[\] (\w+) = \{([^}]*)\}", open("Content/BloodMoon/NPCs/MechromancerRigData.cs", encoding="utf-8").read())}
+        self.grave = strip("Content/BloodMoon/Projectiles/MechromancerGrave.png", 10)
+        self.grave_glow = strip("Content/BloodMoon/Projectiles/MechromancerGrave_Glow.png", 10)
+        cell = self.k["HaloCell"]
+        self.halo, self.halo_glow = ([im.crop((k % 6 * (cell + 2), k // 6 * (cell + 2), k % 6 * (cell + 2) + cell, k // 6 * (cell + 2) + cell)) for k in range(24)]
+                                     for im in (load("Content/BloodMoon/Projectiles/MechromancerHalo%s.png" % s) for s in ("", "_Glow")))
         self.parts = Particles(71)
-        self.cog = strip("Content/BloodMoon/Projectiles/SoulFireCog.png", 4, gap=0)
-        self.cog_glow = strip("Content/BloodMoon/Projectiles/SoulFireCog_Glow.png", 4, gap=0)
         self.bg = self.blood_moon()
         self.gy = 300
 
@@ -1161,19 +1165,17 @@ class MechromancerShot(BossShot):
         f = int(t * FPS)
         k = self.k
         x, y = 260, self.gy - 4 - (f // 20) % 2 * 2
-        v = View(x + 50, 269, zoom=2, bg=(0, 0, 0, 255))
+        v = View(x + 50, 234, zoom=2, bg=(0, 0, 0, 255))
         v.plate(self.bg)
         st = f - 6
         if st < 0:
             fr = k["Float"] + (f // 8) % k["FloatFrames"]
-        elif st < 10:
-            fr = k["Summon"]
-        elif st < 20:
-            fr = k["Summon"] + 1
+        elif st < 27:
+            fr = k["Summon"] + st // 9
         elif st < 70:
-            fr = k["Summon"] + 2 + (st // 6) % 2
+            fr = k["Summon"] + 3 + (st // 5) % 2
         else:
-            fr = k["Summon"] + 4
+            fr = k["Summon"] + 5
         head = (x + k["HeadX"], y + k["HeadY"])
 
         def eyes(front):
@@ -1182,17 +1184,21 @@ class MechromancerShot(BossShot):
                 depth = math.sin(a)
                 if (depth > 0) != front:
                     continue
-                ex, ey = head[0] + math.cos(a) * 34, head[1] + depth * 10 + ((f // 14 + i) % 2) * 2
-                v.put(self.eye[1], int(ex - 7) // 2 * 2, int(ey - 7) // 2 * 2)
-                v.add(self.eye_glow[1], int(ex - 7) // 2 * 2, int(ey - 7) // 2 * 2, 0.9)
+                ex, ey = head[0] / 2 + x / 2 + math.cos(a) * 62, head[1] + 26 + depth * 16 + ((f // 14 + i) % 2) * 2
+                v.put(self.eye[1], int(ex - 11) // 2 * 2, int(ey - 11) // 2 * 2)
+                v.add(self.eye_glow[1], int(ex - 11) // 2 * 2, int(ey - 11) // 2 * 2, 0.9)
+        half, turn = k["HaloCell"] // 2, f // (5 if st < 18 else 2) % 12 + (12 if st >= 18 else 0)
+        hx, hy = x + self.tables["HaloX"][fr] - half, y + self.tables["HaloY"][fr] - half
+        v.put(self.halo[turn], hx, hy)
+        v.add(self.halo_glow[turn], hx, hy, 0.9)
         eyes(False)
         v.sheet(self.boss, fr, x, y)
         eyes(True)
         for i, gx in enumerate((336, 378, 420)):                                           # graves burning into the ground
             if st > 22 + i * 8:
-                g = self.grave[(f // 5 + i) % 4]
-                v.put(g, gx - 22, self.gy - 18)
-                v.add(self.grave_glow[(f // 5 + i) % 4], gx - 22, self.gy - 18, 0.9)
+                age = min(9, (st - 23 - i * 8) // 5)
+                v.put(self.grave[age], gx - 28, self.gy - 26)
+                v.add(self.grave_glow[age], gx - 28, self.gy - 26, 0.9)
                 if st == 23 + i * 8:
                     self.parts.burst(gx, self.gy - 6, 14, [GHOST[5], GHOST[4], GHOST[3], GHOST[1]], speed=(0.6, 3.0), life=(14, 34), spread=(-2.7, -0.4))
         self.parts.step()

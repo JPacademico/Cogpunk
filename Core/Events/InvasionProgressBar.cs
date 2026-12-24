@@ -14,7 +14,7 @@ namespace Cogpunk.Core.Events
 	/// The progress bar of a <see cref="CogpunkInvasion"/>, drawn like vanilla's (decompiled
 	/// <c>Main.DrawInvasionProgress</c>, the no-wave layout): bottom right, the (vanilla's <c>invasionProgressMode
 	/// == 2</c> and <c>CheckInvasionProgressDisplay</c>: a roster NPC within 5000 px of the screen, player above the
-	/// surface). If vanilla's own bar is up (a Pumpkin or Frost Moon), ours sits above it.
+	/// surface; a night event, which is everywhere: any player above the surface). If vanilla's own bar is up (a Pumpkin or Frost Moon), ours sits above it.
 	/// </summary>
 	public sealed class InvasionProgressBar : ModSystem
 	{
@@ -47,7 +47,7 @@ namespace Cogpunk.Core.Events
 				CogpunkInvasion invasion = all[i];
 				if (check) {
 					invasion.Near = Main.invasionProgressMode == 2 && invasion.Active
-						&& Main.LocalPlayer.position.Y <= Main.worldSurface * 16.0 && invasion.HasNearbyRoster();
+						&& Main.LocalPlayer.position.Y <= Main.worldSurface * 16.0 && (invasion.NightEvent || invasion.HasNearbyRoster());
 				}
 				if (Main.invasionProgressMode == 2 && invasion.Near && invasion.DisplayLeft < DisplayTicks) {
 					invasion.DisplayLeft = DisplayTicks;

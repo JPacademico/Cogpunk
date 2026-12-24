@@ -1,0 +1,114 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.BloodMoon.NPCs;
+using Cogpunk.Content.BloodMoon.Projectiles;
+using Cogpunk.Content.Elites;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using R = Cogpunk.Content.BloodMoon.NPCs.MechromancerRigData;
+
+namespace CogTest
+{
+	/// <summary>0.72.0: the Mechromancer: its three spells, the halo's flight, what happens when it is cut or its master dies, its dead, its leaving.</summary>
+	public static class MechTest
+	{
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+		static readonly string[] Names = { "Float", "Cast", "Summon", "Leave", "Hurl" };
+		static Player P => Main.player[0];
+		static object Get(object o, string f) => o.GetType().GetField(f, Hid).GetValue(o);
+		static void Put(object o, string f, object v) => o.GetType().GetField(f, Hid).SetValue(o, v);
+		static int Frame(NPC n) => (int)typeof(Mechromancer).GetMethod("PickFrame", Hid).Invoke(n.ModNPC, null);
+		static void To(NPC n, int state) => typeof(StateMachineNPC).GetMethod("ChangeState", Hid).Invoke(n.ModNPC, new object[] { state });
+		static IEnumerable<Projectile> All<T>() where T : ModProjectile => Main.projectile.Where(q => q.active && q.ModProjectile is T);
+		static int Dead(NPC n) => Main.npc.Count(z => z.active && z.type == MechromancerThrall.Body && z.TryGetGlobalNPC(out MechromancerThrall t) && t.Master == n.whoAmI);
+		static void Night() { Main.hardMode = true; Main.dayTime = false; Main.time = 4000; Main.bloodMoon = true; }
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Night(); Recorder.Field(); Driver.ClearAll(); Recorder.On = true; Recorder.Place(120); for (int k = 0; k < 60; k++) yield return null;
+			int type = ModContent.NPCType<Mechromancer>(), halo = ModContent.ProjectileType<MechromancerHalo>();
+			// a long fight at range and one up close
+			foreach (string who in new[] { "far", "close" }) {
+				Driver.ClearAll(); Night(); Recorder.Place(120); for (int k = 0; k < 20; k++) yield return null;
+				NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 260, (int)P.Center.Y - 60, type)]; n.target = 0; int last = -1, casts = 0, cogs = 0, summons = 0, hurls = 0, graves = 0, thrown = 0, home = 0, broke = 0, most = 0, outside = 0, both = 0, caught = 0, near = 0;
+				var seen = new HashSet<int>(); var states = new SortedDictionary<int, int>(); var frames = new HashSet<int>(); float reach = 0f, back = 0f; int flight = 0, longest = 0; bool wasOut = false; Projectile h = null; var damage = new SortedSet<string>(); var spots = new List<float>(); int risen = 0, wasDead = 0, faces = 0, fours = 0; var ranks = new SortedDictionary<string, int>(); var known = new HashSet<string>(); var lives = new SortedSet<string>();
+				if (who == "close") { P.inventory[0].SetDefaults(ItemID.TerraBlade); P.selectedItem = 0; } else P.inventory[0].SetDefaults(ItemID.Megashark);
+				for (int t = 0; t < 3600 && n.active; t++) {
+					Main.time = 4000; n.life = n.lifeMax; Recorder.Want = who == "far" ? (t / 170 % 2 == 0 ? 1 : -1) : Math.Abs(n.Center.X - P.Center.X) > 60 ? Math.Sign(n.Center.X - P.Center.X) : 0; Recorder.Jump = who == "far" && t % 80 < 20;
+					int dir = n.direction; yield return null; int s = (int)n.ai[0]; states[s] = states.GetValueOrDefault(s) + 1;
+					if (s != last) { if (s == 1) casts++; if (s == 2) summons++; if (s == 4) hurls++; last = s; } if (s == 4 && n.ai[1] > Mechromancer.HurlLock && n.direction != dir) faces++;
+					foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is SoulFireCog or MechromancerGrave or MechromancerHalo && q.active && q.timeLeft >= (q.ModProjectile is SoulFireCog ? SoulFireCog.Lifetime : q.ModProjectile is MechromancerGrave ? MechromancerGrave.LifeTicks : MechromancerHalo.LifeTicks) - 1) { if (q.ModProjectile is SoulFireCog) cogs++; else if (q.ModProjectile is MechromancerGrave) graves++; else { thrown++; h = q; flight = 0; damage.Add("halo " + q.damage * 2); } if (q.ModProjectile is SoulFireCog) damage.Add("cog " + q.damage * 2); }
+					bool isOut = All<MechromancerHalo>().Any(); if (isOut) { flight++; longest = Math.Max(longest, flight); reach = Math.Max(reach, Vector2.Distance(h.Center, n.Center)); back = Math.Max(back, h.velocity.Length()); if ((bool)h.ModProjectile.Colliding(h.Hitbox, P.Hitbox)) caught++; }
+					if (wasOut && !isOut) { if ((int)Get(n.ModNPC, "haloBroken") > 0) broke++; else home++; spots.Add(Vector2.Distance(((Mechromancer)n.ModNPC).HaloHome, h.Center)); } wasOut = isOut; if (isOut && ((Mechromancer)n.ModNPC).WearsHalo) both++;
+					int dead = Dead(n); if (dead > wasDead) { risen += dead - wasDead; if (dead - wasDead == 4) fours++; } wasDead = dead; foreach (NPC z in Main.npc) if (z.active && z.type == MechromancerThrall.Body && z.TryGetGlobalNPC(out MechromancerThrall own) && own.Master == n.whoAmI && known.Add(z.whoAmI + ":" + own.Rising / 100 + ":" + summons)) { string rank = EliteNPC.GetTier(z).ToString(); ranks[rank] = ranks.GetValueOrDefault(rank) + 1; lives.Add($"{z.lifeMax} life, {z.damage} touch x1.25"); } most = Math.Max(most, dead); int f = Frame(n); if (f < 0 || f >= R.Frames) outside++; else frames.Add(f); if (n.Hitbox.Intersects(P.Hitbox)) near++;
+					if (t % 900 == 899) foreach (NPC z in Main.npc) if (z.active && z.type == MechromancerThrall.Body) z.active = false;      // killed by the player, so that it raises more
+				}
+				say($"-- mechromancer, a player {who}, 60 s: {casts} volleys ({cogs} cogs), {summons} summons ({graves} graves, {risen} risen, {fours}x four at once, {most} at most; ranks {string.Join(" ", ranks.Select(q => q.Key + ":" + q.Value))}; {string.Join(", ", lives)}), {hurls} throws ({thrown} halos: {home} came home, {broke} broke); damage {string.Join(", ", damage)}");
+				say($"   the halo: {longest} ticks out at most, {reach / 16f:0.0} tiles from it, {back:0.0} px a tick; caught {(spots.Count == 0 ? 0 : spots.Max()):0} px from its back; worn and out at once {both} ticks; turned after its aim was set {faces}x; inside the player {caught} ticks, touching the player with its body {near} ticks; frames outside the sheet {outside}, never shown: {string.Join(",", Enumerable.Range(0, R.Frames).Where(f => !frames.Contains(f)))}; {string.Join(" ", states.Select(k => Names[k.Key] + ":" + k.Value))}");
+				n.active = false; foreach (NPC z in Main.npc) if (z.active && !z.townNPC) z.active = false; for (int k = 0; k < 40; k++) yield return null;
+			}
+			// cut on its way: it breaks, it isn't thrown while broken, it is whole again in time
+			Driver.ClearAll(); Night(); Recorder.Place(120); Recorder.Want = 0; Recorder.Jump = false; for (int k = 0; k < 20; k++) yield return null;
+			{
+				NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 220, (int)P.Center.Y - 40, type)]; n.target = 0; for (int k = 0; k < 5; k++) yield return null; Mechromancer m = (Mechromancer)n.ModNPC; To(n, 4); for (int k = 0; k < 60 && !All<MechromancerHalo>().Any(); k++) yield return null;
+				Projectile h = All<MechromancerHalo>().FirstOrDefault(); for (int k = 0; k < 12; k++) yield return null; bool cuttable = h != null && SkillCut.CanCut(h); bool cut = h != null && SkillCut.Cut(h, P); int broken = (int)Get(m, "haloBroken"); bool worn = m.WearsHalo; int again = 0, thrown = 0;
+				while (!m.WearsHalo && again < 900) { Main.time = 4000; again++; yield return null; if (All<MechromancerHalo>().Any()) thrown++; } int whole = again; while ((int)Get(m, "haloBroken") > 0 && whole < 900) { whole++; yield return null; if (All<MechromancerHalo>().Any()) thrown++; }
+				say($"   cut in the air: a skill may cut it {cuttable}, cut {cut}, broken for {broken} ticks, worn meanwhile {worn}; it kindles after {again}, whole after {whole}; thrown before that {thrown}x");
+				// its master dies with the halo out
+				To(n, 4); for (int k = 0; k < 60 && !All<MechromancerHalo>().Any(); k++) yield return null; h = All<MechromancerHalo>().FirstOrDefault(); for (int k = 0; k < 10; k++) yield return null; n.active = false; int left = 0; while (h.active && left < 100) { left++; yield return null; }
+				say($"   its master gone with the halo out: the halo lasts {left} more tick(s)");
+			}
+			// its dead, killed by the player: what they leave, and that a blast or a split still comes
+			{
+				Driver.ClearAll(); Night(); Recorder.Place(120); NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 220, (int)P.Center.Y - 40, type)]; n.target = 0; int killed = 0, items = 0, blasts = 0, hadBlast = 0, splits = 0, hadSplit = 0, servants = 0, free = 0;
+				for (int k = 0; k < 240; k++) {
+					foreach (Item i in Main.item) i.active = false; foreach (Projectile q in Main.projectile) q.active = false; NPC z = Main.npc[NPC.NewNPC(new MechromancerGraveSource(n), (int)P.Center.X + 200, (int)P.Bottom.Y, MechromancerThrall.Body)]; z.playerInteraction[0] = true; z.lastInteraction = 0; bool blast = EliteNPC.HasPower(z, ElitePower.DeathBlast), split = EliteNPC.HasPower(z, ElitePower.Split); z.StrikeInstantKill(); killed++; if (blast) hadBlast++; if (split) hadSplit++;
+					if (Main.item.Any(i => i.active && i.type != ItemID.BloodZombieBanner)) items++; if (Main.projectile.Any(q => q.active && q.ModProjectile?.Name == "EliteDeathBlast")) blasts++; var halves = Main.npc.Where(q => q.active && q.type == MechromancerThrall.Body).ToList(); if (halves.Count == 2) splits++; servants += halves.Count(q => q.GetGlobalNPC<MechromancerThrall>().Master == n.whoAmI); free += halves.Count(q => !q.GetGlobalNPC<MechromancerThrall>().IsThrall); foreach (NPC q in halves) q.active = false; if (k % 40 == 0) yield return null; n.active = true;
+				}
+				say($"   {killed} of its dead killed: {items} left anything (but vanilla's banner every 50); {hadBlast} had the death blast, {blasts} blew up; {hadSplit} had the split, {splits} split, their halves its own {servants}, nobody's {free}"); n.active = false; Driver.ClearAll();
+			}
+			// the kill, and what it leaves; and dawn
+			{
+				int cog = ModContent.ItemType<Cogpunk.Content.BloodMoon.Weapons.PossessedCog>(), got = 0, bones = 0, elites = 0; const int kills = 300;
+				for (int k = 0; k < kills; k++) { foreach (Item i in Main.item) i.active = false; NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Center.Y - 100, type)]; n.playerInteraction[0] = true; n.lastInteraction = 0; try { n.StrikeInstantKill(); } catch (NullReferenceException) { elites++; n.active = false; continue; } if (Main.item.Any(i => i.active && i.type == cog)) got++; int b = Main.item.Where(i => i.active && i.type == ItemID.Bone).Sum(i => i.stack); if (b is >= 6 and <= 12) bones++; n.active = false; }
+				say($"   {kills - elites} killed: the Possessed Cog {got}x ({100f * got / Math.Max(1, kills - elites):0}%), 6-12 bones {bones}x"); foreach (Item i in Main.item) i.active = false;
+				Driver.ClearAll(); Night(); NPC a = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 220, (int)P.Center.Y - 40, type)]; a.target = 0; for (int k = 0; k < 260 && Dead(a) == 0; k++) { Main.time = 4000; yield return null; } int dead = Dead(a); Main.dayTime = true; Main.time = 100; int gone = 0; while (a.active && gone < 400) { gone++; yield return null; } int fell = 0; while (Main.npc.Any(z => z.active && z.type == MechromancerThrall.Body) && fell < 400) { fell++; yield return null; }
+				say($"   dawn: it fades out in {gone} ticks, its {dead} dead fall {fell} ticks after; stats in Expert {NewStats(type)}");
+			}
+			// every enemy of the mod with less life in this world than the number written for it (more: vanilla raises early enemies in a Hardmode Expert world)
+			var off = new List<string>(); FieldInfo written = typeof(CogpunkNPC).GetField("expertLife", Hid);
+			NPC wild = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Center.Y, MechromancerThrall.Body)]; say($"   a Blood Zombie of the night's own here: {wild.lifeMax} life, {wild.damage} damage, {wild.defense} defense, master {wild.GetGlobalNPC<MechromancerThrall>().Master}"); wild.active = false;
+			for (int k = NPCID.Count; k < NPCLoader.NPCCount; k++) { NPC n = new(); n.SetDefaults(k); if (n.ModNPC is CogpunkNPC c && (int)written.GetValue(c) is int want && want > 0 && n.lifeMax < want) off.Add($"{c.Name} {n.lifeMax} for {want}"); }
+			say($"   life in this Expert world against the number written: {(off.Count == 0 ? "none under it" : string.Join(", ", off))}");
+			Main.bloodMoon = false; Recorder.On = false; Recorder.Want = 0; Recorder.Jump = false;
+		}
+
+		static string NewStats(int type) { NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Center.Y, type)]; string s = $"{n.lifeMax} life, {n.damage} touch, {n.defense} defense, box {n.width}x{n.height}"; n.active = false; return s; }
+
+		/// <summary>One of each spell for the GIF, a player who dodges them.</summary>
+		public static IEnumerator Scenes(Action<string> say) {
+			Driver.Move = false; Night(); Recorder.Field(); Driver.ClearAll(); Recorder.On = true; Recorder.Place(112); for (int k = 0; k < 60; k++) yield return null; int type = ModContent.NPCType<Mechromancer>();
+			NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 250, (int)P.Center.Y - 40, type)]; n.target = 0; P.inventory[0].SetDefaults(ItemID.Megashark); n.direction = n.spriteDirection = -1;
+			Recorder.Open("mech"); for (int k = 0; k < 70; k++) { Main.time = 4000; n.ai[2] = 0; n.ai[3] = 0; Put(n.ModNPC, "sinceHurl", 0); yield return null; Recorder.Write(k == 0 ? "Float" : null); }
+			foreach (int spell in new[] { 1, 4, 2 }) {
+				To(n, spell); int k = 0;
+				while (k < 400) {
+					Main.time = 4000; n.ai[2] = 0; n.ai[3] = 0; Put(n.ModNPC, "sinceHurl", 0); int s = (int)n.ai[0], at = (int)n.ai[1]; Projectile h = All<MechromancerHalo>().FirstOrDefault(); float hx = h == null ? 9999f : Math.Abs(h.Center.X - P.Center.X);
+					Recorder.Want = 0; Recorder.Jump = false;
+					if (spell == 1 && s == 1 && at > Mechromancer.CastTelegraph - 6) { Recorder.Want = -1; Recorder.Jump = at > Mechromancer.CastTelegraph + 2; }
+					if (spell == 1 && s == 0 && k < 160) Recorder.Jump = k < 110;
+					if (spell == 4 && s == 4 && at > Mechromancer.HurlLock + 8) Recorder.Jump = true; if (spell == 4 && h != null) { Recorder.Jump = h.ai[1] < 20 || h.ai[1] > MechromancerHalo.OutTicks + MechromancerHalo.HangTicks - 2 && hx < 230f; }
+					if (spell == 4 && s == 4 && at > Mechromancer.HurlLock && at < Mechromancer.HurlTelegraph + 20) Recorder.Want = 1;
+					yield return null; Recorder.Write(k == 0 ? Names[spell] : null); k++; if (spell != 2 && (int)n.ai[0] == 0 && !All<MechromancerHalo>().Any() && k > (spell == 1 ? 170 : 150)) break; if (spell == 2 && k > 170) break;
+				}
+			}
+			Recorder.Close(); Recorder.On = false; Main.bloodMoon = false; say("recorded the mechromancer");
+		}
+	}
+}

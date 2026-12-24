@@ -1,0 +1,345 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Artifacts;
+using Cogpunk.Content.Bosses.Bezorro;
+using Cogpunk.Content.Bosses.Bezorro.Items;
+using Cogpunk.Content.Bosses.Bezorro.Projectiles;
+using Cogpunk.Content.CogCultists.Armor;
+using Cogpunk.Content.Dungeon;
+using Cogpunk.Content.Dungeon.Items;
+using Cogpunk.Content.Dungeon.Weapons;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.Mechanist.Parry;
+using Cogpunk.Content.Secrets.Nagas;
+using Cogpunk.Content.Secrets.RatFever.Buffs;
+using Cogpunk.Content.Secrets.Witch;
+using Cogpunk.Content.Underground.NPCs;
+using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using R = Cogpunk.Content.Bosses.Bezorro.BezorroRigData;
+using L = Cogpunk.Content.Underground.NPCs.CrystalLizardRigData;
+
+namespace CogTest
+{
+	/// <summary>0.70.0: the artifact armor's sets, the Auto-Drinker, the ghost cog's heal, and Bezorro's whole fight and end, played and recorded.</summary>
+	public static class Beetle
+	{
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Instance;
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static Player P => Main.player[0];
+		static object Get(object o, string f) => o.GetType().GetField(f, Hid).GetValue(o);
+		static void Put(object o, string f, object v) => o.GetType().GetField(f, Hid).SetValue(o, v);
+		static object Call(object o, string f, params object[] a) => o.GetType().GetMethod(f, Hid).Invoke(o, a);
+		static Item New(int type) { Item i = new(); i.SetDefaults(type); return i; }
+		static void Cure() { for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } }
+
+		// ---- the armor sets --------------------------------------------------------------------------------------------------------------------------
+
+		/// <summary>The set bonus the game itself gives for three pieces.</summary>
+		static string Wear(Item head, Item body, Item legs) {
+			P.armor[0] = head; P.armor[1] = body; P.armor[2] = legs;
+			P.head = head.headSlot; P.body = body.bodySlot; P.legs = legs.legSlot;
+			P.UpdateArmorSets(0);
+			if (P.head != head.headSlot || P.body != body.bodySlot || P.legs != legs.legSlot) return "SLOTS CHANGED";
+			return P.setBonus;
+		}
+
+		public static void Sets(Action<string> say) {
+			Item[] kept = P.armor.Take(3).ToArray(); Item rhino = New(ModContent.ItemType<RhinoHelmet>());
+			Item[] Pieces(Func<Item, int> slot, bool modded) => ContentSamples.ItemsByType.Values.Where(i => slot(i) >= 0 && !i.IsAir && i.ModItem is not IArtifactArmor && i.ModItem != null == modded
+				&& (i.defense > 0 || !i.vanity || i.type is ItemID.WizardHat or ItemID.MagicHat)).ToArray();
+			// every set vanilla has, found by trying every three pieces; what each helmet is for, read off what it gives
+			Item[] heads = Pieces(i => i.headSlot, false), bodies = Pieces(i => i.bodySlot, false), legs = Pieces(i => i.legSlot, false); Item none = new();
+			var sets = new Dictionary<(int, int), List<(Item head, string bonus)>>(); int tried = 0, wrong = 0, done = 0, refused = 0; var bad = new List<string>(); var no = new SortedSet<string>(); var yes = new SortedSet<string>();
+			foreach (Item b in bodies) foreach (Item l in legs.Append(none)) foreach (Item h in heads) {
+				tried++; string s = Wear(h, b, l); if (string.IsNullOrEmpty(s)) continue;
+				if (l == none || !Wear(h, b, none).Equals(s)) { if (!sets.TryGetValue((b.type, l.type), out var list)) sets[(b.type, l.type)] = list = new(); list.Add((h, s)); }
+				Cure();
+			}
+			foreach (var ((b, l), list) in sets) {
+				Item body = ContentSamples.ItemsByType[b], leg = l == 0 ? none : ContentSamples.ItemsByType[l]; string got = Wear(rhino, body, leg); Cure();
+				ArmorClasses Of(Item h) { ArmorClasses c = ArtifactArmorSets.ClassesOf(h); return c != ArmorClasses.None ? c : list.Count > 1 && list.Select(x => ArtifactArmorSets.ClassesOf(x.head)).Distinct().Count() > 1 ? ArmorClasses.None : ArtifactArmorSets.ClassesOf(body) | ArtifactArmorSets.ClassesOf(leg); }
+				var melee = list.Where(x => (Of(x.head) & ArmorClasses.Melee) != 0).Select(x => x.bonus).ToList(); var any = list.Where(x => Of(x.head) == ArmorClasses.None).Select(x => x.bonus).ToList();
+				string want = melee.Count > 0 ? melee[0] : any.Count > 0 ? any[0] : ""; string name = $"{body.Name} + {(l == 0 ? "-" : leg.Name)}";
+				if (got != want) { wrong++; bad.Add($"{name}: got \"{got}\", by its helmets' own bonuses \"{want}\" [{string.Join(", ", list.Select(x => x.head.Name + "=" + Of(x.head)).Take(4))}]"); }
+				if (got != "") { done++; yes.Add(body.Name); } else { refused++; no.Add(body.Name); }
+			}
+			say($"-- sets: {tried} threesomes of vanilla armor tried, {sets.Count} body and leg pairs make a set; the Rhino Helmet completes {done}, leaves {refused}; differing from the helmets' own classes: {wrong}");
+			foreach (string s in bad.Take(40)) say("     ? " + s);
+			say("     completes with: " + string.Join(", ", yes)); say("     leaves: " + string.Join(", ", no));
+			// Cogpunk's own
+			Item[] mh = Pieces(i => i.headSlot, true), mb = Pieces(i => i.bodySlot, true), ml = Pieces(i => i.legSlot, true);
+			foreach (Item h in mh) foreach (Item b in mb) foreach (Item l in ml) {
+				if (h.ModItem?.IsArmorSet(h, b, l) != true) continue;
+				if (ResearchedRobe(b)) continue;
+				string own = Wear(h, b, l), got = Wear(rhino, b, l); Cure();
+				say($"     {b.Name}: {ArtifactArmorSets.ClassesOf(h)} by its helmet, {ArtifactArmorSets.ClassesOf(b)}/{ArtifactArmorSets.ClassesOf(l)}; {(got == "" ? "left" : got == own ? "completed" : "OTHER: " + got)}");
+			}
+			// what a set builds up stays built up
+			P.armor[0] = rhino; P.armor[1] = New(ItemID.SolarFlareBreastplate); P.armor[2] = New(ItemID.SolarFlareLeggings); P.solarCounter = 0;
+			for (int k = 0; k < 100; k++) Wear(P.armor[0], P.armor[1], P.armor[2]);
+			int solar = P.solarCounter; P.beetleCounter = 0; for (int k = 0; k < 100; k++) Wear(rhino, New(ItemID.BeetleShell), New(ItemID.BeetleLeggings));
+			say($"     100 ticks of Solar armor: its shield's clock at {solar}; of the Beetle Shell: {P.beetleCounter}; helmet {rhino.defense} defense, {rhino.Name}, sells for {rhino.value / 5 / 10000} gold");
+			for (int k = 0; k < 3; k++) P.armor[k] = kept[k]; Cure();
+		}
+
+		static bool ResearchedRobe(Item b) => b.type == ModContent.ItemType<Cogpunk.Content.Research.Armor.RainbowRobe>() || b.type == ModContent.ItemType<Cogpunk.Content.Gems.Items.JadeRobe>() || b.ModItem == null;
+
+		// ---- the small things ------------------------------------------------------------------------------------------------------------------------
+
+		public static void Small(Action<string> say, Action<Action> asOwner) {
+			// the Auto-Drinker
+			AutoDrinkerPlayer drinker = P.GetModPlayer<AutoDrinkerPlayer>(); Item gadget = New(ModContent.ItemType<AutoDrinker>());
+			string Drink(int max, int life, int delay, bool worn, params int[] potions) {
+				Cure(); for (int k = 0; k < 58; k++) P.inventory[k] = new Item(); for (int k = 0; k < potions.Length; k++) { P.inventory[k + 3] = New(potions[k]); P.inventory[k + 3].stack = 5; }
+				P.statLifeMax2 = max; P.statLife = life; P.potionDelay = delay; Put(drinker, "Worn", false); if (worn) ((AutoDrinker)gadget.ModItem).UpdateAccessory(P, false);
+				asOwner(drinker.PostUpdate); string used = string.Join("+", Enumerable.Range(3, potions.Length).Where(k => P.inventory[k].stack != 5).Select(k => P.inventory[k].Name));
+				int sick = P.potionDelay; asOwner(drinker.PostUpdate);
+				return $"{life}/{max} -> {P.statLife}{(used == "" ? "" : " (" + used + $", then {sick} ticks of sickness)")}";
+			}
+			int[] all = { ItemID.LesserHealingPotion, ItemID.HealingPotion, ItemID.GreaterHealingPotion, ItemID.Mushroom, ItemID.BottledWater };
+			say("-- auto-drinker, with 50, 100 and 150 potions, mushrooms and water: " + string.Join("; ", new[] { 470, 450, 401, 400, 351, 350, 90 }.Select(l => Drink(500, l, 0, true, all))));
+			say("     still sick: " + Drink(500, 200, 60, true, all) + "; not worn: " + Drink(500, 200, 0, false, all) + "; mushrooms and water alone: " + Drink(500, 200, 0, true, ItemID.Mushroom, ItemID.BottledWater)
+				+ "; 100 life and a 100 potion: " + Drink(100, 26, 0, true, ItemID.HealingPotion) + ", " + Drink(100, 25, 0, true, ItemID.HealingPotion) + "; restoration: " + Drink(500, 400, 0, true, ItemID.RestorationPotion));
+			Cure(); for (int k = 0; k < 58; k++) P.inventory[k] = new Item(); P.inventory[3] = New(ItemID.GreaterHealingPotion); P.statLifeMax2 = 500; P.statLife = 100; P.potionDelay = 0; Put(drinker, "Worn", true);
+			asOwner(() => { BubonicPlague.Infect(P); P.UpdateBuffs(0); drinker.PostUpdate(); }); say($"     with the plague on: life {P.statLife}, potions {P.inventory[3].stack}");
+			Cure(); P.ResetEffects(); P.ResetEffects();
+			// the ghost cog
+			Projectile cog = new(); cog.SetDefaults(ModContent.ProjectileType<CogCultistGhostCog>()); cog.owner = 0;
+			string Cog(int damage, int life, int target, bool plague = false) {
+				Cure(); P.ResetEffects(); P.ResetEffects(); P.statLifeMax2 = 500; P.statLife = life; NPC foe = new(); foe.SetDefaults(target); cog.ai[0] = 3; Put(cog.ModProjectile, "bounced", false); cog.velocity = new Vector2(9, 0);
+				asOwner(() => { if (plague) { BubonicPlague.Infect(P); P.UpdateBuffs(0); } cog.ModProjectile.OnHitNPC(foe, default, damage); }); return $"{damage} dealt: +{P.statLife - life}";
+			}
+			say($"-- ghost cog's heal: {Cog(120, 300, NPCID.Zombie)}, {Cog(263, 300, NPCID.Zombie)}, {Cog(7, 300, NPCID.Zombie)}, near full {Cog(400, 495, NPCID.Zombie)}, a target dummy {Cog(120, 300, NPCID.TargetDummy)}, with the plague {Cog(120, 300, NPCID.Zombie, true)}");
+			// the robes, the witch, the droppings
+			Cure(); P.ResetEffects(); New(ModContent.ItemType<CogCultistRobes>()).ModItem.UpdateEquip(P); SteamPlayer steam = P.GetModPlayer<SteamPlayer>();
+			NPC witch = new(); witch.SetDefaults(ModContent.NPCType<MockingWitch>()); NPC there = Main.npc[NPC.NewNPC(null, (int)P.Center.X, (int)P.Center.Y - 200, ModContent.NPCType<MockingWitch>())];
+			say($"-- robes: steam regeneration x{steam.SteamRegenMultiplier:0.00}, +{steam.SteamMaxBonus} steam; the witch in Expert: {there.lifeMax} life"); there.active = false; P.ResetEffects();
+			// the Dungeon's chests
+			int locked = 0, bags = 0, drinkers = 0, both = 0; int bag = ModContent.ItemType<BagOfCogs>(), auto = ModContent.ItemType<AutoDrinker>();
+			foreach (Chest c in Main.chest) { if (c?.item == null || !DungeonChests.IsLockedGold(c.x, c.y)) continue; locked++; bool b = c.item.Any(i => i?.type == bag), d = c.item.Any(i => i?.type == auto); if (b) bags++; if (d) drinkers++; if (b && d) both++; }
+			MethodInfo roll = typeof(DungeonChests).GetMethod("Roll", BindingFlags.NonPublic | BindingFlags.Static); int sum = 0; const int rounds = 300;
+			for (int k = 0; k < rounds; k++) { sum += (int)roll.Invoke(null, new object[] { auto, AutoDrinker.ChestOneIn, (Func<int, int>)Main.rand.Next }); foreach (Chest c in Main.chest) if (c?.item != null) foreach (Item i in c.item) if (i?.type == auto) i.TurnToAir(); }
+			say($"-- the Dungeon's locked gold chests in this world: {locked}; with a Bag of Cogs {bags}, with an Auto-Drinker {drinkers}, both {both}; {rounds} more rolls: 1 in {locked * rounds / (float)Math.Max(1, sum):0.0}");
+			for (int k = 0; k < 58; k++) P.inventory[k] = new Item();
+		}
+
+		// ---- Bezorro -----------------------------------------------------------------------------------------------------------------------------------
+
+		static Rectangle arena; static int floor;
+		static Bezorro.Phase Of(NPC b) => (Bezorro.Phase)(int)b.ai[0];
+		static readonly MethodInfo Shown = typeof(Bezorro).GetMethod("BodyFrame", Hid);
+		static Bezorro.Phase last; static int lastTimer;
+
+		static Vector2 Spot(float share) => new((arena.Left + arena.Width * share) * 16f, floor * 16f);
+
+		/// <summary>What a client's copy of him would show this tick: its clocks kept as UpdateVisuals keeps them, then his own frame picker.</summary>
+		static int Frame(Bezorro z) {
+			NPC b = z.NPC; Bezorro.Phase now = Of(b); int t = (int)b.ai[1];
+			if (now != last) Put(z, "phaseFrom", Get(z, "shown"));
+			float step = (float)Call(z, "AnimStep"); Put(z, "animClock", ((float)Get(z, "animClock") + step) % 7200f);
+			if (now == Bezorro.Phase.Marking) Put(z, "markAnim", last != now ? 0f : (float)Get(z, "markAnim") + step);
+			if (!z.Flying && !z.IsHidden && b.velocity.Y == 0f) { float turn = R.WalkStep * R.WalkFrames; Put(z, "walkClock", ((float)Get(z, "walkClock") + Math.Clamp(b.velocity.X * b.spriteDirection, -turn, turn) + turn) % turn); }
+			bool wings = (bool)typeof(Bezorro).GetProperty("Airborne", Hid).GetValue(z); Put(z, "wingsOut", Math.Clamp((float)Get(z, "wingsOut") + (wings ? 1f : -1f) / Bezorro.WingTicks, 0f, 1f));
+			int frame = (int)Shown.Invoke(z, null); Put(z, "shown", frame); last = now; lastTimer = t; return frame;
+		}
+
+		static bool Enter() {
+			if (!BezorroArena.TryGetArena(out arena)) return false;
+			int x = arena.X + arena.Width / 2 - 20; floor = 0;
+			for (int y = arena.Y + arena.Height / 2; y < arena.Bottom + 40; y++) if (Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType]) { floor = y; break; }
+			P.Bottom = Spot(0.3f) - new Vector2(0, 2); P.velocity = Vector2.Zero; P.fallStart = (int)(P.position.Y / 16); return floor > 0;
+		}
+
+		static bool Firm(Vector2 at) => Enumerable.Range(0, 5).All(k => WorldGen.SolidTile((int)((at.X - 32 + k * 16) / 16f), (int)((at.Y + 4) / 16f)));
+
+		static bool Wake() => (bool)typeof(BezorroSummon).GetMethod("TrySpawn", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { 0, -1, -1, true });
+
+		static void Hit(NPC b, int damage) { b.lastInteraction = 0; NPC.HitInfo hit = b.CalculateHitInfo(damage, 1); hit.Crit = false; b.StrikeNPC(hit, false, false); }
+
+		/// <summary>The stand-in keeps running about the hall, jumps, and now and then climbs so that he takes to the air.</summary>
+		static void Roam(int k, NPC b) {
+			P.controlLeft = P.controlRight = P.controlJump = false; P.noFallDmg = true;
+			float x = P.Center.X, l = Spot(0.12f).X, r = Spot(0.88f).X; bool right = k / 170 % 2 == 0; if (x < l) right = true; if (x > r) right = false;
+			P.controlRight = right; P.controlLeft = !right; P.controlJump = k % 90 < 16; P.maxRunSpeed = P.accRunSpeed = 5f;
+			if (k % 1500 > 1150) { P.velocity.Y = Math.Min(P.velocity.Y, 0f) - (P.Center.Y > (floor - 16) * 16 ? 0.6f : 0f); P.gravity = 0f; }
+		}
+
+		public static IEnumerator Fight(Action<string> say) {
+			NPC.downedMechBossAny = true; NPC.downedMechBoss1 = true; Main.hardMode = true; Driver.Move = false; Driver.Mortal = false;
+			if (!Enter()) { say("-- bezorro: this world has no arena"); yield break; }
+			foreach (NPC n in Main.npc) if (n.active && !n.townNPC) n.active = false;
+			for (int k = 0; k < 40; k++) yield return null;
+			IEnumerator lizard = Lizard(say); while (lizard.MoveNext()) yield return null;
+			bool woke = Wake(); int who = NPC.FindFirstNPC(ModContent.NPCType<Bezorro>()); if (!woke || who < 0) { say("-- bezorro: did not wake"); yield break; }
+			NPC b = Main.npc[who]; Bezorro z = (Bezorro)b.ModNPC; var time = new SortedDictionary<Bezorro.Phase, int>(); var starts = new SortedDictionary<Bezorro.Phase, int>(); var frames = new HashSet<int>(); int air = 0, same = 0, outside = 0, nagas = 0, waves = 0, cuts = 0, stuck = 0, longest = 0;
+			Bezorro.Phase now = Of(b), before = now, lastAttack = Bezorro.Phase.Intro; int ticks = 0, parries = 0, counters = 0; var seen = new HashSet<int>(); last = (Bezorro.Phase)255; int kept = b.lifeMax;
+			float[] pace = new float[2]; int[] paced = new int[2]; Vector2 spotBefore = b.Center;
+			void Look() {
+				if (Of(b) == Bezorro.Phase.Dashes && z.Dashing) { int up = z.Flying || b.velocity.Y != 0f && !Collision.SolidCollision(b.position + new Vector2(0, 6), b.width, b.height) ? 1 : 0; pace[up] += Vector2.Distance(b.Center, spotBefore); paced[up]++; } spotBefore = b.Center;
+				int f = Frame(z); if (f < 0 || f >= R.Frames) outside++; else { frames.Add(f); if (R.BodyFrames[f * 7 + 3] <= 0) outside++; }
+				if ((bool)typeof(Bezorro).GetProperty("Airborne", Hid).GetValue(z)) air++;
+				time[Of(b)] = time.GetValueOrDefault(Of(b)) + 1;
+				foreach (Projectile q in Main.projectile) { if (!q.active || q.ModProjectile is not (BezorroSlash or BezorroCut)) { seen.Remove(q.whoAmI); continue; } if (seen.Add(q.whoAmI)) { if (q.ModProjectile is BezorroSlash) waves++; else cuts++; } }
+			}
+			while (Of(b) == Bezorro.Phase.Intro && ticks++ < 900) { yield return null; Look(); nagas = Math.Max(nagas, Main.npc.Count(n => n.active && n.ModNPC is NagaBase)); }
+			say($"-- bezorro: life {b.lifeMax}, box {b.width}x{b.height}, intro {ticks} ticks with {nagas} nagas, hall {arena.Width}x{arena.Height}"); time.Clear();
+			for (int k = 0; k < 13500; k++) {
+				Roam(k, b); yield return null; if (!b.active) break; Look(); b.life = Math.Max(b.life, kept / 2); now = Of(b);
+				if (now != before) { starts[now] = starts.GetValueOrDefault(now) + 1; if (now is not (Bezorro.Phase.Idle or Bezorro.Phase.Counter or Bezorro.Phase.ZCut or Bezorro.Phase.FinalDash or Bezorro.Phase.Stunned or Bezorro.Phase.MarkDash)) { if (now == lastAttack) same++; lastAttack = now; } before = now; stuck = 0; }
+				longest = Math.Max(longest, ++stuck);
+				if (now == Bezorro.Phase.Parry && b.ai[1] == 40 && parries++ % 2 == 0) { Hit(b, 200); if (Of(b) == Bezorro.Phase.Counter) counters++; }
+				if (now == Bezorro.Phase.Shield && b.ai[1] == 200 && starts[now] % 2 == 1) for (int h = 0; h < 40 && Of(b) == Bezorro.Phase.Shield; h++) Hit(b, 300);
+				if (now == Bezorro.Phase.Idle && b.ai[1] == 20 && k % 3 == 0) { Projectile q = Main.projectile[Projectile.NewProjectile(null, P.Center, Vector2.Normalize(b.Center - P.Center) * 13f, ProjectileID.WoodenArrowFriendly, 1, 0f, 0)]; }
+			}
+			var never = Enumerable.Range(0, R.End).Where(f => !frames.Contains(f)).ToArray();
+			say($"     225 s of fight: attacks {string.Join(", ", starts.Select(s => s.Key + " " + s.Value))}; the same twice in a row {same}; {counters} counters; {waves} waves, {cuts} cuts; in the air {air} ticks; longest state {longest} ticks; his three dashes go {pace[0] / Math.Max(1, paced[0]):0.0} px a tick with his feet on a floor ({paced[0]} ticks), {pace[1] / Math.Max(1, paced[1]):0.0} in the air ({paced[1]}); frames outside the sheets {outside}; frames never shown: {(never.Length == 0 ? "none" : string.Join(",", never))}");
+			// his footing as he dies: from every place he can stand in his hall the floor found holds the whole of his kneel
+			for (int k = 0; k < 400 && Of(b) != Bezorro.Phase.Idle; k++) { Roam(k, b); yield return null; }
+			Vector2 stood = b.Bottom; int spots = 0, over = 0, lost = 0, bare = 0; float far = 0f;
+			for (float x = (arena.Left + 1) * 16f; x < (arena.Right - 1) * 16f; x += 2f) {
+				b.Bottom = new Vector2(x, (floor - 6) * 16f); for (int k = 0; k < 40 && !Collision.SolidCollision(b.position + new Vector2(0, 4), b.width, b.height); k++) b.position.Y += 4f;
+				if (Collision.SolidCollision(b.position, b.width, b.height) || !Collision.SolidCollision(b.position + new Vector2(0, 4), b.width, b.height)) continue;
+				spots++; if (!Firm(b.Bottom)) over++;
+				float shift = (float)typeof(Bezorro).GetMethod("FirmFloor", Hid).Invoke(z, null); far = Math.Max(far, Math.Abs(shift)); Vector2 to = b.Bottom + new Vector2(shift, 0); if (!Firm(to)) lost++; if (!WorldGen.SolidTile((int)((to.X - 3) / 16f), (int)((to.Y + 4) / 16f)) || !WorldGen.SolidTile((int)((to.X + 3) / 16f), (int)((to.Y + 4) / 16f))) bare++;
+			}
+			b.Bottom = stood; say($"     dying anywhere in his hall: {spots} places to stand, {over} of them partly over a dip or an edge; thrown onto firm floor from all but {lost} (the stairs), {far:0} px at most; the middle of him over nothing: {bare}");
+			// his end, twice: the helmet once
+			for (int round = 0; round < 2; round++) {
+				for (int k = 0; k < 400 && Of(b) != Bezorro.Phase.Idle; k++) { Roam(k, b); yield return null; Look(); }
+				foreach (Item i in Main.item) i.active = false; bool free = ArtifactSystem.Available(ModContent.ItemType<RhinoHelmet>()); Hit(b, 900000); int dying = 0; frames.Clear();
+				if (round == 0) { foreach (float x in Enumerable.Range(0, arena.Width * 8).Select(q => arena.Left * 16f + q * 2f)) { b.Bottom = new Vector2(x, floor * 16f); if (!Collision.SolidCollision(b.position, b.width, b.height) && Collision.SolidCollision(b.position + new Vector2(0, 4), b.width, b.height) && !Firm(b.Bottom)) break; } }
+				Vector2 fell = b.Bottom; bool held = false;
+				while (b.active && b.ModNPC == z && dying++ < 500) { yield return null; if (b.active && b.ModNPC == z) { Look(); if (dying == 45) { held = Firm(b.Bottom); fell = b.Bottom - fell; } } }
+				int helmets = Main.item.Count(i => i.active && i.type == ModContent.ItemType<RhinoHelmet>()), bags = Main.item.Count(i => i.active && i.type == ModContent.ItemType<BezorroBag>());
+				never = Enumerable.Range(R.End, R.EndFrames).Where(f => !frames.Contains(f)).ToArray();
+				say($"     killed: {dying} ticks of dying (its frames never shown: {(never.Length == 0 ? "none" : string.Join(",", never))}); helmet free before {free}, on the ground {helmets}, bags {bags}; thrown {fell.X:0} px, firm floor under him {held}");
+				Item helmet = Main.item.FirstOrDefault(i => i.active && i.type == ModContent.ItemType<RhinoHelmet>()); if (helmet != null) { say($"     it fell {Vector2.Distance(helmet.Center, b.Center):0} px from where he died"); }
+				if (round == 1) break;
+				for (int k = 0; k < 90; k++) yield return null;
+				P.Bottom = Spot(0.3f) - new Vector2(0, 2); if (!Wake()) { say("     did not wake again"); yield break; }
+				b = Main.npc[NPC.FindFirstNPC(ModContent.NPCType<Bezorro>())]; z = (Bezorro)b.ModNPC; last = (Bezorro.Phase)255; for (int k = 0; k < 600 && Of(b) == Bezorro.Phase.Intro; k++) { yield return null; Look(); }
+			}
+		}
+
+		/// <summary>A Crystal Lizard left alone, then seen: what it does and which of its frames that shows.</summary>
+		public static IEnumerator Lizard(Action<string> say) {
+			if (floor == 0 && !Enter()) { say("-- crystal lizard: no arena to try it in"); yield break; }
+			Vector2 kept = P.Bottom; NPC n = Main.npc[NPC.NewNPC(null, (int)Spot(0.2f).X, (int)Spot(0.2f).Y, ModContent.NPCType<CrystalLizard>())]; P.Bottom = Spot(0.95f);
+			MethodInfo pick = typeof(CrystalLizard).GetMethod("PickFrame", Hid); var shown = new SortedDictionary<int, int>(); int still = 0, calm = 0, turns = 0, dir = n.direction, flee = 0, dig = 0, wrong = 0;
+			bool Tick() { foreach (NPC q in Main.npc) if (q.active && q.ModNPC is NagaBase) q.active = false; /* they kill intruders in their ruins: NagaFeud */ if (!n.active || n.ModNPC is not CrystalLizard z) return false; int f = (int)pick.Invoke(z, null); shown[f] = shown.GetValueOrDefault(f) + 1; if (f < 0 || f >= L.Frames) wrong++; return true; }
+			for (int k = 0; k < 1080; k++) { yield return null; if (!Tick()) break; calm++; if (Math.Abs(n.velocity.X) < 0.05f) still++; if (n.direction != dir) { turns++; dir = n.direction; } }
+			string rest = string.Join(",", Enumerable.Range(L.Idle, L.IdleFrames).Where(f => !shown.ContainsKey(f)));
+			P.Bottom = n.Bottom + new Vector2(150, 0); for (int k = 0; k < 500; k++) { yield return null; if (!Tick()) break; if (n.ai[0] == 1) flee++; else if (n.ai[0] == 2) dig++; }
+			var never = Enumerable.Range(0, L.Frames).Where(f => !shown.ContainsKey(f)).ToArray();
+			say($"-- crystal lizard: box {n.width}x{n.height}, {calm} calm ticks, {still} of them at rest, {turns} turns, its resting frames never shown: {(rest == "" ? "none" : rest)}; ran {flee} ticks, dug {dig}, gone {!n.active}; frames outside the sheet {wrong}, never shown: {(never.Length == 0 ? "none" : string.Join(",", never))}{(flee == 0 ? $"; LOST: life {n.life}, near it {string.Join(" ", Main.projectile.Where(q => q.active).Select(q => q.Name + "/" + q.damage))} {string.Join(" ", Main.npc.Where(q => q.active).Select(q => q.TypeName))}, time left {n.timeLeft}, {(n.Center - P.Center).X / 16f:0},{(n.Center - P.Center).Y / 16f:0} tiles from the player, was at {n.Center / 16f - arena.TopLeft()}" : "")}");
+			n.active = false; P.Bottom = kept;
+		}
+
+		// ---- the recording ---------------------------------------------------------------------------------------------------------------------------
+
+		static StreamWriter w; static int t;
+		static float Swing; static int Dealt;                              // the stand-in's sword, 0 to 1 through a swing; what it just dealt
+		static string F(float v) => v.ToString("0.##", C);
+
+		static void Write(NPC b, string note = null) {
+			t++; StringBuilder s = new(); Bezorro z = b?.ModNPC as Bezorro; float ox = arena.Left * 16f, oy = floor * 16f;
+			s.Append("{\"t\":").Append(t); if (note != null) s.Append(",\"note\":\"").Append(note).Append('"');
+			s.Append(",\"p\":[").Append(F(P.Center.X - ox)).Append(',').Append(F(P.Bottom.Y - oy)).Append(',').Append(F(P.velocity.X)).Append(',').Append(F(P.velocity.Y)).Append(',').Append(P.direction).Append(']');
+			if (Swing != 0 || P.GetModPlayer<ParryPlayer>() is { } parry && (parry.Guard > 0 || parry.Ward > 0)) { ParryPlayer q = P.GetModPlayer<ParryPlayer>(); s.Append(",\"pr\":[").Append(q.Guard).Append(',').Append(q.Ward).Append(',').Append(F((float)q.GetType().GetProperty("HitAngle", Hid).GetValue(q))).Append(',').Append(F(Swing)).Append(',').Append(Dealt).Append(']'); }
+			if (z != null && b.active) {
+				int frame = Frame(z); Vector2[] path = (Vector2[])Get(z, "path"); int n = (int)Get(z, "pathCount"); Vector2 rift = (Vector2)Get(z, "riftPos");
+				s.Append(",\"b\":{\"x\":").Append(F(b.Center.X - ox)).Append(",\"y\":").Append(F(b.Bottom.Y - oy)).Append(",\"d\":").Append(b.spriteDirection).Append(",\"ph\":\"").Append(Of(b)).Append("\",\"at\":").Append(F(b.ai[1])).Append(",\"step\":").Append(F(b.ai[2]))
+					.Append(",\"f\":").Append(frame).Append(",\"air\":").Append(F((float)Get(z, "wingsOut"))).Append(",\"hid\":").Append(z.IsHidden ? 1 : 0).Append(",\"clock\":").Append(F((float)Get(z, "animClock")))
+					.Append(",\"dodge\":").Append((int)Get(z, "dodgeTicks")).Append(",\"dash\":").Append(z.Dashing ? 1 : 0).Append(",\"shield\":[").Append((int)Get(z, "shieldLife")).Append(',').Append((int)Get(z, "shieldMax")).Append("],\"life\":").Append(F(b.life / (float)b.lifeMax))
+					.Append(",\"slow\":").Append(F(SlowMotion.SpeedAt(b.Center))).Append(",\"rift\":[").Append(F(rift.X - ox)).Append(',').Append(F(rift.Y - oy)).Append("],\"path\":[").Append(string.Join(",", Enumerable.Range(0, n).Select(k => "[" + F(path[k].X - ox) + "," + F(path[k].Y - oy) + "]"))).Append("]}");
+			}
+			s.Append(",\"n\":[").Append(string.Join(",", Main.npc.Where(q => q.active && q.ModNPC is NagaBase).Select(q => {
+				int f = (int)typeof(GridWalkerNPC).GetMethod("PickFrame", Hid).Invoke(q.ModNPC, null); return $"{{\"k\":\"{q.ModNPC.Name}\",\"x\":{F(q.Center.X - ox)},\"y\":{F(q.Bottom.Y - oy)},\"d\":{q.spriteDirection},\"f\":{f}}}"; })));
+			s.Append("],\"q\":[").Append(string.Join(",", Main.projectile.Where(q => q.active && q.ModProjectile is BezorroSlash || q.active && q.type == ProjectileID.WoodenArrowFriendly).Select(q => $"{{\"i\":{q.identity},\"k\":\"{q.ModProjectile?.Name ?? "Arrow"}\",\"x\":{F(q.Center.X - ox)},\"y\":{F(q.Center.Y - oy)},\"vx\":{F(q.velocity.X)},\"vy\":{F(q.velocity.Y)},\"a\":{F(q.ai[0])},\"left\":{q.timeLeft}}}")));
+			s.Append("],\"g\":[").Append(string.Join(",", Main.item.Where(i => i.active && i.type == ModContent.ItemType<RhinoHelmet>()).Select(i => $"[{F(i.Center.X - ox)},{F(i.Center.Y - oy)}]"))).Append("]}");
+			w.WriteLine(s.ToString());
+		}
+
+		static void Open(string name) { w?.Dispose(); w = new StreamWriter(Path.Combine(Main.SavePath, "trace_" + name + ".jsonl")); t = 0; }
+
+		/// <summary>Set scenes in his own hall: the hall itself, his intro, each attack once, his moves between them, his end.</summary>
+		public static IEnumerator Scenes(Action<string> say) {
+			NPC.downedMechBossAny = true; NPC.downedMechBoss1 = true; Main.hardMode = true; Driver.Move = false;
+			if (!Enter()) { say("no arena"); yield break; }
+			using (StreamWriter hall = new(Path.Combine(Main.SavePath, "trace_hall.json"))) {
+				int x0 = arena.Left - 10, x1 = arena.Right + 10, y0 = arena.Top - 12, y1 = floor + 14; var rows = new List<string>();
+				for (int y = y0; y < y1; y++) rows.Add("[" + string.Join(",", Enumerable.Range(x0, x1 - x0).Select(x => { Tile q = Main.tile[x, y]; return $"[{(q.HasTile ? q.TileType : -1)},{q.WallType},{(q.HasTile && Main.tileSolid[q.TileType] ? 1 : 0)}]"; })) + "]");
+				hall.Write($"{{\"x0\":{x0 - arena.Left},\"y0\":{y0 - floor},\"brick\":{ModContent.TileType<Cogpunk.Content.Secrets.Ruins.Tiles.FundamentalArenaBrickTile>()},\"names\":{{{string.Join(",", Enumerable.Range(TileID.Count, TileLoader.TileCount - TileID.Count).Select(k => $"\"{k}\":\"{TileLoader.GetTile(k).Texture}\""))}}},\"walls\":{{{string.Join(",", Enumerable.Range(WallID.Count, WallLoader.WallCount - WallID.Count).Select(k => $"\"{k}\":\"{WallLoader.GetWall(k).Texture}\""))}}},\"rows\":[{string.Join(",\n", rows)}]}}");
+			}
+			foreach (NPC n in Main.npc) if (n.active && !n.townNPC) n.active = false;
+			for (int k = 0; k < 40; k++) yield return null;
+			NPC Bring() { P.Bottom = Spot(0.3f) - new Vector2(0, 2); P.velocity = Vector2.Zero; if (!Wake()) return null; last = (Bezorro.Phase)255; return Main.npc[NPC.FindFirstNPC(ModContent.NPCType<Bezorro>())]; }
+			NPC b = Bring(); Bezorro z = (Bezorro)b.ModNPC; P.direction = 1; Open("intro"); for (int k = 0; k < 330; k++) { P.controlLeft = P.controlRight = P.controlJump = false; yield return null; Write(b, k == 0 ? "Intro" : null); }
+			void Start(string attack) {
+				int id = attack switch { "Parry" => 0, "Z" => 1, "Dashes" => 2, "Flurry" => 3, "Shield" => 4, "Stun" => 4, _ => 5 };
+				Bezorro.Phase phase = id switch { 0 => Bezorro.Phase.Parry, 1 => Bezorro.Phase.ZCharge, 2 => Bezorro.Phase.Dashes, 3 => Bezorro.Phase.Flurry, 4 => Bezorro.Phase.Shield, _ => Bezorro.Phase.Marking };
+				b.ai[2] = 0; Put(z, "dodgeTicks", 0); if (id is 3 or 5) Call(z, "BuildTurnOrder"); Call(z, "Face", P.Center); if (id == 5) { Put(z, "pathCount", 1); ((Vector2[])Get(z, "path"))[0] = b.Center; }
+				typeof(StateMachineNPC).GetMethod("ChangeState", Hid).Invoke(z, new object[] { (int)phase });
+			}
+			// between attacks: walking in, backing off, dodging shots, up after a player who climbs, down again
+			Open("moves"); b.Bottom = Spot(0.35f); b.velocity = Vector2.Zero; Put(z, "flying", false); P.Bottom = Spot(0.05f); P.direction = 1;
+			for (int k = 0; k < 760; k++) {
+				b.ai[1] = Math.Min(b.ai[1], 60); P.controlLeft = P.controlRight = P.controlJump = false; P.maxRunSpeed = P.accRunSpeed = 4f; P.gravity = 0.4f;
+				if (k is > 150 and < 176) P.controlRight = true;
+				if (k is 285 or 345) { Vector2 to = Vector2.Normalize(b.Center - P.Center); Projectile.NewProjectile(null, P.Center + to * 20f, to * 12f, ProjectileID.WoodenArrowFriendly, 1, 0f, 0); }
+				if (k is > 410 and < 620) { float want = (floor - 13) * 16; P.velocity.Y = Math.Clamp((want - P.Center.Y) * 0.08f, -6f, 6f); P.position.Y += P.velocity.Y; P.velocity.Y = 0f; P.gravity = 0f; if (k is > 500 and < 560) P.controlRight = true; }
+				yield return null; Write(b, k == 0 ? "Walk" : null); foreach (Projectile q in Main.projectile) if (q.active && q.type == ProjectileID.WoodenArrowFriendly && Vector2.Distance(q.Center, b.Center) < 20f) q.active = false;
+			}
+			foreach (string attack in new[] { "Parry", "Z", "Dashes", "Flurry", "Shield", "Stun", "Marks" }) {
+				foreach (Projectile q in Main.projectile) q.active = false;
+				Open(attack.ToLowerInvariant()); b.life = b.lifeMax; Put(z, "flying", false); b.noGravity = false; b.velocity = Vector2.Zero; b.Bottom = Spot(0.34f); P.Bottom = Spot(attack is "Dashes" or "Marks" or "Z" ? 0.16f : 0.08f); P.velocity = Vector2.Zero; P.direction = 1;
+				typeof(StateMachineNPC).GetMethod("ChangeState", Hid).Invoke(z, new object[] { (int)Bezorro.Phase.Idle });
+				for (int k = 0; k < 26; k++) { b.ai[1] = Math.Min(b.ai[1], 40); b.velocity.X = 0; P.controlLeft = P.controlRight = P.controlJump = false; yield return null; Write(b); }
+				Start(attack); int after = 0;
+				for (int k = 0; k < 760 && after < 46; k++) {
+					P.controlLeft = P.controlRight = P.controlJump = false; P.maxRunSpeed = P.accRunSpeed = 4.5f; P.noFallDmg = true;
+					Bezorro.Phase now = Of(b);
+					if (attack is "Dashes" or "Marks" or "Z") { P.controlRight = k % 120 is > 20 and < 60; P.controlLeft = k % 120 is > 80 and < 118; P.controlJump = k % 60 is > 30 and < 48; }
+					if (attack == "Flurry") P.controlJump = k % 40 is > 8 and < 22;
+					if (attack == "Parry" && now == Bezorro.Phase.Parry && b.ai[1] == 34) Hit(b, 200);
+					if (attack == "Stun" && now == Bezorro.Phase.Shield && b.ai[1] >= 60 && b.ai[1] % 8 == 0) Hit(b, 900);
+					yield return null; Write(b, k == 0 ? attack : null);
+					if (Of(b) == Bezorro.Phase.Idle && k > 4) { after++; b.ai[1] = Math.Min(b.ai[1], 40); }
+				}
+			}
+			// 0.71.0: his Z parried, and answered in the slow motion (in a game the hurt player's own client works the hit out: here, as that side)
+			foreach (Projectile q in Main.projectile) q.active = false;
+			ParryPlayer guard = P.GetModPlayer<ParryPlayer>(); P.GetModPlayer<Cogpunk.Content.Research.ResearchPlayer>().LoadData(new Terraria.ModLoader.IO.TagCompound { ["Unlocked"] = new List<string> { "Parry" } });
+			Open("riposte"); b.life = b.lifeMax; Put(z, "flying", false); b.noGravity = false; b.velocity = Vector2.Zero; b.Bottom = Spot(0.34f); P.Bottom = Spot(0.16f); P.velocity = Vector2.Zero; P.direction = 1; P.controlLeft = P.controlRight = P.controlJump = false;
+			typeof(StateMachineNPC).GetMethod("ChangeState", Hid).Invoke(z, new object[] { (int)Bezorro.Phase.Idle });
+			for (int k = 0; k < 26; k++) { b.ai[1] = Math.Min(b.ai[1], 40); b.velocity.X = 0; yield return null; Write(b); }
+			Start("Z"); bool parried = false; int swings = 0; float hurt = 0; int was = Presser.Updates;
+			for (int k = 0; k < 170; k++) {
+				P.controlLeft = P.controlRight = P.controlJump = false;
+				if (!parried && Of(b) == Bezorro.Phase.ZCharge && b.ai[1] == Bezorro.ZChargeTicks - 9) ParryTest.AsOwner(() => Call(guard, "TryRaise"));
+				bool up = guard.Guard > 0; P.immune = false; for (int c = 0; c < P.hurtCooldowns.Length; c++) P.hurtCooldowns[c] = 0; int life = P.statLife;
+				// (a server never works out a projectile's hit on a player: in singleplayer's name)
+				ParryTest.AsOwner(() => P.Update_NPCCollision()); if (guard.Guard > 0) ParryTest.On(NetmodeID.SinglePlayer, 0, () => { foreach (Projectile q in Main.projectile) if (q.active && q.hostile) q.Damage(); });
+				hurt += life - P.statLife; P.statLife = life; if (up && guard.Ward > 0) parried = true;
+				Dealt = 0; if (parried && swings < 3) { int n = Presser.Updates - was; if (Swing == 0f && guard.Ward < 26) { Swing = 0.01f; P.direction = b.Center.X >= P.Center.X ? 1 : -1; } else if (Swing > 0f) { float next = Swing + n / 18f; if (Swing < 0.45f && next >= 0.45f && Vector2.Distance(b.Center, P.Center) < 150f) { Dealt = 240; Hit(b, 240); } Swing = next >= 1f ? 0f : next; if (Swing == 0f) swings++; } }
+				was = Presser.Updates; Write(b, k == 0 ? "Riposte" : null); yield return null;
+			}
+			say($"riposte: parried {parried}, hurt {hurt:0}, {swings} swings"); Swing = 0f; Dealt = 0;
+			foreach (Projectile q in Main.projectile) q.active = false;
+			Open("death"); Put(z, "flying", false); b.noGravity = false; b.velocity = Vector2.Zero; b.Bottom = Spot(0.24f); P.Bottom = Spot(0.05f); P.velocity = Vector2.Zero; P.direction = 1; for (int k = 0; k < 40; k++) { b.ai[1] = Math.Min(b.ai[1], 40); b.velocity.X = 0; P.controlLeft = P.controlRight = P.controlJump = false; yield return null; Write(b); }
+			Hit(b, 900000); for (int k = 0; k < 330; k++) { P.controlLeft = P.controlRight = P.controlJump = false; yield return null; Write(b, k == 0 ? "Death" : null); }
+			w.Dispose(); w = null; say("bezorro recorded");
+		}
+	}
+}

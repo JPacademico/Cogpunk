@@ -36,9 +36,13 @@ namespace Cogpunk.Content.Bosses.Horacio
 		private const int OrbChargeStart = 10;
 		private static readonly int[] BurstLens = { 14, 16, 6, 18, 12, 12 };     // rear, deep, thrust, hold, back, back2
 		private const int BurstFireTick = 30;
-		private static readonly int[] GrabSlamLens = { 12, 5, 6, 16, 10, 12 };   // overhead, swing, impact, hold, rise, recover
-		private const int GrabImpactTick = 17;
-		private static readonly int[] LandLens = { 6, 14, 10, 12 };              // impact, hold, rise, recover
+		// 0.61.0 (user: "his slam animation ... has to feel more impactfull instead of feeling like he is casualy puting the player
+		// down"): the held player is swung back behind his hood (the wind-up), brought down in two quick smeared frames, and the
+		// impact frame holds for a hit-stop before a rebound; the landings (the leap's, the dash slam's) share impact to recover.
+		private static readonly int[] GrabSlamLens = { 12, 10, 3, 2, 10, 4, 12, 10, 12 };   // overhead, wind-up, swing, swing low, impact, rebound, hold, rise, recover
+		private const int GrabImpactTick = 27;                                                // the four frames before the impact: 12 + 10 + 3 + 2
+		private const int GrabSwingTick = 22;                                                 // the swing starts: 12 + 10
+		private static readonly int[] LandLens = { 8, 4, 12, 10, 12 };                       // impact, rebound, hold, rise, recover
 
 		private static int Total(int[] lens) {
 			int sum = 0;
@@ -138,10 +142,31 @@ namespace Cogpunk.Content.Bosses.Horacio
 
 		// --- the intro: it ends in the first ghost cog's summoning (user: "first he must allways start by summoning a ghost cog") ---
 
+		/// <summary>Every side, from the synced timer: hidden while the portal opens; the run out of it at the reader (his facing,
+		/// set at the spawn), quickly up to his run speed, up steps and over a wall as in the chase; the skid's speed falling to
+		/// nothing; then he stands for the roar. The server starts the first summon at the end.</summary>
 		private void RunIntro() {
-			NPC.velocity.X = 0f;
 			NPC.noGravity = false;
-			if (IsAuthority && Timer >= IntroTicks) {
+			int t = (int)Timer;
+			if (portalAt == Vector2.Zero) {
+				portalAt = NPC.Bottom;                                       // a side that joined after the spawn: where he stands
+			}
+			if (t < PortalOpen) {
+				NPC.velocity.X = 0f;
+			}
+			else if (t < IntroSkidStart) {
+				float speed = RunSpeed * MathHelper.Lerp(EmergeSpeed, 1f, MathHelper.Clamp((t - PortalOpen) / 8f, 0f, 1f));
+				NPC.velocity.X = NPC.direction * speed;
+				Climb(true);
+			}
+			else if (t < IntroSkidStart + IntroSkidTicks) {
+				float u = (t - IntroSkidStart + 1) / (float)IntroSkidTicks;
+				NPC.velocity.X = NPC.direction * RunSpeed * (1f - u) * (1f - u * 0.5f);
+			}
+			else {
+				NPC.velocity.X = 0f;
+			}
+			if (IsAuthority && t >= IntroTicks) {
 				StartSummon();
 			}
 		}
@@ -612,20 +637,12 @@ namespace Cogpunk.Content.Bosses.Horacio
 			return MathSafety.IsFinite(at);
 		}
 
-		/// <summary>The held player's own client, at the slam's impact: the heavy hit (its boss immunity cleared first: the catch
-		/// already spent the warning), from him, so the server credits it to his shield.</summary>
+		/// <summary>The held player's own client, at the slam's impact: the grab attack's hit, from him, so the server credits it to his
+		/// shield.</summary>
 		private void SlamHeld() {
-			if (grabbed == NoGrab || grabbed != Main.myPlayer) {
-				return;
+			if (grabbed != NoGrab) {
+				GrabAttack.Strike(NPC, grabbed, GrabSlamDamage, ContactDamage, NPC.direction, 6f);
 			}
-			Player me = Main.player[grabbed];
-			if (!me.active || me.dead) {
-				return;
-			}
-			int damage = Math.Max(1, (int)Math.Round(NPC.damage * (GrabSlamDamage / (float)ContactDamage)));
-			me.hurtCooldowns[ImmunityCooldownID.Bosses] = 0;
-			me.Hurt(Terraria.DataStructures.PlayerDeathReason.ByNPC(NPC.whoAmI), damage, NPC.direction, cooldownCounter: ImmunityCooldownID.Bosses,
-				dodgeable: false, knockback: 6f);
 		}
 
 		// --- 3: the fel orb ---

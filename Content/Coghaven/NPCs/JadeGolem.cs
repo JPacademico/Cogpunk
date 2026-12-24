@@ -349,32 +349,33 @@ namespace Cogpunk.Content.Coghaven.NPCs
 			if (NPC.IsABestiaryIconDummy || !Aiming) {
 				return base.PreDraw(spriteBatch, screenPos, drawColor);
 			}
-			Vector2 anchor = DrawAnchor - screenPos + new Vector2(0f, NPC.gfxOffY);
+			int frame = R.AimBody;
+			int sink = GroundContact.Sink(Type, frame);              // its feet 2 px into the ground (0.63.1)
+			Vector2 anchor = DrawAnchor - screenPos + new Vector2(0f, NPC.gfxOffY + sink);
 			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));
 			bool flip = NPC.spriteDirection == 1;                  // the art faces left
 			Color light = NPC.GetAlpha(drawColor);
-			int frame = R.AimBody;
 			Vector2 farShift = new(DepthLayers.Shift(anchor, DepthLayers.Far, MaxParallax).X, 0f);
 			Vector2 nearShift = new(DepthLayers.Shift(anchor, DepthLayers.Near, MaxParallax).X, 0f);
 			int arm = ArmFrameFor(aim);
 			if (far?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, far.Value, frame, Columns, CellWidth, CellHeight, CellPadding, OriginX, OriginY,
-					anchor + farShift, 0, DepthLayers.Tint(light, DepthLayers.Far), flip);
+					anchor + farShift, 0, DepthLayers.Tint(light, DepthLayers.Far), flip, 1f, sink);
 			}
 			DepthLayers.DrawCell(spriteBatch, TextureAssets.Npc[Type].Value, frame, Columns, CellWidth, CellHeight, CellPadding, OriginX,
-				OriginY, anchor, 0, light, flip);
+				OriginY, anchor, 0, light, flip, 1f, sink);
 			if (armSheet?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, armSheet.Value, arm, R.ArmColumns, R.ArmCellWidth, R.ArmCellHeight, CellPadding,
 					R.ArmOriginX, R.ArmOriginY, anchor + nearShift, 0, light, flip);
 			}
 			if (near?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, near.Value, frame, Columns, CellWidth, CellHeight, CellPadding, OriginX, OriginY,
-					anchor + nearShift, 0, light, flip);
+					anchor + nearShift, 0, light, flip, 1f, sink);
 			}
 			float strength = GlowStrength;
 			if (glow?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, glow.Value, frame, Columns, CellWidth, CellHeight, CellPadding, OriginX, OriginY, anchor,
-					0, Color.White * strength * NPC.Opacity, flip);
+					0, Color.White * strength * NPC.Opacity, flip, 1f, sink);
 			}
 			if (armGlow?.IsLoaded == true) {
 				DepthLayers.DrawCell(spriteBatch, armGlow.Value, arm, R.ArmColumns, R.ArmCellWidth, R.ArmCellHeight, CellPadding,

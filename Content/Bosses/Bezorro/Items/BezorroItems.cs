@@ -13,8 +13,8 @@ namespace Cogpunk.Content.Bosses.Bezorro.Items
 {
 	/// <summary>
 	/// Bezorro's treasure bag (Expert and Master: <c>ItemDropRule.BossBag</c>, D3 rule 0): the ruins' stone from his hall (Fundamental
-	/// Bricks and glowing Fundamental Runes) and the coins of his value. Classic gets the same stone directly. The user gave him no
-	/// loot of his own yet; the real prize is the ruins' Fundamental Stone, whose shield breaks with him.
+	/// Bricks and glowing Fundamental Runes) and the coins of his value. Classic gets the same stone directly. His own helmet
+	/// falls once a world (<see cref="RhinoHelmet"/>); the other prize is the ruins' Fundamental Stone, whose shield breaks with him.
 	/// </summary>
 	public class BezorroBag : CogpunkItem
 	{

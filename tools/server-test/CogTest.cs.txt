@@ -1,0 +1,539 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Dungeon.Weapons;
+using Cogpunk.Content.Elites;
+using Cogpunk.Content.MechArmy.NPCs;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.Secrets.Nagas;
+using Cogpunk.Content.Secrets.RatFever;
+using Cogpunk.Content.Secrets.RatFever.Boss;
+using Cogpunk.Content.Secrets.RatFever.Buffs;
+using Cogpunk.Content.Secrets.RatFever.NPCs;
+using Cogpunk.Content.Secrets.RatFever.Projectiles;
+using Cogpunk.Content.Secrets.RatFever.Weapons;
+using Cogpunk.Content.Secrets.RatThief;
+using Cogpunk.Core.Combat;
+using Cogpunk.Core.Events;
+using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.GameContent.ItemDropRules;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace CogTest
+{
+	public class CogTest : Mod { }
+
+	/// <summary>Drives a world without clients: a fake player in slot 0, the game's own update called as fast as it goes, a script of checks.</summary>
+	public class Driver : ModSystem
+	{
+		static StreamWriter log;
+		static IEnumerator script;
+		static Action<GameTime> update;
+		static readonly GameTime time = new();
+		static bool ready, done;
+		static int ticks, errors, bump;
+		static readonly Dictionary<int, int> ages = new();
+		public static bool Move = true;
+
+		static void Say(string s) { Console.WriteLine("[CT] " + s); log?.WriteLine(s); log?.Flush(); }
+
+		public override void Load() {
+			if (!Main.dedServ) return;
+			On_Netplay.UpdateConnectedClients += static orig => { };
+			On_NPC.UpdateNPC_BuffApplyDOTs += static (orig, npc) => { if (Owner) As(() => orig(npc)); else orig(npc); };
+			Main.OnTickForThirdPartySoftwareOnly += Tick;
+		}
+
+		public override void PostWorldLoad() { ready = true; }
+
+		static void Tick() {
+			if (!ready || done) return;
+			try {
+				if (update == null) {
+					log = new StreamWriter(Path.Combine(Main.SavePath, "cogtest.txt"));
+					update = (Action<GameTime>)typeof(Main).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).CreateDelegate(typeof(Action<GameTime>), Main.instance);
+					script = Script();
+					Say("start");
+				}
+				long until = Environment.TickCount64 + 120;
+				while (Environment.TickCount64 < until && !done) {
+					Fake(); Recorder.Controls();
+					ticks++;
+					update(time);
+					Fake();
+					if (!script.MoveNext()) { Finish(); }
+				}
+			}
+			catch (Exception e) {
+				errors++;
+				Say("EXCEPTION at tick " + ticks + ": " + e);
+				if (errors > 5) Finish();
+			}
+		}
+
+		static void Finish() { done = true; Say("done after " + ticks + " ticks, exceptions " + errors); Netplay.SaveOnServerExit = false; Netplay.Disconnect = true; }
+
+		static Player P => Main.player[0];
+		public static bool Dead, Two, Mortal, Owner;                       // Mortal: life is left alone; Owner: enemies' poisons are worked out as on the player's own client
+
+		/// <summary>As the stand-in's own client would.</summary>
+		static void As(Action what) { int me = Main.myPlayer; Main.myPlayer = 0; try { what(); } finally { Main.myPlayer = me; } }
+
+		static void Fake() { One(0); if (Two) One(1); else if (Main.player[1].active) Main.player[1].active = false; }
+
+		static void One(int who) {
+			Player p = Main.player[who];
+			if (p == null || p.name != "Tester" + who) {
+				p = new Player { whoAmI = who, name = "Tester" + who };
+				Main.player[who] = p;
+				p.statLifeMax = 500; p.statLife = 500; p.ConsumedLifeCrystals = 15;
+				p.position = new Vector2((Main.spawnTileX + who * 30) * 16, (Main.spawnTileY - 4 - who * 12) * 16);
+			}
+			p.active = true; p.dead = Dead; p.statLifeMax2 = 500; if (!Mortal) p.statLife = Dead ? 0 : 500; p.ghost = false; if (Dead) p.respawnTimer = 600;
+			p.immuneTime = 0;
+			p.controlLeft = p.controlRight = p.controlJump = false;
+			if (Move && !Dead && !Recorder.On) {
+				bool right = (ticks + who * 90) / 150 % 2 == 0;
+				p.controlRight = right; p.controlLeft = !right;
+				p.controlJump = (ticks + who * 31) % 70 < 18;
+				p.maxRunSpeed = 6f; p.accRunSpeed = 6f;
+			}
+		}
+
+		static RatFeverInvasion Fever => ModContent.GetInstance<RatFeverInvasion>();
+
+		static void SetFlag(string name, bool v) { WorldFlagSystem.Flag(WorldFlagSystem.Register(name)) = v; }
+
+		public static void Night() { Main.dayTime = false; Main.time = 100; Main.bloodMoon = false; Main.eclipse = false; }
+
+		public static void ClearAll() {
+			foreach (NPC n in Main.npc) { if (n.active && !n.townNPC) n.active = false; }
+			foreach (Projectile q in Main.projectile) { if (q.active) q.active = false; }
+			foreach (Item i in Main.item) { if (i.active) i.active = false; }
+		}
+
+		static IEnumerator Script() {
+			for (int k = 0; k < 120; k++) yield return null;
+			string only = File.Exists(Path.Combine(Main.SavePath, "only.txt")) ? File.ReadAllText(Path.Combine(Main.SavePath, "only.txt")).Trim() : "";
+			if (File.Exists(Path.Combine(Main.SavePath, "record.txt"))) {
+				Main.hardMode = true; NPC.downedMechBossAny = true;
+				if (only == "dragon") { IEnumerator m = DragonTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "garden") { IEnumerator m = GardenTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "bull") { IEnumerator m = BullTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "hog") { IEnumerator m = HogTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "mech") { IEnumerator m = MechTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "grabs") { IEnumerator m = GrabTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "bezorro") { IEnumerator hall = Beetle.Scenes(Say); while (hall.MoveNext()) yield return null; yield break; }
+				IEnumerator r = Recorder.Scenes(ClearAll, Night); while (r.MoveNext()) yield return null;
+				Say("recorded"); yield break;
+			}
+			if (only == "mech") { IEnumerator g = MechTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "grabs") { IEnumerator g = GrabTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "dragon") { IEnumerator g = DragonTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "garden") { IEnumerator g = GardenTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "bull") { IEnumerator g = BullTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "hog") { IEnumerator g = HogTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "parry") { IEnumerator g = ParryTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "lizard") { for (int k = 0; k < 8; k++) { IEnumerator z = Beetle.Lizard(Say); while (z.MoveNext()) yield return null; } yield break; }
+			if (only == "bezorro") {
+				Move = false; Mortal = true; Beetle.Sets(Say); Beetle.Small(Say, As); Mortal = false; for (int k = 0; k < 20; k++) yield return null;
+				if (File.Exists(Path.Combine(Main.SavePath, "lizards.txt"))) { for (int k = 0; k < 6; k++) { IEnumerator z = Beetle.Lizard(Say); while (z.MoveNext()) yield return null; } yield break; }
+				IEnumerator f = Beetle.Fight(Say); while (f.MoveNext()) yield return null; yield break;
+			}
+			Say("player at " + P.position / 16f + " spawn " + Main.spawnTileX + "," + Main.spawnTileY + " grounded vy " + P.velocity.Y + " mode expert " + Main.expertMode);
+			Nightfall();
+			Net();
+			foreach (int type in new[] { ModContent.NPCType<RabiesRonnie>(), ModContent.NPCType<RatChariot>(), ModContent.NPCType<PlagueRat>(), ModContent.NPCType<RatTunneler>() }) {
+				IEnumerator one = OneRat(type); while (one.MoveNext()) yield return null;
+			}
+			IEnumerator e = Gas(); while (e.MoveNext()) yield return null;
+			if (File.Exists(Path.Combine(Main.SavePath, "short.txt"))) { e = Sickness(); while (e.MoveNext()) yield return null; yield break; }
+			e = Sickness(); while (e.MoveNext()) yield return null;
+			e = Fight(); while (e.MoveNext()) yield return null;
+			e = Event(); while (e.MoveNext()) yield return null;
+			e = Dawn(); while (e.MoveNext()) yield return null;
+		}
+
+		// ---- the roll at dusk --------------------------------------------------------------------------------------------------------
+
+		static void Nightfall() {
+			Main.hardMode = true; NPC.downedBoss1 = true; NPC.downedMechBoss1 = true; NPC.downedMechBossAny = true; WorldGen.altarCount = 6; Main.moonPhase = 1;
+			void Roll(string what, int nights) {
+				int ours = 0, blood = 0, boss = 0, both = 0;
+				for (int k = 0; k < nights; k++) {
+					Main.dayTime = true; Main.bloodMoon = false; WorldGen.spawnHardBoss = 0; WorldGen.spawnEye = false;
+					bool stop = Main.ShouldNormalEventsBeAbleToStart();
+					Main.UpdateTime_StartNight(ref stop);
+					bool on = Fever.Active;
+					if (on) ours++;
+					if (Main.bloodMoon) blood++;
+					if (WorldGen.spawnHardBoss > 0) boss++;
+					if (on && (Main.bloodMoon || WorldGen.spawnHardBoss > 0 || WorldGen.spawnEye)) both++;
+					if (on) Fever.End(false);
+				}
+				Main.bloodMoon = false; WorldGen.spawnHardBoss = 0;
+				Say($"dusk [{what}]: rat fever {ours}/{nights}, blood moon {blood}, mech boss {boss}, both on one night {both}");
+			}
+			SetFlag("RatKingUnlocked", false); Roll("thief not caught", 300);
+			SetFlag("RatKingUnlocked", true); NPC.downedMechBossAny = false; Roll("no mech boss yet", 300);
+			NPC.downedMechBossAny = true; Roll("ready", 900);
+			SetFlag("DownedRatFever", true); Roll("king dead", 300);
+			SetFlag("DownedRatFever", false);
+			Main.invasionType = 1; Main.invasionSize = 50; Roll("goblins about", 100); Main.invasionType = 0; Main.invasionSize = 0;
+			Night();
+		}
+
+		// ---- what is sent is what is read ------------------------------------------------------------------------------------------------
+
+		static void Net() {
+			NPC n = new NPC(); n.SetDefaults(ModContent.NPCType<RatKing>());
+			using MemoryStream m = new(); using BinaryWriter w = new(m);
+			n.ModNPC.SendExtraAI(w); w.Flush(); long sent = m.Length; m.Position = 0;
+			using BinaryReader r = new(m); n.ModNPC.ReceiveExtraAI(r);
+			Say($"king ExtraAI: {sent} bytes written, {m.Position} read; life {n.lifeMax} damage {n.damage} defense {n.defense} (SetDefaults, before the mode)");
+			TagCompound tag = new(); Fever.TryStart(true); Fever.Credit(9999); Fever.SaveWorldData(tag); Fever.LoadWorldData(tag);
+			Say($"finale saved and loaded: active {Fever.Active}, size {Fever.Size}/{Fever.SizeStart}, progress {Fever.Progress:0.###}, finale {RatFeverInvasion.Finale}");
+			Fever.End(false); Say($"ended unfinished: progress {Fever.Progress:0.###}, downed {Fever.Downed}");
+		}
+
+		// ---- each rat on its own -----------------------------------------------------------------------------------------------------------
+
+		static IEnumerator OneRat(int type) {
+			ClearAll(); Night(); Move = true;
+			int side = 1;
+			Vector2 at = P.Bottom + new Vector2(side * 26 * 16, -64);
+			int i = NPC.NewNPC(null, (int)at.X, (int)at.Y, type);
+			NPC n = Main.npc[i]; string name = n.ModNPC.Name;
+			Say($"-- {name}: life {n.lifeMax} contact {n.damage} def {n.defense}, box {n.width}x{n.height}");
+			var states = new SortedDictionary<int, int>(); var shots = new SortedDictionary<string, int>(); var seen = new HashSet<int>();
+			int solid = 0, changes = 0, last = -1, life = 0; float best = float.MaxValue; int exits = 0; float exitDist = 0; int firing = 0, moving = 0, turns = 0, facing = 0, aired = 0;
+			for (int t = 0; t < 2400 && n.active && n.type == type; t++) {
+				yield return null;
+				n.life = n.lifeMax; life++;
+				int s = (int)n.ai[0]; states[s] = states.GetValueOrDefault(s) + 1;
+				if (s != last) { changes++; if (type == ModContent.NPCType<RatTunneler>() && s == 4) { exits++; exitDist += Math.Abs(n.Center.X - P.Center.X) / 16f; } last = s; }
+				if (!n.noTileCollide && Collision.SolidCollision(n.position, n.width, n.height)) solid++;
+				best = Math.Min(best, Vector2.Distance(n.Center, P.Center));
+				if (type == ModContent.NPCType<RatChariot>()) {
+					if (n.ai[2] > RatChariot.SpinUpTicks) { firing++; if (Math.Abs(n.velocity.X) > 1f) moving++; }
+					if (n.direction != facing) { facing = n.direction; turns++; }
+					if (n.velocity.Y != 0f) aired++;
+				}
+				foreach (Projectile q in Main.projectile) { if (q.active && q.hostile && seen.Add(q.whoAmI * 100000 + q.type + (q.timeLeft > 0 && ages.TryGetValue(q.whoAmI, out int was) && q.timeLeft > was ? (bump++ + 1) * 1000000 : 0) + 0 * (ages[q.whoAmI] = q.timeLeft))) shots[q.ModProjectile?.Name ?? q.Name] = shots.GetValueOrDefault(q.ModProjectile?.Name ?? q.Name) + 1; }
+			}
+			Say($"   {life} ticks, states {string.Join(" ", states.Select(k => k.Key + ":" + k.Value))}, changes {changes}, nearest {best / 16f:0.0} tiles, in rock {solid} ticks, shots {string.Join(" ", shots.Select(k => k.Key + ":" + k.Value))}"
+				+ (exits > 0 ? $", came up {exits}x, {exitDist / exits:0.0} tiles from the player on average" : "")
+				+ (firing > 0 ? $", firing {firing} ticks, moving in {moving} of them, turned {turns} times, off the ground {aired} ticks" : ""));
+			if (n.active) n.active = false;
+		}
+
+		// ---- the gas does the horde good -------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Gas() {
+			ClearAll(); Night(); Move = false; for (int k = 0; k < 30; k++) yield return null;
+			Vector2 at = P.Bottom + new Vector2(60 * 16, -40);
+			if (!RatGroundFloor(at, out Vector2 floor)) floor = at;
+			NPC a = Main.npc[NPC.NewNPC(null, (int)floor.X, (int)floor.Y, ModContent.NPCType<PlagueRat>())], far = Main.npc[NPC.NewNPC(null, (int)floor.X + 30 * 16, (int)floor.Y, ModContent.NPCType<PlagueRat>())];
+			a.life = far.life = a.lifeMax / 3; int from = a.life, fromFar = far.life;
+			int q = Projectile.NewProjectile(null, a.Center, Vector2.Zero, ModContent.ProjectileType<RatGas>(), 20, 0f, Main.myPlayer);
+			int inside = 0;
+			for (int t = 0; t < RatGas.LifeTicks + 5; t++) { a.Center = Main.projectile[q].active ? Main.projectile[q].Center : a.Center; a.velocity = Vector2.Zero; yield return null; inside++; }
+			Say($"-- gas: a hurt rat in it went from {from} to {a.life} of {a.lifeMax} life in {inside} ticks; one 30 tiles off from {fromFar} to {far.life}");
+			a.active = far.active = false; Move = true;
+		}
+
+		// ---- 0.69.0: the plague, the nagas' poison both ways, the bag, Jaeger's armor ---------------------------------------------------------------
+
+		static int Left(int buff) { int i = P.FindBuffIndex(buff); return i < 0 ? 0 : P.buffTime[i]; }
+		static void Age() { for (int k = 0; k < Player.MaxBuffs; k++) if (P.buffTime[k] > 0 && --P.buffTime[k] == 0) P.buffType[k] = 0; }      // a buff's time runs on its player's own client only
+		static void Cure() { for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } }
+
+		static IEnumerator Sickness() {
+			ClearAll(); Night(); Move = false; Two = false; Mortal = true; P.statLife = 500; for (int k = 0; k < 30; k++) yield return null;
+			int plague = ModContent.BuffType<BubonicPlague>(), infused = ModContent.BuffType<InfusedPoison>();
+			var who = new List<string>();
+			foreach (int type in new[] { ModContent.NPCType<RabiesRonnie>(), ModContent.NPCType<PlagueRat>(), ModContent.NPCType<RatTunneler>(), ModContent.NPCType<RatChariot>(), ModContent.NPCType<RatKing>(), ModContent.NPCType<RatCheeseWheel>() }) {
+				NPC n = new(); n.SetDefaults(type); Cure(); As(() => n.ModNPC.OnHitPlayer(P, default)); who.Add($"{n.ModNPC.Name} {Left(plague)}{(P.buffType.Count(q => q > 0) > 1 ? " AND MORE" : "")}");
+			}
+			foreach (int type in new[] { ModContent.ProjectileType<RatBullet>(), ModContent.ProjectileType<RatGas>(), ModContent.ProjectileType<RatKingDropping>(), ModContent.ProjectileType<RatKingClod>(), ModContent.ProjectileType<RatCheeseWedge>() }) {
+				Projectile q = new(); q.SetDefaults(type); Cure(); As(() => q.ModProjectile.OnHitPlayer(P, default)); who.Add($"{q.ModProjectile.Name} {Left(plague)}{(P.buffType.Count(b => b > 0) > 1 ? " AND MORE" : "")}");
+			}
+			Say("-- plague: ticks of it on a hit: " + string.Join(", ", who));
+			{ NPC mummy = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 200, (int)P.Bottom.Y - 40, NPCID.Mummy)]; mummy.lifeMax = mummy.life = 5000; Projectile dropping = new(); dropping.SetDefaults(ModContent.ProjectileType<RatDropping>()); yield return null; mummy.life = 5000;
+				dropping.ModProjectile.OnHitNPC(mummy, default, 10); int ticks = mummy.HasBuff(plague) ? mummy.buffTime[mummy.FindBuffIndex(plague)] : 0; for (int k = 0; k < 240; k++) { mummy.Center = P.Center + new Vector2(200, 0); mummy.velocity = Vector2.Zero; yield return null; }
+				Say($"   on an enemy, from The Shitgun: {ticks} ticks, {5000 - mummy.life} life taken in 240 ticks"); mummy.active = false; }
+			Item potion = new(); potion.SetDefaults(ItemID.GreaterHealingPotion); Item mana = new(); mana.SetDefaults(ItemID.GreaterManaPotion);
+			float Speed(DamageClass c) => P.GetTotalAttackSpeed(c);
+			string Speeds() => $"melee {Speed(DamageClass.Melee):0.00} ranged {Speed(DamageClass.Ranged):0.00} magic {Speed(DamageClass.Magic):0.00} whips {Speed(DamageClass.SummonMeleeSpeed):0.00} mechanist {Speed(ModContent.GetInstance<MechanistDamage>()):0.00}";
+			foreach (bool sick in new[] { false, true }) {
+				Cure(); P.lifeRegenTime = 1200; P.statLife = 200; yield return null; P.statLife = 200;
+				if (sick) As(() => BubonicPlague.Infect(P));
+				yield return null; As(() => P.GetModPlayer<HealBlockPlayer>().PostUpdate());
+				string speeds = Speeds(); int start = P.statLife, most = start, healed = 0, t = 1, lasted = 0; bool drink = CombinedHooks.CanUseItem(P, potion), blue = CombinedHooks.CanUseItem(P, mana);
+				for (; t < 400; t++) {
+					if (t % 60 == 0 && t < 290) { As(() => P.Heal(20)); healed += 20; }
+					yield return null; As(() => P.GetModPlayer<HealBlockPlayer>().PostUpdate()); Age();
+					if (sick && Left(plague) > 0) lasted = t;
+					if (t == 290) most = P.statLife;
+				}
+				Say($"   {(sick ? "sick" : "well")}: attack speed {speeds}; life {start} -> {most} after 290 ticks with {healed} of heals; healing potion {(drink ? "can" : "can't")} be drunk, mana potion {(blue ? "can" : "can't")}; it lasted {lasted + 1} ticks; at 400 ticks life {P.statLife}, potion {(CombinedHooks.CanUseItem(P, potion) ? "can" : "can't")}");
+			}
+			// the raider's bite: all of it back to him
+			Cure(); P.statLife = 500; NPC raider = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 200, (int)P.Bottom.Y - 40, ModContent.NPCType<NagaRaider>())]; raider.life = raider.lifeMax / 3; int rl = raider.life; yield return null;
+			As(() => InfusedPoisonPlayer.Infect(P, raider, NagaRaider.PoisonTicks)); typeof(InfusedPoisonPlayer).GetMethod("SetSource", Hid).Invoke(P.GetModPlayer<InfusedPoisonPlayer>(), new object[] { raider.whoAmI });
+			int time = Left(infused); rl = raider.life; P.statLife = 500; string odd = ""; for (int k = 0; k < time + 70; k++) { raider.Center = P.Center + new Vector2(200, 0); raider.velocity = Vector2.Zero; P.lifeRegenTime = 0; int pl = P.statLife, nl = raider.life; yield return null; Age(); if (P.statLife - pl is not (0 or -8) || raider.life - nl is not (0 or 16)) odd += $" {k}:{P.statLife - pl}/{raider.life - nl}"; }
+			Say($"-- infused poison, a raider's: {time} ticks, the player lost {500 - P.statLife}, the raider drank {raider.life - rl}{(odd == "" ? "" : "; other changes (tick: player/raider)" + (odd.Length > 300 ? odd[..300] : odd))} buffs {string.Join(",", raider.buffType.Where(q => q > 0))}"); raider.active = false;
+			// a player's: half
+			Cure(); P.statLife = 200; NPC foe = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 200, (int)P.Bottom.Y - 40, ModContent.NPCType<PlagueRat>())]; foe.lifeMax = foe.life = 5000; yield return null;
+			P.statLife = 200; foe.life = 5000; Owner = true; As(() => InfusedPoison.Infect(foe, P, 300)); for (int k = 0; k < 360; k++) { foe.Center = P.Center + new Vector2(200, 0); foe.velocity = Vector2.Zero; P.lifeRegenTime = 0; P.lifeSteal = 70; yield return null; }
+			Owner = false; Say($"-- infused poison, a player's: 300 ticks, the enemy lost {5000 - foe.life}, the player got {P.statLife - 200}"); foe.active = false;
+			Item bag = new(); bag.SetDefaults(ModContent.ItemType<BagOfCogs>()); SteamPlayer steam = P.GetModPlayer<SteamPlayer>(); bool dry = true; As(() => dry = CombinedHooks.CanUseItem(P, bag));
+			Say($"-- bag of cogs: {bag.DamageType.Name}, {bag.damage} damage, {bag.mana} mana, {((MechanistWeapon)bag.ModItem).SteamCost} steam, a cog {ContentSamples.ProjectilesByType[bag.shoot].DamageType.Name}; without a tank it {(dry ? "can" : "can't")} be used");
+			foreach (IItemDropRule rule in Main.ItemDropsDB.GetRulesForNPCID(ModContent.NPCType<Jaeger>(), false)) if (rule is OneFromOptionsDropRule one) Say($"-- jaeger: {one.chanceNumerator} in {one.chanceDenominator} for one of {one.dropIds.Length} pieces");
+			Cure(); Mortal = false; Move = true;
+		}
+
+		static bool RatGroundFloor(Vector2 from, out Vector2 floor) {
+			Type t = typeof(RatKing).Assembly.GetType("Cogpunk.Content.Secrets.RatFever.RatGround");
+			object[] args = { from, 40, 60, Vector2.Zero, 0 };
+			bool ok = (bool)t.GetMethod("TryFloor", BindingFlags.Public | BindingFlags.Static).Invoke(null, args); floor = (Vector2)args[3]; return ok;
+		}
+
+		// ---- the king's attacks one by one, on the flat field, against what was asked for ----------------------------------------------------------
+
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Instance;
+		static object Get(object o, string f) => o.GetType().GetField(f, Hid).GetValue(o);
+		static void Put(object o, string f, object v) => o.GetType().GetField(f, Hid).SetValue(o, v);
+		static void Begin(RatKing k, RatKing.Phase phase) { typeof(RatKing).GetMethod("StartPhase", Hid).Invoke(k, new object[] { phase }); }
+
+		static IEnumerator Fight() {
+			ClearAll(); Night(); Two = false; Move = false; Recorder.Field(); Recorder.Place(130); for (int k = 0; k < 20; k++) yield return null;
+			NPC b = Main.npc[NPC.NewNPC(null, (int)Recorder.At(150).X, (int)Recorder.At(150).Y, ModContent.NPCType<RatKing>())]; RatKing king = (RatKing)b.ModNPC;
+			b.target = 0;
+			int intro = 0; while ((RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Intro && intro < 600) { yield return null; intro++; Main.time = 5000; }
+			Say($"-- fight: life {b.lifeMax}, box {b.width}x{b.height}, intro {intro} ticks");
+			IEnumerator Calm(int life) { b.life = life; for (int k = 0; k < 500; k++) { Put(king, "downtime", 999); yield return null; Main.time = 5000; if ((RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Stalk && b.velocity.Y == 0f && k > 20) break; } }
+			// the double barrel: the pattern's own numbers, and what a standing or a stepping player gets
+			int sameTwice = 0, still = 0, gapOk = 0, inRock = 0, volleys = 0, aimTicks = 0; float bait = 0, safe = 0, bestBait = 0, leastSafe = 999; var befores = new SortedDictionary<int, int>(); int pairs = 0, pairSame = 0, under = 0;
+			for (int round = 0; round < 40; round++) {
+				IEnumerator c = Calm((int)(b.lifeMax * 0.9f)); while (c.MoveNext()) yield return null;
+				Recorder.Place(110 + round % 3 * 14); b.Bottom = Recorder.At(130 + round % 5 * 8); b.velocity = Vector2.Zero; yield return null;
+				b.direction = P.Center.X > b.Center.X ? 1 : -1; Begin(king, RatKing.Phase.Gun);
+				int step = -1; LaneVolley first = default; int n = 0;
+				while ((RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Gun) {
+					yield return null; Main.time = 5000; int now = (int)b.ai[2];
+					if (now is 1 or 3) aimTicks++;
+					if (now != step && now is 1 or 3) {
+						if (step == now) continue;
+						step = now; n++; volleys++;
+						LaneVolley v = (LaneVolley)Get(king, "volley"); Vector2 way = v.Way; float across = Math.Abs(way.Y) * 20 + Math.Abs(way.X) * 42, shot = 12 * (Math.Abs(way.X) + Math.Abs(way.Y));
+						var lanes = Enumerable.Range(0, 5).Select(v.Lane).ToArray(); var gaps = Enumerable.Range(0, 4).Select(k => lanes[k + 1] - lanes[k] - shot).ToArray();
+						float big = gaps.Max(); float small = gaps.Where(g => g < big).Max(); bestBait = Math.Max(bestBait, small / across); leastSafe = Math.Min(leastSafe, big - across); bait += small / across; safe += big - across;
+						if (gaps.Count(g => g > across) == 1) gapOk++;
+						float me = Vector2.Dot(P.Center - v.From, new Vector2(-way.Y, way.X));
+						if (lanes.Any(l => Math.Abs(l - me) < (across + shot) / 2)) still++;
+						Vector2 there = P.Center + new Vector2(-way.Y, way.X) * v.Gap; if (Collision.SolidCollision(there - new Vector2(10, 21), 20, 42)) inRock++;
+						befores[v.Before] = befores.GetValueOrDefault(v.Before) + 1;
+						Vector2 line = P.Center - new Vector2(-way.Y, way.X) * me; under += lanes.Count(l => Collision.SolidCollision(line + new Vector2(-way.Y, way.X) * l - new Vector2(6), 12, 12));
+						if (n == 1) first = v; else { pairs++; if (first.Before == v.Before && Math.Abs(first.Gap - v.Gap) < 15f) pairSame++; }
+					}
+					else step = now;
+				}
+				if (n != 2) sameTwice++;
+			}
+			Say($"   double barrel: {volleys} volleys, {aimTicks / (float)volleys / 60f:0.00} s of aim each; exactly one gap a player fits in {gapOk}/{volleys} (that gap {leastSafe:0} px over the player's size at least), the widest bait gap {bestBait:0.00} of the player; standing still is hit {still}/{volleys}; safe gap in rock {inRock}; lanes before the gap {string.Join(" ", befores.Select(k => k.Key + ":" + k.Value))}; second pattern like the first {pairSame}/{pairs}; pairs not two {sameTwice}; lanes in the ground {under / (float)volleys:0.0} of 5");
+			// the storm: three rings, three gaps in each, never where the last ones were
+			int rings = 0, moved = 0, channel = 0, most = 0; var openCounts = new SortedDictionary<int, int>(); int reachable = 0, stormShots = 0; float high = 0;
+			for (int round = 0; round < 12; round++) {
+				IEnumerator c = Calm((int)(b.lifeMax * 0.9f)); while (c.MoveNext()) yield return null;
+				Recorder.Place(120); b.Bottom = Recorder.At(140 + round % 4 * 6); b.velocity = Vector2.Zero; yield return null; Begin(king, RatKing.Phase.Storm);
+				int step = -1; bool[] last = null; int before = 0;
+				while ((RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Storm) {
+					yield return null; Main.time = 5000; int now = (int)b.ai[2]; int live = Main.projectile.Count(q => q.active && q.ModProjectile is RatCheeseWedge); most = Math.Max(most, live);
+					if (live > before) stormShots += live - before; before = live;
+					high = Math.Max(high, (P.Bottom.Y - b.Bottom.Y) / 16f);
+					if (now is 2 or 4 or 6) channel++;
+					if (now != step && now is 2 or 4 or 6) {
+						if (step == now) continue;
+						step = now; rings++; StormRing r = (StormRing)Get(king, "ring"); bool[] open = Enumerable.Range(0, StormRing.Slices).Select(k => r.Open(k)).ToArray();
+						int runs = Enumerable.Range(0, StormRing.Slices).Count(k => open[k] && !open[(k + StormRing.Slices - 1) % StormRing.Slices]); openCounts[runs] = openCounts.GetValueOrDefault(runs) + 1;
+						if (Enumerable.Range(0, StormRing.Slices).Any(k => open[k] && StormRing.AngleOf(k) is > 0f and < MathHelper.Pi)) reachable++;
+						if (last != null && !Enumerable.Range(0, StormRing.Slices).Any(k => open[k] && last[k])) moved++;
+						last = open;
+					}
+					else step = now;
+				}
+			}
+			Say($"   storm: {rings} rings in 12, {channel / (float)rings / 60f:0.00} s of channeling each; gaps in a ring {string.Join(" ", openCounts.Select(k => k.Key + ":" + k.Value))}; one of them below him {reachable}/{rings}; none where the last ring had one {moved}/{rings - 12}; slices alive at most {most}; up to {high:0} tiles over the player");
+			// the snack: eaten, then shot down; what a hit is worth meanwhile
+			for (int round = 0; round < 2; round++) {
+				IEnumerator c = Calm(b.lifeMax / 2 + 2000); while (c.MoveNext()) yield return null;
+				int before = b.life, fall = 0, up = 0, waited = 0; float factor = 0, plain = 0, top = 0;
+				var hit = b.GetIncomingStrikeModifiers(DamageClass.Generic, 1); plain = hit.ToHitInfo(1000, false, 0f).Damage;
+				Put(king, "snackState", 0); Begin(king, RatKing.Phase.Snack); NPC slice = null; int sliceLife = 0;
+				while ((RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Snack && waited++ < 900) {
+					yield return null; Main.time = 5000;
+					slice = Main.npc.FirstOrDefault(n => n.active && n.ModNPC is RatCheeseSlice);
+					if (slice != null) { sliceLife = slice.lifeMax; if (slice.velocity.Y > 0.5f) fall++; else up++; top = Math.Max(top, (b.Bottom.Y - slice.Center.Y) / 16f); var h = b.GetIncomingStrikeModifiers(DamageClass.Generic, 1); factor = h.ToHitInfo(1000, false, 0f).Damage / plain; if (round == 1 && fall == 60) slice.StrikeInstantKill(); }
+				}
+				Say($"   snack {(round == 0 ? "left alone" : "shot down")}: rose {up} ticks to {top:0} tiles, fell {fall} ({fall / 60f:0.00} s), {sliceLife} life; hits meanwhile x{factor:0.00}; his life {before} -> {b.life} ({(b.life - before) * 100f / b.lifeMax:0.0}% of all of it); over after {waited} ticks");
+			}
+			// the wheel: caught by a runner? shot down? ran out?
+			for (int round = 0; round < 3; round++) {
+				IEnumerator c = Calm((int)(b.lifeMax * 0.9f)); while (c.MoveNext()) yield return null;
+				Recorder.Place(round == 2 ? 60 : 118); b.Bottom = Recorder.At(150); yield return null; Begin(king, RatKing.Phase.Wheel); int t = 0, alive = 0, wedges = 0; NPC wheel = null; float fast = 0; bool seen = false; int life = 0;
+				while (t++ < 900) {
+					yield return null; Main.time = 5000; Put(king, "downtime", 999); wheel = Main.npc.FirstOrDefault(n => n.active && n.ModNPC is RatCheeseWheel);
+					if (round == 2 && wheel != null) P.Bottom = Recorder.At(60 + (t / 3) % 120);
+					if (wheel != null) { seen = true; alive++; life = wheel.lifeMax; if (alive > 30) fast = Math.Max(fast, wheel.velocity.Length()); if (round == 1 && alive == 60) wheel.StrikeInstantKill(); }
+					wedges = Math.Max(wedges, Main.projectile.Count(q => q.active && q.ModProjectile is RatCheeseWedge));
+					if (seen && wheel == null && t > 100) break;
+				}
+				Say($"   wheel {(round == 0 ? "at a player who stands" : round == 1 ? "shot down after a second" : "after one it can't catch")}: {alive} ticks, {life} life, at most {fast:0.0} px a tick, burst into {wedges} slices");
+			}
+			// the court, half life, half life again
+			{
+				IEnumerator c = Calm((int)(b.lifeMax * 0.9f)); while (c.MoveNext()) yield return null;
+				var kinds = new SortedDictionary<string, int>(); int called = 0;
+				for (int round = 0; round < 12; round++) {
+					foreach (NPC n in Main.npc) if (n.active && n.ModNPC is RatFeverRat) n.active = false;
+					c = Calm((int)(b.lifeMax * 0.9f)); while (c.MoveNext()) yield return null;
+					b.Bottom = Recorder.At(130 + round % 4 * 10); yield return null; Begin(king, RatKing.Phase.Court);
+					while ((RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Court) { yield return null; Main.time = 5000; }
+					foreach (NPC n in Main.npc) if (n.active && n.ModNPC is RatFeverRat) { called++; string k = EliteNPC.GetTier(n) + " " + n.ModNPC.Name; kinds[k] = kinds.GetValueOrDefault(k) + 1; }
+				}
+				foreach (NPC n in Main.npc) if (n.active && n.ModNPC is RatFeverRat) n.active = false;
+				Say($"   court: 12 calls brought {called}: {string.Join(", ", kinds.Select(k => k.Key + " x" + k.Value))}");
+				b.life = b.lifeMax / 2 - 10; int t = 0; while ((RatKing.Phase)(int)b.ai[0] != RatKing.Phase.Rally && t++ < 400) { yield return null; Main.time = 5000; }
+				int rally = 0; while ((RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Rally) { yield return null; rally++; }
+				string came = string.Join(", ", Main.npc.Where(n => n.active && n.ModNPC is RatFeverRat).Select(n => $"{EliteNPC.GetTier(n)} {n.ModNPC.Name} ({n.lifeMax} life, {Math.Abs(n.Center.X - P.Center.X) / 16f:0} tiles off)"));
+				foreach (NPC n in Main.npc) if (n.active && n.ModNPC is RatFeverRat) n.active = false;
+				b.life = (int)(b.lifeMax * 0.8f); for (int k = 0; k < 60; k++) { Put(king, "downtime", 999); yield return null; } b.life = b.lifeMax / 3; bool again = false;
+				for (int k = 0; k < 400; k++) { Put(king, "downtime", 999); yield return null; Main.time = 5000; again |= (RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Rally; }
+				Say($"   half life after {t} ticks: {rally} ticks of it, came: {came}; healed to 80% and down to 33% again: called again {again}");
+			}
+			// the burrow's length
+			{
+				IEnumerator c = Calm((int)(b.lifeMax * 0.4f)); while (c.MoveNext()) yield return null;
+				var lens = new SortedDictionary<int, int>(); int all = 0, off = 0; for (int round = 0; round < 8; round++) {
+					c = Calm((int)(b.lifeMax * 0.4f)); while (c.MoveNext()) yield return null; Recorder.Place(120); b.Bottom = Recorder.At(150); yield return null; Begin(king, RatKing.Phase.Burrow);
+					while ((RatKing.Phase)(int)b.ai[0] == RatKing.Phase.Burrow) { yield return null; Main.time = 5000; int st = (int)b.ai[2]; lens[st] = lens.GetValueOrDefault(st) + 1; all++; if (b.dontTakeDamage) off++; }
+				}
+				Say($"   burrow: {all / 8} ticks ({string.Join(" ", lens.Select(k => k.Key + ":" + k.Value / 8))}), out of reach {off / 8}");
+			}
+			b.active = false; ClearAll(); Move = true;
+		}
+
+		// ---- the whole event -----------------------------------------------------------------------------------------------------------------
+
+		static int Count(int type) { int c = 0; foreach (NPC n in Main.ActiveNPCs) if (n.type == type) c++; return c; }
+
+		static IEnumerator Event() {
+			ClearAll(); Night(); Move = true; Two = true; for (int k = 0; k < 5; k++) yield return null;
+			typeof(RatQuestSystem).GetMethod("AddToStash", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new Item(ItemID.TerraBlade) });
+			Say("-- event: start " + Fever.TryStart() + $", size {Fever.Size}, active {Fever.Active}, any {CogpunkInvasion.AnyActive}, night {CogpunkInvasion.AnyNightActive}");
+			var types = new[] { ModContent.NPCType<RabiesRonnie>(), ModContent.NPCType<RatChariot>(), ModContent.NPCType<PlagueRat>(), ModContent.NPCType<RatTunneler>() };
+			var killed = new int[4]; var most = new int[4]; int others = 0, t = 0, mostAll = 0;
+			var seenOther = new HashSet<string>();
+			while (Fever.Active && Fever.Size > 0 && t < 40000) {
+				yield return null; t++; Main.time = Math.Min(Main.time, 20000);
+				int all = 0;
+				for (int k = 0; k < 4; k++) { int c = Count(types[k]); all += c; most[k] = Math.Max(most[k], c); }
+				mostAll = Math.Max(mostAll, all);
+				if (t % 20 == 0) {
+					foreach (NPC n in Main.npc) {
+						if (!n.active) continue;
+						int k = Array.IndexOf(types, n.type);
+						if (k < 0) { if (!n.townNPC && !n.friendly && n.lifeMax > 5 && seenOther.Add(n.TypeName)) others++; continue; }
+						if (!n.dontTakeDamage && Vector2.Distance(n.Center, P.Center) < 700f) { n.StrikeInstantKill(); killed[k]++; break; }
+					}
+				}
+				if (t % 3000 == 0) Say($"   t {t}: size {Fever.Size}, progress {Fever.Progress:0.00}, alive {all}");
+			}
+			Say($"   horde done in {t} ticks ({t / 60} s): killed ronnie/chariot/plague/tunneler {string.Join("/", killed)}, most alive {string.Join("/", most)} (all {mostAll}), other enemies seen: {string.Join(", ", seenOther)}; progress {Fever.Progress:0.###}");
+			int wait = 0; RatKing king = null;
+			while (!RatKing.TryGet(out king) && wait < 3000) { yield return null; wait++; }
+			if (king == null) { Say("   NO KING"); yield break; }
+			NPC boss = king.NPC;
+			Say($"   the king came after {wait} ticks, {Math.Abs(boss.Center.X - P.Center.X) / 16f:0.0} tiles away; life {boss.lifeMax}, contact {boss.damage}, defense {boss.defense}");
+			for (int round = 0; round < 2; round++) {
+				var phases = new SortedDictionary<int, int>(); var starts = new SortedDictionary<int, int>(); var shots = new SortedDictionary<string, int>(); var seen = new HashSet<int>();
+				int last = -1, rock = 0, far = 0, mostShots = 0, longest = 0, run = 0, court = 0; float maxDist = 0; int repeat = 0, lastAttack = -1; var aims = new int[3]; int hidden = 0, open = 0, air = 0, fastTicks = 0, touch = 0;
+				for (int k = 0; k < 7200 && boss.active; k++) {
+					yield return null; Main.time = Math.Min(Main.time, 20000);
+					if (round == 0) boss.life = (int)(boss.lifeMax * 0.7f); else boss.life = Math.Clamp(boss.life, boss.lifeMax / 3, (int)(boss.lifeMax * 0.45f));
+					int s = (int)boss.ai[0]; phases[s] = phases.GetValueOrDefault(s) + 1;
+					if (s != last) {
+						starts[s] = starts.GetValueOrDefault(s) + 1; run = 0; last = s;
+						if (s is >= 2 and <= 7) { if (s == lastAttack) repeat++; lastAttack = s; }
+					}
+					run++; longest = Math.Max(longest, run); aims[Math.Clamp(boss.target, 0, 2)]++; if (boss.dontTakeDamage) hidden++; else open++;
+					if (!boss.noTileCollide && Collision.SolidCollision(boss.position, boss.width, boss.height)) rock++;
+					float d = Vector2.Distance(boss.Center, P.Center) / 16f; maxDist = Math.Max(maxDist, d); if (d > 70) far++;
+					int live = 0;
+					foreach (Projectile q in Main.projectile) { if (!q.active || !q.hostile) continue; live++; if (seen.Add(q.whoAmI * 100000 + q.type + (q.timeLeft > 0 && ages.TryGetValue(q.whoAmI, out int was) && q.timeLeft > was ? (bump++ + 1) * 1000000 : 0) + 0 * (ages[q.whoAmI] = q.timeLeft))) shots[q.ModProjectile?.Name ?? q.Name] = shots.GetValueOrDefault(q.ModProjectile?.Name ?? q.Name) + 1; }
+					mostShots = Math.Max(mostShots, live);
+					court = Math.Max(court, types.Sum(Count));
+					if (k % 600 == 599) foreach (NPC n in Main.npc) if (n.active && Array.IndexOf(types, n.type) >= 0) n.StrikeInstantKill();
+					if (boss.velocity.Y != 0f) air++; if (Math.Abs(boss.velocity.X) > 5f) fastTicks++; if (P.Hitbox.Intersects(boss.Hitbox) && !boss.dontTakeDamage) touch++;
+				}
+				Say($"   round {round} (past half life {round == 1}): phase ticks {string.Join(" ", phases.Select(k => (RatKing.Phase)k.Key + ":" + k.Value))}");
+				Say($"      starts {string.Join(" ", starts.Select(k => (RatKing.Phase)k.Key + ":" + k.Value))}; same attack twice {repeat}; longest phase {longest} ticks");
+				Say($"      shots {string.Join(" ", shots.Select(k => k.Key + ":" + k.Value))}; most at once {mostShots}; in rock {rock} ticks; farthest {maxDist:0} tiles, {far} ticks past 70; court at most {court}; target {string.Join("/", aims)}; can be hit {open}, can't {hidden}; off the ground {air}, at a run {fastTicks}, on the player {touch}");
+				if (round == 0) boss.life = (int)(boss.lifeMax * 0.45f);
+			}
+			// nobody left to fight: he goes, and is back for whoever returns
+			for (int k = 0; k < 900 && (boss.ai[0] != (int)RatKing.Phase.Stalk); k++) yield return null;
+			Dead = true; int alone = 0;
+			while (boss.active && alone < 1500) { yield return null; alone++; Main.time = Math.Min(Main.time, 20000); }
+			int off = 0; bool onWhile = Fever.Active;
+			for (; off < 300; off++) { yield return null; }
+			Dead = false; int back = 0;
+			while (!RatKing.TryGet(out king) && back < 3000) { yield return null; back++; Main.time = Math.Min(Main.time, 20000); }
+			Say($"   everybody dead: he left after {alone} ticks (event still on {onWhile}); back {off + back} ticks later, life {king?.NPC.life}, kings alive {Count(ModContent.NPCType<RatKing>())}");
+			if (king == null) yield break;
+			boss = king.NPC;
+			for (int k = 0; k < 200; k++) yield return null;
+			// the end
+			boss.dontTakeDamage = false; boss.life = 10;
+			boss.StrikeNPC(boss.CalculateHitInfo(5000, 1));
+			int dying = 0; bool falling = RatKing.Falling; float before = Fever.Progress;
+			while (boss.active && dying < 1200) { yield return null; dying++; falling |= RatKing.Falling; if (dying == 60) Main.time = 32399; }   // dawn breaks while he falls
+			Say($"   killed: falling {falling}, gone after {dying} ticks (dawn broke meanwhile: day {Main.dayTime}); event active {Fever.Active}, downed {Fever.Downed}, won {RatFeverInvasion.Won}, progress {before:0.###} -> {Fever.Progress:0.###}");
+			Say("   on the ground: " + string.Join(", ", Main.item.Where(i => i.active).Select(i => i.Name + (i.stack > 1 ? " x" + i.stack : ""))));
+			Say($"   can it happen again: {Fever.CanHappen}; status text '{RatFeverInvasion.StatusText ?? "(done)"}'");
+			for (int k = 0; k < 420; k++) yield return null;
+			Say($"   7 s later: rats left {types.Sum(Count)}");
+		}
+
+		// ---- dawn before the king fell -------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Dawn() {
+			ClearAll(); Night(); SetFlag("DownedRatFever", false); Main.time = 5000;
+			Fever.TryStart(true);
+			var types = new[] { ModContent.NPCType<RabiesRonnie>(), ModContent.NPCType<RatChariot>(), ModContent.NPCType<PlagueRat>(), ModContent.NPCType<RatTunneler>() };
+			for (int k = 0; k < 900; k++) yield return null;
+			Fever.Credit(Fever.Size);
+			int wait = 0; RatKing king = null;
+			while (!RatKing.TryGet(out king) && wait < 3000) { yield return null; wait++; }
+			for (int k = 0; k < 700; k++) yield return null;
+			int rats = types.Sum(Count);
+			Main.time = 32399;
+			for (int k = 0; k < 3; k++) yield return null;
+			bool open = false; int gone = 0;
+			NPC boss = king?.NPC;
+			while (boss != null && boss.active && gone < 1500) { yield return null; gone++; open |= !boss.dontTakeDamage; }
+			Say($"-- dawn with the king out and {rats} rats about: event active {Fever.Active}, downed {Fever.Downed}; king gone after {gone} ticks, hittable meanwhile {open}");
+			for (int k = 0; k < 420; k++) yield return null;
+			Say($"   7 s later: rats left {types.Sum(Count)}; progress {Fever.Progress:0.###}");
+		}
+	}
+}

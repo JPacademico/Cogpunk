@@ -4,7 +4,8 @@ read, the opaque bounds of its frames next to the hitbox placed where the game p
 
 * grid sheets (`GridWalkerNPC` and the bosses: a RigData with CellWidth, CellHeight, OriginX, OriginY, Frames and maybe
   Columns): the cell's origin is the hitbox's bottom centre (`DepthLayers.DrawCell`); the far, middle and near planes
-  (<Name>_Far.png, <Name>.png, <Name>_Near.png) are merged;
+  (<Name>_Far.png, <Name>.png, <Name>_Near.png) are merged, and a near arm with a sheet of its own (Mechactus's shoulder and
+  minigun, <Name>_GunNear.png) is counted at each frame's resting aim (0.65.1);
 * vertical frame sheets (`Main.npcFrameCount`): vanilla's placement, the frame centred on the hitbox and its bottom 4 px
   under the hitbox's (decompiled `Main.DrawNPCDirect`), shown as "vanilla" (an NPC with its own PreDraw may differ).
 
@@ -85,14 +86,14 @@ def class_blocks(text):
         yield m.group(1), m.group(2), text[m.start():end]
 
 
-def rig_files(path, body):
-    names = set(re.findall(r"\b(\w+RigData)\b", body))
-    alias = re.search(r"using\s+R\s*=\s*([\w.]+);", open(path, encoding="utf-8").read())
-    if alias:
-        names.add(alias.group(1).split(".")[-1])
+def rig_files(path, body, filetext=""):
+    """The rig data files a class reads: named in its body, or its file's `using R = ...RigData` (an ancestor's file's too:
+    `filetext` holds the family's files, 0.63.1)."""
+    names = re.findall(r"\b(\w+RigData)\b", body)
+    names += [m.group(1).split(".")[-1] for m in re.finditer(r"using\s+R\s*=\s*([\w.]+);", open(path, encoding="utf-8").read() + filetext)]
     found = []
-    for n in names:
-        found += glob.glob(os.path.join(ROOT, "Content", "**", n + ".cs"), recursive=True)
+    for n in dict.fromkeys(names):                        # the class's own rig first: its constants win (a stable order)
+        found += sorted(glob.glob(os.path.join(ROOT, "Content", "**", n + ".cs"), recursive=True))
     return found
 
 
@@ -127,10 +128,49 @@ def opaque_bounds(images, box):
     return best
 
 
+def near_arm(stem, names, tables, frame):
+    """The bounds, from the rig's origin, of a near arm drawn from its own sheet at the frame's resting aim, or None."""
+    keys = ("NearGunCellW", "NearGunCellH", "NearGunOriginX", "NearGunOriginY", "NearGunColumns", "NearMin", "GunStep", "Spins")
+    v = [evaluate(k, names) if k in names else None for k in keys]
+    if None in v or not all(k in tables for k in ("NearPivotX", "NearPivotY", "RestAimNear")) or not os.path.exists(stem + "_GunNear.png"):
+        return None
+    if tables.get("GunsBaked", [0] * (frame + 1))[frame]:
+        return None                                       # part of the body's frame there
+    w, h, ox, oy, cols, lowest, step, spins = (int(x) for x in v)
+    k = int(round((tables["RestAimNear"][frame] - lowest) / step)) * spins
+    x, y = k % cols * (w + 2), k // cols * (h + 2)
+    bb = Image.open(stem + "_GunNear.png").convert("RGBA").crop((x, y, x + w, y + h)).getchannel("A").getbbox()
+    px, py = tables["NearPivotX"][frame], tables["NearPivotY"][frame]
+    return bb and (px + bb[0] - ox, py + bb[1] - oy, px + bb[2] - ox, py + bb[3] - oy)
+
+
+def vehicle(stem, names, puller):
+    """The bounds, from the rig's origin, of a thing the game puts together from a puller, a cart and a gunner (the Rat Chariot: PullerX, CartX,
+    Pivot, sheets _CartFront, _CartBack and _Gunner), given its puller's; None for anything else."""
+    keys = ("PullerX", "CartX", "PivotX", "PivotY", "CartOriginX", "CartOriginY", "CartCellWidth", "CartCellHeight", "GunnerOriginX", "GunnerOriginY", "GunnerCellWidth", "GunnerCellHeight", "Aims")
+    if not os.path.exists(stem + "_CartFront.png") or any(k not in names for k in keys):
+        return None
+    v = {k: evaluate(k, names) for k in keys}
+    out = [(puller[0] + v["PullerX"], puller[1], puller[2] + v["PullerX"], puller[3])]
+    level = int(v["Aims"]) * 7 // 11                      # the gun about level
+    for sheet, ox, oy, w, h, x, y, k in (("_CartFront", "CartOriginX", "CartOriginY", "CartCellWidth", "CartCellHeight", v["CartX"], 0, 0),
+                                         ("_CartBack", "CartOriginX", "CartOriginY", "CartCellWidth", "CartCellHeight", v["CartX"], 0, 0),
+                                         ("_Gunner", "GunnerOriginX", "GunnerOriginY", "GunnerCellWidth", "GunnerCellHeight", v["CartX"] + v["PivotX"], v["PivotY"], level)):
+        left = int(k * (v[w] + 2))
+        bb = Image.open(stem + sheet + ".png").convert("RGBA").crop((left, 0, left + int(v[w]), int(v[h]))).getchannel("A").getbbox()
+        if bb:
+            out.append((bb[0] - v[ox] + x, bb[1] - v[oy] + y, bb[2] - v[ox] + x, bb[3] - v[oy] + y))
+    return min(b[0] for b in out), min(b[1] for b in out), max(b[2] for b in out), max(b[3] for b in out)
+
+
 def check(path, name, base, body, filetext):
     names = consts_in(filetext)
-    for rf in rig_files(path, body):
-        names.update({k: v for k, v in consts_in(open(rf, encoding="utf-8").read()).items() if k not in names})
+    tables = {}
+    for rf in rig_files(path, body, filetext):
+        rig = open(rf, encoding="utf-8").read()
+        names.update({k: v for k, v in consts_in(rig).items() if k not in names})
+        for m in re.finditer(r"static readonly \w+\[\] (\w+) = \{([^}]*)\}", rig):
+            tables.setdefault(m.group(1), [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", m.group(2))])
     props = dict(PROP_RE.findall(body))
     wm = re.search(r"NPC\.width\s*=(?!=)\s*(?:NPC\.height\s*=(?!=)\s*)?([^;]+);", body)
     hm = re.search(r"NPC\.height\s*=(?!=)\s*([^;]+);", body)
@@ -172,7 +212,7 @@ def check(path, name, base, body, filetext):
     else:
         fc = re.search(r"npcFrameCount\[Type\]\s*=\s*([^;]+);", body)
         n = evaluate(fc.group(1), names) if fc else None
-        if rig_files(path, body) and (n is None or n == 1):
+        if rig_files(path, body, filetext) and (n is None or n == 1):
             return {"name": name, "skip": "drawn from a rig without a cell grid: check by hand"}
         if not n:
             return {"name": name, "skip": "frame count not readable"}
@@ -185,6 +225,7 @@ def check(path, name, base, body, filetext):
     ax = ay = 0.0
     vm = VEC_RE.search(anchor)
     if vm:
+        names.setdefault("Face", "-1")                         # the way it faces: every sheet faces left
         ax, ay = evaluate(vm.group(1), names), evaluate(vm.group(2), names)
         if ax is None or ay is None:
             return {"name": name, "skip": "DrawAnchor not readable: " + anchor}
@@ -194,7 +235,17 @@ def check(path, name, base, body, filetext):
         hit = (origin[0] - ax - w / 2, origin[1] - ay - h, origin[0] - ax + w / 2, origin[1] - ay)
     else:
         return {"name": name, "skip": "DrawAnchor not readable: " + anchor}
-    bounds = [b for b in (opaque_bounds(images, bx) for bx in boxes) if b is not None]
+    bounds = []
+    for k, bx in enumerate(boxes):
+        b = opaque_bounds(images, bx)
+        arm = near_arm(stem, names, tables, k) if b is not None and layout == "grid" else None
+        if arm:
+            b = (min(b[0], arm[0] + origin[0]), min(b[1], arm[1] + origin[1]), max(b[2], arm[2] + origin[0]), max(b[3], arm[3] + origin[1]))
+        whole = vehicle(stem, names, (b[0] - origin[0], b[1] - origin[1], b[2] - origin[0], b[3] - origin[1])) if b is not None and layout == "grid" else None
+        if whole:
+            b = (whole[0] + origin[0], whole[1] + origin[1], whole[2] + origin[0], whole[3] + origin[1])
+        if b is not None:
+            bounds.append(b)
     if not bounds:
         return {"name": name, "skip": "empty frames"}
     box = boxes[0]
@@ -222,7 +273,7 @@ def check(path, name, base, body, filetext):
         notes.append("anchor " + anchor)
     return {"name": name, "w": w, "h": h, "aw": aw, "ah": ah, "rw": rw, "rh": rh, "cover": cover, "verdict": verdict,
             "notes": notes, "layout": layout, "images": images, "box": box, "bb": bb, "hit": (hx0, hy0, hx1, hy1),
-            "path": os.path.relpath(path, ROOT)}
+            "path": os.path.relpath(path, ROOT), "boxes": boxes, "origin": origin, "body": body, "filetext": filetext}
 
 
 def check_projectile(path, name, body, filetext):
@@ -298,11 +349,8 @@ def montage(rows, out):
     print("wrote", out)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--png")
-    ap.add_argument("--only")
-    a = ap.parse_args()
+def collect_npcs(only=None):
+    """Every NPC class the tool can place against its art (dicts from `check`, or {"name", "skip"})."""
     rows = []
     classes = {}                                   # every Content class: (path, base, body, file text), for inherited sizes
     for path in sorted(glob.glob(os.path.join(ROOT, "Content", "**", "*.cs"), recursive=True)):
@@ -312,7 +360,7 @@ def main():
     for path in sorted(glob.glob(os.path.join(ROOT, "Content", "**", "*.cs"), recursive=True)):
         text = open(path, encoding="utf-8").read()
         for name, base, body in class_blocks(text):
-            if a.only and a.only != name:
+            if only and only != name:
                 continue
             if re.search(r"NPC\.width\s*=(?!=)", body):
                 r = check(path, name, base, body, text)
@@ -331,6 +379,15 @@ def main():
                 r = check(path, name, base, body + "".join(c[2] for c in chain), text + "".join(c[3] for c in chain))
             if r:
                 rows.append(r)
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--png")
+    ap.add_argument("--only")
+    a = ap.parse_args()
+    rows = collect_npcs(a.only)
     projectiles = []
     for path in sorted(glob.glob(os.path.join(ROOT, "Content", "**", "*.cs"), recursive=True)):
         text = open(path, encoding="utf-8").read()

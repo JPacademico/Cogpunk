@@ -512,26 +512,29 @@ def boombot_frame(k):
 BOOMBOT_FRAMES = BOOM_ROLL + ROLL_FRAMES
 
 
-def annoy_frame(k, friendly=False):
+def annoy_frame(k, friendly=False, s=1.0):
     """Annoy-o-tron body frame k: 0-3 drive, 4-5 idle, 6 hop. Returns far, mid, near, bob (1x px the beacon moves).
     A small brass alarm box on two treads: a round speaker on its side, a grille mouth in front, a whip antenna; its head
     is the beacon (_Beacon sheet), seated on the collar drawn here. `friendly` (the Alarm Head minion, 2026-10-28): a
-    verdigris antenna tip instead of an ember one (D3 colour code: hostile ember, friendly verdigris/aether)."""
+    verdigris antenna tip instead of an ember one (D3 colour code: hostile ember, friendly verdigris/aether).
+    `s` (0.62.0, user: "alarmobots should be a bit smaller"): every shape drawn s times its size about the ground point,
+    redrawn at that size (never resampled); the bob stays whole pixels. s=1 draws the Annoy-o-tron exactly as before."""
     far, mid, near = Canvas(), Canvas(), Canvas()
+    SX = Xf(s, 0.0, 0.0, s, 0.0, 0.0)
     drive = k <= 3
     hop = k == 6
     bob = -1 if (drive and k % 2 == 1) else (-2 if hop else 0)
     shift = k % 4 if drive else 0
 
     def tread(cv, x0, x1, y0, y1, depth):
-        t = cv.part(Xf(), Union(box(x0 + 2, y0, x1 - 2, y1), Ellipse(x0 + 2.5, (y0 + y1) / 2, 2.5, (y1 - y0) / 2),
-                                Ellipse(x1 - 2.5, (y0 + y1) / 2, 2.5, (y1 - y0) / 2)), "iron", flat(2), depth=depth, rust=0.0)
+        t = cv.part(SX, Union(box(x0 + 2, y0, x1 - 2, y1), Ellipse(x0 + 2.5, (y0 + y1) / 2, 2.5, (y1 - y0) / 2),
+                              Ellipse(x1 - 2.5, (y0 + y1) / 2, 2.5, (y1 - y0) / 2)), "iron", flat(2), depth=depth, rust=0.0)
         for (x, y) in t:
             on_rim = (x, y - 1) not in t or (x, y + 1) not in t
             if on_rim and (x + shift) % 2 == 0:
                 cv.put(x, y, I[max(1, 3 - depth)])
         for wx in (x0 + 2.5, (x0 + x1) / 2, x1 - 2.5):
-            q = (int(math.floor(wx)), int(math.floor((y0 + y1) / 2)))
+            q = P(SX, (wx, (y0 + y1) / 2))
             if q in t:
                 cv.put(q[0], q[1], B[max(1, 3 - depth)])
                 cv.put(q[0] + 1, q[1], I[1])
@@ -540,7 +543,7 @@ def annoy_frame(k, friendly=False):
     lift = 2 if hop else 0
     tread(far, -9.0, 5.0, -7.0 - lift, -2.0 - lift, 1)
     oy = bob
-    xf = Xf.pose(0.0, (0.0, 0.0), (0.0, oy))
+    xf = Xf.pose(0.0, (0.0, 0.0), (0.0, oy)).then(SX)
     # chassis: front, side and top faces (brass), a hazard band along the bottom
     front = mid.part(xf, Poly([(-9, -12), (-5, -13), (-5, -5), (-9, -5)]), "brass", fs(N_FRONT, lo=1, hi=4, bias=0.1), shadow=(1, 1), rust=0.0)
     side = mid.part(xf, Poly([(-5, -13), (7, -13), (7, -5), (-5, -5)]), "brass", fs(N_SIDE, lo=1, hi=4, bias=-0.15), shadow=(1, 1), rust=0.0)
@@ -557,7 +560,8 @@ def annoy_frame(k, friendly=False):
     mid.part(xf, Ellipse(1.5, -9.5, sr, sr), "brass", dome(0.5, -10.5, sr + 0.6, lo=1, hi=4), shadow=(1, 1), rust=0.0)
     cone = mid.raster(xf, Ellipse(1.5, -9.5, sr - 1.2, sr - 1.2))
     for (x, y) in cone:
-        d = math.hypot(x + 0.5 - 1.5, y - int(oy) + 0.5 + 9.5)
+        lx, ly = xf.inv((x + 0.5, y + 0.5))
+        d = math.hypot(lx - 1.5, ly + 9.5)
         mid.put(x, y, I[0] if d < 0.9 else (I[2] if int(d * 2) % 2 == 0 else I[1]))
     for x in (6.0,):
         rivet(mid, xf, (x, -12.0), "iron", side)
@@ -574,19 +578,22 @@ def annoy_frame(k, friendly=False):
 
 ANNOY_FRAMES = 7
 BEACON_FRAMES = 8
+ALARMOBO_SCALE = 0.8                                     # the Alarm Head's minion, against the Annoy-o-tron (0.62.0)
+ALARMOBO_DOME_Y = -22.0                                  # the beacon dome's centre over the ground point, 1x at scale 1
 
 
-def beacon_frame(k, friendly=False):
+def beacon_frame(k, friendly=False, s=1.0):
     """The head: an emergency beacon on its collar (rest position: bob 0). A red glass dome on a brass base; the
     reflector inside turns a full circle in BEACON_FRAMES frames, and flares when it faces the viewer. `friendly`: a
-    verdigris dome and light (the Alarm Head minion)."""
+    verdigris dome and light (the Alarm Head minion). `s`: drawn at s times its size about the ground point (annoy_frame)."""
     G = V if friendly else E
+    SX = Xf(s, 0.0, 0.0, s, 0.0, 0.0)
     cv, glow = Canvas(), Canvas()
     cx, base = -0.5, -16.0
-    cv.part(Xf(), box(cx - 5.0, base - 2.0, cx + 5.0, base + 0.5), "brass", fs(N_SIDE, lo=1, hi=4, bias=0.1), rust=0.0)
+    cv.part(SX, box(cx - 5.0, base - 2.0, cx + 5.0, base + 0.5), "brass", fs(N_SIDE, lo=1, hi=4, bias=0.1), rust=0.0)
     for x in (-4, -1, 2):
-        rivet(cv, Xf(), (cx + x, base - 1.2), "brass")
-    dome_px = cv.part(Xf(), Ellipse(cx, base - 6.0, 4.8, 5.0) - box(cx - 7, base - 2.0, cx + 7, base + 3), "verd" if friendly else "ember",
+        rivet(cv, SX, (cx + x, base - 1.2), "brass")
+    dome_px = cv.part(SX, Ellipse(cx, base - 6.0, 4.8, 5.0) - box(cx - 7, base - 2.0, cx + 7, base + 3), "verd" if friendly else "ember",
                       dome(cx - 1.5, base - 8.0, 5.0, lo=1, hi=2, gain=1.15), rust=0.0)
     a = 2.0 * math.pi * k / BEACON_FRAMES
     across = math.sin(a)                                 # -1 left .. +1 right
@@ -594,16 +601,17 @@ def beacon_frame(k, friendly=False):
     rx = cx + across * 3.0
     width = 2.2 if facing > 0.3 else (1.4 if facing > -0.3 else 0.8)
     for (x, y) in dome_px:
-        if abs(x + 0.5 - rx) <= width:
-            glow.put_glow(x, y, G[3] if facing > -0.3 and abs(x + 0.5 - rx) < width - 0.7 else G[2])
-    cv.put(int(math.floor(cx - 2.6)), int(math.floor(base - 8.5)), S[2])   # a glint on the glass
-    cv.put(int(math.floor(cx - 2.6)), int(math.floor(base - 7.5)), S[1])
-    cap = (int(math.floor(cx)), int(math.floor(base - 11.4)))
+        lx = SX.inv((x + 0.5, y + 0.5))[0]
+        if abs(lx - rx) <= width:
+            glow.put_glow(x, y, G[3] if facing > -0.3 and abs(lx - rx) < width - 0.7 else G[2])
+    cv.put(*P(SX, (cx - 2.6, base - 8.5)), S[2])                       # a glint on the glass
+    cv.put(*P(SX, (cx - 2.6, base - 7.5)), S[1])
+    cap = P(SX, (cx, base - 11.4))
     cv.put(cap[0], cap[1], B[2])
     cv.put(cap[0] - 1, cap[1], B[1])
     if facing > 0.85:                                    # the flare: a cross of light
-        fx, fy = int(math.floor(rx)), int(math.floor(base - 6.0))
-        for d in range(6, 9):
+        fx, fy = P(SX, (rx, base - 6.0))
+        for d in range(int(round(6 * s)), int(round(6 * s)) + 3):
             col = G[3] if d < 8 else G[2]
             for (dx, dy) in ((0, -d), (-d, 0), (d, 0)):
                 glow.put_glow(fx + dx, fy + dy, col)
@@ -771,7 +779,7 @@ def write_rig_data(path, layers, frames, cells):
     L.append("\tpublic static class MechArmyRigData")
     L.append("\t{")
     L.append("\t\tpublic const int CellPadding = 2;")
-    for name, n in (("Mice", MOUSE_FRAMES), ("Boombot", BOOMBOT_FRAMES), ("Annoy", ANNOY_FRAMES)):
+    for name, n in (("Mice", MOUSE_FRAMES), ("Boombot", BOOMBOT_FRAMES), ("Annoy", ANNOY_FRAMES), ("Alarmobo", ANNOY_FRAMES)):
         w, h, ox, oy = cells[name]
         L.append("\t\tpublic const int %sCellWidth = %d, %sCellHeight = %d, %sOriginX = %d, %sOriginY = %d, %sFrames = %d;"
                  % (name, w * 2, name, h * 2, name, ox * 2, name, oy * 2, name, n))
@@ -786,6 +794,10 @@ def write_rig_data(path, layers, frames, cells):
     bobs = [annoy_frame(k)[3] * 2 for k in range(ANNOY_FRAMES)]
     L.append("\t\t/// <summary>How far the Annoy-o-tron's beacon sheet moves with each body frame (its bob), game px.</summary>")
     L.append(cs_array("AnnoyBeaconY", bobs, typ="short").rstrip("\n"))
+    L.append("\t\t/// <summary>The Alarm Head's minion (the Alarmobo): the Annoy-o-tron redrawn at %s of its size (0.62.0), the same"
+             % ALARMOBO_SCALE)
+    L.append("\t\t/// frames and beacon bob (whole pixels); its beacon dome's centre this far over the ground point, game px.</summary>")
+    L.append("\t\tpublic const int AlarmoboBeaconRise = %d;" % (round(-ALARMOBO_DOME_Y * ALARMOBO_SCALE) * 2))
     L.append("\t\tpublic const int BlastFrames = %d, BlastSize = %d;" % (BLAST_FRAMES, BLAST_SIZE * 2))
     L.append("")
     L.append("\t\t// Jaeger")
@@ -864,9 +876,13 @@ def export_all():
     export(grid_layer([a[1] for a in annoy], cell, glow=True), OUT + "NPCs/AnnoyOTron_Glow.png")
     export(grid_layer([b[0] for b in beacons], cell), OUT + "NPCs/AnnoyOTron_Beacon.png")
     export(grid_layer([b[1] for b in beacons], cell, glow=True), OUT + "NPCs/AnnoyOTron_BeaconGlow.png")
-    # the Alarm Head's minion: the same cells (MechArmyRigData.Annoy*), verdigris lights
-    friendly = [annoy_frame(k, friendly=True) for k in range(ANNOY_FRAMES)]
-    fbeacons = [beacon_frame(k, friendly=True) for k in range(BEACON_FRAMES)]
+    # the Alarm Head's minion: verdigris lights, ALARMOBO_SCALE of the Annoy-o-tron's size in its own cells
+    # (MechArmyRigData.Alarmobo*; 0.62.0, user: "alarmobots should be a bit smaller")
+    friendly = [annoy_frame(k, friendly=True, s=ALARMOBO_SCALE) for k in range(ANNOY_FRAMES)]
+    fbeacons = [beacon_frame(k, friendly=True, s=ALARMOBO_SCALE) for k in range(BEACON_FRAMES)]
+    flowest = min(a[3] for a in friendly)
+    fraised = [[shifted(b[0], flowest), shifted(b[1], flowest)] for b in fbeacons]
+    cells["Alarmobo"] = cell = fit_cell([a[:3] for a in friendly] + fraised)
     for suffix, idx in (("_Far", 0), ("", 1), ("_Near", 2)):
         export(grid_layer([a[idx] for a in friendly], cell), OUT + "Minions/AlarmoboMinion%s.png" % suffix)
     export(grid_layer([a[1] for a in friendly], cell, glow=True), OUT + "Minions/AlarmoboMinion_Glow.png")

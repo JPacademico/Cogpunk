@@ -11,6 +11,7 @@ namespace Cogpunk.Content.MechArmy
 		public const int MiceCellWidth = 32, MiceCellHeight = 22, MiceOriginX = 16, MiceOriginY = 20, MiceFrames = 8;
 		public const int BoombotCellWidth = 56, BoombotCellHeight = 54, BoombotOriginX = 28, BoombotOriginY = 52, BoombotFrames = 19;
 		public const int AnnoyCellWidth = 36, AnnoyCellHeight = 66, AnnoyOriginX = 18, AnnoyOriginY = 64, AnnoyFrames = 7;
+		public const int AlarmoboCellWidth = 32, AlarmoboCellHeight = 56, AlarmoboOriginX = 16, AlarmoboOriginY = 54, AlarmoboFrames = 7;
 		public const int MiceIdle = 0, MiceRun = 2, MiceRunFrames = 4, MiceLeap = 6, MiceBite = 7;
 		public const int BoombotRun = 0, BoombotRunFrames = 6, BoombotIdle = 6, BoombotLeap = 8, BoombotTrip = 9, BoombotFall = 10, BoombotRoll = 11, BoombotRollFrames = 8;
 		/// <summary>The bomb's radius, game px: a rolling Boombot turns one roll frame per (2 pi r / roll frames) px.</summary>
@@ -21,6 +22,9 @@ namespace Cogpunk.Content.MechArmy
 		public static readonly short[] AnnoyBeaconY = {
 			0, -2, 0, -2, 0, 0, -4,
 		};
+		/// <summary>The Alarm Head's minion (the Alarmobo): the Annoy-o-tron redrawn at 0.8 of its size (0.62.0), the same
+		/// frames and beacon bob (whole pixels); its beacon dome's centre this far over the ground point, game px.</summary>
+		public const int AlarmoboBeaconRise = 36;
 		public const int BlastFrames = 6, BlastSize = 96;
 
 		// Jaeger
