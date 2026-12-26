@@ -1567,6 +1567,16 @@ Items: {
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
+	Orbullom: {
+		DisplayName: Orbullom
+		Tooltip:
+			'''
+			{0}% increased magic damage
+			Every fifth magic attack gives you its mana cost instead of taking it
+			'There is a sky in there, and it is not ours'
+			'''
+	}
+
 	RhinoHelmet: {
 		DisplayName: Rhino Helmet
 		Tooltip:
@@ -1574,6 +1584,8 @@ Items: {
 			{0}% increased melee damage
 			{1}% increased melee critical strike chance
 			{2}% increased melee speed
+			{3}% chance to bounce an enemy projectile back at them:
+			it hurts you half as much, and hurts them for the other half
 			'It never bowed to anyone before you'
 			'''
 	}
@@ -1685,6 +1697,53 @@ Items: {
 			'He never did wash his hands'
 			'''
 	}
+
+	RepositoryConcrete: {
+		DisplayName: Repository Concrete
+		Tooltip: Poured to outlast whoever poured it.
+	}
+
+	LeadPlating: {
+		DisplayName: Lead Plating
+		Tooltip: Keeps in what it can.
+	}
+
+	HazardStripe: {
+		DisplayName: Hazard Stripes
+		Tooltip: Someone wanted you to stop here.
+	}
+
+	RepositoryConcreteWall: {
+		DisplayName: Repository Concrete Wall
+		Tooltip: ""
+	}
+
+	ServicePanelWall: {
+		DisplayName: Service Panel Wall
+		Tooltip: ""
+	}
+
+	ContainmentWall: {
+		DisplayName: Containment Wall
+		Tooltip: ""
+	}
+
+	SalamancerBag: {
+		DisplayName: Treasure Bag (Salamancer)
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	IrradiatedScales: {
+		DisplayName: Irradiated Scales
+		Tooltip:
+			'''
+			Grows a crest of scales down your back
+			They light up one by one in combat, all of them after {0} seconds
+			Then they burn: {1}% increased damage, critical strike chance, movement speed and damage resistance for {2} seconds
+			They stay cold for {3} seconds before lighting up again
+			'She won't be needing them'
+			'''
+	}
 }
 
 Buffs: {
@@ -1737,6 +1796,11 @@ Buffs: {
 	TarPlague: {
 		DisplayName: Tar Plague
 		Description: Steaming tar is eating through you. Get out!
+	}
+
+	IrradiatedScalesBuff: {
+		DisplayName: Burning Scales
+		Description: "{0}% increased damage, critical strike chance, movement speed and damage resistance"
 	}
 
 	EternalFruitCooldown: {
@@ -1942,6 +2006,21 @@ Buffs: {
 	CursedCandleBuff: {
 		DisplayName: Cursed Candle
 		Description: Elite enemies appear twice as often around you
+	}
+
+	CorrosiveStain: {
+		DisplayName: Corrosive Stain
+		Description: Losing 5 life every half second, and your armor protects 80% less
+	}
+
+	Irradiated: {
+		DisplayName: Irradiated
+		Description: 20% slower, 20% less flight time, and healing works half as well
+	}
+
+	Electrocuted: {
+		DisplayName: Electrocuted
+		Description: The current has you, and you can do nothing until it lets go
 	}
 }
 
@@ -2305,6 +2384,31 @@ NPCs: {
 		DisplayName: Cog-Hog
 		Bestiary: A boar of lacquered plates that the cog cult set loose in the Hallow. The great gear on its back ticks while it roots about and whines as it winds up. By the time its tusks come level there are only two good places to be: above it, or behind something solid.
 	}
+
+	RoubaBrisa: {
+		DisplayName: Rouba-brisa
+		Bestiary: It has no eyes and no lungs worth the name, so it borrows. It is just the size of a head, and that is no accident. Floors, walls and ceilings are all the same to it, so look up now and then. When it lifts its claws and its blisters brighten, it is about to leap at the nearest face; whoever wears it walks where it wants and strikes at whoever it likes, for as long as it keeps its hold. Friends can shoot it off. Friends should aim well.
+	}
+
+	IrradiatedZombie: {
+		DisplayName: Irradiated Zombie
+		Bestiary: The last shift never went home. The suits were rated for everything they were guarding, up to the day they weren't. What got in made them quick. Put one down and its head comes loose, hood and all, with a mouthful of sludge for you.
+	}
+
+	Blob: {
+		DisplayName: Blob
+		Bestiary: The sludge eats slowly, and it keeps what it likes. This much of it has kept a keeper, down to the coal that burns where his heart was. Touch it and you are in it, with his arm round you. A weapon still works in there, half as well. When it runs away through the floor, mind where you are running to: that is where it will be.
+	}
+
+	IrradiatedZombieHead.DisplayName: Irradiated Head
+	RadiationBubble.DisplayName: Radioactive Bubble
+
+	Salamancer: {
+		DisplayName: Salamancer, the Failed Experiment
+		TitleName: Salamancer
+		Epithet: The Failed Experiment
+		Bestiary: They dropped a salamander into the vessel to see what the waste would do to her. It did this. She eats light and gives it back all at once. Count the plates on her back: they fill one at a time, from the tail up, and when the last one burns she has a shield and something to say to you. If they ever all go dark together, do not run. There is nowhere far enough. The report calls the experiment a failure. The report was never finished.
+	}
 }
 
 Junkyard.TarDeath: "{0} sank into the tar."
@@ -2320,6 +2424,8 @@ Projectiles: {
 	BezorroSlash.DisplayName: Bezorro's Slash
 	BezorroCut.DisplayName: Bezorro's Cut
 	HoracioShockwave.DisplayName: Soul Quake
+	BouncedShot.DisplayName: Bounced Shot
+	OrbullomStar.DisplayName: Orbullom
 	HoracioGhostCog.DisplayName: Ghost Cog
 	CogCultistGhostCog.DisplayName: Ghost Cog
 	HoracioFelOrb.DisplayName: Fel Orb
@@ -2462,6 +2568,17 @@ Projectiles: {
 	NagaLightning.DisplayName: Naga Lightning
 	AmberHammerAmber.DisplayName: Amber
 	FallingStalactite.DisplayName: Falling Stalactite
+	SludgeGlob.DisplayName: Toxic Sludge
+	SludgePuddle.DisplayName: Toxic Sludge
+	AtomicBreath.DisplayName: Atomic Breath
+	Fallout.DisplayName: Fallout
+	FissionOrb.DisplayName: Fission
+	BloomOrb.DisplayName: Fission
+	PlateShard.DisplayName: Burning Shard
+	StompWave.DisplayName: Shockwave
+	CeilingChunk.DisplayName: Falling Concrete
+	CorrosiveSpit.DisplayName: Corrosive Spit
+	CatwalkShock.DisplayName: Live Catwalk
 }
 
 Tiles: {
@@ -2543,6 +2660,18 @@ Tiles: {
 	AncientAmberTile.MapEntry: Ancient Amber
 	CursedCandleTile.MapEntry: Cursed Candle
 	BrazilianPlumTreeTile.MapEntry: Brazilian Plum Tree
+	RepositoryConcreteTile.MapEntry: Repository Concrete
+	LeadPlatingTile.MapEntry: Lead Plating
+	HazardStripeTile.MapEntry: Hazard Stripes
+	CatwalkTile.MapEntry: Catwalk
+	WasteDrumTile.MapEntry: Waste Drums
+	SpecimenTankTile.MapEntry: Specimen Tank
+	FacilityConsoleTile.MapEntry: Console
+	WarningSignTile.MapEntry: Warning Sign
+	WasteCaskTile.MapEntry: Storage Cask
+	CageLampTile.MapEntry: Cage Lamp
+	OvergrowthTile.MapEntry: Overgrowth
+	ContainmentLeverTile.MapEntry: Containment Lever
 }
 
 WorldGen: {
@@ -2563,6 +2692,7 @@ WorldGen: {
 	CursedCandles: Lighting cursed candles in the Dungeon
 	Umbuzeiro: Planting a sacred umbuzeiro at the edge of the evil
 	GrottoGarden: Watering a grotto-garden under the jungle
+	DisposalFacility: Burying what should have stayed buried
 }
 
 UI.BossDefeated: Defeated
@@ -2601,6 +2731,11 @@ Biomes: {
 	GrottoGardenBiome: {
 		DisplayName: Grotto-Garden
 		TownNPCDialogueName: the Grotto-Garden
+	}
+
+	FacilityBiome: {
+		DisplayName: Ancient Disposal Facility
+		TownNPCDialogueName: the Ancient Disposal Facility
 	}
 }
 
@@ -2695,7 +2830,8 @@ Secrets: {
 	RuinsWardSay: Sealed until a mechanical boss is defeated
 	ArenaSealed: The arena is sealed while Bezorro stands!
 	GhedalariKnown: Ghedalari: {0}
-	GhedalariUnknown: Ghedalari script. Some Fundamental Stone may teach you this word.
+	GhedalariUnknown: Ghedalari script. The Last Ghedalari sometimes explains his words to the other townsfolk.
+	GhedalariLearned: "You have learned a Ghedalari word: {0} = {1}"
 
 	CulturalTreasure: {
 		Search: Track the buried ore with the Ore GPS.
@@ -2831,6 +2967,20 @@ Emotes.BrokerEmote.Command: broker
 Emotes.StonksEmote.Command: stonks
 Emotes.SilverBulletEmote.Command: silverbullet
 Emotes.FullMoonEmote.Command: fullmoon
+
+DisposalFacility: {
+	Sign1: Nothing of worth is kept here. What is kept here is not dead.
+	Sign2: If the light on the walls is green, do not stop to read this.
+	Sign3: Do not dig. Whoever comes after us, do not dig.
+	VinesHold: Plantera's vines throw you back
+	VinesWither: The vines that choke the Ancient Disposal Facility wither and fall.
+	VesselFilling: The vessel is still filling
+	HallSealed: The hatch is sealed
+	DeathStain: "{0} was eaten away."
+	CriticalMass: Critical mass!
+	DeathCritical: "{0} was in the room when Salamancer went critical."
+	DeathBlob: "{0} was digested by the Blob."
+}
 
 Prefixes: {
 	SteamCostLine: "{0}% steam cost"
@@ -3225,7 +3375,7 @@ Research: {
 
 		Jogger: {
 			DisplayName: Jogger
-			Description: Increases movement speed by 5%
+			Description: Gives you a Magic Conch, which takes you to the beach of the ocean as often as you like
 		}
 
 		Cogpunker: {
@@ -3702,6 +3852,8 @@ Research: {
 		FrostMoon: the Frost Moon (its last wave)
 	}
 
+	RewardGiven: "{0}: you receive the {1}!"
+	RewardWaits: Make room in your bags: the {0} is waiting for you
 	KnowledgeExpanded: Knowledge expanded!
 	KnowledgeName: Knowledge points
 	DragHint: Drag to pan. Scroll to zoom.
@@ -3760,6 +3912,9 @@ Artifacts: {
 	CantDrop: Artifacts can't be dropped, trashed or sold: use a chest to pass one on
 	Found: Found
 	DuplicateVanished: "{0} dissolved into dust — this world already holds one."
+	OrbullomFallsWest: Something that is no star is falling in the west...
+	OrbullomFallsMiddle: Something that is no star is falling near the middle of the world...
+	OrbullomFallsEast: Something that is no star is falling in the east...
 
 	Lore: {
 		ArtifactJadeCursedGlaives:
@@ -3806,6 +3961,16 @@ Artifacts: {
 			'''
 			A fruit with a bite taken out of it, always the same bite, always a little smaller.
 			The snail tried to finish it for a hundred years. It says it was the best century of its life.
+			'''
+		ArtifactIrradiatedScales:
+			'''
+			What the repository could not bury: a crest of scales that went on glowing after the rest of her had run away to sludge.
+			They still wake at the smell of a fight, and they still count the seconds.
+			'''
+		ArtifactOrbullom:
+			'''
+			It fell the way a star falls, but the sky it left was not this one. The sky it left is still in it.
+			Whoever puts it on finds that the stars in there have been counting their spells.
 			'''
 	}
 }
@@ -3877,4 +4042,5 @@ BossChecklistIntegration: {
 	CursedConductor.SpawnInfo: Find the Cursed Whistle in the locked Brass Strongbox in Westworld's bank vault. Use it in Westworld.
 	Mechromancer.SpawnInfo: Look for the Mechromancer on the surface during a Hardmode Blood Moon.
 	Horacio.SpawnInfo: Hardmode Cog Cultists rarely drop a Cultist Flyer. Use it at night to summon Horacio.
+	Salamancer.SpawnInfo: After Plantera's defeat, pull the lever in the containment hall under the Ancient Disposal Facility, in the underground ice.
 }

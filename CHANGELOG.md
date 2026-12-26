@@ -4,6 +4,240 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.81.1 (2026-12-26)
+
+- **The Cursed Conductor's face is in front of his shoulders** (user: "on some of his animations his shoulder layer in getting in front of his face but the face should be in front of the shoulder in perspective so it does not causes visual disruption"):
+  both his arms, shoulders and all, were drawn over his head. In about half of his 238 pictures above the belt a shoulder covered some of his face, most of all when he bowed, slumped, stood up to salute or sent a train. Now it does in none. A dark line
+  and a small shadow part his head from the shoulder behind it.
+- His hands keep clear of his face too (my call): his cap swings past beside it, the whistle no longer dangles before his eye when he salutes, the lantern goes aside when his jaw drops, and when he bows his head goes down on his chest, not over his
+  shoulder. Before his face there is only what belongs there: the whistle he blows, the hand at his visor, the cap as it comes off.
+- At half his life the arm with the lantern is flung out. If the lantern is about to throw just then, that outburst waits until it has (half a second at most), so its flames never leave from empty air. What he does in the fight is as before.
+- Damage, timing, attacks and hitbox are those of 0.81.0.
+- Tested: every one of the 238 pictures measured in the finished sheets, the outburst at 131 moments of the lantern's attack, a whole fight, and every earlier suite again on a dedicated server without clients. No error. Not played in game.
+- Proof: `docs/media/2026-12-26_boss-cursed-conductor-face-fix.gif` (before and now, side by side). His other proofs are drawn again.
+
+## 0.81.0 (2026-12-26)
+
+- **The Cursed Conductor, drawn anew** (user: "now redesign/improve cursed conductor sprites and animations so it cooler and smoother"): a dark greatcoat lined with crimson over broad shoulders, gilt epaulettes, a pressure gauge on his breast, a pocket
+  watch swinging from his belt. A face of steel in the shadow of his cap, with eyes that burn there, a walrus moustache, and for a jaw a locomotive's cowcatcher with ghost fire behind its slats. Two exhaust stacks behind his shoulders. The turbine is a
+  jet now, and there is a small ghost in his lantern. What was settled before stays: the robot, the smoking turbine, his torso to the screen, the lantern before his chest, no arm in the lantern's attack.
+- **He moves in 350 pictures, not 25.**
+  - He breathes, leans into the way he floats, and his coat streams out behind him. Below the belt he has a clock of his own, so his coat never jumps when an arm does something else.
+  - When you get past him he turns: the lantern goes into both hands, and out on the other side. He used to flip.
+  - The whistle goes up, is blown till his stacks blow with it, and comes down. To send a train he draws back, throws his arm out, holds it there, and lets it fall.
+  - New: at half his life he is torn open, fire out of his jaw and his stacks (for the eye only: he goes on fighting meanwhile). In his entrance he takes off his cap, and fire stands out of his open skull. At his end he hears the last train and salutes it.
+  - He comes and goes in ghost fire that eats him from the bell up, instead of fading.
+- **The lantern's warning** is still only light: it swells, shafts turn in it, sparks are drawn in, and the ghost in the glass cries out.
+- **The ghost train** has the size and the ways it had. Its engine is a skull with an ember eye, he is at its window, the dead look out of its carriages, two of them are hearses, and the last has a red lamp. It is drawn at 49 angles, not 9, so it bends
+  round a loop or a wave without snapping. Its wheels turn, and it trails smoke and fire.
+- **You see the track before the train**: real rails, laid from the gate it will come out of. The ring and the wave were rows of dots; the way in to the ring had no warning at all. The rifts his ghosts rise from are small gates now, and the ghosts have
+  his green.
+  - A bug on the way: the game doesn't draw a boss who is far off your screen, and his warnings are drawn with him. In co-op a train goes for whoever is farthest from him, so that player could be hit without a warning. Now it is always drawn.
+- Two things aren't only looks. He is taller, and what can be hit of him with him: 160 px, not 138 (as wide as before). And the ring's train can hurt you only once it is out of its gate; it used to be there at once, off your screen.
+- Tested on a dedicated server without clients: 193,200 moments of his moves (every one has its picture), a whole fight, and every earlier suite again. No error. Colours hold still between his pictures. Not played in game: the drawing in motion, the sounds
+  and a real session of two players are not tested.
+- Proofs: `docs/media/2026-12-26_boss-cursed-conductor-*` (`tools/sim/update_0_81_0_sim.py`: his fight as the mod's own code played it in the town of a real world; `-before-after.gif` has the old one beside him).
+
+## 0.80.0 (2026-12-26)
+
+- **The Jogger node gives a Magic Conch** (user: "remove the calling conch and replace it with the "magic conch" that terraria already has as the quest reward. There was no need to create a new item that does the same thing"): the Calling Conch, its
+  sound and its texts are gone. Whoever had one finds a Magic Conch instead.
+  - My call: Terraria's conch takes you to the beach on the other half of the world, and the Junkyard has the left one's place. So in our worlds it goes to the ocean that is left, from wherever you blow it. The Shellphone's conch too.
+- **The Salamancer moves smoothly through her last charge** (user: "improve smoothness for the salamancer charging frames for the omega laser (for her movements, the laser is already perfect)"): 82 pictures instead of 12. She sags, heaves
+  herself up with her crest, arms and tail coming after, breathes quicker and quicker, draws herself in as time slows, throws her head up as the beam bursts out, and slumps when it is over. Her timing, her hits and the laser are as they were.
+- **Orbullom, a new artifact for mages** (user: "add a new artifact mage head armor piece called "Orbullom" it should look like an astral orb (like mysterio helmet, ensure cool effect) and it has a 1% chance to fall from the sky in the place of a
+  fallen star. remenber Only one per world since it is an artifact. It should give 8 armor +10% mage damage and makes so every fifth attack restores mana instead of consuming it. I will give its node chain later"): a globe of green glass with
+  another sky turning in it, on a violet collar with a gold rim. Four little stars go round it; each cast lights one, and with all four lit the next cast gives you its mana instead of taking it, also when you have none left.
+  - It falls in place of one star in a hundred, about one night in three in a small world and one in two in a large one, until somebody has it. It lies under a pillar of green light, and whoever comes to it gets it.
+  - My calls: everybody reads whether it fell in the west, the middle or the east. Like a star it is gone at dawn if nobody came, and then another can fall. A weapon that is held down counts each time it takes mana. It completes a mage's set, or one of
+    no class, as every artifact armor does.
+- **The Rhino Helmet bounces shots** (user: "rhino helm now should give 15% chance to bounce back enemy projectyles (takes only 50% of the damage but the bounced projectyle also does only 50% of its damage to enemies)"): the shot flies back in a gold
+  comet at the enemy nearest to the way it came. It hurts you half as much, and hurts them for the other half.
+  - My call: only what flies can be bounced, 172 of the 204 enemy projectiles there are. Ground waves, beams, puddles, blasts, explosives and traps go through.
+- **Every slam wave, made anew** (user: "improve the design/effects of every wave slam projectyle (trashtr0m, horacio) becouse currently it is bellow average, ensure cool look"): a breaker with a hooked lip that rolls round itself, drawn by one new
+  shader. It lifts the real tiles it runs over, carries things round with it, throws sparks, and leaves light in the ground's cracks. It lies on steps and drops as water would, and falls to pieces against a wall.
+  - **Trash-Tr0m's** is the ground itself, with scrap, cogs and tyres in it and embers burning in its cracks. **Horacio's** is fel fire, as high as his slam deserves, with stones and bones in it and souls leaving it.
+  - My call: the Salamancer's landing and your own Scrapmancer sent out waves of the same old kind, so they have new ones too: sludge and slabs of floor; and scrap over violet light.
+  - What hits, how hard, how fast and how far is as it was.
+- **Found, not changed:** enemy projectiles hit harder than the numbers written for them. The game multiplies their damage by the difficulty once more than our numbers allow for, so what is written as 100 takes 50 in Classic (as meant), 200 in Expert
+  (not 100) and 450 in Master (not 150), before armor. Measured on five of ours and one of the game's. Touching an enemy and being grabbed do what is written. Everything was played with it, so whether to change it is the user's to say.
+- Tested on a dedicated server without clients: 8,000 shots at the helmet and what it lets through; the mana of every fifth cast, with full and empty mana; 40,000 stars, the fall, the finding, the dawn; each wave over steps, drops, walls and pits; the
+  conch from six places of a world; every earlier suite again. No error. Not played in game: the drawing in motion, the sounds and a real session of two players are not tested.
+- Proofs: `docs/media/2026-12-26_*` (`tools/sim/update_0_80_0_sim.py`; `boss-salamancer-charge-movement.gif` shows her beside how she was). Every older one that showed an old wave or her old charge is drawn again, and those of the Calling Conch are gone.
+
+## 0.79.0 (2026-12-26)
+
+- **Time slows before the omega laser** (user: "add a brief slom mo before the omega laser comes out"): the last 0.3 s of the Salamancer's charge take 0.8 s, down to a fifth of the speed. The sun over her mouth shrinks to a point, the music
+  sinks away, and time is at full speed again as the beam bursts open. My call: she can still be killed in that moment, and that still stops it.
+- **Grabs hold in slow motion** (user: "fix the slow motion grab bug"): in a slow motion an enemy moves once in five ticks, and the game asked whether a boss had moved in the last two. So it kept forgetting that somebody was held: they
+  fell out, were caught again, and fell out again. Now it asks whether the boss is alive and has them. Counted in a slow motion that never ends: Trash-Tr0m lost whom it had in 206 of 268 ticks, Horacio in 59 of 182, the rouba-brisa in 122
+  of 394; now in 2 (the catch itself), 0 and 0.
+  - The same question ("is a boss here?") was asked in twelve places, so in slow motion natural enemies could also spawn into a boss fight, and a boss' haze and closed arena came and went. All of them are changed (`Core/Templates/Sighting`).
+- **The Salamancer's lunge can be a leap** (user: "make so salamancer lunge grab can be made higher like a jump to catch players on plataforms"): when whoever she is after is higher than her jaws reach from the floor, she sits down for half a
+  second while dots run up the way she will go and two rows of teeth close on the spot. Then she springs, as high as 510 px (every catwalk of the hall, and somebody flying between them), catches them in the air, comes down with them, shakes them
+  and throws them into the sludge: 225, as from the floor.
+  - My calls: she aims at where they will be, so somebody who changes their mind as she springs is not caught; until she has somebody she can be hurt; a miss drops her heavily and leaves her open for almost a second.
+- **The Blob, a rare mini boss of the Ancient Disposal Facility** (user: "add a new rare mini boss enemy that can spawn on this area called "Blob" a caustic slime creature that traps the player inside him on contact (grab attack) dealing
+  continuous damage, the player can still attack and damage him from the inside but he takes reduced damage from the trapped player. blob should be able to teleport sometimes (quickly melting and reconstructing predicting player movement)"):
+  caustic gel with what it ate still in it: a keeper's bones, a drum, and a coal that burns where the heart was.
+  - **Who touches it is in it.** They hang in the gel for up to 4 seconds and lose 180 in all, armor or not. They can't walk, hook or teleport out, but whatever is in their hands works, and so do their potions. What they do to it from inside counts
+    half; what their friends do counts whole; 600 damage in all makes it throw them out. Nothing else can hurt them in there, and it can't take them again for 4 seconds.
+  - **It melts** into a puddle, runs over in drops, and draws itself together where you will be if you go on as you go. Turn round and you are clear. It does so about every ten seconds, and whenever it can't get at you.
+  - It also creeps and leaps; where it comes down, drops of Corrosive Stain fly up. A leap can be run under.
+  - 12,000 life, 24 defense, 120 by touch in Expert. One at a time, about one spawn in 46 in the facility's rooms, after Plantera, never in the containment hall. It drops Ectoplasm, Chlorophyte Ore, Gel, about 6 gold and now and then a Life Fruit; the
+    first one killed in a world gives a knowledge point.
+  - My calls: every number, the look, the loot. Your words go over the rule for grab attacks here: it is not invincible while it has somebody.
+- **Calling Conch, what the Jogger node gives now** (user: "the jogger node should now reward a "calling conch" a usable item that teleports the player to the beach of the ocean biome (like the mirror teleports to the spawn, infinite uses) instead
+  of the previous reward"): it takes the Magic Mirror's time and works as often as you like. The +5% movement speed is gone.
+  - My calls: it is always the ocean on the right, because the Junkyard has the left coast (in a world from before the Junkyard, the left one if the right has no beach); it sets you down a few steps up the sand; it is refused wherever the mirror
+    is; characters who already have the node get theirs too, and with full bags it waits for a free slot.
+- Tested on a dedicated server without clients: every grab in a slow motion, on the build before and on this one; the leap at somebody on every catwalk, in the air, walking, flying past and changing their mind; the Blob's hunt, its foresight against
+  every way of moving, the hold with and without armor, every way out of it, its death with somebody inside; the conch's beach and its gift; and every earlier suite again. No error. Not played in game: the drawing in motion, the sounds and a real
+  session of two players are not tested.
+- Proofs: `docs/media/2026-12-26_*` (`tools/sim/update_0_79_0_sim.py`). The two of the last charge are drawn again with the slow motion, and her frame sheet has the leap.
+
+## 0.78.0 (2026-12-26)
+
+- **Salamancer's last charge at 5% of her life** (user: "make so she uses at 5% max health instead"): she has her armor and takes the damage she always takes; the 1.5x is gone. One player needs about 413 damage a
+  second past her armor to stop her.
+- **The last charge, made anew** (user: "compare it with "XG-07 Mars" boss from the "wrath of the gods" mod and update it to reach similar levels of quality"): his beam's source was read and one frame of it rendered beside ours.
+  What makes it: sheer size, a base that blazes, white-hot rims round a dark heart so that what races through it shows, and light that falls off it far over the scene. Ours is written from nothing on those ideas:
+  - **The beam** is 250 px wide (180 before), a turning cylinder of plasma with a near and a far side round a white-hot thread. Threads of light race up it at several speeds, flames tear off its rims, rings of electrons climb round
+    it, bolts leap out of it. First a hair of light goes up; then the beam bursts open along it, and at the end closes to that hair again. It burns through the ceiling, which drips and sheds burning rubble. It lasts 2.6 s (2.2).
+  - **The sun over her mouth** boils, throws flames and rays, and has three electrons going round behind it and before it; bolts strike into it from the walls, the floor and the ceiling, more and more of them.
+  - **The air bends**: drawn in towards the sun, then a wall of bent light runs out along the hall, and heat shimmers beside the beam (Color or White lighting, as every screen effect of the game). Reduce Flashing halves it.
+- **Irradiated Scales, a new artifact accessory** (user: "salamancer drop should be a new artifact accessory called "Irradiated Scales" that gives her back scales ... that slowly light up while in combat and when fully activated gives the
+  player +10% damage, crit, movespeed and damage resistance for 15 seconds. it should take 10 seconds to fully light up and after the buff ends it should take 2 seconds before starting to charge again"): dropped the first time she dies in
+  a world. Five jagged scales down your back, cold slate until they light one by one from the hips up; burning, they stand on end, glow and shed sparks, and in the last second and a half they gutter.
+  - My calls: in combat means a hit dealt or taken in the last 5 seconds (a target dummy counts, so you can try them on); out of combat they go out as slowly as they lit; taking them off ends the buff.
+  - Its record is in the Artifacts tab, waiting for its node chain.
+- **The Fundamental Stones hold a poem** (user: "they should not need an item to activate. they should only need their guardian defeated and they activate when interacted with. create a Ghedalari poem about tragedy each stone should
+  now give a part of the poem (in runes), to complete it the player has to activate all 5 stones in order (if it activates all 5 but in the wrong order they just deactivate again)"):
+  - Any stone whose guardian is dead wakes at a touch and stays awake; nothing says whether it was its turn. When the fifth wakes they hold for a moment: in the poem's order they stay awake for good, in any other all five fall asleep.
+    No more Honeyfin, no more Truffle Worm.
+  - The poem, a verse a stone: *The sun. Golden stone. Many Ghedalari, happy. / Many songs to the stone. The stone sleeps no more. / The stone ate the sun. The night ate the joy. / Many tears, and then a lake. The lake ate the
+    Ghedalari. / Many sleep in the lake. One does not sleep. One song.* The order is in the meaning, or in the Last Ghedalari's mouth.
+  - Three new words, each with its rune and its picture: song, tear and night.
+  - **The Last Ghedalari recites it whole** in one of his lines (user: "should recite the full poem in one of his dialogs"). Two of his old lines are gone: one asked for the fish, the other gave the order away.
+  - **He explains his words** (user: "Make so on some of his baloon interaction with other npcs he compares a rune with its corresponding human meaning"): about half of his balloons to other townsfolk show a rune, a sign for "is" and
+    its picture. My call: whoever sees one to the end has learned the word: it is written in the chat once, and from then on its picture shows under the rune on the stones and in his lines when pointed at.
+  - A stone always shows its runes now; the pictures come under them (a researched sigil used to put them in the runes' place, and then they couldn't be matched with what he recites).
+  - **The tar pit's stone is gone** (user: "Remove the stone on the botton of the tar pit, i will build another place for it on the future"), from new worlds and from old ones the next time they load. Until it and the cross's stone have
+    their places, three of the five can be woken and the poem can't be completed; the first stone a player can touch for "Who is he?" is Westworld's.
+- `tools/fx-bench`: renders the mod's shaders through the game's own graphics library, for looking at them and for proofs.
+- Tested on a dedicated server without clients: all 120 orders of the stones (one right), saving in the middle, a world from before, a client's touch, 4,000 of his balloons, the scales' whole cycle and what they give, their drop, the last charge
+  from 5%, four new worlds, and every earlier suite again. No error. Not played in game: the drawing in motion, the sounds and a real session of two players are not tested.
+- Proofs: `docs/media/2026-12-26_*` (`tools/sim/update_0_78_0_sim.py`; the beam and the sun in them are the mod's own shaders). Those that showed the old charge and the grotto's old inscription are deleted.
+
+## 0.77.0 (2026-12-25)
+
+- **The floating head has nothing behind it any more** (user: "remove the green effect from the back of the floating head it is feeling disruptive"): the green fire, the specks and the light that
+  came with them are gone; a torn collar and a stump of spine are left.
+- **Rouba-brisa on walls and ceilings** (user: "Make so the rouba-brisa can walk on the ceiling and background walls"): it goes up any background wall, seen from its back and drawn for sixteen ways of
+  looking, and along the ceiling upside down. My call: three hunts in four it does so on purpose, to a spot over its target, and leaps from there. Where the wall ends, it falls.
+  - Its life was 330, not the 300 written for it (the game gives small Hardmode enemies a tenth more); it is 300 now.
+- **Salamancer: a new fight** (the user's list):
+  - **Tail** (user: "she should shoot a fan burst off 6 projectyle with player sized gaps beetween then, instead of the current heavy gravity projectyle burst"): six burning shards, straight, 90 each. Their
+    six ways are drawn just before. There is room for a player between any two from 14 tiles off, more beyond. The lowest runs along the floor or passes over your head: look which.
+  - **Dive** (user: "remove the default slam ... use this dive into pool only when she is targeting a far away player"): only when her target is 34 tiles away or more and on the other side of the hall's
+    middle. Into the near pool, out of the far one, onto where they stand. The plain leap is gone.
+  - **Bite** (user: "remove the triple spit and replace with a lunge bite grab attack (bites, quickly shakes then throw into a pool)"): she draws back, a line on the floor shows how far she will come,
+    and lunges low, level or up, at wherever her target is. Whoever is in the way hangs in her jaws, is shaken, and flies into the nearer pool. 225 (1.5 times her slam, as every grab of ours), and she can't
+    be hurt from the catch to the throw. If she misses she needs a moment: hit her.
+  - **Bubble** (user: "She should burp a big radioactive bubble that floats randomly and bursts sending projectyles arround after 4 seconds, it can be bursted early with damage (still sends projectyles)"): 500
+    life, 12 lights. At most two at once.
+  - **Her back plates** (user: "the scale plates on her back should light up one at a time every second, once all light up she gains 5% of her max health as shield and perform one of the two attacks"): fourteen
+    of them, lit from the tail up, in every pose; one every 0.6 s under half her life. Full, she has a shield of 3,300, which her health bar shows, and then her laser or her shout, which use the
+    plates up. My calls: at most two shields' worth at once; the same attack twice in a row only one time in four.
+  - **Shout** (user: "she should send 4 hard to dodge bullet hell patterns while shouting"): closed rings with one wandering gap, spirals that turn against each other, fans aimed at each player in turn, and wreaths that
+    hang in the air and then all leave at once; a new order every time. Tuned with a solver: whoever stands still is hit about six times, a good dodger once or twice, and there is a way
+    through from nine places in ten.
+  - **Last charge** (user: "reaching 10% health left she should start to charge a devastating concentrated atomic laser for 8 seconds if not killed she should let out the laser upwards killing intantly any players on the
+    fight (ensure a very cool effect for this attack)"): everything in her goes dark at once; then plate by plate it comes back, a small sun grows over her open mouth out of light torn from the whole
+    hall, the floor splits, a counter ticks faster and faster, all of it falls in to a point, and a pillar of light goes up through the ceiling. Whoever is in the hall dies; whoever is upstairs doesn't.
+    - My call: while she charges she has no armor and takes half again as much damage. A tenth of her life in 8 seconds would need about 825 damage a second otherwise, twice what one
+      player of that tier does; now it is about 480.
+    - If somebody is left or comes back, she fights on for 10 seconds and then charges again.
+  - Her faster half begins at 50% (55% before), with the plates.
+  - In a slow motion the hall lost sight of her two ticks in five: whoever she held would have fallen out of her jaws, and the hall's way out was open for as long. It keeps track of her now.
+- Tested on a dedicated server without clients: each of these by itself (every plate's tick, the shield's sums, what she chooses at which distance, the gaps of the fan in pixels, bites at three heights and one
+  in slow motion from the catch to the splash, twelve more to count the blows (one each), the bubble left alone and shot, who the last charge kills), a whole fight, and every earlier suite again. No error. Not played in game: the drawing in motion, the sounds and a real session of
+  two players are not tested.
+- Proofs: `docs/media/2026-12-25_boss-salamancer-*.gif|png` and `2026-12-25_facility-*.gif|png`, drawn from what the test server recorded (`tools/sim/update_0_77_0_sim.py`, `update_0_75_0_sim.py`); those that showed
+  what is gone are deleted.
+
+## 0.76.0 (2026-12-25)
+
+- **Salamancer, redesigned** (user: "improve the design of salamancer she should be a bit bigger and more threatening (make her pink colars green instead so it matches)"):
+  - Drawn again from nothing, a quarter taller and a third longer: her body is 198 px high (158 before), 248 with her mane. Hunched, all shoulders and thighs, her head low before her under a heavy
+    brow, a slit eye that burns in its shade, fangs that don't fit in her mouth. Her black scales have split over the light inside her; bigger, torn plates down her back.
+  - **No pink left**: her gills are a mane of green fronds with their ends alight, and her mouth is green inside. What sleeps in the vessel, her map icon and the bestiary show the new one.
+- **Her movements have weight** (user: "Polish some of her animations to feel impactfull (she should walk slower so it feels heavy)"):
+  - She walks at 1.2 px a tick, 2 past the meltdown (it was 2.2 and 3), foot by foot in 16 frames: she drops onto a foot, stands on it, heaves herself over; the foot stays where it came down,
+    with dust, a thud and a shake.
+  - Her tail is wound up, held, and round in six ticks on a sheet of light; a leap leaves dust where she kicks off and the floor cracked and glowing where she lands; her roar pushes the air
+    before it; her eye leaves a line in the dark. After a leap and after her breath she needs longer to recover.
+- **The mega laser** (user: "add a brief slow motion before firing the mega laser (it also should deal 400 damage)"): it deals **400**, and is nearly twice as thick. As she draws the last of her
+  breath time slows for everyone in the hall for 0.8 s and the hall goes dark round her; then it goes off with a flash and throws her back.
+  - Because of what it deals, it warns better: a line runs once along the whole way it will sweep, then stands where it begins, and it shows across the whole hall
+    whatever your window's size. On the floor within 19 tiles before her, or behind her, the beam never comes.
+  - 400 is the Expert number, as always: 200 in Classic and **600 in Master, which kills nearly anyone at once**.
+- **Electrified platforms** (user: "make so the plataforms on the arena eletrocute at random, one plataform every 5 seconds, dealing heavy damage and stun to player on it (ensure cool effect)"):
+  - Every 5 seconds of her fight the current runs into one of the hall's platforms, any of them. Two sparks run in from its ends for 1.25 s; when they meet it is live for half a second:
+    lightning leaps along it, and whoever is on it takes **200** and is **stunned for 1.25 s**, their bones showing in the first flashes. Nobody under it or on the floor is hurt.
+  - My calls: those numbers; the platforms players put up count too, a long one in pieces of 20 tiles, or they would be the way round it; blue-white, so nobody takes it for hers.
+    Reduce Flashing keeps the arcs and drops the flicker.
+- **Irradiated Zombie, redrawn** (user: "irradiated zombies should look like deafult terraria zombies but with a hazmat suit"): vanilla's zombie's size, stance and shuffle, in a torn yellow hazmat suit with a
+  hood, a visor without its glass and a filter at the chin. Its box is the default zombie's too. Its flying head wears the hood.
+- **Rouba-brisa, redrawn** (user: "the face hugger alien should be smaller so it propperly fits in player face and look more like a head crafb from half life 2"): a plump, pale thing on four claws, two thirds of
+  its old size. On a head it is a cap pulled down over the eyes, its claws round jaw and nape; its box there is what is drawn, 26 x 26 px.
+- Tested on a dedicated server without clients: every part of the facility again, 98 seconds of her fight, 4,000 picks of a platform, who the current reaches, the stun; and every earlier suite again. No error. Not played in game: the
+  drawing in motion, the sounds and a real session of two players are not tested.
+- Proofs: `docs/media/2026-12-25_boss-salamancer-*.gif|png` and `2026-12-25_facility-*.gif|png`, drawn from what the test server recorded (`tools/sim/update_0_75_0_sim.py`); those of 0.75.0 that showed the old
+  designs are gone. The old drawings' sources are kept in `art/disposalfacility/previous/`.
+
+## 0.75.0 (2026-12-25)
+
+- **One Grotto-Garden in every world, never two** (user: "make sure that one grotto garden allways generate on the world and verify security measures for generation conflict.
+  Only one garden grotto per world"):
+  - The search no longer gives up. It goes on in four stages that ask less and less of the ground (mostly mud beside a big cave; then a smaller one; then any natural
+    jungle ground; then any natural ground), and a world without a garden is tried again each time it is loaded. A world that has one never gets a second.
+  - **Every structure of ours now asks the others before it builds** (`StructureRegistry`): Coghaven, the Junkyard and its tar pool, Westworld, the Fundamental Ruins, the
+    Hidden Grotto, the Grotto-Garden, the umbuzeiro, the amber and the new facility, in new worlds and in older ones. An overlap would be written in the log.
+  - Found on the way: **a third of small worlds had no Hidden Grotto**, because seaweed, a sand bar or a crossing cave was taken for an obstacle. Every world gets it now, older
+    ones when they are loaded. And in one world of twenty the garden's tunnel met its cave one tile too low for a player: the search now follows a player's body through it.
+- **The Ancient Disposal Facility** (user: "a new area/dungeon that can generate at the ice underground biome called "Ancient disposal facility" (only one per world) a abandoned
+  nuclear waste repository ... Ensure cool level design for the whole area"): 152 x 106 tiles, in the ice under every world, mirrored in half of them. A portal and a low airlock, a
+  control room two floors high, a lift shaft with landings, a store, a laboratory of specimen tanks (one broken from inside), a gallery of waste casks, a cooling basin, a flooded
+  drain, and under its hatch the containment hall with a great vessel, something asleep in it. Older worlds get one too, in natural ground only, never through what somebody built.
+  - **Toxic sludge** (user: "a faint green glow with some radioactive particle cool effects"): it glows, veins of light drift through it, bubbles and specks rise off it, and now and
+    then an atom. It gives **Corrosive Stain** as you set it: 5 damage every 0.5 s, 80% less armor, 5 s after you leave it.
+  - **Plantera's vines** close the way in until she is dead (user: "protective vines barrier (cool effect anbd knockback like our other barrier for the fundamental ruins)"): they
+    throw you back and lash after you; when she dies the chat says so, and they wither and fall. **No way round** (user: "ensure breaking blocks security"): no pickaxe, hammer,
+    explosive, block swap or actuator opens it, no rod or potion lands inside, and whoever is in there all the same is set down outside.
+  - The actuators were a real gap, and not only here: the top row of every unbreakable floor of ours (the ruins' arena, the Jade Vault, the tar pit) could be switched off with a wire.
+    Closed everywhere (`ActuatorGuard`).
+  - Six lockers with chlorophyte or ectoplasm, potions and gold; the best one lies on the bottom of the cooling basin, under the sludge.
+- **Rouba-brisa** (user: "a face hugger like small creature that try to jump at the player and controlls the player for 8 seconds if it gets in contact"): it gathers itself, its sac
+  brightening, and leaps. On a face it runs its victim at the nearest other player with their own weapon out; the two can hurt each other whatever their PvP switches and teams say, and
+  nobody's switch changes. Its box on the face is what is drawn of it, 22 x 24 px: a shot there hits it and not the player under it. A friend who kills it frees them at once. My
+  calls: its victim can't hit it themselves; with nobody else about it runs them at the nearest enemy; nobody can be taken again for 10 s.
+- **Irradiated Zombie** (user: "a faster zombie that on death summons its flying zombie head that spits corrosive projectiles"): it runs at 5.2 px a tick (armored bones do about
+  3). Its head tears loose on a tail of green fire, keeps its distance and spits sludge that stains. Banners for both enemies.
+- **Salamancer, the Failed Experiment** (user: "a godzilla inspired irradiated salamander"): 66,000 life in Expert (Golem +10%). The hall's lever lets it out, as often as you like.
+  - It sweeps its tail, spits sludge that lies where it falls, leaps onto a marked place with waves along the floor and concrete from the ceiling, and breathes: its plates light one
+    after another from the tail up, then a beam sweeps the hall. Past 55% of its life its plates never go out: it is faster, dives into one basin and bursts out of the other, and
+    throws off rings of light with a gap to stand in.
+  - **Irradiated** on everyone in the fight, as you set it: 20% slower, 20% less flight time, every heal halved. The hall holds whoever is in it until it or they are dead.
+  - It breaks its vessel to come out, and it dies with one last breath at the ceiling before it runs away to sludge. Its bag (one a player, Expert and Master) holds chlorophyte,
+    ectoplasm, the facility's blocks and coins. **It has no special prize yet**: that is yours to choose.
+- Every number is in `docs/balance` (`bosses.csv`, `npcs.csv`, `hazards.csv`) against the Golem and the Dungeon's armored bones; all of them but the ones quoted here are my calls.
+- Tested on a dedicated server without clients: 20 new worlds of all sizes (12 of them made again after the last fix) and three older ones, each looked over cell by cell; every way of breaking in; the sludge, both enemies, the
+  hold with two players, every attack of the boss, its death and its leaving; every earlier suite again. No error. Not played in game: the drawing in motion, the sounds and a real
+  session of two players are not tested.
+- Proofs: `docs/media/2026-12-25_facility-*.png|gif` (the whole place, the vines, the sludge, both enemies) and `2026-12-25_boss-salamancer-*.gif|png`, drawn from what the test server
+  recorded (`tools/sim/update_0_75_0_sim.py`).
+
 ## 0.74.0 (2026-12-24)
 
 - **The Magical Snail, redesigned** (user: "rework/redesign the magical snail as it is bellow average in quality, it should look more mystical and cooler with a bigger

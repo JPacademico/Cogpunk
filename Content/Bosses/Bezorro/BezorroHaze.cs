@@ -1,4 +1,5 @@
 using Cogpunk.Core.Configs;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -69,7 +70,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			if (Main.dedServ || filter == null || shader?.IsLoaded != true) {
 				return;
 			}
-			bool want = requested && Main.GameUpdateCount - requestedAt <= 2;
+			bool want = requested && SlowMotion.Lately(requestedAt, 2);
 			if (!want) {
 				requested = false;
 			}

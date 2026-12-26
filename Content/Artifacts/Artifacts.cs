@@ -24,7 +24,7 @@ namespace Cogpunk.Content.Artifacts
 	{
 		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one; a new one goes at the end).</summary>
 		public static readonly string[] Names = { "JadeCursedGlaives", "StarOfHonor", "JadeCoin", "MechactusCore", "AncientGhedalarGoldBar", "AmberHammer",
-			"MudaDoUmbuzeiro", "ElderWand", "TheShitgun", "RhinoHelmet", "EternalFruit" };
+			"MudaDoUmbuzeiro", "ElderWand", "TheShitgun", "RhinoHelmet", "EternalFruit", "IrradiatedScales", "Orbullom" };
 
 		private static int[] flags = Array.Empty<int>();
 		private static int[] types = Array.Empty<int>();

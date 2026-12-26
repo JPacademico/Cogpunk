@@ -43,7 +43,9 @@ namespace Cogpunk.Content.Town
 		public const int ScrapPrice = 50;
 		/// <summary>His lines as chat text in the Ghedalari script (<see cref="Secrets.GhedalariScript.Phrases"/>), built once.</summary>
 		private static string[] lines;
-		private static string witchDoctorLine, dryadLine;
+		private static string witchDoctorLine, dryadLine, poem;
+		/// <summary>How often he recites the poem, against 1 for each of his other lines.</summary>
+		private const double PoemWeight = 1.6;
 		private static readonly string[] GoreNames = { "Friendobo_GoreHead", "Friendobo_GoreArm", "Friendobo_GoreLeg" };
 		/// <summary>The party hat sits on his gold crest: vanilla puts it at the hitbox's top plus this (down); the crest rises
 		/// over his hitbox as the old top hat did.</summary>
@@ -66,7 +68,7 @@ namespace Cogpunk.Content.Town
 			profile = null;
 			shimmerHead = -1;
 			lines = null;
-			witchDoctorLine = dryadLine = null;
+			witchDoctorLine = dryadLine = poem = null;
 		}
 
 		public override void SetStaticDefaults() {
@@ -140,7 +142,9 @@ namespace Cogpunk.Content.Town
 
 		/// <summary>
 		/// He speaks only Ghedalari: each line is a phrase of runes drawn by the <c>[ghd]</c> chat tag (<see
-		/// cref="Secrets.GhedalariTagHandler"/>). Learned runes show their pictograms on hover.
+		/// cref="Secrets.GhedalariTagHandler"/>). Learned runes show their pictograms on hover. One of his lines is the whole poem whose verses the Fundamental Stones
+		/// hold, in its order (0.78.0, user: "The last ghedalari npc should recite the full poem in one of his dialogs": <see
+		/// cref="Secrets.GhedalariScript.PoemTag"/>).
 		/// </summary>
 		public override string GetChat() {
 			if (lines == null) {
@@ -151,11 +155,13 @@ namespace Cogpunk.Content.Town
 				}
 				witchDoctorLine = Secrets.GhedalariScript.ChatTag(Secrets.GhedalariScript.WitchDoctorPhrase);
 				dryadLine = Secrets.GhedalariScript.ChatTag(Secrets.GhedalariScript.DryadPhrase);
+				poem = Secrets.GhedalariScript.PoemTag();
 			}
 			WeightedRandom<string> chat = new();
 			foreach (string line in lines) {
 				chat.Add(line);
 			}
+			chat.Add(poem, PoemWeight);
 			if (NPC.FindFirstNPC(NPCID.WitchDoctor) >= 0) {
 				chat.Add(witchDoctorLine, 0.6);
 			}

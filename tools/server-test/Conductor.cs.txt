@@ -1,0 +1,166 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Bosses.CursedConductor;
+using Cogpunk.Content.Bosses.CursedConductor.NPCs;
+using Cogpunk.Content.Bosses.CursedConductor.Projectiles;
+using Cogpunk.Content.OldBrassTown;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
+using G = Cogpunk.Content.Bosses.CursedConductor.Projectiles.GhostTrainData;
+
+namespace CogTest
+{
+	/// <summary>0.81.0, --only conductor: the Cursed Conductor in his own town. Nothing is drawn here, but what a client would draw is worked out by the mod's own code (which
+	/// picture, which lean, which side), in every state at every tick and through a whole fight. With --record: his scenes, tick by tick (trace_conductor_*.jsonl), and the
+	/// town they are played in (region_town.json, names_town.json), for tools/sim/update_0_81_0_sim.py.</summary>
+	public static class ConductorTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static Player P => Main.player[0];
+		static readonly Type T = typeof(CursedConductor);
+		static object Get(object o, string f) => T.GetField(f, Any).GetValue(o);
+		static void Set(object o, string f, object v) => T.GetField(f, Any).SetValue(o, v);
+		static object Prop(object o, string f) => T.GetProperty(f, Any).GetValue(o);
+		static object Call(object o, string f, params object[] a) => T.GetMethod(f, Any).Invoke(o, a);
+		static int Upper(CursedConductor c, out bool acting) { object[] a = { false }; int k = (int)T.GetMethod("Upper", Any).Invoke(c, a); acting = (bool)a[0]; return k; }
+		static void To(NPC b, CursedConductor.Phase phase) => typeof(StateMachineNPC).GetMethod("ChangeState", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(b.ModNPC, new object[] { (int)phase });
+		static string F(float v) => v.ToString("0.##", C);
+		static StreamWriter w; static int t;
+
+		/// <summary>The street: the floor with the most air over it, near the middle of the town.</summary>
+		static Vector2 Street() {
+			Rectangle a = OldBrassTownSystem.Area; Vector2 best = a.Center.ToVector2() * 16f; int most = -1;
+			for (int x = a.Center.X - a.Width / 4; x < a.Center.X + a.Width / 4; x += 2) for (int y = a.Top + 20; y < a.Bottom - 4; y++) {
+				if (!WorldGen.SolidTile(x, y)) continue; int air = 0; while (air < 60 && !WorldGen.SolidTile(x, y - 1 - air)) air++;
+				int score = Math.Min(air, 34) * 10 - Math.Abs(x - a.Center.X) / 4; if (air >= 12 && score > most) { most = score; best = new Vector2(x * 16 + 8, y * 16); } if (air > 12) break;
+			}
+			return best;
+		}
+
+		static NPC Spawn(int side) {
+			NPC b = Main.npc[NPC.NewNPC(null, (int)P.Center.X + side * 384, (int)P.Center.Y - 100, ModContent.NPCType<CursedConductor>())]; b.target = 0; b.ai[2] = side; b.Center = P.Center + new Vector2(side * 384, -160); return b;
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			if (!OldBrassTownSystem.Exists) { say("NO TOWN in this world"); yield break; }
+			Driver.Move = false; Driver.ClearAll(); Vector2 street = Street(); say($"-- the Cursed Conductor (town {OldBrassTownSystem.Area}, the street at {street / 16f}); {R.Frames} pictures above his belt, {R.LowerFrames} below; hitbox {CursedConductor.HitboxWidth} x {CursedConductor.HitboxHeight}");
+			// every move has as many lengths as pictures; every table is whole
+			foreach (string m in new[] { "Turn", "Lift", "Gasp", "Drop", "Wind", "Throw", "Back", "Tip", "Burst", "Fall", "Salute" }) {
+				int n = ((byte[])T.GetField(m + "Lens", Any).GetValue(null)).Length, want = (int)typeof(R).GetField(m + "Frames").GetValue(null); if (n != want) say($"   WRONG: {m} has {n} lengths and {want} pictures");
+			}
+			foreach (string s in new[] { "Stack", "Body", "Near", "Glow" }) Whole(say, typeof(R), s, R.Frames); foreach (string s in new[] { "Tail", "Hem", "HemGlow" }) Whole(say, typeof(R), s, R.LowerFrames);
+			Whole(say, typeof(G), "Engine", G.Phases * G.Headings); Whole(say, typeof(G), "EngineGlow", G.Phases * G.Headings); Whole(say, typeof(G), "Car", G.CarKinds * G.CarPhases * G.Headings); Whole(say, typeof(G), "CarGlow", G.CarKinds * G.CarPhases * G.Headings); Whole(say, typeof(G), "Rail", G.Headings);
+			foreach (string s in new[] { "Lantern", "Eye", "FarEye", "Jaw", "Lid", "FarLid", "Hand", "Crown" }) foreach (string axis in new[] { "X", "Y" }) { int n = ((short[])typeof(R).GetField(s + "At" + axis).GetValue(null)).Length; if (n != R.Frames) say($"   WRONG: {s}At{axis} has {n}"); }
+			// every state at every tick, whatever else he is in the middle of
+			P.Bottom = street; NPC b = Spawn(1); var c = (CursedConductor)b.ModNPC; yield return null; float keepState = b.ai[0], keepTime = b.ai[1]; int asked = 0, bad = 0; var shown = new HashSet<int>();
+			foreach (CursedConductor.Phase phase in Enum.GetValues<CursedConductor.Phase>()) for (int k = 0; k < 460; k++) foreach (int burst in new[] { -1, 0, 30, 51 }) foreach (int turn in new[] { -1, 0, 7, 8, 15 }) foreach (int step in new[] { -2, 0, 2 }) {
+				b.ai[0] = (int)phase; b.ai[1] = k; Set(c, "burstAt", burst); Set(c, "turnAt", turn); Set(c, "leanStep", step); int u = Upper(c, out _); asked++; shown.Add(u); if (u < 0 || u >= R.Frames) bad++;
+			}
+			say($"   asked {asked} times which picture he shows: {bad} that don't exist; {shown.Count} different ones");
+			Flung(say, b, c); b.ai[0] = keepState; b.ai[1] = keepTime; Set(c, "burstAt", -1); Set(c, "turnAt", -1); Set(c, "leanStep", 0);
+			// a whole fight, the stand-in running about: what he does, and what a client would show of it
+			Driver.Move = true; var phases = new SortedDictionary<string, int>(); var pictures = new HashSet<int>(); var sets = new HashSet<int>(); float astray = 0f; int trains = 0, flames = 0, throws = 0, turns = 0, jumps = 0, wasLean = 0, lastTrain = -1, off = 0, last = -1; 
+			for (int k = 0; k < 6000 && b.active; k++) {
+				if (k == 1500) b.life = (int)(b.lifeMax * 0.65f); if (k == 3000) b.life = (int)(b.lifeMax * 0.38f); if (k == 4600) b.life = (int)(b.lifeMax * 0.08f); if (k == 5500) b.StrikeInstantKill();
+				if (k % 900 > 780) P.position.X += P.direction * 9f;                          // now and then he is passed in a dash
+				yield return null; if (!b.active) break; Call(c, "Move"); int u = Upper(c, out bool acting), set = (int)Prop(c, "LowerSet"), lower = set * R.LowerPhases + (int)Prop(c, "LowerPhase"); if (u < 0 || u >= R.Frames || lower < 0 || lower >= R.LowerFrames) off++;
+				pictures.Add(u); sets.Add(set); int lean = (int)Get(c, "leanStep"); if (Math.Abs(lean - wasLean) > 1) jumps++; wasLean = lean; if ((int)Get(c, "turnAt") == 1) turns++;
+				if ((int)Get(c, "throwTick") == CursedConductor.ThrowWindup) { throws++; astray = Math.Max(astray, Astray(c, u)); }
+				string name = Enum.GetName((CursedConductor.Phase)(int)b.ai[0]); phases[name] = phases.GetValueOrDefault(name) + 1;
+				foreach (Projectile q in Main.projectile) { if (!q.active) continue; if (q.ModProjectile is GhostTrain && (int)typeof(GhostTrain).GetField("age", Any).GetValue(q.ModProjectile) == 1) trains++; if (q.ModProjectile is ConductorFlame && q.timeLeft == ConductorFlame.Lifetime - 1) flames++; }
+				last = u; lastTrain = trains;
+			}
+			say($"   a fight of {phases.Values.Sum()} ticks ({string.Join(", ", phases.Select(q => q.Key + " " + q.Value))}): {pictures.Count} pictures shown above the belt, {sets.Count} of {R.LowerSets} ways of the coat, {turns} turns, {jumps} jumps of his lean, {off} pictures that don't exist; {trains} trains, {flames} flames ({throws} throws, the lantern on the screen at most {F(astray)} px from where they left); at the end he is there {b.active}");
+			Driver.Move = false; Driver.ClearAll(); for (int k = 0; k < 30; k++) yield return null;
+			// a train's cars at every heading
+			int wrong = 0; var used = new HashSet<int>(); for (int k = 0; k < 3600; k++) { int h = GhostTrain.HeadingFrame((k * 0.1f * MathF.PI / 180f).ToRotationVector2(), out bool flip); used.Add(h * 2 + (flip ? 1 : 0)); if (h < 0 || h >= G.Headings) wrong++; }
+			say($"   a train's headings all the way round: {used.Count} pictures, {wrong} that don't exist"); Driver.ClearAll();
+		}
+
+		/// <summary>How far the lantern a client draws is from the place the server throws from.</summary>
+		static float Astray(CursedConductor c, int u) => Vector2.Distance((Vector2)Call(c, "Seen", R.LanternAtX, R.LanternAtY, u), c.LanternPoint);
+
+		/// <summary>0.81.1: at half his life his arm is flung out. Wherever the lantern's attack is at that moment (or however soon the next begins), its flames leave a lantern that
+		/// is there, and he is torn open once.</summary>
+		static void Flung(Action<string> say, NPC b, CursedConductor c) {
+			const int All = CursedConductor.ThrowTicks; float far = 0f, out_ = 0f; int cases = 0, wrong = 0, late = 0; var keep = b.velocity; b.velocity = Vector2.Zero;
+			for (int k = 0; k < R.BurstFrames; k++) out_ = Math.Max(out_, Astray(c, R.Burst + k));
+			for (int at = -80; at <= All; at++, cases++) {                                        // below 0: the next throw begins so many ticks later
+				b.ai[0] = (int)CursedConductor.Phase.Hover; b.ai[1] = 100; Call(c, "SetFlag", 0, true); Set(c, "enrageSeen", false); Set(c, "burstAt", -1); Set(c, "turnAt", -1); Set(c, "leanStep", 0); int now = at, torn = 0, began = -1;
+				for (int k = 0; k < 220; k++) {
+					now = now > All ? now : now + 1; Set(c, "throwTick", now < 0 || now > All ? -1 : now); Call(c, "Move"); int burst = (int)Get(c, "burstAt"); if (burst == 14) torn++; if (burst >= 0 && began < 0) began = k;
+					if (now == CursedConductor.ThrowWindup) far = Math.Max(far, Astray(c, Upper(c, out _)));
+				}
+				if (torn != 1 || (int)Get(c, "burstAt") >= 0) wrong++; late = Math.Max(late, began);
+			}
+			Call(c, "SetFlag", 0, false); Set(c, "enrageSeen", false); Set(c, "shriek", false); Set(c, "throwTick", -1); b.velocity = keep;
+			say($"   half his life gone, at {cases} moments of the lantern's attack: torn open once in {cases - wrong}, at most {late} ticks late; when the flames leave, the lantern on the screen is at most {F(far)} px away (flung out, {F(out_)})");
+		}
+
+		static void Whole(Action<string> say, Type data, string name, int pictures) {
+			short[] at = (short[])data.GetField(name + "At").GetValue(null), parts = (short[])data.GetField(name + "Parts").GetValue(null); int pages = (int)data.GetField(name + "Pages").GetValue(null), bad = 0;
+			for (int k = 0; k + 1 < at.Length; k++) if (at[k] > at[k + 1]) bad++; for (int i = 0; i < parts.Length; i += 7) if (parts[i] < 0 || parts[i] >= pages || parts[i + 3] <= 0 || parts[i + 4] <= 0 || parts[i + 1] + parts[i + 3] > 2048 || parts[i + 2] + parts[i + 4] > 2048) bad++;
+			if (at.Length != pictures + 1 || at[^1] * 7 != parts.Length || bad > 0) say($"   WRONG: {name}: {at.Length - 1} pictures for {pictures}, {parts.Length / 7} boxes to {at[^1]}, {bad} bad");
+		}
+
+		// ---- the scenes -----------------------------------------------------------------------------------------------------------------------------------
+
+		static void Write(NPC b) {
+			t++; var s = new StringBuilder(); s.Append($"{{\"t\":{t},\"p\":[{F(P.Center.X)},{F(P.Bottom.Y)},{F(P.velocity.X)},{F(P.velocity.Y)},{P.direction}]");
+			if (b.active && b.ModNPC is CursedConductor c) {
+				Call(c, "Move"); int u = Upper(c, out _); Vector2 o = c.RigOrigin; bool tele = c.PassiveTelegraphNowFor(out Vector2 e, out Vector2 x, out byte kind, out float strength); Vector2 lk = (Vector2)Get(c, "locked");
+				s.Append($",\"b\":{{\"x\":{F(o.X)},\"y\":{F(o.Y)},\"vx\":{F(b.velocity.X)},\"vy\":{F(b.velocity.Y)},\"phase\":\"{(CursedConductor.Phase)(int)b.ai[0]}\",\"time\":{(int)b.ai[1]},\"u\":{u},\"set\":{Prop(c, "LowerSet")},\"ph\":{Prop(c, "LowerPhase")},\"clock\":{Get(c, "lowerClock")},\"flip\":{((bool)Prop(c, "Flip") ? 1 : 0)},\"fade\":{F(c.Fade)},\"thrust\":{Prop(c, "Thrust")},\"throw\":{Get(c, "throwTick")},\"life\":{b.life},\"max\":{b.lifeMax},\"mad\":{(c.Enraged ? 1 : 0)},\"fury\":{(c.Furious ? 1 : 0)},\"burst\":{Get(c, "burstAt")},\"side\":{F(b.ai[2])},\"pas\":[{Get(c, "passiveTick")},{Get(c, "passiveLength")},{kind},{F(e.X)},{F(e.Y)},{F(x.X)},{F(x.Y)},{F(tele ? strength : 0)}],\"lock\":[{F(lk.X)},{F(lk.Y)}],\"wave\":{F((float)Get(c, "wavePhase"))}}}");
+			}
+			s.Append(",\"tr\":["); bool first = true;
+			foreach (Projectile q in Main.ActiveProjectiles) if (q.ModProjectile is GhostTrain tr) {
+				Type g = typeof(GhostTrain); if (!(bool)g.GetField("started", Any).GetValue(tr)) continue; if (!first) s.Append(','); first = false; s.Append($"{{\"i\":{q.identity},\"route\":{(int)q.ai[0]},\"age\":{g.GetField("age", Any).GetValue(tr)},\"fade\":{F((float)g.GetProperty("Fade", Any).GetValue(tr))},\"seg\":[");
+				for (int k = 0; k <= GhostTrain.Cars; k++) { object[] a = { k, null, null }; g.GetMethod("Segment", Any).Invoke(tr, a); Vector2 m = (Vector2)a[1], h = (Vector2)a[2]; float vis = (float)g.GetMethod("Visibility", Any).Invoke(tr, new object[] { m }); if (k > 0) s.Append(','); s.Append($"[{F(m.X)},{F(m.Y)},{h.X.ToString("0.###", C)},{h.Y.ToString("0.###", C)},{F(vis)}]"); }
+				s.Append("]}");
+			}
+			s.Append("],\"fl\":["); first = true; foreach (Projectile q in Main.ActiveProjectiles) if (q.ModProjectile is ConductorFlame) { if (!first) s.Append(','); first = false; s.Append($"[{F(q.Center.X)},{F(q.Center.Y)},{F(q.velocity.X)},{F(q.velocity.Y)},{q.frame},{q.identity}]"); }
+			s.Append("],\"ri\":["); first = true; foreach (Projectile q in Main.ActiveProjectiles) if (q.ModProjectile is GhostRift r) { if (!first) s.Append(','); first = false; s.Append($"[{F(q.Center.X)},{F(q.Center.Y)},{F(r.Open)},{q.identity}]"); }
+			s.Append("],\"gh\":["); first = true; foreach (NPC n in Main.ActiveNPCs) if (n.ModNPC is ConductorGhost) { if (!first) s.Append(','); first = false; s.Append($"[{F(n.Center.X)},{F(n.Center.Y)},{n.alpha},{n.spriteDirection},{n.whoAmI}]"); }
+			s.Append("]}"); w.WriteLine(s.ToString());
+		}
+
+		static void Open(string name) { w?.Dispose(); w = new StreamWriter(Path.Combine(Main.SavePath, "trace_conductor_" + name + ".jsonl")); t = 0; }
+
+		/// <summary>The stand-in walks, by the scene: a target it goes to.</summary>
+		static void Walk(float x, float speed = 4.5f) { float d = x - P.Center.X; P.maxRunSpeed = P.accRunSpeed = speed; P.velocity.X = MathHelper.Clamp(d * 0.2f, -speed, speed); if (Math.Abs(d) > 6f) P.direction = d > 0 ? 1 : -1; }
+
+		public static IEnumerator Scenes(Action<string> say) {
+			if (!OldBrassTownSystem.Exists) { say("NO TOWN in this world"); yield break; }
+			Driver.Move = false; Driver.ClearAll(); for (int k = 0; k < 20; k++) yield return null; Rectangle a = OldBrassTownSystem.Area; Vector2 street = Street(); a.Inflate(20, 20); GardenTest.Dump(a, "town"); Names(a, street); say($"the town {a}, the street at {street / 16f}");
+			string only = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach (string scene in new[] { "intro", "hover", "loop", "whistle", "burst", "death" }) {
+				if (only != "" && !only.Split(',').Contains(scene)) continue; Driver.ClearAll(); P.Bottom = street; P.velocity = Vector2.Zero; for (int k = 0; k < 100; k++) yield return null; int side = scene == "hover" ? 1 : -1; NPC b = Spawn(side); var c = (CursedConductor)b.ModNPC; b.spriteDirection = b.direction = -side; Open(scene);
+				if (scene != "intro") { b.ai[1] = CursedConductor.IntroTicks; for (int k = 0; k < 4; k++) { yield return null; Call(c, "Move"); } for (int k = 0; k < 60; k++) { yield return null; Call(c, "Move"); } }
+				if (scene == "burst") b.life = (int)(b.lifeMax * 0.72f); int length = scene switch { "intro" => 260, "hover" => 620, "loop" => 560, "whistle" => 470, "burst" => 200, _ => 260 };
+				for (int k = 0; k < length; k++) {
+					if (scene == "hover") Walk(street.X + (k < 110 ? 0f : k < 250 ? -760f : k < 440 ? 520f : 60f), k < 250 ? 6f : 13f); else if (scene == "loop") Walk(street.X + 120f * MathF.Sin(k * 0.02f)); else if (scene == "whistle") Walk(street.X + 160f * MathF.Sin(k * 0.015f)); else P.velocity.X = 0f;
+					if (scene == "loop" && k == 10) { Set(c, "passiveTick", -1); Set(c, "throwTick", -1); Call(c, "StartLoop"); } if (scene == "whistle" && k == 10) b.life = (int)(b.lifeMax * 0.66f); if (scene == "burst" && k == 20) b.life = (int)(b.lifeMax * 0.49f); if (scene == "death" && k == 14) { b.life = b.lifeMax / 50; Set(c, "passiveTick", -1); b.StrikeInstantKill(); }
+					if (scene == "burst") { NPC n = b; int f = (int)n.ai[3]; n.ai[3] = f | 4; if (k == 21) { Set(c, "burstAt", 0); } if ((int)Get(c, "burstAt") >= 0) { } }
+					yield return null; Write(b);
+				}
+				w.Dispose(); w = null; say($"{scene}: {t} ticks, he is there {b.active}");
+			}
+			Driver.ClearAll();
+		}
+
+		static void Names(Rectangle a, Vector2 street) {
+			var tiles = new SortedDictionary<int, string>(); var walls = new SortedDictionary<int, string>(); for (int x = a.Left; x < a.Right; x++) for (int y = a.Top; y < a.Bottom; y++) { Tile q = Main.tile[x, y]; if (q.HasTile && q.TileType >= TileID.Count) tiles[q.TileType] = TileLoader.GetTile(q.TileType).Texture; if (q.WallType >= WallID.Count) walls[q.WallType] = WallLoader.GetWall(q.WallType).Texture; }
+			File.WriteAllText(Path.Combine(Main.SavePath, "names_town.json"), "{\"tiles\":{" + string.Join(",", tiles.Select(q => $"\"{q.Key}\":\"{q.Value}\"")) + "},\"walls\":{" + string.Join(",", walls.Select(q => $"\"{q.Key}\":\"{q.Value}\"")) + $"}},\"flip\":0,\"area\":[{a.X},{a.Y},{a.Width},{a.Height}],\"street\":[{F(street.X)},{F(street.Y)}]}}");
+		}
+	}
+}

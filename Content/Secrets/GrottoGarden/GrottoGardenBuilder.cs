@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.WorldGeneration;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -25,7 +26,11 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 	/// <para><b>No conflict</b>: every attempt is checked before a tile changes: inside the world, in the underground jungle (mostly mud and
 	/// jungle grass), clear of protected structures (vanilla's and Cogpunk's), and holding nothing but natural ground and small natural
 	/// things (never a hive, a chest, the temple, a cabin, an altar, a player's block or wall): so an older world's build can't touch
-	/// anyone's work. Two solid tiles all round keep it dry.</para>
+	/// anyone's work. Two solid tiles all round keep it dry. It asks <see cref="StructureRegistry"/> too, in a new world and an older one.</para>
+	/// <para><b>Always one</b> (0.75.0, user: "make sure that one grotto garden allways generate on the world ... Only one garden grotto per
+	/// world"): <see cref="TryBuild"/> asks for less and less (<see cref="Care"/>): a place whole in the mud beside a wide cave, then one
+	/// with some air in it, then the best of every natural place in the jungle (<see cref="Sweep"/>) with a longer way in, dug blind if no
+	/// cave can be reached, and without a jungle the best place underground. <see cref="GrottoGardenSystem"/> builds it only while the world has none.</para>
 	/// </summary>
 	internal static class GrottoGardenBuilder
 	{
@@ -39,6 +44,8 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 		public const int PassageMin = 5, PassageMax = 34;
 		public const int PassageHeight = 5;                       // a player's 2 x 3 tiles, with a step up or down on each side of them
 		public const int Attempts = 9000, StrictAttempts = 6000;
+		public const int SweepX = 6, SweepY = 5, SweepBest = 500; // the last stages: every place on this grid, the best of them tried
+		public const int PassageFar = 90, PassageBlind = 14;
 		public const int StructureGap = 3, HiveGap = 8;
 		public const int CaveCells = 700, LooseCaveCells = 150;   // tiles a player can get to past the way in: a cave that leads somewhere
 
@@ -49,16 +56,24 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 		/// is the world's evil's, 2 corrupt or 3 crimson).</summary>
 		private static readonly int[] BoxStyles = { 0, 1, 4, 2, 5, 7, 6 };
 
-		/// <summary>The result of a build: the inside's box, the row under the snail (tiles that must stay) and where the snail's foot rests.</summary>
+		/// <summary>What a place must offer, less from stage to stage: mostly mud and a cave that leads far; more air, a smaller cave; any
+		/// natural ground in the jungle; any natural ground at all.</summary>
+		public enum Care { Strict, Loose, Jungle, Anywhere }
+
+		/// <summary>The result of a build: the inside's box, the row under the snail (tiles that must stay), where the snail's foot rests, its way
+		/// in and the stage that found the place.</summary>
 		public readonly struct Result
 		{
-			public readonly Rectangle Inside, Stand;
+			public readonly Rectangle Inside, Stand, Way;
 			public readonly int Facing;                           // the way the snail looks: at the pool and the entrance
+			public readonly Care Stage;
 
-			public Result(Rectangle inside, Rectangle stand, int facing) {
+			public Result(Rectangle inside, Rectangle stand, Rectangle way, int facing, Care stage) {
 				Inside = inside;
 				Stand = stand;
+				Way = way;
 				Facing = facing;
+				Stage = stage;
 			}
 		}
 
@@ -139,15 +154,23 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 			return p;
 		}
 
+		/// <summary>The garden with its lining, its floor at <paramref name="floor"/> and its middle at <paramref name="cx"/>.</summary>
+		private static Rectangle Footprint(int cx, int floor) =>
+			new(cx - Half - Shell, floor - CeilingTop - 1 - Shell, Columns + 2 * Shell, CeilingTop + 5 + 2 * Shell);
+
+		/// <summary>Inside the world and clear of every structure: the mod's own, in any world, and vanilla's while one is generated.</summary>
+		private static bool Free(Rectangle box, bool retrofit) =>
+			TileSafety.InWorld(box.Left - HiveGap, box.Top - HiveGap, TileSafety.EditMargin + 4) && TileSafety.InWorld(box.Right + HiveGap, box.Bottom + HiveGap, TileSafety.EditMargin + 4)
+				&& StructureRegistry.IsFree(box, StructureGap, GrottoGardenSystem.StructureName)
+				&& (retrofit || GenVars.structures == null || GenVars.structures.CanPlace(box, StructureGap));
+
 		/// <summary>The garden and its lining on natural ground, in the jungle, clear of every structure and hive.</summary>
-		private static bool Fits(Plan p, bool retrofit, bool strict) {
-			Rectangle box = new(p.Cx - Half - Shell, p.Floor - CeilingTop - 1 - Shell, Columns + 2 * Shell, CeilingTop + 5 + 2 * Shell);
-			if (!TileSafety.InWorld(box.Left - HiveGap, box.Top - HiveGap, TileSafety.EditMargin + 4) || !TileSafety.InWorld(box.Right + HiveGap, box.Bottom + HiveGap, TileSafety.EditMargin + 4)) {
+		private static bool Fits(Plan p, bool retrofit, Care care) {
+			Rectangle box = Footprint(p.Cx, p.Floor);
+			if (!Free(box, retrofit)) {
 				return false;
 			}
-			if (!retrofit && GenVars.structures != null && !GenVars.structures.CanPlace(box, StructureGap)) {
-				return false;
-			}
+			bool strict = care == Care.Strict;
 			int mud = 0, open = 0, wet = 0, total = 0;
 			foreach (HashSet<Point> part in new[] { p.Open, p.Lining }) {
 				foreach (Point q in part) {
@@ -165,7 +188,7 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 					}
 				}
 			}
-			if (mud < total * (strict ? 0.62 : 0.45) || open > total * (strict ? 0.28 : 0.48) || wet > total * (strict ? 0.03 : 0.12)) {
+			if (care <= Care.Loose && (mud < total * (strict ? 0.62 : 0.45) || open > total * (strict ? 0.28 : 0.48) || wet > total * (strict ? 0.03 : 0.12))) {
 				return false;
 			}
 			for (int x = box.Left - HiveGap; x < box.Right + HiveGap; x += 2) {
@@ -180,13 +203,15 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 		}
 
 		/// <summary>The shortest passage, <see cref="PassageHeight"/> tiles high, from the garden's far bank to an open, dry cave (<see cref="PassageMin"/>-<see
-		/// cref="PassageMax"/> tiles off, level or up to one tile in two). False when there is none.</summary>
-		private static bool FindPassage(Plan p, bool strict) {
-			int best = int.MaxValue;
+		/// cref="PassageMax"/> tiles off, <see cref="PassageFar"/> in the last stages; level or up to one tile in two), through no structure. False when
+		/// there is none, but with <paramref name="blind"/>: then <see cref="PassageBlind"/> tiles of it are dug towards the caves all the same.</summary>
+		private static bool FindPassage(Plan p, Care care, bool blind = false) {
+			int best = int.MaxValue, far = care <= Care.Loose ? PassageMax : PassageFar, cells = care == Care.Strict ? CaveCells : LooseCaveCells;
 			float bestSlope = 0f;
+			int reach = -1;                                       // the longest way that stays in natural, dry ground
 			for (int s = -4; s <= 4; s++) {
 				float slope = s / 8f;
-				for (int k = 0; k < Math.Min(best, PassageMax); k++) {
+				for (int k = 0; k < Math.Min(best, far); k++) {
 					int x = p.X(Columns - 1) + p.Dir * (k + 1), level = Level(slope, k);
 					bool ok = true;
 					int air = 0;
@@ -195,10 +220,14 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 						ok = TileSafety.TryGetTile(q.X, q.Y, out Tile t, TileSafety.EditMargin + 4) && Natural(t) && t.LiquidAmount == 0;
 						air += ok && !SolidCell(t) && d is >= 0 and < PassageHeight ? 1 : 0;
 					}
-					if (!ok) {
+					if (!ok || !StructureRegistry.IsFree(new Rectangle(x, p.Y(level + PassageHeight), 1, PassageHeight + 2), StructureGap, GrottoGardenSystem.StructureName)) {
 						break;
 					}
-					if (k >= PassageMin && air == PassageHeight && CaveBeyond(p, x, level, strict ? CaveCells : LooseCaveCells)) {
+					if (best == int.MaxValue && k > reach && k < PassageBlind) {
+						reach = k;
+						bestSlope = slope;
+					}
+					if (k >= PassageMin && air == PassageHeight && CaveBeyond(p, slope, k, cells)) {
 						best = k;
 						bestSlope = slope;
 						break;
@@ -206,7 +235,10 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 				}
 			}
 			if (best == int.MaxValue) {
-				return false;
+				if (!blind || reach < 0) {
+					return false;
+				}
+				best = reach;
 			}
 			for (int k = 0; k <= best; k++) {
 				int x = p.X(Columns - 1) + p.Dir * (k + 1), level = Level(bestSlope, k);
@@ -220,10 +252,11 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 
 		private static int Level(float slope, int k) => 1 + (int)Math.Round(slope * k + 0.5 * Math.Sin(k * 0.6));
 
-		/// <summary>Past the passage's end: an open space worth walking into (half of the 11 x 9 tiles ahead of it is air), dry, from which a
-		/// player (2 x 3 tiles) can get to <paramref name="cells"/> tiles or more.</summary>
-		private static bool CaveBeyond(Plan p, int x, int level, int cells) {
-			int air = 0;
+		/// <summary>Past the passage's end (its column <paramref name="k"/>): an open space worth walking into (half of the 11 x 9 tiles ahead of it is air), dry, and a
+		/// player (2 x 3 tiles) who comes down the passage can get to <paramref name="cells"/> tiles of it or more. They are followed from inside the passage: where it
+		/// meets the cave a step up under a low ceiling can stop them (found 2026-12-25 in one world of twenty).</summary>
+		private static bool CaveBeyond(Plan p, float slope, int k, int cells) {
+			int x = p.X(Columns - 1) + p.Dir * (k + 1), level = Level(slope, k), air = 0;
 			for (int dx = 0; dx < 11; dx++) {
 				for (int dy = -3; dy <= 5; dy++) {
 					if (!TileSafety.TryGetTile(x + p.Dir * dx, p.Y(level + dy), out Tile t, TileSafety.EditMargin) || t.LiquidAmount > 0) {
@@ -235,25 +268,42 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 			if (air < 50) {
 				return false;
 			}
-			HashSet<Point> seen = new() { new Point(x, p.Y(level)) };
+			int back = Math.Max(0, k - 3), one = p.X(Columns - 1) + p.Dir * (back + 1);
+			Point start = new(Math.Min(one, one + p.Dir), p.Y(Math.Max(Level(slope, back), Level(slope, back + 1))));
+			HashSet<Point> seen = new() { start };
 			Queue<Point> todo = new(seen);
-			while (todo.Count > 0 && seen.Count < cells) {
+			int beyond = 0;
+			while (todo.Count > 0 && beyond < cells) {
 				Point q = todo.Dequeue();
 				for (int d = 0; d < 4; d++) {
 					Point n = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0));
-					if (Room(p, n) && seen.Add(n)) {
+					if (Room(p, n, slope, k) && seen.Add(n)) {
 						todo.Enqueue(n);
+						beyond += Dug(p, n, slope, k) ? 0 : 1;
 					}
 				}
 			}
-			return seen.Count >= cells;
+			return beyond >= cells;
 		}
 
-		/// <summary>A player's body fits with its lower left tile here, outside the garden.</summary>
-		private static bool Room(Plan p, Point q) {
+		/// <summary>A tile of the passage's own air, up to its column <paramref name="last"/>.</summary>
+		private static bool Dug(Plan p, Point q, float slope, int last) {
+			int column = (q.X - p.X(Columns - 1)) * p.Dir - 1;
+			if (column < 0 || column > last) {
+				return false;
+			}
+			int floor = p.Y(Level(slope, column));
+			return q.Y <= floor && q.Y > floor - PassageHeight;
+		}
+
+		/// <summary>A player's body fits with its lower left tile here, outside the garden, once the passage up to its column <paramref name="last"/> is dug.</summary>
+		private static bool Room(Plan p, Point q, float slope, int last) {
 			for (int dx = 0; dx < 2; dx++) {
 				for (int dy = 0; dy < 3; dy++) {
 					Point n = new(q.X + dx, q.Y - dy);
+					if (Dug(p, n, slope, last)) {
+						continue;
+					}
 					if (p.Open.Contains(n) || p.Lining.Contains(n) || !TileSafety.TryGetTile(n.X, n.Y, out Tile t, TileSafety.EditMargin) || SolidCell(t)) {
 						return false;
 					}
@@ -264,39 +314,104 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 
 		// ---- the build ------------------------------------------------------------------------------------------------------
 
-		/// <summary>Tries places in the underground jungle until one fits, then builds the garden there (see the class's notes).</summary>
-		public static bool TryBuild(UnifiedRandom rand, bool retrofit, out Result result) {
+		/// <summary>Finds a place, asking for less and less (from <paramref name="from"/> on: the tests start further down), and builds the garden
+		/// there (see the class's notes). False only in a world with no natural ground left for it.</summary>
+		public static bool TryBuild(UnifiedRandom rand, bool retrofit, out Result result, Care from = Care.Strict) {
 			result = default;
 			int top = (int)Main.worldSurface + 70, bottom = Main.UnderworldLayer - 70;
-			if (!JungleColumns(top, bottom, out int left, out int right)) {
-				SafeLog.Warn("GrottoGarden.NoJungle", "Grotto-Garden skipped: no underground jungle found.");
-				return false;
-			}
+			bool jungle = JungleColumns(top, bottom, out int left, out int right);
 			Plan chosen = null;
-			for (int a = 0; a < Attempts && chosen == null; a++) {
+			Care care = from;
+			for (int a = from == Care.Strict ? 0 : StrictAttempts; jungle && from <= Care.Loose && a < Attempts && chosen == null; a++) {
+				care = a < StrictAttempts ? Care.Strict : Care.Loose;
 				int x = rand.Next(left, right + 1), y = rand.Next(top + CeilingTop, bottom);
 				if (!TileSafety.TryGetTile(x, y, out Tile probe, 60) || !(probe.HasTile && probe.TileType is TileID.Mud or TileID.JungleGrass)) {
 					continue;
 				}
 				Plan p = MakePlan(rand, x, y);
-				if (Fits(p, retrofit, a < StrictAttempts) && FindPassage(p, a < StrictAttempts)) {
+				if (Fits(p, retrofit, care) && FindPassage(p, care)) {
 					chosen = p;
 				}
 			}
+			if (chosen == null && jungle && from <= Care.Jungle) {
+				care = Care.Jungle;
+				chosen = Sweep(rand, retrofit, care, left, right, top, bottom);
+			}
 			if (chosen == null) {
-				SafeLog.Warn("GrottoGarden.NoFit", "Grotto-Garden skipped: no attempt of {0} fitted in the underground jungle.", Attempts);
+				care = Care.Anywhere;
+				chosen = Sweep(rand, retrofit, care, 80, Main.maxTilesX - 80, top, bottom);
+			}
+			if (chosen == null) {
+				SafeLog.Warn("GrottoGarden.NoFit", "Grotto-Garden: no natural ground of {0} tiles was left for it anywhere underground.", Columns);
 				return false;
 			}
 			Build(chosen, rand);
 			int x0 = Math.Min(chosen.X(0), chosen.X(Columns - 1)), y0 = chosen.Y(CeilingTop);
 			Rectangle inside = new(x0, y0, Columns, CeilingTop + 5);
 			Rectangle stand = new(Math.Min(chosen.X(StandFrom), chosen.X(StandTo)), chosen.Y(Ground[StandFrom] - 1), StandTo - StandFrom + 1, 1);
+			Rectangle way = Box(chosen.Passage);
 			if (!retrofit) {
 				GenVars.structures?.AddProtectedStructure(inside, Shell);
+				GenVars.structures?.AddProtectedStructure(way, Shell);   // nothing that comes later may wall it in
 			}
-			result = new Result(inside, stand, chosen.Dir);
-			SafeLog.Info("WorldGen.GrottoGarden", $"Grotto-Garden: at ({inside.X}, {inside.Y}), {inside.Width} x {inside.Height}, its way in {chosen.Passage.Count / PassageHeight} tiles long{(retrofit ? " (an older world)" : "")}.");
+			result = new Result(inside, stand, way, chosen.Dir, care);
+			SafeLog.Info("WorldGen.GrottoGarden", $"Grotto-Garden: at ({inside.X}, {inside.Y}), {inside.Width} x {inside.Height}, its way in {chosen.Passage.Count / PassageHeight} tiles long, stage {care}{(retrofit ? " (an older world)" : "")}.");
 			return true;
+		}
+
+		private static Rectangle Box(HashSet<Point> cells) {
+			int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+			foreach (Point q in cells) {
+				x0 = Math.Min(x0, q.X);
+				y0 = Math.Min(y0, q.Y);
+				x1 = Math.Max(x1, q.X);
+				y1 = Math.Max(y1, q.Y);
+			}
+			return cells.Count == 0 ? default : new Rectangle(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+		}
+
+		/// <summary>The last stages: every place on a <see cref="SweepX"/> x <see cref="SweepY"/> grid of the span is weighed by what it holds (air,
+		/// water and what isn't mud count against it), the <see cref="SweepBest"/> best are planned in earnest, and the first with a way to a cave
+		/// is taken; when none has one, the best of them gets a way in that ends in the ground. Null when no place is natural ground.</summary>
+		private static Plan Sweep(UnifiedRandom rand, bool retrofit, Care care, int left, int right, int top, int bottom) {
+			List<(int Cost, int X, int Floor)> places = new();
+			for (int x = left; x <= right; x += SweepX) {
+				for (int floor = top + CeilingTop; floor < bottom; floor += SweepY) {
+					Rectangle box = Footprint(x, floor);
+					int cost = 0;
+					for (int i = box.Left; i < box.Right && cost >= 0; i += 3) {
+						for (int j = box.Top; j < box.Bottom; j += 3) {
+							if (!TileSafety.TryGetTile(i, j, out Tile t, TileSafety.EditMargin + 4) || !Natural(t)) {
+								cost = -1;
+								break;
+							}
+							cost += SolidCell(t) ? t.TileType is TileID.Mud or TileID.JungleGrass ? 0 : 1 : t.LiquidAmount > 0 ? 4 : 2;
+						}
+					}
+					if (cost >= 0) {
+						places.Add((cost, x, floor));
+					}
+				}
+			}
+			places.Sort();
+			Plan shut = null;
+			for (int k = 0; k < places.Count && k < SweepBest; k++) {
+				if (!Free(Footprint(places[k].X, places[k].Floor), retrofit)) {
+					continue;
+				}
+				Plan p = MakePlan(rand, places[k].X, places[k].Floor);
+				if (!Fits(p, retrofit, care)) {
+					continue;
+				}
+				if (FindPassage(p, care)) {
+					return p;
+				}
+				p.Passage.Clear();
+				if (shut == null && FindPassage(p, care, blind: true)) {
+					shut = p;
+				}
+			}
+			return shut;
 		}
 
 		/// <summary>The underground jungle's span: the outermost columns with <c>8</c> jungle grass tiles or more (a column in four read).</summary>

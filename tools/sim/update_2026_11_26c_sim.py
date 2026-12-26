@@ -1,6 +1,6 @@
 """D5 proofs for the 0.2.2 patch of 2026-11-26 (the third request that day). Run from the repo root:
 
-    python -P tools/sim/update_2026_11_26c_sim.py [--out docs/media] [--only glaives,cogspring,wave,refractor,overheat]
+    python -P tools/sim/update_2026_11_26c_sim.py [--out docs/media] [--only glaives,cogspring,refractor,overheat]
 
 Offline replays with the real sprites and the C# constants (read from the .cs files), 60 ticks a second. Pillow only (no
 numpy: this one runs where the promo stage's helpers can't). Leaves out: lighting, sound, netcode, vanilla's own sprites
@@ -14,8 +14,6 @@ swing (approximated; the angles are vanilla's: (itemAnimation / max - 0.5) x -di
     cogspring  the Cogspring Sword's basic attack: vanilla's swing (use time 30) drawn as the game draws it, its lights over
                it and the green phantom slash under it (CogspringTrailLayer's frame choice, opacity, pivot and flip), facing
                right then left.
-    wave       Trash-Tr0m's slam wave over bumps of 4, 6 and 8 tiles and a 9-tile drop: before (climb 3, drop 6, 1008 px)
-               and after (climb 8, drop 10, the nearest surface, 1920 px), the camera following each wave.
     refractor  the Jade Refractor's wind-up: 60 ticks of motes drawn into the lens, its star growing and quickening, the
                line flickering in the last 12, then the flash and the laser; let go and held again.
     overheat   an overheated player switching direction every 10 ticks: before (vanilla's run brakes against the old way:
@@ -333,111 +331,6 @@ def cogspring_gif(path):
 
 
 # ================================================================================================
-# Trash-Tr0m's slam wave
-# ================================================================================================
-def wave_gif(path):
-    rel = "Content/Bosses/TrashTr0m/"
-    c = consts(rel + "TrashTr0m.Attacks.cs", rel + "Projectiles/TrashTr0mShockwave.cs")
-    sprite = load(rel + "Projectiles/TrashTr0mShockwave.png")
-    speed = c["ShockwaveSpeed"]
-    hw, hh = int(c["HitboxWidth"]), int(c["HitboxHeight"])
-    fw, fh, stride, nframes, tpf = 88, 60, 62, int(c["Frames"]), int(c["TicksPerFrame"])
-    # the ground: row 30 (y 480) with bumps of 4, 6 and 8 tiles and a 9-tile drop, over 2200 px
-    cols = 140
-    top = [30] * cols
-    for x0, x1, hgt in ((16, 19, 4), (34, 36, 6), (52, 56, 8), (72, 74, 3)):
-        for x in range(x0, x1 + 1):
-            top[x] = 30 - hgt
-    for x in range(88, cols):
-        top[x] = 39                                               # a 9-tile drop
-    for x0, x1, hgt in ((104, 107, 7), (120, 121, 5)):
-        for x in range(x0, x1 + 1):
-            top[x] = 39 - hgt
-
-    def solid(x, y):
-        return 0 <= x < cols and y >= top[x]
-
-    def surface_old(wx, bottom):
-        step, drop = 3, 6
-        x = int(wx // 16)
-        row = int((bottom - 1) // 16) + 1
-        air = not solid(x, row - step - 1)
-        for y in range(row - step, row + drop + 1):
-            s = solid(x, y)
-            if s and air:
-                return y * 16
-            air = not s
-        return None
-
-    def surface_new(wx, bottom):
-        step, drop = int(c["MaxStepUp"]), int(c["MaxDrop"])
-        x = int(wx // 16)
-        row = int((bottom - 1) // 16) + 1
-        if solid(x, row):
-            for y in range(row, row - step - 1, -1):
-                if not solid(x, y - 1):
-                    return y * 16
-            return None
-        for y in range(row + 1, row + drop + 1):
-            if solid(x, y):
-                return y * 16
-        return None
-
-    def run(find, life):
-        cxw, bottom = 3 * 16.0, 30 * 16.0
-        out = []
-        for t in range(life):
-            front = cxw + hw / 2
-            g = find(front, bottom)
-            if g is None:
-                out.append((cxw, bottom, t, True))
-                return out
-            bottom = g
-            cxw += speed
-            out.append((cxw, bottom, t, False))
-        return out
-
-    old = run(surface_old, 72)
-    new = run(surface_new, int(c["Lifetime"]))
-    lane = 200
-    frames = []
-    for t in range(max(len(old), len(new)) + 12):
-        img = Image.new("RGBA", (W, 2 * lane + 4), (0, 0, 0, 255))
-        for k, (track, name, rng) in enumerate(((old, "before: climbs 3, drops 6, runs 1008 px", 1008),
-                                                (new, "0.2.2: climbs %d, drops %d to the nearest surface, runs %d px"
-                                                 % (int(c["MaxStepUp"]), int(c["MaxDrop"]), int(c["RangePx"])), int(c["RangePx"])))):
-            i = min(t, len(track) - 1)
-            cxw, bottom, age, broke = track[i]
-            camx = cxw - W / 2
-            camy = bottom - 130                                   # the camera follows the wave
-            panel = backdrop(W, lane, lane, ground=(0, 0, 0))
-            d = ImageDraw.Draw(panel)
-            for x in range(cols):
-                sx = x * 16 - camx
-                if sx < -16 or sx > W:
-                    continue
-                for y in range(top[x], top[x] + 14):
-                    sy = y * 16 - camy
-                    if sy > lane:
-                        break
-                    shade = (96, 78, 62) if y == top[x] else (70, 56, 46)
-                    d.rectangle([sx, sy, sx + 15, sy + 15], fill=shade + (255,))
-                    d.rectangle([sx + 15, sy, sx + 15, sy + 15], fill=(48, 38, 32, 255))
-            gone = broke or t >= len(track)
-            if not gone:
-                frame = (age // tpf) % nframes
-                spr = mirror(sprite.crop((0, frame * stride, fw, frame * stride + fh)))   # the art rolls left: mirrored for right
-                blit(panel, spr, int(cxw - fw / 2 - camx), int(bottom + 2 - fh - camy))
-            dist = cxw - 3 * 16.0
-            label(panel, name, 4, 4)
-            label(panel, "%s  %4d / %d px" % ("BROKE" if broke and t >= i else "running" if not gone else "done", dist, rng), 4, 18)
-            img.paste(panel, (0, k * (lane + 4)))
-        if t % 2 == 0:
-            frames.append(img)
-    save_gif(frames, path, ms=33, scale=1)
-
-
-# ================================================================================================
 # The Jade Refractor's wind-up
 # ================================================================================================
 def refractor_gif(path):
@@ -583,7 +476,6 @@ def overheat_gif(path):
 SCENES = {
     "glaives": ("weapon-jade-glaives-tracking.gif", glaives_gif),
     "cogspring": ("weapon-cogspring-swing.gif", cogspring_gif),
-    "wave": ("boss-trashtr0m-wave-climb.gif", wave_gif),
     "refractor": ("weapon-jade-refractor-windup.gif", refractor_gif),
     "overheat": ("mechanist-overheat-turns.gif", overheat_gif),
 }

@@ -15,6 +15,7 @@ using Cogpunk.Content.Bosses.Mechactus;
 using Cogpunk.Content.Bosses.TarTyrant;
 using Cogpunk.Content.Bosses.TarTyrant.Summon;
 using Cogpunk.Content.Bosses.TrashTr0m;
+using Cogpunk.Content.DisposalFacility.Boss;
 using Cogpunk.Content.Junkyard.Items;
 using Cogpunk.Content.MechArmy;
 using Cogpunk.Content.MechArmy.NPCs;
@@ -80,6 +81,7 @@ namespace Cogpunk.Core.Systems
 			RegisterNpc<Bezorro>(Boss, 9.1f, static () => BezorroSystem.Downed, discovery: static r => r.TouchedRuinsStone);
 			RegisterRatFever();
 			RegisterNpc<RatKing>(Boss, 9.6f, static () => RatFeverInvasion.Won, discovery: static r => r.Has(ResearchNodes.TheKing));
+			RegisterNpc<Salamancer>(Boss, 12.5f, static () => SalamancerSystem.Downed);          // after Plantera (12), before Golem (13)
 			RegisterNpc<Fungimancer>(Boss, 14.1f, static () => FungimancerSystem.Downed, discovery: static r => r.FoundRainbowMushroom);
 		}
 

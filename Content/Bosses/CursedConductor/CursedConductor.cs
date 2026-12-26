@@ -125,7 +125,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 		// intro, leaving, death
 		public const int IntroTicks = 180, FadeTicks = 60;
 		public const int TitleTick = 70, TitleHoldTicks = IntroTicks - TitleTick + 45;
-		public const int TipStart = 72, TipRaise = 90, TipBow = 118, TipEnd = 146;
+		public const int TipRaise = 90;                      // his cap comes off
 		public const int LeaveTicks = 60;
 		public const int DeathTicks = 240;
 		public const int FarewellTick = 96;                  // the last train is sent for him...
@@ -197,15 +197,15 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);
+			NPCID.Sets.MustAlwaysDraw[Type] = true;                     // 0.81.0: the tracks are drawn with him, also for somebody too far away to see him (a train goes for the farthest)
 			CogpunkSets.Mechanical[Type] = true;
 			CogpunkSets.Undead[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;    // a machine, and a ghost
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Venom] = true;
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() {
-				Scale = 0.65f,
-				PortraitScale = 0.75f,
-				PortraitPositionYOverride = 16f,
+				Position = new Vector2(0f, 48f),                    // his face in the small picture, head to belt in the big one
+				PortraitPositionYOverride = 34f,
 			});
 			epithet = this.GetLocalization("Epithet");
 			LoadVisuals();
@@ -595,14 +595,8 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return target != null && IsFighter(target) && target.whoAmI != loopTarget ? target : ClosestFighter(true);
 		}
 
-		/// <summary>The lantern's glass in the world, in this frame's hold (it rides the frame's bob).</summary>
-		public Vector2 LanternPoint {
-			get {
-				int frame = ResolveFrame();
-				int bob = frame >= 0 && frame < R.Bob.Length ? R.Bob[frame] : 0;
-				return RigPoint(R.LanternX, R.LanternY + bob);
-			}
-		}
+		/// <summary>The lantern's glass in the world as he holds it at rest: what the server throws from (0.81.0: on the screen it swings a few px round this).</summary>
+		public Vector2 LanternPoint => RigPoint(R.LanternX, R.LanternY);
 
 		/// <summary>Server: a fan of straight cursed bolts from the lantern's glass at the flare's mark (never the player in
 		/// the loop).</summary>

@@ -126,7 +126,10 @@ namespace Cogpunk.Content.Bosses.Bezorro
 	/// still work inside it).</summary>
 	public sealed class BezorroArenaItems : GlobalItem
 	{
-		public override bool AppliesToEntity(Item entity, bool lateInstantiation) => entity.type is ItemID.MagicMirror or ItemID.IceMirror
+		public override bool AppliesToEntity(Item entity, bool lateInstantiation) => IsWayOut(entity.type);
+
+		/// <summary>An item that takes its user somewhere else (every hall that holds its players asks it).</summary>
+		public static bool IsWayOut(int type) => type is ItemID.MagicMirror or ItemID.IceMirror
 			or ItemID.CellPhone or ItemID.RecallPotion or ItemID.TeleportationPotion or ItemID.WormholePotion or ItemID.MagicConch
 			or ItemID.DemonConch or ItemID.PotionOfReturn or ItemID.Shellphone or ItemID.ShellphoneSpawn or ItemID.ShellphoneOcean
 			or ItemID.ShellphoneHell or ItemID.RodofDiscord or ItemID.RodOfHarmony;

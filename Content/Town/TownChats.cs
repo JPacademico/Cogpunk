@@ -24,7 +24,8 @@ namespace Cogpunk.Content.Town
 	/// show his face (<see cref="BrokerEmote"/>, <c>NPCID.Sets.FaceEmote</c>); the Arms Dealer laughs and waves a silver
 	/// bullet; the Tax Collector and the Merchant talk money; the Nurse wants a blood sample; the town dog growls and the town cat
 	/// flees; on a full-moon night everyone is afraid of him.</para>
-	/// <para>The Last Ghedalari (who speaks only Ghedalari): love for the Witch Doctor's masks and the Dryad's trees, a scowl at
+	/// <para>The Last Ghedalari (who speaks only Ghedalari): half the time he explains a word of his to them, the rune and what it means (0.78.0, <see
+	/// cref="GhedalariLesson"/>); else love for the Witch Doctor's masks and the Dryad's trees, a scowl at
 	/// the Arms Dealer's loud guns and at the Broker eyeing his gold; others are confused by him, save the Witch Doctor (love)
 	/// and the Dryad.</para>
 	/// </summary>
@@ -117,6 +118,10 @@ namespace Cogpunk.Content.Town
 						Add(list, EmoteID.EmotionAnger, 1);
 					}
 					break;
+			}
+			int lesson = GhedalariLesson.Any();
+			if (lesson > 0) {
+				Add(list, lesson, System.Math.Max(3, list.Count));       // as many as everything else he might say
 			}
 		}
 

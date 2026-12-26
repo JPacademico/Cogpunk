@@ -11,7 +11,7 @@ namespace Cogpunk.Core.WorldGeneration
 		/// <summary>
 		/// Inserts <paramref name="pass"/> after the vanilla pass named <paramref name="anchorName"/> (for example
 		/// "Shinies"). If another mod removed or renamed it, the pass is appended at the end and a warning is logged,
-		/// so the world still generates.
+		/// so the world still generates. Of the mod's own passes after one anchor, those with a lower <see cref="SafeGenPass.Order"/> stay first.
 		/// </summary>
 		public static void InsertAfter(List<GenPass> tasks, string anchorName, GenPass pass, ref double totalWeight) {
 			int index = IndexOf(tasks, anchorName);
@@ -20,7 +20,12 @@ namespace Cogpunk.Core.WorldGeneration
 				tasks.Add(pass);
 			}
 			else {
-				tasks.Insert(index + 1, pass);
+				int order = (pass as SafeGenPass)?.Order ?? 0;
+				index++;
+				while (index < tasks.Count && tasks[index] is SafeGenPass earlier && earlier.Order < order) {
+					index++;
+				}
+				tasks.Insert(index, pass);
 			}
 			totalWeight += pass.Weight;
 		}

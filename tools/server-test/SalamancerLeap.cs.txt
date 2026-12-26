@@ -1,0 +1,75 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.DisposalFacility;
+using Cogpunk.Content.DisposalFacility.Boss;
+using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using R = Cogpunk.Content.DisposalFacility.Boss.SalamancerRigData;
+
+namespace CogTest
+{
+	/// <summary>0.79.0: the Salamancer's lunge as a leap at somebody on a catwalk or in the air, and the slow motion before her last light.</summary>
+	public static class SalamancerLeap
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+		static Player P => Main.player[0];
+		static NPC b; static Salamancer s;
+		static Vector2 Spot(float column, float row) => new(FacilitySystem.X((int)column) * 16f + 8f, (FacilitySystem.Area.Y + row) * 16f);
+		static void Put(Player p, Vector2 bottom, Vector2 speed = default) { p.Bottom = bottom; p.velocity = speed; p.oldPosition = p.position; p.fallStart = (int)(p.position.Y / 16f); }
+		static T Get<T>(string f) => (T)typeof(Salamancer).GetField(f, Any).GetValue(s);
+		static T Prop<T>(string f) => (T)typeof(Salamancer).GetProperty(f, Any).GetValue(s);
+		static void Wake(float column) { Driver.ClearAll(); Vector2 at = Spot(column, 96); b = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, ModContent.NPCType<Salamancer>())]; s = (Salamancer)b.ModNPC; SalamancerMoves.Set(s, "hidden", false); b.target = 0; SalamancerMoves.Begin(s, "Walk"); b.Bottom = at; b.life = b.lifeMax; }
+		static float Column(float x) => (x / 16f - FacilitySystem.Area.X) is float c && FacilitySystem.Inwards < 0 ? FacilitySystem.Area.Width - c : x / 16f - FacilitySystem.Area.X;
+
+		public static IEnumerator Run(Action<string> say) {
+			NPC.downedPlantBoss = true; Driver.Two = false; Driver.Mortal = true; Rectangle hall = FacilitySystem.Hall; int inn = FacilitySystem.Inwards; var said = new List<string>(); int k; float floor = hall.Bottom * 16f;
+			say($"-- her leap: from the floor her jaws reach up to {Salamancer.BiteUp} px over it, in a leap to {Salamancer.LeapTop}; a miss leaves her down for {Salamancer.ThudTicks + Salamancer.LeapMiss} ticks");
+			// what she does about somebody up there
+			foreach ((string where, float mine, float theirs, float row) in new[] { ("on the floor", 60f, 74f, 96f), ("on the lowest catwalk", 60f, 48f, 87f), ("on the side one", 50f, 34f, 80f), ("on the middle one", 60f, 62f, 78f), ("on the high one", 60f, 72f, 69f), ("straight over her", 62f, 62f, 78f), ("flying, 26 tiles up", 60f, 76f, 70f), ("on the high one, 30 tiles off", 44f, 74f, 69f) }) {
+				Wake(mine); Put(P, Spot(theirs, row)); var odds = new SortedDictionary<string, int>(); for (k = 0; k < 2000; k++) { SalamancerMoves.Set(s, "lastAttack", (byte)255); typeof(Salamancer).GetMethod("Choose", Any).Invoke(s, null); string p = SalamancerMoves.Phase(s); if (p == "Bite") p += Get<byte>("aim") == 3 ? " (leap)" : ""; odds[p] = odds.GetValueOrDefault(p) + 1; SalamancerMoves.Begin(s, "Walk"); } said.Add($"{where}: {string.Join(", ", odds.Select(q => $"{q.Key} {q.Value / 20f:0}%"))}");
+			}
+			say("   chooses: " + string.Join("; ", said)); said.Clear();
+			// caught, or not
+			foreach ((string how, float mine, float theirs, float row, float run, bool dodge, bool slow) in new[] {
+				("standing on the lowest catwalk", 60f, 48f, 87f, 0f, false, false), ("standing on the side one", 50f, 34f, 80f, 0f, false, false), ("at the far end of the side one", 50f, 29f, 80f, 0f, false, false), ("on the middle one", 48f, 60f, 78f, 0f, false, false),
+				("on the high one", 58f, 72f, 69f, 0f, false, false), ("right under the hatch", 58f, 74f, 63f, 0f, false, false), ("straight over her", 62f, 62f, 78f, 0f, false, false), ("hanging in the air", 60f, 74f, 74f, 0f, false, false), ("walking along the high one", 50f, 68f, 69f, 3f, false, false), ("flying past at 7 px a tick", 46f, 56f, 74f, 7f, false, false),
+				("on the high one, while time is slow", 58f, 72f, 69f, 0f, false, true), ("on the high one, who jumps aside as she springs", 58f, 72f, 69f, 0f, true, false) }) {
+				Wake(mine); Vector2 stand = Spot(theirs, row); Put(P, stand); P.statLife = 400; P.immune = false; SalamancerVictim v = P.GetModPlayer<SalamancerVictim>(); SalamancerMoves.Begin(s, "Bite"); int caught = -1, free = -1, wet = -1, land = -1, up = -1, was = 400, soft = 0, hard = 0; float top = 0, worst = 0, roof = 9999, far = 0; var hits = new List<int>(); bool had = false; float x = 0; Vector2 at0 = b.Bottom; int aim = 0; float landed = 0;
+				for (k = 0; k < 460; k++) {
+					if (slow && caught >= 0 && (k == caught + 3 || k == caught + 90)) SlowMotion.ForceZone(b.Center, new Vector2(2400f, 1400f), 60);
+					bool has = v.Had; if (!has && caught < 0) { x += run * inn; Vector2 off = dodge && b.ai[2] >= 1f ? new Vector2(inn * 9f * Math.Min(20f, b.ai[1] - b.ai[3] + 9f), 0f) : Vector2.Zero; Put(P, stand + new Vector2(x, 0f) + off, new Vector2(run * inn, 0f)); }
+					yield return null; SalamancerMoves.Own(P); if (P.statLife < was) hits.Add(was - P.statLife); was = P.statLife;
+					if (SalamancerMoves.Phase(s) == "Bite") {
+						aim = Get<byte>("aim"); float h = floor - b.Bottom.Y; top = Math.Max(top, h); if (b.ai[2] == 1f && up < 0) up = k; if (up >= 0 && land < 0 && h < 1f && k > up + 4) { land = k; landed = b.Bottom.X; }
+						if (h > 2f) { int c = (int)(b.Bottom.X / 16f), r0 = hall.Bottom - 1; while (r0 > hall.Top - 1 && !(FacilitySystem.Cell(c, r0) is '#' or 'L' or 'H')) r0--; roof = Math.Min(roof, b.Bottom.Y + R.GripY[s.Frame] - 46f - (r0 + 1) * 16f); }
+						far = Math.Max(far, Math.Abs(b.Bottom.X - at0.X)); if (b.dontTakeDamage) hard++; else soft++;
+					}
+					if (v.Had) { if (caught < 0) caught = k; if (v.InJaws) worst = Math.Max(worst, Vector2.Distance(Prop<Vector2>("Grip"), P.Center)); had = true; } else if (had && free < 0) free = k;
+					if (free >= 0 && wet < 0 && Collision.WetCollision(P.position, P.width, P.height)) wet = k; if (free >= 0 && k > free + 40 || caught < 0 && SalamancerMoves.Phase(s) == "Walk" && k > 60) break;
+				}
+				string flight = $"springs at {up}, {top:0} px up at most, {far:0} along, lands at {land} on column {landed / 16f - FacilitySystem.Area.X:0} ({(landed / 16f > hall.Left + 14 && landed / 16f < hall.Right - 14 ? "dry floor" : "NOT DRY")}), her head never less than {roof:0} px from the ceiling";
+				said.Add(caught < 0 ? $"{how}: aim {aim}, not caught; {flight}; at it for {k} ticks, can be hurt in {soft}" : $"{how}: aim {aim}, caught at {caught}; {flight}; never more than {worst:0} px from her jaws' end, {string.Join("+", hits)} life lost, let go at {free}, in the sludge {(wet >= 0 ? "at once" : "NEVER")}; shut to harm in {hard} ticks; upright {P.fullRotation == 0f}");
+				if (said.Count >= 3) { say("   leap: " + string.Join(";\n      ", said)); said.Clear(); }
+			}
+			if (said.Count > 0) say("   leap: " + string.Join(";\n      ", said)); said.Clear();
+			// somebody leaves the catwalk while she sits down for it, and the other way round
+			foreach (bool goesUp in new[] { true, false }) { Wake(60); Vector2 low = Spot(72, 96), high = Spot(72, 69); Put(P, goesUp ? low : high); SalamancerMoves.Begin(s, "Bite"); var aims = new List<int>(); for (k = 0; k < 24; k++) { Put(P, k < 12 == goesUp ? low : high); yield return null; aims.Add(Get<byte>("aim")); } int locked = -1; for (; k < 60 && b.ai[2] == 0f; k++) { Put(P, goesUp ? high : low); yield return null; locked = Get<byte>("aim"); } said.Add($"{(goesUp ? "climbs up" : "drops down")} at tick 12 of her crouch: aim {string.Join("", aims)} then {locked}"); }
+			// under a twentieth of her life in the middle of a leap
+			Wake(58); Put(P, Spot(72, 69)); SalamancerMoves.Begin(s, "Bite"); int began = -1; float hgt = -1; for (k = 0; k < 200 && began < 0; k++) { Put(P, Spot(b.ai[2] >= 1f ? 84 : 72, b.ai[2] >= 1f ? 96 : 69)); if (b.ai[2] == 1f && b.ai[1] - b.ai[3] == 6f) b.life = (int)(b.lifeMax * 0.04f); yield return null; if (SalamancerMoves.Phase(s) == "Critical") { began = k; hgt = floor - b.Bottom.Y; } } said.Add($"down to 4% of her life in the air: her last charge begins {hgt:0} px over the floor");
+			// ... and killed in the air
+			Wake(58); Put(P, Spot(72, 69)); SalamancerMoves.Begin(s, "Bite"); for (k = 0; k < 200 && !(b.ai[2] == 1f && b.ai[1] - b.ai[3] >= 10f); k++) { Put(P, Spot(b.ai[2] >= 1f ? 84 : 72, b.ai[2] >= 1f ? 96 : 69)); yield return null; } float from = floor - b.Bottom.Y; b.life = 5; b.StrikeNPC(b.CalculateHitInfo(900, 1)); int down = -1; for (k = 0; k < 200 && down < 0; k++) { Put(P, Spot(84, 96)); yield return null; if (floor - b.Bottom.Y < 1f) down = k; } said.Add($"killed {from:0} px up: {SalamancerMoves.Phase(s)}, on the floor {down} ticks later");
+			say("   " + string.Join("; ", said)); said.Clear();
+			// ---- the slow motion before the last light: whole ticks between two of her own, from half a second before it ----
+			Wake(76); b.life = (int)(b.lifeMax * 0.045f); Vector2 seat = Spot(104, 96); for (k = 0; k < 40 && SalamancerMoves.Phase(s) != "Critical"; k++) { Put(P, seat); yield return null; } int real = 0, own = 0, slowAt = -1, slowFor = 0, firstLit = -1, shut = 0; float last = b.ai[1], slowest = 1f; for (k = 0; k < 900 && firstLit < 0; k++) { Put(P, seat); P.statLife = 500; yield return null; float t = b.ai[1]; real++; bool on = SlowMotion.ZonesActive; if (on) { slowFor++; if (slowAt < 0) slowAt = (int)t; slowest = Math.Min(slowest, SlowMotion.SpeedAt(P.Center)); } if (t != last) { own++; last = t; } if (t >= Salamancer.CriticalTicks) firstLit = k; if (!SalamancerSystem.FightActive) shut++; }
+			said.Add($"before her last light: slow from her tick {slowAt} of {Salamancer.CriticalTicks}, {slowFor} real ticks of it before the light, down to {slowest:0.00} of the speed; {real} real ticks for {own} of hers; full speed again as it comes {!SlowMotion.ZonesActive || SlowMotion.SpeedAt(P.Center) > 0.9f} ({SlowMotion.SpeedAt(P.Center):0.00}); the hall lost sight of her in {shut} ticks");
+			bool dead = false; for (k = 0; k < 30 && !dead; k++) { Put(P, seat); yield return null; SalamancerMoves.As(0, () => P.GetModPlayer<SalamancerVictim>().PostUpdate()); dead = P.dead; } said.Add($"whoever is there dies {k} ticks after it"); int again = 0; for (k = 0; k < 400 && SalamancerMoves.Phase(s) == "Critical"; k++) { Put(P, Spot(60, 19)); yield return null; if (SlowMotion.ZonesActive) again++; } said.Add($"slow ticks after that {again}"); say("   " + string.Join("; ", said)); Driver.ClearAll();
+		}
+	}
+}

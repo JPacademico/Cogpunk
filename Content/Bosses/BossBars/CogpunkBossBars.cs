@@ -31,4 +31,7 @@ namespace Cogpunk.Content.Bosses.BossBars
 
 	/// <summary>The Rat King's bar: his cheese.</summary>
 	public sealed class RatKingBossBar : CogpunkBossBar { }
+
+	/// <summary>The Salamancer's bar: the light of its sludge.</summary>
+	public sealed class SalamancerBossBar : CogpunkBossBar { }
 }

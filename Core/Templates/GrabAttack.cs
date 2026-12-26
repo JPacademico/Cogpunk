@@ -16,7 +16,8 @@ namespace Cogpunk.Core.Templates
 	/// the held player's own client (<see cref="Strike"/>), which owns that player's life, and nothing dodges or parries it: the way out
 	/// is not to be caught.</item>
 	/// </list>
-	/// The two so far: Trash-Tr0m's suck, crush and spit (<c>TrashTr0m.Attacks</c>), Horacio's leap and slam (<c>Horacio.Fight</c>).
+	/// So far: Trash-Tr0m's suck, crush and spit (<c>TrashTr0m.Attacks</c>), Horacio's leap and slam (<c>Horacio.Fight</c>), the Salamancer's lunge and leap
+	/// (<c>Salamancer.Fight</c>), and the Blob (<c>Blob</c>), which takes its hit bite by bite and, by the user's own words, is not invincible meanwhile.
 	/// </summary>
 	public static class GrabAttack
 	{

@@ -1,0 +1,140 @@
+// 0.80.0: the Rhino Helmet's bounce (--only rhino), the Orbullom's mana and its fall from the sky (--only orb), the bosses' slam waves over the ground (--only waves).
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Artifacts;
+using Cogpunk.Content.Artifacts.Orbullom;
+using Cogpunk.Content.Bosses.Bezorro.Items;
+using Cogpunk.Content.Bosses.Horacio.Projectiles;
+using Cogpunk.Content.Bosses.TrashTr0m.Projectiles;
+using Cogpunk.Content.Bosses.TrashTr0m.Weapons;
+using Cogpunk.Content.DisposalFacility.Boss.Projectiles;
+using Cogpunk.Content.DisposalFacility.NPCs;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	public static class RhinoTest
+	{
+		static Player P => Main.player[0];
+		static double Hit(Projectile by, int damage) { P.immune = false; for (int k = 0; k < P.hurtCooldowns.Length; k++) P.hurtCooldowns[k] = 0; P.statLife = P.statLifeMax2; P.dead = false; return P.Hurt(PlayerDeathReason.ByProjectile(-1, by.whoAmI), damage, 1); }
+		static Projectile Shot(int type, Vector2 at, Vector2 speed, int damage) { Projectile q = Main.projectile[Projectile.NewProjectile(null, at, speed, type, damage, 1f, 255)]; q.damage = damage; q.velocity = speed; return q; }
+		static Projectile Back() { int t = ModContent.ProjectileType<BouncedShot>(); return Main.projectile.FirstOrDefault(q => q.active && q.type == t); }
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Driver.ClearAll(); Main.dayTime = true; Main.time = 1000; for (int k = 0; k < 60; k++) yield return null; Item before = P.armor[0].Clone(); P.armor[0] = new Item(ModContent.ItemType<RhinoHelmet>()); for (int k = 0; k < 5; k++) yield return null;
+			say($"-- the Rhino Helmet: worn {P.GetModPlayer<RhinoHelmetPlayer>().Worn}, {RhinoHelmet.BounceChance}% and {RhinoHelmet.BounceShare:0.00} of the damage each way");
+			NPC foe = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 320, (int)P.Center.Y, NPCID.BlueSlime)]; foe.aiStyle = -1; foe.damage = 0; foe.defense = 0; foe.lifeMax = foe.life = 1000000; foe.knockBackResist = 0f; foe.noGravity = true; foe.velocity = Vector2.Zero;
+			say($"   (the stand-in: defense {(int)P.statDefense}, endurance {P.endurance:0.00}, buffs {string.Join(",", P.buffType.Where(b => b > 0).Select(b => Lang.GetBuffName(b)))}, expert {Main.expertMode}, master {Main.masterMode})");
+			int n = 8000, bounced = 0, wrong = 0, left = 0; double whole = 0, half = 0; int wholes = 0;
+			for (int k = 0; k < n; k++) {
+				Projectile q = Shot(ProjectileID.DeathLaser, P.Center + new Vector2(20f, 0f), new Vector2(-9f, 0f), 40); double got = 0; ParryTest.AsOwner(() => got = Hit(q, 80)); Projectile b = Back();
+				if (b != null) { bounced++; half += got; if (b.damage != 80 || b.velocity.X < 11f || !b.friendly || b.hostile || b.owner != 0 || (int)b.ai[0] != ProjectileID.DeathLaser || b.CritChance != 0) { wrong++; if (wrong < 4) say($"      wrong: damage {b.damage}, velocity {b.velocity.X:0.0} {b.velocity.Y:0.0}, friendly {b.friendly}, hostile {b.hostile}, owner {b.owner}, was {b.ai[0]}, crit {b.CritChance}; the enemy {foe.Center - P.Center}"); } if (q.active) left++; b.active = false; }
+				else { whole += got; wholes++; if (!q.active) wrong++; }
+				q.active = false; if (k % 250 == 0) { foe.velocity = Vector2.Zero; yield return null; }
+			}
+			say($"   {n} lasers that strike for 160 before armor (80, times two for Expert): {bounced} bounced, each worth 80 to an enemy ({100f * bounced / n:0.0}%), {left} of those still there, {wrong} wrong; a hit takes {whole / Math.Max(1, wholes):0.0}, a bounced one {half / Math.Max(1, bounced):0.0} ({half / Math.Max(1, bounced) / (whole / Math.Max(1, wholes)):0.00} of it)");
+			// one on its way back, from a steep fall: at the enemy, not at the sky
+			Projectile fly = null; for (int k = 0; k < 400 && fly == null; k++) { Projectile q = Shot(ProjectileID.DeathLaser, P.Center + new Vector2(6f, -20f), new Vector2(-3f, 9f), 40); ParryTest.AsOwner(() => Hit(q, 80)); fly = Back(); q.active = false; }
+			int life = foe.life, ticks = 0; foe.velocity = Vector2.Zero; Vector2 way = fly?.velocity ?? Vector2.Zero; for (; ticks < 200 && fly != null && fly.active; ticks++) { foe.immune[0] = 0; ParryTest.AsOwner(() => fly.Damage()); yield return null; } say($"   from above, it goes back at {way.X:0.0}, {way.Y:0.0}, and in {ticks} ticks takes {life - foe.life} of the enemy (written: 80)");
+			// what can't be bounced
+			string Can(int type, float speed = 8f) { Projectile q = Shot(type, P.Center + new Vector2(40f, 0f), new Vector2(-speed, 0f), 30); bool can = BouncedShot.CanBounce(q); string s = $"{(type < ProjectileID.Count ? ProjectileID.Search.GetName(type) : ProjectileLoader.GetProjectile(type).Name)} {(can ? "yes" : "no")}"; q.active = false; return s; }
+			say("   no: " + string.Join(", ", Can(ModContent.ProjectileType<TrashTr0mShockwave>(), 12), Can(ModContent.ProjectileType<HoracioShockwave>()), Can(ModContent.ProjectileType<StompWave>()), Can(ModContent.ProjectileType<AtomicBreath>(), 0), Can(ModContent.ProjectileType<SludgePuddle>(), 0), Can(ProjectileID.PhantasmalDeathray, 1), Can(ProjectileID.InfernoHostileBlast, 0), Can(ProjectileID.CannonballHostile), Can(ProjectileID.RocketSkeleton), Can(ProjectileID.PoisonDartTrap)));
+			say("   yes: " + string.Join(", ", Can(ProjectileID.WoodenArrowHostile), Can(ProjectileID.DeathLaser), Can(ProjectileID.PhantasmalBolt), Can(ProjectileID.SeedPlantera), Can(ModContent.ProjectileType<HoracioFelOrb>()), Can(ModContent.ProjectileType<SludgeGlob>()), Can(ModContent.ProjectileType<PlateShard>()), Can(ModContent.ProjectileType<CorrosiveSpit>())));
+			int all = 0, may = 0; foreach (var pair in ContentSamples.ProjectilesByType) { if (!pair.Value.hostile || pair.Value.friendly) continue; Projectile q = new(); q.SetDefaults(pair.Key); q.active = true; q.damage = 30; q.velocity = new Vector2(8f, 0f); all++; if (BouncedShot.CanBounce(q)) may++; } say($"   of the {all} hostile projectiles there are, {may} can be, if they fly");
+			// in co-op: the wearer's word, and the server's checks
+			bool Hear(Projectile q) { using MemoryStream m = new(); using BinaryWriter w = new(m); w.Write((ushort)q.identity); w.Write((byte)q.owner); w.Write((short)q.type); m.Position = 0; using BinaryReader r = new(m); ModContent.GetInstance<RhinoBouncePacket>().Receive(r, 0); return !q.active && m.Position == m.Length; }
+			Projectile near = Shot(ProjectileID.DeathLaser, P.Center + new Vector2(60f, 0f), new Vector2(-8f, 0f), 40), far = Shot(ProjectileID.DeathLaser, P.Center + new Vector2(900f, 0f), new Vector2(-8f, 0f), 40), wave = Shot(ModContent.ProjectileType<TrashTr0mShockwave>(), P.Center + new Vector2(60f, 0f), new Vector2(-12f, 0f), 40);
+			string words = $"a shot at them goes {Hear(near)}, one far off {Hear(far)}, a wave {Hear(wave)}"; P.armor[0] = before; near = Shot(ProjectileID.DeathLaser, P.Center + new Vector2(60f, 0f), new Vector2(-8f, 0f), 40); say($"   a client's word: {words}, without the helmet {Hear(near)}");
+			for (int k = 0; k < 5; k++) yield return null; int none = 0; for (int k = 0; k < 600; k++) { Projectile q = Shot(ProjectileID.DeathLaser, P.Center, new Vector2(-9f, 0f), 40); ParryTest.AsOwner(() => Hit(q, 80)); if (Back() is Projectile b) { none++; b.active = false; } q.active = false; } say($"   without it {none} of 600 bounce"); Driver.ClearAll();
+		}
+	}
+
+	public static class OrbTest
+	{
+		static Player P => Main.player[0];
+		static OrbullomPlayer O => P.GetModPlayer<OrbullomPlayer>();
+		static int Star => ModContent.ProjectileType<OrbullomStar>();
+		static Projectile Falling() => Main.projectile.FirstOrDefault(q => q.active && q.type == Star);
+		static Projectile Spawner(float x, float y, float near = -1f) { Projectile q = Main.projectile[Projectile.NewProjectile(new EntitySource_Misc("FallingStar"), x, y, 2f, 11.8f, ProjectileID.FallingStarSpawner, 0, 0f, Main.myPlayer, 0f, near)]; return q; }
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Driver.ClearAll(); Main.dayTime = false; Main.time = 3000; int type = ModContent.ItemType<Orbullom>(); Item old = P.armor[0].Clone(); P.armor[0] = new Item(); for (int k = 0; k < 10; k++) yield return null; int bare = P.statDefense; float magic = P.GetTotalDamage(DamageClass.Magic).Additive, melee = P.GetTotalDamage(DamageClass.Melee).Additive;
+			P.armor[0] = new Item(type); for (int k = 0; k < 5; k++) yield return null; P.statManaMax2 = Math.Max(P.statManaMax2, 200); say($"-- the Orbullom: defense {P.statDefense - bare}, magic damage +{(P.GetTotalDamage(DamageClass.Magic).Additive - magic) * 100f:0}%, melee +{(P.GetTotalDamage(DamageClass.Melee).Additive - melee) * 100f:0}%; an artifact {ArtifactSystem.IsArtifact(type)}, one of {ArtifactSystem.Types.Count}, available here {ArtifactSystem.Available(type)}");
+			string Cast(Item item, int times, int from) { List<string> d = new(); P.statManaMax2 = 200; P.statMana = from; for (int k = 0; k < times; k++) { int was = P.statMana; bool ok = false; ParryTest.AsOwner(() => ok = P.CheckMana(item, -1, true)); d.Add(ok ? (P.statMana - was).ToString("+0;-0;0") : "can't"); } return string.Join(" ", d) + $" (mana {P.statMana}, lit {O.Lit})"; }
+			Item bolt = new(ItemID.WaterBolt), staff = new(ItemID.SlimeStaff), gun = new(ItemID.SpaceGun); P.manaCost = 1f;
+			say($"   Water Bolt ({bolt.mana} mana), 12 casts from 100: {Cast(bolt, 12, 100)}"); while (O.Lit > 0) Cast(bolt, 1, 200);
+			say($"   from 40, with nothing left for the fifth: {Cast(bolt, 6, 40)}"); while (O.Lit > 0) Cast(bolt, 1, 200);
+			say($"   at the top: {Cast(bolt, 5, 200)}; a Slime Staff (summoner's): {Cast(staff, 6, 100)}"); P.spaceGun = true; say($"   the Meteor set's Space Gun, which is free: {Cast(gun, 6, 100)}"); P.spaceGun = false;
+			Cast(bolt, 3, 100); int lit = O.Lit; P.armor[0] = new Item(); for (int k = 0; k < 3; k++) yield return null; say($"   three casts, then it comes off: {lit} lit, then {O.Lit}; without it: {Cast(bolt, 6, 100)}");
+			// it completes a mage's set
+			P.armor[0] = new Item(type); P.armor[1] = new Item(ItemID.JungleShirt); P.armor[2] = new Item(ItemID.JunglePants); for (int k = 0; k < 3; k++) yield return null; Item mage = ArtifactArmorSets.FindStandIn(P, out _); P.armor[1] = new Item(ItemID.CobaltBreastplate); P.armor[2] = new Item(ItemID.CobaltLeggings); Item cobalt = ArtifactArmorSets.FindStandIn(P, out _); say($"   with the Jungle set's other two it stands in for {mage?.Name}, with Cobalt's for {cobalt?.Name}"); P.armor[0] = old; P.armor[1] = new Item(); P.armor[2] = new Item();
+			// the sky
+			Main.dayTime = false; Main.time = 3000; int n = 40000, orbs = 0, stars = 0; for (int k = 0; k < n; k++) { Projectile q = Spawner(P.Center.X, 1200f); q.ai[0] = 179.5f; bool goes = ProjectileLoader.PreAI(q); if (goes) stars++; else { orbs++; if (Falling() is Projectile f) f.active = false; } q.active = false; if (k % 1000 == 0) yield return null; }
+			say($"   the sky: of {n} stars about to fall {orbs} are it ({100f * orbs / n:0.00}%)");
+			Driver.ClearAll(); Projectile s = Spawner(P.Center.X + 400f, 1600f); bool let = OrbullomStar.LetGo(s); s.active = false; Projectile orb = Falling(); int second = 0; for (int k = 0; k < 3000; k++) { Projectile q = Spawner(P.Center.X, 1200f); q.ai[0] = 179.5f; if (!ProjectileLoader.PreAI(q)) second++; q.active = false; }
+			int ticks = 0; while (orb != null && orb.active && (int)orb.ai[0] == 0 && ticks < 4000) { ticks++; yield return null; } Point t = orb.Center.ToTileCoordinates(); int gap = 0; while (gap < 20 && !WorldGen.SolidOrSlopedTile(t.X, t.Y + gap)) gap++;
+			say($"   it falls {let}, {ticks} ticks, and lies ({(OrbullomStar.Stage)(int)orb.ai[0]}) {gap} tiles over the ground at {t.X}, {t.Y}, in a block {Collision.SolidCollision(orb.position, orb.width, orb.height)}; a second one meanwhile {second} times in 3000");
+			for (int k = 0; k < 600; k++) yield return null; bool stays = orb.active; Main.dayTime = true; Main.time = 100; int fade = 0; while (orb.active && fade < 400) { fade++; yield return null; } say($"   ten seconds on it is there {stays}; at dawn it is gone in {fade} ticks; claimed by nobody {ArtifactSystem.Available(type)}, another may fall {OrbullomStar.MayFall()}");
+			Main.dayTime = false; Main.time = 3000; s = Spawner(P.Center.X + 300f, 1600f); OrbullomStar.LetGo(s); s.active = false; orb = Falling(); while ((int)orb.ai[0] == 0) yield return null; for (int k = 0; k < 40; k++) yield return null; Vector2 home = P.position; Item[] bags = P.inventory.Select(i => i.Clone()).ToArray(); for (int k = 0; k < P.inventory.Length; k++) P.inventory[k] = new Item(ItemID.Wood) { stack = 9999 };
+			P.Center = orb.Center; for (int k = 0; k < 30; k++) { P.Center = orb.Center; P.velocity = Vector2.Zero; yield return null; } bool waits = orb.active; P.inventory[7] = new Item(); int took = 0; Item got = null; while (took < 60 && got == null) { P.Center = orb.Center; P.velocity = Vector2.Zero; took++; yield return null; got = Main.item.FirstOrDefault(i => i.active && i.type == type) ?? P.inventory.FirstOrDefault(i => i.type == type); }
+			say($"   somebody with full bags: it waits {waits}; with a free slot it is theirs after {took} ticks ({got?.Name}), the light gone {!orb.active}; another may fall now {OrbullomStar.MayFall()}"); for (int k = 0; k < P.inventory.Length; k++) P.inventory[k] = bags[k]; P.position = home; Driver.ClearAll();
+		}
+	}
+
+	public static class WavesTest
+	{
+		static Player P => Main.player[0];
+		static void Ground(int from, int to, int up) { for (int x = Recorder.At(from).ToTileCoordinates().X; x < Recorder.At(to).ToTileCoordinates().X; x++) { int y = Main.spawnTileY; for (int k = -12; k < 26; k++) { Tile t = Main.tile[x, y + k]; t.HasTile = k >= -up; if (t.HasTile) { t.TileType = TileID.Dirt; t.Slope = 0; t.IsHalfBlock = false; t.IsActuated = false; } } } }
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Driver.ClearAll(); Recorder.Field(); P.position = new Vector2(P.position.X, P.position.Y - 1600f); for (int k = 0; k < 10; k++) yield return null; int left = Main.spawnTileX - 60;
+			for (int x = left - 50; x < left + 260; x++) for (int k = -20; k < 28; k++) { Tile t = Main.tile[x, Main.spawnTileY + k]; t.ClearEverything(); if (k >= 0) { t.HasTile = true; t.TileType = TileID.Dirt; } }
+			void Step(int from, int to, int up) { for (int x = left + from; x < left + to; x++) for (int k = -20; k < 28; k++) { Tile t = Main.tile[x, Main.spawnTileY + k]; t.HasTile = k >= -up; if (t.HasTile) t.TileType = TileID.Dirt; } }
+			say("-- the slam waves (flat; over a step of 2; at a wall of 12; over a drop of 4; at a pit of 14): how far each goes, in ticks and px, and what it is on the way");
+			foreach ((int type, float speed, int damage) in new[] { (ModContent.ProjectileType<TrashTr0mShockwave>(), 12f, 30), (ModContent.ProjectileType<HoracioShockwave>(), 8f, 30), (ModContent.ProjectileType<ScrapmancerWave>(), 10f, 30), (ModContent.ProjectileType<StompWave>(), 8f, 30) }) {
+				List<string> said = new(); string kind = "";
+				foreach ((string what, int up) in new[] { ("flat", 0), ("step", 2), ("wall", 12), ("drop", -4), ("pit", -14) }) {
+					Step(20, 260, 0); if (up != 0) Step(60, 260, up); Projectile q = Main.projectile[Projectile.NewProjectile(null, new Vector2((left + 22) * 16f, Main.spawnTileY * 16f - ContentSamples.ProjectilesByType[type].height * 0.5f), new Vector2(speed, 0f), type, damage, 1f, 255)]; float x0 = q.Center.X; int ticks = 0; float lowest = 0, worst = 0; Vector2 last = q.Center;
+					if (what == "flat") kind = $"{q.width} x {q.height}, hostile {q.hostile}, friendly {q.friendly}, lasts {q.timeLeft}, damage {q.damage}, slot {q.ModProjectile.CooldownSlot}";
+					while (q.active && ticks < 400) { last = q.Center; ticks++; yield return null; if (!q.active) break; SlamWave w = (SlamWave)q.ModProjectile; int row = 0; bool ground = SlamWave.Surface((int)(w.Foot.X / 16f), q.Bottom.Y, 1, 1, out row); if (ticks > 1) { worst = Math.Max(worst, ground ? Math.Abs(row * 16f - q.Bottom.Y) : 99f); lowest = Math.Max(lowest, w.Rise); } }
+					said.Add($"{what} {ticks} ({last.X - x0:0} px, off the ground {worst:0})"); q.active = false;
+				}
+				say($"   {ProjectileLoader.GetProjectile(type).Name} ({kind}): {string.Join("; ", said)}");
+			}
+			Driver.ClearAll();
+		}
+	}
+
+	/// <summary>--only hits: what a hostile projectile of ours takes from a player with no armor, against the number written for it (the real <c>Projectile.Damage</c>, on the player's
+	/// own side of a game; the hit is read and then dodged, so nothing needs a screen).</summary>
+	public sealed class HitReader : ModPlayer
+	{
+		public static bool On; public static readonly List<int> Read = new();
+		public override bool FreeDodge(Player.HurtInfo info) { if (!On) return false; Read.Add(info.SourceDamage); return true; }
+	}
+
+	public static class HitsTest
+	{
+		public static IEnumerator Run(Action<string> say) {
+			Player p = Main.player[0]; Driver.Move = false; Driver.ClearAll(); Main.dayTime = true; for (int k = 0; k < 30; k++) yield return null; NPC foe = Main.npc[NPC.NewNPC(null, (int)p.Center.X + 900, (int)p.Center.Y, NPCID.BlueSlime)]; foe.aiStyle = -1; foe.damage = 0; int mode = Main.GameMode;
+			foreach (int now in new[] { GameModeID.Normal, GameModeID.Expert, GameModeID.Master }) {
+			Main.GameMode = now; List<string> said = new();
+			foreach ((int type, int written) in new[] { (ModContent.ProjectileType<TrashTr0mShockwave>(), 100), (ModContent.ProjectileType<HoracioShockwave>(), 100), (ModContent.ProjectileType<StompWave>(), 100), (ModContent.ProjectileType<PlateShard>(), 90), (ModContent.ProjectileType<CorrosiveSpit>(), 76), (ProjectileID.DeathLaser, 100) }) {
+				HitReader.Read.Clear(); int field = ExpertStats.HostileProjectile(foe, written); for (int k = 0; k < 40; k++) { Projectile q = Main.projectile[Projectile.NewProjectile(null, p.Center, new Vector2(0.01f, 0f), type, field, 0f, 255)]; q.damage = field; q.Center = p.Center; p.immune = false; p.immuneTime = 0; for (int c = 0; c < p.hurtCooldowns.Length; c++) p.hurtCooldowns[c] = 0; HitReader.On = true; try { ParryTest.On(NetmodeID.SinglePlayer, 0, () => q.Damage()); } finally { HitReader.On = false; } q.active = false; }
+				said.Add($"{(type < ProjectileID.Count ? ProjectileID.Search.GetName(type) : ProjectileLoader.GetProjectile(type).Name)} written {written} (field {field}): {(HitReader.Read.Count == 0 ? "no hit" : $"{HitReader.Read.Average():0} on average, {HitReader.Read.Min()} to {HitReader.Read.Max()}, {HitReader.Read.Count} hits")}");
+			}
+			say($"-- what hostile projectiles take before armor, {(Main.masterMode ? "Master" : Main.expertMode ? "Expert" : "Classic")} (the mode's multiplier {Main.GameModeInfo.EnemyDamageMultiplier}):"); foreach (string s in said) say("   " + s); yield return null;
+			}
+			Main.GameMode = mode; Driver.ClearAll();
+		}
+	}
+}

@@ -18,7 +18,7 @@ namespace Cogpunk.Core.Systems
 	/// </list>
 	/// This global covers what the sets leave: <c>WorldGen.CanKillTile</c> asks only about chests, trees and a few vanilla
 	/// objects above a block, so a pickaxe still cracked the block for nothing (<c>Player.PickTile</c>) and an actuator could
-	/// switch it off (<c>Wiring.DeActive</c> asks <c>CanKillTile</c>). Read on every <c>CanKillTile</c>: one tile above, one array.
+	/// switch it off (<c>Wiring.DeActive</c> asks <c>CanKillTile</c> for a block with something on it; <see cref="ActuatorGuard"/> for the rest). Read on every <c>CanKillTile</c>: one tile above, one array.
 	/// </summary>
 	public sealed class UnbreakableGround : GlobalTile
 	{

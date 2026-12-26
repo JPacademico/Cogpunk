@@ -144,6 +144,15 @@ BAGS = {
         "...VvVvV...",
         "...vVvVv...",
     ), colours={"G": RAMP["fel"][6], "g": RAMP["fel"][4], "V": RAMP["fel"][6], "v": RAMP["fel"][2]}),
+    # Salamancer: its own black hide, sludge at the neck of it, the keepers' stripe for a tie; the sign they put on everything
+    "Salamancer": dict(body="emperor", top="fellfire", tie="gilt", knot=RAMP["gilt"][7], emblem=(
+        "....GGG....",
+        "....gGg....",
+        ".....G.....",
+        "..GG...GG..",
+        ".GGG...GGG.",
+        ".gGg...gGg.",
+    ), colours={"G": RAMP["fellfire"][6], "g": RAMP["fellfire"][4]}),
 }
 
 
@@ -224,6 +233,7 @@ OUT = {
     "Fungimancer": "Content/Bosses/Fungimancer/Items/FungimancerBag.png",
     "Mechactus": "Content/Bosses/Mechactus/Items/MechactusBag.png",
     "Horacio": "Content/Bosses/Horacio/Items/HoracioBag.png",
+    "Salamancer": "Content/DisposalFacility/Items/SalamancerBag.png",
 }
 
 

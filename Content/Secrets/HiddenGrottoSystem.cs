@@ -16,9 +16,9 @@ namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
 	/// Where the Hidden Grotto is (<see cref="HiddenGrottoBuilder"/>): its chamber, its whole footprint and the fifth Fundamental
-	/// Stone's top-left tile. A new world builds it after vanilla's last pass (<see cref="HiddenGrottoPass"/>); a world made
-	/// before 0.28.0 builds it on its first load (the server or a single player, before anyone joins), once: a world flag
-	/// remembers the try, fitted or not, and the build refuses any footprint that isn't natural ground there (no player's
+	/// Stone's top-left tile. A new world builds it after vanilla's last pass (<see cref="HiddenGrottoPass"/>); a world
+	/// without one (made before 0.28.0, or where no place was found) tries as it is loaded (the server or a single player, before
+	/// anyone joins), and the build refuses any footprint that isn't natural ground there (no player's
 	/// work is ever carved). Saved by name with defaults, sent with the world data.
 	/// <para>0.62.0: the grotto's shell is unbreakable (<see cref="Ruins.Tiles.GrottoRockTile"/>); a grotto built before it gets its
 	/// shell once on load (<see cref="HiddenGrottoBuilder.UpgradeShell"/>, a second world flag).</para>
@@ -28,7 +28,7 @@ namespace Cogpunk.Content.Secrets
 		private const string AfterEverything = "Final Cleanup";
 		private const int RetrofitSalt = 0x47524F54;              // "GROT": the older world's own stream of the seed
 
-		private static int triedFlag = -1, shellFlag = -1;
+		private static int shellFlag = -1;
 
 		public static Rectangle Chamber { get; private set; }
 		public static Rectangle Footprint { get; private set; }
@@ -43,8 +43,11 @@ namespace Cogpunk.Content.Secrets
 
 		public static bool Contains(Vector2 world) => Exists && Chamber.Contains(world.ToTileCoordinates());
 
+		/// <summary>Its name among the mod's structures (<see cref="StructureRegistry"/>).</summary>
+		internal const string StructureName = "HiddenGrotto";
+
 		public override void Load() {
-			triedFlag = WorldFlagSystem.Register("HiddenGrottoTried");
+			StructureRegistry.Add(StructureName, static () => Exists ? Footprint : default);
 			shellFlag = WorldFlagSystem.Register("HiddenGrottoShell");
 		}
 
@@ -53,11 +56,8 @@ namespace Cogpunk.Content.Secrets
 		}
 
 		public override void PostWorldGen() {
-			if (triedFlag >= 0) {
-				WorldFlagSystem.Flag(triedFlag) = true;            // a new world built it in its pass: never again on load
-			}
 			if (shellFlag >= 0) {
-				WorldFlagSystem.Flag(shellFlag) = true;            // and with its unbreakable shell
+				WorldFlagSystem.Flag(shellFlag) = true;            // built with its unbreakable shell
 			}
 		}
 
@@ -67,14 +67,13 @@ namespace Cogpunk.Content.Secrets
 			Stone = default;
 		}
 
-		/// <summary>An older world, first loaded with 0.28.0: build it once (the server or a single player, before anyone joins).
+		/// <summary>A world without a grotto tries to build it as it is loaded (the server or a single player, before anyone joins).
 		/// A grotto built before 0.62.0 gets its unbreakable shell once.</summary>
 		public override void PostWorldLoad() {
-			if (Main.netMode == NetmodeID.MultiplayerClient || triedFlag < 0 || shellFlag < 0) {
+			if (Main.netMode == NetmodeID.MultiplayerClient || shellFlag < 0) {
 				return;
 			}
-			if (!Exists && !WorldFlagSystem.Get(triedFlag)) {
-				WorldFlagSystem.Flag(triedFlag) = true;
+			if (!Exists) {
 				try {
 					if (HiddenGrottoBuilder.TryBuild(new UnifiedRandom(Main.worldID ^ RetrofitSalt), retrofit: true, out HiddenGrottoBuilder.Result result)) {
 						Set(result);

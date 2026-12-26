@@ -486,12 +486,13 @@ def held_png(out, font):
 # ================================================================================================
 # Scrapmancer
 # ================================================================================================
-def scene_scrapmancer(out, font):
+def scene_scrapmancer(out, font, bench=None):
     """0.15.0 (user, 2026-12-03: "scrapmancer should be a book instead of a hand ... the wave from it should be slower and
     pierce up to 5 enemies now. reduce mana cost to 10 and increase damage by 6"): the tome held out, the wave at WaveSpeed
     over a 2-tile step, seven enemies in its path: it hits the first MaxHits (each once, thrown along its path) and breaks
     on the last of them (vanilla's penetrate)."""
-    wave = frames(W_DIR + "ScrapmancerWave.png", 88, 60, 62, 4)
+    import slam_waves
+    tide = slam_waves.Waves(slam_waves.bench_at(bench))
     book = load(W_DIR + "Scrapmancer.png")
     W, H = 1600, 420
     base = 360
@@ -507,7 +508,7 @@ def scene_scrapmancer(out, font):
     tick, w, hits = 0, None, []
     for t in range(KS["Lifetime"] + 40):
         if t == 8:
-            w = {"x": px + 40, "bottom": float(ground_at(px + 40)), "frame": 0, "hit": set(), "life": KS["Lifetime"], "pen": KS["MaxHits"]}
+            w = {"x": px + 40, "bottom": float(ground_at(px + 40)), "hit": set(), "life": KS["Lifetime"], "pen": KS["MaxHits"]}
         if w and w["life"] > 0:
             w["x"] += KS["WaveSpeed"]
             front = w["x"] + KS["HitboxWidth"] / 2
@@ -516,7 +517,6 @@ def scene_scrapmancer(out, font):
                 w["life"] = 0                             # a wall or a pit breaks it
             w["bottom"] = float(g)
             w["life"] -= 1
-            w["frame"] = (tick // KS["TicksPerFrame"]) % 4
             box = (w["x"] - KS["HitboxWidth"] / 2, w["bottom"] - KS["HitboxHeight"], w["x"] + KS["HitboxWidth"] / 2, w["bottom"])
             for k, f in enumerate(foes):
                 fb = f.box
@@ -531,15 +531,14 @@ def scene_scrapmancer(out, font):
                         w["life"] = 0                     # penetrate spent: vanilla kills it
         for f in foes:
             f.step(ground_at)
+        tide.follow([(0, "ScrapmancerWave", w["x"], w["bottom"], KS["WaveSpeed"], w["life"])] if w and w["life"] > 0 else [])
         if tick % TPF == 0:
             img = bg.copy()
             for f in foes:
                 f.draw(img, gif, tick)
             img.alpha_composite(pl, (int(px - 20), int(ground_at(px) - 56)))
             img.alpha_composite(book, (int(px + 2), int(ground_at(px) - 52)))   # held out in front, like vanilla's tomes
-            if w and w["life"] > 0:
-                fr = wave[w["frame"]].transpose(Image.FLIP_LEFT_RIGHT)
-                img.alpha_composite(fr, (int(w["x"] - 44), int(w["bottom"] - 58)))
+            tide.draw(img, (0, 0), tide.ask(), lambda c, r: None)
             done = len(w["hit"]) if w else 0
             gif.text(img, (20, 16), "Scrapmancer (0.15.0): a scrap tome; the shockwave hits up to %d enemies (hit %d)" % (KS["MaxHits"], done), font=gif.big)
             gif.text(img, (20, 46), "%d px/tick (16 before) x %d ticks = %d px; %d damage, %d mana, knockback 9; each enemy once"
@@ -668,7 +667,6 @@ def loot_png(out, font):
               ("Trash-Tr0m's loose cog", frames("Content/Bosses/TrashTr0m/Projectiles/TrashTr0mCog.png", 24, 24, 26, 4)),
               ("flash ring", frames(W_DIR + "TetanusFlash.png", 48, 48, 50, 5)),
               ("chewed scrap / scrap ball", frames(W_DIR + "ScrapLauncherChunk.png", 32, 32, 34, 3) + frames(W_DIR + "ScrapLauncherBall.png", 60, 60, 62, 4)),
-              ("junk shockwave", frames(W_DIR + "ScrapmancerWave.png", 88, 60, 62, 4)),
               ("Tr0mhead: idle, opening, sucking, resting", frames(W_DIR + "Tr0mheadSentry.png", 56, 60, 62, 10))]
     z = 2
     rows = []
@@ -709,6 +707,7 @@ def main():
     a.add_argument("--date", default="2026-10-26")
     a.add_argument("--only")
     a.add_argument("--font", default="C:/Windows/Fonts/arialbd.ttf")
+    a.add_argument("--bench")
     args = a.parse_args()
     only = set(args.only.split(",")) if args.only else None
     base = os.path.join(args.out, args.date + "_weapon-")
@@ -716,7 +715,7 @@ def main():
             ("tetanus", lambda: scene_tetanus(base + "tetanus.gif", args.font)),
             ("launcher", lambda: scene_launcher(base + "scrap-launcher.gif", args.font)),
             ("held", lambda: held_png(base + "scrap-launcher-held.png", args.font)),
-            ("scrapmancer", lambda: scene_scrapmancer(base + "scrapmancer.gif", args.font)),
+            ("scrapmancer", lambda: scene_scrapmancer(base + "scrapmancer.gif", args.font, args.bench)),
             ("tr0mhead", lambda: scene_tr0mhead(base + "tr0mhead.gif", args.font))]
     for name, job in jobs:
         if only is None or name in only:

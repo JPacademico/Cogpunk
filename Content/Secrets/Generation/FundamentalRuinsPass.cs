@@ -283,7 +283,8 @@ namespace Cogpunk.Content.Secrets.Generation
 				return false;
 			}
 			Rectangle box = new(Math.Clamp(x - w / 2, minX, maxX), Math.Clamp(y - h / 2, minY, maxY), w, h);
-			if (GenVars.structures != null && !GenVars.structures.CanPlace(box, anyTile, ClearMargin)) {
+			if (!StructureRegistry.IsFree(box, ClearMargin, FundamentalRuinsSystem.StructureName)
+				|| GenVars.structures != null && !GenVars.structures.CanPlace(box, anyTile, ClearMargin)) {
 				return false;
 			}
 			for (int i = box.Left; i < box.Right; i++) {
@@ -701,7 +702,8 @@ namespace Cogpunk.Content.Secrets.Generation
 		private void Tunnel(int x, int dir, int floor) {
 			for (int step = 0; step < TunnelMax; step++) {
 				int col = x + dir * step;
-				if (!TileSafety.InWorld(col, floor, TileSafety.EditMargin + 2) || step > 2 && Opens(col, floor)) {
+				if (!TileSafety.InWorld(col, floor, TileSafety.EditMargin + 2) || step > 2 && Opens(col, floor)
+					|| !StructureRegistry.IsFree(new Rectangle(col, floor - TunnelHeight, 1, TunnelHeight + 1), ClearMargin, FundamentalRuinsSystem.StructureName)) {
 					return;
 				}
 				for (int y = floor - TunnelHeight; y < floor; y++) {

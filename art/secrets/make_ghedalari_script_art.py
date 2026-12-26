@@ -15,12 +15,15 @@ Every word has two forms, drawn on one 9x11 art px cell (18x22 in game):
   over its body, the Ghedalari's two ears, the sun's rays, the stone's slab...
 * the PICTOGRAM: what a translation shows (a stone's node researched in the Mystery of the Past): a small coloured picture of
   the thing, outlined, lit from the top-left (a brown rod with its line and hook, blue water, a striped bee...).
-The tar pit's stone says only "...": the DOT is the same in both forms.
+The DOT is the same in both forms: it ends a thought, as our full stop does (0.78.0; until then the tar pit's stone said only "...").
 
 The words (their index is GhedalariScript.Word in the code): DOT, ROD, ARROW, LAKE, BEE, GHEDALARI, ONE, MANY, NOT, YOU, EAT,
-HAPPY, GOLD, STONE, SLEEP, SUN, WORM (0.61.0: the Hidden Grotto's stone asks for a Truffle Worm; the pictogram is a worm under a
-glowing mushroom cap). "Honey" has no word of its own: the Ghedalari never met it and call it bee-water (LAKE BEE,
-as Westworld's stone writes it: "a lake + a bee").
+HAPPY, GOLD, STONE, SLEEP, SUN, WORM (0.61.0: a worm under a glowing mushroom cap), and since 0.78.0 SONG, TEAR and NIGHT, for the poem the
+five stones hold (user: "create a Ghedalari poem about tragedy each stone should now give a part of the poem (in runes)"):
+    SONG    the open mouth of EAT, and three strokes rising out of it (what comes out of a mouth, where EAT is what goes in)
+    TEAR    the closed lid of SLEEP, and a drop hanging from it
+    NIGHT   a hollow crescent with the mark, a star, in its mouth
+"Honey" has no word of its own: the Ghedalari never met it and call it bee-water (LAKE BEE).
 
 Output: Content/Secrets/GhedalariGlyphs.png: the runes on the first row, the pictograms on the second; cells 18x22 on a
 20 x 24 px stride.
@@ -40,7 +43,7 @@ from rig import RAMP  # noqa: E402
 CW, CH, SX, SY = 9, 11, 10, 12                             # art px: the cell and the stride (2 game px of gap)
 OUT = "Content/Secrets/GhedalariGlyphs.png"
 WORDS = ("DOT", "ROD", "ARROW", "LAKE", "BEE", "GHEDALARI", "ONE", "MANY", "NOT", "YOU", "EAT", "HAPPY", "GOLD", "STONE",
-         "SLEEP", "SUN", "WORM")
+         "SLEEP", "SUN", "WORM", "SONG", "TEAR", "NIGHT")
 
 AE, DN, SM, OK, GI, CR, ST, EM = (RAMP[k] for k in ("aether", "denim", "steam", "oak", "gilt", "crimson", "steel", "emerald"))
 RUNE = (DN[5], SM[3])                                       # the strokes, the mark
@@ -96,6 +99,15 @@ RUNES = {
     # worm (0.61.0): a body cut as one wave along the ground, its head raised under a cap, the cap's glow marked
     "WORM": (".........", "...###...", "..#.*.#..", "....#....", "....#....", "...#.....", "..#...#..", ".#.#.#.#.",
              "#...#...#", ".........", "........."),
+    # song (0.78.0): the open mouth of EAT, and three strokes that rise out of it
+    "SONG": ("#...#...#", "#...#...#", ".#..#..#.", "..#.#.#..", ".........", "#.......#", ".#.....#.", "..#...#..",
+             "...#*#...", "....#....", "........."),
+    # tear: a closed lid, and a drop hanging from it
+    "TEAR": ("#########", "....#....", "....#....", "....#....", "...#.#...", "..#...#..", ".#.....#.", ".#..*..#.",
+             "..#...#..", "...###...", "........."),
+    # night: a hollow crescent, a star in its mouth
+    "NIGHT": ("...####..", "..#......", ".#.......", "#........", "#....*...", "#........", ".#.......", "..#......",
+              "...####..", ".........", "........."),
 }
 
 # --- the pictograms: letters for colours ------------------------------------------------------------------------------------
@@ -147,6 +159,15 @@ PICTOS = {
     # the Truffle Worm: a salmon worm curled along the ground, its head under a glowing blue mushroom cap
     "WORM": ("..bbbbb..", ".bCDDDCb.", "bCDeSeDCb", "bbbbbbbbb", "...rRr...", "...rqr...", "..rPr....", ".rPr..rr.",
              ".rPRrrPqr", "..rrRRrr.", "........."),
+    # a golden note
+    "SONG": ("....yyy..", "....yXZy.", "....yZyZy", "....yZy.y", "....yZy..", "....yZy..", ".yyyyZy..", "yXZZZZy..",
+             "yZZZZYy..", ".yYYYy...", "..yyy...."),
+    # a tear
+    "TEAR": ("....b....", "....b....", "...bCb...", "...bCb...", "..bDCBb..", "..bDCBb..", ".bDSCCBb.", ".bDDCCBb.",
+             ".bCCCBBb.", "..bBBBb..", "...bbb..."),
+    # the moon over dark blue, a star beside it
+    "NIGHT": ("..bbbbb..", ".bZXBBBb.", "bZXBBBBBb", "bXXBBBSBb", "bXXBBSSSb", "bXXBBBSBb", "bZXXBBBBb", ".bZXXXZb.",
+              "..bbbbb..", ".........", "........."),
 }
 
 

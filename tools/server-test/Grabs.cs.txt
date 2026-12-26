@@ -5,6 +5,8 @@ using System.Linq;
 using System.Reflection;
 using Cogpunk.Content.Bosses.Horacio;
 using Cogpunk.Content.Bosses.TrashTr0m;
+using Cogpunk.Content.DisposalFacility.NPCs;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -68,6 +70,21 @@ namespace CogTest
 				}
 				b.active = false; Driver.ClearAll(); for (int k = 0; k < 30; k++) yield return null;
 			}
+			IEnumerator slow = Slow(say); while (slow.MoveNext()) yield return null;
+		}
+
+		/// <summary>0.79.0 (user: "fix the slow motion grab bug"): each grab once in a slow motion that never ends: in how many ticks does the one who is held know nothing of it? And
+		/// what else asks whether a boss is there (the natural spawns' stop, the rouba-brisa on a face).</summary>
+		static IEnumerator Slow(Action<string> say) {
+			static void Zone(NPC n) { if (Main.GameUpdateCount % 40 == 0 || !SlowMotion.ZonesActive) SlowMotion.ForceZone(n.Center, new Vector2(3000f, 2000f), 90); }
+			for (int k = 0; k < 100; k++) yield return null; Recorder.Place(120); NPC b = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Bottom.Y, ModContent.NPCType<TrashTr0m>())]; b.target = 0; TrashTr0m tr = (TrashTr0m)b.ModNPC; TrashTr0mPlayer tp = P.GetModPlayer<TrashTr0mPlayer>(); for (int k = 0; k < 900 && PhaseOf(b) == "Emerge"; k++) yield return null;
+			To(b, "SuckWindup"); int held = 0, lost = 0, lets = 0, quiet = 0, real = 0; bool was = false; float gap = 0; for (int k = 0; k < 2600; k++) { string s = PhaseOf(b); if (s == "Suck" && b.ai[1] > 60) { P.Center = tr.MouthWorld(); P.velocity = Vector2.Zero; } if (s is "SwallowPlayer" or "SpitPlayer") Zone(b); else if (real > 0) break; yield return null; if (tr.HeldPlayer != 0) { was = false; continue; } real++; if (tp.IsHeld) { held++; gap = Math.Max(gap, Vector2.Distance(P.Center, tr.MouthWorld())); } else { lost++; if (was) lets++; } was = tp.IsHeld; if (!BossNPC.IsFightNear(P.Center, BossNPC.SpawnBlockRange)) quiet++; }
+			say($"   in slow motion, Trash-Tr0m has them for {real} ticks: held in {held}, not in {lost} (let go {lets} times), never more than {gap:0} px from its mouth; natural spawns open in {quiet} of them"); b.active = false; Driver.ClearAll(); for (int k = 0; k < 100; k++) yield return null;
+			Recorder.Place(120); b = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 260, (int)P.Bottom.Y - 4, ModContent.NPCType<Horacio>())]; b.target = 0; Horacio h = (Horacio)b.ModNPC; for (int k = 0; k < 900 && PhaseOf(b) == "Intro"; k++) yield return null; for (int k = 0; k < 10; k++) yield return null;
+			To(b, "Leap"); b.ai[2] = 0; held = lost = lets = real = quiet = 0; was = false; for (int k = 0; k < 2600; k++) { if (PhaseOf(b) != "Leap" && k > 2) break; byte who = (byte)Get(h, "grabbed"); if ((int)Prop(h, "Step") == 1 && who == Horacio.NoGrab) { P.Center = (Vector2)Call(h, "HandsAt", H.Grab + H.GrabReach); P.velocity = Vector2.Zero; } if (who != Horacio.NoGrab) Zone(b); yield return null; if (!h.TryGetHold(0, out _, out _)) { was = false; continue; } real++; bool now = Horacio.HoldFor(0, out _, out _); if (now) held++; else { lost++; if (was) lets++; } was = now; if (!BossNPC.IsFightNear(P.Center, BossNPC.SpawnBlockRange)) quiet++; }
+			say($"   in slow motion, Horacio has them for {real} ticks: held in {held}, not in {lost} (let go {lets} times); natural spawns open in {quiet} of them"); b.active = false; Driver.ClearAll(); for (int k = 0; k < 100; k++) yield return null;
+			Recorder.Place(120); b = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 60, (int)P.Bottom.Y - 4, ModContent.NPCType<RoubaBrisa>())]; b.target = 0; var br = (RoubaBrisa)b.ModNPC; yield return null; MethodInfo hold = typeof(RoubaBrisa).GetMethod("TryHold", BindingFlags.NonPublic | BindingFlags.Static); hold.Invoke(null, new object[] { b.whoAmI, 0 }); held = lost = lets = real = 0; was = false; for (int k = 0; k < 400 && b.active; k++) { Zone(b); yield return null; if (br.Victim != 0) break; if (k < 6) continue; real++; bool now = RoubaBrisa.Holding(0, out _); if (now) held++; else { lost++; if (was) lets++; } was = now; }
+			say($"   in slow motion, the rouba-brisa has them for {real} ticks: held in {held}, not in {lost} (let go {lets} times)"); b.active = false; Driver.ClearAll(); for (int k = 0; k < 100; k++) yield return null;
 		}
 
 		/// <summary>Each grab once for the GIF: the held player pinned as its own client would pin it.</summary>
@@ -79,8 +96,8 @@ namespace CogTest
 				if (s == "SpitPlayer" && (int)b.ai[1] == TrashTr0m.SpitReleaseTick) P.velocity = new Vector2(-b.spriteDirection * TrashTr0m.SpitSideSpeed, -11f); if (s is not ("SuckWindup" or "Suck" or "SwallowPlayer" or "SpitPlayer")) after++; yield return null; Recorder.Write(k == 0 ? "Suck" : null); }
 			b.active = false; Driver.ClearAll(); Recorder.Place(108); for (int k = 0; k < 30; k++) yield return null;
 			b = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 260, (int)P.Bottom.Y - 4, ModContent.NPCType<Horacio>())]; b.target = 0; Horacio h = (Horacio)b.ModNPC; for (int k = 0; k < 900 && PhaseOf(b) == "Intro"; k++) yield return null;
-			Recorder.Open("grab_horacio"); P.Bottom = new Vector2(b.Center.X - 230, Recorder.At(108).Y); To(b, "Leap"); b.ai[2] = 0; after = 0;
-			for (int k = 0; k < 420 && after < 60; k++) { if (h.TryGetHold(0, out Vector2 at, out bool ground)) { if (ground) P.Bottom = at; else P.Center = at; P.velocity = Vector2.Zero; } else if (PhaseOf(b) == "Leap" && (int)Prop(h, "Step") == 1) Recorder.Jump = true; else Recorder.Jump = false; if (PhaseOf(b) != "Leap") after++; yield return null; if (h.TryGetHold(0, out at, out ground)) { if (ground) P.Bottom = at; else P.Center = at; } Recorder.Write(k == 0 ? "Leap" : null); }
+			Recorder.Open("grab_horacio"); P.Bottom = new Vector2(b.Center.X - 230, Recorder.At(108).Y); To(b, "Leap"); b.ai[2] = 0; after = 0; int heldFor = 0;
+			for (int k = 0; k < 420 && after < 60; k++) { if (h.TryGetHold(0, out Vector2 at, out bool ground)) { if (ground) P.Bottom = at; else P.Center = at; P.velocity = Vector2.Zero; } else if (PhaseOf(b) == "Leap" && (int)Prop(h, "Step") == 1) Recorder.Jump = true; else Recorder.Jump = false; if (PhaseOf(b) != "Leap") after++; yield return null; if (h.TryGetHold(0, out at, out ground)) { if (++heldFor == 2) SlowMotion.ForceZone(b.Center, new Vector2(3000f, 2000f), 70); if (!Horacio.HoldFor(0, out _, out _)) { } else if (ground) P.Bottom = at; else P.Center = at; } Recorder.Write(k == 0 ? "Leap" : null); }
 			b.active = false; Recorder.Close(); Recorder.On = false; Recorder.Jump = false; say("recorded the grabs");
 		}
 	}

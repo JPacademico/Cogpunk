@@ -283,6 +283,17 @@ namespace Cogpunk.Core.Systems
 			return k < 0 ? 0f : zoneAccumulator[k];
 		}
 
+		/// <summary>How much longer than usual something may go between two of its updates while a slow motion runs: at <see cref="ZoneSpeed"/> it updates
+		/// once in five ticks.</summary>
+		private const uint HeldTicks = 12;
+
+		/// <summary>
+		/// Whether something that marks the world tick (<c>Main.GameUpdateCount</c>) from its own update marked one in the last <paramref name="ticks"/>. While a
+		/// slow motion runs it marks one in five: a plain count of ticks takes it for gone in between, so its light, its haze or its hold goes out and
+		/// comes back (0.79.0). For an NPC others ask about, use <see cref="Templates.Sighting{T}"/>.
+		/// </summary>
+		public static bool Lately(uint marked, uint ticks) => Main.GameUpdateCount - marked <= (AnyActive ? ticks + HeldTicks : ticks);
+
 		/// <summary>The viewer's screen centre (the dust's test).</summary>
 		public static Vector2 ViewCenter => Main.screenPosition + new Vector2(Main.screenWidth * 0.5f, Main.screenHeight * 0.5f);
 

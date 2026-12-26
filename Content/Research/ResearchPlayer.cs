@@ -14,6 +14,7 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Default;
 using Terraria.ModLoader.IO;
 
 namespace Cogpunk.Content.Research
@@ -48,6 +49,8 @@ namespace Cogpunk.Content.Research
 		private HashSet<string> earned;
 		private HashSet<string> unlocked;
 		private HashSet<string> revealed;
+		private HashSet<string> rewarded;                        // the items their nodes have given them (ResearchNode.RewardKey; saved)
+		private bool toldNoRoom;                                 // this session: that their bags are too full for one
 		private bool[] unlockedBits = Array.Empty<bool>();       // by node index (the sync mask), rebuilt from `unlocked`
 		private byte oreTiers;                                   // bit k: base tier k collected
 		private byte edges;                                      // bit 0: the ocean, bit 1: the Junkyard
@@ -211,6 +214,8 @@ namespace Cogpunk.Content.Research
 			earned = new HashSet<string>();
 			unlocked = new HashSet<string>();
 			revealed = new HashSet<string>();
+			rewarded = new HashSet<string>();
+			toldNoRoom = false;
 			unlockedBits = Array.Empty<bool>();
 			Knowledge = 0;
 			oreTiers = 0;
@@ -485,8 +490,43 @@ namespace Cogpunk.Content.Research
 				SyncPlayer(-1, Main.myPlayer, false);
 			}
 			Recipe.FindRecipes();                                // a recipe it unlocks shows at once
+			GiveRewards();
 			MarkDirty();
 			return true;
+		}
+
+		/// <summary>The owner's client, when a node is unlocked and every <see cref="CheckInterval"/> ticks: the items their nodes owe them (<see cref="ResearchNode.Reward"/>),
+		/// each once, as soon as there is room in their bags; until then they are told once a session, and nothing is dropped on the ground.</summary>
+		private void GiveRewards() {
+			var nodes = ResearchNodes.All;
+			for (int k = 0; k < nodes.Count; k++) {
+				ResearchNode node = nodes[k];
+				if (node.Reward <= ItemID.None || Player.dead || !Has(node)) {
+					continue;
+				}
+				lock (sync) {
+					if (rewarded.Contains(node.RewardKey)) {
+						continue;
+					}
+				}
+				Item item = new(node.Reward);
+				if (!Player.ItemSpace(item).CanTakeItemToPersonalInventory) {
+					if (!toldNoRoom) {
+						toldNoRoom = true;
+						Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.RewardWaits", item.Name), new Color(223, 185, 78));
+					}
+					continue;
+				}
+				if (!Core.Safety.SafeSpawn.TryGiveToLocalPlayer(Player, item, "Research")) {
+					continue;
+				}
+				lock (sync) {
+					rewarded.Add(node.RewardKey);
+				}
+				toldNoRoom = false;
+				Main.NewText(Language.GetTextValue("Mods.Cogpunk.Research.RewardGiven", node.DisplayName.Value, item.Name), new Color(223, 185, 78));
+				MarkDirty();
+			}
 		}
 
 		public override void UpdateEquips() {
@@ -809,6 +849,7 @@ namespace Cogpunk.Content.Research
 				return;
 			}
 			MigrateMaskUpgrades();
+			GiveRewards();
 			if (restoreBook) {
 				RestoreBook();
 			}
@@ -1229,6 +1270,24 @@ namespace Cogpunk.Content.Research
 			MigrateMaskUpgrades();
 			CheckReveals();                                      // keep whatever this world reveals at once
 			RestoreBook();
+			DropCallingConch();
+		}
+
+		/// <summary>0.80.0: the Calling Conch was an item for one version (0.79.0). Who still carries one finds the Magic Conch in their bags, not an unloaded item beside it.</summary>
+		private void DropCallingConch() {
+			Drop(Player.inventory);
+			Drop(Player.bank?.item);
+			Drop(Player.bank2?.item);
+			Drop(Player.bank3?.item);
+			Drop(Player.bank4?.item);
+
+			static void Drop(Item[] items) {
+				for (int k = 0; items != null && k < items.Length; k++) {
+					if (items[k]?.ModItem is UnloadedItem { ModName: "Cogpunk", ItemName: "CallingConch" }) {
+						items[k].TurnToAir();
+					}
+				}
+			}
 		}
 
 		private void RestoreBook() {
@@ -1259,6 +1318,7 @@ namespace Cogpunk.Content.Research
 				tag["Earned"] = new List<string>(earned);
 				tag["Unlocked"] = new List<string>(unlocked);
 				tag["Revealed"] = new List<string>(revealed);
+				tag["Rewarded"] = new List<string>(rewarded);
 				tag["OreTiers"] = oreTiers;
 				tag["Edges"] = edges;
 				tag["Found"] = found;
@@ -1284,6 +1344,7 @@ namespace Cogpunk.Content.Research
 				Fill(earned, tag, "Earned");
 				Fill(unlocked, tag, "Unlocked");
 				Fill(revealed, tag, "Revealed");
+				Fill(rewarded, tag, "Rewarded");                     // absent before 0.79.0: whoever had the node gets its item now
 				pendingMaskUpgrade = MaskUpgrade.None;
 				foreach (string name in AncientGhedalarGoldBar.UpgradeNodeNames) {
 					if (unlocked.Contains(name)) {

@@ -89,8 +89,14 @@ def class_blocks(text):
 def rig_files(path, body, filetext=""):
     """The rig data files a class reads: named in its body, or its file's `using R = ...RigData` (an ancestor's file's too:
     `filetext` holds the family's files, 0.63.1)."""
-    names = re.findall(r"\b(\w+RigData)\b", body)
-    names += [m.group(1).split(".")[-1] for m in re.finditer(r"using\s+R\s*=\s*([\w.]+);", open(path, encoding="utf-8").read() + filetext)]
+    code = re.sub(r"//[^\n]*", "", body)                      # a rig named in a comment only is somebody else's
+    names = re.findall(r"\b(\w+RigData)\b", code)
+    used = []                                                 # `using X = ...RigData;`: the one the class asks most often is its own (0.77.0)
+    for m in re.finditer(r"using\s+(\w+)\s*=\s*([\w.]+RigData);", open(path, encoding="utf-8").read() + filetext):
+        n = len(re.findall(r"\b%s\.\w" % m.group(1), code))
+        if n or m.group(1) == "R":
+            used.append((-n, m.group(1) != "R", m.group(2).split(".")[-1]))
+    names += [q[2] for q in sorted(used)]
     found = []
     for n in dict.fromkeys(names):                        # the class's own rig first: its constants win (a stable order)
         found += sorted(glob.glob(os.path.join(ROOT, "Content", "**", n + ".cs"), recursive=True))
@@ -197,7 +203,7 @@ def check(path, name, base, body, filetext):
 
     cw, ch, ox, oy = prop("CellWidth"), prop("CellHeight"), prop("OriginX"), prop("OriginY")
     am = ANCHOR_RE.search(body)
-    anchor = am.group(1).strip() if am else "NPC.Bottom"
+    anchor = am.group(1).strip() if am else "NPC.Center" if re.search(r"Draw\([^;]*NPC\.Center - screenPos, source,", body) else "NPC.Bottom"      # a flyer that draws itself by its middle
     # the sheets face left: a facing ternary takes its left-facing branch, a per-frame one its usual (last) branch
     anchor = re.sub(r"NPC\.spriteDirection\s*==\s*1\s*\?\s*([^:]+?)\s*:\s*([^,)]+)", lambda m: m.group(2), anchor)
     if "?" in anchor:

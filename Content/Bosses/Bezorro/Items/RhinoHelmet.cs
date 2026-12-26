@@ -16,7 +16,7 @@ namespace Cogpunk.Content.Bosses.Bezorro.Items
 	/// The Rhino Helmet, Bezorro's own, the first artifact worn as armor (0.70.0, user: "make so defeating bezorro rewards a new melee artifact
 	/// head armor piece called "Rhino Helmet""): <see cref="Defense"/> defense, +<see cref="MeleeDamage"/>% melee damage, +<see
 	/// cref="MeleeCrit"/>% melee critical strike chance and +<see cref="MeleeSpeed"/>% melee attack speed, and it completes any set that a melee
-	/// or a classless helmet would (<see cref="ArtifactArmorSets"/>). Its node chain is the user's to give.
+	/// or a classless helmet would (<see cref="ArtifactArmorSets"/>). Its horns bounce shots back (<see cref="RhinoHelmetPlayer"/>). Its node chain is the user's to give.
 	/// <para>Anchor: the Hallowed Mask, the melee helmet of the first mechanical boss's tier (decompiled 1.4.4: 24 defense, 10% melee damage,
 	/// critical strike chance and speed). The horns are taller than a head's frame, so <see cref="RhinoHornsLayer"/> draws them.</para>
 	/// </summary>
@@ -24,10 +24,12 @@ namespace Cogpunk.Content.Bosses.Bezorro.Items
 	public class RhinoHelmet : CogpunkItem, IArtifactArmor
 	{
 		public const int Defense = 20, MeleeDamage = 12, MeleeCrit = 12, MeleeSpeed = 12;      // 0.72.0 (user; 28, 15 and 15 before)
+		public const int BounceChance = 15;                        // 0.80.0 (user): percent
+		public const float BounceShare = 0.5f;                     // of the hit its wearer still takes, and of its damage the bounced shot deals
 
 		public ArmorClasses SetClass => ArmorClasses.Melee;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MeleeDamage, MeleeCrit, MeleeSpeed);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(MeleeDamage, MeleeCrit, MeleeSpeed, BounceChance);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 0;                              // an artifact: never duplicated in Journey mode
@@ -47,6 +49,7 @@ namespace Cogpunk.Content.Bosses.Bezorro.Items
 			player.GetDamage(DamageClass.Melee) += MeleeDamage / 100f;
 			player.GetCritChance(DamageClass.Melee) += MeleeCrit;
 			player.GetAttackSpeed(DamageClass.Melee) += MeleeSpeed / 100f;
+			player.GetModPlayer<RhinoHelmetPlayer>().Worn = true;
 		}
 	}
 

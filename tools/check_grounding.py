@@ -32,6 +32,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_hitboxes as hb  # noqa: E402
+from packed_boxes import boxes, count as frames_of, has  # noqa: E402
 
 ROOT = os.getcwd()
 DATA = os.path.join(ROOT, "Content", "Visuals", "GroundContactData.cs")
@@ -39,8 +40,10 @@ BITE = 2                    # vanilla's walkers end 2 px under their hitbox
 LIFT = 4                    # a frame further up than this, outside a named sequence, is a lift the art means
 AIRBORNE = {"Air", "Fly", "TakeOff", "Hover", "Leap", "Hop", "Dissolve", "Grab", "Slam", "Jump", "Fall", "Action"}
 AIRBORNE_OF = {"RatKing": {"Rise", "Flip", "Cast", "Dive", "Burst", "Tumble"},          # names of one NPC's own flights (0.68.0)
-               "Bezorro": {"AirDash", "Thrust"}}
-OWN_WEIGHT = {"RatKing"}           # noGravity, but he walks: his fall is his own (RatKing.Fall)
+               "Bezorro": {"AirDash", "Thrust"},
+               "Salamancer": {"Swim", "Spring", "Nab", "Drop"},
+               "Blob": {"Form"}}
+OWN_WEIGHT = {"RatKing", "Blob"}           # noGravity, but he walks: his fall is his own (RatKing.Fall)
 NOT_WALKERS = {"FloatyMushroom"}    # rains down and bursts where it lands
 # walkers drawn from packed frames (DepthLayers.DrawFrame: page, x, y, w, h, origin x, origin y per frame), the origin on the
 # hitbox's bottom: (rig data, array prefix, {plane: sheet base}) ; Trash-Tr0m's arms are separate frames, his body stands
@@ -52,6 +55,9 @@ PACKED = {
                   {"Far": "Content/Bosses/TarTyrant/TarTyrant_Far", "Body": "Content/Bosses/TarTyrant/TarTyrant",
                    "Near": "Content/Bosses/TarTyrant/TarTyrant_Near"}),
     "Bezorro": ("Content/Bosses/Bezorro/BezorroRigData.cs", "", {"Body": "Content/Bosses/Bezorro/Bezorro"}),
+    "Salamancer": ("Content/DisposalFacility/Boss/SalamancerRigData.cs", "",
+                   {"Far": "Content/DisposalFacility/Boss/Salamancer_Far", "Near": "Content/DisposalFacility/Boss/Salamancer_Near"}),
+    "Blob": ("Content/DisposalFacility/NPCs/BlobRigData.cs", "", {"Skin": "Content/DisposalFacility/NPCs/Blob_Skin"}),
 }
 
 # walking minions, pets and sentries (projectiles drawn by their own PreDraw): how each lands a frame on Projectile.Bottom.
@@ -122,28 +128,22 @@ def packed_gaps(name):
     rig, prefix, planes = PACKED[name]
     arrays, consts = rig_consts(rig)
     cache = {}
-    tables = {p: arrays.get(prefix + p + "Frames") for p in planes}
-    count = min(len(v) // 7 for v in tables.values() if v)
+    count = min(frames_of(arrays, p, prefix) for p in planes if has(arrays, p, prefix))
     gaps = []
     for k in range(count):
         best = None
         for plane, base in planes.items():
-            table = tables[plane]
-            if not table:
-                continue
-            page, x, y, w, h, ox, oy = table[k * 7:k * 7 + 7]
-            if w <= 0 or h <= 0:
-                continue
-            png = os.path.join(ROOT, base + ("" if page == 0 else "_Page%d" % page) + ".png")
-            if png not in cache:
-                cache[png] = Image.open(png).convert("RGBA").getchannel("A") if os.path.exists(png) else None
-            if cache[png] is None:
-                continue
-            bb = cache[png].crop((x, y, x + w, y + h)).getbbox()
-            if bb is None:
-                continue
-            gap = oy - min(bb[3], oy + BITE)
-            best = gap if best is None else min(best, gap)
+            for page, x, y, w, h, ox, oy in boxes(arrays, plane, k, prefix):
+                png = os.path.join(ROOT, base + ("" if page == 0 else "_Page%d" % page) + ".png")
+                if png not in cache:
+                    cache[png] = Image.open(png).convert("RGBA").getchannel("A") if os.path.exists(png) else None
+                if cache[png] is None:
+                    continue
+                bb = cache[png].crop((x, y, x + w, y + h)).getbbox()
+                if bb is None:
+                    continue
+                gap = oy - min(bb[3], oy + BITE)
+                best = gap if best is None else min(best, gap)
         gaps.append(best)
     seq_of = {}
     for key, n in consts.items():

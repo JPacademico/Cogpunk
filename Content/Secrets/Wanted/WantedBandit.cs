@@ -3,6 +3,7 @@ using Cogpunk.Content.Elites;
 using Cogpunk.Content.OldBrassTown.Accessories;
 using Cogpunk.Content.OldBrassTown.NPCs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -31,8 +32,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 		public const int Escorts = 2;
 		public const int EscortSpread = 3;                                 // tiles each side
 
-		private static int trackedIndex = -1;
-		private static uint trackedSeen;
+		private static Sighting<WantedBandit> sighting;
 		private bool rallied;                                              // the server's own: made Infernal, escorts called
 
 		public override string Texture => "Cogpunk/Content/OldBrassTown/NPCs/BrassBandit";
@@ -43,18 +43,16 @@ namespace Cogpunk.Content.Secrets.Wanted
 		}
 
 		public override void Unload() {
-			trackedIndex = -1;
+			sighting.Forget();
 		}
 
-		/// <summary>He is about: updated this tick or the last (no search: the spawn rule asks this often).</summary>
-		public static bool Alive => trackedIndex >= 0 && trackedIndex < Main.maxNPCs && Main.GameUpdateCount - trackedSeen <= 2
-			&& Main.npc[trackedIndex].active && Main.npc[trackedIndex].ModNPC is WantedBandit;
+		/// <summary>He is about (no search: the spawn rule asks this often).</summary>
+		public static bool Alive => sighting.Any;
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => WantedPosterSystem.TrioParadaDura.TargetSpawnChance(spawnInfo, Alive);
 
 		protected override void UpdateState() {
-			trackedIndex = NPC.whoAmI;
-			trackedSeen = Main.GameUpdateCount;
+			sighting.Note(NPC);
 			if (IsAuthority && !rallied) {
 				rallied = true;
 				EliteNPC.TryMakeInfernal(NPC);

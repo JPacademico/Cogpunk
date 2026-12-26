@@ -9,10 +9,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
+using G = Cogpunk.Content.Bosses.CursedConductor.Projectiles.GhostTrainData;
 
 namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 {
@@ -23,7 +22,8 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 	/// the wave as a real train would. It flies through anything (a ghost); each segment is a thick line along its
 	/// own heading (vanilla <c>Collision.CheckAABBvLineCollision</c>): the engine hits for the full damage, a car
 	/// for <see cref="CarDamageScale"/>, and a cursed player takes <see cref="ConductorCurse.DamageTaken"/>x more.
-	/// Drawn translucent with its windows and headlamp solid (the glow sheets).
+	/// Drawn translucent with its windows and headlamp solid (the glow sheets), at 49 headings with its wheels turning (0.81.0: nine and still until then, so it
+	/// snapped round a loop), ghost fire off its chimney and its wheels (<see cref="GhostFire"/>).
 	/// <para>Routes (<c>ai[0]</c>, <see cref="Route"/>): <b>Express</b>, <b>Dive</b> and <b>Diagonal</b> run
 	/// straight across a player's screen: each segment materializes as it crosses the entry line (the engine's
 	/// start) and vanishes over <see cref="FadeOut"/> px before the exit line <c>ai[1]</c> px on; <b>Wave</b> does
@@ -58,7 +58,12 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 		public const int FarewellTicks = 150, FadeTicks = 40;
 		public const int MaxLifetime = 900;
 
-		private static Asset<Texture2D> engineGlow, car, carGlow;
+		private static Asset<Texture2D>[] engineSheet, engineGlow, carSheet, carGlow;
+		/// <summary>Ticks a wheel's picture is held; the carriages: the dead at their windows (0), a hearse (1), the last one with its red lamp (2).</summary>
+		private const int WheelTicks = 2, CarTicks = 5;
+		private static readonly byte[] Consist = { 0, 0, 1, 0, 0, 1, 2 };
+		/// <summary>The mouth of its chimney from the engine's middle (px forward, px up).</summary>
+		private const float ChimneyX = 22f, ChimneyY = 38f;
 
 		private Vector2[] trail;                             // made per train in SetDefaults
 		private int head;                                    // index of the newest point
@@ -75,18 +80,18 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 		private bool Spans => Path == Route.Express || Path == Route.Dive || Path == Route.Wave || Path == Route.Diagonal;
 
 		public override void SetStaticDefaults() {
-			Main.projFrames[Type] = R.Headings;
 			ProjectileID.Sets.DrawScreenCheckFluff[Type] = (int)Length * 2;   // drawn while any car is on screen
 			if (!Main.dedServ) {
 				const string path = "Cogpunk/Content/Bosses/CursedConductor/Projectiles/GhostTrain";
-				engineGlow = DepthLayers.RequestOptional(path + "_Glow");
-				car = DepthLayers.RequestOptional(path + "_Car");
-				carGlow = DepthLayers.RequestOptional(path + "_CarGlow");
+				engineSheet = DepthLayers.RequestPages(path, G.EnginePages);
+				engineGlow = DepthLayers.RequestPages(path + "_Glow", G.EngineGlowPages);
+				carSheet = DepthLayers.RequestPages(path + "_Car", G.CarPages);
+				carGlow = DepthLayers.RequestPages(path + "_CarGlow", G.CarGlowPages);
 			}
 		}
 
 		public override void Unload() {
-			engineGlow = car = carGlow = null;
+			engineSheet = engineGlow = carSheet = carGlow = null;
 		}
 
 		public override void SetDefaults() {
@@ -256,9 +261,14 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 
 		/// <summary>
 		/// 0.1: how much of a segment at <paramref name="at"/> is there (an Express, a Dive or a Wave appears past its
-		/// entry line and vanishes before its exit line); 1 for the other routes.
+		/// entry line and vanishes before its exit line, a Loop appears past it); 1 for the farewell.
 		/// </summary>
 		private float Visibility(Vector2 at) {
+			if (Path == Route.Loop) {                              // out of its gate a carriage at a time (0.81.0); on the ring and after it, all of it
+				Vector2 from = at - start;
+				float ahead = Vector2.Dot(from, direction);
+				return ahead < FadeIn && Math.Abs(from.X * direction.Y - from.Y * direction.X) < 24f ? MathHelper.Clamp(ahead / FadeIn, 0f, 1f) : 1f;
+			}
 			if (!Spans) {
 				return 1f;
 			}
@@ -294,20 +304,34 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 			ConductorCurse.Amplify(target, ref modifiers);
 		}
 
-		/// <summary>Ghost steam from the stack, a glow along the train; the farewell fades out at its end.</summary>
+		/// <summary>A plume of soot and ghost fire from the chimney, licks of fire off the wheels, a light along it; the farewell fades out at its end.</summary>
 		private void Effects() {
+			GhostFire.MarkTrain();
 			float fade = Fade;
+			for (int k = 0; k <= Cars; k += 2) {
+				Segment(k, out Vector2 at, out _);
+				float seen = Visibility(at) * fade;
+				Lighting.AddLight(at, 0.2f * seen, 0.55f * seen, 0.45f * seen);
+			}
 			Segment(0, out Vector2 middle, out Vector2 heading);
-			float vis = Visibility(middle) * fade;
-			Lighting.AddLight(middle, 0.2f * vis, 0.55f * vis, 0.45f * vis);
-			if (vis < Solid || !CogpunkClientConfig.RollEffect() || !Main.rand.NextBool(2)) {
+			if (Visibility(middle) * fade < Solid) {
 				return;
 			}
-			Vector2 stack = middle + heading * 22f + new Vector2(heading.Y, -heading.X) * Math.Sign(heading.X == 0f ? 1f : heading.X) * 28f;
-			if (SafeSpawn.TryNewDust(stack - new Vector2(6f), 12, 12, DustID.CursedTorch, out Dust d)) {
-				d.noGravity = true;
-				d.velocity = -Projectile.velocity * 0.1f + new Vector2(0f, -1f);
-				d.scale = 1.4f;
+			Vector2 up = new Vector2(heading.Y, -heading.X) * (heading.X < 0f ? -1f : 1f);      // away from its wheels
+			Vector2 chimney = middle + heading * ChimneyX + up * ChimneyY;
+			if (age % 2 == 0) {
+				GhostFire.Soot(GhostFire.Plane.Train, chimney, up * Main.rand.NextFloat(0.8f, 1.8f) - Projectile.velocity * 0.04f + Main.rand.NextVector2Circular(0.4f, 0.4f), Main.rand.Next(30, 44));
+			}
+			GhostFire.Wisp(GhostFire.Plane.Train, chimney, up * Main.rand.NextFloat(1f, 2.4f) + Projectile.velocity * 0.10f, Main.rand.Next(16, 26));
+			int one = Main.rand.Next(Cars + 1);                      // off the wheels of one of them
+			Segment(one, out Vector2 where, out Vector2 way);
+			if (Visibility(where) * fade >= Solid) {
+				Vector2 down = new Vector2(way.Y, -way.X) * (way.X < 0f ? 1f : -1f);
+				Vector2 wheel = where + way * Main.rand.NextFloat(-34f, 34f) + down * 18f;
+				GhostFire.Wisp(GhostFire.Plane.Train, wheel, -Projectile.velocity * 0.05f, Main.rand.Next(14, 24));
+				if (Main.rand.NextBool(3)) {
+					GhostFire.Spark(GhostFire.Plane.Train, wheel, -way * Main.rand.NextFloat(1f, 5f) + down * Main.rand.NextFloat(0f, 2f), Main.rand.Next(10, 20));
+				}
 			}
 		}
 
@@ -317,42 +341,47 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 			if (!started) {
 				return false;
 			}
-			Texture2D engine = TextureAssets.Projectile[Type].Value;
+			SpriteBatch sb = Main.spriteBatch;
+			GhostFire.DrawTrains(sb);
 			float fade = Fade;
+			int wheels = age / WheelTicks % G.Phases;
 			for (int k = Cars; k >= 0; k--) {
 				Segment(k, out Vector2 middle, out Vector2 heading);
 				float vis = Visibility(middle) * fade;
 				if (vis <= 0.02f) {
 					continue;
 				}
-				int cell = k == 0 ? R.EngineCell : R.CarCell;
-				Texture2D sheet = k == 0 ? engine : car?.IsLoaded == true ? car.Value : null;
-				Texture2D lit = k == 0 ? (engineGlow?.IsLoaded == true ? engineGlow.Value : null) : (carGlow?.IsLoaded == true ? carGlow.Value : null);
-				int frame = HeadingFrame(heading, out bool flip);
-				Rectangle source = new(0, frame * (cell + 2), cell, cell);
 				Vector2 at = middle - Main.screenPosition;
-				at = new Vector2(MathF.Round(at.X), MathF.Round(at.Y));
-				Vector2 origin = new(cell * 0.5f);
-				SpriteEffects effects = flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-				if (sheet != null && source.Bottom <= sheet.Height) {
-					Main.EntitySpriteDraw(sheet, at, source, Color.White * (Opacity * vis), 0f, origin, 1f, effects);
+				if (at.X < -100f || at.Y < -100f || at.X > Main.screenWidth + 100f || at.Y > Main.screenHeight + 100f) {
+					continue;
 				}
-				if (lit != null && source.Bottom <= lit.Height) {
-					Main.EntitySpriteDraw(lit, at, source, Color.White * vis, 0f, origin, 1f, effects);
+				at = new Vector2(MathF.Round(at.X), MathF.Round(at.Y));
+				int frame = HeadingFrame(heading, out bool flip);
+				Color body = Color.White * (Opacity * vis), lit = Color.White * vis;
+				if (k == 0) {
+					frame += wheels * G.Headings;
+					DepthLayers.DrawParts(sb, engineSheet, G.EngineAt, G.EngineParts, frame, at, 0, body, flip, whole: true);
+					DepthLayers.DrawParts(sb, engineGlow, G.EngineGlowAt, G.EngineGlowParts, frame, at, 0, lit, flip, whole: true);
+				}
+				else {
+					int kind = Math.Min((int)Consist[(k - 1) % Consist.Length], G.CarKinds - 1);
+					frame += (kind * G.CarPhases + (age / CarTicks + k) % G.CarPhases) * G.Headings;
+					DepthLayers.DrawParts(sb, carSheet, G.CarAt, G.CarParts, frame, at, 0, body, flip, whole: true);
+					DepthLayers.DrawParts(sb, carGlow, G.CarGlowAt, G.CarGlowParts, frame, at, 0, lit, flip, whole: true);
 				}
 			}
 			return false;
 		}
 
-		/// <summary>The pre-drawn heading for a direction (frames run from straight up to straight down, facing right, 22.5
-		/// degrees apart); a leftward direction uses its mirror image, flipped (so the train never rides upside down).</summary>
+		/// <summary>The drawn heading for a direction (they run from straight up to straight down, facing right, 3.75 degrees apart); a leftward direction uses its mirror
+		/// image, flipped (so the train never rides upside down).</summary>
 		public static int HeadingFrame(Vector2 heading, out bool flip) {
 			float a = MathHelper.ToDegrees(MathF.Atan2(heading.Y, heading.X));
 			flip = a > 90.5f || a < -90.5f;
 			if (flip) {
 				a = a > 0f ? 180f - a : -180f - a;
 			}
-			return Math.Clamp((int)MathF.Round((a + 90f) / 22.5f), 0, R.Headings - 1);
+			return Math.Clamp((int)MathF.Round((a + 90f) * (G.Headings - 1) / 180f), 0, G.Headings - 1);
 		}
 	}
 }

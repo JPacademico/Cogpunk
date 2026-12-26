@@ -31,8 +31,13 @@ namespace Cogpunk.Core.Systems
 				return;
 			}
 			ticksLeft = Math.Max(ticksLeft, Math.Min(ticks, 300));
-			if (Main.curMusic >= 0 && Main.curMusic < Main.musicFade.Length) {
-				Main.musicFade[Main.curMusic] = Math.Min(Main.musicFade[Main.curMusic], 0.25f);
+			DipMusic(0.25f);
+		}
+
+		/// <summary>The music alone drops to <paramref name="to"/> of its volume; vanilla brings it back up by itself (clients).</summary>
+		public static void DipMusic(float to) {
+			if (!Main.dedServ && Main.curMusic >= 0 && Main.curMusic < Main.musicFade.Length) {
+				Main.musicFade[Main.curMusic] = Math.Min(Main.musicFade[Main.curMusic], Math.Clamp(to, 0f, 1f));
 			}
 		}
 

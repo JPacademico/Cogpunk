@@ -11,8 +11,7 @@ namespace Cogpunk.Content.Coghaven.Tiles
 	/// shade darker, its gear rack inlaid with jade teeth, so the hardened shell reads apart from the breakable core
 	/// round it.
 	/// <para>Unbreakable, as the Fundamental Ruins' arena (<see
-	/// cref="Secrets.Ruins.Tiles.FundamentalArenaBrickTile"/>): no pickaxe, no explosion, no actuator (vanilla's
-	/// actuators ask <c>WorldGen.CanKillTile</c>, decompiled <c>Wiring.DeActive</c>), no slope or hammer, nothing
+	/// cref="Secrets.Ruins.Tiles.FundamentalArenaBrickTile"/>): no pickaxe, no explosion, no actuator (<c>ActuatorGuard</c>), no slope or hammer, nothing
 	/// placed over it, and world generation can't clear it; it drops nothing (no item). It merges with Bronze
 	/// Gearwork both ways so the core and the shell meet as one clump.</para>
 	/// </summary>

@@ -1,7 +1,8 @@
 using Cogpunk.Content.Bosses.Bezorro;
 using Cogpunk.Content.Bosses.CursedConductor;
-using Cogpunk.Content.Bosses.TarTyrant;
+using Cogpunk.Content.Junkyard;
 using Cogpunk.Core.Safety;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -10,7 +11,7 @@ namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
 	/// The secret puzzle's five Fundamental Stones. Every stone is a style of <see cref="FundamentalStoneTile"/>
-	/// with its own sigil and its own words in the Ghedalari script.
+	/// with its own sigil and its own verse of a poem in the Ghedalari script (<see cref="GhedalariScript.Verses"/>).
 	/// <para>The guardians' kills are world flags (saved by name, sent with the world data when the boss dies), so
 	/// every client opens the same stones at once and for good.</para>
 	/// <para>World generation only; every tile bounds-checked; a spot that isn't clear is refused, never forced (a
@@ -20,23 +21,24 @@ namespace Cogpunk.Content.Secrets
 	public static class FundamentalStones
 	{
 		public const int Count = 5;
-		public const int TarPit = 0, Westworld = 1, Ruins = 2;
+		/// <summary>The stones, by their sigils' places in the sheet. The fleur's stood on the tar pit's floor until 0.78.0 (user: "Remove the stone on the botton of the
+		/// tar pit, i will build another place for it on the future"); it and the cross's have no place yet.</summary>
+		public const int Fleur = 0, Westworld = 1, Ruins = 2, Cross = 3;
 		/// <summary>The fifth stone (the wave's sigil), in the Hidden Grotto under the right beach (0.28.0).</summary>
 		public const int Grotto = 4;
 
 		/// <summary>True once stone <paramref name="style"/>'s guardian (its area's boss) has been killed in this world: the
-		/// Tar Tyrant for the tar pit's, the Cursed Conductor for Westworld's, Bezorro for the ruins' (0.44.0, his touch wakes
-		/// him), Duke Fishron for the Hidden Grotto's (0.28.0, user: "For this fundamental stone shield disable the player has
-		/// to first defeat duke fishroom"); the fourth stone has no guardian yet.</summary>
+		/// Cursed Conductor for Westworld's, Bezorro for the ruins' (0.44.0, his touch wakes him), Duke Fishron for the
+		/// Hidden Grotto's (0.28.0, user: "For this fundamental stone shield disable the player has to first defeat duke
+		/// fishroom"). The fleur's and the cross's get theirs with their places.</summary>
 		public static bool GuardianDefeated(int style) => style switch {
-			TarPit => TarTyrantSystem.Downed,
 			Westworld => CursedConductorSystem.Downed,
 			Ruins => BezorroSystem.Downed,
 			Grotto => NPC.downedFishron,
-			_ => false,                                         // the fourth stone: to come
+			_ => false,
 		};
 
-		/// <summary>The stone wears its shield and can't be read yet.</summary>
+		/// <summary>The stone wears its shield: it can't be read or woken yet.</summary>
 		public static bool Sealed(int style) => !GuardianDefeated(style);
 
 		/// <summary>World generation: stone <paramref name="style"/> with its left column at <paramref name="left"/>, standing on
@@ -69,6 +71,25 @@ namespace Cogpunk.Content.Secrets
 				}
 			}
 			return true;
+		}
+
+		/// <summary>Server or singleplayer, once a world is loaded: a world made before 0.78.0 still has the fleur's stone on its tar pit's floor. Its tiles go; the tar they
+		/// stood in stays (<c>ClearTile</c> leaves liquid and walls). True when there was one.</summary>
+		internal static bool RemoveFromTarPit() {
+			Rectangle pool = JunkyardSystem.PoolArea;
+			if (pool.Width <= 0 || pool.Height <= 0) {
+				return false;
+			}
+			int type = ModContent.TileType<FundamentalStoneTile>(), gone = 0;
+			for (int x = pool.Left - 4; x < pool.Right + 4; x++) {
+				for (int y = pool.Top - 4; y < pool.Bottom + 4; y++) {
+					if (TileSafety.TryGetTile(x, y, out Tile tile, TileSafety.EditMargin) && tile.HasTile && tile.TileType == type && tile.TileFrameX / FundamentalStoneTile.StyleWidth == Fleur) {
+						tile.ClearTile();
+						gone++;
+					}
+				}
+			}
+			return gone > 0;
 		}
 	}
 }

@@ -1,5 +1,6 @@
 using Cogpunk.Content.Coghaven.NPCs;
 using Cogpunk.Content.Elites;
+using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -26,8 +27,7 @@ namespace Cogpunk.Content.Secrets.Wanted
 	/// </summary>
 	public class EmperorScorpion : Cogscorpion
 	{
-		private static int trackedIndex = -1;
-		private static uint trackedSeen;
+		private static Sighting<EmperorScorpion> sighting;
 		private static Asset<Texture2D> emperorFar, emperorNear, emperorGlow;
 		private static readonly string[] EmperorGores = { "EmperorScorpion_GoreTail", "EmperorScorpion_GoreClaw", "EmperorScorpion_GoreBody" };
 		private bool crowned;                                              // the server's own: made Infernal
@@ -53,19 +53,17 @@ namespace Cogpunk.Content.Secrets.Wanted
 		}
 
 		public override void Unload() {
-			trackedIndex = -1;
+			sighting.Forget();
 			emperorFar = emperorNear = emperorGlow = null;
 		}
 
-		/// <summary>It is about: updated this tick or the last (no search: the spawn rule asks this often).</summary>
-		public static bool Alive => trackedIndex >= 0 && trackedIndex < Main.maxNPCs && Main.GameUpdateCount - trackedSeen <= 2
-			&& Main.npc[trackedIndex].active && Main.npc[trackedIndex].ModNPC is EmperorScorpion;
+		/// <summary>It is about (no search: the spawn rule asks this often).</summary>
+		public static bool Alive => sighting.Any;
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => WantedPosterSystem.EmperorScorpion.TargetSpawnChance(spawnInfo, Alive);
 
 		protected override void UpdateState() {
-			trackedIndex = NPC.whoAmI;
-			trackedSeen = Main.GameUpdateCount;
+			sighting.Note(NPC);
 			if (IsAuthority && !crowned) {
 				crowned = true;
 				EliteNPC.TryMakeInfernal(NPC);

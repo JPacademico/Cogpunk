@@ -1,0 +1,132 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.DisposalFacility;
+using Cogpunk.Content.DisposalFacility.NPCs;
+using Cogpunk.Content.DisposalFacility.Sludge;
+using Cogpunk.Content.Research;
+using Cogpunk.Content.Research.Items;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.GameContent.ItemDropRules;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace CogTest
+{
+	/// <summary>0.79.0: the Blob, by itself in the facility: what it is, where it comes, how it gets at somebody, where it draws itself together, what being in it takes and gives, its end.</summary>
+	public static class BlobTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+		static Player P => Main.player[0]; static Player Q => Main.player[1];
+		static NPC b; static Blob s;
+		static Vector2 Spot(float column, float row) => new(FacilitySystem.X((int)column) * 16f + 8f, (FacilitySystem.Area.Y + row) * 16f);
+		static void Put(Player p, Vector2 bottom, Vector2 speed = default) { p.Bottom = bottom; p.velocity = speed; p.oldPosition = p.position; p.fallStart = (int)(p.position.Y / 16f); }
+		static T Get<T>(object o, string f) => (T)o.GetType().GetField(f, Any).GetValue(o);
+		static void Set(object o, string f, object v) => o.GetType().GetField(f, Any).SetValue(o, v);
+		static object Call(object o, string m, params object[] a) => o.GetType().GetMethod(m, Any).Invoke(o, a);
+		static void To(Blob.Phase phase) => typeof(Cogpunk.Core.Templates.StateMachineNPC).GetMethod("ChangeState", Any).Invoke(s, new object[] { (int)phase });
+		static bool Hold(int who) => (bool)typeof(Blob).GetMethod("TryHold", Any).Invoke(null, new object[] { b.whoAmI, who });
+		static BlobVictim V(Player p) => p.GetModPlayer<BlobVictim>();
+		static void Make(Vector2 at) { Driver.ClearAll(); b = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, ModContent.NPCType<Blob>())]; s = (Blob)b.ModNPC; b.target = 0; }
+		static void Free(Player p) { BlobVictim v = V(p); if (v.Held) Call(v, "Forget"); Set(v, "safe", 0); Set(v, "asked", 0); p.immune = false; p.immuneTime = 0; p.ClearBuff(ModContent.BuffType<CorrosiveStain>()); }
+		/// <summary>What a client does for its own player at the end of a tick: is it touching it, and what it eats of them (the server's own copy of them has hung them up already).</summary>
+		public static bool Own(Player p, Blob s) {
+			bool took = false; SalamancerMoves.As(p.whoAmI, () => { BlobVictim v = p.GetModPlayer<BlobVictim>(); Rectangle body = p.Hitbox; body.Inflate(-5, -6); if (s.NPC.active && (bool)typeof(Blob).GetProperty("Hungry", Any).GetValue(s) && v.CanBeTaken && !(p.immune && p.immuneTime > 0) && s.Meets(body, out _)) took = (bool)typeof(Blob).GetMethod("TryHold", Any).Invoke(null, new object[] { s.NPC.whoAmI, p.whoAmI });
+				if (v.Held) { typeof(BlobVictim).GetMethod("Eaten", Any).Invoke(v, null); } });
+			return took;
+		}
+		/// <summary>... and when it has let go of them: the throw is their own client's.</summary>
+		public static void Thrown(Player p) => SalamancerMoves.As(p.whoAmI, () => { BlobVictim v = p.GetModPlayer<BlobVictim>(); typeof(BlobVictim).GetProperty("Held").SetValue(v, true); typeof(BlobVictim).GetMethod("LetGo", Any).Invoke(v, null); });
+		static readonly FieldInfo fly = typeof(Recorder).GetField("fly", BindingFlags.NonPublic | BindingFlags.Static);
+
+		public static IEnumerator Run(Action<string> say) {
+			NPC.downedPlantBoss = true; Driver.Two = false; Driver.Mortal = true; int inn = FacilitySystem.Inwards, k; var said = new List<string>(); Vector2 hall = Spot(60, 19);
+			// ---- what it is, where it comes from ----
+			Make(hall); say($"-- Blob: {b.lifeMax} life, {b.defense} defense, {b.damage} by touch in Expert, box {b.width} x {b.height}, a grab {Blob.HoldTicks} ticks; mini boss {CogpunkSets.IsBossOrMiniboss(b)}, elite {Cogpunk.Content.Elites.EliteNPC.IsElite(b)}, coins {b.value}");
+			float Chance(Vector2 at, bool wet = false) { Driver.ClearAll(); return s.SpawnChance(new NPCSpawnInfo { Player = P, SpawnTileX = (int)(at.X / 16f), SpawnTileY = (int)(at.Y / 16f), Water = wet }); }
+			ModNPC z = ModContent.GetInstance<IrradiatedZombie>(), br = ModContent.GetInstance<RoubaBrisa>(); NPCSpawnInfo here = new() { Player = P, SpawnTileX = (int)(hall.X / 16f), SpawnTileY = (int)(hall.Y / 16f) }; float room = Chance(hall), all = room + z.SpawnChance(here) + br.SpawnChance(here); NPC.downedPlantBoss = false; float early = Chance(hall); NPC.downedPlantBoss = true; float inHall = Chance(Spot(60, 96)), outside = Chance(new Vector2(Main.spawnTileX * 16f, Main.spawnTileY * 16f)); Make(hall); float second = s.SpawnChance(here);
+			say($"   comes: weight {room} in a room, 1 spawn in {all / room:0}; before Plantera {early}, in the containment hall {inHall}, outside {outside}, while one is there {second}");
+			var drops = new SortedDictionary<string, int>(); foreach (DropRateInfo d in Rates()) drops[Lang.GetItemNameValue(d.itemId) + $" {d.stackMin}-{d.stackMax} ({d.dropRate * 100:0}%)"] = 1; say("   leaves: " + string.Join(", ", drops.Keys));
+			// ---- at somebody who stands, walks, runs, on a catwalk ----
+			foreach ((string how, float mine, float theirs, float row, float speed) in new[] { ("stands on the same floor", 46f, 66f, 19f, 0f), ("walks up and down", 46f, 66f, 19f, 3f), ("stands on the catwalk over it", 50f, 62f, 12f, 0f), ("stands in the room below", 60f, 80f, 38f, 0f) }) {
+				Make(Spot(mine, 19)); Vector2 stand = Spot(theirs, row); int took = 0, first = -1, rock = 0, melts = 0, leaps = 0, creeps = 0; float fastest = 0, x = 0; int way = 1; Blob.Phase last = s.CurrentPhase; var where = new HashSet<string>();
+				for (k = 0; k < 60 * 40; k++) {
+					if (speed > 0) { x += way * speed; if (Math.Abs(x) > 150) way = -way; } if (!V(P).Held) Put(P, stand + new Vector2(x, 0f), new Vector2(way * speed, 0f)); P.immune = false; yield return null; Set(V(P), "safe", 0); if (Own(P, s)) { took++; if (first < 0) first = k; for (int n = 0; n < 40; n++) { yield return null; } b.ai[2] = 0f; To(Blob.Phase.Creep); Free(P); Make(Spot(mine, 19)); last = s.CurrentPhase; if (took >= 6) break; continue; }
+					if (s.CurrentPhase != last) { if (s.CurrentPhase == Blob.Phase.Melt) melts++; if (s.CurrentPhase == Blob.Phase.Wind) leaps++; last = s.CurrentPhase; } if (s.CurrentPhase == Blob.Phase.Creep) { creeps++; fastest = Math.Max(fastest, Math.Abs(b.velocity.X)); }
+					if (!b.noTileCollide && Collision.SolidCollision(b.position, b.width, b.height)) rock++; if (FacilitySystem.InHall(b.Center)) where.Add("THE HALL"); if (!FacilitySystem.Within(b.Center)) where.Add("OUT OF THE ROOMS");
+				}
+				said.Add($"somebody who {how}: has them {took} times in {k / 60f:0} s, first after {first / 60f:0.0} s; {leaps} leaps, {melts} melts, creeps {fastest:0.0} px a tick at most, in a block {rock} ticks{(where.Count > 0 ? ", went to " + string.Join(" and ", where) : "")}");
+			}
+			say("   hunts: " + string.Join(";\n      ", said)); said.Clear();
+			// ---- where it draws itself together ----
+			foreach ((string how, float speed, float turn) in new[] { ("stands", 0f, 0f), ("walks (3 px a tick)", 3f, 0f), ("runs (7)", 7f, 0f), ("flies (9)", 9f, 0f), ("runs and turns round as it forms", 7f, 1f) }) {
+				var miss = new List<float>(); int took = 0, tries = 0, back = 0, warn = 0;
+				for (int n = 0; n < 24; n++) {
+					bool air = how.StartsWith("flies"); float row = air ? 15f : 19f; int way = n % 2 == 0 ? 1 : -1; float from = way * inn > 0 ? 44f : 80f; Make(Spot(from + (way * inn > 0 ? -4 : 4), 19)); Vector2 at = Spot(from, row); Free(P); float x = 0; Set(s, "nextLeap", 9999); Set(s, "nextMelt", 9999); int go = way; bool formed = false; Vector2 old = b.Center; int whole = -1;
+					for (k = 0; k < 130; k++) {
+						if (turn > 0 && s.CurrentPhase == Blob.Phase.Form && b.ai[1] == 4f) go = -go; x += go * speed; Vector2 now = at + new Vector2(x, 0f); if (!Collision.SolidCollision(now - new Vector2(10f, 42f), 20, 41)) { } else x -= go * speed; if (!V(P).Held) Put(P, at + new Vector2(x, 0f), new Vector2(go * speed, 0f)); if (k == 26) To(Blob.Phase.Melt); P.immune = false;
+						yield return null; if (s.CurrentPhase == Blob.Phase.Form) formed = true; if (formed && whole < 0 && s.CurrentPhase is Blob.Phase.Creep or Blob.Phase.Leap) { whole = k; miss.Add(Math.Abs(P.Center.X - b.Center.X)); if (Vector2.Distance(get(s), b.Bottom) < 8f) back++; }
+						if (Own(P, s)) { took++; break; } if (whole >= 0 && k > whole + 3) break;
+					}
+					tries++; if (whole >= 0) warn = whole - 26; if (V(P).Held) { b.ai[2] = 0; To(Blob.Phase.Creep); Free(P); }
+				}
+				said.Add($"somebody who {how}: {(miss.Count == 0 ? "never whole" : $"{miss.Average():0} px from them on average when it is whole ({miss.Max():0} at most)")}, {warn} ticks after it began to melt; has them at once {took} times in {tries}; stayed where it was {back} times");
+			}
+			say("   melts: " + string.Join(";\n      ", said)); said.Clear();
+			// ---- a minute after somebody it can't take, who runs and jumps up and down the gallery ----
+			{ Make(Spot(44, 19)); var seen = new SortedDictionary<string, int>(); var turns = new List<int>(); int rock = 0, lastMelt = 0, way = 1; double dist = 0; float x = 0, lift = 0, up = 0; var bad = new HashSet<string>(); Blob.Phase last = s.CurrentPhase; float most = 0;
+				for (k = 0; k < 3600; k++) { x += way * 6f; if (Math.Abs(x) > 260) way = -way; if (lift <= 0 && k % 97 == 0) up = 8f; lift = Math.Max(0, lift + up); up = lift > 0 ? up - 0.4f : 0; Put(P, Spot(62, 19) + new Vector2(x, -lift), new Vector2(way * 6f, -up)); Set(V(P), "safe", 100); yield return null; string p = s.CurrentPhase.ToString(); if (s.CurrentPhase != last) { seen[p] = seen.GetValueOrDefault(p) + 1; if (s.CurrentPhase == Blob.Phase.Melt) { turns.Add(k - lastMelt); lastMelt = k; } last = s.CurrentPhase; } dist += Vector2.Distance(b.Center, P.Center); most = Math.Max(most, b.velocity.Length()); if (!b.noTileCollide && Collision.SolidCollision(b.position, b.width, b.height)) rock++; if (!FacilitySystem.Within(b.Center)) bad.Add("out of the rooms"); }
+				said.Add($"a minute after somebody who runs up and down: {string.Join(", ", seen.Select(q => $"{q.Key} {q.Value}"))}; a melt every {turns.Skip(1).DefaultIfEmpty(0).Average() / 60f:0.0} s; {dist / 3600 / 16:0} tiles from them on average, {most:0.0} px a tick at most, in a block {rock} ticks {string.Join(" ", bad)}"); }
+			say("   " + string.Join("; ", said)); said.Clear();
+			// ---- in it ----
+			foreach ((string how, int armor, bool slow, int hit, bool friend) in new[] { ("does nothing", 0, false, 0, false), ("does nothing, 90 armor", 90, false, 0, false), ("while time is slow", 0, true, 0, false), ("strikes back (100 every 14 ticks before armor)", 0, false, 100, false), ("waits for a friend (the same blows)", 0, false, 100, true) }) {
+				Driver.Two = friend; yield return null; Make(Spot(60, 19)); for (k = 0; k < 20; k++) { Put(P, Spot(80, 19)); yield return null; } Free(P); P.statDefense = Player.DefenseStat.Default + armor; Put(P, b.Center + new Vector2(20f, 0f)); P.statLife = 380; if (friend) Put(Q, Spot(74, 19)); b.life = b.lifeMax; bool ok = Hold(0); int t = 0, eaten = 0, was = 380, out0 = -1, real = 0; float worst = 0; int took = 0, blows = 0; int life0 = b.life; Vector2 threw = default; int soft = 0, holdSeen = 0, moved = 0; int stains = 0;
+				for (k = 0; k < 900 && out0 < 0; k++) {
+					if (slow && Main.GameUpdateCount % 30 == 0) SlowMotion.ForceZone(b.Center, new Vector2(2400f), 60); if (friend) Put(Q, Spot(74, 19)); P.controlRight = true; bool had = V(P).Held; float tick0 = b.ai[1]; yield return null; if (b.ai[1] != tick0 || !slow) { if (V(P).Held) { t++; int inside = Get<int>(V(P), "inside"); if (inside > 14) { worst = Math.Max(worst, Vector2.Distance(P.Center, s.Seat)); } SalamancerMoves.As(0, () => { Call(V(P), "Eaten"); CorrosiveStainPlayer st = P.GetModPlayer<CorrosiveStainPlayer>(); }); } }
+					real++; if (P.statLife < was) { eaten += was - P.statLife; } was = P.statLife; if (V(P).Held) { holdSeen++; if (!b.dontTakeDamage) soft++; if (hit > 0 && holdSeen % 14 == 0) { int before = b.life; NPC.HitModifiers m = b.GetIncomingStrikeModifiers(DamageClass.Generic, 1); Projectile shot = new Projectile(); shot.SetDefaults(ProjectileID.Bullet); shot.owner = friend ? 1 : 0; s.ModifyHitByProjectile(shot, ref m); b.StrikeNPC(m.ToHitInfo(hit * 3, false, 0f)); took += before - b.life; blows++; } }
+					if (had && !V(P).Held) { out0 = k; Thrown(P); threw = P.velocity; }
+				}
+				int stain = eaten / Blob.Digest * Blob.DigestEvery / CorrosiveStain.Every * CorrosiveStain.Bite;      // by their own ticks: a slow motion holds the stain back too
+				said.Add($"somebody who {how}: taken {ok}, in it {holdSeen} ticks ({real} real), {eaten} life eaten and {stain} of the stain's own to come = {eaten + stain}; never more than {worst:0} px from its middle; it could be hurt in {soft} of them{(blows > 0 ? $"; {blows} blows took {took} of it, {took / Math.Max(1, blows)} each" : "")}; thrown out at {threw.X:0.0}, {threw.Y:0.0}; can be taken again now {V(P).CanBeTaken}");
+			}
+			say("   in it: " + string.Join(";\n      ", said)); said.Clear(); P.statDefense = Player.DefenseStat.Default; Driver.Two = true; yield return null;
+			// ---- a blow from outside and one from inside, a second player at it while it is full, who it can't take ----
+			Make(Spot(60, 19)); for (k = 0; k < 10; k++) { Put(P, Spot(80, 19)); Put(Q, Spot(84, 19)); yield return null; } Free(P); Free(Q); Put(P, b.Center); Hold(0); yield return null; int Strike(int owner) { NPC.HitModifiers m = b.GetIncomingStrikeModifiers(DamageClass.Generic, 1); Projectile shot = new Projectile(); shot.SetDefaults(ProjectileID.Bullet); shot.owner = owner; s.ModifyHitByProjectile(shot, ref m); return m.ToHitInfo(400, false, 0f).Damage; } int cd = 0; said.Add($"400 from inside takes {Strike(0)}, from outside {Strike(1)}"); Put(Q, b.Center + new Vector2(30f, 0f)); Rectangle nb = default; MultipliableFloat dm = MultipliableFloat.One; int slot = 0; s.ModifyCollisionData(Q.Hitbox, ref slot, ref dm, ref nb); said.Add($"full, it hurts a second player {s.CanHitPlayer(Q, ref cd)} (touching {nb.Intersects(Q.Hitbox)}), whoever is in it {s.CanHitPlayer(P, ref cd)}, takes the second {Hold(1)}"); b.ai[2] = 0; To(Blob.Phase.Creep); Free(P); Free(Q);
+			yield return null; Set(V(P), "safe", 100); bool spared = s.CanHitPlayer(P, ref cd), hungry = s.CanHitPlayer(Q, ref cd); said.Add($"empty, it hurts whoever it has just let go of {spared}, anybody else (whom it takes) {hungry}"); Set(V(P), "safe", 0); Put(P, b.Center + new Vector2(600f, 0f)); said.Add($"a client too far off says it touches it: {Hold(0)}"); Put(P, b.Center); foreach (Blob.Phase ph in new[] { Blob.Phase.Melt, Blob.Phase.Flow, Blob.Phase.Form, Blob.Phase.Spit, Blob.Phase.Dying }) { To(ph); said.Add($"while in {ph}: {Hold(0)}"); } To(Blob.Phase.Creep); P.dead = true; said.Add($"dead: {Hold(0)}"); P.dead = false; say("   rules: " + string.Join("; ", said)); said.Clear();
+			// ---- what is sent is what is read ----
+			using (MemoryStream m = new()) { using BinaryWriter w = new(m); s.SendExtraAI(w); w.Flush(); long sent = m.Length; m.Position = 0; using BinaryReader r = new(m); s.ReceiveExtraAI(r); said.Add($"ExtraAI {sent} bytes written, {m.Position} read"); }
+			// ---- its end: with somebody in it ----
+			Make(Spot(60, 19)); for (k = 0; k < 10; k++) { Put(P, Spot(80, 19)); Put(Q, Spot(84, 19)); yield return null; } Free(P); Put(P, b.Center); Hold(0); for (k = 0; k < 40; k++) yield return null; bool inIt = V(P).Held; b.lastInteraction = 0; b.playerInteraction[0] = true; b.life = 30; b.StrikeNPC(b.CalculateHitInfo(900, 1)); string ph1 = s.CurrentPhase.ToString(); yield return null; bool freed = !V(P).Held; bool aliveThen = b.active; int items0 = Main.item.Count(i => i.active); int gone = -1; for (k = 0; k < 200 && gone < 0; k++) { Put(P, Spot(90, 19)); yield return null; if (!b.active) gone = k; } said.Add($"killed with somebody in it ({inIt}): {ph1}, they are out {freed}, dead for good after {gone} ticks, leaves {string.Join(", ", Main.item.Where(i => i.active).Select(i => i.stack + " " + i.Name))}"); say("   " + string.Join("; ", said)); Driver.Two = false; Driver.ClearAll();
+		}
+		static Vector2 get(Blob s) => Get<Vector2>(s, "left");
+		static List<DropRateInfo> Rates() { var info = new List<DropRateInfo>(); var chain = new DropRateInfoChainFeed(1f); foreach (IItemDropRule rule in Main.ItemDropsDB.GetRulesForNPCID(ModContent.NPCType<Blob>(), false)) rule.ReportDroprates(info, chain); return info; }
+	}
+
+	/// <summary>0.80.0: the Magic Conch the Jogger node gives: where it takes whom, from all over a world with a Junkyard, and how it is given.</summary>
+	public static class ConchTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+		static Player P => Main.player[0];
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Driver.ClearAll(); for (int k = 0; k < 10; k++) yield return null; int type = ItemID.MagicConch; Vector2 home = P.position; bool junk = Cogpunk.Content.Junkyard.JunkyardSystem.Exists; say($"-- the Magic Conch: a world {Main.maxTilesX} wide, the Junkyard is there {junk} (vanilla would go to the coast on the other half)");
+			foreach (float share in new[] { 0.03f, 0.30f, 0.49f, 0.51f, 0.75f, 0.985f }) {
+				P.position = new Vector2(Main.maxTilesX * 16f * share, home.Y); P.velocity = Vector2.Zero; P.MagicConch(); Point t = P.Bottom.ToTileCoordinates(); bool rock = Collision.SolidCollision(P.position, P.width, P.height), wet = Collision.WetCollision(P.position, P.width, P.height); Vector2 there = P.Bottom; for (int k = 0; k < 60; k++) yield return null;
+				say($"   blown {share * 100f:0}% of the way across: tile {t.X}, {t.Y}: the ocean {WorldGen.oceanDepths(t.X, t.Y)}, in a block {rock}, in water {wet}; a second later {Vector2.Distance(P.Bottom, there):0} px from there, standing {P.velocity.Y == 0f}; water {Water(t)} tiles off");
+			}
+			// the node: a character who had it before, one from 0.79.0 who was given our own conch, one whose bags are full
+			ResearchPlayer rp = P.GetModPlayer<ResearchPlayer>(); MethodInfo give = typeof(ResearchPlayer).GetMethod("GiveRewards", Any); int Has() => P.inventory.Count(i => i != null && i.type == type); void Clear() { for (int k = 0; k < P.inventory.Length; k++) P.inventory[k] = new Item(); }
+			void Give() => ParryTest.On(NetmodeID.SinglePlayer, 0, () => { Main.showItemText = false; try { give.Invoke(rp, null); } catch (TargetInvocationException e) { say("   (" + e.InnerException.GetType().Name + " " + e.InnerException.StackTrace.Split('\n')[0].Trim() + ")"); } }); TagCompound Old(params string[] had) => new() { ["Unlocked"] = new List<string> { "TheBasics", "Jogger" }, ["Rewarded"] = new List<string>(had), ["DistinctCoastVisits"] = true, ["Edges"] = (byte)3 };
+			Clear(); rp.Initialize(); Give(); int none = Has(); rp.LoadData(Old()); Give(); int first = Has(); Give(); int again = Has(); TagCompound saved = new(); rp.SaveData(saved); Clear(); rp.Initialize(); rp.LoadData(saved); Give(); int later = Has(); Clear(); rp.Initialize(); rp.LoadData(Old("Jogger")); Give(); int from79 = Has();
+			rp.Initialize(); rp.LoadData(Old()); for (int k = 0; k < P.inventory.Length; k++) { P.inventory[k] = new Item(ItemID.Wood) { stack = 9999 }; } Give(); int full = Has(), ground = Main.item.Count(i => i.active && i.type == type); P.inventory[12] = new Item(); Give(); int room = Has(); ResearchNode node = ResearchNodes.Get(ResearchNodes.Jogger);
+			say($"   the node: without it {none}; an older character who has it gets {first}, asked again {again}, saved and loaded {later}; one who was given the Calling Conch {from79}; bags full {full} (on the ground {ground}), then with a free slot {room}; its icon the conch {node.IconItem == type}; its text: {node.Description.Value}; refused where the mirror is {Cogpunk.Content.Bosses.Bezorro.BezorroArenaItems.IsWayOut(type)}"); Clear(); rp.Initialize(); P.position = home;
+		}
+		static int Water(Point t) { for (int x = t.X; x < Math.Min(Main.maxTilesX - 41, t.X + 60); x++) for (int y = t.Y - 10; y < t.Y + 40; y++) if (WorldGen.InWorld(x, y) && Main.tile[x, y].LiquidAmount > 100) return x - t.X; return -1; }
+	}
+}

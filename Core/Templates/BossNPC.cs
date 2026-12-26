@@ -414,12 +414,11 @@ namespace Cogpunk.Core.Templates
 			fightPosition[slot] = NPC.Center;
 		}
 
-		/// <summary>True if a living Cogpunk boss updated within the last two ticks within <paramref name="range"/> of
-		/// <paramref name="position"/>.</summary>
+		/// <summary>True if a living Cogpunk boss updated lately (in a slow motion they do so less often: <see cref="Systems.SlowMotion.Lately"/>) within
+		/// <paramref name="range"/> of <paramref name="position"/>.</summary>
 		public static bool IsFightNear(Vector2 position, float range) {
-			uint now = Main.GameUpdateCount;
 			for (int i = 0; i < MaxTrackedFights; i++) {
-				if (fightNpc[i] >= 0 && now - fightTick[i] <= 2 && Vector2.DistanceSquared(fightPosition[i], position) <= range * range) {
+				if (fightNpc[i] >= 0 && Systems.SlowMotion.Lately(fightTick[i], 2) && Vector2.DistanceSquared(fightPosition[i], position) <= range * range) {
 					return true;
 				}
 			}

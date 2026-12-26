@@ -12,8 +12,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 	/// <summary>
 	/// Ancient Brick: the Fundamental Ruins' arena, slate ashlar with verdigris in its joints, an older and harder
 	/// stone than the ruins' brick (it reads as different on purpose).
-	/// <para>Unbreakable: no pickaxe, no explosion, no hammer, no actuator (vanilla's actuators ask
-	/// <c>WorldGen.CanKillTile</c>, decompiled <c>Wiring.DeActive</c>), nothing placed over it, and world generation
+	/// <para>Unbreakable: no pickaxe, no explosion, no hammer, no actuator (<c>ActuatorGuard</c>), nothing placed over it, and world generation
 	/// can't clear it; it drops nothing. Merges with the ruins' other blocks (<see
 	/// cref="RuinBlocks.Merge"/>).</para>
 	/// </summary>

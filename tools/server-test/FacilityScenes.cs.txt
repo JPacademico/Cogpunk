@@ -1,0 +1,288 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.DisposalFacility;
+using Cogpunk.Content.DisposalFacility.Boss;
+using Cogpunk.Content.DisposalFacility.Boss.Projectiles;
+using Cogpunk.Content.DisposalFacility.NPCs;
+using Cogpunk.Content.DisposalFacility.Sludge;
+using Cogpunk.Content.DisposalFacility.Vines;
+using Cogpunk.Core.Safety;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	/// <summary>The Ancient Disposal Facility's scenes for the GIFs (--only facility --record): the real enemies, boss, vines and sludge, in the facility a world
+	/// built, against stand-in players moved by vanilla's own physics; everything written down each tick (trace_facility_*.jsonl) and the place itself
+	/// (region_facility.json, names_facility.json).</summary>
+	public static class FacilityScenes
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static StreamWriter w; static int t; static Player P => Main.player[0]; static Player Q => Main.player[1];
+		static string F(float v) => v.ToString("0.##", C);
+		static void As(int who, Action what) { int me = Main.myPlayer; Main.myPlayer = who; try { what(); } finally { Main.myPlayer = me; } }
+		static Vector2 Spot(int column, int row) => new(FacilitySystem.X(column) * 16f + 8f, (FacilitySystem.Area.Y + row) * 16f);
+		static void Put(Player p, Vector2 bottom, int face) { p.Bottom = bottom; p.velocity = Vector2.Zero; p.oldPosition = p.position; p.fallStart = (int)(p.position.Y / 16f); p.direction = face; }
+		static object Get(object o, string f) => o.GetType().GetField(f, Any).GetValue(o);
+		static object Call(object o, string m, params object[] a) => o.GetType().GetMethod(m, Any).Invoke(o, a);
+		static void Open(string name) { w?.Dispose(); w = new StreamWriter(Path.Combine(Main.SavePath, "trace_facility_" + name + ".jsonl")); t = 0; aim = new Vector2?[2]; shotAt = new int[2]; }
+
+		// ---- the stand-ins' guns -----------------------------------------------------------------------------------------------------------------------------
+
+		static Vector2?[] aim = new Vector2?[2]; static int[] shotAt = new int[2], stun = new int[2];
+		/// <summary>A machine gun's worth of bullets: <paramref name="owner"/> 255 is the server's own, so that they hit enemies here.</summary>
+		static void Shoot(int who, Vector2 at, int damage = 38, int owner = 255) {
+			Player p = Main.player[who]; aim[who] = at; p.direction = at.X >= p.Center.X ? 1 : -1; if (t - shotAt[who] < 7) return; shotAt[who] = t;
+			Vector2 to = Vector2.Normalize(at - p.MountedCenter); int k = Projectile.NewProjectile(null, p.MountedCenter + to * 38f, to.RotatedBy(Main.rand.NextFloat(-0.02f, 0.02f)) * 15f, ProjectileID.BulletHighVelocity, damage, 1f, owner);
+			Main.projectile[k].friendly = true; Main.projectile[k].hostile = false; Main.projectile[k].tileCollide = true; Main.projectile[k].penetrate = Main.projectile[k].maxPenetrate = 1;
+		}
+
+		/// <summary>From inside the Blob: the shot begins in it (vanilla's do, at the player's middle).</summary>
+		static void ShootIn(int who, Vector2 at, int damage) { Player p = Main.player[who]; aim[who] = at; p.direction = at.X >= p.Center.X ? 1 : -1; if (t - shotAt[who] < 7) return; shotAt[who] = t; Vector2 to = Vector2.Normalize(at - p.MountedCenter); int k = Projectile.NewProjectile(null, p.MountedCenter - to * 14f, to * 5f, ProjectileID.BulletHighVelocity, damage, 1f, 255); Main.projectile[k].friendly = true; Main.projectile[k].hostile = false; Main.projectile[k].penetrate = Main.projectile[k].maxPenetrate = 1; }
+
+		static void Write(string note = null) {
+			t++; var s = new StringBuilder(); s.Append("{\"t\":").Append(t); if (note != null) s.Append(",\"note\":\"").Append(note).Append('"'); s.Append(",\"p\":[");
+			for (int who = 0; who < (Driver.Two ? 2 : 1); who++) { Player p = Main.player[who]; if (who > 0) s.Append(','); int stain = p.FindBuffIndex(ModContent.BuffType<CorrosiveStain>()); bool held = RoubaBrisa.Holding(who, out _); bool shooting = aim[who] is Vector2 && t - shotAt[who] < 14;
+				s.Append('[').Append(F(p.position.X + p.width / 2f)).Append(',').Append(F(p.position.Y + p.height)).Append(',').Append(F(p.velocity.X)).Append(',').Append(F(p.velocity.Y)).Append(',').Append(p.direction).Append(',').Append(shooting ? 1 : 0).Append(',').Append(F(aim[who]?.X ?? 0)).Append(',').Append(F(aim[who]?.Y ?? 0)).Append(',').Append(t - shotAt[who]).Append(',').Append(stain < 0 ? 0 : p.buffTime[stain]).Append(',').Append(held ? 1 : 0).Append(',').Append(p.wet ? 1 : 0).Append(',').Append(stun[who] > 0 ? Electrocuted.Ticks - stun[who] + 1 : 0).Append(',').Append(p.GetModPlayer<SalamancerVictim>().InJaws ? 1 : p.GetModPlayer<SalamancerVictim>().Had ? 2 : 0).Append(',').Append(F(MathHelper.ToDegrees(p.fullRotation))).Append(',').Append(Driver.Dead ? 1 : 0).Append(',').Append(p.GetModPlayer<BlobVictim>().Held ? 1 : 0).Append(']'); if (stun[who] > 0) stun[who]--; }
+			s.Append("],\"n\":["); bool first = true;
+			foreach (NPC n in Main.npc) { if (!n.active || n.townNPC || n.ModNPC is not IFacilityNative) continue; if (!first) s.Append(','); first = false;
+				s.Append("{\"i\":").Append(n.whoAmI).Append(",\"k\":\"").Append(n.ModNPC.Name).Append("\",\"x\":").Append(F(n.position.X + n.width / 2f)).Append(",\"y\":").Append(F(n.position.Y + n.height)).Append(",\"h\":").Append(n.height).Append(",\"vx\":").Append(F(n.velocity.X)).Append(",\"vy\":").Append(F(n.velocity.Y)).Append(",\"d\":").Append(n.ModNPC is Salamancer ? n.direction : n.spriteDirection)
+					.Append(",\"a\":[").Append(F(n.ai[0])).Append(',').Append(F(n.ai[1])).Append(',').Append(F(n.ai[2])).Append(',').Append(F(n.ai[3])).Append("],\"l\":").Append(n.life).Append(",\"m\":").Append(n.lifeMax).Append(",\"r\":").Append(F(n.rotation)).Append(",\"f\":");
+				if (n.ModNPC is Salamancer b) Boss(s, b); else if (n.ModNPC is RoubaBrisa c) { s.Append((int)c.GetType().GetMethod("PickFrame", Any).Invoke(c, null)).Append(",\"grip\":").Append((int)c.Holds).Append(",\"wall\":").Append(c.WallFrame).Append(",\"clings\":").Append(c.Clings ? 1 : 0); } else if (n.ModNPC is Blob z) { Vector2 left = (Vector2)Get(z, "left"); s.Append(z.Frame).Append(",\"phase\":\"").Append(z.CurrentPhase).Append("\",\"victim\":").Append(z.Victim).Append(",\"left\":[").Append(F(left.X)).Append(',').Append(F(left.Y)).Append(']'); } else if (n.ModNPC is GridWalkerNPC g) s.Append((int)g.GetType().GetMethod("PickFrame", Any).Invoke(g, null)); else { n.ModNPC.FindFrame(1); s.Append(n.frame.Y); }
+				s.Append('}'); }
+			s.Append("],\"q\":["); first = true;
+			foreach (Projectile q in Main.projectile) { if (!q.active) continue; if (!first) s.Append(','); first = false;
+				s.Append("{\"i\":").Append(q.identity).Append(",\"k\":\"").Append(q.ModProjectile?.Name ?? "Bullet").Append("\",\"x\":").Append(F(q.Center.X)).Append(",\"y\":").Append(F(q.Center.Y)).Append(",\"vx\":").Append(F(q.velocity.X)).Append(",\"vy\":").Append(F(q.velocity.Y)).Append(",\"a\":[").Append(F(q.ai[0])).Append(',').Append(F(q.ai[1])).Append("],\"left\":").Append(q.timeLeft).Append(",\"f\":").Append(q.frame).Append(",\"r\":").Append(F(q.rotation)).Append(",\"h\":").Append(q.height).Append(",\"o\":").Append(q.owner).Append('}'); }
+			s.Append("]}"); w.WriteLine(s.ToString());
+		}
+
+		/// <summary>The boss: its frame, then what its drawing asks of it.</summary>
+		static void Boss(StringBuilder s, Salamancer b) {
+			int fire = b.Firing; b.BreathLine(Math.Max(0, fire), out Vector2 from, out Vector2 way); float reach = AtomicBreath.Reach(from, way);
+			object[] cry = { null, null, null, null }; bool crying = (bool)Call(b, "Crying", cry); object[] bub = { null, null }; bool bubbling = (bool)Call(b, "Bubbling", bub); Vector2 mouth = (Vector2)b.GetType().GetProperty("Mouth", Any).GetValue(b);
+			s.Append(b.Frame).Append(",\"phase\":\"").Append(b.GetType().GetProperty("CurrentPhase", Any).GetValue(b)).Append("\",\"hidden\":").Append((bool)Get(b, "hidden") ? 1 : 0).Append(",\"melt\":").Append(b.Meltdown ? 1 : 0).Append(",\"leap\":").Append(F((float)Get(b, "leapX"))).Append(",\"rattle\":").Append(F(b.Rattle)).Append(",\"fire\":").Append(fire)
+				.Append(",\"beam\":[").Append(F(from.X)).Append(',').Append(F(from.Y)).Append(',').Append(way.X.ToString("0.####", C)).Append(',').Append(way.Y.ToString("0.####", C)).Append(',').Append(F(reach)).Append("],\"mouth\":[").Append(F(mouth.X)).Append(',').Append(F(mouth.Y)).Append(']');
+			Vector2 eye = (Vector2)b.GetType().GetProperty("Eye", Any).GetValue(b); s.Append(",\"eye\":[").Append(F(eye.X)).Append(',').Append(F(eye.Y)).Append("],\"dark\":").Append(F((float)b.GetType().GetProperty("Dark", Any).GetValue(b)));
+			int swept = (int)Math.Clamp((b.NPC.ai[1] - 8f) / (Salamancer.ChargeTicks - Salamancer.SlowLead - 12f) * 1000f, 0f, 1000f); b.BreathLine((int)(swept / 1000f * (b.Meltdown ? Salamancer.BreathBack * 0.5f : Salamancer.BreathTicks)), out Vector2 from2, out Vector2 way2); s.Append(",\"aim\":[").Append(F(from2.X)).Append(',').Append(F(from2.Y)).Append(',').Append(way2.X.ToString("0.####", C)).Append(',').Append(way2.Y.ToString("0.####", C)).Append(',').Append(F(AtomicBreath.Reach(from2, way2))).Append(']');
+			s.Append(",\"burn\":").Append(F(b.Burning)).Append(",\"shield\":").Append(b.Shield).Append(",\"high\":").Append((bool)Get(b, "upward") ? 1 : 0).Append(",\"grab\":").Append(b.Grabbing ? 1 : 0).Append(",\"lit\":").Append((int)(byte)Get(b, "lit")).Append(",\"clock\":").Append((int)(byte)Get(b, "litClock")).Append(",\"aimed\":").Append((int)(byte)Get(b, "aim")).Append(",\"thud\":").Append((int)Get(b, "thud")); Vector2 there = (Vector2)Get(b, "leapAt"); s.Append(",\"there\":[").Append(F(there.X)).Append(',').Append(F(there.Y)).Append("],\"held\":").Append(F(Cogpunk.Core.Systems.SlowMotion.HeldFraction(b.NPC.Center)));
+			if (crying) { Vector2 a = (Vector2)cry[0], v = (Vector2)cry[1]; s.Append(",\"cry\":[").Append(F(a.X)).Append(',').Append(F(a.Y)).Append(',').Append(v.X.ToString("0.####", C)).Append(',').Append(v.Y.ToString("0.####", C)).Append(',').Append(F((float)cry[2])).Append(',').Append((int)cry[3]).Append(']'); }
+			if (bubbling) { Vector2 a = (Vector2)bub[0]; s.Append(",\"bubble\":[").Append(F(a.X)).Append(',').Append(F(a.Y)).Append(',').Append(F((float)bub[1])).Append(']'); }
+		}
+
+		// ---- the scenes ----------------------------------------------------------------------------------------------------------------------------------------------
+
+		static void Calm(Func<NPC, bool> keep = null) { foreach (NPC n in Main.npc) if (n.active && !n.townNPC && (keep == null || !keep(n))) n.active = false; }
+		static void Clear() { Driver.ClearAll(); Recorder.Want = 0; Recorder.Jump = false; aim = new Vector2?[2]; }
+		static IEnumerator Settle(int n) { for (int k = 0; k < n; k++) { Calm(); yield return null; } }
+
+		public static IEnumerator Scenes(Action<string> say) {
+			if (!FacilitySystem.Exists) { say("NO FACILITY in this world"); yield break; }
+			Driver.Move = false; Recorder.On = true; NPC.downedPlantBoss = true; IEnumerator e = Settle(60); while (e.MoveNext()) yield return null;
+			Rectangle view = FacilitySystem.Area; view.Inflate(26, 18); WorldsTest.Picture(view, "facility"); say("the place is written down");
+			string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> run) in new (string, Func<Action<string>, IEnumerator>)[] { ("vines", Vines), ("sludge", Sludge), ("zombie", Zombie), ("brisa", Brisa), ("walls", Walls), ("boss", Fight), ("attacks", Attacks), ("leap", Leaps), ("blob", BlobHunt), ("melts", BlobMelts) }) {
+				if (part != "" && part != name) continue; Clear(); IEnumerator s = run(say); while (s.MoveNext()) yield return null; w?.Dispose(); w = null; Clear(); Driver.Two = false; e = Settle(4); while (e.MoveNext()) yield return null; say("recorded " + name);
+			}
+			Recorder.On = false;
+		}
+
+		static IEnumerator Vines(Action<string> say) {
+			int inn = FacilitySystem.Inwards; float floor = FacilitySystem.Gate.Bottom * 16f; VineBarrierPlayer mp = P.GetModPlayer<VineBarrierPlayer>(); NPC.downedPlantBoss = false; Put(P, new Vector2(VineBarrier.Face - inn * 170f, floor), inn); for (int k = 0; k < 6; k++) { Calm(); yield return null; } Open("vines");
+			int hitAt = -999, blows = 0;
+			for (int k = 0; k < 620; k++) {
+				bool dead = k >= 330; NPC.downedPlantBoss = dead; float off = (VineBarrier.Face - P.Center.X) * inn; bool back = k - hitAt < 62 || blows >= 2 && k < 410;      // thrown back, they gather themselves a few steps away
+				Recorder.Want = k < 20 || k > 520 && off < -230f ? 0 : back ? off > 96f || P.velocity.X * inn < -1f ? inn : 0 : inn; Recorder.Jump = blows == 1 && !back && off < 74f; Calm(); yield return null;
+				float before = P.velocity.X; As(0, () => mp.PostUpdate()); bool hit = before * inn > 0f && P.velocity.X * inn < -5f; if (hit) { hitAt = k; blows++; } Write(k == 330 ? "plantera" : hit ? "lash" : null);
+			}
+			NPC.downedPlantBoss = true;
+		}
+
+		static IEnumerator Sludge(Action<string> say) {
+			Put(P, Spot(29, 53), 1); for (int k = 0; k < 20; k++) { Calm(); yield return null; } Open("sludge");
+			for (int k = 0; k < 600; k++) { Recorder.Want = k < 20 || (P.Center.X - Spot(65, 53).X) * FacilitySystem.Inwards > 0f ? 0 : FacilitySystem.Inwards; Recorder.Jump = k > 90 && k < 430 && P.wet && k % 30 < 20 || k > 90 && k < 430 && P.velocity.X == 0 && k % 24 < 14; Calm(); yield return null; As(0, () => PlayerLoader.PreUpdateBuffs(P)); Write(); }
+		}
+
+		static IEnumerator Zombie(Action<string> say) {
+			Put(P, Spot(74, 19), -1); for (int k = 0; k < 10; k++) { Calm(); yield return null; } Open("zombie"); NPC z = Main.npc[NPC.NewNPC(null, (int)Spot(44, 19).X, (int)Spot(44, 19).Y, ModContent.NPCType<IrradiatedZombie>())]; NPC z2 = null; z.life = z.lifeMax = 900; int face = FacilitySystem.Inwards;
+			for (int k = 0; k < 620; k++) {
+				if (k == 40) { z2 = Main.npc[NPC.NewNPC(null, (int)Spot(42, 19).X, (int)Spot(42, 19).Y, ModContent.NPCType<IrradiatedZombie>())]; z2.life = z2.lifeMax = 900; }
+				Calm(n => n == z || n == z2 || n.ModNPC is IrradiatedZombieHead); NPC mark = Main.npc.Where(n => n.active && n.ModNPC is IrradiatedZombie).OrderBy(n => Math.Abs(n.Center.X - P.Center.X)).FirstOrDefault() ?? (k > 330 ? Main.npc.Where(n => n.active && n.ModNPC is IrradiatedZombieHead).OrderBy(n => Vector2.Distance(n.Center, P.Center)).FirstOrDefault() : null);
+				Recorder.Want = 0; Recorder.Jump = false; if (mark != null && mark.ModNPC is IrradiatedZombie) { float d = mark.Center.X - P.Center.X; if (Math.Abs(d) < 110) { Recorder.Jump = P.velocity.Y == 0f || P.velocity.Y < -0.5f; } }
+				yield return null; if (mark != null && k > 24) Shoot(0, mark.Center + mark.velocity * 4f, 78); foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is CorrosiveSpit && q.Hitbox.Intersects(P.Hitbox)) { P.AddBuff(ModContent.BuffType<CorrosiveStain>(), 300); q.Kill(); } Write();
+			}
+		}
+
+		static IEnumerator Brisa(Action<string> say) {
+			Driver.Two = true; yield return null; Put(P, Spot(62, 19), -1); Put(Q, Spot(78, 19), -1); for (int k = 0; k < 6; k++) { Calm(); Put(Q, Spot(78, 19), -1); yield return null; } Open("brisa"); NPC b = Main.npc[NPC.NewNPC(null, (int)Spot(47, 19).X, (int)Spot(47, 19).Y, ModContent.NPCType<RoubaBrisa>())]; b.life = b.lifeMax = 300; BreathStolen bs = P.GetModPlayer<BreathStolen>(); int held = 0; MethodInfo hold = typeof(RoubaBrisa).GetMethod("TryHold", Any);
+			for (int k = 0; k < 600; k++) {
+				Calm(n => n == b); yield return null; if (!b.active) { Write(held > 0 ? "free" : null); held = 0; continue; } var br = (RoubaBrisa)b.ModNPC; bool on = br.Victim == 0; Rectangle open = b.Hitbox; open.Inflate(-3, 4);
+				if (!on && br.CurrentPhase == RoubaBrisa.Phase.Leap && open.Intersects(P.Hitbox)) { hold.Invoke(null, new object[] { b.whoAmI, 0 }); Write("taken"); continue; }
+				Recorder.Want = 0; Recorder.Jump = false;
+				if (on) { held++; As(0, () => { bs.PreUpdate(); bs.SetControls(); }); Recorder.Want = P.controlRight ? 1 : P.controlLeft ? -1 : 0; if (Math.Abs(Q.Center.X - P.Center.X) < 130f) Recorder.Want = 0; Recorder.Jump = P.controlJump && held > 60; if (held > 24) Shoot(0, Q.Center, 20, 0); }
+				foreach (Projectile q in Main.projectile) if (q.active && q.owner == 0 && q.type == ProjectileID.BulletHighVelocity && q.Hitbox.Intersects(Q.Hitbox)) q.Kill();
+				if (held > 210) { Shoot(1, b.Center, 70, 255); }
+				Write();
+			}
+		}
+
+		/// <summary>It goes up the wall behind them, along the ceiling, and leaps from over their head; shot off, another does the same.</summary>
+		static IEnumerator Walls(Action<string> say) {
+			Put(P, Spot(62, 19), 1); for (int k = 0; k < 6; k++) { Calm(); yield return null; } Open("walls"); MethodInfo hold = typeof(RoubaBrisa).GetMethod("TryHold", Any); NPC b = null; int next = 0;
+			for (int k = 0; k < 760; k++) {
+				if ((b == null || !b.active) && k >= next) { bool left = next == 0; Vector2 at = Spot(left ? 45 : 82, 19); b = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, ModContent.NPCType<RoubaBrisa>())]; b.life = b.lifeMax = 300; typeof(RoubaBrisa).GetField("lurks", Any).SetValue(b.ModNPC, true); }
+				Calm(n => n == b); yield return null; if (b == null || !b.active) { next = Math.Max(next, k + 30); b = null; Write("free"); continue; } var br = (RoubaBrisa)b.ModNPC; Rectangle open = b.Hitbox; open.Inflate(-3, 4); typeof(RoubaBrisa).GetField("lurks", Any).SetValue(br, true);
+				Recorder.Want = 0; Recorder.Jump = false; if (br.CurrentPhase == RoubaBrisa.Phase.Leap) { float d = P.Center.X - b.Center.X; Recorder.Want = d >= 0 ? 1 : -1; } else if (Math.Abs(P.Center.X - Spot(62, 19).X) > 60 && br.CurrentPhase == RoubaBrisa.Phase.Crawl && b.ai[3] > 0) Recorder.Want = Math.Sign(Spot(62, 19).X - P.Center.X);
+				if (k > 330 && br.CurrentPhase != RoubaBrisa.Phase.Leap) Shoot(0, b.Center, 60); Write();
+			}
+		}
+
+		// ---- the fight ------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static int hits; static readonly SortedDictionary<string, int> hurt = new();
+		static void Hurt(Salamancer s) {                                             // whom it would have hit, for the log (its own boxes)
+			foreach (Projectile q in Main.projectile) if (q.active && q.hostile && q.ModProjectile is SalamancerShot shot && ProjectileLoader.CanHitPlayer(q, P) && (ProjectileLoader.Colliding(q, q.Hitbox, P.Hitbox) ?? q.Hitbox.Intersects(P.Hitbox))) Count(shot.Name);
+			int slot = 0; MultipliableFloat hard = MultipliableFloat.One; Rectangle box = s.NPC.Hitbox; if (s.NPC.damage > 0 && NPCLoader.CanHitPlayer(s.NPC, P, ref slot)) { s.ModifyCollisionData(P.Hitbox, ref slot, ref hard, ref box); if (box.Intersects(P.Hitbox)) Count("touch"); }
+		}
+		static void Count(string what) { hurt[what] = hurt.GetValueOrDefault(what) + 1; hits++; }
+
+		/// <summary>It plays it as somebody who knows it would: off the tail, between the shards, out of her jaws' way, under the breath, away from the mark, over the waves.</summary>
+		static void Play(Salamancer s) {
+			NPC b = s.NPC; float d = P.Center.X - b.Bottom.X, away = Math.Abs(d); int side = d >= 0 ? 1 : -1; string phase = SalamancerMoves.Phase(s); float want = 0; bool jump = P.velocity.Y < -0.5f && Recorder.Jump; int step = (int)b.ai[2]; Rectangle hall = FacilitySystem.Hall; float left = (hall.Left + 17) * 16f, right = (hall.Right - 17) * 16f;
+			switch (phase) {
+				case "Sweep": want = away < 330 ? side : 0; break;
+				case "Bite": want = away < 520 ? side : 0; break;
+				case "Breath": want = s.Firing > 24 && away < 90 ? side : away > 150 ? -side : away < 110 ? side : 0; break;
+				case "Dive": { float mark = (float)Get(s, "leapX"); if (step == 4) want = Math.Abs(P.Center.X - mark) < 330f ? (P.Center.X >= mark ? 1 : -1) : 0; else if (step <= 3) want = Math.Abs(P.Center.X - hall.Center.X * 16f) > 60f ? Math.Sign(hall.Center.X * 16f - P.Center.X) : 0; break; }
+				case "Shout": case "Critical": break;
+				default: want = away < 210 ? side : away > 330 ? -side : 0; break;
+			}
+			if (want > 0 && P.Center.X > right) want = -1; if (want < 0 && P.Center.X < left) want = 1;
+			foreach (Projectile q in Main.projectile) {
+				if (!q.active) continue; Vector2 to = P.Center - q.Center;
+				if (q.ModProjectile is StompWave && Math.Sign(to.X) == Math.Sign(q.velocity.X) && Math.Abs(to.X) < 120f && P.velocity.Y == 0f) jump = true;
+				if (q.ModProjectile is CeilingChunk && Math.Abs(to.X) < 40f && q.ai[0] < 40f) want = to.X >= 0 ? 1 : -1;
+				if (q.ModProjectile is Fallout or SludgePuddle && Math.Abs(to.X) < 60f && P.velocity.Y == 0f && Math.Abs(to.Y) < 50f) { if (want != 0 && Math.Sign(want) != Math.Sign(to.X) && Math.Abs(to.X) > 24f) jump = true; }
+				if (q.ModProjectile is PlateShard && Math.Abs(q.velocity.Y) < 0.6f && Math.Sign(to.X) == Math.Sign(q.velocity.X) && Math.Abs(to.X) < 150f && P.velocity.Y == 0f) { jump = true; want = 0; }
+				if (q.ModProjectile is FissionOrb && to.Length() < 420f && Vector2.Dot(to, q.velocity) > 0f) { Vector2 way = Vector2.Normalize(q.velocity); float miss = way.X * to.Y - way.Y * to.X; if (Math.Abs(miss) < 40f) { if (Math.Abs(way.Y) > 0.3f) want = Math.Sign(-way.Y * (miss == 0 ? 1 : miss)); else if (to.Length() < 110f && P.velocity.Y == 0f) jump = true; } }
+			}
+			Recorder.Want = want; Recorder.Jump = jump;
+		}
+
+		static readonly FieldInfo wing = typeof(Recorder).GetField("fly", BindingFlags.NonPublic | BindingFlags.Static); static Vector2 way;
+		static void Wings(Vector2? to) => wing.SetValue(null, to);
+		/// <summary>On wings through the shout: every four ticks the way, of twelve, that meets the fewest of the lights as they fly now (tools' solver plays it alike).</summary>
+		static void Weave(Salamancer s, int k) {
+			float floor = FacilitySystem.Hall.Bottom * 16f - 21f; if (k % 4 == 0) {
+				float best = 1e9f; Vector2 c = P.Center; var close = Main.projectile.Where(q => q.active && q.hostile && q.ModProjectile is SalamancerShot && Vector2.Distance(q.Center, c) < 300f).ToList();
+				foreach (float mx in new[] { 0f, -5.5f, 5.5f }) foreach (float my in new[] { 0f, -5.5f, 5.5f, -3f }) {
+					float cost = 0f; for (int n = 2; n <= 16; n += 2) { Vector2 at = new(c.X + mx * n, Math.Min(floor, c.Y + my * n)); if (Collision.SolidCollision(at - new Vector2(10f, 21f), 20, 40)) { cost += 40f; break; } foreach (Projectile q in close) { Vector2 e = q.Center + q.velocity * n - at; if (Math.Abs(e.X) < 24f && Math.Abs(e.Y) < 35f) cost += 30f / n + 4f; else if (Math.Abs(e.X) < 42f && Math.Abs(e.Y) < 52f) cost += 0.3f; } }
+					cost += 0.004f * Math.Abs(c.X + mx * 12f - home.X) + 0.004f * Math.Abs(c.Y + my * 12f - home.Y) + (mx != 0 ? 0.02f : 0f) + (Math.Abs(c.X + mx * 12f - s.NPC.Center.X) < 180f ? 0.8f : 0f); if (cost < best) { best = cost; way = new Vector2(mx, my); }
+				}
+			}
+			Vector2 next = P.Center + way * 5f; next.Y = Math.Min(next.Y, floor); Wings(next); P.velocity = way; if (way.X != 0f) P.direction = way.X > 0 ? 1 : -1;
+		}
+		static Vector2 home;
+
+		static void Gun(Salamancer s) { if (!s.InIntro && !s.Sunk && !s.IsDying && s.NPC.active && !P.GetModPlayer<SalamancerVictim>().Had) Shoot(0, s.NPC.Bottom - new Vector2(0f, 84f), 60); else aim[0] = null; }
+
+		static IEnumerator Fight(Action<string> say) {
+			Rectangle hall = FacilitySystem.Hall; Vector2 lever = Spot(76, 96); MethodInfo wake = typeof(SalamancerSummon).GetMethod("TryWake", Any); int type = ModContent.NPCType<Salamancer>(); Put(P, lever + new Vector2(16f, 0f), 1); for (int k = 0; k < 20; k++) { Calm(); yield return null; } Open("intro"); hurt.Clear();
+			for (int k = 0; k < 24; k++) { Calm(); yield return null; Write(); } wake.Invoke(null, new object[] { 0 }); NPC b = Main.npc.First(n => n.active && n.type == type); var s = (Salamancer)b.ModNPC; bool Keep(NPC n) => n == b; Vector2 off = Spot(96, 96);
+			for (int k = 0; k < 540; k++) { Calm(Keep); if (s.InIntro) { Recorder.Want = P.Center.X < Math.Max(off.X, off.X) - 8 && FacilitySystem.Inwards > 0 ? 1 : P.Center.X > off.X + 8 && FacilitySystem.Inwards < 0 ? -1 : 0; Recorder.Jump = false; } else { if (k == 320) { Begin(s, "Sweep"); SalamancerMoves.Set(s, "upward", true); } Play(s); Gun(s); } yield return null; Hurt(s); Write(k == 0 ? "woken" : null); }
+			say("   intro, tail: it would have hit " + Hits());
+			// her walk, from one side to the other: nothing but her weight
+			b.life = b.lifeMax; SalamancerMoves.Set(s, "meltdown", false); Place(s, 92, 54); SalamancerMoves.Set(s, "lit", (byte)3); SalamancerMoves.Set(s, "litClock", (byte)40); SalamancerMoves.Set(s, "shield", 0); Open("walk"); for (int k = 0; k < 420; k++) { Calm(Keep); s.NPC.ai[1] = Math.Min(s.NPC.ai[1], 5000f); foreach (Projectile q in Main.projectile) q.active = false; Recorder.Want = 0; Recorder.Jump = false; Far(s); yield return null; Write(); }
+			// the current: they get off the first platform in time, onto the one it picks next
+			Place(s, 108, 50); Put(P, Spot(63, 78), FacilitySystem.Inwards); hitAt = 0; Open("current"); int struck = 0, first = 0; CatwalkShock live = null;
+			for (int k = 0; k < 540; k++) {
+				typeof(Salamancer).GetField("sinceShock", Any).SetValue(s, 0); Calm(Keep); Far(s); foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is SalamancerShot and not CatwalkShock) q.active = false; if (k is 20 or 320) { live = Shock(s, k == 20 ? 60 : 42, k == 20 ? 78 : 87, k == 20 ? 12 : 16); struck++; }
+				Recorder.Want = 0; Recorder.Jump = false; if (stun[0] <= 0) { float to = Spot(51, 87).X - P.Center.X; if (k > 34) Recorder.Want = Math.Abs(to) > 12f ? Math.Sign(to) : 0; if (Math.Abs(b.Center.X - P.Center.X) < 700f) Gun(s); else aim[0] = null; }
+				yield return null; if (live != null && live.Projectile.active && live.Live && stun[0] <= 0 && (live.Colliding(live.Projectile.Hitbox, P.Hitbox) ?? false) && hitAt != struck) { hitAt = struck; if (struck == 1) first++; stun[0] = Electrocuted.Ticks; Write("shocked"); } else Write();
+			}
+			say($"   the current: caught by the first {(first > 0 ? "YES" : "no")}, by the second {(hitAt == 2 ? "yes" : "NO")}");
+			// its end
+			SalamancerMoves.Set(s, "shield", 0); Place(s, 70, 84); Open("death"); for (int k = 0; k < 24; k++) { Calm(Keep); Play(s); Gun(s); yield return null; Write(); } b.life = 5; b.StrikeNPC(b.CalculateHitInfo(900, 1)); for (int k = 0; k < 350; k++) { Calm(Keep); Recorder.Want = 0; Recorder.Jump = false; yield return null; Write(k == 0 ? "dead" : null); }
+		}
+
+		// ---- each of what she does since 0.77.0 ---------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Attacks(Action<string> say) {
+			Put(P, Spot(84, 96), 1); for (int k = 0; k < 10; k++) { Calm(); yield return null; } Vector2 at = Spot(62, 96); NPC b = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, ModContent.NPCType<Salamancer>())]; var s = (Salamancer)b.ModNPC; SalamancerMoves.Set(s, "hidden", false); b.target = 0; Begin(s, "Walk"); bool Keep(NPC n) => n == b || n.ModNPC is RadiationBubble; hurt.Clear(); int inn = FacilitySystem.Inwards;
+			void Fresh(int hers, int theirs, float life) { Wings(null); Driver.Dead = false; Place(s, hers, theirs); b.life = (int)(b.lifeMax * life); b.direction = b.spriteDirection = theirs > hers == inn > 0 ? 1 : -1; SalamancerMoves.Set(s, "meltdown", life < 0.5f); SalamancerMoves.Set(s, "shield", 0); SalamancerMoves.Set(s, "lit", (byte)0); SalamancerMoves.Set(s, "critRest", 0); foreach (NPC n in Main.npc) if (n.active && n.ModNPC is RadiationBubble) n.active = false; }
+			NPC Bubble() => Main.npc.FirstOrDefault(n => n.active && n.ModNPC is RadiationBubble);
+			// the fan both ways, then the bubble: one bursts by itself, one is shot
+			Fresh(58, 84, 0.9f); Open("fan"); for (int k = 0; k < 600; k++) { Calm(Keep); Hold(s); if (k is 12 or 132) { Begin(s, "Sweep"); SalamancerMoves.Set(s, "upward", k == 132); } if (k == 250) Begin(s, "Burp"); Play(s); NPC bub = Bubble(); if (bub != null && k > 420) Shoot(0, bub.Center, 70); else if (k < 250) Gun(s); else aim[0] = null; yield return null; Hurt(s); Write(); } say("   fan, bubble: it would have hit " + Hits());
+			Fresh(60, 88, 0.9f); Open("bubble"); for (int k = 0; k < 560; k++) { Calm(Keep); Hold(s); if (k == 10) Begin(s, "Burp"); Play(s); if (Math.Abs(P.Center.X - b.Center.X) < 380f) Recorder.Want = Math.Sign(P.Center.X - b.Center.X); if (k > 90) Gun(s); yield return null; Hurt(s); Write(); } say("   bubble: it would have hit " + Hits());
+			// the bite: out of its way once, not the second time
+			Fresh(64, 78, 0.9f); Open("bite"); SalamancerVictim v = P.GetModPlayer<SalamancerVictim>(); for (int k = 0; k < 600; k++) { Calm(Keep); if (!v.Had) Hold(s); if (k == 14 || k == 190) { P.Bottom = new Vector2(b.Bottom.X + inn * 15f * 16f, FacilitySystem.Hall.Bottom * 16f); Begin(s, "Bite"); } Recorder.Want = 0; Recorder.Jump = false; string ph = SalamancerMoves.Phase(s); if (k < 150 && ph == "Bite") { Recorder.Want = b.ai[2] == 0f && b.ai[1] > 14 || b.ai[2] == 1f ? -inn : 0; Recorder.Jump = b.ai[2] == 0f && b.ai[1] > 16 || b.ai[2] == 1f || P.velocity.Y < 0f; if (P.velocity.Y < 0f) P.velocity.Y = Math.Min(P.velocity.Y, b.ai[2] == 0f ? -9f : P.velocity.Y); } else if (!v.Had && k < 190) { float d = P.Center.X - b.Center.X; Recorder.Want = Math.Abs(d) < 200f ? Math.Sign(d) : 0; Gun(s); } if (v.Had || k is > 185 and < 260) aim[0] = null; else if (P.wet && k > 330) { Recorder.Want = -Math.Sign(P.Center.X - FacilitySystem.Hall.Center.X * 16f); Recorder.Jump = k % 24 < 14; } yield return null; SalamancerMoves.Own(P); As(0, () => PlayerLoader.PreUpdateBuffs(P)); Write(); }
+			// the dive: they are across the hall
+			Fresh(48, 104, 0.8f); Open("dive"); for (int k = 0; k < 420; k++) { Calm(Keep); Hold(s); if (k == 40) Begin(s, "Dive"); if (k > 40 && k < 150) { Recorder.Want = 0; Recorder.Jump = false; Gun(s); } else { Play(s); Gun(s); } yield return null; Hurt(s); Write(); } say("   dive: it would have hit " + Hits());
+			// her plates fill; the shield; her breath
+			Fresh(62, 80, 0.45f); SalamancerMoves.Set(s, "lit", (byte)5); Open("plates"); for (int k = 0; k < 760; k++) { Calm(Keep); if (SalamancerMoves.Phase(s) == "Walk" && (byte)Get(s, "lit") < 14) Hold(s); if ((byte)Get(s, "lit") >= 14 && SalamancerMoves.Phase(s) == "Walk") { SalamancerMoves.Set(s, "upward", true); Begin(s, "Breath"); } Play(s); Gun(s); yield return null; Hurt(s); Write(); if (SalamancerMoves.Phase(s) == "Walk" && k > 420) break; } say("   plates, breath: it would have hit " + Hits());
+			// the shout
+			Fresh(76, 100, 0.7f); Main.rand = new Terraria.Utilities.UnifiedRandom(7); Open("shout"); P.Bottom = Spot(100, 90); home = P.Center; for (int k = 0; k < 470; k++) { Calm(Keep); Hold(s); if (k == 12) { SalamancerMoves.Set(s, "lit", (byte)14); Begin(s, "Shout"); } Recorder.Want = 0; Recorder.Jump = false; Weave(s, k); aim[0] = null; yield return null; Hurt(s); Write(); } Wings(null); say("   shout, on wings, dodging: it would have hit " + Hits());
+			// her last charge: nobody is quick enough
+			Fresh(74, 88, 0.12f); Open("critical"); for (int k = 0; k < 790; k++) { Calm(Keep); if (k < 30) Hold(s); if (k == 30) b.life = (int)(b.lifeMax * 0.0495f); Recorder.Want = 0; Recorder.Jump = false; if (!Driver.Dead) { float d = P.Center.X - b.Center.X; Recorder.Want = Math.Abs(d) < 190f ? Math.Sign(d) : Math.Abs(d) > 260f ? -Math.Sign(d) : 0; Shoot(0, b.Bottom - new Vector2(0f, 84f), 12); } yield return null; string note = null; if (!Driver.Dead) { SalamancerMoves.Own(P); if (P.dead) { Driver.Dead = true; note = "consumed"; aim[0] = null; } } Write(note); }
+			Driver.Dead = false; b.active = false;
+		}
+
+		/// <summary>0.79.0: her lunge as a leap: at somebody on the high catwalk who dashes off it in time, and once more, when they don't.</summary>
+		static IEnumerator Leaps(Action<string> say) {
+			Put(P, Spot(72, 69), 1); for (int k = 0; k < 10; k++) { Calm(); yield return null; } int inn = FacilitySystem.Inwards; Vector2 at = Spot(54, 96); NPC b = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, ModContent.NPCType<Salamancer>())]; var s = (Salamancer)b.ModNPC; SalamancerMoves.Set(s, "hidden", false); b.target = 0; Place(s, 54, 72); b.life = (int)(b.lifeMax * 0.9f); b.direction = b.spriteDirection = inn; SalamancerMoves.Set(s, "lit", (byte)2); SalamancerMoves.Set(s, "shield", 0); Put(P, Spot(71, 69), -inn); SalamancerVictim v = P.GetModPlayer<SalamancerVictim>(); Open("leap"); int caught = 0, first = -1; bool had = false;
+			for (int k = 0; k < 640; k++) {
+				Calm(n => n == b); if (!v.Had) Hold(s); string ph = SalamancerMoves.Phase(s); if (k is 24 or 236) Begin(s, "Bite"); Recorder.Want = 0; Recorder.Jump = false; bool dodge = k < 200 && ph == "Bite" && (b.ai[2] == 0f && b.ai[1] >= 30f || b.ai[2] == 1f);
+				if (dodge) { Recorder.Want = inn; if (b.ai[2] == 0f && b.ai[1] == 30f) P.velocity.X = inn * 8.5f; aim[0] = null; } else if (k is > 150 and < 236 && !v.Had) { float d = Spot(75, 69).X - P.Center.X; Recorder.Want = Math.Abs(d) > 14f ? Math.Sign(d) : 0; Gun(s); } else if (!v.Had && !P.wet) Gun(s); else aim[0] = null;
+				if (P.wet && k > 330) { Recorder.Want = -Math.Sign(P.Center.X - FacilitySystem.Hall.Center.X * 16f); Recorder.Jump = k % 24 < 14; }
+				yield return null; SalamancerMoves.Own(P); As(0, () => PlayerLoader.PreUpdateBuffs(P)); if (v.Had && !had) { caught++; if (first < 0) first = k; } had = v.Had; Write();
+			}
+			say($"   leaps: caught {caught} times, first at {first}"); b.active = false;
+		}
+
+		/// <summary>0.79.0: the Blob after somebody: a leap they run under, one they don't, what they do in it, and out.</summary>
+		static IEnumerator BlobHunt(Action<string> say) {
+			int inn = FacilitySystem.Inwards; Put(P, Spot(68, 19), -inn); for (int k = 0; k < 10; k++) { Calm(); yield return null; } Vector2 at = Spot(49, 19); NPC b = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, ModContent.NPCType<Blob>())]; var s = (Blob)b.ModNPC; b.target = 0; BlobVictim v = P.GetModPlayer<BlobVictim>(); As(0, () => v.OnRespawn()); void Next(string f, int n) => typeof(Blob).GetField(f, Any).SetValue(s, n); Next("nextMelt", 99999); Next("nextLeap", 40); Open("blob"); int winds = 0, taken = -1; bool was = false; Blob.Phase last = s.CurrentPhase; float under = 0;
+			for (int k = 0; k < 640; k++) {
+				Calm(n => n == b); Next("nextMelt", 99999); if (s.CurrentPhase != last) { last = s.CurrentPhase; if (last == Blob.Phase.Wind) { winds++; under = Math.Sign(b.Center.X - P.Center.X); } if (last == Blob.Phase.Creep) Next("nextLeap", winds == 1 ? 64 : 999); }
+				Recorder.Want = 0; Recorder.Jump = false; if (!v.Held) { bool dodge = winds == 1 && (last == Blob.Phase.Wind && b.ai[1] > 17f || last == Blob.Phase.Leap); if (dodge) { bool past = (P.Center.X - b.Center.X) * under > 130f; Recorder.Want = past ? 0 : under; if (!past) P.velocity.X = under * 6.5f; aim[0] = null; } else { if (taken >= 0) { float d = P.Center.X - b.Center.X; Recorder.Want = Math.Abs(d) < 330f ? Math.Sign(d) : 0; } Shoot(0, b.Center + b.velocity * 3f, 52); } }
+				else ShootIn(0, b.Center + new Vector2(MathF.Cos(k * 0.05f) * 60f, -30f), 30);
+				yield return null; bool took = BlobTest.Own(P, s); if (took && taken < 0) taken = k; bool outside = was && !v.Held; if (outside) BlobTest.Thrown(P); was = v.Held; As(0, () => PlayerLoader.PreUpdateBuffs(P)); Write(took ? "taken" : outside ? "out" : null);
+			}
+			say($"   blob: {winds} leaps, taken at {taken}"); b.active = false; Free();
+		}
+
+		/// <summary>0.79.0: the Blob after somebody who runs: it melts and is there before them; they turn round in time, once; the second time they shoot their way out of it, for good.</summary>
+		static IEnumerator BlobMelts(Action<string> say) {
+			int inn = FacilitySystem.Inwards; float floor = Spot(0, 19).Y; Put(P, Spot(52, 19), inn); for (int k = 0; k < 10; k++) { Calm(); yield return null; } Vector2 at = Spot(44, 19); NPC b = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, ModContent.NPCType<Blob>())]; var s = (Blob)b.ModNPC; b.target = 0; BlobVictim v = P.GetModPlayer<BlobVictim>(); As(0, () => v.OnRespawn()); void Next(string f, int n) => typeof(Blob).GetField(f, Any).SetValue(s, n); Open("melts"); float x = Spot(52, 19).X, speed = 0, way = inn; int melts = 0, taken = -1, dead = -1; bool was = false; Blob.Phase last = s.CurrentPhase; b.life = 5200;
+			for (int k = 0; k < 620; k++) {
+				Calm(n => n == b); Next("nextLeap", 999); if (melts < 2) Next("nextMelt", k == 34 || k == 128 ? 0 : 999); if (s.CurrentPhase != last) { last = s.CurrentPhase; if (last == Blob.Phase.Melt) melts++; } bool formed = last == Blob.Phase.Form;
+				if (b.active && !v.Held && dead < 0) { if (melts == 1 && formed && b.ai[1] == 7f) way = -way; float want = way * 6.5f; speed += Math.Clamp(want - speed, -0.9f, 0.9f); x += speed; x = MathHelper.Clamp(x, Math.Min(Spot(42, 19).X, Spot(100, 19).X), Math.Max(Spot(42, 19).X, Spot(100, 19).X)); Put(P, new Vector2(x, floor), Math.Abs(speed) > 0.5f ? Math.Sign(speed) : P.direction); P.velocity = new Vector2(speed, 0f); if (Math.Abs(speed) < 1f || last == Blob.Phase.Creep && Math.Abs(b.Center.X - x) > 140f) { if (last is not (Blob.Phase.Flow or Blob.Phase.Melt)) Shoot(0, b.Center, 44); } else aim[0] = null; }
+				else if (v.Held) ShootIn(0, b.Center + new Vector2(MathF.Cos(k * 0.05f) * 60f, -30f), 90); else aim[0] = null;
+				yield return null; bool took = b.active && BlobTest.Own(P, s); if (took && taken < 0) { taken = k; b.life = Math.Min(b.life, 560); } if (last == Blob.Phase.Dying && dead < 0 || !b.active && dead < 0) { dead = k; } bool outside = was && !v.Held; if (outside) { BlobTest.Thrown(P); x = P.Center.X; } was = v.Held; As(0, () => PlayerLoader.PreUpdateBuffs(P)); Write(took ? "taken" : outside ? "out" : null);
+			}
+			say($"   melts: {melts} melts, taken at {taken}, it dies at {dead}"); b.active = false; Free();
+		}
+		static void Free() { BlobVictim v = P.GetModPlayer<BlobVictim>(); v.OnRespawn(); }
+
+		static string Hits() { string r = hurt.Count == 0 ? "nothing" : string.Join(", ", hurt.Select(h => $"{h.Key} {h.Value} ticks")); hurt.Clear(); return r; }
+		static void Begin(Salamancer s, string phase) { Type e = typeof(Salamancer).GetNestedType("Phase"); typeof(Salamancer).GetMethod("Begin", Any).Invoke(s, new[] { Enum.Parse(e, phase) }); }
+		/// <summary>It doesn't choose for itself between the ones asked of it.</summary>
+		static void Hold(Salamancer s) { if (s.GetType().GetProperty("CurrentPhase", Any).GetValue(s).ToString() == "Walk" && s.NPC.ai[1] > 60) s.NPC.ai[1] = 20; }
+		static void Place(Salamancer s, int column, int player) { foreach (Projectile q in Main.projectile) q.active = false; SalamancerMoves.Set(s, "held", Salamancer.Nobody); SalamancerMoves.Set(s, "flung", Salamancer.Nobody); Begin(s, "Walk"); s.NPC.velocity = Vector2.Zero; s.NPC.Bottom = Spot(column, 96); Put(P, Spot(player, 96), -FacilitySystem.Inwards); aim = new Vector2?[2]; }
+
+		static int hitAt;
+		/// <summary>She walks on, foot after foot, whatever she would rather do.</summary>
+		static void Far(Salamancer s) { if (s.GetType().GetProperty("CurrentPhase", Any).GetValue(s).ToString() != "Walk") Begin(s, "Walk"); if (s.NPC.ai[1] > 60f && s.NPC.ai[1] >= s.NPC.ai[3] + 41f) { s.NPC.ai[3] -= s.NPC.ai[1] - 20f; s.NPC.ai[1] = 20f; } }
+		/// <summary>The hall's current into one platform of its map, as <c>HallCurrent.Strike</c> makes it.</summary>
+		static CatwalkShock Shock(Salamancer s, int column, int row, int wide) { Vector2 a = Spot(column, row), b = Spot(column + wide - 1, row); SafeSpawn.TryNewProjectile(s.NPC.GetSource_FromAI(), new Vector2((a.X + b.X) / 2f, a.Y), Vector2.Zero, ModContent.ProjectileType<CatwalkShock>(), ExpertStats.HostileProjectile(s.NPC, Salamancer.ShockDamage), 0f, out Projectile q, ai0: wide, ai1: 7f); return q?.ModProjectile as CatwalkShock; }
+	}
+}

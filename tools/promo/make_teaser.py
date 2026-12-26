@@ -1016,6 +1016,7 @@ class TarTyrantShot(BossShot):
 
 
 class ConductorShot(BossShot):
+    """0.81.0's Conductor (tools/sim/conductor_view.py): he floats, draws back, and sends his train through the street."""
     card = ("THE CURSED CONDUCTOR", "THE LAST STOP")
     quake = (0.55, 1.0)
 
@@ -1025,34 +1026,57 @@ class ConductorShot(BossShot):
         self.plate, self.gy, _ = plates.westworld()
         box = self.plate.convert("L").point(lambda p: 255 if p > 90 else 0).getbbox()
         self.x = (box[0] + box[2]) // 2 + 80
-        self.boss, self.k = sheet_of("Content/Bosses/CursedConductor/CursedConductor", "Content/Bosses/CursedConductor/CursedConductorRigData.cs")
-        P = "Content/Bosses/CursedConductor/Projectiles/"
-        heading = 4                                                                        # of 9: level (they face right)
-        self.engine = strip(P + "GhostTrain.png", 9)[heading]
-        self.engine_glow = strip(P + "GhostTrain_Glow.png", 9)[heading]
-        self.car = strip(P + "GhostTrain_Car.png", 9)[heading]
-        self.car_glow = strip(P + "GhostTrain_CarGlow.png", 9)[heading]
+        cwd = os.getcwd()
+        os.chdir(S.ROOT)
+        try:
+            import conductor_view as cv
+            self.cv, self.fire = cv, cv.Fire()
+        finally:
+            os.chdir(cwd)
+
+    def pose(self, f):
+        """What he shows at a frame (CursedConductor.Visuals.cs: WindLens, ThrowLens, PointsTicks)."""
+        R, p = self.cv.R, f - int((self.train_at - 0.2) * FPS)
+        if p < 0:
+            return R["Idle2"] + f // 5 % 16, 2
+        if p < 12:
+            return R["Wind"] + p // 2, 5
+        if p < 20:
+            return R["Throw"] + (0, 1, 2, 2, 3, 3, 4, 4)[p - 12], 6
+        return R["Points"] + (p - 20) // 3 % R["PointsFrames"], 6
 
     def frame(self, t):
-        f = int(t * FPS)
+        f, cv = int(t * FPS), self.cv
         age = t - self.train_at
-        if age < 0:                                                                        # close on him first
-            v = View(self.x + 110, self.gy - 104, zoom=2)
-        else:
-            v = View(self.x - 40, self.gy - 120, zoom=1)
+        v = View(self.x + 110, self.gy - 104, zoom=2) if age < 0 else View(self.x - 40, self.gy - 120, zoom=1)      # close on him first
         v.plate(self.plate)
-        bob = (f // 20) % 2 * 2
-        frame = self.k["Idle"] + (f // 8) % self.k["IdleFrames"] if t < self.train_at - 0.2 else self.k["Point"] + (f // 8) % self.k["PointFrames"]
-        if age >= 0:                                                                       # the ghost train through the street, behind him
-            tx = self.x + 420 - age * 18 * FPS
-            y = self.gy - 146
-            for k in range(10):
-                cx = tx + 120 + k * 92
-                v.put(mirror(self.car), cx, y + 12)
-                v.add(mirror(self.car_glow), cx, y + 12, 0.8)
-            v.put(mirror(self.engine), tx, y)
-            v.add(mirror(self.engine_glow), tx, y, 0.9)
-        v.sheet(self.boss, frame, self.x + 110, self.gy - 30 - bob)
+        u, low = self.pose(f)
+        x, y = self.x + 110, self.gy - 34 - 2 * round(1.5 * math.sin(f * 0.05))
+        b = dict(x=x, y=y, vx=0, vy=0, phase="Loop", time=30, u=u, set=low, ph=f // 5 % 16, clock=f, flip=0, fade=1.0, thrust=2 if low > 2 else 1, mad=0, fury=0, burst=-1, side=1, pas=[-1, 60, 0, 0, 0, 0, 0, 0])
+        b["throw"] = -1
+        cwd = os.getcwd()
+        os.chdir(S.ROOT)
+        try:
+            st = cv.Stage(v.w, v.h, (0, 0), v.img.convert("RGB"))
+            ox, oy = v.to_view(0, 0)
+            st.cam = (-ox, -oy)
+            train = None
+            if age >= 0:                                                                   # the ghost train through the street, behind him
+                tx, ty = self.x + 420 - age * 18 * FPS, self.gy - 134
+                train = {"seg": [[tx, ty, -1.0, 0.0, 1.0]] + [[tx + 87 + k * 80, ty, -1.0, 0.0, 1.0] for k in range(7)], "fade": 1.0, "age": f, "route": 0}
+            self.fire.tick({"b": b, "tr": [train] if train else [], "ri": []})
+            self.fire.draw(st, "train")
+            if train:
+                cv.train(st, train)
+            self.fire.draw(st, "behind")
+            px, py = (round(q) for q in st.at(x, y))
+            cv.jet(st, b, px, py)
+            cv.body(st, b, px, py, (235, 232, 240))
+            cv.lights(st, b, px, py)
+            self.fire.draw(st, "front")
+            v.img.paste(st.img, (0, 0))
+        finally:
+            os.chdir(cwd)
         return self.finish_card(v.out(), t)
 
 

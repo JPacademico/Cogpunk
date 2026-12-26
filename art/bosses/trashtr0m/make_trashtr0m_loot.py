@@ -26,7 +26,6 @@ except as the boss's own eyes on its treasure bag. Outputs (Content/Bosses/Trash
                                                        (right column, from x 50), stride size + 2
     Weapons/Scrapmancer.png                    30x36   item: a tome bound in riveted scrap plates, a little Trash-Tr0m
                                                        face on its cover (0.15.0: a book, not the open palm)
-    Weapons/ScrapmancerWave.png                88x248  4 frames (stride 62): the friendly junk shockwave, rolling left
     Weapons/Tr0mheadStaff.png                  40x48   item: only the little Tr0m head (2026-10-27: no staff)
     Weapons/Tr0mheadSentry.png                 56x620  10 frames (stride 62), facing left: idle x2, jaw opening x2,
                                                        sucking x4 (the vortex turning), resting x2 (eyes dim, steam)
@@ -637,45 +636,6 @@ def scrapmancer_old():
     return img_fit(cv, 32, 32, "Scrapmancer")
 
 
-def friendly_wave_frames():
-    """The boss's shockwave (same 44x30 layout and rolling crest) in friendly colours: a dark scrap mound, billows of
-    brass dust, aether sparks and an aether crack at its foot."""
-    frames = []
-    for f in range(4):
-        cv = Canvas()
-        lean = f * 1.5
-        mound = Poly([(2, 30), (6 - lean, 18), (14 - lean, 9), (22 - lean * 0.5, 6), (32, 11), (40, 20), (43, 30)])
-        cv.part(Xf(), mound, "leather", dome(14 - lean, 8, 26, lo=1, hi=2, gain=1.2, bias=0.1), rust=0.0)
-        for k in range(5):                                 # billowing brass dust along the crest (soft: B3-B5 only)
-            cx, cy = 8 + k * 7 - lean * (1 - k / 5), 12 + abs(k - 1.5) * 2.5 + (f + k) % 2
-            r = 4.5 - abs(k - 2) * 0.5
-            cv.part(Xf(), Ellipse(cx, cy, r, r * 0.85), "brass", dome(cx - 1.5, cy - 1.5, r * 1.3, lo=3, hi=5, gain=1.0, bias=0.2), rust=0.0)
-        for k in range(4):                                 # scrap half buried in the mound
-            x, y = 6 + k * 9 - lean * 0.5, 22 + (k % 2) * 3
-            cv.part(Xf.pose((k * 50 + f * 20) % 360, (x, y)), Poly([(x - 2.5, y - 1.5), (x + 2.5, y - 2), (x + 2, y + 1.5), (x - 2, y + 2)]),
-                    ("iron", "copper", "verd", "iron")[k], flat(2, bevel=False), rust=0.0)
-        for k in range(6):                                 # flung chunks
-            t = (k / 6 + f * 0.11) % 1.0
-            x = 4 + t * 26 - lean
-            y = 26 - math.sin(t * math.pi) * (20 + (k % 3) * 3)
-            ang = (k * 47 + f * 33) % 360
-            pts = [(x + math.cos(math.radians(ang + a)) * rr, y + math.sin(math.radians(ang + a)) * rr)
-                   for a, rr in ((0, 2.4), (110, 1.8), (200, 2.2), (290, 1.6))]
-            ramp = ("iron", "copper", "iron", "iron", "brass", "verd")[k]
-            cv.part(Xf(), Poly(pts), ramp, flat(2 if ramp != "brass" else 3, bevel=False), rust=0.0)
-        for k in range(4):                                 # aether sparks on the crest
-            x, y = int(10 + k * 7 - lean + (f * 3 + k * 5) % 4), int(6 + (k * 3 + f) % 5)
-            cv.put(x, y, A[3])
-            cv.put(x + 1, y + 1, A[2])
-        for x in range(2, 42):                             # the ground cracking under it
-            if (x + f) % 7 < 5:
-                cv.put(x, 29, I[0])
-                if (x + f) % 7 == 2:
-                    cv.put(x, 28, A[1])
-        frames.append(img(cv, 44, 30))
-    return frames
-
-
 # ================================================================================================
 # Tr0mhead: Trash-Tr0m's head in miniature (hand-drawn pixel maps, facing left, 3/4 view)
 # ================================================================================================
@@ -968,7 +928,6 @@ def export_all():
     export(scrap_impact_sheet(), "Weapons/ScrapImpact.png")
     export(vertical(boss_cog_frames()), "Projectiles/TrashTr0mCog.png")
     export(scrapmancer(), "Weapons/Scrapmancer.png")
-    export(vertical(friendly_wave_frames()), "Weapons/ScrapmancerWave.png")
     export(tr0mhead_staff(), "Weapons/Tr0mheadStaff.png")
     frames, glows, mouth = sentry_frames()
     export(vertical(frames), "Weapons/Tr0mheadSentry.png")

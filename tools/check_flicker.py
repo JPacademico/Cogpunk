@@ -6,7 +6,8 @@ animations"). Run from the repo root:
     e.g. python -P tools/check_flicker.py Content/Bosses/TarTyrant/TarTyrantRigData.cs Content/Bosses/TarTyrant/TarTyrant
          python -P tools/check_flicker.py Content/Desert/NPCs/CoghawkRigData.cs Content/Desert/NPCs/Coghawk
 
-It reads the frame tables (FarFrames, BodyFrames, NearFrames: page, x, y, w, h, origin x, origin y per frame) and the
+It reads the frame tables (FarFrames, BodyFrames, NearFrames: page, x, y, w, h, origin x, origin y per frame; or a few such
+boxes a frame, BodyAt and BodyParts: tools/packed_boxes.py) and the
 sequences (`Name0 = first, NameFrames = count`) of a generated *RigData.cs, places every plane of every frame at the rig
 origin and looks, plane by plane (a near arm passing in front of the body is occlusion, not flicker), for colour that
 changes without the shape moving:
@@ -34,6 +35,9 @@ import re
 import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from packed_boxes import boxes, has  # noqa: E402
 
 LOOPS = ("Idle", "Move")
 GRID_PADDING = 2                                             # px under each cell of a grid sheet
@@ -65,7 +69,7 @@ PLANES = (("Far", "_Far"), ("Body", ""), ("Near", "_Near"))
 
 
 def is_grid(arrays, consts):
-    return "CellWidth" in consts and not any(layer + "Frames" in arrays for layer, _ in PLANES)
+    return "CellWidth" in consts and not any(has(arrays, layer) for layer, _ in PLANES)
 
 
 def frame_image(arrays, consts, base, frame, cache, only=None):
@@ -86,18 +90,13 @@ def frame_image(arrays, consts, base, frame, cache, only=None):
                 y = frame // cols * (ch + GRID_PADDING)
                 planes.append((sheet.crop((x, y, x + cw, y + ch)), consts["OriginX"], consts["OriginY"]))
             continue
-        table = arrays.get(layer + "Frames")
-        if table is None:
-            continue
-        page, x, y, w, h, ox, oy = table[frame * 7:frame * 7 + 7]
-        if w <= 0:
-            continue
-        path = base + suffix + ("" if page == 0 else "_Page%d" % page) + ".png"
-        if path not in cache:
-            cache[path] = Image.open(path).convert("RGBA") if os.path.exists(path) else None
-        sheet = cache[path]
-        if sheet is not None:
-            planes.append((sheet.crop((x, y, x + w, y + h)), ox, oy))
+        for page, x, y, w, h, ox, oy in boxes(arrays, layer, frame):
+            path = base + suffix + ("" if page == 0 else "_Page%d" % page) + ".png"
+            if path not in cache:
+                cache[path] = Image.open(path).convert("RGBA") if os.path.exists(path) else None
+            sheet = cache[path]
+            if sheet is not None:
+                planes.append((sheet.crop((x, y, x + w, y + h)), ox, oy))
     return planes
 
 
@@ -177,7 +176,7 @@ def main():
             continue
         res = None
         for layer, suffix in PLANES:                         # plane by plane, summed
-            if (layer + "Frames" not in arrays) if not is_grid(arrays, consts) else not os.path.exists(args.base + suffix + ".png"):
+            if not has(arrays, layer) if not is_grid(arrays, consts) else not os.path.exists(args.base + suffix + ".png"):
                 continue
             r = analyse([composite(frame_image(arrays, consts, args.base, first + k, cache, layer)) for k in range(count)])
             res = r if res is None else [(a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3], a[4] + b[4]) for a, b in zip(res, r)]

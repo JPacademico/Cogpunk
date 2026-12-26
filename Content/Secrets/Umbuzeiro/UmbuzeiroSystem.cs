@@ -70,6 +70,7 @@ namespace Cogpunk.Content.Secrets.Umbuzeiro
 		public static int SocketType(int k) => k >= 0 && k < Sockets ? sockets[k] : 0;
 
 		public override void Load() {
+			StructureRegistry.Add("Umbuzeiro", static () => HasWild ? new Rectangle(wild.X, wild.Y, TreeW, TreeH) : default);
 			placedFlag = WorldFlagSystem.Register("UmbuzeiroPlaced");
 			foundFlag = WorldFlagSystem.Register("UmbuzeiroFound");
 			doneFlag = WorldFlagSystem.Register("UmbuzeiroDone");

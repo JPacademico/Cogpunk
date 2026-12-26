@@ -20,8 +20,9 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 {
 	/// <summary>
 	/// Where the Grotto-Garden is (<see cref="GrottoGardenBuilder"/>), and its keeper: the Magical Snail is always on its mound. A new world
-	/// builds the garden after vanilla's last pass; a world made before 0.73.0 builds it on its first load (the server or a single player,
-	/// before anyone joins), once: a world flag remembers the try, and only natural ground is ever touched. Saved by name with defaults,
+	/// builds the garden after vanilla's last pass; a world without one (made before 0.73.0, or where no place was found then) builds it as
+	/// it is loaded (the server or a single player, before anyone joins), in natural ground only. <see cref="Build"/> is the only way in, and it
+	/// does nothing while the world has one: every world has a garden and none has two (0.75.0). Saved by name with defaults,
 	/// sent with the world data. The snail isn't saved: it is put back on its mound whenever it isn't there (<see cref="Keep"/>).
 	/// <para><b>What it stands</b> (0.74.0, user: "make so if more than 30% of the garden grotto is destroied the snail gets pissed and
 	/// puffs with magic making the quest failed forever"): the garden is surveyed as it is made (<see cref="Survey"/>: a bit a cell for a
@@ -38,7 +39,10 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 		public const float RuinLimit = 0.30f, WarnAt = 0.15f;
 		private const byte Block = 1, Wall = 2;
 
-		private static int triedFlag = -1, goneFlag = -1;
+		/// <summary>Its name among the mod's structures (<see cref="StructureRegistry"/>).</summary>
+		internal const string StructureName = "GrottoGarden";
+
+		private static int goneFlag = -1;
 		private static int timer;
 		private static byte[] made;                               // the server's: what each cell of the garden's box held when it was made
 		private static int madeBlocks, madeWalls;
@@ -47,6 +51,8 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 		/// <summary>The garden's inside, and the row of blocks its snail sits on (tiles).</summary>
 		public static Rectangle Inside { get; private set; }
 		public static Rectangle Stand { get; private set; }
+		/// <summary>The passage that leads to it from the caves (empty in a world made before 0.75.0).</summary>
+		public static Rectangle Way { get; private set; }
 		/// <summary>The way the snail looks: 1 right, -1 left.</summary>
 		public static int Facing { get; private set; } = 1;
 		public static bool Exists => Inside.Width > 0 && Inside.Height > 0 && Stand.Width > 0;
@@ -66,19 +72,26 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 
 		public static bool Contains(Vector2 world) => Exists && Inside.Contains(world.ToTileCoordinates());
 
-		internal static void Set(GrottoGardenBuilder.Result result) {
+		/// <summary>Builds the world's garden, if it has none: the world pass, or the load of a world without one.</summary>
+		internal static bool Build(UnifiedRandom rand, bool retrofit) {
+			if (Exists || !GrottoGardenBuilder.TryBuild(rand, retrofit, out GrottoGardenBuilder.Result result)) {
+				return false;
+			}
 			Inside = result.Inside;
 			Stand = result.Stand;
+			Way = result.Way;
 			Facing = result.Facing >= 0 ? 1 : -1;
+			return true;
 		}
 
 		public override void Load() {
-			triedFlag = WorldFlagSystem.Register("GrottoGardenTried");
 			goneFlag = WorldFlagSystem.Register("MagicalSnailGone");
+			StructureRegistry.Add(StructureName, static () => Exists ? Whole : default);
+			StructureRegistry.Add(StructureName + ".Way", static () => Exists ? Way : default);
 		}
 
 		public override void Unload() {
-			triedFlag = goneFlag = -1;
+			goneFlag = -1;
 			made = null;
 		}
 
@@ -87,31 +100,28 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 		}
 
 		public override void PostWorldGen() {
-			if (triedFlag >= 0) {
-				WorldFlagSystem.Flag(triedFlag) = true;            // a new world built it in its pass: never again on load
+			if (!Exists) {
+				SafeLog.Warn("GrottoGarden.Missing", "Grotto-Garden: this new world has none; it is tried again when the world is loaded.");
 			}
 			Survey();                                              // every pass is over: this is the garden as it was made
 		}
 
 		public override void ClearWorld() {
-			Inside = Stand = default;
+			Inside = Stand = Way = default;
 			Facing = 1;
 			timer = Ruin = madeBlocks = madeWalls = 0;
 			made = null;
 			warned = false;
 		}
 
-		/// <summary>An older world, first loaded with 0.73.0: build it once (the server or a single player, before anyone joins).</summary>
+		/// <summary>A world without a garden gets it as it is loaded (the server or a single player, before anyone joins).</summary>
 		public override void PostWorldLoad() {
-			if (Main.netMode == NetmodeID.MultiplayerClient || triedFlag < 0) {
+			if (Main.netMode == NetmodeID.MultiplayerClient) {
 				return;
 			}
 			try {
-				if (!Exists && !WorldFlagSystem.Get(triedFlag)) {
-					WorldFlagSystem.Flag(triedFlag) = true;
-					if (GrottoGardenBuilder.TryBuild(new UnifiedRandom(Main.worldID ^ RetrofitSalt), retrofit: true, out GrottoGardenBuilder.Result result)) {
-						Set(result);
-					}
+				if (!Exists) {
+					Build(new UnifiedRandom(Main.worldID ^ RetrofitSalt), retrofit: true);
 				}
 				if (made == null) {
 					Survey();                                      // built just now, or by 0.73.0: as it stands
@@ -257,6 +267,9 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 			if (Exists) {
 				tag["gardenInside"] = new[] { Inside.X, Inside.Y, Inside.Width, Inside.Height };
 				tag["gardenStand"] = new[] { Stand.X, Stand.Y, Stand.Width, Stand.Height };
+				if (Way.Width > 0) {
+					tag["gardenWay"] = new[] { Way.X, Way.Y, Way.Width, Way.Height };
+				}
 				tag["gardenFacing"] = Facing;
 				if (made != null) {
 					tag["gardenMade"] = (byte[])made.Clone();
@@ -267,6 +280,7 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 		public override void LoadWorldData(TagCompound tag) {
 			Inside = Rect(tag, "gardenInside");
 			Stand = Rect(tag, "gardenStand");
+			Way = Rect(tag, "gardenWay");
 			Facing = tag.GetInt("gardenFacing") < 0 ? -1 : 1;
 			made = null;
 			madeBlocks = madeWalls = 0;
@@ -315,9 +329,7 @@ namespace Cogpunk.Content.Secrets.GrottoGarden
 
 		protected override void Generate(GenerationProgress progress, GameConfiguration configuration) {
 			progress.Message = Language.GetTextValue("Mods.Cogpunk.WorldGen.GrottoGarden");
-			if (GrottoGardenBuilder.TryBuild(WorldGen.genRand, retrofit: false, out GrottoGardenBuilder.Result result)) {
-				GrottoGardenSystem.Set(result);
-			}
+			GrottoGardenSystem.Build(WorldGen.genRand, retrofit: false);
 		}
 	}
 

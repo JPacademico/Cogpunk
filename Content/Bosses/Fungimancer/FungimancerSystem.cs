@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Cogpunk.Content.Bosses.Fungimancer.Tiles;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Chat;
@@ -25,8 +26,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public const int MaxMushrooms = 64;
 
 		private static int downedFlag = -1;
-		private static int bossIndex = -1;
-		private static uint bossSeen;
+		private static Sighting<Fungimancer> sighting;
 		private static readonly List<Point> mushrooms = new();
 
 		public static bool Downed => WorldFlagSystem.Get(downedFlag);
@@ -39,12 +39,12 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 
 		public override void Unload() {
 			downedFlag = -1;
-			bossIndex = -1;
+			sighting.Forget();
 			mushrooms.Clear();
 		}
 
 		public override void ClearWorld() {
-			bossIndex = -1;
+			sighting.Forget();
 			mushrooms.Clear();
 		}
 
@@ -69,27 +69,14 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		}
 
 		internal static void Track(int whoAmI) {
-			bossIndex = whoAmI;
-			bossSeen = Main.GameUpdateCount;
+			sighting.Note(Main.npc[whoAmI]);
 		}
 
-		/// <summary>The Fungimancer tracked this tick or the last (every side runs its AI), or null; no search (per-tick callers).</summary>
-		public static NPC TrackedBoss() {
-			if (bossIndex >= 0 && bossIndex < Main.maxNPCs && Main.GameUpdateCount - bossSeen <= 2 && Main.npc[bossIndex].active
-				&& Main.npc[bossIndex].ModNPC is Fungimancer) {
-				return Main.npc[bossIndex];
-			}
-			return null;
-		}
+		/// <summary>The living Fungimancer, or null; no search (per-tick callers).</summary>
+		public static NPC TrackedBoss() => sighting.TryGet(out Fungimancer boss) ? boss.NPC : null;
 
-		/// <summary>True if a Fungimancer is alive (updated within two ticks, or found among the NPCs).</summary>
-		public static bool BossAlive() {
-			if (bossIndex >= 0 && bossIndex < Main.maxNPCs && Main.GameUpdateCount - bossSeen <= 2 && Main.npc[bossIndex].active
-				&& Main.npc[bossIndex].ModNPC is Fungimancer) {
-				return true;
-			}
-			return NPC.AnyNPCs(ModContent.NPCType<Fungimancer>());
-		}
+		/// <summary>True if a Fungimancer is alive (it has said so itself, or it is found among the NPCs).</summary>
+		public static bool BossAlive() => sighting.Any || NPC.AnyNPCs(ModContent.NPCType<Fungimancer>());
 
 		private static bool IsRainbow(Point p) {
 			return TileSafety.TryGetTile(p.X, p.Y, out Tile tile) && tile.HasTile && tile.TileType == ModContent.TileType<RainbowMushroomTile>();

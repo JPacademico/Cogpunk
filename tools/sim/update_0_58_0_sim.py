@@ -103,7 +103,7 @@ def strip(path, w, h, n, stride):
 
 COG = strip(P + "HoracioGhostCog.png", ki("Cell", GC), ki("Cell", GC), ki("Frames", GC), ki("Stride", GC))
 RUST = strip(P + "HoracioRustedCog.png", ki("Cell", RC), ki("Cell", RC), ki("Frames", RC), ki("Stride", RC))
-WAVE = strip(P + "HoracioShockwave.png", ki("FrameW", SW), ki("FrameH", SW), ki("Frames", SW), ki("FrameH", SW) + 2)
+BENCH = None                                                  # --bench: his slam's waves are drawn by the mod's shader (0.80.0: slam_waves.py)
 ORB_SHEET = N.load(P + "HoracioFelOrb.png")
 MARK = strip(B + "HoracioMark.png", 64, 20, 4, 22)
 SOUL = strip(B + "HoracioSoul.png", 32, 48, 6, 50)
@@ -190,12 +190,8 @@ class Wave:
     def box(self):
         return (self.x - SW["Width"] / 2, G - SW["Height"], self.x + SW["Width"] / 2, G)
 
-    def draw(self, img):
-        f = WAVE[(self.age // ki("FrameTicks", SW)) % len(WAVE)]
-        im = f if self.dir < 0 else f.transpose(Image.FLIP_LEFT_RIGHT)
-        fw, inset = ki("FrameW", SW), ki("FrontInset", SW)
-        left = self.x - SW["Width"] / 2 - inset if self.dir < 0 else self.x + SW["Width"] / 2 + inset - fw
-        N.blit(img, im, left, G - im.height + 2)
+    def shot(self):
+        return id(self), "HoracioShockwave", self.x, G, self.dir * K["ShockwaveSpeed"], int(SW["Lifetime"]) - self.age
 
 
 class Cog:
@@ -408,6 +404,7 @@ class Scene:
         self.bx, self.by, self.bvx, self.bvy, self.face = float(bx), float(G), 0.0, 0.0, 1
         self.px, self.py, self.pvy, self.pvx, self.pface = float(px), float(G), 0.0, 0.0, -1
         self.waves, self.cogs, self.orbs, self.ghosts, self.after = [], [], [], [], []
+        self.tide = None
         self.ghost = None
         self.p2 = None                                           # a second (co-op) player standing still: the cogs' only target
         self.solo = False                                        # 0.63.0: alone, Horacio's target past SoloTiles is fair game
@@ -427,6 +424,7 @@ class Scene:
         self.px, self.py, self.pvy, self.pvx = float(px), float(G), 0.0, 0.0
         self.face = 1 if px > bx else -1
         self.waves, self.cogs, self.orbs, self.after = [], [], [], []
+        self.tide = None
         self.hover = None
 
     def player_box(self):
@@ -462,6 +460,11 @@ class Scene:
 
     def shots(self):
         self.waves = [w for w in self.waves if w.step()]
+        if self.waves and not self.tide:
+            import slam_waves
+            self.tide = slam_waves.Waves(slam_waves.bench_at(BENCH))
+        if self.tide:
+            self.tide.follow([w.shot() for w in self.waves])
         self.cogs = [c for c in self.cogs if c.step()]
         self.orbs = [o for o in self.orbs if o.step(self.player_center())]
         if self.ghost:
@@ -523,8 +526,8 @@ class Scene:
             self.gif.text(img, (int(self.p2[0]) - 30, int(self.p2[1]) - 64), "player 2")
         if self.ghost:
             self.ghost.draw(img, self.ghost.aim)
-        for w in self.waves:
-            w.draw(img)
+        if self.tide:
+            self.tide.draw(img, (0, 0), self.tide.ask(), lambda c, r: None)
         for c in self.cogs:
             c.draw(img)
         for o in self.orbs:
@@ -1012,12 +1015,6 @@ def sprite_png(out):
         tile.alpha_composite(big)
         sheet.alpha_composite(tile, (x, y + 30))
         x += big.width + 6
-    x += 10
-    for i in range(4):
-        tile = Image.new("RGBA", WAVE[i].size, (40, 42, 56, 255))
-        tile.alpha_composite(WAVE[i])
-        sheet.alpha_composite(tile, (x, y))
-        x += WAVE[i].width + 6
     y += 130
     x = 8
     for size in (0, 2, 4, 6, 8, 10, 11):
@@ -1040,7 +1037,11 @@ def sprite_png(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only")
+    ap.add_argument("--bench")
+    ap.add_argument("--out", default="docs/media/2026-12-22_", help="where the files go, with what their names start with")
     a = ap.parse_args()
+    global BENCH, OUT
+    BENCH, OUT = a.bench, a.out
     want = set(a.only.split(",")) if a.only else {"sprite", "cogs", "attacks", "cinematics"}
     if "sprite" in want:
         sprite_png(OUT + "boss-horacio-sprite.png")

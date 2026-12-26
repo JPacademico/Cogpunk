@@ -232,6 +232,7 @@ class Conductor:
     every TPF ticks). `pumping` False stops new puffs (blown to bits)."""
 
     def __init__(self):
+        raise SystemExit("the Cursed Conductor was drawn anew in 0.81.0 (packed sheets, two clocks): tools/sim/update_0_81_0_sim.py shows him, conductor_view.py draws him")
         self.sheets = [optional(BOSS + "CursedConductor" + s + ".png") for s in ("_Far", "", "_Near", "_Glow")]
         self.rotor = optional(BOSS + "CursedConductor_Rotor.png")
         self.smoke_sheet = optional(BOSS + "CursedConductor_Smoke.png")

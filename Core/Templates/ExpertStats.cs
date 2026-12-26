@@ -16,10 +16,13 @@ namespace Cogpunk.Core.Templates
 	/// cref="CogpunkNPC.SetExpertStats"/> does both. Defense is not scaled by the mode
 	/// (<c>EnemyDefenseMultiplier</c> is 1 everywhere): the Expert value is the value.</para>
 	/// <para><b>Hostile projectiles</b> hit players for twice their damage field in every mode (decompiled
-	/// <c>Projectile.Damage</c>: <c>Main.DamageVar(damage) * 2</c>), and nothing scales them by mode, so <see
-	/// cref="HostileProjectile"/> passes a quarter / half / three quarters of the Expert number through vanilla's
-	/// <c>GetAttackDamage_ForProjectiles_MultiLerp</c> (which also follows Journey's strength slider). Because of
-	/// the x2, an odd number lands on the nearest even one (25 -> 26).</para>
+	/// <c>Projectile.Damage</c>: <c>Main.DamageVar(damage) * 2</c>), so <see cref="HostileProjectile"/> passes a quarter /
+	/// half / three quarters of the Expert number through vanilla's <c>GetAttackDamage_ForProjectiles_MultiLerp</c> (which
+	/// also follows Journey's strength slider). Because of the x2, an odd number lands on the nearest even one (25 -> 26).
+	/// <b>Known and open (0.80.0):</b> the game multiplies the hit by the mode once more (decompiled
+	/// <c>CombinedHooks.ModifyHitByProjectile</c>: <c>EnemyDamageMultiplier</c>, x1 / x2 / x3), which the fields don't make up
+	/// for: what is written as 100 takes 50 / 200 / 450 before armor (measured: tools/server-test --only hits). Everything
+	/// was played and tuned with that, so what to do about it is the user's call.</para>
 	/// <para>Player-side numbers (weapon damage, armor, accessories, buffs) are not mode-scaled by vanilla, so they
 	/// need nothing. Debuffs we put on players: modded buffs are not in <c>BuffID.Sets.LongerExpertDebuff</c>, so
 	/// the written duration is the duration in every mode.</para>

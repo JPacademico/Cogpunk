@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+// Renders the mod's compiled effects through the game's own FNA, without the game. See README.md.
+//   fxbench quads <jobs.txt>                        one tab-separated job a line
+//   fxbench xnb <Content folder> <asset> <out.png>  any vanilla texture, as a PNG
+internal sealed class Bench : Game
+{
+    private readonly string[] args;
+    private readonly Dictionary<string, Texture2D> pictures = new();
+    private readonly Dictionary<string, Effect> effects = new();
+    private Texture2D white;
+
+    public Bench(string[] args) {
+        this.args = args;
+        _ = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = 64, PreferredBackBufferHeight = 64, GraphicsProfile = GraphicsProfile.HiDef };
+    }
+
+    private static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);      // a pt-BR PC reads "0.35" as 35
+
+    private Texture2D Picture(string path) {
+        if (!pictures.TryGetValue(path, out Texture2D t)) {
+            using FileStream file = File.OpenRead(path);
+            pictures[path] = t = Texture2D.FromStream(GraphicsDevice, file);
+        }
+        return t;
+    }
+
+    private Effect Fx(string path) {
+        if (!effects.TryGetValue(path, out Effect e)) {
+            effects[path] = e = new Effect(GraphicsDevice, File.ReadAllBytes(path));
+        }
+        return e;
+    }
+
+    private void Quad(SpriteBatch sb, string[] job) {
+        Effect fx = Fx(job[0]);
+        fx.CurrentTechnique = fx.Techniques[job[1]];
+        int w = int.Parse(job[3]), h = int.Parse(job[4]);
+        Color tint = new((int)F(job[5]), (int)F(job[6]), (int)F(job[7]), 255), ground = Color.Black;
+        BlendState blend = BlendState.Additive;
+        Texture2D main = white;
+        for (int k = 8; k < job.Length; k++) {
+            int eq = job[k].IndexOf('=');
+            if (eq < 0) {
+                continue;
+            }
+            string name = job[k][..eq], value = job[k][(eq + 1)..];
+            string[] v = value.Split(',');
+            if (name[0] == '@') {                                    // @0=png what is drawn, @1=png.. the effect's other textures, wrapped
+                int slot = name[1] - '0';
+                if (slot == 0) {
+                    main = Picture(value);
+                }
+                else {
+                    GraphicsDevice.Textures[slot] = Picture(value);
+                    GraphicsDevice.SamplerStates[slot] = SamplerState.LinearWrap;
+                }
+            }
+            else if (name == "blend") {
+                blend = value == "alpha" ? BlendState.AlphaBlend : BlendState.Additive;
+            }
+            else if (name == "bg") {
+                ground = v.Length == 4 ? Color.Transparent : new Color((int)F(v[0]), (int)F(v[1]), (int)F(v[2]));
+            }
+            else if (fx.Parameters[name] is EffectParameter p) {
+                switch (v.Length) {
+                    case 4: p.SetValue(new Vector4(F(v[0]), F(v[1]), F(v[2]), F(v[3]))); break;
+                    case 3: p.SetValue(new Vector3(F(v[0]), F(v[1]), F(v[2]))); break;
+                    case 2: p.SetValue(new Vector2(F(v[0]), F(v[1]))); break;
+                    default: p.SetValue(F(v[0])); break;
+                }
+            }
+        }
+        RenderTarget2D target = new(GraphicsDevice, w, h);
+        GraphicsDevice.SetRenderTarget(target);
+        GraphicsDevice.Clear(ground);
+        sb.Begin(SpriteSortMode.Immediate, blend, SamplerState.PointClamp, null, null, fx);
+        sb.Draw(main, new Rectangle(0, 0, w, h), tint);
+        sb.End();
+        GraphicsDevice.SetRenderTarget(null);
+        using (FileStream file = File.Create(job[2])) {
+            target.SaveAsPng(file, w, h);
+        }
+        target.Dispose();
+    }
+
+    protected override void Draw(GameTime gameTime) {
+        if (args[0] == "xnb") {
+            Texture2D t = new Microsoft.Xna.Framework.Content.ContentManager(Services, args[1]).Load<Texture2D>(args[2]);
+            using FileStream file = File.Create(args[3]);
+            t.SaveAsPng(file, t.Width, t.Height);
+        }
+        else {
+            white = new Texture2D(GraphicsDevice, 1, 1);
+            white.SetData(new[] { Color.White });
+            SpriteBatch sb = new(GraphicsDevice);
+            foreach (string line in File.ReadAllLines(args[1])) {
+                string[] job = line.Split('\t');
+                if (job.Length >= 8) {
+                    Quad(sb, job);
+                }
+            }
+        }
+        Exit();
+    }
+}
+
+internal static class Program
+{
+    [STAThread]
+    private static void Main(string[] args) {
+        using Bench bench = new(args);
+        bench.Run();
+    }
+}

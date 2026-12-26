@@ -89,6 +89,7 @@ def parse_rig():
 
 RIG = parse_rig()
 K = parse_constants()
+K.setdefault("Shockwave.Lifetime", int(K["Shockwave.RangePx"] / K["ShockwaveSpeed"]) + 1)      # its own line casts, which the reader above can't
 
 
 # ================================================================================================
@@ -551,8 +552,9 @@ def scene_crawl(out, font):
     return worst_slip
 
 
-def scene_slam(out, font, enraged=False):
-    sheets = Sheets()
+def scene_slam(out, font, enraged=False, bench=None):
+    import slam_waves
+    sheets, tide = Sheets(), slam_waves.Waves(slam_waves.bench_at(bench))
     sc = Scene(font)
     W, ground = 4200, 760
     world = sky_world(W, 1500, ground)
@@ -589,7 +591,7 @@ def scene_slam(out, font, enraged=False):
             if state == "slamrecover2" and t == 0:
                 impact = far_hand(bottom, facing, RIG["ArmFarSlamHit"])
             if impact:
-                waves.append({"x": impact[0], "bottom": impact[1], "dir": facing, "life": K["Shockwave.Lifetime"], "frame": 0, "hit": set()})
+                waves.append({"x": impact[0], "bottom": impact[1], "dir": facing, "life": K["Shockwave.Lifetime"], "hit": set()})
                 for _ in range(30):
                     parts.append([impact[0] + rng.uniform(-40, 40), impact[1] - 4, rng.uniform(-4, 4), rng.uniform(-6, -1), 40, (147, 68, 31), 6, 0.3])
             for wave in waves:
@@ -597,7 +599,6 @@ def scene_slam(out, font, enraged=False):
                 front = wave["x"] + wave["dir"] * wave_w / 2
                 wave["bottom"] = surface(front)
                 wave["life"] -= 1
-                wave["frame"] = (tick // K["Shockwave.TicksPerFrame"]) % 4
                 box = (wave["x"] - wave_w / 2, wave["bottom"] - wave_h, wave["x"] + wave_w / 2, wave["bottom"])
                 for p in (jumper, stander):
                     pb = (p.x, p.y, p.x + p.W, p.y + p.H)
@@ -606,6 +607,7 @@ def scene_slam(out, font, enraged=False):
                         hits.append((p.name, tick))
                         p.damage.append((tick, 120, "slam"))
             waves = [w for w in waves if w["life"] > 0]
+            tide.follow([(id(w), "TrashTr0mShockwave", w["x"], w["bottom"], w["dir"] * K["ShockwaveSpeed"], w["life"]) for w in waves])
             wave = waves[0] if waves else None
             # the jumper jumps when a wave is 220 px away: a vanilla jump keeps the feet above 40 px from 8 to ~45 ticks
             # after take-off, so any jump 160-580 px ahead of the wave's centre clears it at 14 px/tick
@@ -625,12 +627,8 @@ def scene_slam(out, font, enraged=False):
                 arg = 1 if state in ("slamwind2", "slamrecover2") else 0
                 body, arm = resolve_pose(pose_state, t, tick, arg)
                 draw_boss(img, sheets, body, arm, (bottom[0] - cam_x, bottom[1] - cam_y), flip=facing == 1)
-                fr = Image.open(BOSS + "Projectiles/TrashTr0mShockwave.png").convert("RGBA")
+                tide.draw(img, (cam_x, cam_y), tide.ask(), lambda c, r: None)
                 for w in waves:
-                    cell = fr.crop((0, w["frame"] * 62, 88, w["frame"] * 62 + 60))
-                    if w["dir"] == 1:
-                        cell = cell.transpose(Image.FLIP_LEFT_RIGHT)
-                    img.alpha_composite(cell, (int(w["x"] - 44 - cam_x), int(w["bottom"] - 58 - cam_y)))
                     d = ImageDraw.Draw(img)
                     d.rectangle([w["x"] - wave_w / 2 - cam_x, w["bottom"] - wave_h - cam_y,
                                  w["x"] + wave_w / 2 - cam_x, w["bottom"] - cam_y], outline=(255, 199, 90))
@@ -646,7 +644,7 @@ def scene_slam(out, font, enraged=False):
                          "slamwind2": "Impact! ... and the far claw follows: wind-up %d/%d" % (t, K["SecondSlamWindupTicks"]),
                          "slamrecover2": "Second impact: two shockwaves"}[state]
                 sc.text(img, (16, 12), label, font=sc.big)
-                sc.text(img, (16, 44), "wave hitbox %dx%d px (yellow) = the mound in the sprite; a jump clears it; it climbs and drops the 2-tile step" % (wave_w, wave_h))
+                sc.text(img, (16, 44), "wave hitbox %dx%d px (yellow); a jump clears it; it climbs and drops the 2-tile step" % (wave_w, wave_h))
                 sc.text(img, (16, 66), "Expert damage 120 (projectile field %d x2); Classic 60, Master 180" % (120 // 2))
                 sc.push(img)
             tick += 1
@@ -1272,18 +1270,13 @@ def hitbox_png(out, font):
     q = Image.new("RGBA", (pw * 3, 220), (40, 40, 48, 255))
     d = ImageDraw.Draw(q)
     x = 30
-    for path, fw, fh, stride, hw, hh, name in (("Projectiles/TrashTr0mShockwave.png", 88, 60, 62, K["Shockwave.HitboxWidth"], K["Shockwave.HitboxHeight"], "shockwave (bottom-aligned)"),
-                                              ("Projectiles/TrashTr0mChewedScrap.png", 32, 32, 34, 20, 20, "chewed scrap"),
+    for path, fw, fh, stride, hw, hh, name in (("Projectiles/TrashTr0mChewedScrap.png", 32, 32, 34, 20, 20, "chewed scrap"),
                                               ("Projectiles/TrashTr0mScrapBall.png", 60, 60, 62, 50, 50, "scrap ball")):
         sheet = Image.open(BOSS + path).convert("RGBA")
         cell = sheet.crop((0, 0, fw, fh)).resize((fw * 2, fh * 2), Image.NEAREST)
         q.alpha_composite(cell, (x, 60))
-        if "shockwave" in name:
-            bx0, by0 = x + (fw - hw), 60 + (fh - hh) * 2
-            d.rectangle([bx0, by0, bx0 + hw * 2 - 1, 60 + fh * 2 - 1], outline=(236, 113, 40), width=2)
-        else:
-            bx0, by0 = x + (fw - hw), 60 + (fh - hh)
-            d.rectangle([bx0, by0, bx0 + hw * 2 - 1, by0 + hh * 2 - 1], outline=(236, 113, 40), width=2)
+        bx0, by0 = x + (fw - hw), 60 + (fh - hh)
+        d.rectangle([bx0, by0, bx0 + hw * 2 - 1, by0 + hh * 2 - 1], outline=(236, 113, 40), width=2)
         d.text((x, 30), "%s %dx%d (2x zoom)" % (name, hw, hh), fill=(195, 200, 205), font=f)
         x += max(fw * 2 + 60, 300)
     d.text((x, 30), "white: NPC rectangle (broad phase)", fill=(238, 241, 243), font=f)
@@ -1331,7 +1324,7 @@ def sprite_png(out, font):
     img.alpha_composite(p, (pad * 2 + panel_w, pad * 2 + panel_h))
     p = Image.new("RGBA", (panel_w, panel_h), (40, 40, 48, 255))
     x, y = 16, 50
-    smalls = [("Projectiles/TrashTr0mShockwave.png", 62), ("Projectiles/TrashTr0mChewedScrap.png", 34), ("Projectiles/TrashTr0mScrapBall.png", 62),
+    smalls = [("Projectiles/TrashTr0mChewedScrap.png", 34), ("Projectiles/TrashTr0mScrapBall.png", 62),
               ("Items/LostKey.png", 0), ("TrashTr0m_Head_Boss.png", 0)]
     for path, stride in smalls:
         im = Image.open(BOSS + path).convert("RGBA")
@@ -1340,7 +1333,7 @@ def sprite_png(out, font):
         im = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
         p.alpha_composite(im, (x, y))
         x += im.width + 16
-    ImageDraw.Draw(p).text((12, 10), "shockwave, chewed scrap, scrap ball, Lost Key, map icon (2x zoom)", fill=(195, 200, 205), font=f)
+    ImageDraw.Draw(p).text((12, 10), "chewed scrap, scrap ball, Lost Key, map icon (2x zoom)", fill=(195, 200, 205), font=f)
     x, y = 16, 260
     for n in ("Tyre", "Jaw", "Crest", "Gear", "Piston", "Plate"):
         im = Image.open(BOSS + "Gores/TrashTr0m_Gore%s.png" % n).convert("RGBA")
@@ -1497,13 +1490,14 @@ def main():
     a.add_argument("--date", default="2026-10-26")
     a.add_argument("--only")
     a.add_argument("--font", default="C:/Windows/Fonts/arialbd.ttf")
+    a.add_argument("--bench")
     args = a.parse_args()
     only = set(args.only.split(",")) if args.only else None
     base = os.path.join(args.out, args.date + "_boss-trashtr0m-")
     jobs = [("sprite", lambda: sprite_png(base + "sprite.png", args.font)),
             ("crawl", lambda: scene_crawl(base + "loop.gif", args.font)),
-            ("slam", lambda: scene_slam(base + "slam.gif", args.font)),
-            ("slam2", lambda: scene_slam(base + "slam-enraged.gif", args.font, enraged=True)),
+            ("slam", lambda: scene_slam(base + "slam.gif", args.font, bench=args.bench)),
+            ("slam2", lambda: scene_slam(base + "slam-enraged.gif", args.font, enraged=True, bench=args.bench)),
             ("leave", lambda: scene_leave(base + "leave.gif", args.font)),
             ("hitbox", lambda: hitbox_png(base + "hitboxes.png", args.font)),
             ("inbetweens", lambda: inbetweens_png(base + "inbetweens.png", args.font)),

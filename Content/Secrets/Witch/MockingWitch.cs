@@ -76,8 +76,7 @@ namespace Cogpunk.Content.Secrets.Witch
 			"MockingWitch_GoreBrush", "MockingWitch_GoreBoot", "MockingWitch_GoreBoot", "MockingWitch_GoreGourd" };
 
 		private static Asset<Texture2D> far, near, glow;
-		private static int trackedIndex = -1;
-		private static uint trackedSeen;
+		private static Sighting<MockingWitch> sighting;
 
 		// server
 		private int flight, unseen, nextThrow = FirstThrow, sinceLaugh = LaughEvery;
@@ -99,13 +98,12 @@ namespace Cogpunk.Content.Secrets.Witch
 		protected override Asset<Texture2D> NearSheet => near;
 		protected override Asset<Texture2D> GlowSheet => glow;
 
-		/// <summary>She is about: updated this tick or the last, on this side.</summary>
-		public static bool Alive => trackedIndex >= 0 && trackedIndex < Main.maxNPCs && Main.GameUpdateCount - trackedSeen <= 2
-			&& Main.npc[trackedIndex].active && Main.npc[trackedIndex].ModNPC is MockingWitch;
+		/// <summary>She is about, on this side.</summary>
+		public static bool Alive => sighting.Any;
 
 		/// <summary>Server or singleplayer: a pumpkin caught somebody; she has to laugh.</summary>
 		internal static void Gloat() {
-			if (Alive && Main.npc[trackedIndex].ModNPC is MockingWitch witch) {
+			if (sighting.TryGet(out MockingWitch witch)) {
 				witch.gloat = true;
 			}
 		}
@@ -118,7 +116,7 @@ namespace Cogpunk.Content.Secrets.Witch
 
 		public override void Unload() {
 			far = near = glow = null;
-			trackedIndex = -1;
+			sighting.Forget();
 		}
 
 		public override void SetStaticDefaults() {
@@ -175,8 +173,7 @@ namespace Cogpunk.Content.Secrets.Witch
 		// ---- flying -------------------------------------------------------------------------------------------------------------
 
 		protected override void UpdateState() {
-			trackedIndex = NPC.whoAmI;
-			trackedSeen = Main.GameUpdateCount;
+			sighting.Note(NPC);
 			if (IsAuthority) {
 				Decide();
 				if (!NPC.active) {

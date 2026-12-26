@@ -4,6 +4,7 @@ using Cogpunk.Content.Secrets;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -24,8 +25,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 	{
 		public const string DownedFlagName = "DownedBezorro";
 		private static int downedFlag = -1;
-		private static int bossIndex = -1;
-		private static uint bossSeen;
+		private static Sighting<Bezorro> sighting;
 		private static bool intro, dying;
 
 		public static bool Downed => WorldFlagSystem.Get(downedFlag);
@@ -37,33 +37,24 @@ namespace Cogpunk.Content.Bosses.Bezorro
 
 		public override void Unload() {
 			downedFlag = -1;
-			bossIndex = -1;
+			sighting.Forget();
 		}
 
 		public override void OnWorldUnload() {
-			bossIndex = -1;
+			sighting.Forget();
 			BezorroSummon.ResetCooldown();
 		}
 
 		internal static void Track(int whoAmI, bool inIntro, bool isDying) {
-			bossIndex = whoAmI;
-			bossSeen = Main.GameUpdateCount;
+			sighting.Note(Main.npc[whoAmI]);
 			intro = inIntro;
 			dying = isDying;
 		}
 
-		/// <summary>The boss, if he updated within the last two ticks.</summary>
+		/// <summary>The boss, while he lives.</summary>
 		public static bool TryGetBoss(out NPC boss) {
-			boss = null;
-			if (bossIndex < 0 || bossIndex >= Main.maxNPCs || Main.GameUpdateCount - bossSeen > 2) {
-				return false;
-			}
-			NPC npc = Main.npc[bossIndex];
-			if (!npc.active || npc.ModNPC is not Bezorro) {
-				return false;
-			}
-			boss = npc;
-			return true;
+			boss = sighting.TryGet(out Bezorro bezorro) ? bezorro.NPC : null;
+			return boss != null;
 		}
 
 		/// <summary>Bezorro fights in the arena now (alive, not in his last bow).</summary>

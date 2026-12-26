@@ -1,0 +1,105 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.DisposalFacility;
+using Cogpunk.Content.DisposalFacility.Boss;
+using Cogpunk.Content.DisposalFacility.Boss.Projectiles;
+using Cogpunk.Content.DisposalFacility.Sludge;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using R = Cogpunk.Content.DisposalFacility.Boss.SalamancerRigData;
+
+namespace CogTest
+{
+	/// <summary>0.77.0: each thing the Salamancer does since then, on its own: her plates and shield, the fan off her tail, when she dives, her bite from the catch to the
+	/// splash, the bubble, the shout, the last charge.</summary>
+	public static class SalamancerMoves
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+		static Player P => Main.player[0];
+		static Player Q => Main.player[1];
+		static NPC b; static Salamancer s;
+		public static void As(int who, Action what) { int me = Main.myPlayer; Main.myPlayer = who; try { what(); } finally { Main.myPlayer = me; } }
+		static Vector2 Spot(float column, float row) => new(FacilitySystem.X((int)column) * 16f + 8f + (column - (int)column) * 16f, (FacilitySystem.Area.Y + row) * 16f);
+		static void Put(Player p, Vector2 bottom) { p.Bottom = bottom; p.velocity = Vector2.Zero; p.oldPosition = p.position; p.fallStart = (int)(p.position.Y / 16f); }
+		public static T Get<T>(Salamancer s, string f) => (T)typeof(Salamancer).GetField(f, Any).GetValue(s);
+		public static void Set(Salamancer s, string f, object v) => typeof(Salamancer).GetField(f, Any).SetValue(s, v);
+		public static string Phase(Salamancer s) => typeof(Salamancer).GetProperty("CurrentPhase", Any).GetValue(s).ToString();
+		public static void Begin(Salamancer s, string phase) { Type e = typeof(Salamancer).GetNestedType("Phase"); typeof(Salamancer).GetMethod("Begin", Any).Invoke(s, new[] { Enum.Parse(e, phase) }); }
+		static int Shots<T>() where T : ModProjectile => Main.projectile.Count(p => p.active && p.type == ModContent.ProjectileType<T>());
+		static IEnumerator Wait(int n) { for (int k = 0; k < n; k++) yield return null; }
+		/// <summary>What their own client does with her at the end of a tick.</summary>
+		public static void Own(Player p) => As(p.whoAmI, () => p.GetModPlayer<SalamancerVictim>().PostUpdate());
+
+		static void Wake(float column) {
+			Driver.ClearAll(); Vector2 at = Spot(column, 96); b = Main.npc[NPC.NewNPC(null, (int)at.X, (int)at.Y, ModContent.NPCType<Salamancer>())]; s = (Salamancer)b.ModNPC; Set(s, "hidden", false); b.target = 0; Begin(s, "Walk"); b.Bottom = at; b.life = b.lifeMax;
+		}
+		/// <summary>She does nothing by herself: her walk's clock never gets to an attack.</summary>
+		static void Idle() { if (Phase(s) == "Walk" && b.ai[1] > 40f) { b.ai[1] -= 20f; b.ai[3] -= 20f; } }
+
+		public static IEnumerator Run(Action<string> say) {
+			var said = new List<string>(); NPC.downedPlantBoss = true; Rectangle hall = FacilitySystem.Hall; int inn = FacilitySystem.Inwards; IEnumerator w; Driver.Two = false; Driver.Mortal = true;
+			// ---- her plates, her shield ----
+			Wake(76); Vector2 near = Spot(80, 96); int last = 0, at = 0; var gaps = new List<int>(); int k; Put(P, near); int half = b.lifeMax;
+			for (k = 0; k < 60 * 16 && Get<byte>(s, "lit") < R.Plates; k++) { Put(P, near); Idle(); yield return null; int lit = Get<byte>(s, "lit"); if (lit != last) { gaps.Add(k - at); at = k; last = lit; } }
+			said.Add($"{last} plates, one every {gaps.Skip(1).Min()}-{gaps.Max()} ticks; full after {k} ticks: a shield of {s.Shield} ({100f * s.Shield / b.lifeMax:0.0}% of {b.lifeMax})");
+			int life = b.life; b.StrikeNPC(new NPC.HitInfo { Damage = 1000, HitDirection = 1 }); said.Add($"a hit of 1000: life lost {life - b.life}, shield {s.Shield}"); b.StrikeNPC(new NPC.HitInfo { Damage = 5000, HitDirection = 1 }); said.Add($"one of 5000: life lost {life - b.life}, shield {s.Shield}");
+			for (k = 0; k < 70 && Phase(s) == "Walk"; k++) { Put(P, near); Idle(); yield return null; } said.Add($"then after {k} ticks: {Phase(s)}, plates burning {s.Burning:0.0}"); while (Phase(s) is "Breath" or "Shout") { Put(P, near); yield return null; } said.Add($"after it {Get<byte>(s, "lit")} burn");
+			b.life = (int)(b.lifeMax * 0.49f); Set(s, "lit", (byte)0); for (k = 0; k < 400 && !s.Meltdown; k++) { Put(P, near); Idle(); yield return null; } while (Phase(s) != "Walk") yield return null; gaps.Clear(); last = Get<byte>(s, "lit"); at = -1; for (k = 0; k < 420; k++) { Put(P, near); Idle(); yield return null; int lit = Get<byte>(s, "lit"); if (lit > last) { if (at >= 0) gaps.Add(k - at); at = k; } last = lit; if (lit >= R.Plates - 1) break; }
+			said.Add($"under half her life one every {gaps.Min()}-{gaps.Max()} ticks"); var special = new SortedDictionary<string, int>(); for (k = 0; k < 400; k++) { typeof(Salamancer).GetMethod("Unleash", Any).Invoke(s, null); special[Phase(s)] = special.GetValueOrDefault(Phase(s)) + 1; } said.Add($"400 of them: {string.Join(", ", special.Select(q => $"{q.Key} {q.Value}"))}"); Begin(s, "Walk"); say("   plates: " + string.Join("; ", said)); said.Clear();
+			// ---- what she chooses ----
+			foreach ((string where, float mine, float theirs, float row) in new[] { ("6 tiles off", 70f, 76f, 96f), ("16 tiles off", 60f, 76f, 96f), ("30 tiles off", 60f, 90f, 96f), ("across the hall", 46f, 106f, 96f), ("far, but on her side", 44f, 74f, 96f), ("over her head", 76f, 78f, 70f) }) { Wake(mine); Put(P, Spot(theirs, row)); var odds = new SortedDictionary<string, int>(); for (k = 0; k < 2000; k++) { Set(s, "lastAttack", (byte)255); typeof(Salamancer).GetMethod("Choose", Any).Invoke(s, null); odds[Phase(s)] = odds.GetValueOrDefault(Phase(s)) + 1; Begin(s, "Walk"); } said.Add($"{where}: {string.Join(", ", odds.Select(q => $"{q.Key} {q.Value / 20f:0}%"))}"); }
+			say("   chooses: " + string.Join("; ", said)); said.Clear();
+			// ---- the fan off her tail ----
+			int[] lens = (int[])typeof(Salamancer).GetField("SweepLens", Any).GetValue(null); said.Add($"her tail is out at tick {lens.Take(6).Sum()} (FanTick {Salamancer.FanTick})");
+			foreach (bool high in new[] { false, true }) { Wake(52); Put(P, Spot(90, 96)); Begin(s, "Sweep"); Set(s, "upward", high); b.direction = b.spriteDirection = inn; var shots = new List<Projectile>(); for (k = 0; k < Salamancer.FanTick + 4 && shots.Count == 0; k++) { yield return null; shots = Main.projectile.Where(q => q.active && q.ModProjectile is PlateShard).ToList(); } Vector2 feet = b.Bottom; var room = new List<string>(); foreach (float tiles in new[] { 10f, 12f, 14f, 16f, 20f, 26f }) { float r = tiles * 16f; var pts = shots.Select(q => { Vector2 c = q.Center, v = Vector2.Normalize(q.velocity); float d = 0; while (Vector2.Distance(c + v * d, feet) < r && d < 4000) d += 2f; return c + v * d; }).ToList(); var free = Enumerable.Range(0, pts.Count - 1).Select(i => Vector2.Distance(pts[i], pts[i + 1]) - 16f).ToList(); room.Add($"{tiles:0} tiles {free.Min():0}-{free.Max():0}"); } said.Add($"{(high ? "high" : "low")}: {shots.Count} shards, {shots[0].velocity.Length():0.0} px a tick, {shots[0].damage * 2} in Expert, no fall {shots.All(q => q.velocity.Length() > 1)}; px free between two of them (a player is 20 x 42): {string.Join(", ", room)}; the lowest passes {feet.Y - shots[0].Center.Y - 26f / 16f * 0:0} px over the floor where it starts"); }
+			say("   fan: " + string.Join("; ", said)); said.Clear();
+			// ---- the dive ----
+			foreach ((float mine, float theirs) in new[] { (48f, 104f), (102f, 46f) }) { Wake(mine); Vector2 stand = Spot(theirs, 96); Put(P, stand); Begin(s, "Dive"); var path = new List<string>(); int step = -1; float landed = 0; int waves = 0; for (k = 0; k < 420 && Phase(s) == "Dive"; k++) { Put(P, stand); yield return null; if ((int)b.ai[2] != step) { step = (int)b.ai[2]; path.Add($"{step}@{k}:{b.Bottom.X / 16f - FacilitySystem.Area.X:0}"); if (step == 5) { landed = b.Bottom.X; waves = Shots<StompWave>(); } } } said.Add($"from column {FacilitySystem.X((int)mine) - FacilitySystem.Area.X} at somebody on {stand.X / 16f - FacilitySystem.Area.X:0}: steps {string.Join(" ", path)}; comes down {Math.Abs(landed - stand.X) / 16f:0.0} tiles from where they stood, {waves} waves, {k} ticks"); }
+			say("   dive: " + string.Join("; ", said)); said.Clear();
+			// ---- the bite ----
+			foreach ((string how, float far, float up, bool dodge) in new[] { ("on the floor", 14f, 0f, false), ("five tiles up", 14f, 5f, false), ("ten tiles up", 13f, 10f, false), ("while time is slow", 14f, 0f, false), ("who jumps over her", 14f, 0f, true) }) {
+				Wake(60); Begin(s, "Bite"); Vector2 stand = b.Bottom + new Vector2(inn * far * 16f, -up * 16f); P.statLife = 400; P.immune = false; Put(P, stand); int caught = -1, free = -1, wet = -1, open = 0, shut = 0, was = 400; float worst = 0, spread = 0; int cy = 0; Vector2 threw = default; SalamancerVictim v = P.GetModPlayer<SalamancerVictim>(); int stain = ModContent.BuffType<CorrosiveStain>(); P.ClearBuff(stain); bool hadThem = false; var hits = new List<int>(); int aim = 0; Vector2 prev = default; float jump = 0;
+				for (k = 0; k < 420; k++) {
+					if (how == "while time is slow" && caught >= 0 && (k == caught + 14 || k == caught + 120)) Cogpunk.Core.Systems.SlowMotion.ForceZone(b.Center, new Vector2(2400f, 1400f), 60); bool has = v.Had; if (!has && caught < 0) Put(P, dodge && b.ai[2] >= 1 && b.ai[2] < 2 ? stand - new Vector2(0f, 190f) : stand); if (!has && caught >= 0 && free >= 0) { P.controlJump = false; }
+					yield return null; Own(P); if (P.statLife < was) hits.Add(was - P.statLife); was = P.statLife;
+					if (Phase(s) == "Bite") { if (b.ai[2] == 1f) aim = Get<byte>(s, "aim"); if (b.ai[2] >= 2f && b.ai[2] <= 4f) { if (b.dontTakeDamage) shut++; else open++; } }
+					if (v.Had) { if (caught < 0) caught = k; if (v.InJaws) { Vector2 g = (Vector2)typeof(Salamancer).GetProperty("Grip", Any).GetValue(s); worst = Math.Max(worst, Vector2.Distance(g, P.Center)); if (prev != default) jump = Math.Max(jump, Vector2.Distance(prev, P.Center)); prev = P.Center; } else { cy++; } hadThem = true; } else if (hadThem && free < 0) { free = k; threw = P.Center; }
+					if (free >= 0 && wet < 0 && Collision.WetCollision(P.position, P.width, P.height)) wet = k; if (free >= 0 && k > free + 40 || caught < 0 && Phase(s) == "Walk" && k > 60) break;
+				}
+				said.Add(caught < 0 ? $"somebody {how}: not caught, she is at it for {k} ticks" : $"somebody {how}: aim {aim}, caught at tick {caught}, never more than {worst:0} px from her jaws' end, {string.Join("+", hits)} life lost, let go at {free} after {cy} ticks in the air over column {threw.X / 16f - FacilitySystem.Area.X:0} (a basin is {(threw.X < hall.Center.X * 16f ? "24-37" : "114-127")}, mirrored worlds the same), in the sludge {(wet >= 0 ? "at once" : "NEVER")}; meanwhile she can be hurt in {open} ticks, not in {shut}; upright again {P.fullRotation == 0f}");
+			}
+			say("   bite: " + string.Join("; ", said)); said.Clear();
+			// one blow a bite, a critical one now and then (EnemyCriticalHits: a boss 8 times in 100, twice the damage), never two
+			var blows = new SortedDictionary<string, int>(); for (int n = 0; n < 12; n++) { Wake(60); Begin(s, "Bite"); Vector2 stand = b.Bottom + new Vector2(inn * 14f * 16f, 0f); P.statLife = P.statLifeMax2; P.immune = false; Blows.Of(P).Clear(); bool had = false; for (k = 0; k < 260; k++) { bool has = P.GetModPlayer<SalamancerVictim>().Had; if (!has && !had) Put(P, stand); yield return null; Own(P); had |= has; if (had && !has) break; } string how = string.Join("+", Blows.Of(P)); blows[how] = blows.GetValueOrDefault(how) + 1; }
+			say("   bites, 12 more, the blows of each: " + string.Join("; ", blows.Select(q => $"{q.Key} x{q.Value}")));
+			// ---- the bubble ----
+			foreach (int shoot in new[] { 0, 90 }) {
+				Wake(76); Put(P, Spot(100, 96)); Begin(s, "Burp"); NPC bub = null; int born = -1, loose = -1, gone = -1, solid = 0, touch = 0; float x0 = 9999, x1 = 0, y0 = 9999, y1 = 0, fast = 0; int lights = 0; int full = 0; for (k = 0; k < 420; k++) { Put(P, Spot(100, 96)); Idle(); int before = Shots<FissionOrb>(); yield return null; if (Phase(s) is not ("Burp" or "Walk")) Begin(s, "Walk"); bub ??= Main.npc.FirstOrDefault(n => n.active && n.ModNPC is RadiationBubble); if (bub != null && born < 0) { born = k; full = bub.lifeMax; } if (bub != null && bub.active && bub.ModNPC is RadiationBubble) { if (loose < 0 && bub.ai[1] > Salamancer.BurpGrow) loose = k; if (loose >= 0) { x0 = Math.Min(x0, bub.Center.X / 16f - FacilitySystem.Area.X); x1 = Math.Max(x1, bub.Center.X / 16f - FacilitySystem.Area.X); y0 = Math.Min(y0, bub.Center.Y / 16f - FacilitySystem.Area.Y); y1 = Math.Max(y1, bub.Center.Y / 16f - FacilitySystem.Area.Y); fast = Math.Max(fast, bub.velocity.Length()); if (Collision.SolidCollision(bub.position, bub.width, bub.height)) solid++; } if (shoot > 0 && loose >= 0 && k == loose + shoot) { bub.StrikeNPC(new NPC.HitInfo { Damage = 700, HitDirection = 1 }); touch = Shots<FissionOrb>(); } } else if (born >= 0 && gone < 0) { gone = k; lights = Math.Max(touch, Shots<FissionOrb>()); break; } }
+				said.Add($"{(shoot == 0 ? "left alone" : $"shot at {shoot} ticks after it left her")}: out of her at tick {born}, life {full}, free at {loose}, bursts {gone - loose} ticks later into {lights} lights; it went over columns {x0:0}-{x1:0}, rows {y0:0}-{y1:0}, {fast:0.0} px a tick at most, in a block {solid} ticks");
+			}
+			Wake(76); Begin(s, "Burp"); for (k = 0; k < 90; k++) { Put(P, Spot(100, 96)); yield return null; } int alive = Main.npc.Count(n => n.active && n.ModNPC is RadiationBubble); b.life = 1; b.StrikeInstantKill(); for (k = 0; k < 4; k++) yield return null; said.Add($"she dies with {alive} about: {Main.npc.Count(n => n.active && n.ModNPC is RadiationBubble)} left, {Shots<FissionOrb>()} lights"); say("   bubble: " + string.Join("; ", said)); said.Clear();
+			// ---- the shout ----
+			int all = 0, hitsStill = 0; var kinds = new SortedDictionary<string, int>(); int most = 0, lasts = 0, runs = 0; for (int round = 0; round < 6; round++) { float col = round % 3 == 0 ? 76 : round % 3 == 1 ? 50 : 100; Wake(col); Vector2 stand = Spot(col < 76 ? col + 28 : col - 28, 96); Begin(s, "Shout"); int safe = 0; var seen = new HashSet<int>(); for (k = 0; k < 520 && Phase(s) == "Shout"; k++) { Put(P, stand); yield return null; int n = 0; foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is FissionOrb or PlateShard or BloomOrb) { n++; if (q.localAI[1] == 0f) { q.localAI[1] = 1f; kinds[q.ModProjectile.Name] = kinds.GetValueOrDefault(q.ModProjectile.Name) + 1; all++; } if (safe <= 0 && q.Hitbox.Intersects(P.Hitbox)) { hitsStill++; safe = 40; } } safe--; most = Math.Max(most, n); } lasts += k; runs++; for (k = 0; k < 60; k++) { Idle(); Put(P, stand); if (Phase(s) != "Walk") Begin(s, "Walk"); yield return null; } }
+			said.Add($"{runs} of them, {lasts / runs} ticks each: {all / runs} lights ({string.Join(", ", kinds.Select(q => $"{q.Key} {q.Value / runs}"))}), at most {most} at once; somebody who stands still 28 tiles off is met {hitsStill / (float)runs:0.0} times"); say("   shout: " + string.Join("; ", said)); said.Clear();
+			// ---- the last charge ----
+			Driver.Two = true; Wake(76); yield return null; Vector2 in1 = Spot(104, 96), up1 = Spot(60, 19); int one = 0, two = 0; int plain = b.CalculateHitInfo(1000, 1, false, 0f, DamageClass.Generic, false).Damage; b.life = (int)(b.lifeMax * 0.055f); for (k = 0; k < 30; k++) { Put(P, in1); Put(Q, up1); Idle(); yield return null; } string p0 = Phase(s); Begin(s, "Breath"); for (k = 0; k < 90; k++) { Put(P, in1); Put(Q, up1); yield return null; } int beams = Shots<AtomicBreath>(); Set(s, "lit", (byte)9); b.life = (int)(b.lifeMax * 0.0495f); yield return null; yield return null; said.Add($"at 5.5% of her life {p0}; under a twentieth, in the middle of her breath ({beams} beam): {Phase(s)}, {Shots<AtomicBreath>()} beam, plates burning {s.Burning:0.0}, shield {s.Shield}");
+			int open2 = b.CalculateHitInfo(1000, 1, false, 0f, DamageClass.Generic, false).Damage; said.Add($"a hit of 1000 is {plain} as ever, {open2} now"); var fill = new List<string>(); int fired = -1; for (k = 1; k < 900 && fired < 0; k++) { Put(P, in1); Put(Q, up1); P.immune = Q.immune = false; yield return null; if ((int)b.ai[1] % 96 == 0) fill.Add($"{b.ai[1] / 60f:0.0} s {s.Burning:0.0}"); As(0, () => P.GetModPlayer<SalamancerVictim>().PostUpdate()); if (P.dead && one == 0) one = (int)b.ai[1]; As(1, () => Q.GetModPlayer<SalamancerVictim>().PostUpdate()); if (Q.dead && two == 0) two = (int)b.ai[1]; if (one > 0) fired = k; }
+			said.Add($"her plates: {string.Join(", ", fill)}; whoever is in the hall dies at tick {one} of it ({(one - Salamancer.CriticalTicks)} after it went off, {Vector2.Distance(in1, b.Center) / 16f:0} tiles from her), whoever is upstairs {(two > 0 ? "DIES at " + two : "lives")}"); for (k = 0; k < 400 && Phase(s) == "Critical"; k++) { Put(P, up1); Put(Q, up1); yield return null; As(1, () => Q.GetModPlayer<SalamancerVictim>().PostUpdate()); if (Q.dead && two == 0) two = 1; } said.Add($"then {Phase(s)}, {k} ticks later"); int next = 0; for (k = 0; k < 900 && Phase(s) != "Critical" && Phase(s) != "Leave" && b.active; k++) { Put(P, in1); Put(Q, up1); yield return null; next = k; } said.Add($"somebody comes back: {Phase(s)} after {next} more ticks");
+			Wake(76); b.life = (int)(b.lifeMax * 0.045f); for (k = 0; k < 300; k++) { Put(P, in1); yield return null; } string mid = Phase(s); b.life = 40; b.StrikeNPC(b.CalculateHitInfo(900, 1)); for (k = 0; k < 330 && b.active; k++) { Put(P, in1); yield return null; As(0, () => P.GetModPlayer<SalamancerVictim>().PostUpdate()); if (P.dead) break; } said.Add($"killed five seconds into it ({mid}): she {(b.active ? "IS STILL THERE" : "is dead")}, whoever did it {(P.dead ? "DIED" : "lives")}"); Driver.Two = false; say("   last charge: " + string.Join("; ", said)); Driver.ClearAll(); w = Wait(5); while (w.MoveNext()) yield return null;
+		}
+	}
+
+	/// <summary>What a player was struck with, blow by blow.</summary>
+	public sealed class Blows : ModPlayer
+	{
+		readonly List<int> taken = new();
+		public override void OnHurt(Player.HurtInfo info) => taken.Add(info.Damage);
+		public static List<int> Of(Player p) => p.GetModPlayer<Blows>().taken;
+	}
+}

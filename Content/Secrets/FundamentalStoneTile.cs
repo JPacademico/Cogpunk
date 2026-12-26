@@ -22,8 +22,8 @@ namespace Cogpunk.Content.Secrets
 	/// cref="FundamentalStones.Count"/>, each with its own sigil (the tile's style, <see
 	/// cref="FundamentalStones"/>). It is a fixed background piece: players walk through it (not solid), and nothing
 	/// can take it away: it can't be mined, hammered, blown up, swapped, washed or burnt away, and the block it
-	/// stands on can't be mined or swapped from under it either. Right-click (within reach) to read it: a line of
-	/// runes appears over it (<see cref="FundamentalStoneReading"/>).
+	/// stands on can't be mined or swapped from under it either. Right-click (within reach) to read it: its verse, in
+	/// runes, appears over it (<see cref="FundamentalStoneReading"/>), and it wakes (<see cref="FundamentalStoneAwakening"/>).
 	/// <para><b>The shield</b>: while its guardian lives (<see cref="FundamentalStones.Sealed"/>) a bubble of aether
 	/// light stands over the stone (0.18.0: a lattice dome until then). With the Color or White lighting modes a scene filter
 	/// draws it lit and mirroring the world round it (<see cref="FundamentalShieldFilter"/>); otherwise, and as the filter
@@ -31,8 +31,8 @@ namespace Cogpunk.Content.Secrets
 	/// tiles and added onto them, pulsing; a mote now and then). The cursor names it sealed and a right click only
 	/// hums back. When the guardian dies the dome is gone for good, shattering for whoever is looking (a burst of
 	/// light and the glass sound, once per client: <see cref="ResetShields"/>).</para>
-	/// <para><b>Awake</b>: a stone woken in its order glows gold (<c>_Awake</c>, the same cuts) and lights its slate
-	/// gold; one touched out of turn flares gold and dies out for its toucher.</para>
+	/// <para><b>Awake</b>: a stone that has been touched glows gold (<c>_Awake</c>, the same cuts) and lights its slate
+	/// gold; when all five fall asleep again the gold goes out of them slowly.</para>
 	/// <para>Placed whole by world generation (<see cref="FundamentalStones.TryPlace"/>), never by a player: it has
 	/// no item. Its <see cref="TileObjectData"/> has no anchors and it refuses vanilla's framing (<see
 	/// cref="TileFrame"/>), so no neighbour change can break it. The glow (<c>_Glow</c>) is drawn at full
@@ -128,7 +128,7 @@ namespace Cogpunk.Content.Secrets
 				? "Mods.Cogpunk.Tiles.FundamentalStoneTile.Sealed" : "Mods.Cogpunk.Tiles.FundamentalStoneTile.MapEntry");
 		}
 
-		/// <summary>The reader's client: its runes appear over it; a sealed stone (its guardian lives) only hums back.</summary>
+		/// <summary>The reader's client: its verse appears over it, and it wakes; a sealed stone (its guardian lives) only hums back.</summary>
 		public override bool RightClick(int i, int j) {
 			int style = StyleAt(i, j, out int left, out int top);
 			// research: touching a stone, sealed or not, opens the Mystery of the Past's tab
@@ -250,8 +250,7 @@ namespace Cogpunk.Content.Secrets
 			int style = Math.Clamp(tile.TileFrameX / StyleWidth, 0, FundamentalStones.Count - 1);
 			Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
 			Vector2 at = new Vector2(i * 16 - (int)Main.screenPosition.X, j * 16 - (int)Main.screenPosition.Y) + zero;
-			// an awake stone's cuts glow gold; one touched out of turn flares gold and dies out (its toucher's view,
-			// FundamentalStoneAwakening.Flare)
+			// an awake stone's cuts glow gold; the gold goes slowly out of one that has just fallen asleep (FundamentalStoneAwakening.Flare)
 			bool awake = FundamentalStoneAwakening.Awake(style);
 			float flare = awake ? 0f : FundamentalStoneAwakening.Flare(style);
 			if ((awake || flare > 0f) && awakeGlow?.IsLoaded == true && source.Right <= awakeGlow.Value.Width && source.Bottom <= awakeGlow.Value.Height) {

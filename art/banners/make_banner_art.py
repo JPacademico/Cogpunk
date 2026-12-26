@@ -43,7 +43,7 @@ ENEMIES = [
     ("ArmoredBeetle", "Content/Secrets/Ruins/NPCs"), ("CogCultist", "Content/CogCultists/NPCs"),
     ("RabiesRonnie", "Content/Secrets/RatFever/NPCs"), ("RatChariot", "Content/Secrets/RatFever/NPCs"),
     ("PlagueRat", "Content/Secrets/RatFever/NPCs"), ("RatTunneler", "Content/Secrets/RatFever/NPCs"),
-    ("CogHog", "Content/CogCultists/NPCs"),
+    ("CogHog", "Content/CogCultists/NPCs"), ("RoubaBrisa", "Content/DisposalFacility/NPCs"), ("IrradiatedZombie", "Content/DisposalFacility/NPCs"),
 ]
 
 
@@ -55,7 +55,8 @@ RIG_FILE = {"NagaMage": "NagaRigData.cs", "NagaRaider": "NagaRigData.cs",       
 HI, BL, IV, OA, FE, AM, CR, RO, FR = (RAMP[k] for k in ("hide", "bloom", "ivory", "oak", "fel", "amber", "crimson", "rogue", "frog"))
 HAND_KEY = {"b": HI[4], "B": HI[5], "d": HI[2], "p": BL[4], "P": BL[2], "n": BL[1], "w": IV[5], "e": AM[4], "E": FE[4], "k": HI[0],
             "c": OA[4], "C": OA[2], "r": CR[4], "v": RO[4], "V": RO[2], "i": IV[5], "I": IV[3], "g": G[6], "G": G[3], "h": G[8], "L": AM[5],
-            "q": CR[4], "Q": CR[5], "D": CR[1], "O": RAMP["copper"][3], "s": ST[5], "S": ST[7], "K": ST[0]}
+            "q": CR[4], "Q": CR[5], "D": CR[1], "O": RAMP["copper"][3], "s": ST[5], "S": ST[7], "K": ST[0],
+            "1": FR[1], "2": FR[3], "3": FR[5], "4": FR[6], "y": RAMP["fellfire"][5], "Y": RAMP["fellfire"][7], "z": RAMP["fellfire"][3]}
 HAND = {
     "BeatBoxer": (".QQqq.", "QQhqqD", "QqgqqD", "KeKeKD", "sSKSsD", "sKsKs.", ".sss.."),
     "RabiesRonnie": ("..EEp.", ".bEEPp", ".bbEbC", "wrbbCC", "ncbbCC", ".wwwC.", ".w.w..", "..w..."),
@@ -64,6 +65,8 @@ HAND = {
     "RatTunneler": ("..hg..", ".hggG.", "LggggG", "GGGGpp", ".BBbPb", "Bekbbd", "nBbbd.", ".wdd.."),
     "MechanicalBull": ("i....i", "Ii..iI", ".hSSh.", ".SssS.", ".LKKL.", "..OO..", ".OOOO.", ".KgGK."),
     "DragoneteMiudo": ("..iIi.", ".Qr.iI", "QrrrD.", "rLKrDD", "rrrrrD", "iDiDD.", ".ghrD.", ".gGrDD", "..gDD."),
+    "RoubaBrisa": (".iBBb.", "iBByBd", "BByzbd", "bBBbzd", "dbBbdd", "I.rr.I", "i.dd.i", "i....i"),
+    "IrradiatedZombie": (".hhgG.", "hggggG", "gSSSsG", "SiIiSG", "SyiISG", "SKrKSG", ".sSsgG", "..gGgG", ".ghgGG"),
     "CogHog": ("..h.g.", ".hhgG.", "hhgggG", "hKLggG", "OOwgGG", "OCwwG.", "..sS.."),
 }
 

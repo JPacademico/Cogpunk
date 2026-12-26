@@ -5,7 +5,7 @@ root:
     fxtest.exe xnb "<Terraria>/Content" Images/<name> DIR/<name>.png      # vanilla's textures, through the FNA harness (see the
                                                                           # cogpunk memory): Inventory_Back13, Inventory_Back,
                                                                           # Item_71..74, Projectile_160, NPC_1
-    python -P tools/sim/update_0_61_0_sim.py --vanilla DIR [--only gif,png,grotto,chats]
+    python -P tools/sim/update_0_61_0_sim.py --vanilla DIR [--only gif,png,chats]
 
 Writes to docs/media/:
     2026-12-21_town-broker.gif     the Broker in a house: he walks in (vanilla's town walk: the frame counter gains |vx| x 2 + 1 a
@@ -16,8 +16,6 @@ Writes to docs/media/:
     2026-12-21_town-broker.png     every frame of both looks over dark and light, the map heads, the gores, a mock of his window
                                    in vanilla's panel (Utils.DrawInvBG: Inventory_Back13 nine-sliced, tinted) with a fund's
                                    numbers worked out as BrokerPlayer does, and three funds over 30 in-game days
-    2026-12-21_secrets-grotto-truffle-worm.png   the Hidden Grotto stone's inscription before (a happy one: a pet) and after
-                                   (one worm: a Truffle Worm), as runes and translated
     2026-12-21_town-emote-chats.gif  0.61.1: four townsfolk talks at once on vanilla's timeline (decompiled NPC.FindFrame: the
                                    partner's bubble at tick 70 for 90, the starter's at 216 for 70 and at 320 for 100) with
                                    vanilla's bubble placement and flip (EmoteBubble.GetPosition/Draw), one possible pick each
@@ -358,32 +356,6 @@ def sheet_png(v, out):
     print("%s: %dx%d" % (out, img.width, img.height))
 
 
-def grotto_png(out):
-    src = open("Content/Secrets/GhedalariScript.cs", encoding="utf-8").read()
-    words = re.search(r"enum Word : byte \{([^}]*)\}", src).group(1).replace(" ", "").split(",")
-    glyphs = N.load("Content/Secrets/GhedalariGlyphs.png")
-    sx, sy, cw, ch = 20, 24, 18, 22
-
-    def word(w, row):
-        k = words.index(w)
-        return glyphs.crop((k * sx, row * sy, k * sx + cw, row * sy + ch))
-    font = ImageFont.truetype(FONT, 13)
-    img = Image.new("RGBA", (560, 250), (14, 20, 46, 255))
-    text(img, (10, 8), "The Hidden Grotto's Fundamental Stone: its inscription, as runes and translated (3x)", font)
-    rows = (("before (0.28.0): a happy one (a pet) to the stone", ("Happy", "One", "Arrow", "Stone")),
-            ("now (0.61.0): one worm (a Truffle Worm) to the stone", ("One", "Worm", "Arrow", "Stone")))
-    y = 34
-    for label, line in rows:
-        text(img, (10, y), label, font, (223, 185, 78))
-        for r in range(2):
-            for k, w in enumerate(line):
-                g = word(w, r)
-                img.alpha_composite(g.resize((cw * 3, ch * 3), Image.NEAREST), (10 + r * 270 + k * (cw * 3 + 4), y + 20))
-        y += 20 + ch * 3 + 22
-    img.save(out)
-    print("%s: %dx%d" % (out, img.width, img.height))
-
-
 # ---------------------------------------------------------------------------------------------------------------------
 # 0.61.1: the emote chats
 # ---------------------------------------------------------------------------------------------------------------------
@@ -501,7 +473,7 @@ def scene_chats(v, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vanilla", required=True)
-    ap.add_argument("--only", default="gif,png,grotto,chats")
+    ap.add_argument("--only", default="gif,png,chats")
     a = ap.parse_args()
     names = ("Inventory_Back13", "Inventory_Back", "Item_71", "Item_72", "Item_73", "Item_74", "Projectile_160", "NPC_1", "NPC_17", "NPC_19",
              "NPC_228", "NPC_441", "Extra_48")
@@ -511,8 +483,6 @@ def main():
         scene_gif(v, OUT + "town-broker.gif")
     if "png" in only:
         sheet_png(v, OUT + "town-broker.png")
-    if "grotto" in only:
-        grotto_png(OUT + "secrets-grotto-truffle-worm.png")
     if "chats" in only:
         scene_chats(v, OUT + "town-emote-chats.gif")
 

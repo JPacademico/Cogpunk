@@ -1,0 +1,105 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using Cogpunk.Content.DisposalFacility;
+using Cogpunk.Content.DisposalFacility.Tiles;
+using Cogpunk.Content.Secrets.GrottoGarden;
+using Cogpunk.Core.WorldGeneration;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.GameContent.UI.States;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.Utilities;
+using Terraria.WorldBuilding;
+
+namespace CogTest
+{
+	/// <summary>0.75.0: whole new worlds one after another in the same server, as a player who makes several in one sitting does, and what the mod
+	/// built in each: one garden, one facility, nothing on top of anything else. The list is save/worlds.txt ("seed size", a line each).</summary>
+	public static class WorldsTest
+	{
+		static bool Solid(int x, int y) => Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType];
+
+		/// <summary>A new world in place of the loaded one (nothing is saved).</summary>
+		static double Make(string seed, int size) {
+			var watch = Stopwatch.StartNew(); Driver.ClearAll();
+			(Main.maxTilesX, Main.maxTilesY) = size == 3 ? (8400, 2400) : size == 2 ? (6400, 1800) : (4200, 1200); WorldGen.setWorldSize();
+			UIWorldCreation.ProcessSpecialWorldSeeds(seed); Main.ActiveWorldFileData.SetSeed(seed); Main.rand = new UnifiedRandom(Main.ActiveWorldFileData.Seed);
+			WorldGen.generatingWorld = WorldGen.gen = true; WorldGen.clearWorld(); WorldGen.GenerateWorld(Main.ActiveWorldFileData.Seed, new GenerationProgress()); WorldGen.generatingWorld = WorldGen.gen = false;
+			return watch.Elapsed.TotalSeconds;
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			string list = Path.Combine(Main.SavePath, "worlds.txt"); int bad = 0;
+			bad += Look(say, "the world of this folder"); yield return null;
+			if (FacilitySystem.Exists) { Rectangle a = FacilitySystem.Area; a.Inflate(24, 12); Picture(a, "facility"); for (int k = 0; k < 900; k++) yield return null; say("   15 s later:"); bad += Facility(say).Count; }
+			foreach (string line in File.Exists(list) ? File.ReadAllLines(list) : Array.Empty<string>()) {
+				int cut = line.LastIndexOf(' '); if (cut <= 0) continue; string seed = line[..cut]; int size = int.Parse(line[(cut + 1)..]); double s = Make(seed, size);
+				bad += Look(say, $"\"{seed}\" size {size}, made in {s:0} s"); yield return null;
+			}
+			say($"== {(bad == 0 ? "every world is right" : bad + " THINGS WRONG")}");
+		}
+
+		/// <summary>One world looked over; returns how much is wrong with it.</summary>
+		public static int Look(Action<string> say, string what) {
+			var wrong = new List<string>(); say($"-- {what}: {Main.maxTilesX}x{Main.maxTilesY}, surface {(int)Main.worldSurface}, rock {(int)Main.rockLayer}, underworld {Main.UnderworldLayer}");
+			say("   " + string.Join("; ", StructureRegistry.All().Select(a => $"{a.Name} {a.Box.X},{a.Box.Y} {a.Box.Width}x{a.Box.Height}")));
+			wrong.AddRange(StructureRegistry.Conflicts().Select(c => "CONFLICT " + c)); foreach ((string name, Rectangle r) in StructureRegistry.All()) if (!name.StartsWith("Junkyard") && (r.Left < 10 || r.Top < 0 || r.Right > Main.maxTilesX - 10 || r.Bottom > Main.maxTilesY - 10)) wrong.Add("OUTSIDE THE WORLD " + name);
+			// one garden, its glowing vines nowhere else, a way in
+			if (!GrottoGardenSystem.Exists) wrong.Add("NO GARDEN"); else {
+				Rectangle g = GrottoGardenSystem.Inside, way = GrottoGardenSystem.Way; int vine = ModContent.TileType<GlowVineTile>(), here = 0, away = 0, by = 0; Rectangle round = g; round.Inflate(45, 45); g.Inflate(2, 2); way.Inflate(2, 2);
+				for (int x = 20; x < Main.maxTilesX - 20; x++) for (int y = 20; y < Main.maxTilesY - 20; y++) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType == vine) { if (g.Contains(x, y) || way.Contains(x, y)) here++; else if (GrottoGardenSystem.Way.IsEmpty && round.Contains(x, y)) by++; else away++; }      // a garden made before 0.75.0 didn't note its way in
+				int reach = Reach(new Point(GrottoGardenSystem.Stand.X + 5, GrottoGardenSystem.Stand.Y - 1), g, 700); say($"   garden: {here} glowing vine tiles{(by > 0 ? $" and {by} in its way in (an older garden: not noted)" : "")}, {away} anywhere else, {reach} cells to walk to outside it, way in {way.Width - 4}x{way.Height - 4}"); if (away > 0) wrong.Add("A SECOND GARDEN?"); if (reach < 100) { wrong.Add("GARDEN SHUT IN"); Rectangle see = Rectangle.Union(GrottoGardenSystem.Inside, GrottoGardenSystem.Way); see.Inflate(30, 24); Picture(see, "shut"); } if (here == 0) wrong.Add("NO VINES");
+			}
+			wrong.AddRange(Facility(say));
+			// the snow under the ground, for the facility
+			int l = int.MaxValue, rr = 0, t = int.MaxValue, b = 0, n = 0; for (int x = 60; x < Main.maxTilesX - 60; x += 3) for (int y = (int)Main.worldSurface; y < Main.UnderworldLayer; y += 3) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType is TileID.IceBlock or TileID.SnowBlock or TileID.CorruptIce or TileID.FleshIce) { n++; l = Math.Min(l, x); rr = Math.Max(rr, x); t = Math.Min(t, y); b = Math.Max(b, y); }
+			string rows = ""; for (int y = (int)Main.worldSurface + 20; y < b; y += 60) { int a0 = -1, a1 = -1; for (int x = 60; x < Main.maxTilesX - 60; x += 2) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType is TileID.IceBlock or TileID.SnowBlock) { if (a0 < 0) a0 = x; a1 = x; } rows += $" {y}:{a0}-{a1}"; } say($"   snow {l}-{rr} ({rr - l}), rows {t}-{b} ({b - t}):{rows}");
+			if (Cogpunk.Content.Secrets.HiddenGrottoSystem.Exists) { Point s = Cogpunk.Content.Secrets.HiddenGrottoSystem.Stone; Rectangle c = Cogpunk.Content.Secrets.HiddenGrottoSystem.Chamber; int sea = 0; for (int x = c.Left; x < c.Right; x++) for (int y = c.Top; y < c.Bottom; y++) sea += Main.tile[x, y].LiquidAmount > 0 ? 1 : 0; bool there = Main.tile[s.X, s.Y].HasTile && Main.tile[s.X, s.Y].TileType == ModContent.TileType<Cogpunk.Content.Secrets.FundamentalStoneTile>(); say($"   grotto: its stone {(there ? "stands" : "IS MISSING")}, {sea} wet cells of {c.Width * c.Height}"); if (!there) wrong.Add("NO FIFTH STONE"); }
+			else { wrong.Add("NO HIDDEN GROTTO"); say("   right sea, columns from the edge inwards: " + Sea()); }
+			foreach (string w in wrong) say("   ** " + w); return wrong.Count;
+		}
+
+		static bool Blocky(char c) => c is '#' or 'L' or 'H' or 'S' or 'F';
+
+		/// <summary>The disposal facility against its map: every cell what it should be, no way in but the vines', every room to be reached from them.</summary>
+		public static List<string> Facility(Action<string> say) {
+			var wrong = new List<string>(); if (!FacilitySystem.Exists) { wrong.Add("NO FACILITY"); return wrong; }
+			Rectangle a = FacilitySystem.Area, gate = FacilitySystem.Gate, way = FacilitySystem.Way; var bad = new SortedDictionary<string, int>(); void Bad(string w) => bad[w] = bad.GetValueOrDefault(w) + 1; int open = 0, sludge = 0, lockers = 0, own = ModContent.TileType<RepositoryConcreteTile>(), lead = ModContent.TileType<LeadPlatingTile>(), stripe = ModContent.TileType<HazardStripeTile>(), walk = ModContent.TileType<CatwalkTile>();
+			for (int x = a.Left; x < a.Right; x++) for (int y = a.Top; y < a.Bottom; y++) {
+				char c = FacilitySystem.Cell(x, y); Tile t = Main.tile[x, y]; if (!Blocky(c)) open++;
+				if (c == 'L' && t.TileType != lead || c == 'H' && t.TileType != stripe || c == 'F' && !(t.IsHalfBlock && t.TileType == own | t.TileType == lead) || c == '#' && !(t.HasTile && Main.tileSolid[t.TileType])) Bad($"'{c}' is {(t.HasTile ? t.TileType : -1)}"); if (c == '=' && t.TileType != walk) Bad("no catwalk");
+				if (c is '~' or 'S') { sludge += t.LiquidAmount; if (t.LiquidAmount < 200) Bad("pool not full"); } else if (t.LiquidAmount > 0) Bad("wet where it is dry"); if (!Blocky(c) && t.WallType < WallID.Count) Bad("no wall"); if (c is 's' or 'd' or 't' or 'c' or 'q' or 'b' && !(t.HasTile && t.TileType >= TileID.Count)) Bad($"no thing '{c}'"); if (c is '.' && t.HasTile && Main.tileSolid[t.TileType]) Bad("a block in a room");
+				if (WorldGen.CanKillTile(x, y) && t.HasTile && (t.TileType == own || t.TileType == lead || t.TileType == stripe || t.TileType == walk)) Bad("can be mined"); if (t.HasTile && t.TileType == own && TileLoader.CanExplode(x, y)) Bad("can be blown up");
+			}
+			for (int k = 0; k < Main.maxChests; k++) if (Main.chest[k] is Chest q && a.Contains(q.x, q.y)) { lockers++; if (q.item.All(i => i == null || i.IsAir)) Bad("empty locker"); }
+			// from the tunnel's far end: with the vines as a wall nothing inside can be reached, without them everything
+			Point from = new(FacilitySystem.Flip ? way.Right - 1 : way.Left, 0); for (int y = way.Bottom - 1; y > way.Top; y--) if (!Solid(from.X, y) && !Solid(from.X, y - 1) && !Solid(from.X, y - 2)) { from.Y = y; break; }
+			int In(bool shut, out int outside) { var seen = new HashSet<Point> { from }; var todo = new Queue<Point>(seen); int inside = 0; outside = 0; while (todo.Count > 0 && seen.Count < 90000) { Point q = todo.Dequeue(); if (a.Contains(q)) { if (!gate.Contains(q) && !Blocky(FacilitySystem.Cell(q.X, q.Y)) && FacilitySystem.Within(new Vector2(q.X * 16 + 8, q.Y * 16 + 8))) inside++; } else outside++; for (int d = 0; d < 4; d++) { Point m = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (WorldGen.InWorld(m.X, m.Y, 20) && !(outside > 3000 && !a.Contains(m)) && !Solid(m.X, m.Y) && !(shut && gate.Contains(m)) && seen.Add(m)) todo.Enqueue(m); } } return inside; }
+			int behind = In(true, out int caves), all = In(false, out _); if (behind > 0) wrong.Add($"A WAY ROUND THE VINES: {behind} cells"); if (all < open - 100) wrong.Add($"ROOMS SHUT OFF: {all} of {open}"); if (lockers != 6) wrong.Add($"{lockers} LOCKERS"); if (caves < 300) wrong.Add($"FACILITY SHUT IN: {caves} cells outside");
+			say($"   facility {a.X},{a.Y}{(FacilitySystem.Flip ? " mirrored" : "")}: {open} open cells, {all} reached from the caves, {behind} with the vines up; {caves}+ cave cells outside, way in {way.Width}x{way.Height}; {sludge / 255} of sludge, {lockers} lockers; {(bad.Count == 0 ? "every cell as drawn" : string.Join(", ", bad.Select(b => $"{b.Key} x{b.Value}")))}");
+			if (bad.Count > 0) wrong.Add("CELLS NOT AS DRAWN"); return wrong;
+		}
+
+		/// <summary>The right side of the world from its edge inwards: runs of columns whose top is water (~) or a block (its name and height).</summary>
+		static string Sea() {
+			var runs = new List<string>(); string last = null; int n = 0; for (int x = Main.maxTilesX - 40; x > Main.maxTilesX - 420; x--) { string now = "nothing"; for (int y = 20; y < Main.rockLayer; y++) { if (Solid(x, y)) { now = (Main.tile[x, y].TileType < TileID.Count ? TileID.Search.GetName(Main.tile[x, y].TileType) : TileLoader.GetTile(Main.tile[x, y].TileType).Name) + "@" + y / 40 * 40; break; } if (Main.tile[x, y].LiquidAmount > 0) { now = "~"; break; } } if (now != last && last != null) { runs.Add($"{last} x{n}"); n = 0; } last = now; n++; } runs.Add($"{last} x{n}"); return string.Join(" ", runs.Take(24));
+		}
+
+		/// <summary>A region's tiles for the picture (Garden's dump), and which of the mod's blocks and walls the numbers in it are.</summary>
+		public static void Picture(Rectangle r, string name) {
+			GardenTest.Dump(r, name); var tiles = new SortedDictionary<int, string>(); var walls = new SortedDictionary<int, string>(); for (int x = r.Left; x < r.Right; x++) for (int y = r.Top; y < r.Bottom; y++) { Tile t = Main.tile[x, y]; if (t.HasTile && t.TileType >= TileID.Count) tiles[t.TileType] = TileLoader.GetTile(t.TileType).Texture; if (t.WallType >= WallID.Count) walls[t.WallType] = WallLoader.GetWall(t.WallType).Texture; }
+			string Json(SortedDictionary<int, string> d) => "{" + string.Join(",", d.Select(p => $"\"{p.Key}\":\"{p.Value}\"")) + "}"; File.WriteAllText(Path.Combine(Main.SavePath, "names_" + name + ".json"), $"{{\"tiles\":{Json(tiles)},\"walls\":{Json(walls)},\"flip\":{(FacilitySystem.Flip ? 1 : 0)},\"area\":[{FacilitySystem.Area.X},{FacilitySystem.Area.Y},{FacilitySystem.Area.Width},{FacilitySystem.Area.Height}]}}");
+		}
+
+		/// <summary>How many cells outside <paramref name="g"/> a player can walk or climb to from <paramref name="from"/> (at most <paramref name="cap"/>).</summary>
+		public static int Reach(Point from, Rectangle g, int cap) {
+			bool Room(int x, int y) => WorldGen.InWorld(x, y, 20) && !Solid(x, y) && !Solid(x + 1, y) && !Solid(x, y - 1) && !Solid(x + 1, y - 1) && !Solid(x, y - 2) && !Solid(x + 1, y - 2);
+			var seen = new HashSet<Point> { from }; var todo = new Queue<Point>(seen); int far = 0; while (todo.Count > 0 && far < cap) { Point q = todo.Dequeue(); for (int d = 0; d < 4; d++) { Point m = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (Room(m.X, m.Y) && seen.Add(m)) { todo.Enqueue(m); if (!g.Contains(m)) far++; } } } return far;
+		}
+	}
+}

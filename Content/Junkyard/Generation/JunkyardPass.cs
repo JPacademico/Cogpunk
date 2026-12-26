@@ -176,11 +176,6 @@ namespace Cogpunk.Content.Junkyard.Generation
 			Rectangle poolArea = new(poolLeft, poolTop, poolRight - poolLeft, poolBottom - poolTop);
 			JunkyardSystem.SetBounds(surfaceArea, poolArea);
 			Foliage.CogpunkFoliageTile.SeedArea(surfaceArea, Foliage.CogpunkFoliageTile.BiomeJunkyard, chanceDenominator: 4);
-			// the tar pit's Fundamental Stone: on the pool's floor, in its middle, under the tar
-			int stoneLeft = poolLeft + (poolRight - poolLeft) / 2 - Secrets.FundamentalStoneTile.Width / 2;
-			if (!Secrets.FundamentalStones.TryPlace(Secrets.FundamentalStones.TarPit, stoneLeft, poolBottom)) {
-				SafeLog.Warn("Junkyard.NoStone", "Junkyard: the tar pit's Fundamental Stone didn't fit on the pool floor at x={0}.", stoneLeft);
-			}
 			GenVars.structures?.AddProtectedStructure(strip);
 			surface = null;
 		}

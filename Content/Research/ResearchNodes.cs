@@ -64,6 +64,12 @@ namespace Cogpunk.Content.Research
 		/// <summary>Applied every tick while unlocked (ModPlayer.PostUpdateEquips, every side).</summary>
 		public Action<Player> Passive { get; init; }
 		public int[] Recipes { get; init; } = Array.Empty<int>();
+		/// <summary>An item it gives, once a character (0: none): it is in their bags as soon as there is room for it (<see cref="ResearchPlayer"/>), also for whoever had
+		/// the node before it gave anything.</summary>
+		public int Reward { get; init; }
+		private string rewardKey;
+		/// <summary>What a character's save remembers once they have it: node and item, so a node that comes to give something else gives that too.</summary>
+		public string RewardKey => rewardKey ??= Name + ">" + ItemID.Search.GetName(Reward);
 		/// <summary>
 		/// A secret shown as a question mark before <see cref="Reveal"/> holds; other secrets don't show at all until
 		/// then.
@@ -270,7 +276,6 @@ namespace Cogpunk.Content.Research
 		public const float BasicsMiningSpeed = 0.05f;
 		public const float DoubleOreChance = 0.10f;
 		public const int MineAndCraftOres = 10;
-		public const float JoggerSpeed = 0.05f;
 		public const int CogpunkerSteam = 10;
 		public const float SuperhotSpeedMultiplier = 1.20f, MechanistSpecializationDamageMultiplier = 1.05f;
 		public const decimal MechanistSpecializationSteamMultiplier = 0.95m;
@@ -324,11 +329,13 @@ namespace Cogpunk.Content.Research
 				Items = new[] { new ResearchItemCost(static item => ResearchItems.IsOre(item), MineAndCraftOres, "AnyOre") },
 			});
 			Add(new ResearchNode {
-				Name = Jogger, Branch = ResearchBranch.Exploration, Column = -2, Row = -2, Cost = 1, IconItem = ItemID.HermesBoots,
+				// 0.80.0 (user: "remove the calling conch and replace it with the "magic conch" that terraria already has as the quest reward"); +5% movement speed until 0.79.0.
+				// In a world with a Junkyard it always goes to the ocean that is left (Core/Hooks/MagicConchHooks).
+				Name = Jogger, Branch = ResearchBranch.Exploration, Column = -2, Row = -2, Cost = 1, IconItem = ItemID.MagicConch,
 				Requires = new[] { TheBasics },
 				Condition = static p => p.GetModPlayer<ResearchPlayer>().ReachedBothEdges,
 				ConditionText = static p => ResearchPlayer.EdgesText(p),
-				Passive = static p => p.moveSpeed += JoggerSpeed,
+				Reward = ItemID.MagicConch,
 			});
 			Add(new ResearchNode {
 				Name = Cogpunker, Tab = MechanistTab, Column = 0, Row = 3,
@@ -906,6 +913,8 @@ namespace Cogpunk.Content.Research
 				StatusText = static _ => Secrets.GrottoGarden.GluttonousSnailSystem.StatusText,
 			});
 			AddArtifactRecords(9, 11);
+			// 0.78.0: the Irradiated Scales' artifact record; their chain is the user's to give ("i will give its artifact node chain on the future")
+			AddArtifactRecords(11, 12);
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}

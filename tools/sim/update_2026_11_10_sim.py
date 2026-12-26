@@ -65,7 +65,7 @@ EMBER, JADE, HIT, HURT, GLOW = (236, 113, 40), (96, 214, 150), (255, 199, 90), (
 _GS = open(SEC + "GhedalariScript.cs", encoding="utf-8").read()
 _WORDS = __import__("re").search(r"enum Word : byte \{([^}]*)\}", _GS).group(1).replace(" ", "").split(",")
 INSCRIPTIONS = [[_WORDS.index(w) for w in __import__("re").findall(r"Word\.(\w+)", row)] for row in
-                __import__("re").findall(r"new\[\] \{ (Word\.[^}]*)\}", _GS.split("Inscriptions = {")[1].split("};")[0])]
+                __import__("re").findall(r"new\[\] \{ (Word\.[^}]*)\}", (_GS.split("Inscriptions = {") + [""])[1].split("};")[0])]
 GLYPH_W, GLYPH_H, GLYPH_STRIDE = 18, 22, 20
 
 

@@ -61,9 +61,8 @@ KT = consts(BOSS + "Projectiles/GhostTrain.cs")
 KW = consts(WEP + "GhostTrainEngine.cs", WEP + "CursedTrainWhistle.cs")
 GHOST = (140, 201, 176)
 AETHER = (198, 189, 255)
-HALO = load(BOSS + "CursedConductor_LanternGlow.png")
-RAIL_DIAG = load(BOSS + "Projectiles/GhostTrain_RailDiagonal.png")
-BOB = [int(v) for v in open(BOSS + "CursedConductorRigData.cs", encoding="utf-8").read().split("Bob = {")[1].split("}")[0].split(",")]
+HALO = RAIL_DIAG = None                                         # gone with 0.81.0's Conductor (tools/sim/conductor_view.py), as his scenes here are
+BOB = [0] * 64
 HIT_W = KC["BodyRight"] - KC["BodyLeft"]
 HIT_H = KC["BodyBottom"] - KC["BodyTop"]
 

@@ -949,49 +949,6 @@ def small_image(cv, w, h, ox=0, oy=0):
     return to_image(cv.px, -ox, -oy, w, h)
 
 
-def shockwave_frames():
-    """The slam's ground wave (hostile: ember and steam). 4 frames, 44x30 px, the wave rolls left (it is mirrored in
-    code for a wave travelling right); the ground line is the bottom row."""
-    frames = []
-    for f in range(4):
-        rng = random.Random(40 + f)
-        cv = Canvas()
-        # dust mound (opaque steam shades), rolling: its crest leans further forward each frame
-        lean = f * 1.5
-        mound = Poly([(2, 30), (6 - lean, 18), (14 - lean, 9), (22 - lean * 0.5, 6), (32, 11), (40, 20), (43, 30)])
-        cv.part(Xf(), mound, "leather", dome(14 - lean, 8, 26, lo=1, hi=2, gain=1.2, bias=0.1))
-        for k in range(5):                               # dust puffs along the crest
-            cx, cy = 8 + k * 7 - lean * (1 - k / 5), 12 + abs(k - 1.5) * 2.5 + (f + k) % 2
-            r = 4.5 - abs(k - 2) * 0.5
-            cv.part(Xf(), Ellipse(cx, cy, r, r * 0.85), "steam", dome(cx - 1.5, cy - 1.5, r, lo=0, hi=2, gain=1.2))
-        for k in range(4):                               # scrap half-buried in the mound
-            x, y = 6 + k * 9 - lean * 0.5, 22 + (k % 2) * 3
-            cv.part(Xf.pose((k * 50 + f * 20) % 360, (x, y)), Poly([(x - 2.5, y - 1.5), (x + 2.5, y - 2), (x + 2, y + 1.5), (x - 2, y + 2)]),
-                    ("iron", "copper", "brass", "iron")[k], flat(2, bevel=False))
-        # flung chunks: scrap and dirt arcing up off the front
-        for k in range(6):
-            t = (k / 6 + f * 0.11) % 1.0
-            x = 4 + t * 26 - lean
-            y = 26 - math.sin(t * math.pi) * (20 + (k % 3) * 3)
-            ang = (k * 47 + f * 33) % 360
-            pts = [(x + math.cos(math.radians(ang + a)) * r, y + math.sin(math.radians(ang + a)) * r)
-                   for a, r in ((0, 2.4), (110, 1.8), (200, 2.2), (290, 1.6))]
-            ramp = ("iron", "copper", "iron", "iron", "brass", "copper")[k]
-            cv.part(Xf(), Poly(pts), ramp, flat(2 if ramp != "brass" else 3, bevel=False))
-        # ember sparks on the crest and a crack in the ground at its foot
-        for k in range(4):
-            x, y = int(10 + k * 7 - lean + (f * 3 + k * 5) % 4), int(6 + (k * 3 + f) % 5)
-            cv.put(x, y, E[3])
-            cv.put(x + 1, y + 1, E[2])
-        for x in range(2, 42):
-            if (x + f) % 7 < 5:
-                cv.put(x, 29, I[0])
-                if (x + f) % 7 == 2:
-                    cv.put(x, 28, E[1])
-        frames.append(small_image(cv, 44, 30))
-    return frames
-
-
 def scrap_clump(cv, cx, cy, r, ang, rng, hot=False):
     """A compacted lump of mangled scrap at (cx, cy), turned by ang degrees (pre-rendered rotation)."""
     xf = Xf.pose(ang, (cx, cy))
@@ -1198,7 +1155,6 @@ def export_all():
         layers[key] = (len(pages), table)
     write_rig_data(OUT + "TrashTr0mRigData.cs", layers, meta, contacts, bodies, near, far)
     export(boss_icon(), OUT + "TrashTr0m_Head_Boss.png")
-    export(vertical(shockwave_frames()), OUT + "Projectiles/TrashTr0mShockwave.png")
     export(vertical(chewed_frames()), OUT + "Projectiles/TrashTr0mChewedScrap.png")
     export(vertical(scrapball_frames()), OUT + "Projectiles/TrashTr0mScrapBall.png")
     export(lost_key(), OUT + "Items/LostKey.png")

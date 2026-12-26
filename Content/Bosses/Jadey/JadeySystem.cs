@@ -1,4 +1,5 @@
 using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -15,8 +16,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 		public const string DownedFlagName = "DownedJadey";
 
 		private static int downedFlag = -1;
-		private static int bossIndex = -1;
-		private static uint bossSeen;
+		private static Sighting<Jadey> sighting;
 
 		public static bool Downed => WorldFlagSystem.Get(downedFlag);
 
@@ -28,34 +28,21 @@ namespace Cogpunk.Content.Bosses.Jadey
 
 		public override void Unload() {
 			downedFlag = -1;
-			bossIndex = -1;
+			sighting.Forget();
 		}
 
 		public override void OnWorldUnload() {
 			Jadey.ForgetArena();                                 // the next world's vault is measured afresh
-			bossIndex = -1;
+			sighting.Forget();
 			JadeySummon.ResetCooldown();
 		}
 
 		/// <summary>Called by a living Jadey every tick on every side.</summary>
 		internal static void Track(int whoAmI) {
-			bossIndex = whoAmI;
-			bossSeen = Main.GameUpdateCount;
+			sighting.Note(Main.npc[whoAmI]);
 		}
 
-		/// <summary>The living Jadey, if one updated within the last two ticks.</summary>
-		public static bool TryGetBoss(out Jadey boss) {
-			boss = null;
-			if (bossIndex < 0 || bossIndex >= Main.maxNPCs || Main.GameUpdateCount - bossSeen > 2) {
-				return false;
-			}
-			NPC npc = Main.npc[bossIndex];
-			if (!npc.active || npc.ModNPC is not Jadey j) {
-				bossIndex = -1;
-				return false;
-			}
-			boss = j;
-			return true;
-		}
+		/// <summary>The living Jadey, if there is one.</summary>
+		public static bool TryGetBoss(out Jadey boss) => sighting.TryGet(out boss);
 	}
 }

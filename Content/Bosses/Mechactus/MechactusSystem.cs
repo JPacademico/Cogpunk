@@ -4,6 +4,7 @@ using Cogpunk.Content.Secrets.MetalCactus;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -30,8 +31,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 
 		private static int downedFlag = -1;
 		private static int triggeredFlag = -1;
-		private static int bossIndex = -1;
-		private static uint bossSeen;
+		private static Sighting<Mechactus> sighting;
 
 		public static bool Downed => WorldFlagSystem.Get(downedFlag);
 
@@ -49,32 +49,19 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		public override void Unload() {
 			downedFlag = -1;
 			triggeredFlag = -1;
-			bossIndex = -1;
+			sighting.Forget();
 		}
 
 		public override void OnWorldUnload() {
-			bossIndex = -1;
+			sighting.Forget();
 			MechactusSummon.ResetCooldown();
 		}
 
 		internal static void Track(int whoAmI) {
-			bossIndex = whoAmI;
-			bossSeen = Main.GameUpdateCount;
+			sighting.Note(Main.npc[whoAmI]);
 		}
 
-		public static bool TryGetBoss(out Mechactus boss) {
-			boss = null;
-			if (bossIndex < 0 || bossIndex >= Main.maxNPCs || Main.GameUpdateCount - bossSeen > 2) {
-				return false;
-			}
-			NPC npc = Main.npc[bossIndex];
-			if (!npc.active || npc.ModNPC is not Mechactus m) {
-				bossIndex = -1;
-				return false;
-			}
-			boss = m;
-			return true;
-		}
+		public static bool TryGetBoss(out Mechactus boss) => sighting.TryGet(out boss);
 	}
 
 	/// <summary>

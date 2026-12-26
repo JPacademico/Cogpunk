@@ -10,8 +10,7 @@ namespace Cogpunk.Content.Junkyard.Tar
 	/// cref="JunkyardPass.WallThickness"/> columns on the yard side, the left wall out to the world's edge, <see
 	/// cref="JunkyardPass.FloorThickness"/> rows of floor). So the only way down to the Fundamental Stone on its
 	/// floor is through the tar (the Missing Bones mount), never round it, and the tar can't be let out through a
-	/// hole. Nothing mines, blows up, swaps, hammers or actuates them (vanilla's actuators ask <c>CanKillTile</c>
-	/// too, decompiled <c>Wiring.DeActive</c>). The air over the tar and anything built in the pool stay a player's
+	/// hole. Nothing mines, blows up, swaps, hammers or actuates them (<c>ActuatorGuard</c>). The air over the tar and anything built in the pool stay a player's
 	/// to change.
 	/// </summary>
 	public sealed class TarPitRim : GlobalTile

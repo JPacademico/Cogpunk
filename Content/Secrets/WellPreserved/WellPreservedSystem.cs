@@ -292,7 +292,8 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 				int x = Main.rand.Next(xMin, xMax);
 				int y = Main.rand.Next(yMin, yMax);
 				y = DropToFloor(x, y);
-				if (y < 0 || y > yMax || !FitsFootprint(x, y) || !AwayFromEveryone(x, y) || !BiomeOk(x + AncientAmberTile.Width / 2, y)) {
+				if (y < 0 || y > yMax || !FitsFootprint(x, y) || !AwayFromEveryone(x, y) || !BiomeOk(x + AncientAmberTile.Width / 2, y)
+					|| Core.WorldGeneration.StructureRegistry.At(x, y, CensusHalfH)) {
 					continue;
 				}
 				Place(x, y);

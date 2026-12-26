@@ -17,6 +17,9 @@ import sys
 
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from packed_boxes import boxes  # noqa: E402
+
 PAD = 2
 
 # Vanilla's middle half (38 frames, 2026-11-05) and the hard floors (D4 rule 18).
@@ -118,13 +121,10 @@ def packed_image(base, tables, frame):
     """A frame of a packed atlas (the tables of DepthLayers.DrawFrame), its planes put together at the rig origin."""
     got = []
     for plane, suffix in (("Far", "_Far"), ("Body", ""), ("Near", "_Near"), ("Glow", "_Glow")):
-        table = tables.get(plane)
-        if not table:
-            continue
-        page, x, y, w, h, ox, oy = table[frame * 7:frame * 7 + 7]
-        path = base + suffix + ("" if page == 0 else "_Page%d" % page) + ".png"
-        if w > 0 and os.path.exists(path):
-            got.append((Image.open(path).convert("RGBA").crop((x, y, x + w, y + h)), ox, oy))
+        for page, x, y, w, h, ox, oy in boxes(tables, plane, frame):
+            path = base + suffix + ("" if page == 0 else "_Page%d" % page) + ".png"
+            if os.path.exists(path):
+                got.append((Image.open(path).convert("RGBA").crop((x, y, x + w, y + h)), ox, oy))
     ax, ay = max(ox for _, ox, _ in got), max(oy for _, _, oy in got)
     cell = Image.new("RGBA", (max(ax - ox + im.width for im, ox, _ in got), max(ay - oy + im.height for im, _, oy in got)), (0, 0, 0, 0))
     for im, ox, oy in got:
@@ -184,7 +184,7 @@ def main():
     else:
         consts = rig_consts(a.rig)
         tables = {k: [int(v) for v in re.findall(r"-?\d+", body)] for k, body in
-                  re.findall(r"public static readonly (?:short|int)\[\] (Far|Body|Near|Glow)Frames = \{([^}]*)\};", open(a.rig, encoding="utf-8").read())}
+                  re.findall(r"public static readonly (?:short|int)\[\] ((?:Far|Body|Near|Glow)(?:Frames|At|Parts)) = \{([^}]*)\};", open(a.rig, encoding="utf-8").read())}
         for f in (int(v) for v in a.frames.split(",")):
             m = metrics(to_art(packed_image(a.base, tables, f) if tables and "CellWidth" not in consts else frame_image(a.base, consts, f)))
             if m:

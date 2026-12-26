@@ -1,0 +1,122 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Artifacts;
+using Cogpunk.Content.DisposalFacility.Boss;
+using Cogpunk.Content.DisposalFacility.Items;
+using Cogpunk.Content.Junkyard;
+using Cogpunk.Content.Secrets;
+using Cogpunk.Content.Town;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.GameContent.UI;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+using Word = Cogpunk.Content.Secrets.GhedalariScript.Word;
+
+namespace CogTest
+{
+	/// <summary>0.78.0: the Fundamental Stones' poem and the order they wake in, the Last Ghedalari's lessons, the Irradiated Scales.</summary>
+	public static class StonesTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static object Get(object o, string f) => o.GetType().GetField(f, Any).GetValue(o);
+		static void Set(object o, string f, object v) => o.GetType().GetField(f, Any).SetValue(o, v);
+		static void Flag(string name, bool v) { WorldFlagSystem.Flag(WorldFlagSystem.Register(name)) = v; }
+
+		delegate bool Guard(int style);
+		static bool everyGuardian;
+		static bool Beaten(Guard orig, int style) => everyGuardian || orig(style);
+
+		static FundamentalStoneAwakening Stones => ModContent.GetInstance<FundamentalStoneAwakening>();
+		static void Sleep() { for (int k = 1; k <= 5; k++) Flag("StoneAwake" + k, false); Flag("StonesAligned", false); typeof(FundamentalStoneAwakening).GetField("wokenCount", Any).SetValue(null, 0); typeof(FundamentalStoneAwakening).GetField("verdictIn", Any).SetValue(null, 0); }
+		static string Awake() => string.Concat(Enumerable.Range(0, 5).Select(k => FundamentalStoneAwakening.Awake(k) ? "*" : ".")) + (FundamentalStoneAwakening.Aligned ? " for good" : "");
+		static void Ticks(int n) { for (int k = 0; k < n; k++) Stones.PostUpdateWorld(); }
+
+		static Dictionary<int, EmoteBubble> Bubbles => (Dictionary<int, EmoteBubble>)typeof(EmoteBubble).GetField("byID", Any).GetValue(null);
+
+		static List<(int style, Point at)> InWorld() {
+			var found = new List<(int, Point)>(); int type = ModContent.TileType<FundamentalStoneTile>();
+			for (int x = 10; x < Main.maxTilesX - 10; x++) for (int y = 10; y < Main.maxTilesY - 10; y++) { Tile t = Main.tile[x, y]; if (t.HasTile && t.TileType == type && t.TileFrameY == 0 && t.TileFrameX % FundamentalStoneTile.StyleWidth == 0) found.Add((t.TileFrameX / FundamentalStoneTile.StyleWidth, new Point(x, y))); }
+			return found;
+		}
+
+		static IEnumerable<int[]> Orders(int[] left) { if (left.Length == 1) { yield return left; yield break; } foreach (int k in left) foreach (int[] rest in Orders(left.Where(q => q != k).ToArray())) yield return new[] { k }.Concat(rest).ToArray(); }
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; Driver.Move = false; Driver.ClearAll(); var said = new List<string>();
+			// ---- where they stand ----
+			var here = InWorld(); Rectangle pool = JunkyardSystem.PoolArea; string[] names = { "fleur", "sun", "mountain", "cross", "wave" };
+			said.Add($"stones in this world: {string.Join(", ", here.Select(s => $"{names[s.style]} at {s.at.X},{s.at.Y}"))}; none in the tar pit ({pool.Width}x{pool.Height}) {Ok(here.All(s => s.style != FundamentalStones.Fleur))}");
+			// an older world's: put back, then the world's first tick again
+			int left = pool.Left + pool.Width / 2 - 2; bool put = FundamentalStones.TryPlace(FundamentalStones.Fleur, left, pool.Bottom); int wet = 0; for (int x = left; x < left + 4; x++) for (int y = pool.Bottom - 6; y < pool.Bottom; y++) if (Main.tile[x, y].LiquidAmount > 200) wet++;
+			Sleep(); Flag("StoneAwake2", true); Flag("StoneAwake1", true); typeof(FundamentalStoneAwakening).GetField("checkedOldStone", Any).SetValue(null, false); Ticks(1); int after = 0, solid = 0; for (int x = left; x < left + 4; x++) for (int y = pool.Bottom - 6; y < pool.Bottom; y++) { if (Main.tile[x, y].LiquidAmount > 200) after++; if (Main.tile[x, y].HasTile) solid++; }
+			said.Add($"an older world's stone on the pit's floor (put there {put}): {solid} of its 24 tiles left {Ok(put && solid == 0)}, tar in {after} of {wet} cells {Ok(after == wet && wet > 0)}, awake then: {Awake()} {Ok(Awake() == ".*...")}"); say("   stones: " + string.Join("; ", said)); said.Clear();
+			// ---- their guardians ----
+			Sleep(); Flag("DownedCursedConductor", false); Flag("DownedBezorro", false); NPC.downedFishron = false; for (int k = 0; k < 5; k++) FundamentalStoneAwakening.TryWake(k); string none = Awake(); NPC.downedFishron = true; for (int k = 0; k < 5; k++) FundamentalStoneAwakening.TryWake(k); string one = Awake(); NPC.downedFishron = false;
+			said.Add($"touched with every guardian alive {none} {Ok(none == ".....")}, with Duke Fishron dead {one} {Ok(one == "....*")}");
+			MonoModHooks.Add(typeof(FundamentalStones).GetMethod("GuardianDefeated"), Beaten); everyGuardian = true;
+			// ---- every order there is ----
+			int right = 0, wrong = 0, held = 0, odd = 0; string good = ""; foreach (int[] order in Orders(new[] { 0, 1, 2, 3, 4 })) {
+				Sleep(); for (int k = 0; k < 5; k++) { FundamentalStoneAwakening.TryWake(order[k]); FundamentalStoneAwakening.TryWake(order[0]); Ticks(3); if (FundamentalStoneAwakening.AwakeCount != k + 1) odd++; }
+				Ticks(FundamentalStoneAwakening.VerdictTicks - 10); if (FundamentalStoneAwakening.AwakeCount == 5 && !FundamentalStoneAwakening.Aligned) held++; Ticks(20);
+				if (FundamentalStoneAwakening.Aligned && FundamentalStoneAwakening.AwakeCount == 5) { right++; good = string.Join(", ", order.Select(k => names[k])); } else if (FundamentalStoneAwakening.AwakeCount == 0) wrong++;
+			}
+			said.Add($"120 orders: {right} right ({good}), {wrong} put them all to sleep, {held} held first, {odd} times a stone didn't count once {Ok(right == 1 && wrong == 119 && held == 120 && odd == 0)}");
+			int[] poem = FundamentalStoneAwakening.Order; Sleep(); for (int k = 0; k < 5; k++) FundamentalStoneAwakening.TryWake(poem[k]); Ticks(120); FundamentalStoneAwakening.TryWake(0); Ticks(300); said.Add($"once right, touched again and left: {Awake()} {Ok(FundamentalStoneAwakening.Aligned && FundamentalStoneAwakening.AwakeCount == 5)}");
+			// ---- saved in the middle ----
+			Sleep(); FundamentalStoneAwakening.TryWake(poem[0]); FundamentalStoneAwakening.TryWake(poem[1]); var tag = new TagCompound(); Stones.SaveWorldData(tag); Stones.ClearWorld(); Stones.LoadWorldData(tag); for (int k = 2; k < 5; k++) FundamentalStoneAwakening.TryWake(poem[k]); Ticks(120); bool kept = FundamentalStoneAwakening.Aligned;
+			Sleep(); FundamentalStoneAwakening.TryWake(poem[1]); FundamentalStoneAwakening.TryWake(poem[0]); tag = new TagCompound(); Stones.SaveWorldData(tag); Stones.ClearWorld(); Stones.LoadWorldData(tag); for (int k = 2; k < 5; k++) FundamentalStoneAwakening.TryWake(poem[k]); Ticks(120); bool lost = !FundamentalStoneAwakening.Aligned && FundamentalStoneAwakening.AwakeCount == 0;
+			Sleep(); for (int k = 0; k < 5; k++) FundamentalStoneAwakening.TryWake(poem[k]); tag = new TagCompound(); Stones.SaveWorldData(tag); Stones.ClearWorld(); Stones.LoadWorldData(tag); Ticks(120); bool mid = FundamentalStoneAwakening.Aligned;
+			Sleep(); Flag("StoneAwake2", true); Stones.ClearWorld(); Stones.LoadWorldData(new TagCompound()); for (int k = 1; k < 5; k++) FundamentalStoneAwakening.TryWake(poem[k]); Ticks(120); bool old = FundamentalStoneAwakening.Aligned;
+			said.Add($"saved after two and loaded: right {Ok(kept)}, wrong {Ok(lost)}; saved while they held {Ok(mid)}; a world from before, one awake {Ok(old)}"); say("   the order: " + string.Join("; ", said)); said.Clear();
+			// ---- the touch, sent ----
+			Sleep(); var spot = here.First(s => s.style == FundamentalStones.Westworld); void Touch(int stone, int x, int y, Vector2 from) { P.Center = from; P.dead = false; using var m = new MemoryStream(); using var w = new BinaryWriter(m); w.Write((byte)stone); w.Write((short)x); w.Write((short)y); m.Position = 0; ModContent.GetInstance<StoneTouchPacket>().Receive(new BinaryReader(m), 0); }
+			Vector2 beside = spot.at.ToWorldCoordinates() + new Vector2(70, 60); Touch(1, spot.at.X, spot.at.Y, beside + new Vector2(2000, 0)); string s1 = Awake(); Touch(2, spot.at.X, spot.at.Y, beside); string s2 = Awake(); Touch(1, spot.at.X + 1, spot.at.Y, beside); string s3 = Awake(); Touch(1, spot.at.X, spot.at.Y, beside); string s4 = Awake();
+			said.Add($"a client's touch: from afar {s1}, as another stone {s2}, at another tile {s3}, truly {s4} {Ok(s1 == "....." && s2 == s1 && s3 == s1 && s4 == ".*...")}"); Sleep(); everyGuardian = false; say("   " + string.Join("; ", said)); said.Clear();
+			// ---- the poem ----
+			string Say(short[] v) => string.Join(" ", v.Select(t => t < 0 ? "/" : ((Word)t).ToString())); string told = GhedalariScript.PoemTag(); string[] lines = told.Split('\n'); bool same = lines.Length == 5; for (int k = 0; k < 5 && same; k++) same = lines[k] == GhedalariScript.ChatTag(GhedalariScript.Verses[poem[k]]);
+			say($"   the poem, {lines.Length} lines, each a stone's own in the order they wake {Ok(same)}: " + string.Join(" | ", poem.Select(k => names[k] + ": " + Say(GhedalariScript.Verses[k]))));
+			bool chain = false; for (int k = 0; k < 4; k++) chain |= GhedalariScript.Verses[poem[k]].Last() == GhedalariScript.Verses[poem[k + 1]].First(); int widest = GhedalariScript.Verses.Max(v => v.Sum(t => t < 0 ? 5 : 20)); said.Add($"no verse begins as the one before ends {Ok(!chain)}; the widest is about {widest} px of the dialogue box's 460 {Ok(widest < 440)}"); var used = GhedalariScript.Verses.SelectMany(v => v).Where(t => t >= 0).Select(t => (Word)t).Distinct().ToArray();
+			// ---- what he teaches ----
+			int types = Enumerable.Range(1, GhedalariScript.WordCount - 1).Count(k => ModContent.TryFind("Cogpunk/GhedalariLesson" + (Word)k, out ModEmoteBubble e) && e.Type > 0); NPC.NewNPC(null, (int)P.Center.X, (int)P.Center.Y, ModContent.NPCType<Friendobo>()); NPC.NewNPC(null, (int)P.Center.X + 60, (int)P.Center.Y, NPCID.Guide); NPC he = Main.npc.First(n => n.active && n.type == ModContent.NPCType<Friendobo>()), guide = Main.npc.First(n => n.active && n.type == NPCID.Guide);
+			var taught = new SortedDictionary<string, int>(); int talks = 4000, repeats = 0; string lastWord = ""; int life = 0; for (int k = 0; k < talks; k++) { int id = EmoteBubble.NewBubbleNPC(new WorldUIAnchor(he), 120, new WorldUIAnchor(guide)); if (id < 0) continue; EmoteBubble b = Bubbles[id]; if (b.ModEmoteBubble is GhedalariLesson lesson) { string word = lesson.Name["GhedalariLesson".Length..]; taught[word] = taught.GetValueOrDefault(word) + 1; if (word == lastWord) repeats++; lastWord = word; life = b.lifeTime; } Bubbles.Remove(id); }
+			int all = taught.Values.Sum(); said.Add($"{types} of 19 words have a lesson {Ok(types == 19)}; of {talks} balloons to the Guide {100f * all / talks:0}% are lessons {Ok(all > talks * 0.3 && all < talks * 0.65)}, each lasting {life} ticks, the same word twice running {repeats} times {Ok(repeats == 0)}, every word of the poem among them {Ok(used.Where(u => u != Word.Dot).All(u => taught.ContainsKey(u.ToString())))}: {string.Join(", ", taught.Select(t => $"{t.Key} {t.Value}"))}");
+			int others = 0; for (int k = 0; k < 500; k++) { int id = EmoteBubble.NewBubbleNPC(new WorldUIAnchor(guide), 120, new WorldUIAnchor(he)); if (id < 0) continue; if (Bubbles[id].ModEmoteBubble is GhedalariLesson) others++; Bubbles.Remove(id); } said.Add($"the Guide explains {others} {Ok(others == 0)}");
+			var words = P.GetModPlayer<GhedalariWords>(); Set(words, "known", 0u); bool before = GhedalariScript.Knows(P, Word.Tear); Set(words, "known", (1u << (int)Word.Tear) | (1u << (int)Word.Song)); var saved = new TagCompound(); words.SaveData(saved); Set(words, "known", 0u); words.LoadData(saved); said.Add($"a word learned, saved and loaded: {before}, then {GhedalariScript.Knows(P, Word.Tear)} and {GhedalariScript.Knows(P, Word.Song)}, another {GhedalariScript.Knows(P, Word.Night)} {Ok(!before && GhedalariScript.Knows(P, Word.Tear) && GhedalariScript.Knows(P, Word.Song) && !GhedalariScript.Knows(P, Word.Night))}"); Set(words, "known", 0u); he.active = guide.active = false; say("   lessons: " + string.Join("; ", said)); said.Clear();
+			IEnumerator q = Scales(say); while (q.MoveNext()) yield return null; say($"   {(failed == 0 ? "all of it holds" : failed + " WRONG")}");
+		}
+
+		// ---- the scales ----
+		static void As(Action what) { int me = Main.myPlayer; Main.myPlayer = 0; try { what(); } finally { Main.myPlayer = me; } }
+		static void Age() { for (int k = 0; k < Player.MaxBuffs; k++) if (P.buffTime[k] > 0 && --P.buffTime[k] == 0) P.DelBuff(k); }
+
+		static IEnumerator Scales(Action<string> say) {
+			var said = new List<string>(); int buff = ModContent.BuffType<IrradiatedScalesBuff>(); var s = P.GetModPlayer<IrradiatedScalesPlayer>(); P.ClearBuff(buff); As(() => { s.ResetEffects(); s.PostUpdateEquips(); });
+			void Tick(bool worn = true) { Age(); s.ResetEffects(); if (worn) new Item(ModContent.ItemType<IrradiatedScales>()).ModItem.UpdateAccessory(P, false); As(s.PostUpdateEquips); }
+			NPC foe = new(); foe.SetDefaults(NPCID.Zombie); NPC bunny = new(); bunny.SetDefaults(NPCID.Bunny); NPC dummy = new(); dummy.SetDefaults(NPCID.TargetDummy); void Hit(NPC n) => As(() => s.OnHitNPC(n, default, 1));
+			for (int k = 0; k < 400; k++) Tick(); float idle = s.Charge; Hit(bunny); for (int k = 0; k < 100; k++) Tick(); float pet = s.Charge; Hit(dummy); for (int k = 0; k < 60; k++) Tick(); float doll = s.Charge; for (int k = 0; k < 900; k++) Tick();
+			said.Add($"worn in peace {idle:0.00}, after a hit on a bunny {pet:0.00} {Ok(idle == 0 && pet == 0)}, a second after one on a dummy {doll:0.00} {Ok(doll > 0.09f)}, 15 s later {s.Charge:0.00} {Ok(s.Charge == 0)}");
+			var lit = new List<int>(); int full = -1, was = 0; for (int k = 1; k < 700 && full < 0; k++) { if (k % 60 == 1) Hit(foe); Tick(); int now = (int)(s.Charge * 5 + 0.001f); if (now > was) { lit.Add(k); was = now; } if (P.HasBuff(buff)) full = k; } said.Add($"in a fight: they light at {string.Join(", ", lit)} ticks, all of them and the buff at {full} {Ok(Math.Abs(full - 600) <= 2)}");
+			int on = 0; while (P.HasBuff(buff) && on < 2000) { Tick(); on++; if (on % 60 == 1) Hit(foe); } said.Add($"they burn {on} ticks {Ok(Math.Abs(on - 900) <= 2)}"); int cold = 0; while (s.Charge <= 0 && cold < 400) { if (cold % 60 == 1) Hit(foe); Tick(); cold++; } said.Add($"cold for {cold} {Ok(Math.Abs(cold - 121) <= 2)}"); int again = cold; while (!P.HasBuff(buff) && again < 2000) { if (again % 60 == 1) Hit(foe); Tick(); again++; } said.Add($"and burning again {again} ticks after they went out {Ok(Math.Abs(again - 721) <= 3)}");
+			// what it gives
+			P.ResetEffects(); float d0 = P.GetTotalDamage(DamageClass.Melee).Additive, c0 = P.GetTotalCritChance(DamageClass.Ranged), m0 = P.moveSpeed, e0 = P.endurance; int at = 0; ModContent.GetModBuff(buff).Update(P, ref at); said.Add($"the buff: damage {P.GetTotalDamage(DamageClass.Melee).Additive - d0:+0.00}, critical chance {P.GetTotalCritChance(DamageClass.Ranged) - c0:+0}, movement {P.moveSpeed - m0:+0.00}, resistance {P.endurance - e0:+0.00} {Ok(Math.Abs(P.GetTotalDamage(DamageClass.Melee).Additive - d0 - 0.1f) < 0.001f && P.GetTotalCritChance(DamageClass.Ranged) - c0 == 10 && Math.Abs(P.moveSpeed - m0 - 0.1f) < 0.001f && Math.Abs(P.endurance - e0 - 0.1f) < 0.001f)}"); P.ResetEffects();
+			Tick(false); said.Add($"taken off while they burn: buff {P.HasBuff(buff)}, charge {s.Charge:0.00} {Ok(!P.HasBuff(buff) && s.Charge == 0)}"); say("   scales: " + string.Join("; ", said)); said.Clear();
+			// left alone half way: they go out as slowly
+			Hit(foe); for (int k = 0; k < 300; k++) { if (k % 60 == 1) Hit(foe); Tick(); } float half = s.Charge; for (int k = 0; k < 300 + 60; k++) Tick(); float left = s.Charge; int gone = 0; while (s.Charge > 0 && gone < 2000) { Tick(); gone++; } said.Add($"half lit ({half:0.00}), the fight over: {left:0.00} six seconds later, out after {gone + 360} ticks {Ok(gone > 200)}");
+			// the packet: the owner's client -> the server -> somebody else's
+			using (var m = new MemoryStream()) { using var w = new BinaryWriter(m); w.Write((byte)0); w.Write(true); w.Write((byte)128); m.Position = 0; ParryTest.On(NetmodeID.MultiplayerClient, 1, () => ModContent.GetInstance<IrradiatedScalesPacket>().Receive(new BinaryReader(m), 256)); } said.Add($"told by the server that they are half way and fighting: {s.Charge:0.00}, {Get(s, "fighting")} {Ok(Math.Abs(s.Charge - 0.5f) < 0.01f && (bool)Get(s, "fighting"))}"); for (int k = 0; k < 60; k++) { s.ResetEffects(); Set(s, "Worn", true); s.PostUpdateEquips(); } said.Add($"a second later, on that side alone, {s.Charge:0.00} {Ok(Math.Abs(s.Charge - 0.6f) < 0.01f)}"); s.UpdateDead(); said.Add($"dead: {s.Charge:0.00} {Ok(s.Charge == 0)}");
+			// her drop, once a world
+			int type = ModContent.ItemType<IrradiatedScales>(); said.Add($"an artifact {Ok(ArtifactSystem.IsArtifact(type))}, not found yet {ArtifactSystem.Available(type)}"); var got = new List<int>(); for (int round = 0; round < 2; round++) { Driver.ClearAll(); NPC b = NPC.NewNPCDirect(null, (int)P.Center.X, (int)P.Center.Y, ModContent.NPCType<Salamancer>()); b.playerInteraction[0] = true; b.NPCLoot(); b.active = false; got.Add(Main.item.Count(i => i.active && i.type == type)); yield return null; } said.Add($"two of her in one world drop {got[0]} and {got[1]} {Ok(got[0] == 1 && got[1] == 0)}"); Driver.ClearAll(); say("   " + string.Join("; ", said));
+		}
+	}
+}

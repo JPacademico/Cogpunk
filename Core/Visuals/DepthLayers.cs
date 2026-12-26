@@ -65,10 +65,11 @@ namespace Cogpunk.Core.Visuals
 		/// rectangle). Placement and clipping are the same as <see cref="DrawCell"/>: the origin lands on <paramref
 		/// name="anchor"/>, nothing is drawn more than <see cref="GroundOverlap"/> below it, <paramref name="buried"/>
 		/// px more are cut off while the sprite sinks, and it mirrors around the origin when <paramref name="flip"/>.
-		/// <paramref name="whole"/>: nothing is cut off under the origin (a part whose origin is a joint).
+		/// <paramref name="whole"/>: nothing is cut off under the origin (a part whose origin is a joint). <paramref name="piece"/>: one of several boxes that make up
+		/// a picture (<see cref="DrawParts"/>): scaled, they must share their edges, so none is rounded by itself.
 		/// </summary>
 		public static void DrawFrame(SpriteBatch spriteBatch, Asset<Texture2D>[] pages, short[] table, int frame, Vector2 anchor,
-			int buried, Color color, bool flip, float scale = 1f, int sink = 0, bool whole = false) {
+			int buried, Color color, bool flip, float scale = 1f, int sink = 0, bool whole = false, bool piece = false) {
 			int i = frame * FrameFields;
 			if (pages == null || table == null || frame < 0 || i + FrameFields > table.Length) {
 				return;
@@ -88,11 +89,26 @@ namespace Cogpunk.Core.Visuals
 			}
 			float left = flip ? anchor.X - (width - originX) * scale : anchor.X - originX * scale;
 			Vector2 position = new(left, anchor.Y + (buried - originY) * scale);
-			if (scale != 1f) {
+			if (scale != 1f && !piece) {
 				position = new Vector2(MathF.Round(position.X), MathF.Round(position.Y));   // a scaled sprite (Tar Tyrant shrinking) on whole pixels
 			}
 			spriteBatch.Draw(texture, position, source, color, 0f, Vector2.Zero, scale,
 				flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+		}
+
+		/// <summary>
+		/// A frame whose pixels are scattered (a creature's lights), packed as a few tight boxes instead of one loose one: the boxes of frame <paramref
+		/// name="frame"/> are the rows <paramref name="at"/>[frame] to <paramref name="at"/>[frame + 1] of <paramref name="parts"/>, each drawn as <see
+		/// cref="DrawFrame"/> draws a frame.
+		/// </summary>
+		public static void DrawParts(SpriteBatch spriteBatch, Asset<Texture2D>[] pages, short[] at, short[] parts, int frame, Vector2 anchor,
+			int buried, Color color, bool flip, float scale = 1f, int sink = 0, bool whole = false) {
+			if (at == null || frame < 0 || frame + 1 >= at.Length) {
+				return;
+			}
+			for (int k = at[frame]; k < at[frame + 1]; k++) {
+				DrawFrame(spriteBatch, pages, parts, k, anchor, buried, color, flip, scale, sink, whole, piece: true);
+			}
 		}
 
 		/// <summary>

@@ -161,19 +161,10 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 
 		// --- who he is, for the event ---
 
-		private static int bossIndex = -1;
-		private static uint bossSeen;
+		private static Sighting<RatKing> sighting;
 
-		/// <summary>The king, if he updated within the last two ticks.</summary>
-		public static bool TryGet(out RatKing king) {
-			king = null;
-			if (bossIndex < 0 || bossIndex >= Main.maxNPCs || Main.GameUpdateCount - bossSeen > 2) {
-				return false;
-			}
-			NPC npc = Main.npc[bossIndex];
-			king = npc.active ? npc.ModNPC as RatKing : null;
-			return king != null;
-		}
+		/// <summary>The king, while he lives.</summary>
+		public static bool TryGet(out RatKing king) => sighting.TryGet(out king);
 
 		/// <summary>His death scene is playing: he counts as beaten, whatever the hour.</summary>
 		public static bool Falling => TryGet(out RatKing king) && king.IsDying;
@@ -194,7 +185,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 
 		public override void Unload() {
 			UnloadVisuals();
-			bossIndex = -1;
+			sighting.Forget();
 		}
 
 		public override void SetDefaults() {
@@ -400,8 +391,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 		protected override bool PauseAutoTargeting => CurrentPhase is not Phase.Stalk;
 
 		protected override void UpdateBoss() {
-			bossIndex = NPC.whoAmI;
-			bossSeen = Main.GameUpdateCount;
+			sighting.Note(NPC);
 			onGround = NPC.velocity.Y == 0f && fell >= 0f;
 			NPC.spriteDirection = NPC.direction;
 			NPC.dontTakeDamage = Main.dayTime || Hidden || CurrentPhase is Phase.Intro or Phase.Rally or Phase.Leave or Phase.Dying;

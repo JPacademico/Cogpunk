@@ -1557,7 +1557,6 @@ GHOST_COG_K = 1.05
 ORB_CELL, ORB_FRAMES = 48, 4
 ORB_SIZES = (12, 14, 16, 18, 21, 24, 27, 30, 34, 38, 42, 46)
 RUST_COG_CELL, RUST_COG_FRAMES = 12, 8
-WAVE_W, WAVE_H = 24, 56
 
 
 def _noise(x, y, seed):
@@ -1740,35 +1739,6 @@ def rust_cog_frames():
     return [rust_cog_frame(i * 45.0 / RUST_COG_FRAMES) for i in range(RUST_COG_FRAMES)]
 
 
-def shockwave_frames():
-    out = []
-    W, H = WAVE_W, WAVE_H
-    peak = H - 4
-    for f in range(4):
-        field = {}
-        for x in range(1, W - 1):
-            if x < 5:
-                h = peak * (0.62 + 0.38 * (x - 1) / 4.0)
-            else:
-                h = peak * math.exp(-(x - 5) / 10.5)
-            h += 2.2 * (_noise(x * 1.7, f * 3.0, 67) - 0.5) * (h / peak)
-            h = max(3.0, h)
-            top = (H - 1) - h
-            for y in range(int(math.floor(top)), H):
-                depth = (y - top) / max(1.0, h)
-                v = 0.22 + 0.5 * (1.0 - depth) * (1.0 - (x - 1) / (W - 2)) + 0.28 * max(0.0, 1.0 - abs(x - 4) / 7.0) * depth
-                v += (_noise(x * 1.3 + f * 2.7, y * 0.55 - f * 5.0, 61) - 0.5) * 0.32
-                field[(x, y)] = v
-        px = _bands(field, (0.74, 0.56, 0.38, 0.2, -1.0), (7, 6, 5, 4, 3))
-        for x in range(1, W - 1):
-            for y in (H - 4, H - 3, H - 2):
-                if (x * 7 + y * 3 + f) % 5 != 0 and (x, y) in px:
-                    px[(x, y)] = STEEL[2 + ((x + y + f) % 3)]
-            px[(x, H - 1)] = STEEL[1]
-        out.append(px)
-    return out
-
-
 def soul_frames():
     out = []
     for f in range(6):
@@ -1892,7 +1862,6 @@ def export_extras():
     _strip(ghost_cog_frames(), GHOST_COG_CELL, GHOST_COG_CELL, os.path.join(proj, "HoracioGhostCog.png"))
     _grid(orb_frames(), ORB_CELL, ORB_CELL, os.path.join(proj, "HoracioFelOrb.png"))
     _strip(rust_cog_frames(), RUST_COG_CELL, RUST_COG_CELL, os.path.join(proj, "HoracioRustedCog.png"))
-    _strip(shockwave_frames(), WAVE_W, WAVE_H, os.path.join(proj, "HoracioShockwave.png"))
     _strip(soul_frames(), 16, 24, os.path.join(OUT, "HoracioSoul.png"))
     _strip(mark_frames(), 32, 10, os.path.join(OUT, "HoracioMark.png"))
     px, w, h = head_icon()

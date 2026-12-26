@@ -13,123 +13,196 @@ using Terraria.GameContent;
 using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
 using Terraria.ModLoader;
+using G = Cogpunk.Content.Bosses.CursedConductor.Projectiles.GhostTrainData;
 using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
 
 namespace Cogpunk.Content.Bosses.CursedConductor
 {
 	/// <summary>
-	/// The Cursed Conductor's look (clients only): his frames from the synced state and timers, his two planes drawn
-	/// with <see cref="DepthLayers"/> and the glow sheet at full brightness; his turbine: its vanes spinning past
-	/// the drum's window on their own clock (an overlay sheet riding each frame's bob, <see
-	/// cref="CursedConductorRigData.Bob"/>) and the soot it pumps out of the bell (a pool of pixel-art puffs drawn
-	/// behind him); the telegraphs: the passive train's stretch of ghost track across its target's screen with a
-	/// ghost rift where it will come out, the loop's ring of ghost lights, the whistle's wave of lights; the camera
-	/// locks of his intro and death, his sounds, his ghost-light dust, the fury's flare, and his death: the last
-	/// train blows him to bits.
+	/// The Cursed Conductor's look (clients only; drawn anew in 0.81.0, user: "now redesign/improve cursed conductor sprites and animations so it cooler and smoother").
+	/// <para><b>Two clocks.</b> His coat and his turbine run on one that never stops (<see cref="lowerClock"/>), leaning into the way he floats; above the belt he does what
+	/// his state says (<see cref="Upper"/>), each move a row of pictures with how long each is held. So nothing below the belt jumps when an arm does something else, and he
+	/// eases from one lean to the next, a step at a time.</para>
+	/// <para><b>He turns.</b> When his target passes him, his front comes round first, the lantern in both hands, and only then is he mirrored (<see cref="shownSide"/>); in
+	/// the middle of a move he ends it first. What the server does (where a bolt comes from) goes by <c>NPC.spriteDirection</c> as before; the lantern hangs almost on his
+	/// axis, so nobody sees the difference.</para>
+	/// <para>Round him: the jet and the soot of the turbine, licks of ghost fire (<see cref="GhostFire"/>), the lantern's light as it swells (his attack's cue: a glow, no
+	/// arm, user 2026-11-09), the tracks his trains will take, laid from the gate they come out of (<see cref="GhostGates"/>); the camera's hold in his intro and his death,
+	/// his sounds, and the end: he salutes his last train, and it blows him to bits.</para>
 	/// </summary>
 	public partial class CursedConductor
 	{
-		public const float MaxParallax = 4f;
-		public const int IdleFrameTicks = 8;
-		private const int RailPiece = 16;                   // game px between pieces of the track (the piece's length)
-		private const int RingDots = 48;
-		private const int WaveDot = 24;                     // game px between the wave's lights
+		public const float MaxParallax = 2f;
+		private const int LowerTicks = 5, BlowTicks = 2, PointsTicks = 3, LimpTicks = 5;
+		private const int RailPiece = 16, RingPieces = 138;       // game px between two pieces of track; how many make the loop's ring (one every RailPiece px or so)
 		public const int DeathBits = 40;
-		// the turbine: the vanes advance a frame every RotorTicks (FuryRotorTicks furious; slowing to a stop as he
-		// dies); a puff of smoke every SmokeInterval ticks (fewer as he dies), each living SmokeLife ticks
-		public const int RotorTicks = 2, FuryRotorTicks = 1, DyingRotorTicks = 6;
-		public const int SmokeCapacity = 32, SmokeLife = 48, SmokeInterval = 3, FurySmokeInterval = 2, DyingSmokeInterval = 7;
-		public const float SmokeSpeed = 2.9f, SmokeDrag = 0.94f, SmokeRise = 0.05f, SmokeSpread = 6f, SmokeOpacity = 0.85f;
+		public const int PointTicks = 40;                         // the arm stays out this long, sending the loop's train
 
-		private static Asset<Texture2D> nearSheet, glowSheet, rail, railDiagonal, riftSheet, rotorSheet, smokeSheet, lanternGlowSheet;
-		public const int InBetweenTicks = 6;                // an in-between frame out of the rest pose or back into it
-		public const int PointTicks = 40;                   // the arm out, sending the loop's train
+		// how long each picture of a move is held, ticks
+		private static readonly byte[] TurnLens = { 2, 2, 2, 2 }, LiftLens = { 2, 2, 2, 2, 2, 2, 2 }, GaspLens = { 2, 2, 3, 1, 1, 1 }, DropLens = { 2, 2, 2, 2, 2, 2, 3, 3 },
+			WindLens = { 2, 2, 2, 2, 2, 2 }, ThrowLens = { 1, 1, 2, 2, 2 }, BackLens = { 2, 2, 2, 2, 2, 2, 3, 3 },
+			TipLens = { 3, 3, 3, 3, 3, 3, 3, 5, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 4, 3, 3, 3, 3, 3, 4, 2, 3, 3, 3, 3, 3, 3, 3, 3 },
+			BurstLens = { 2, 2, 2, 2, 5, 1, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+			FallLens = { 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }, SaluteLens = { 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 3, 3 };
 
-		private struct SmokePuff
+		private static readonly int TurnTicks = Sum(TurnLens), LiftTicks = Sum(LiftLens), GaspTicks = Sum(GaspLens), DropTicks = Sum(DropLens), WindTicks = Sum(WindLens),
+			ThrowOut = Sum(ThrowLens), BurstTicks = Sum(BurstLens), FallTicks = Sum(FallLens),
+			BurstHome = Sum(BurstLens, BurstBack);                 // torn open no longer: from here his arms come back
+
+		private const int BurstBack = 14, LanternHome = 9;         // the outburst's first picture on the way back; ticks till the lantern hangs before his chest again
+		private const int TipFrom = TipRaise - 26;                // the cap leaves his head at TipRaise
+		private const int SaluteFrom = FarewellTick + 4;          // he hears it, and looks up
+		private const int GaspFrom = WavePass2 - 20;              // the second shriek comes at WavePass2 - 10
+
+		private readonly struct Sheet
 		{
-			public Vector2 Position, Velocity;
-			public short Age, Life;
-			public bool Flip;
+			public readonly Asset<Texture2D>[] Pages;
+			public readonly short[] At, Parts;
+
+			public Sheet(string name, int pages, short[] at, short[] parts) {
+				Pages = DepthLayers.RequestPages("Cogpunk/Content/Bosses/CursedConductor/" + name, pages);
+				At = at;
+				Parts = parts;
+			}
 		}
 
-		private SmokePuff[] smoke;
-		private int smokeNext;
+		private static Sheet stackSheet, bodySheet, nearSheet, glowSheet, tailSheet, hemSheet, hemGlowSheet, railSheet;
+		private static Asset<Texture2D> rotor, jet, wail, rays, halo, rift;
 
-		private ref float TitleShown => ref NPC.localAI[0];
-		private ref float LastEffectKey => ref NPC.localAI[1];
-		private int effectState = -1;
-		private bool enrageSeen, furySeen;
+		private static int Sum(byte[] lens, int first = int.MaxValue) {
+			int n = 0;
+			for (int k = 0; k < lens.Length && k < first; k++) {
+				n += lens[k];
+			}
+			return n;
+		}
 
 		private static void LoadVisuals() {
 			if (Main.dedServ) {
 				return;
 			}
+			stackSheet = new Sheet("CursedConductor_Stack", R.StackPages, R.StackAt, R.StackParts);
+			bodySheet = new Sheet("CursedConductor", R.BodyPages, R.BodyAt, R.BodyParts);
+			nearSheet = new Sheet("CursedConductor_Near", R.NearPages, R.NearAt, R.NearParts);
+			glowSheet = new Sheet("CursedConductor_Glow", R.GlowPages, R.GlowAt, R.GlowParts);
+			tailSheet = new Sheet("CursedConductor_Tail", R.TailPages, R.TailAt, R.TailParts);
+			hemSheet = new Sheet("CursedConductor_Hem", R.HemPages, R.HemAt, R.HemParts);
+			hemGlowSheet = new Sheet("CursedConductor_HemGlow", R.HemGlowPages, R.HemGlowAt, R.HemGlowParts);
+			railSheet = new Sheet("Projectiles/GhostTrain_Rail", G.RailPages, G.RailAt, G.RailParts);
 			const string path = "Cogpunk/Content/Bosses/CursedConductor/CursedConductor";
-			nearSheet = DepthLayers.RequestOptional(path + "_Near");
-			glowSheet = DepthLayers.RequestOptional(path + "_Glow");
-			rotorSheet = DepthLayers.RequestOptional(path + "_Rotor");
-			smokeSheet = DepthLayers.RequestOptional(path + "_Smoke");
-			lanternGlowSheet = DepthLayers.RequestOptional(path + "_LanternGlow");
-			rail = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/CursedConductor/Projectiles/GhostTrain_Rail");
-			railDiagonal = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/CursedConductor/Projectiles/GhostTrain_RailDiagonal");
-			riftSheet = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/CursedConductor/Projectiles/GhostRift");
+			rotor = DepthLayers.RequestOptional(path + "_Rotor");
+			jet = DepthLayers.RequestOptional(path + "_Jet");
+			wail = DepthLayers.RequestOptional(path + "_Wail");
+			rays = DepthLayers.RequestOptional(path + "_Rays");
+			halo = DepthLayers.RequestOptional("Cogpunk/Assets/Effects/SoftHalo");
+			rift = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/CursedConductor/Projectiles/GhostRift");
 		}
 
 		private static void UnloadVisuals() {
-			nearSheet = glowSheet = rail = railDiagonal = riftSheet = rotorSheet = smokeSheet = lanternGlowSheet = null;
+			stackSheet = bodySheet = nearSheet = glowSheet = tailSheet = hemSheet = hemGlowSheet = railSheet = default;
+			rotor = jet = wail = rays = halo = rift = null;
 		}
 
-		// Frames
+		// ---- what he shows (every client by itself; nothing here is synced or decides anything) ----
 
-		private static int IdleFrame => R.Idle + (int)(Main.GameUpdateCount / IdleFrameTicks % R.IdleFrames);
+		private int lowerClock, shownSide, turnAt = -1, burstAt = -1, blowClock;
+		private float lean;                                        // -2 back .. 2 forward
+		private int leanStep, leanHeld, flare, flareHeld;
+		private bool enrageSeen, furySeen, shriek;
+		private int effectState = -1;
+		private const int Echoes = 4, EchoEvery = 3;
+		private readonly Vector2[] echoes = new Vector2[Echoes];
+		private int echoAt, echoClock;
+		private readonly GhostGates.Gate[] gates = new GhostGates.Gate[2];
 
-		/// <summary>
-		/// The frame for the current state and tick (every side computes the same from the synced state). every
-		/// sequence leaves the rest pose (the lantern held before his chest) through an in-between and comes back
-		/// through one; the lantern attack has no frames (its cue is the halo, <see cref="DrawLanternGlow"/>).
-		/// </summary>
-		public int ResolveFrame() {
-			int t = (int)Timer;
+		private ref float TitleShown => ref NPC.localAI[0];
+		private ref float LastEffectKey => ref NPC.localAI[1];
+
+		private bool Flip => shownSide == 0 ? NPC.spriteDirection == 1 : shownSide == 1;
+
+		private int LowerPhase => lowerClock / LowerTicks % R.LowerPhases;
+
+		/// <summary>The picture of a move at tick <paramref name="t"/>, and whether it is over by then.</summary>
+		private static int Step(byte[] lens, int t, out bool over) {
+			for (int k = 0; k < lens.Length; k++) {
+				t -= lens[k];
+				if (t < 0) {
+					over = false;
+					return k;
+				}
+			}
+			over = true;
+			return lens.Length - 1;
+		}
+
+		private int Rest => R.Idle0 + (Math.Clamp(leanStep, -2, 2) + 2) * R.LowerPhases + LowerPhase;
+
+		/// <summary>His picture above the belt, from his state; <paramref name="acting"/>: it is a move of its own, not how he floats.</summary>
+		private int Upper(out bool acting) {
+			int t = (int)Timer, k;
+			bool over;
+			acting = true;
 			switch (CurrentPhase) {
 				case Phase.Intro:
-					if (t < TipStart - InBetweenTicks || t >= TipEnd + InBetweenTicks) {
-						return IdleFrame;
+					if (t >= TipFrom) {
+						k = Step(TipLens, t - TipFrom, out over);
+						if (!over) {
+							return R.Tip + k;
+						}
 					}
-					if (t < TipStart) {
-						return R.TipIn;
-					}
-					if (t >= TipEnd) {
-						return R.TipOut;
-					}
-					return R.Tip + (t < TipRaise ? 0 : t < TipBow ? 1 : 2);
+					break;
 				case Phase.Loop:
+					if (t < LiftTicks) {
+						return R.Lift + Step(LiftLens, t, out _);
+					}
+					if (t < LoopTelegraph - WindTicks) {
+						return Blowing;
+					}
 					if (t < LoopTelegraph) {
-						return t < InBetweenTicks ? R.Whistle : R.Call + (t / 8 % R.CallFrames);   // the whistle up, blowing
+						return R.Wind + Step(WindLens, t - LoopTelegraph + WindTicks, out _);
 					}
-					int p = t - LoopTelegraph;
-					if (p < InBetweenTicks) {
-						return R.PointIn;
+					t -= LoopTelegraph;
+					if (t < ThrowOut) {
+						return R.Throw + Step(ThrowLens, t, out _);
 					}
-					if (p < PointTicks) {
-						return R.Point + (p / 10 % R.PointFrames);
+					if (t < PointTicks) {
+						return R.Points + t / PointsTicks % R.PointsFrames;
 					}
-					return p < PointTicks + InBetweenTicks ? R.PointOut : IdleFrame;
+					k = Step(BackLens, t - PointTicks, out over);
+					if (!over) {
+						return R.Back + k;
+					}
+					break;
 				case Phase.Whistle:
-					if (t < 8 || t >= WhistleTicks - 8) {
-						return R.Whistle;                       // the hand on its way up, and down again at the end
+					if (t < LiftTicks) {
+						return R.Lift + Step(LiftLens, t, out _);
 					}
-					if (t < 14) {
-						return R.Whistle + 1;
+					if (t >= WhistleTicks - DropTicks) {
+						return R.Drop + Step(DropLens, t - WhistleTicks + DropTicks, out _);
 					}
-					return R.Call + (t / 8 % R.CallFrames);   // the whistle shrieking, the lantern blazing
+					return t >= GaspFrom && t < GaspFrom + GaspTicks ? R.Gasp + Step(GaspLens, t - GaspFrom, out _) : Blowing;
 				case Phase.Dying:
-					return R.Dying + Math.Min(R.DyingFrames - 1, t / 30);
-				default:
-					return IdleFrame;
+					if (t < FallTicks) {
+						return R.Fall + Step(FallLens, t, out _);
+					}
+					return t < SaluteFrom ? R.Limp + t / LimpTicks % R.LimpFrames : R.Salute + Step(SaluteLens, t - SaluteFrom, out _);
 			}
+			if (burstAt >= 0) {
+				return R.Burst + Step(BurstLens, burstAt, out _);
+			}
+			acting = false;
+			return turnAt < 0 ? Rest : R.Turn + (turnAt < TurnTicks ? Step(TurnLens, turnAt, out _) : R.TurnFrames - 1 - Step(TurnLens, Math.Min(TurnTicks - 1, turnAt - TurnTicks), out _));
 		}
 
-		/// <summary>0.1: how much of him there is (materializing, phase-shifting, fading away, blown to bits).</summary>
+		private int Blowing => R.Blow + blowClock / BlowTicks % R.BlowFrames;
+
+		/// <summary>Where something of him is now, in the world (one of the rig data's <c>*AtX/Y</c>).</summary>
+		private Vector2 Seen(short[] xs, short[] ys, int upper) {
+			int k = Math.Clamp(upper, 0, xs.Length - 1);
+			return RigOrigin + new Vector2(Flip ? -xs[k] : xs[k], ys[k]);
+		}
+
+		/// <summary>0-1: how much of him there is (coming, shifting, leaving, blown to bits).</summary>
 		public float Fade {
 			get {
 				return CurrentPhase switch {
@@ -144,291 +217,323 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		// Drawing
+		/// <summary>Every tick: the clocks, his lean, the way he looks.</summary>
+		private void Move() {
+			lowerClock++;
+			blowClock++;
+			Upper(out bool acting);
+			if (burstAt >= 0) {
+				burstAt++;
+				if (burstAt < BurstHome && throwTick >= ThrowWindup - LanternHome && throwTick <= ThrowWindup) {
+					burstAt = BurstHome;                           // his arm is flung out: the lantern is home again when its flames leave it
+				}
+				if (burstAt >= BurstTicks) {
+					burstAt = -1;
+				}
+			}
+			if (Enraged && !enrageSeen && (CurrentPhase != Phase.Hover || throwTick < 0 || throwTick > ThrowWindup)) {   // not while the lantern gathers its light
+				enrageSeen = shriek = true;
+				if (CurrentPhase == Phase.Hover) {
+					burstAt = 0;
+					turnAt = -1;
+				}
+			}
+			int side = NPC.spriteDirection == 1 ? 1 : -1;
+			bool unseen = CurrentPhase == Phase.Intro && Timer < FadeTicks * 0.4f || CurrentPhase == Phase.PhaseShift && Math.Abs(Timer - PhaseShiftFade) <= 2f;
+			if (shownSide == 0 || unseen) {
+				shownSide = side;
+				turnAt = -1;
+			}
+			else if (turnAt >= 0) {
+				turnAt++;
+				if (turnAt == TurnTicks) {
+					shownSide = -shownSide;
+				}
+				if (turnAt >= 2 * TurnTicks) {
+					turnAt = -1;
+				}
+			}
+			else if (side != shownSide && !acting) {
+				turnAt = 0;
+			}
+			bool wide = CurrentPhase is Phase.Whistle or Phase.Loop && acting && Timer >= LiftTicks || burstAt > BurstTicks / 4;
+			float want = acting || turnAt >= 0 ? 0f : MathHelper.Clamp(NPC.velocity.X * shownSide / 2.4f, -2f, 2f);
+			lean += MathHelper.Clamp(want - lean, -0.11f, 0.11f);
+			leanHeld++;
+			if (leanHeld >= 4 && Math.Abs(lean - leanStep) > 0.62f) {
+				leanStep = Math.Clamp(leanStep + Math.Sign(lean - leanStep), -2, 2);
+				leanHeld = 0;
+			}
+			if (++flareHeld >= 4) {
+				int to = wide && leanStep == 0 ? 2 : 0;
+				if (flare != to) {
+					flare += Math.Sign(to - flare);
+					flareHeld = 0;
+				}
+			}
+			if (++echoClock >= EchoEvery) {
+				echoClock = 0;
+				echoAt = (echoAt + 1) % Echoes;
+				echoes[echoAt] = RigOrigin;
+			}
+		}
+
+		private int LowerSet => flare > 0 ? R.Leans + flare - 1 : Math.Clamp(leanStep, -2, 2) + 2;
+
+		// ---- drawing ----
 
 		public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
-			bool dummy = NPC.IsABestiaryIconDummy;
-			if (!dummy) {
-				DrawTelegraphs(spriteBatch, screenPos);
-				DrawSmoke(spriteBatch, screenPos);              // behind him: it pours out under the bell
-			}
-			float fade = dummy ? 1f : Fade;
-			if (fade <= 0f) {
+			if (NPC.IsABestiaryIconDummy) {
+				Vector2 page = NPC.Bottom - new Vector2(0f, R.BodyBottom) - screenPos;
+				int phase = (int)(Main.GameUpdateCount / LowerTicks % R.LowerPhases);
+				DrawHim(spriteBatch, new Vector2(MathF.Round(page.X), MathF.Round(page.Y)), R.Idle2 + phase, 2 * R.LowerPhases + phase, 2, NPC.spriteDirection == 1, Color.White, Color.White, 0f, false,
+					Main.GameUpdateCount);
 				return false;
 			}
-			Vector2 anchor = (dummy ? NPC.Bottom - new Vector2(0f, R.BodyBottom) : RigOrigin) - screenPos + new Vector2(0f, NPC.gfxOffY);
-			anchor = new Vector2(MathF.Round(anchor.X), MathF.Round(anchor.Y));
-			bool flip = NPC.spriteDirection == 1;              // the art faces left
-			int frame = dummy ? R.Idle : ResolveFrame();
-			// a ghost: the world's light only darkens him so far (his curse glows), and he fades as a whole; furious, the curse
-			// burns through brighter
-			Color light = Color.Lerp(drawColor, Color.White, Furious ? 0.55f : 0.35f) * fade;
-			Texture2D middle = TextureAssets.Npc[Type].Value;
-			float shift = dummy ? 0f : MaxParallax;
-			Vector2 nearShift = new(DepthLayers.Shift(anchor, DepthLayers.Near, shift).X, 0f);
-			DepthLayers.DrawCell(spriteBatch, middle, frame, R.Columns, R.CellWidth, R.CellHeight, 2, R.OriginX, R.OriginY, anchor, 0, light, flip);
-			DrawRotor(spriteBatch, anchor, frame, dummy ? 0 : RotorFrame, flip, light);
-			if (nearSheet?.IsLoaded == true) {
-				DepthLayers.DrawCell(spriteBatch, nearSheet.Value, frame, R.Columns, R.CellWidth, R.CellHeight, 2, R.OriginX, R.OriginY, anchor + nearShift, 0,
-					light, flip);
+			DrawTelegraphs(spriteBatch, screenPos);
+			GhostFire.Draw(spriteBatch, GhostFire.Plane.Behind);    // it pours out under the bell and out of the stacks
+			float fade = Fade;
+			if (fade > 0f) {
+				DrawAll(spriteBatch, screenPos, drawColor, fade);
 			}
-			if (glowSheet?.IsLoaded == true) {
-				DepthLayers.DrawCell(spriteBatch, glowSheet.Value, frame, R.Columns, R.CellWidth, R.CellHeight, 2, R.OriginX, R.OriginY, anchor, 0,
-					Color.White * fade, flip);
-			}
-			if (!dummy) {
-				DrawLanternGlow(spriteBatch, anchor + nearShift, frame, flip, fade);
-			}
+			GhostFire.Draw(spriteBatch, GhostFire.Plane.Front);
+			GhostFire.DrawLast(spriteBatch);
 			return false;
 		}
 
-		/// <summary>
-		/// The lantern attack's cue: a halo of ghost light round the glass, swelling through the sheet's first three
-		/// frames over <see cref="ThrowWindup"/> ticks, its flash frame for a few ticks as the bolts fly, then fading.
-		/// Light: full brightness, opacity only.
-		/// </summary>
-		private void DrawLanternGlow(SpriteBatch spriteBatch, Vector2 anchor, int frame, bool flip, float fade) {
-			if (throwTick < 0 || CurrentPhase == Phase.Dying || lanternGlowSheet?.IsLoaded != true) {
-				return;
-			}
-			int k;
-			float alpha;
-			if (throwTick < ThrowWindup) {
-				float u = throwTick / (float)ThrowWindup;
-				k = Math.Min(2, (int)(u * 3f));
-				alpha = 0.35f + 0.65f * u;
-			}
-			else if (throwTick < ThrowWindup + 6) {
-				k = 3;
-				alpha = 1f;
-			}
-			else {
-				k = 2;
-				alpha = MathHelper.Clamp(1f - (throwTick - ThrowWindup - 6) / (float)Math.Max(1, ThrowTicks - ThrowWindup - 6), 0f, 1f);
-			}
-			Texture2D texture = lanternGlowSheet.Value;
-			int cell = R.LanternGlowCell;
-			Rectangle source = new(0, k * (cell + 2), cell, cell);
-			if (source.Bottom > texture.Height || alpha <= 0f) {
-				return;
-			}
-			int bob = frame >= 0 && frame < R.Bob.Length ? R.Bob[frame] : 0;
-			float x = anchor.X + (flip ? -R.LanternX : R.LanternX) - cell / 2;
-			float y = anchor.Y + R.LanternY + bob - cell / 2;
-			spriteBatch.Draw(texture, new Vector2(MathF.Round(x), MathF.Round(y)), source, Color.White * (alpha * fade));
-		}
-
-		// The turbine
-
-		/// <summary>The vanes' frame on the client's own clock (purely visual: no sync), faster furious, slowing as he dies.</summary>
-		private int RotorFrame {
-			get {
-				int ticks = Furious ? FuryRotorTicks : RotorTicks;
-				if (CurrentPhase == Phase.Dying) {
-					ticks = RotorTicks + (int)(Timer / (PickupTick / (float)DyingRotorTicks));
-				}
-				return (int)(Main.GameUpdateCount / (uint)Math.Max(1, ticks) % R.RotorFrames);
-			}
-		}
-
-		/// <summary>The vanes over the drum's window, at the window moved by this frame's bob, mirrored with him (DrawCell's
-		/// mirror: an art rect [x, x + w) facing right is [-x - w, -x) from the origin).</summary>
-		private static void DrawRotor(SpriteBatch spriteBatch, Vector2 anchor, int frame, int rotorFrame, bool flip, Color light) {
-			if (rotorSheet?.IsLoaded != true) {
-				return;
-			}
-			Texture2D texture = rotorSheet.Value;
-			Rectangle source = new(0, rotorFrame * (R.RotorHeight + 2), R.RotorWidth, R.RotorHeight);
-			if (source.Bottom > texture.Height) {
-				return;
-			}
-			int bob = frame >= 0 && frame < R.Bob.Length ? R.Bob[frame] : 0;
-			float x = flip ? anchor.X - R.RotorX - R.RotorWidth : anchor.X + R.RotorX;
-			spriteBatch.Draw(texture, new Vector2(x, anchor.Y + R.RotorY + bob), source, light, 0f, Vector2.Zero, 1f,
-				flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
-		}
-
-		/// <summary>How often the bell puffs now, or false while it doesn't (unseen, blown to bits, fading in or out).</summary>
-		private bool Pumping(out int interval) {
-			interval = Furious ? FurySmokeInterval : SmokeInterval;
-			switch (CurrentPhase) {
-				case Phase.Intro:
-					return Timer >= FadeTicks / 2;
-				case Phase.PhaseShift:
-					return Timer < 5 || Timer >= PhaseShiftTicks - 5;
-				case Phase.Leaving:
-					return Timer < LeaveTicks / 2;
-				case Phase.Dying:
-					interval = DyingSmokeInterval;
-					return Timer < PickupTick;
-				default:
-					return true;
-			}
-		}
-
-		/// <summary>Clients, every tick: the puffs drift (a jet that slows, then rises a little as it cools), and a new one
-		/// leaves the bell's mouth every so often, carried a little by his own motion.</summary>
-		private void UpdateSmoke() {
-			smoke ??= new SmokePuff[SmokeCapacity];
-			for (int i = 0; i < smoke.Length; i++) {
-				ref SmokePuff puff = ref smoke[i];
-				if (puff.Age >= puff.Life) {
-					continue;
-				}
-				puff.Age++;
-				puff.Velocity *= SmokeDrag;
-				puff.Velocity.Y -= SmokeRise;
-				puff.Position += puff.Velocity;
-			}
-			if (!Pumping(out int interval) || Main.GameUpdateCount % (uint)interval != 0 || !CogpunkClientConfig.RollEffect()) {
-				return;
-			}
-			int frame = ResolveFrame();
-			int bob = frame >= 0 && frame < R.Bob.Length ? R.Bob[frame] : 0;
-			Vector2 mouth = RigPoint(R.ExhaustX, R.ExhaustY + bob);
-			if (!MathSafety.IsFinite(mouth)) {
-				return;
-			}
-			ref SmokePuff next = ref smoke[smokeNext];
-			smokeNext = (smokeNext + 1) % smoke.Length;
-			next.Position = mouth + new Vector2(Main.rand.NextFloat(-SmokeSpread, SmokeSpread), 0f);
-			next.Velocity = new Vector2(Main.rand.NextFloat(-0.6f, 0.6f), SmokeSpeed * Main.rand.NextFloat(0.85f, 1.15f)) + NPC.velocity * 0.4f;
-			next.Age = 0;
-			next.Life = (short)(SmokeLife + Main.rand.Next(-6, 7));
-			next.Flip = Main.rand.NextBool();
-		}
-
-		/// <summary>The puffs, each grown through the sheet's frames over its life and faded out over its last 40%, lit by the
-		/// world (soot isn't light), at whole pixels.</summary>
-		private void DrawSmoke(SpriteBatch spriteBatch, Vector2 screenPos) {
-			if (smoke == null || smokeSheet?.IsLoaded != true) {
-				return;
-			}
-			Texture2D texture = smokeSheet.Value;
-			int cell = R.SmokeCell;
-			for (int i = 0; i < smoke.Length; i++) {
-				ref SmokePuff puff = ref smoke[i];
-				if (puff.Age >= puff.Life || puff.Life <= 0) {
-					continue;
-				}
-				float t = puff.Age / (float)puff.Life;
-				int frame = Math.Min(R.SmokeFrames - 1, (int)(t * R.SmokeFrames));
-				Rectangle source = new(0, frame * (cell + 2), cell, cell);
-				if (source.Bottom > texture.Height) {
-					continue;
-				}
-				float alpha = SmokeOpacity * (t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f);
-				Color light = Lighting.GetColor((int)(puff.Position.X / 16f), (int)(puff.Position.Y / 16f));
-				Vector2 at = puff.Position - screenPos - new Vector2(cell * 0.5f);
-				spriteBatch.Draw(texture, new Vector2(MathF.Round(at.X), MathF.Round(at.Y)), source, light * alpha, 0f, Vector2.Zero, 1f,
-					puff.Flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
-			}
-		}
-
-		/// <summary>The warnings in progress: the passive train's track (and the rift it comes out of), the loop's ring, the
-		/// whistle's wave.</summary>
-		private void DrawTelegraphs(SpriteBatch spriteBatch, Vector2 screenPos) {
-			if (rail?.IsLoaded != true) {
-				return;
-			}
-			Texture2D texture = rail.Value;
-			int cell = R.RailCell;
-			Vector2 half = new(cell * 0.5f);
-			if (PassiveTelegraphNowFor(out Vector2 entry, out Vector2 exit, out byte kind, out float strength)) {
-				Rectangle source = new(0, (kind == KindExpress ? 0 : 1) * (cell + 2), cell, cell);
-				if (kind == KindDiagonal) {
-					DrawDiagonalTrack(spriteBatch, screenPos, entry, exit, strength);
-					DrawRift(spriteBatch, entry - screenPos, strength);
-				}
-				else if (source.Bottom <= texture.Height) {
-					Color color = Color.White * (0.85f * strength);
-					Vector2 d = exit - entry;
-					float length = d.Length();
-					Vector2 u = length > 1f ? d / length : Vector2.UnitX;
-					for (float s = 0f; s <= length; s += RailPiece) {
-						Vector2 at = entry + u * s - screenPos - half;
-						spriteBatch.Draw(texture, new Vector2(MathF.Round(at.X), MathF.Round(at.Y)), source, color);
+		private void DrawAll(SpriteBatch sb, Vector2 screenPos, Color drawColor, float fade) {
+			Vector2 at = RigOrigin - screenPos + new Vector2(0f, NPC.gfxOffY);
+			at = new Vector2(MathF.Round(at.X), MathF.Round(at.Y));
+			int upper = Upper(out _), set = LowerSet, lower = set * R.LowerPhases + LowerPhase;
+			bool flip = Flip;
+			// a ghost: the world's light only darkens him so far (his curse glows); furious, it burns through brighter
+			Color light = Color.Lerp(drawColor, Color.White, Furious ? 0.75f : 0.58f);
+			float far = DepthLayers.Shift(at, DepthLayers.Far, MaxParallax).X;
+			if (Furious && fade >= 1f && CurrentPhase != Phase.Dying) {
+				for (int k = Echoes - 1; k > 0; k--) {                    // what he leaves behind him out of his town
+					Vector2 was = echoes[(echoAt - k + Echoes) % Echoes];
+					if (was != Vector2.Zero && Vector2.DistanceSquared(was, RigOrigin) is > 60f and < 90000f) {
+						Color ghost = new Color(58, 166, 118, 0) * (0.30f * (1f - k / (float)Echoes));
+						Vector2 p = was - screenPos;
+						p = new Vector2(DepthLayers.Snap(p.X), DepthLayers.Snap(p.Y));
+						Lay(sb, hemSheet, lower, p, ghost, flip, false);
+						Lay(sb, bodySheet, upper, p, ghost, flip, false);
+						Lay(sb, nearSheet, upper, p, ghost, flip, false);
 					}
-					DrawRift(spriteBatch, entry - screenPos, strength);
 				}
 			}
-			int t = (int)Timer;
+			if (fade < 1f && GhostGates.BeginVeil(sb, 1f - fade, NPC.whoAmI * 0.37f, -R.BodyTop)) {
+				try {
+					DrawHim(sb, at, upper, lower, set, flip, light, Color.White, far, true, (uint)lowerClock);
+				}
+				finally {
+					GhostGates.EndVeil(sb);
+				}
+				return;
+			}
+			DrawJet(sb, at, set, flip, fade);
+			DrawHim(sb, at, upper, lower, set, flip, light * fade, Color.White * fade, far, false, (uint)lowerClock);
+			DrawLights(sb, at, upper, flip, fade);
+		}
+
+		private static void DrawHim(SpriteBatch sb, Vector2 at, int upper, int lower, int set, bool flip, Color light, Color full, float far, bool veil, uint clock) {
+			Vector2 back = at + new Vector2(far, 0f);
+			Color dim = new((byte)(light.R * 0.86f), (byte)(light.G * 0.86f), (byte)(light.B * 0.86f), light.A);
+			Lay(sb, tailSheet, lower, back, dim, flip, veil);
+			Lay(sb, stackSheet, upper, back, dim, flip, veil);
+			DrawRotor(sb, at, set, flip, light, veil, clock);          // in the drum's window, which his coat's sheet leaves open
+			Lay(sb, hemSheet, lower, at, light, flip, veil);
+			Lay(sb, hemGlowSheet, lower, at, full, flip, veil);
+			Lay(sb, bodySheet, upper, at, light, flip, veil);
+			Lay(sb, nearSheet, upper, at, light, flip, veil);
+			Lay(sb, glowSheet, upper, at, full, flip, veil);
+		}
+
+		private static void Lay(SpriteBatch sb, in Sheet sheet, int picture, Vector2 at, Color color, bool flip, bool veil) {
+			if (!veil) {
+				DepthLayers.DrawParts(sb, sheet.Pages, sheet.At, sheet.Parts, picture, at, 0, color, flip, whole: true);
+				return;
+			}
+			if (sheet.Pages == null || sheet.At == null || sheet.Parts == null || picture < 0 || picture + 1 >= sheet.At.Length) {
+				return;
+			}
+			for (int k = sheet.At[picture]; k < sheet.At[picture + 1]; k++) {
+				int i = k * DepthLayers.FrameFields;
+				if (i + DepthLayers.FrameFields > sheet.Parts.Length || sheet.Parts[i] < 0 || sheet.Parts[i] >= sheet.Pages.Length || sheet.Pages[sheet.Parts[i]]?.IsLoaded != true) {
+					continue;
+				}
+				GhostGates.VeilBox(sheet.Pages[sheet.Parts[i]].Value, sheet.Parts[i + 1] + sheet.Parts[i + 5], sheet.Parts[i + 2] + sheet.Parts[i + 6]);
+				DepthLayers.DrawFrame(sb, sheet.Pages, sheet.Parts, k, at, 0, color, flip, whole: true, piece: true);
+			}
+		}
+
+		/// <summary>The vanes: a picture a tick when he is furious, one every two otherwise; as he dies they run down.</summary>
+		private static void DrawRotor(SpriteBatch sb, Vector2 at, int set, bool flip, Color light, bool veil, uint clock) {
+			if (rotor?.IsLoaded != true) {
+				return;
+			}
+			int frame = (int)(clock % R.RotorFrames), x = R.RotorX + R.RotorShift[Math.Clamp(set, 0, R.RotorShift.Length - 1)];
+			Rectangle source = new(0, frame * (R.RotorHeight + 2), R.RotorWidth, R.RotorHeight);
+			if (source.Bottom > rotor.Height()) {
+				return;
+			}
+			if (veil) {
+				GhostGates.VeilBox(rotor.Value, -x, source.Y - R.RotorY);
+			}
+			sb.Draw(rotor.Value, at + new Vector2(flip ? -x - R.RotorWidth : x, R.RotorY), source, light, 0f, Vector2.Zero, 1f, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+		}
+
+		/// <summary>0 the turbine chokes, 1 it carries him, 2 it drives him.</summary>
+		private int Thrust => CurrentPhase == Phase.Dying ? (Timer < FallTicks / 2 || Timer >= SaluteFrom + 12 ? 1 : 0)
+			: Enraged || Furious || flare > 0 || Math.Abs(leanStep) == 2 ? 2 : 1;
+
+		private void DrawJet(SpriteBatch sb, Vector2 at, int set, bool flip, float fade) {
+			if (jet?.IsLoaded != true) {
+				return;
+			}
+			int frame = lowerClock / 3 % R.JetFrames, shift = R.BellShift[Math.Clamp(set, 0, R.BellShift.Length - 1)];
+			Rectangle source = new(Thrust * (R.JetWidth + 2), frame * (R.JetHeight + 2), R.JetWidth, R.JetHeight);
+			if (source.Right > jet.Width() || source.Bottom > jet.Height()) {
+				return;
+			}
+			float x = R.ExhaustX + (flip ? -shift : shift);
+			Vector2 p = at + new Vector2(x - R.JetWidth / 2, R.ExhaustY);
+			if (halo?.IsLoaded == true) {
+				Halo(sb, at + new Vector2(x, R.ExhaustY + 8), new Color(30, 114, 88, 0) * (0.75f * fade), 84f);
+			}
+			sb.Draw(jet.Value, p, source, new Color(255, 255, 255, 110) * fade, 0f, Vector2.Zero, 1f, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+		}
+
+		private static void Halo(SpriteBatch sb, Vector2 at, Color colour, float size) {
+			sb.Draw(halo.Value, at, null, colour, 0f, halo.Size() * 0.5f, size / halo.Width(), SpriteEffects.None, 0f);
+		}
+
+		/// <summary>What shines of him: his eyes (they flare as a train is called), the fire in his jaw, the lantern: a breath of light at rest, and as its bolts gather a
+		/// light that swells, shafts turning in it, the soul in the glass crying out; then a flash.</summary>
+		private void DrawLights(SpriteBatch sb, Vector2 at, int upper, bool flip, float fade) {
+			if (halo?.IsLoaded != true || CurrentPhase == Phase.Dying && Timer > FallTicks && Timer < SaluteFrom + 6) {
+				return;
+			}
+			float calm = CogpunkClientConfig.Instance?.ReduceFlashing == true ? 0.5f : 1f;
+			Vector2 Of(short[] xs, short[] ys) {
+				int k = Math.Clamp(upper, 0, xs.Length - 1);
+				return at + new Vector2(flip ? -xs[k] : xs[k], ys[k]);
+			}
+			float call = passiveTick is >= 0 and < 18 ? 1f - passiveTick / 18f : 0f, anger = Furious ? 1f : Enraged ? 0.6f : 0f, beat = 0.85f + 0.15f * MathF.Sin(lowerClock * 0.09f);
+			Color eye = new(118, 220, 162, 0);
+			float size = 22f + 10f * anger + 34f * call * calm;
+			Halo(sb, Of(R.EyeAtX, R.EyeAtY), eye * ((0.42f + 0.25f * anger + 0.5f * call * calm) * fade), size);
+			Halo(sb, Of(R.FarEyeAtX, R.FarEyeAtY), eye * ((0.42f + 0.25f * anger + 0.5f * call * calm) * fade), size);
+			bool loud = upper >= R.Blow && upper < R.Blow + R.BlowFrames || upper >= R.Points && upper < R.Points + R.PointsFrames || upper >= R.Burst + 7 && upper < R.Burst + 14;
+			Halo(sb, Of(R.JawAtX, R.JawAtY), new Color(58, 166, 118, 0) * ((loud ? 0.55f : 0.22f) * beat * fade), loud ? 70f : 40f);
+			Vector2 glass = Of(R.LanternAtX, R.LanternAtY);
+			Halo(sb, glass, new Color(58, 166, 118, 0) * (0.60f * beat * fade), 74f);
+			if (throwTick < 0) {
+				return;
+			}
+			float swell = MathHelper.Clamp(throwTick / (float)ThrowWindup, 0f, 1f), after = throwTick <= ThrowWindup ? 0f : (throwTick - ThrowWindup) / (float)Math.Max(1, ThrowTicks - ThrowWindup);
+			float burn = throwTick <= ThrowWindup ? swell * swell * (3f - 2f * swell) : MathF.Pow(1f - MathHelper.Clamp(after, 0f, 1f), 1.6f);
+			if (rays?.IsLoaded == true) {
+				Vector2 mid = rays.Size() * 0.5f;
+				float turn = lowerClock * 0.016f, scale = (0.35f + 0.85f * burn) * 192f / rays.Width();
+				sb.Draw(rays.Value, glass, null, new Color(118, 220, 162, 0) * (0.85f * burn * calm * fade), turn, mid, scale, SpriteEffects.None, 0f);
+				sb.Draw(rays.Value, glass, null, new Color(58, 166, 118, 0) * (0.65f * burn * calm * fade), -turn * 1.4f + 1f, mid, scale * 1.25f, SpriteEffects.None, 0f);
+			}
+			Halo(sb, glass, new Color(58, 166, 118, 0) * (0.95f * burn * fade), 60f + 130f * burn);
+			Halo(sb, glass, new Color(196, 250, 214, 0) * (0.80f * burn * fade), 26f + 44f * burn);
+			if (wail?.IsLoaded == true && burn > 0.16f) {                 // over the glass: the soul in it cries out
+				Rectangle cry = new(0, lowerClock / 4 % 2 * 14, 16, 12);
+				Vector2 p = glass + new Vector2(flip ? -10f : -6f, -6f);
+				sb.Draw(wail.Value, p, cry, Color.White * (Math.Min(1f, burn * 2f) * fade), 0f, Vector2.Zero, 1f, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+			}
+			if (throwTick > ThrowWindup && after < 0.5f) {
+				Halo(sb, glass, new Color(196, 250, 214, 0) * ((0.5f - after) * 1.6f * calm * fade), 90f + 260f * after);
+			}
+		}
+
+		// ---- the warnings ----
+
+		/// <summary>The warnings in progress: the track a train will take, laid from the gate it comes out of; the loop's ring; the whistle's wave.</summary>
+		private void DrawTelegraphs(SpriteBatch sb, Vector2 screenPos) {
+			int open = 0, t = (int)Timer;
+			if (PassiveTelegraphNowFor(out Vector2 entry, out Vector2 exit, out _, out float strength)) {
+				Vector2 d = exit - entry;
+				float length = d.Length();
+				Vector2 u = length > 1f ? d / length : Vector2.UnitX;
+				float laid = Laid(passiveTick, passiveLength, length);
+				int count = Math.Min(140, (int)(length / RailPiece));
+				for (int k = 0; k <= count; k++) {
+					Track(sb, entry + u * (k * RailPiece) - screenPos, u, Shine(k, laid - k * RailPiece, strength));
+				}
+				gates[open++] = new GhostGates.Gate { At = entry - screenPos, Size = 62f, Open = strength, Flat = 1f, Seed = passivePoint.X * 0.013f % 1f };
+			}
 			if (CurrentPhase == Phase.Loop && locked != Vector2.Zero) {
 				float ring = TelegraphStrength(t, LoopTelegraph + LoopEnter);
-				Rectangle source = new(0, 2 * (cell + 2), cell, cell);
-				if (ring > 0f && source.Bottom <= texture.Height) {
-					Color color = Color.White * (0.85f * ring);
-					for (int k = 0; k < RingDots; k++) {
-						float a = MathHelper.TwoPi * k / RingDots;
-						Vector2 at = locked + new Vector2(MathF.Cos(a), MathF.Sin(a)) * LoopRadius - screenPos - half;
-						spriteBatch.Draw(texture, new Vector2(MathF.Round(at.X), MathF.Round(at.Y)), source, color);
+				if (ring > 0f) {
+					float side = Side >= 0f ? 1f : -1f, laid = Laid(t, LoopTelegraph, LoopApproach + MathHelper.TwoPi * LoopRadius);
+					Vector2 top = locked - new Vector2(0f, LoopRadius);
+					int run = (int)(LoopApproach / RailPiece);
+					for (int k = 0; k < run; k++) {                       // the way in, from its gate to the top of the ring
+						Track(sb, top + new Vector2(side * (LoopApproach - k * RailPiece), 0f) - screenPos, new Vector2(-side, 0f), Shine(k, laid - k * RailPiece, ring));
 					}
+					for (int k = 0; k < RingPieces; k++) {                // and round, as the train will go
+						float a = -MathHelper.PiOver2 - side * MathHelper.TwoPi * k / RingPieces;
+						Vector2 out_ = new(MathF.Cos(a), MathF.Sin(a));
+						Track(sb, locked + out_ * LoopRadius - screenPos, new Vector2(-out_.Y, out_.X) * -side, Shine(run + k, laid - LoopApproach - k * RailPiece, ring));
+					}
+					gates[open++] = new GhostGates.Gate { At = top + new Vector2(side * LoopApproach, 0f) - screenPos, Size = 62f, Open = ring, Flat = 1f, Seed = locked.X * 0.013f % 1f };
 				}
 			}
 			if (CurrentPhase == Phase.Whistle && locked != Vector2.Zero && WavePass(t, out int pass, out int local)) {
 				float wave = TelegraphStrength(local, WaveTelegraph);
-				Rectangle source = new(0, 2 * (cell + 2), cell, cell);
-				if (wave > 0f && source.Bottom <= texture.Height) {
-					Color color = Color.White * (0.85f * wave);
-					float dir = pass == 0 ? 1f : -1f;
-					for (float run = 0f; run <= 2f * ScreenHalfWidth; run += WaveDot) {
-						float x = locked.X - dir * ScreenHalfWidth + dir * run;
-						float y = locked.Y + GhostTrain.WaveAmplitude * MathF.Sin(wavePhase + MathHelper.TwoPi * run / GhostTrain.WaveLength);
-						Vector2 at = new Vector2(x, y) - screenPos - half;
-						spriteBatch.Draw(texture, new Vector2(MathF.Round(at.X), MathF.Round(at.Y)), source, color);
+				if (wave > 0f) {
+					float dir = pass == 0 ? 1f : -1f, laid = Laid(local, WaveTelegraph, 2f * ScreenHalfWidth), step = MathHelper.TwoPi / GhostTrain.WaveLength;
+					int k = 0;
+					for (float run = 0f; run <= 2f * ScreenHalfWidth && k < 200; k++) {
+						float a = wavePhase + step * run, slope = GhostTrain.WaveAmplitude * step * MathF.Cos(a);
+						Vector2 way = new Vector2(dir, slope).SafeNormalize(Vector2.UnitX);
+						Track(sb, new Vector2(locked.X - dir * ScreenHalfWidth + dir * run, locked.Y + GhostTrain.WaveAmplitude * MathF.Sin(a)) - screenPos, way, Shine(k, laid - run, wave));
+						run += RailPiece * Math.Abs(way.X);
 					}
-					DrawRift(spriteBatch, new Vector2(locked.X - dir * ScreenHalfWidth, locked.Y + GhostTrain.WaveAmplitude * MathF.Sin(wavePhase)) - screenPos, wave);
+					gates[open++] = new GhostGates.Gate {
+						At = new Vector2(locked.X - dir * ScreenHalfWidth, locked.Y + GhostTrain.WaveAmplitude * MathF.Sin(wavePhase)) - screenPos, Size = 62f, Open = wave, Flat = 1f, Seed = wavePhase * 0.16f,
+					};
+				}
+			}
+			if (open > 0 && !GhostGates.Draw(sb, gates, open) && rift?.IsLoaded == true) {      // no shader: the small sprite
+				for (int k = 0; k < open; k++) {
+					int cell = GhostRift.Cell, frame = Math.Clamp((int)(gates[k].Open * GhostRift.Frames), 0, GhostRift.Frames - 1);
+					sb.Draw(rift.Value, gates[k].At - new Vector2(cell * 0.5f), new Rectangle(0, frame * (cell + 2), cell, cell), Color.White * gates[k].Open);
 				}
 			}
 		}
 
-		/// <summary>
-		/// The diagonal dive's warning: its 45-degree track, a piece every <see
-		/// cref="CursedConductorRigData.RailDiagonalStep"/> px each way (the pieces overlap into one line; at most
-		/// about 70), mirrored for a track running down to the left.
-		/// </summary>
-		private static void DrawDiagonalTrack(SpriteBatch spriteBatch, Vector2 screenPos, Vector2 entry, Vector2 exit, float strength) {
-			if (railDiagonal?.IsLoaded != true) {
-				return;
+		/// <summary>How many px of a track lie there at tick <paramref name="t"/> of a warning <paramref name="length"/> ticks long: all of it by two fifths of it.</summary>
+		private static float Laid(int t, int length, float px) => px * MathHelper.Clamp(t / (Math.Max(1, length) * 0.4f), 0f, 1.2f);
+
+		/// <summary>The light of piece <paramref name="k"/> of a track: bright as it is laid (<paramref name="past"/> px ago), then a glimmer that runs along it, the way the
+		/// train will.</summary>
+		private float Shine(int k, float past, float strength) {
+			if (past < 0f) {
+				return 0f;
 			}
-			Texture2D texture = railDiagonal.Value;
-			int cell = R.RailDiagonalCell;
-			if (texture.Width < cell || texture.Height < cell) {
-				return;
-			}
-			Vector2 d = exit - entry;
-			float sx = d.X >= 0f ? 1f : -1f, sy = d.Y >= 0f ? 1f : -1f;
-			SpriteEffects effects = sx * sy < 0f ? SpriteEffects.FlipHorizontally : SpriteEffects.None;   // the art runs down-right
-			Vector2 step = new(sx * R.RailDiagonalStep, sy * R.RailDiagonalStep);
-			int count = Math.Min(200, (int)(Math.Abs(d.X) / R.RailDiagonalStep));
-			Color color = Color.White * (0.85f * strength);
-			Vector2 half = new(cell * 0.5f);
-			for (int k = 0; k <= count; k++) {
-				Vector2 at = entry + step * k - screenPos - half;
-				spriteBatch.Draw(texture, new Vector2(MathF.Round(at.X), MathF.Round(at.Y)), null, color, 0f, Vector2.Zero, 1f, effects, 0f);
-			}
+			float run = 0.5f + 0.5f * MathF.Cos((k - lowerClock * 0.55f) * 0.42f);
+			return strength * (0.42f + 0.34f * run * run * run + 0.55f * MathHelper.Clamp(1f - past / 260f, 0f, 1f));
 		}
 
-		/// <summary>A ghost rift opening where a train will burst out (the rift sheet, its frame by the warning's strength).</summary>
-		private static void DrawRift(SpriteBatch spriteBatch, Vector2 at, float strength) {
-			if (riftSheet?.IsLoaded != true) {
+		private static void Track(SpriteBatch sb, Vector2 at, Vector2 way, float shine) {
+			if (shine <= 0.02f || at.X < -40f || at.Y < -40f || at.X > Main.screenWidth + 40f || at.Y > Main.screenHeight + 40f) {
 				return;
 			}
-			Texture2D texture = riftSheet.Value;
-			int cell = R.RiftCell;
-			int frame = Math.Clamp((int)(strength * R.RiftFrames), 0, R.RiftFrames - 1);
-			Rectangle source = new(0, frame * (cell + 2), cell, cell);
-			if (source.Bottom > texture.Height) {
-				return;
+			if (way.X < 0f) {
+				way = -way;                                        // a track is the same both ways
 			}
-			Vector2 p = at - new Vector2(cell * 0.5f);
-			spriteBatch.Draw(texture, new Vector2(MathF.Round(p.X), MathF.Round(p.Y)), source, Color.White * strength);
+			int heading = GhostTrain.HeadingFrame(way, out _);
+			DepthLayers.DrawParts(sb, railSheet.Pages, railSheet.At, railSheet.Parts, heading, new Vector2(DepthLayers.Snap(at.X), DepthLayers.Snap(at.Y)), 0,
+				new Color(1f, 1f, 1f, 0.45f) * Math.Min(1f, shine), false, whole: true);
 		}
 
-		/// <summary>
-		/// 0.1 over a telegraph of <paramref name="length"/> ticks: in over its first third, held to its end, then out
-		/// over 12 ticks as the train comes.
-		/// </summary>
+		/// <summary>0-1 over a warning of <paramref name="length"/> ticks: in over its first third, held to its end, then out over 12 ticks as the train comes.</summary>
 		private static float TelegraphStrength(int t, int length) {
 			if (t <= 0) {
 				return 0f;
@@ -439,7 +544,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			return MathHelper.Clamp(1f - (t - length) / 12f, 0f, 1f);
 		}
 
-		// Client effects
+		// ---- client effects ----
 
 		/// <summary>True once per tick of the current state, in ascending order (a resync never replays one).</summary>
 		private bool Once(int tick) {
@@ -465,7 +570,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>0.1: how firmly <paramref name="viewer"/>'s camera is locked on him (the intro and the death).</summary>
+		/// <summary>0-1: how firmly <paramref name="viewer"/>'s camera is locked on him (the intro and the death).</summary>
 		public float CameraLock(Player viewer) {
 			if (viewer == null || !viewer.active || Vector2.DistanceSquared(viewer.Center, CameraFocus) > CameraLockRange * CameraLockRange) {
 				return 0f;
@@ -483,12 +588,18 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 
 		private void StateEffects() {
 			int t = (int)Timer;
-			GhostLight();
-			UpdateSmoke();
-			if (Enraged && !enrageSeen) {
-				enrageSeen = true;
+			Move();
+			int upper = Upper(out _);
+			GhostLight(upper);
+			Smoke(upper);
+			if (shriek) {
+				shriek = false;
 				SoundEngine.PlaySound(WhistleSound with { Pitch = 0.9f, Volume = 0.8f }, NPC.Center);   // the shriek of the enrage
-				Steam(RigPoint(R.WhistleX, R.WhistleY), 10);
+			}
+			if (burstAt == 14) {                                       // he is torn open
+				SoundEngine.PlaySound(SoundID.Item74 with { Pitch = -0.2f, Volume = 0.7f }, NPC.Center);
+				Punch(NPC.Center, Vector2.UnitY, 5f, 26, "Cogpunk:ConductorBurst");
+				Blast(upper, 26);
 			}
 			if (Furious != furySeen) {
 				furySeen = Furious;
@@ -500,70 +611,150 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			if (throwTick == 1) {
 				SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -0.4f }, NPC.Center);              // the flame flares
 			}
+			if (throwTick >= 0 && throwTick < ThrowWindup - 6 && throwTick % 2 == 0) {              // what it draws in
+				Vector2 way = Main.rand.NextVector2CircularEdge(1f, 1f), glass = Seen(R.LanternAtX, R.LanternAtY, upper);
+				float far = Main.rand.NextFloat(48f, 86f);
+				GhostFire.Spark(GhostFire.Plane.Front, glass + way * far, way * (-far / 18f) + NPC.velocity, 18);
+			}
 			if (throwTick == ThrowWindup) {
 				SoundEngine.PlaySound(SoundID.Item20 with { Pitch = -0.2f }, NPC.Center);
+				for (int k = 0; k < 14; k++) {
+					GhostFire.Spark(GhostFire.Plane.Front, Seen(R.LanternAtX, R.LanternAtY, upper), Main.rand.NextVector2Circular(5f, 5f), Main.rand.Next(14, 26));
+				}
 			}
 			if (passiveTick == 1) {
 				SoundEngine.PlaySound(SoundID.Item103 with { Pitch = -0.6f, Volume = 0.5f, MaxInstances = 2 }, passivePoint);   // the rift moans open
+				Lids(upper, 3, 2.4f);
 			}
 			switch (CurrentPhase) {
 				case Phase.Intro:
-					IntroEffects(t);
+					IntroEffects(t, upper);
 					break;
 				case Phase.Loop:
-					if (Once(4)) {
+					if (Once(LiftTicks)) {
 						SoundEngine.PlaySound(WhistleSound with { Pitch = 0.4f }, NPC.Center);
-						Steam(RigPoint(R.WhistleX, R.WhistleY), 6);
+						Lids(upper, 6, 4f);
+					}
+					if (Once(LoopTelegraph)) {
+						SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -0.3f, Volume = 0.7f }, NPC.Center);                     // the arm goes out
 					}
 					break;
 				case Phase.Whistle:
-					if (Once(10) || Once(WavePass2 - 10)) {
+					if (Once(LiftTicks) || Once(WavePass2 - 10)) {
 						SoundEngine.PlaySound(WhistleSound with { Pitch = 0.75f, Volume = 0.85f }, NPC.Center);   // the long shriek
-						Steam(RigPoint(R.WhistleX, R.WhistleY), 10);
+						Lids(upper, 10, 5f);
 						Punch(NPC.Center, Vector2.UnitY, 3f, 24, "Cogpunk:ConductorWhistle");
-					}
-					if (t % 4 == 0 && t > 10 && CogpunkClientConfig.RollEffect()) {
-						Steam(RigPoint(R.WhistleX, R.WhistleY), 1);
 					}
 					break;
 				case Phase.Leaving:
 					if (Once(1)) {
 						SoundEngine.PlaySound(SoundID.NPCDeath6 with { Pitch = 0.2f, Volume = 0.6f }, NPC.Center);
 					}
-					if (t % 3 == 0) {
-						Mist(NPC.Center, 2);
-					}
+					Burn(t / (float)LeaveTicks);
 					break;
 				case Phase.PhaseShift:
 					if (Once(1)) {
 						SoundEngine.PlaySound(SoundID.Item8 with { Pitch = 0.35f, Volume = 0.75f }, NPC.Center);
-						Mist(NPC.Center, 12);
 					}
 					if (Once(PhaseShiftFade + 1)) {
 						SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -0.2f, Volume = 0.85f }, NPC.Center);
-						Mist(NPC.Center, 14);
 					}
+					Burn(1f - Fade);
 					break;
 				case Phase.Dying:
-					DeathEffects(t);
+					DeathEffects(t, upper);
 					break;
 			}
 		}
 
-		/// <summary>His eyes, his lantern and the cursed fire in his turbine's bell light the town around him; now and then a
-		/// cursed spark spits out of the bell.</summary>
-		private void GhostLight() {
+		/// <summary>Licks of ghost fire off the line that eats him, <paramref name="gone"/> 0-1 of the way up.</summary>
+		private void Burn(float gone) {
+			if (gone <= 0.02f || gone >= 0.98f) {
+				return;
+			}
+			for (int k = 0; k < 3; k++) {
+				float up = MathHelper.Clamp(gone * 1.25f - 0.15f + Main.rand.NextFloat(-0.12f, 0.12f), 0f, 1f);
+				GhostFire.Wisp(GhostFire.Plane.Front, RigOrigin + new Vector2(Main.rand.NextFloat(-28f, 28f), R.BodyTop * up), new Vector2(Main.rand.NextFloat(-0.5f, 0.5f), -Main.rand.NextFloat(0.8f, 2f)), Main.rand.Next(16, 28));
+			}
+		}
+
+		/// <summary>His eyes, his lantern, his jet light the town; ghost fire gets loose from them, more of it as he is angrier.</summary>
+		private void GhostLight(int upper) {
 			if (Fade <= 0f || Hidden) {
 				return;
 			}
-			float k = Fade * (Furious ? 1.4f : 1f);
-			Lighting.AddLight(RigPoint(R.EyesX, R.EyesY), 0.15f * k, 0.45f * k, 0.35f * k);
+			bool cold = CurrentPhase == Phase.Dying && Timer > FallTicks && Timer < SaluteFrom + 6;
+			float k = Fade * (cold ? 0.2f : Furious ? 1.4f : 1f);
+			Vector2 eye = Seen(R.EyeAtX, R.EyeAtY, upper), glass = Seen(R.LanternAtX, R.LanternAtY, upper);
+			Lighting.AddLight(eye, 0.15f * k, 0.45f * k, 0.35f * k);
 			float flare = throwTick >= 0 && throwTick <= ThrowWindup + 6 ? 1f + throwTick / (float)ThrowWindup : 1f;   // the attack's glow
-			Lighting.AddLight(LanternPoint, 0.2f * k * flare, 0.6f * k * flare, 0.45f * k * flare);
-			Lighting.AddLight(RigPoint(R.ExhaustX, R.ExhaustY), 0.1f * k, 0.35f * k, 0.25f * k);
-			if (Main.rand.NextBool(Furious ? 4 : 10) && CogpunkClientConfig.RollEffect()) {
-				Mist(RigPoint(R.ExhaustX, R.ExhaustY + 8), 1);
+			Lighting.AddLight(glass, 0.2f * k * flare, 0.6f * k * flare, 0.45f * k * flare);
+			Lighting.AddLight(RigOrigin + new Vector2(0f, 8f), 0.12f * k, 0.42f * k, 0.30f * k);
+			if (cold || Fade < 1f) {
+				return;
 			}
+			if ((Enraged || Furious) && Main.rand.NextBool(Furious ? 2 : 4)) {
+				GhostFire.Wisp(GhostFire.Plane.Front, Main.rand.NextBool() ? eye : Seen(R.FarEyeAtX, R.FarEyeAtY, upper), new Vector2(NPC.velocity.X * 0.35f, -Main.rand.NextFloat(0.6f, 1.4f)), Main.rand.Next(14, 22));
+			}
+			if (Main.rand.NextBool(16)) {
+				GhostFire.Wisp(GhostFire.Plane.Front, glass + new Vector2(Main.rand.NextFloat(-8f, 8f), -16f), new Vector2(NPC.velocity.X * 0.3f, -Main.rand.NextFloat(0.4f, 1f)), Main.rand.Next(16, 26));
+			}
+		}
+
+		/// <summary>The soot under his bell, thrown back as he floats; a breath of it out of a stack when its lid claps.</summary>
+		private void Smoke(int upper) {
+			int every = CurrentPhase == Phase.Dying ? 7 : Furious ? 2 : 3;
+			bool there = CurrentPhase switch {
+				Phase.Intro => Timer >= FadeTicks * 0.7f,
+				Phase.PhaseShift => Timer < 5 || Timer >= PhaseShiftTicks - 5,
+				Phase.Leaving => Timer < LeaveTicks / 2,
+				Phase.Dying => Timer < PickupTick,
+				_ => true,
+			};
+			if (!there) {
+				return;
+			}
+			if (lowerClock % every == 0) {
+				int shift = R.BellShift[Math.Clamp(LowerSet, 0, R.BellShift.Length - 1)];
+				Vector2 mouth = RigOrigin + new Vector2((Flip ? -shift : shift) + Main.rand.NextFloat(-7f, 7f), 14f);
+				GhostFire.Soot(GhostFire.Plane.Behind, mouth, new Vector2(Main.rand.NextFloat(-0.6f, 0.6f) + (Flip ? -shift : shift) * 0.16f, Main.rand.NextFloat(2.5f, 3.4f)) + NPC.velocity * 0.4f, Main.rand.Next(42, 56));
+			}
+			bool loud = upper >= R.Blow && upper < R.Blow + R.BlowFrames || upper >= R.Points && upper < R.Points + R.PointsFrames || upper >= R.Burst + 7 && upper < R.Burst + 14;
+			int phase = LowerPhase;
+			if (loud && lowerClock % 3 == 0) {
+				Lids(upper, 1, 3.4f);
+			}
+			else if (!loud && lowerClock % LowerTicks == 0 && phase is 4 or 12 && Fade >= 1f && CurrentPhase != Phase.Dying) {
+				bool one = phase == 4;
+				Vector2 lid = one ? Seen(R.LidAtX, R.LidAtY, upper) : Seen(R.FarLidAtX, R.FarLidAtY, upper);
+				GhostFire.Soot(GhostFire.Plane.Behind, lid, new Vector2(NPC.velocity.X * 0.3f, -1.4f), 34);
+			}
+		}
+
+		/// <summary>Both stacks blow: soot with ghost fire in it.</summary>
+		private void Lids(int upper, int count, float speed) {
+			for (int k = 0; k < count; k++) {
+				for (int s = 0; s < 2; s++) {
+					Vector2 lid = s == 0 ? Seen(R.LidAtX, R.LidAtY, upper) : Seen(R.FarLidAtX, R.FarLidAtY, upper);
+					float out_ = s == 0 == Flip ? 1f : -1f;
+					Vector2 way = new(out_ * Main.rand.NextFloat(0.2f, 0.9f), -speed * Main.rand.NextFloat(0.6f, 1.1f));
+					GhostFire.Soot(GhostFire.Plane.Behind, lid, way + NPC.velocity * 0.4f, Main.rand.Next(34, 50));
+					if (Main.rand.NextBool(2)) {
+						GhostFire.Wisp(GhostFire.Plane.Front, lid, way * 1.1f + NPC.velocity * 0.4f, Main.rand.Next(16, 28));
+					}
+				}
+			}
+		}
+
+		/// <summary>Fire out of his jaw and his stacks, all round.</summary>
+		private void Blast(int upper, int count) {
+			Vector2 jaw = Seen(R.JawAtX, R.JawAtY, upper);
+			for (int k = 0; k < count; k++) {
+				Vector2 way = (MathHelper.TwoPi * k / count).ToRotationVector2() * Main.rand.NextFloat(2.5f, 6f);
+				GhostFire.Wisp(GhostFire.Plane.Front, jaw + way * 2f, way, Main.rand.Next(20, 34));
+				GhostFire.Spark(GhostFire.Plane.Front, jaw, way * 1.5f, Main.rand.Next(16, 30));
+			}
+			Lids(upper, 8, 6f);
 		}
 
 		private static void Mist(Vector2 at, int count) {
@@ -576,20 +767,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		private static void Steam(Vector2 at, int count) {
-			if (!CogpunkClientConfig.RollEffect()) {
-				return;
-			}
-			for (int i = 0; i < count; i++) {
-				if (SafeSpawn.TryNewDust(at - new Vector2(4f), 8, 8, DustID.Smoke, out Dust d)) {
-					d.noGravity = true;
-					d.velocity = new Vector2(Main.rand.NextFloat(-1.6f, -0.4f), -Main.rand.NextFloat(0.6f, 2f));
-					d.alpha = 120;
-				}
-			}
-		}
-
-		private void IntroEffects(int t) {
+		private void IntroEffects(int t, int upper) {
 			float lockAmount = CameraLock(Main.LocalPlayer);
 			if (lockAmount > 0f) {
 				CinematicCamera.Request(CameraFocus, lockAmount);
@@ -597,31 +775,38 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			if (Once(1)) {
 				SoundEngine.PlaySound(SoundID.NPCDeath6 with { Pitch = -0.5f }, NPC.Center);          // a wail out of the dark
 			}
-			if (t < FadeTicks && t % 2 == 0) {
-				Mist(NPC.Center + Main.rand.NextVector2Circular(50f, 80f), 2);
+			if (t < FadeTicks) {
+				Burn(1f - Fade);
 			}
 			if (TitleShown == 0f && t >= TitleTick && lockAmount > 0f) {
 				TitleShown = 1f;
 				BossTitleSystem.Show(DisplayName, epithet, TitleHoldTicks);
 			}
-			if (Once(TipRaise)) {
+			if (Once(TipRaise)) {                                        // the cap is off, and the fire stands out of him
 				SoundEngine.PlaySound(WhistleSound with { Pitch = 0.3f }, NPC.Center);
-				Steam(RigPoint(R.WhistleX, R.WhistleY), 8);
+				Lids(upper, 8, 4.5f);
 				Punch(NPC.Center, Vector2.UnitX, 4f, 30, "Cogpunk:ConductorIntro");
+			}
+			int k = Math.Clamp(upper, 0, R.CrownAtY.Length - 1);
+			if (R.CrownAtY[k] > -400 && t % 2 == 0) {
+				GhostFire.Wisp(GhostFire.Plane.Front, Seen(R.CrownAtX, R.CrownAtY, upper) + new Vector2(Main.rand.NextFloat(-9f, 9f), -6f), new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), -Main.rand.NextFloat(1f, 2.2f)), Main.rand.Next(16, 28));
 			}
 		}
 
-		private void DeathEffects(int t) {
+		private void DeathEffects(int t, int upper) {
 			float lockAmount = CameraLock(Main.LocalPlayer);
 			if (lockAmount > 0f) {
 				CinematicCamera.Request(CameraFocus, lockAmount);
 			}
 			if (Once(1)) {
 				SoundEngine.PlaySound(SoundID.NPCDeath6 with { Pitch = -0.3f }, NPC.Center);
+				Blast(upper, 18);
 			}
-			if (Once(60)) {
+			if (Once(FallTicks)) {
 				SoundEngine.PlaySound(SoundID.Item13 with { Pitch = -0.6f }, NPC.Center);              // the lantern goes out
-				Mist(RigPoint(R.LanternX, R.LanternY), 6);
+				for (int k = 0; k < 6; k++) {
+					GhostFire.Wisp(GhostFire.Plane.Front, Seen(R.LanternAtX, R.LanternAtY, upper), new Vector2(Main.rand.NextFloat(-0.5f, 0.5f), -Main.rand.NextFloat(0.8f, 1.8f)), Main.rand.Next(24, 38));
+				}
 			}
 			if (Once(FarewellTick)) {
 				SoundEngine.PlaySound(WhistleSound with { Pitch = 0.2f, Volume = 0.8f }, NPC.Center);  // the last train's whistle, far off
@@ -636,15 +821,20 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		/// <summary>The explosion as the last train hits him: <see cref="DeathBits"/> tiny pieces of him (brass, coat, plate,
-		/// a wisp, a tooth, a bolt) thrown out the way the train runs, his cap and his lantern among them, a flash of ghost
-		/// light. Gore and dust on clients only (vanilla caps both: at the cap the rest are refused).</summary>
+		/// <summary>The explosion as the last train hits him: <see cref="DeathBits"/> tiny pieces of him (brass, coat, plate, a wisp, a tooth, a bolt) thrown out the way the
+		/// train runs, his cap, his head, his coat, his lantern and his turbine among them, a burst of ghost fire. Gore and dust on clients only (vanilla caps both: at the
+		/// cap the rest are refused).</summary>
 		private void Explode() {
 			if (!CogpunkClientConfig.RollEffect()) {
 				return;
 			}
 			float push = Side >= 0f ? -1f : 1f;                // the train runs from his side across him
 			Vector2 centre = NPC.Center;
+			for (int k = 0; k < 34; k++) {
+				Vector2 way = Main.rand.NextVector2Circular(8f, 6f) + new Vector2(push * 4f, -1f);
+				GhostFire.Wisp(GhostFire.Plane.Front, centre + Main.rand.NextVector2Circular(24f, 60f), way, Main.rand.Next(24, 44));
+				GhostFire.Spark(GhostFire.Plane.Front, centre, way * 1.6f, Main.rand.Next(20, 40));
+			}
 			for (int k = 0; k < DeathBits; k++) {
 				if (Mod.TryFind("CursedConductor_Bit" + (k % R.Bits), out ModGore bit)) {
 					Vector2 at = centre + Main.rand.NextVector2Circular(NPC.width * 0.5f, NPC.height * 0.5f);
@@ -655,7 +845,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			for (int k = 0; k < ShellGores.Length; k++) {
 				if (Mod.TryFind(ShellGores[k], out ModGore gore)) {
 					Vector2 v = new(push * Main.rand.NextFloat(4f, 8f), -Main.rand.NextFloat(3f, 6f));
-					SafeSpawn.TryNewGore(NPC.GetSource_Death(), centre + new Vector2(0f, -NPC.height * 0.3f + k * 30f), v, gore.Type, out _);
+					SafeSpawn.TryNewGore(NPC.GetSource_Death(), centre + new Vector2(0f, NPC.height * (-0.42f + 0.2f * k)), v, gore.Type, out _);
 				}
 			}
 			for (int i = 0; i < 24; i++) {
@@ -667,7 +857,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 			}
 		}
 
-		private static readonly string[] ShellGores = { "CursedConductor_GoreCap", "CursedConductor_GoreLantern", "CursedConductor_GoreTurbine" };
+		private static readonly string[] ShellGores = { "CursedConductor_GoreCap", "CursedConductor_GoreHead", "CursedConductor_GoreCoat", "CursedConductor_GoreLantern", "CursedConductor_GoreTurbine" };
 
 		protected override void BossHitEffect(NPC.HitInfo hit) {
 			if (Main.dedServ) {

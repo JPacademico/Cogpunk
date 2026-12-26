@@ -1,6 +1,6 @@
 """D5 proofs for the second request of 2026-11-24. Run from the repo root:
 
-    python -P tools/sim/update_2026_11_24b_sim.py [--out docs/media] [--only coin,script,stones,reading]
+    python -P tools/sim/update_2026_11_24b_sim.py [--out docs/media] [--only coin,stones]
 
 Offline replays with the real sprites and the C# constants (read from the source files). Leaves out: lighting, tiles,
 netcode and vanilla's own sprites (the player is the sims' armour mannequin, the target a stand-in dummy).
@@ -11,12 +11,8 @@ netcode and vanilla's own sprites (the player is the sims' armour mannequin, the
              sheets following the target, a jade bolt every GolemCycle ticks), the fourth into the jade loong (32 heading
              frames, the head turning at most LoongTurn a tick, the segments LoongSpacing apart), the fifth calling a second
              bat; each hit's damage the coin's 10 x FormDamage (4% crits).
-    script   the Ghedalari script (a PNG): every word's rune and pictogram with its meaning; the stones' readings as the
-             reading panel draws them, untranslated and translated; the Last Ghedalari's phrases as his chat box shows them.
     stones   the Fundamental Stones asleep (blue cuts) and awake (gold), every style (a PNG).
-    reading  Westworld's stone (a GIF, tools/sim/update_2026_11_10_sim.py's street): read untranslated (runes), read again
-             after its sigil is researched (pictograms), a Honeyfin dropped beside it (a stand-in fish) taken at the server's
-             next look (ScanTicks), the stone waking gold.
+(What the stones say and how they wake is in update_0_78_0_sim.py now.)
 """
 import argparse
 import math
@@ -345,91 +341,6 @@ WORDS = ("dot", "rod", "arrow / towards", "lake / water", "bee", "Ghedalari", "o
          "stone", "sleep", "sun")
 
 
-def script_png(path):
-    k = S.consts("Content/Secrets/GhedalariScript.cs")
-    glyphs = S.load("Content/Secrets/GhedalariGlyphs.png")
-    sigils = S.load("Content/Secrets/FundamentalRunes.png")
-    cw, ch, sx, sy = int(k["CellW"]), int(k["CellH"]), int(k["StrideX"]), int(k["StrideY"])
-    sw, sh, ss = int(k["SigilW"]), int(k["SigilH"]), int(k["SigilStride"])
-    src = open(os.path.join(ROOT, "Content/Secrets/GhedalariScript.cs"), encoding="utf-8").read()
-    order = re.search(r"enum Word : byte \{([^}]*)\}", src).group(1).replace(" ", "").split(",")
-
-    def rune(i, row=0):
-        return glyphs.crop((i * sx, row * sy, i * sx + cw, row * sy + ch))
-
-    def sigil(i):
-        return sigils.crop((i * ss, 0, i * ss + sw, sh))
-
-    def phrase(block):
-        out = []
-        for tok in re.findall(r"W\(Word\.(\w+)\)|\(short\)\(Sigil \+ (?:FundamentalStones\.)?(\w+)\)|(Gap)", block):
-            word, sig, gap = tok
-            if gap:
-                out.append(("gap", 0))
-            elif sig:
-                out.append(("sigil", {"TarPit": 0, "Westworld": 1, "Ruins": 2, "3": 3, "4": 4}[sig]))
-            else:
-                out.append(("word", order.index(word)))
-        return out
-
-    blocks = re.search(r"Phrases = \{(.*?)\n\t\t\};", src, re.S).group(1)
-    phrases = [phrase(b) for b in re.findall(r"new\[\] \{(.*?)\}", blocks, re.S)]
-    phrases.append(phrase(re.search(r"WitchDoctorPhrase = \{(.*?)\};", src, re.S).group(1)))
-    phrases.append(phrase(re.search(r"DryadPhrase = \{(.*?)\};", src, re.S).group(1)))
-    meanings = ("Ghedalari: one ... many: not  (the last of his kind)",
-                "you eat bee-water: happy  (honey; his people never knew it)",
-                "Ghedalari eat gold: not happy  (he tried)",
-                "stone sleep ... stone: not eat",
-                "[sun] stone sleep ... you: rod, towards bee-water  (Westworld's stone wants a Honeyfin)",
-                "sun > fleur > mountain > cross > wave  (the order the stones wake in)",
-                "many you, towards one Ghedalari: happy  (with the Witch Doctor in town)",
-                "stone: many suns ... Ghedalari: one  (with the Dryad in town)")
-    Wd, Hd = 1000, 760
-    img = Image.new("RGBA", (Wd, Hd), (24, 24, 32, 255))
-    d = ImageDraw.Draw(img)
-    label(img, "THE GHEDALARI SCRIPT: each word's rune (top) and the pictogram a translated stone shows (below), x2", 10, 8, 11)
-    for i, name in enumerate(WORDS):
-        col, row = i % 8, i // 8
-        x, y = 14 + col * 122, 34 + row * 132
-        d.rectangle((x - 4, y - 4, x + 110, y + 118), fill=(14, 20, 46, 255), outline=(46, 58, 100, 255))
-        S.blit(img, rune(i).resize((cw * 2, ch * 2), Image.NEAREST), x + 4, y + 2)
-        S.blit(img, rune(i, 1).resize((cw * 2, ch * 2), Image.NEAREST), x + 4, y + 52)
-        label(img, name, x + 46, y + 40, 9)
-    y = 306
-    label(img, "THE STONES' READINGS (the panel over the stone; a reader who has researched its sigil sees the pictograms)", 10, y, 11)
-    inscriptions = re.search(r"Inscriptions = \{(.*?)\n\t\t\};", src, re.S).group(1)
-    lines = [re.findall(r"Word\.(\w+)", b) for b in re.findall(r"new\[\] \{([^}]*)\}", inscriptions)]
-    for s_, (stone, name) in enumerate(((1, "Westworld (the sun): give it a Honeyfin"), (0, "the tar pit (the fleur): only '...', wakes when touched"))):
-        words = [order.index(w) for w in lines[stone]]
-        for t, row in enumerate((0, 1)):
-            x = 14 + t * 330
-            yy = y + 24 + s_ * 92
-            wpan = len(words) * (cw + 4) - 4 + 24
-            d.rectangle((x, yy, x + wpan * 2, yy + (ch + 24) * 2 - 8), fill=(14, 20, 46, 255), outline=(66, 86, 136, 255))
-            for q, w in enumerate(words):
-                S.blit(img, rune(w, row).resize((cw * 2, ch * 2), Image.NEAREST), x + 24 + q * (cw + 4) * 2, yy + 20)
-            label(img, ("untranslated" if row == 0 else "translated"), x + 4, yy + 2, 8)
-        label(img, name, 680, y + 46 + s_ * 92, 9)
-    y = 512
-    label(img, "THE LAST GHEDALARI'S CHAT (his lines are [ghd] tags: runes, and the stones' sigils by name)", 10, y, 11)
-    for p, (ph, mean) in enumerate(zip(phrases, meanings)):
-        yy = y + 22 + p * 28
-        x = 14
-        d.rectangle((x - 4, yy - 2, x + 470, yy + 24), fill=(33, 44, 92, 255))
-        for kind, i in ph:
-            if kind == "gap":
-                x += 8
-            elif kind == "sigil":
-                S.blit(img, sigil(i), x, yy + 2)
-                x += sw + 2
-            else:
-                S.blit(img, rune(i), x, yy + 1)
-                x += cw + 2
-        label(img, mean, 486, yy + 6, 8)
-    img.save(path)
-    print("wrote", path)
-
-
 # ================================================================================================
 # The stones asleep and awake
 # ================================================================================================
@@ -437,7 +348,7 @@ def stones_png(path):
     tile = S.load("Content/Secrets/FundamentalStoneTile.png")
     glow = S.load("Content/Secrets/FundamentalStoneTile_Glow.png")
     awake = S.load("Content/Secrets/FundamentalStoneTile_Awake.png")
-    names = ("fleur (tar pit)", "sun (Westworld)", "mountain (ruins)", "cross", "wave")
+    names = ("fleur", "sun (Westworld)", "mountain (ruins)", "cross", "wave")
 
     def stone(style, cuts):
         out = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
@@ -458,125 +369,6 @@ def stones_png(path):
     print("wrote", path)
 
 
-# ================================================================================================
-# Westworld's stone: read, translated, woken by a Honeyfin
-# ================================================================================================
-def reading_gif(path, font="C:/Windows/Fonts/arialbd.ttf"):
-    import update_2026_11_10_sim as U
-    from old_brass_town_sim import stone_sprite
-    west, at, _ = U.westworld_crop(margin=(30, 14))
-    W, H = west.width, west.height
-    gif = U.Gif(font, (W, H), scale=1.0)
-    glyphs = S.load("Content/Secrets/GhedalariGlyphs.png")
-    awake_cuts = S.load("Content/Secrets/FundamentalStoneTile_Awake.png")
-    ka = S.consts("Content/Secrets/FundamentalStoneAwakening.cs")
-    KS = U.KS
-    gw, gh, gsx, gsy = U.GLYPH_W, U.GLYPH_H, U.GLYPH_STRIDE, 24
-    line = U.INSCRIPTIONS[1]
-    stone_x, stone_y = at
-    floor = stone_y + 96
-    anchor = (stone_x + 32, stone_y)
-    base = stone_sprite(1, glow=False)
-    gold = base.copy()
-    for ty in range(6):
-        for tx in range(4):
-            fx, fy = (1 * 4 + tx) * 18, ty * 18
-            gold.alpha_composite(awake_cuts.crop((fx, fy, fx + 16, fy + 16)), (tx * 16, ty * 16))
-    px = float(W - 60)
-    opened, age, closing, translated = None, 0, 0, False
-    fish, fish_v, landed, taken, woke = None, None, None, None, None
-    dust = []
-    rnd = random.Random(3)
-    notes = [(0, "Westworld's stone, its guardian beaten: right-click it to read it"),
-             (95, "untranslated: Ghedalari runes (rod, arrow, lake, bee), one after another"),
-             (235, "after researching the Sigil of the Sun (Mystery of the Past), read it again:"),
-             (265, "translated: a fishing rod, an arrow to a lake and a bee (honey = 'bee-water')"),
-             (400, "drop a Honeyfin next to it: the server takes it at its next look (every %d ticks)" % ka["ScanTicks"]),
-             (470, "the sun stone is awake: its cuts glow gold (the first stone of the order)")]
-    for tick in range(600):
-        if tick < 80:
-            px -= 1.6
-        elif 385 <= tick < 405:
-            px -= 2.0                                     # up to the stone to drop the fish
-        if tick == 90 or tick == 250:
-            opened, age, closing = True, 0, 0
-            translated = tick == 250
-        if tick == 215 or tick == 380:
-            closing = max(closing, 1)
-        if opened:
-            age += 1
-            if closing > 0:
-                closing += 1
-                if closing > KS["FadeOutTicks"]:
-                    opened, closing = None, 0
-        if tick == 410:                                   # the fish leaves the hand, tossed towards the stone
-            fish, fish_v = [px - 14, floor - 34], [-2.2, -3.0]
-        if fish and landed is None:
-            fish_v[1] += 0.3
-            fish[0] += fish_v[0]
-            fish[1] += fish_v[1]
-            if fish[1] >= floor - 8:
-                fish[1] = floor - 8
-                landed = tick
-        if landed is not None and taken is None and tick % int(ka["ScanTicks"]) == 0:
-            # the server's look (FundamentalStoneAwakening.StoneNear): a stone tile within FishReachX x FishReachY tiles of the fish
-            cx, cy = int(fish[0] // 16), int(fish[1] // 16)
-            sx0, sy0 = stone_x // 16, stone_y // 16
-            near = any(abs(cx - (sx0 + i)) <= ka["FishReachX"] and abs(cy - (sy0 + j)) <= ka["FishReachY"]
-                       for i in range(4) for j in range(6))
-            assert near, "the fish landed out of the stone's reach"
-            taken = woke = tick                           # the fish is taken, the stone wakes
-            for _ in range(30):
-                dust.append([anchor[0] + rnd.uniform(-28, 28), stone_y + rnd.uniform(0, 80), rnd.uniform(-1.2, 1.2), -rnd.uniform(0.5, 2.0), 40])
-        for d in dust:
-            d[0] += d[2]
-            d[1] += d[3]
-            d[4] -= 1
-        dust = [d for d in dust if d[4] > 0]
-        if tick % U.TPF:
-            continue
-        breath = 0.85 + 0.15 * math.sin(tick / 60.0 * 1.57 + 1.3)
-        img = west.copy()
-        if woke is not None:
-            k = min(1.0, (tick - woke) / 20.0)
-            img.alpha_composite(U.stone_image(1, breath * (1 - k)) if k < 1 else base, (stone_x, stone_y))
-            img.alpha_composite(U.faded(gold, k * breath), (stone_x, stone_y))
-        else:
-            img.alpha_composite(U.stone_image(1, breath), (stone_x, stone_y))
-        img.alpha_composite(U.player_sprite(flip=True), (int(px - 20), int(floor - 56)))
-        dr = ImageDraw.Draw(img)
-        if fish and taken is None:                        # a stand-in Honeyfin (vanilla's sprite isn't ours to copy)
-            fx, fy = int(fish[0]), int(fish[1])
-            dr.ellipse((fx - 7, fy - 4, fx + 5, fy + 4), fill=(236, 170, 40, 255), outline=(120, 70, 20, 255))
-            dr.polygon([(fx + 5, fy), (fx + 10, fy - 4), (fx + 10, fy + 4)], fill=(236, 170, 40, 255), outline=(120, 70, 20, 255))
-            dr.point((fx - 4, fy - 1), fill=(30, 20, 10, 255))
-            gif.text(img, (fx - 30, fy - 22), "Honeyfin")
-        for d in dust:
-            dr.rectangle((int(d[0]) // 2 * 2, int(d[1]) // 2 * 2, int(d[0]) // 2 * 2 + 1, int(d[1]) // 2 * 2 + 1),
-                         fill=(223, 185, 78, 255) if d[4] % 2 else (255, 250, 222, 255))
-        if opened:
-            alpha = min(1.0, age / KS["FadeInTicks"]) * (1.0 - closing / KS["FadeOutTicks"] if closing else 1.0)
-            n = len(line)
-            gap, pad = 4, 12
-            pw, ph = n * gw + (n - 1) * gap + 2 * pad, gh + 2 * pad
-            x0, y0 = int(anchor[0] - pw / 2), int(anchor[1] - 10 - ph)
-            panel = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-            pd = ImageDraw.Draw(panel)
-            pd.rounded_rectangle([0, 0, pw - 1, ph - 1], radius=6, fill=(14, 20, 46, int(230 * alpha)), outline=(60, 76, 130, int(230 * alpha)), width=2)
-            img.alpha_composite(panel, (x0, y0))
-            row = gsy if translated else 0
-            for k, w in enumerate(line):
-                shown = (age - KS["FadeInTicks"] / 2 - k * KS["RevealTicks"]) / KS["RevealTicks"]
-                if shown <= 0:
-                    break
-                g = glyphs.crop((w * gsx, row, w * gsx + gw, row + gh))
-                b = 1.0 if translated else breath
-                img.alpha_composite(U.faded(g, alpha * min(1.0, shown) * b), (x0 + pad + k * (gw + gap), y0 + pad))
-        U.note(gif, img, notes, tick)
-        gif.push(img)
-    gif.save(path)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="docs/media")
@@ -584,9 +376,7 @@ def main():
     a = ap.parse_args()
     only = set(a.only.split(",")) if a.only else None
     jobs = (("coin", coin_gif, "2026-11-24_summon-jade-coin.gif"),
-            ("script", script_png, "2026-11-24_secrets-ghedalari-script.png"),
-            ("stones", stones_png, "2026-11-24_secrets-stones-awake.png"),
-            ("reading", reading_gif, "2026-11-24_secrets-westworld-stone.gif"))
+            ("stones", stones_png, "2026-11-24_secrets-stones-awake.png"))
     for name, fn, file in jobs:
         if only is None or name in only:
             fn(os.path.join(a.out, file))

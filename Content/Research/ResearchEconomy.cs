@@ -101,7 +101,7 @@ namespace Cogpunk.Content.Research
 				|| (item.accessory && !item.vanity)) {
 				return null;
 			}
-			if (Secrets.FundamentalStoneAwakening.IsPetItem(item)) {
+			if (IsPet(item, light: false) || IsPet(item, light: true)) {
 				return ResearchNodes.UsefullPets;
 			}
 			return !item.vanity && (item.headSlot >= 0 || item.bodySlot >= 0 || item.legSlot >= 0) ? ResearchNodes.ArmorPlus : null;

@@ -48,6 +48,7 @@ namespace CogTest
 		public override void Load() {
 			if (!Main.dedServ) return;
 			On_Netplay.UpdateConnectedClients += static orig => { };
+			On_Player.SavePlayer += static (orig, file, skipMap) => { };      // a stand-in killed as on its own client has no file to be saved to
 			On_NPC.UpdateNPC_BuffApplyDOTs += static (orig, npc) => { if (Owner) As(() => orig(npc)); else orig(npc); };
 			Main.OnTickForThirdPartySoftwareOnly += Tick;
 		}
@@ -126,6 +127,8 @@ namespace CogTest
 			if (File.Exists(Path.Combine(Main.SavePath, "record.txt"))) {
 				Main.hardMode = true; NPC.downedMechBossAny = true;
 				if (only == "dragon") { IEnumerator m = DragonTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "conductor") { IEnumerator m = ConductorTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "facility") { IEnumerator m = FacilityScenes.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "garden") { IEnumerator m = GardenTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "bull") { IEnumerator m = BullTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "hog") { IEnumerator m = HogTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
@@ -135,6 +138,8 @@ namespace CogTest
 				IEnumerator r = Recorder.Scenes(ClearAll, Night); while (r.MoveNext()) yield return null;
 				Say("recorded"); yield break;
 			}
+			if (only == "facility") { IEnumerator g = FacilityTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "worlds") { IEnumerator g = WorldsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "mech") { IEnumerator g = MechTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "grabs") { IEnumerator g = GrabTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "dragon") { IEnumerator g = DragonTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
@@ -142,6 +147,13 @@ namespace CogTest
 			if (only == "bull") { IEnumerator g = BullTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "hog") { IEnumerator g = HogTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "parry") { IEnumerator g = ParryTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "conch") { IEnumerator g = ConchTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "rhino") { IEnumerator g = RhinoTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "orb") { IEnumerator g = OrbTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "conductor") { IEnumerator g = ConductorTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "hits") { IEnumerator g = HitsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "waves") { IEnumerator g = WavesTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "stones") { IEnumerator g = StonesTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "lizard") { for (int k = 0; k < 8; k++) { IEnumerator z = Beetle.Lizard(Say); while (z.MoveNext()) yield return null; } yield break; }
 			if (only == "bezorro") {
 				Move = false; Mortal = true; Beetle.Sets(Say); Beetle.Small(Say, As); Mortal = false; for (int k = 0; k < 20; k++) yield return null;

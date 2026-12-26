@@ -471,6 +471,11 @@ def sheen(ticks):
 
 @scene
 def scene_grabs(args):
+    grabs(args)
+
+
+def grabs(args, parts=("grab_tr0m", "grab_horacio"), file="boss-grab-attacks", slow=""):
+    """`slow`: what to say while time is slow (0.79.0)."""
     import trashtr0m_sim as tr
     import update_0_58_0_sim as hz
     W, H, floor = 900, 500, 420
@@ -484,17 +489,21 @@ def scene_grabs(args):
             d.text((x + ox, y + oy), s, fill=(18, 18, 24), font=f)
         d.text((x, y), s, fill=fill, font=f)
 
-    for part in ("grab_tr0m", "grab_horacio"):
-        tape = rf.Tape(part, args)
+    for part in parts:
+        tape, stood, old = rf.Tape(part, args), 0, -1
         name = "TrashTr0m" if part == "grab_tr0m" else "Horacio"
         sc = rf.Fever(W, H, 1, floor, 0.0)
-        cam, held, grabbed_at, hits, holding, pop = None, 0, None, 0, False, None
+        cam, held, grabbed_at, hits, holding, pop, tide = None, 0, None, 0, False, None, None
+        if name == "Horacio":                                         # his slam's waves (0.80.0)
+            import slam_waves
+            tide = slam_waves.film(slam_waves.bench_at(args.bench), [slam_waves.recorded(row, "HoracioShockwave") for row in tape.rows], TPF)
         for k, row in enumerate(tape.rows):
             tape.clocks(row)
             n = next((q for q in row["n"] if q["k"] == name), None)
             if not n or name == "TrashTr0m" and k < 24:
                 continue
             s, t = int(n["a"][0]), int(n["a"][1])
+            stood, old = 6 if t == old else max(0, stood - 1), t      # a tick on which time held him back
             right = n["d"] == 1
             px, py = row["p"][0], row["p"][1]
             if name == "TrashTr0m":
@@ -548,11 +557,9 @@ def scene_grabs(args):
             sc.img.alpha_composite(layer)
             if held:
                 blit(sc.img, shade(layer, (255, 236, 190)), 0, 0, add=sheen(held))
-            for q in row["q"]:
-                if q["k"] == "HoracioShockwave":
-                    wave = hz.WAVE[q["left"] // 4 % len(hz.WAVE)]
-                    qx, qy = sc.at(q["x"], q["y"])
-                    blit(sc.img, wave if q["vx"] < 0 else ImageOps.mirror(wave), int(qx - wave.width / 2), int(qy - wave.height / 2))
+            if tide:
+                x1, y1 = sc.at(0, 0)
+                tide[0].draw(sc.img, (-round(x1), -round(y1)), tide[1][k // TPF], lambda c, r: None)
             if not hidden:
                 rf.draw_player(sc, row, tape)
             sc.draw_effects()
@@ -565,11 +572,13 @@ def scene_grabs(args):
                 word(d, 16, 46, "It can still miss, and still be hurt" if name == "TrashTr0m" else "He can still miss, and still be hurt", PALE, small)
             else:
                 word(d, 16, 46, "Let go: it can be hurt again" if name == "TrashTr0m" else "Let go: he can be hurt again", PALE, small)
+            if slow and stood and grab:
+                word(d, 16, 74, slow, (178, 240, 255), small)
             if pop and pop[2] < 60:
                 qx, qy = sc.at(pop[0], pop[1])
                 word(d, qx - 24, qy, pop[3], RED, big)
             frames.append(out)
-    last.save(frames, "boss-grab-attacks", args, contact=[int(i * (len(frames) - 1) / 15) for i in range(16)])
+    last.save(frames, file, args, contact=[int(i * (len(frames) - 1) / 15) for i in range(16)])
 
 
 def main():
@@ -580,6 +589,7 @@ def main():
     p.add_argument("--only", default="")
     p.add_argument("--out", default="docs/media")
     p.add_argument("--contacts")
+    p.add_argument("--bench")
     args = p.parse_args()
     base.ARGS = night.ARGS = args
     random.seed(1)

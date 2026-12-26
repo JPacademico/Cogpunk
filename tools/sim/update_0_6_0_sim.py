@@ -464,6 +464,8 @@ def proof_revolvers():
 # 6. Cursed Conductor 12s Intangible Phase-Shift Retargeting GIF
 # ---------------------------------------------------------------------------
 def proof_conductor_phaseshift():
+    print("the Cursed Conductor was drawn anew in 0.81.0: tools/sim/update_0_81_0_sim.py shows him")
+    return
     mid = load_rgba("Content/Bosses/CursedConductor/CursedConductor.png")
     near = load_rgba("Content/Bosses/CursedConductor/CursedConductor_Near.png")
     glow = load_rgba("Content/Bosses/CursedConductor/CursedConductor_Glow.png")

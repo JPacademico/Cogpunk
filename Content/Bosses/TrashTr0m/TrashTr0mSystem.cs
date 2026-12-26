@@ -1,4 +1,5 @@
 using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -20,8 +21,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		public const string DownedFlagName = "DownedTrashTr0m";
 
 		private static int downedFlag = -1;
-		private static int bossIndex = -1;
-		private static uint bossSeen;
+		private static Sighting<TrashTr0m> sighting;
 
 		public static bool Downed => WorldFlagSystem.Get(downedFlag);
 
@@ -33,33 +33,20 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 
 		public override void Unload() {
 			downedFlag = -1;
-			bossIndex = -1;
+			sighting.Forget();
 		}
 
 		public override void OnWorldUnload() {
-			bossIndex = -1;
+			sighting.Forget();
 			TrashTr0mSummon.ResetCooldown();
 		}
 
 		/// <summary>Called by a living Trash-Tr0m every tick on every side.</summary>
 		internal static void Track(int whoAmI) {
-			bossIndex = whoAmI;
-			bossSeen = Main.GameUpdateCount;
+			sighting.Note(Main.npc[whoAmI]);
 		}
 
-		/// <summary>The living Trash-Tr0m, if one updated within the last two ticks.</summary>
-		public static bool TryGetBoss(out TrashTr0m boss) {
-			boss = null;
-			if (bossIndex < 0 || bossIndex >= Main.maxNPCs || Main.GameUpdateCount - bossSeen > 2) {
-				return false;
-			}
-			NPC npc = Main.npc[bossIndex];
-			if (!npc.active || npc.ModNPC is not TrashTr0m t) {
-				bossIndex = -1;
-				return false;
-			}
-			boss = t;
-			return true;
-		}
+		/// <summary>The living Trash-Tr0m, if there is one.</summary>
+		public static bool TryGetBoss(out TrashTr0m boss) => sighting.TryGet(out boss);
 	}
 }

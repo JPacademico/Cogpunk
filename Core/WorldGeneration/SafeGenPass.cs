@@ -16,6 +16,10 @@ namespace Cogpunk.Core.WorldGeneration
 		protected SafeGenPass(string name, double loadWeight) : base(name, loadWeight) {
 		}
 
+		/// <summary>Among the passes put after the same vanilla pass (<see cref="GenPassUtils.InsertAfter"/>): a lower one runs first. 0 unless it
+		/// matters (a structure bound to a small place goes before those that can go anywhere).</summary>
+		public virtual int Order => 0;
+
 		protected sealed override void ApplyPass(GenerationProgress progress, GameConfiguration configuration) {
 			try {
 				Generate(progress, configuration);

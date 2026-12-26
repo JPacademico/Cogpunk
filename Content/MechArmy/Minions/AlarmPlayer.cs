@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Core.Systems;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -20,7 +21,7 @@ namespace Cogpunk.Content.MechArmy.Minions
 		private int heardScalePercent;
 
 		/// <summary>Alarmobôs in range as of the last projectile update (0 if none called in the last tick).</summary>
-		public int Alarms => Main.GameUpdateCount - heardTick <= 1 ? heardCount : 0;
+		public int Alarms => SlowMotion.Lately(heardTick, 1) ? heardCount : 0;
 
 		private float Strength => Alarms > 0 ? heardCount + heardScalePercent / 100f : 0f;
 		public float MovementPercent => Strength * MoveSpeedPerAlarm;

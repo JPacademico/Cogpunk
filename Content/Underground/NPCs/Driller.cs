@@ -342,7 +342,7 @@ namespace Cogpunk.Content.Underground.NPCs
 		public override void ClearWorld() => lastDrilling = uint.MaxValue;
 
 		public override void PostDrawTiles() {
-			if (Main.dedServ || lastDrilling == uint.MaxValue || Main.GameUpdateCount - lastDrilling > 1u) {
+			if (Main.dedServ || lastDrilling == uint.MaxValue || !SlowMotion.Lately(lastDrilling, 1)) {
 				return;
 			}
 			SpriteBatch batch = Main.spriteBatch;

@@ -47,6 +47,7 @@ BOSSES = {
     "Bezorro": [(35, 29, 63), (62, 56, 116), (94, 92, 175), (135, 128, 201), (192, 156, 215)],           # BezChitin, BezLilac
     "Horacio": [(16, 76, 33), (30, 120, 40), (40, 168, 52), (72, 204, 62), (140, 228, 88)],              # Fel: his soul fire
     "RatKing": [(218, 58, 2), (247, 107, 32), (243, 175, 47), (253, 192, 77), (255, 233, 126)],          # Amber: his cheese
+    "Salamancer": [(4, 78, 16), (30, 160, 6), (62, 214, 2), (118, 228, 0), (228, 242, 10)],              # Fellfire: its sludge
 }
 
 # the fluid's rows, top to bottom (indices into its five colours; 'W' white): a glass tube lit from the top

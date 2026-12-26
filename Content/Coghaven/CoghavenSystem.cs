@@ -52,6 +52,8 @@ namespace Cogpunk.Content.Coghaven
 			return zone.Contains(tile);
 		}
 
+		public override void Load() => StructureRegistry.Add("Coghaven", static () => Area);
+
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {
 			Band = default;
 			GenPassUtils.InsertAfter(tasks, AfterFloatingIslands, new CoghavenSitePass(), ref totalWeight);

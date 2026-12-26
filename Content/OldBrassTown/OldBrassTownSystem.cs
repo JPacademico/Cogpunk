@@ -52,6 +52,7 @@ namespace Cogpunk.Content.OldBrassTown
 		}
 
 		public override void Load() {
+			StructureRegistry.Add("OldBrassTown", static () => Area);
 			woodenBuildingsFlag = WorldFlagSystem.Register("Westworld.WoodenBuildingsAndBarrelOre");
 		}
 

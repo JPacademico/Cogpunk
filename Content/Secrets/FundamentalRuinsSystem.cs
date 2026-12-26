@@ -77,7 +77,11 @@ namespace Cogpunk.Content.Secrets
 
 		public static bool ContainsTile(Point tile) => Exists && Area.Contains(tile);
 
+		/// <summary>Its name among the mod's structures (<see cref="StructureRegistry"/>).</summary>
+		internal const string StructureName = "FundamentalRuins";
+
 		public override void Load() {
+			StructureRegistry.Add(StructureName, static () => Area);
 			for (int k = 0; k < GlyphCount; k++) {
 				glyphFlags[k] = WorldFlagSystem.Register("RuinsGlyph" + (k + 1));
 			}

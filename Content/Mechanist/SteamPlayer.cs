@@ -489,7 +489,7 @@ namespace Cogpunk.Content.Mechanist
 		}
 
 		/// <summary>The mana cost of <paramref name="item"/> as if steam paid nothing (every other reduction applied).</summary>
-		private int ManaCostWithoutSteam(Item item) {
+		internal int ManaCostWithoutSteam(Item item) {
 			measuringMana = true;
 			int cost = Player.GetManaCost(item);
 			measuringMana = false;

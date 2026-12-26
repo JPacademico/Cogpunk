@@ -46,6 +46,7 @@ namespace Cogpunk.Content.Secrets.Generation
 	{
 		public const int EdgeMargin = 60;                         // columns kept from the world's edge
 		public const int ShoreScanMax = 900;                     // columns scanned in from the edge for the shore
+		public const int ShoreRun = 24, ShoreLand = 18;           // land from here on: this many of the next ShoreRun columns are (a sand bar isn't)
 		public const int InlandMin = 18, InlandMax = 46;          // the chamber's centre, columns inland of the shore
 		public const int MouthMin = 70, MouthMax = 115;           // the mouth, columns out to sea from the shore
 		public const int ChamberHalfWidth = 17, ChamberHeight = 20;
@@ -67,7 +68,8 @@ namespace Cogpunk.Content.Secrets.Generation
 		public const int DaisWidth = 12, DaisHeight = 7, DaisInset = 3;   // the dais: from DaisInset columns in from the left wall
 		public const int StoneInset = 4;                          // the stone's left column, from the dais's left
 		public const int RuneEvery = 3, KelpChance = 4, KelpMin = 2, KelpMax = 5;
-		public const int Attempts = 80, StrictAttempts = 40;      // the first StrictAttempts never touch another flooded cave
+		public const int Attempts = 280, StrictAttempts = 40;     // the first StrictAttempts never touch another flooded cave
+		public const int CaveAttempts = 80;                       // after these it may cross dry caves too: its shell seals every side of it
 		public const double MaxOpenShare = 0.12;                  // at most this share of the carving may already be open (a cave)
 
 		/// <summary>The result of a build: the chamber's box and the whole footprint's (tiles).</summary>
@@ -134,13 +136,23 @@ namespace Cogpunk.Content.Secrets.Generation
 				if (top < 0) {
 					continue;
 				}
-				if (water) {
+				if (water || !LandFrom(x)) {
 					seaColumns++;
 					continue;
 				}
 				return seaColumns >= MouthMax + 10 ? x + 1 : -1;
 			}
 			return -1;
+		}
+
+		/// <summary>The beach starts at column <paramref name="x"/>, going inland: a sand bar or a heap of shells that sticks out of the sea is
+		/// not it (0.75.0: every fifth world had one there, and was refused as having no sea).</summary>
+		private static bool LandFrom(int x) {
+			int land = 0;
+			for (int k = 0; k < ShoreRun; k++) {
+				land += x - k > TileSafety.EditMargin && TopOf(x - k, out bool water) >= 0 && !water ? 1 : 0;
+			}
+			return land >= ShoreLand;
 		}
 
 		// ---- what may be touched --------------------------------------------------------------------------------------
@@ -157,10 +169,17 @@ namespace Cogpunk.Content.Secrets.Generation
 			_ => TileID.Stone,
 		};
 
+		/// <summary>Small natural things of the sea and its caves: cleared, never in the way (0.75.0: a strand of seaweed, a coral or a dripping
+		/// ceiling refused a place, and most small worlds had no grotto).</summary>
+		private static bool Loose(int type) => type is TileID.Coral or TileID.BeachPiles or TileID.Seaweed or TileID.SeaOats or TileID.WaterDrip or TileID.LavaDrip
+			or TileID.HoneyDrip or TileID.SandDrip or TileID.Stalactite or TileID.SmallPiles or TileID.LargePiles or TileID.LargePiles2 or TileID.Pots
+			or TileID.Cobweb or TileID.Plants or TileID.Plants2 or TileID.Vines or TileID.DyePlants or TileID.GlowTulip or TileID.ImmatureHerbs or TileID.MatureHerbs
+			or TileID.BloomingHerbs or TileID.Cattail or TileID.LilyPad;
+
 		private static bool Forbidden(Tile t) {
 			if (t.HasTile) {
 				int type = t.TileType;
-				if (Main.tileFrameImportant[type] || type is TileID.BlueDungeonBrick or TileID.GreenDungeonBrick or TileID.PinkDungeonBrick
+				if (Main.tileFrameImportant[type] && !Loose(type) || type is TileID.BlueDungeonBrick or TileID.GreenDungeonBrick or TileID.PinkDungeonBrick
 					or TileID.CrackedBlueDungeonBrick or TileID.CrackedGreenDungeonBrick or TileID.CrackedPinkDungeonBrick or TileID.LihzahrdBrick
 					or TileID.Hive or TileID.ShimmerBlock) {
 					return true;
@@ -188,7 +207,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			if (type >= TileID.Count) {
 				return false;
 			}
-			return type is TileID.Dirt or TileID.Stone or TileID.ClayBlock or TileID.Mud or TileID.Silt or TileID.Slush or TileID.SnowBlock
+			return Loose(type) || type is TileID.Dirt or TileID.Stone or TileID.ClayBlock or TileID.Mud or TileID.Silt or TileID.Slush or TileID.SnowBlock
 					or TileID.Marble or TileID.Granite or TileID.ShellPile or TileID.Sapphire or TileID.Ruby or TileID.Emerald or TileID.Topaz
 					or TileID.Amethyst or TileID.Diamond
 				|| TileID.Sets.Ore[type] || TileID.Sets.Conversion.Stone[type] || TileID.Sets.Conversion.Sand[type]
@@ -445,10 +464,11 @@ namespace Cogpunk.Content.Secrets.Generation
 
 		/// <summary>Every check before a tile changes (see the class's notes). With <paramref name="strict"/> the tunnel may not
 		/// touch another flooded cave; without it, it may run into one (water joins water: nothing drains), but the chamber and
-		/// the rock round it must stand in dry, solid ground either way.</summary>
-		private static bool Fits(Plan p, int[] floors, bool retrofit, bool strict) {
+		/// the rock round it must stand in dry, solid ground either way, unless it is <paramref name="forced"/> (0.75.0: the last attempts,
+		/// so that every world with a right sea gets its grotto): the unbreakable shell closes every cave it crosses.</summary>
+		private static bool Fits(Plan p, int[] floors, bool retrofit, bool strict, bool forced = false) {
 			if (!TileSafety.InWorld(p.Box.Left, p.Box.Top, TileSafety.EditMargin + 2) || !TileSafety.InWorld(p.Box.Right, p.Box.Bottom, TileSafety.EditMargin + 2)
-				|| p.Top <= TileSafety.EditMargin + 5) {
+				|| p.Top <= TileSafety.EditMargin + 5 || !Core.WorldGeneration.StructureRegistry.IsFree(p.Box, 0, HiddenGrottoSystem.StructureName)) {
 				return false;
 			}
 			StructureMap map = GenVars.structures;
@@ -470,11 +490,11 @@ namespace Cogpunk.Content.Secrets.Generation
 				if (!TileSafety.TryGetTile(q.X, q.Y, out Tile t, TileSafety.EditMargin) || Forbidden(t) || OtherLiquid(t) || (retrofit && !Natural(t))) {
 					return false;
 				}
-				if (InSea(q.X, q.Y, p.Shore, floors) || t.HasTile || p.Cave != null && p.Cave.Contains(q)) {
+				if (InSea(q.X, q.Y, p.Shore, floors) || t.HasTile && !Loose(t.TileType) || p.Cave != null && p.Cave.Contains(q)) {
 					continue;                                     // the sea, a block, or the joined sea cave's own water
 				}
 				if (t.LiquidAmount > 0) {
-					if (strict || round.Contains(q)) {
+					if (strict || round.Contains(q) && !forced) {
 						return false;                             // another flooded cave here (vanilla's ocean cave can be)
 					}
 				}
@@ -482,14 +502,14 @@ namespace Cogpunk.Content.Secrets.Generation
 					dry++;
 				}
 			}
-			if (dry > p.Carve.Count * MaxOpenShare) {
+			if (!forced && dry > p.Carve.Count * MaxOpenShare) {
 				return false;                                     // through a dry cave: somewhere else
 			}
 			foreach (Point q in p.LinerCells) {
 				if (!TileSafety.TryGetTile(q.X, q.Y, out Tile t, TileSafety.EditMargin) || Forbidden(t) || OtherLiquid(t) || (retrofit && !Natural(t))) {
 					return false;
 				}
-				if (!t.HasTile && t.LiquidAmount > 0 && (strict || round.Contains(q))) {
+				if ((!t.HasTile || Loose(t.TileType)) && t.LiquidAmount > 0 && (strict || round.Contains(q) && !forced)) {
 					return false;
 				}
 			}
@@ -516,7 +536,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			if (cave != null) {
 				for (int a = 0; a < JoinAttempts && chosen == null; a++) {
 					Plan p = MakeJoinPlan(rand, shore, floors, cave);
-					if (p != null && Fits(p, floors, retrofit, strict: true)) {
+					if (p != null && Fits(p, floors, retrofit, strict: a < JoinAttempts / 2, forced: a >= JoinAttempts / 2)) {
 						chosen = p;                                   // joined: no tunnel of ours beside vanilla's
 					}
 				}
@@ -526,7 +546,7 @@ namespace Cogpunk.Content.Secrets.Generation
 			}
 			for (int a = 0; a < Attempts && chosen == null; a++) {
 				Plan p = MakePlan(rand, shore, floors);
-				if (p != null && Fits(p, floors, retrofit, strict: a < StrictAttempts)) {
+				if (p != null && Fits(p, floors, retrofit, strict: a < StrictAttempts, forced: a >= CaveAttempts)) {
 					chosen = p;
 				}
 			}
@@ -562,6 +582,14 @@ namespace Cogpunk.Content.Secrets.Generation
 			ushort kelp = (ushort)ModContent.TileType<FundamentalKelpTile>();
 			ushort apse = (ushort)ModContent.WallType<FundamentalBrickWallTile>();
 			int waterline = p.Floor - EntranceHeight;
+			// 0. small things that stand in its way go whole (never the open sea's)
+			foreach (HashSet<Point> part in new[] { p.Carve, p.LinerCells }) {
+				foreach (Point q in part) {
+					if (!InSea(q.X, q.Y, p.Shore, floors)) {
+						ClearLoose(q);
+					}
+				}
+			}
 			// 1. the liner is the grotto's unbreakable shell (0.62.0): every cell of it, open or not, flooded cave included (the sea
 			// tunnel must be the only way in), as the look of the ground there (hardened sand by the sea and in sand, stone elsewhere)
 			foreach (Point q in p.LinerCells) {
@@ -717,6 +745,29 @@ namespace Cogpunk.Content.Secrets.Generation
 			bool sandy = bySea || t.HasTile && (IsFalling(t.TileType) || TileID.Sets.Conversion.HardenedSand[t.TileType]
 				|| TileID.Sets.Conversion.Sandstone[t.TileType] || TileID.Sets.Conversion.Sand[t.TileType]);
 			Solid(t, (ushort)(sandy ? ModContent.TileType<GrottoSandTile>() : ModContent.TileType<GrottoRockTile>()));
+		}
+
+		/// <summary>Takes away the small natural thing in a cell with all of its cells (at most a dozen).</summary>
+		private static void ClearLoose(Point q) {
+			Tile first = Main.tile[q.X, q.Y];
+			if (!first.HasTile || !Loose(first.TileType)) {
+				return;
+			}
+			int type = first.TileType, left = 12;
+			Queue<Point> todo = new();
+			todo.Enqueue(q);
+			while (todo.Count > 0 && left > 0) {
+				Point c = todo.Dequeue();
+				if (!TileSafety.TryGetTile(c.X, c.Y, out Tile t, TileSafety.EditMargin) || !t.HasTile || t.TileType != type) {
+					continue;
+				}
+				left--;
+				t.HasTile = false;
+				todo.Enqueue(new Point(c.X + 1, c.Y));
+				todo.Enqueue(new Point(c.X - 1, c.Y));
+				todo.Enqueue(new Point(c.X, c.Y + 1));
+				todo.Enqueue(new Point(c.X, c.Y - 1));
+			}
 		}
 
 		private static void Solid(Tile t, ushort type) {

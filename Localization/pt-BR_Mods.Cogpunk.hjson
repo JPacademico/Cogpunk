@@ -1567,6 +1567,16 @@ Items: {
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
+	Orbullom: {
+		DisplayName: Orbullom
+		Tooltip:
+			'''
+			{0}% de dano mágico aumentado
+			A cada cinco ataques mágicos, um dá a você o custo de mana em vez de cobrá-lo
+			'Tem um céu aí dentro, e não é o nosso'
+			'''
+	}
+
 	RhinoHelmet: {
 		DisplayName: Elmo do Rinoceronte
 		Tooltip:
@@ -1574,6 +1584,8 @@ Items: {
 			{0}% de dano corpo a corpo aumentado
 			{1}% de chance de acerto crítico corpo a corpo aumentada
 			{2}% de velocidade corpo a corpo aumentada
+			{3}% de chance de rebater um projétil inimigo de volta neles:
+			ele fere você com metade do dano, e a eles com a outra metade
 			'Nunca se curvou a ninguém antes de você'
 			'''
 	}
@@ -1685,6 +1697,53 @@ Items: {
 			'Ele nunca lavou as mãos'
 			'''
 	}
+
+	RepositoryConcrete: {
+		DisplayName: Concreto do Repositório
+		Tooltip: Feito para durar mais do que quem o fez.
+	}
+
+	LeadPlating: {
+		DisplayName: Chapa de Chumbo
+		Tooltip: Segura o que consegue.
+	}
+
+	HazardStripe: {
+		DisplayName: Faixas de Perigo
+		Tooltip: Alguém queria que você parasse aqui.
+	}
+
+	RepositoryConcreteWall: {
+		DisplayName: Parede de Concreto do Repositório
+		Tooltip: ""
+	}
+
+	ServicePanelWall: {
+		DisplayName: Parede de Painéis de Serviço
+		Tooltip: ""
+	}
+
+	ContainmentWall: {
+		DisplayName: Parede de Contenção
+		Tooltip: ""
+	}
+
+	SalamancerBag: {
+		DisplayName: Bolsa do Tesouro (Salamancer)
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+	}
+
+	IrradiatedScales: {
+		DisplayName: Escamas Irradiadas
+		Tooltip:
+			'''
+			Faz crescer uma crista de escamas nas suas costas
+			Elas acendem uma a uma em combate, todas depois de {0} segundos
+			Então ardem: {1}% a mais de dano, chance de acerto crítico, velocidade de movimento e resistência a dano por {2} segundos
+			Ficam frias por {3} segundos antes de voltar a acender
+			'Ela não vai mais precisar delas'
+			'''
+	}
 }
 
 Buffs: {
@@ -1737,6 +1796,11 @@ Buffs: {
 	TarPlague: {
 		DisplayName: Praga do Piche
 		Description: O piche fervente está corroendo você. Saia daí!
+	}
+
+	IrradiatedScalesBuff: {
+		DisplayName: Escamas Ardentes
+		Description: "{0}% a mais de dano, chance de acerto crítico, velocidade de movimento e resistência a dano"
 	}
 
 	EternalFruitCooldown: {
@@ -1942,6 +2006,21 @@ Buffs: {
 	CursedCandleBuff: {
 		DisplayName: Vela Amaldiçoada
 		Description: Inimigos de elite aparecem com o dobro de frequência ao seu redor
+	}
+
+	CorrosiveStain: {
+		DisplayName: Mancha Corrosiva
+		Description: Você perde 5 de vida a cada meio segundo e sua armadura protege 80% menos
+	}
+
+	Irradiated: {
+		DisplayName: Irradiado
+		Description: 20% mais lento, 20% menos tempo de voo, e curas têm metade do efeito
+	}
+
+	Electrocuted: {
+		DisplayName: Eletrocutado
+		Description: A corrente pegou você, e não dá para fazer nada até ela soltar
 	}
 }
 
@@ -2305,6 +2384,31 @@ NPCs: {
 		DisplayName: Javali-Engrenagem
 		Bestiary: Um javali de placas laqueadas que o culto das engrenagens soltou no Sagrado. A grande engrenagem nas costas dele faz tique-taque enquanto ele fuça o chão e zune quando ganha corda. Quando as presas ficam na horizontal, só há dois bons lugares para estar: acima dele ou atrás de algo sólido.
 	}
+
+	RoubaBrisa: {
+		DisplayName: Rouba-brisa
+		Bestiary: Não tem olhos nem pulmões que mereçam o nome, então pega emprestado. Tem bem o tamanho de uma cabeça, e isso não é por acaso. Chão, parede e teto são a mesma coisa para ela, então olhe para cima de vez em quando. Quando ela levanta as garras e as bolhas nas costas clareiam, é porque vai saltar no rosto mais próximo; quem a veste anda para onde ela quer e ataca quem ela quiser, enquanto ela se segurar. Os amigos podem arrancá-la a tiros. É bom que mirem bem.
+	}
+
+	IrradiatedZombie: {
+		DisplayName: Zumbi Irradiado
+		Bestiary: O último turno nunca foi para casa. Os trajes aguentavam tudo o que eles guardavam, até o dia em que não aguentaram. O que entrou os deixou rápidos. Derrube um e a cabeça se solta, com capuz e tudo, e a boca cheia de lodo para você.
+	}
+
+	Blob: {
+		DisplayName: Blob
+		Bestiary: O lodo come devagar e guarda o que lhe agrada. Este tanto dele guardou um vigia, até a brasa que arde onde era o coração. Encostou nele, está dentro dele, com o braço do vigia em volta de você. Lá dentro a arma ainda funciona, pela metade. Quando ele escorrer pelo chão, cuidado com o lugar para onde você está correndo: é lá que ele vai estar.
+	}
+
+	IrradiatedZombieHead.DisplayName: Cabeça Irradiada
+	RadiationBubble.DisplayName: Bolha Radioativa
+
+	Salamancer: {
+		DisplayName: Salamancer, o Experimento Fracassado
+		TitleName: Salamancer
+		Epithet: O Experimento Fracassado
+		Bestiary: Jogaram uma salamandra no tanque para ver o que o lixo faria com ela. Fez isto. Ela come luz e a devolve de uma vez só. Conte as placas nas costas dela: enchem uma de cada vez, da cauda para cima, e quando a última acende ela tem um escudo e algo a dizer a você. Se um dia todas se apagarem juntas, não corra. Não existe longe o bastante. O relatório chama o experimento de fracasso. O relatório nunca foi terminado.
+	}
 }
 
 Junkyard.TarDeath: "{0} afundou no piche."
@@ -2320,6 +2424,8 @@ Projectiles: {
 	BezorroSlash.DisplayName: Corte de Bezorro
 	BezorroCut.DisplayName: Talho de Bezorro
 	HoracioShockwave.DisplayName: Tremor da Alma
+	BouncedShot.DisplayName: Tiro Rebatido
+	OrbullomStar.DisplayName: Orbullom
 	HoracioGhostCog.DisplayName: Engrenagem Fantasma
 	CogCultistGhostCog.DisplayName: Engrenagem Fantasma
 	HoracioFelOrb.DisplayName: Orbe Vil
@@ -2462,6 +2568,17 @@ Projectiles: {
 	NagaLightning.DisplayName: Relâmpago Naga
 	AmberHammerAmber.DisplayName: Âmbar
 	FallingStalactite.DisplayName: Estalactite Caindo
+	SludgeGlob.DisplayName: Lodo Tóxico
+	SludgePuddle.DisplayName: Lodo Tóxico
+	AtomicBreath.DisplayName: Sopro Atômico
+	Fallout.DisplayName: Precipitação Radioativa
+	FissionOrb.DisplayName: Fissão
+	BloomOrb.DisplayName: Fissão
+	PlateShard.DisplayName: Estilhaço em Brasa
+	StompWave.DisplayName: Onda de Choque
+	CeilingChunk.DisplayName: Concreto em Queda
+	CorrosiveSpit.DisplayName: Cuspe Corrosivo
+	CatwalkShock.DisplayName: Passarela Eletrificada
 }
 
 Tiles: {
@@ -2543,6 +2660,18 @@ Tiles: {
 	AncientAmberTile.MapEntry: Âmbar Antigo
 	CursedCandleTile.MapEntry: Vela Amaldiçoada
 	BrazilianPlumTreeTile.MapEntry: Umbuzeiro
+	RepositoryConcreteTile.MapEntry: Concreto do Repositório
+	LeadPlatingTile.MapEntry: Chapa de Chumbo
+	HazardStripeTile.MapEntry: Faixas de Perigo
+	CatwalkTile.MapEntry: Passarela
+	WasteDrumTile.MapEntry: Tambores de Rejeito
+	SpecimenTankTile.MapEntry: Tanque de Espécime
+	FacilityConsoleTile.MapEntry: Console
+	WarningSignTile.MapEntry: Placa de Aviso
+	WasteCaskTile.MapEntry: Casco de Armazenamento
+	CageLampTile.MapEntry: Lâmpada Engradada
+	OvergrowthTile.MapEntry: Vegetação Invasora
+	ContainmentLeverTile.MapEntry: Alavanca de Contenção
 }
 
 WorldGen: {
@@ -2563,6 +2692,7 @@ WorldGen: {
 	CursedCandles: Acendendo velas amaldiçoadas na Masmorra
 	Umbuzeiro: Plantando um umbuzeiro sagrado na borda do mal
 	GrottoGarden: Regando uma gruta-jardim debaixo da selva
+	DisposalFacility: Enterrando o que devia ter ficado enterrado
 }
 
 UI.BossDefeated: Derrotado
@@ -2601,6 +2731,11 @@ Biomes: {
 	GrottoGardenBiome: {
 		DisplayName: Gruta-Jardim
 		TownNPCDialogueName: a Gruta-Jardim
+	}
+
+	FacilityBiome: {
+		DisplayName: Antiga Instalação de Descarte
+		TownNPCDialogueName: a Antiga Instalação de Descarte
 	}
 }
 
@@ -2695,7 +2830,8 @@ Secrets: {
 	RuinsWardSay: Selado até que um chefe mecânico seja derrotado
 	ArenaSealed: A arena está selada enquanto Bezorro estiver de pé!
 	GhedalariKnown: Ghedalari: {0}
-	GhedalariUnknown: Escrita ghedalari. Alguma Pedra Fundamental pode te ensinar esta palavra.
+	GhedalariUnknown: Escrita ghedalari. O Último Ghedalari às vezes explica suas palavras aos outros moradores.
+	GhedalariLearned: "Você aprendeu uma palavra ghedalari: {0} = {1}"
 
 	CulturalTreasure: {
 		Search: Rastreie o minério enterrado com o GPS de Minério.
@@ -2831,6 +2967,20 @@ Emotes.BrokerEmote.Command: corretor
 Emotes.StonksEmote.Command: lucros
 Emotes.SilverBulletEmote.Command: balaprata
 Emotes.FullMoonEmote.Command: luacheia
+
+DisposalFacility: {
+	Sign1: Nada de valor está guardado aqui. O que está guardado aqui não está morto.
+	Sign2: Se a luz nas paredes for verde, não pare para ler isto.
+	Sign3: Não cave. Quem vier depois de nós, não cave.
+	VinesHold: As vinhas da Plantera jogam você para trás
+	VinesWither: As vinhas que sufocam a Antiga Instalação de Descarte murcham e caem.
+	VesselFilling: O tanque ainda está enchendo
+	HallSealed: A escotilha está lacrada
+	DeathStain: "{0} foi corroído."
+	CriticalMass: Massa crítica!
+	DeathCritical: "{0} estava na sala quando a Salamancer entrou em estado crítico."
+	DeathBlob: "{0} foi digerido pelo Blob."
+}
 
 Prefixes: {
 	SteamCostLine: "{0}% de custo de vapor"
@@ -3225,7 +3375,7 @@ Research: {
 
 		Jogger: {
 			DisplayName: Corredor
-			Description: Aumenta a velocidade de movimento em 5%
+			Description: Dá a você uma Concha Mágica, que leva você à praia do oceano quantas vezes quiser
 		}
 
 		Cogpunker: {
@@ -3702,6 +3852,8 @@ Research: {
 		FrostMoon: a Lua Congelada (sua última onda)
 	}
 
+	RewardGiven: "{0}: você recebeu: {1}!"
+	RewardWaits: Abra espaço na mochila: {0} está à sua espera
 	KnowledgeExpanded: Conhecimento expandido!
 	KnowledgeName: Pontos de conhecimento
 	DragHint: Arraste para mover. Role a roda do mouse para aproximar ou afastar.
@@ -3760,6 +3912,9 @@ Artifacts: {
 	CantDrop: Artefatos não podem ser largados, jogados no lixo nem vendidos: use um baú para passá-los adiante
 	Found: Encontrado
 	DuplicateVanished: "{0} se desfez em pó — este mundo já possui um exemplar."
+	OrbullomFallsWest: Algo que não é uma estrela está caindo no oeste...
+	OrbullomFallsMiddle: Algo que não é uma estrela está caindo perto do meio do mundo...
+	OrbullomFallsEast: Algo que não é uma estrela está caindo no leste...
 
 	Lore: {
 		ArtifactJadeCursedGlaives:
@@ -3806,6 +3961,16 @@ Artifacts: {
 			'''
 			Uma fruta com uma mordida, sempre a mesma mordida, sempre um pouco menor.
 			O caracol tentou terminá-la por cem anos. Ele diz que foi o melhor século da sua vida.
+			'''
+		ArtifactIrradiatedScales:
+			'''
+			O que o repositório não conseguiu enterrar: uma crista de escamas que continuou brilhando depois que o resto dela virou lodo.
+			Elas ainda acordam com o cheiro de uma luta, e ainda contam os segundos.
+			'''
+		ArtifactOrbullom:
+			'''
+			Caiu como cai uma estrela, mas o céu de onde saiu não era este. O céu de onde saiu ainda está lá dentro.
+			Quem o veste descobre que as estrelas dali andam contando os seus feitiços.
 			'''
 	}
 }
@@ -3877,4 +4042,5 @@ BossChecklistIntegration: {
 	CursedConductor.SpawnInfo: Encontre o Apito Amaldiçoado no Cofre de Latão trancado do banco de Westworld. Use-o em Westworld.
 	Mechromancer.SpawnInfo: Procure o Mecromante na superfície durante uma Lua de Sangue no Modo Difícil.
 	Horacio.SpawnInfo: Os Cultistas das Engrenagens raramente deixam cair um Panfleto Cultista no Modo Difícil. Use-o à noite para invocar Horacio.
+	Salamancer.SpawnInfo: Depois de derrotar a Plantera, puxe a alavanca no salão de contenção da Antiga Instalação de Descarte, no gelo subterrâneo.
 }

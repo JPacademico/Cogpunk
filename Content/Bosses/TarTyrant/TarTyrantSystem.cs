@@ -1,6 +1,7 @@
 using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.Research;
 using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -20,8 +21,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 
 		private static int downedFlag = -1;
 		private static int discoveredFlag = -1;
-		private static int bossIndex = -1;
-		private static uint bossSeen;
+		private static Sighting<TarTyrant> sighting;
 
 		public static bool Downed => WorldFlagSystem.Get(downedFlag);
 		public static bool Discovered => Downed || WorldFlagSystem.Get(discoveredFlag);
@@ -37,11 +37,11 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public override void Unload() {
 			downedFlag = -1;
 			discoveredFlag = -1;
-			bossIndex = -1;
+			sighting.Forget();
 		}
 
 		public override void OnWorldUnload() {
-			bossIndex = -1;
+			sighting.Forget();
 		}
 
 		public override void PostUpdateWorld() {
@@ -64,23 +64,10 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 
 		/// <summary>Called by a living Tar Tyrant every tick on every side.</summary>
 		internal static void Track(int whoAmI) {
-			bossIndex = whoAmI;
-			bossSeen = Main.GameUpdateCount;
+			sighting.Note(Main.npc[whoAmI]);
 		}
 
-		/// <summary>The living Tar Tyrant, if one updated within the last two ticks.</summary>
-		public static bool TryGetBoss(out TarTyrant boss) {
-			boss = null;
-			if (bossIndex < 0 || bossIndex >= Main.maxNPCs || Main.GameUpdateCount - bossSeen > 2) {
-				return false;
-			}
-			NPC npc = Main.npc[bossIndex];
-			if (!npc.active || npc.ModNPC is not TarTyrant t) {
-				bossIndex = -1;
-				return false;
-			}
-			boss = t;
-			return true;
-		}
+		/// <summary>The living Tar Tyrant, if there is one.</summary>
+		public static bool TryGetBoss(out TarTyrant boss) => sighting.TryGet(out boss);
 	}
 }

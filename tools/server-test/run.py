@@ -52,6 +52,7 @@ def main():
     ap.add_argument("--seed", default="ratfever")                     # of a new world (--fresh, or the work folder's first run)
     ap.add_argument("--size", type=int, default=1, choices=(1, 2, 3))
     ap.add_argument("--only", default="")
+    ap.add_argument("--worlds", default="")                           # --only worlds: new worlds to make one after another, "seed:size,seed:size"
     ap.add_argument("--port", type=int, default=7999)
     ap.add_argument("--minutes", type=float, default=6)
     a = ap.parse_args()
@@ -78,7 +79,7 @@ def play(a, repo, tml, run, save, mod, test, work):
             shutil.copy2(os.path.join(repo, f), mod)
     dll = os.path.join(work, "Cogpunk.dll")
     shutil.copy2(a.dll, dll)
-    for f in ("CogTest.cs", "Recorder.cs", "Beetle.cs", "Parry.cs", "Hog.cs", "Mech.cs", "Grabs.cs", "Bull.cs", "Garden.cs", "Dragon.cs"):
+    for f in ("CogTest.cs", "Recorder.cs", "Beetle.cs", "Parry.cs", "Hog.cs", "Mech.cs", "Grabs.cs", "Bull.cs", "Garden.cs", "Dragon.cs", "Worlds.cs", "Facility.cs", "FacilityScenes.cs", "SalamancerMoves.cs", "SalamancerLeap.cs", "Blob.cs", "Stones.cs", "Batch80.cs", "Conductor.cs"):
         shutil.copy2(os.path.join(HERE, f + ".txt"), os.path.join(test, f))
     for name, text in (("CogTest.csproj", PROJECT % (os.path.join(tml, "tMLMod.targets"), dll)), ("build.txt", BUILD)):
         with open(os.path.join(test, name), "w", encoding="utf-8") as f:
@@ -103,6 +104,8 @@ def play(a, repo, tml, run, save, mod, test, work):
         f.write(SERVER % (world + ".wld", a.size, a.seed, a.port))
     with open(os.path.join(save, "only.txt"), "w") as f:
         f.write(a.only)
+    with open(os.path.join(save, "worlds.txt"), "w") as f:
+        f.writelines("%s %s\n" % tuple(w.rsplit(":", 1)) for w in a.worlds.split(",") if ":" in w)
     if a.record:
         open(flag, "w").close()
     elif os.path.exists(flag):

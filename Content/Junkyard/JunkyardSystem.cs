@@ -4,6 +4,7 @@ using Cogpunk.Content.Furniture;
 using Cogpunk.Content.Junkyard.Generation;
 using Cogpunk.Content.Junkyard.Items;
 using Cogpunk.Content.Junkyard.Map;
+using Cogpunk.Core.Hooks;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.WorldGeneration;
@@ -51,8 +52,11 @@ namespace Cogpunk.Content.Junkyard
 		}
 
 		public override void Load() {
+			StructureRegistry.Add("Junkyard.Surface", static () => SurfaceArea);
+			StructureRegistry.Add("Junkyard.Pool", static () => PoolArea);
 			slopeRepairFlag = WorldFlagSystem.Register("Junkyard.SurfaceSlopesFixed");
 			On_WorldGen.oceanDepths += ExcludeReplacedOcean;
+			MagicConchHooks.NoLeftOcean = static () => Exists;
 		}
 
 		public override void PostWorldGen() {

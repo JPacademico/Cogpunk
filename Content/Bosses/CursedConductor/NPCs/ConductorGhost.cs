@@ -114,6 +114,12 @@ namespace Cogpunk.Content.Bosses.CursedConductor.NPCs
 			}
 		}
 
+		/// <summary>Of the same light as his train and his flames (0.81.0; vanilla's ghost is grey).</summary>
+		public override Color? GetAlpha(Color drawColor) {
+			Color seen = Color.Lerp(drawColor, Color.White, 0.55f);
+			return new Color((byte)(seen.R * 0.55f), seen.G, (byte)(seen.B * 0.82f), (byte)170) * ((255 - NPC.alpha) / 255f);
+		}
+
 		public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers) {
 			ConductorCurse.Amplify(target, ref modifiers);
 		}

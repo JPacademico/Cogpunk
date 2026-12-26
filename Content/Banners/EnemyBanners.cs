@@ -30,7 +30,7 @@ namespace Cogpunk.Content.Banners
 			"RustCollector", "AnnoyOTron", "Boombot", "RogueMiceBot", "Cogtuna", "BrassBandit", "Dinamitrom", "MechanicalBull",
 			"Splasher", "DeliveryDrone", "CrystalLizard", "Driller", "PuxaFrango", "DragoneteMiudo", "Boombat", "NagaMage",
 			"NagaRaider", "ArmoredBeetle", "CogCultist", "RabiesRonnie", "RatChariot", "PlagueRat", "RatTunneler",
-			"CogHog",
+			"CogHog", "RoubaBrisa", "IrradiatedZombie",
 		};
 
 		/// <summary>Rare enemies: their banner drops every 10 kills (vanilla's rare enemies, decompiled <c>KillsToBanner</c>).</summary>

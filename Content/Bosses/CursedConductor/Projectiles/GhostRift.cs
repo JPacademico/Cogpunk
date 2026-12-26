@@ -10,24 +10,27 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using R = Cogpunk.Content.Bosses.CursedConductor.CursedConductorRigData;
 
 namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 {
 	/// <summary>
-	/// Where one of the Cursed Conductor's ghosts will rise: a rift of ghost light that widens over its <c>ai[0]</c>
-	/// ticks, motes rising out of it, a low moan at the end, then a <see cref="ConductorGhost"/> comes out of it.
+	/// Where one of the Cursed Conductor's ghosts will rise: a rift lying in the air (0.81.0: <see cref="GhostGates"/>, all of them drawn with the first one) that widens
+	/// over its <c>ai[0]</c> ticks, motes rising out of it, a low moan at the end, then a <see cref="ConductorGhost"/> comes out of it.
 	/// Harmless (neither hostile nor friendly). Opened where a lantern bolt struck a block (1.5 s), round the player
 	/// trapped in the loop and out of the ground during the whistle.
 	/// <para><c>ai[1]</c> = 1 for a furious (out of town) ghost.</para>
 	/// </summary>
 	public class GhostRift : CogpunkProjectile
 	{
+		/// <summary>The small sprite, for when there is no shader.</summary>
+		public const int Cell = 32, Frames = 4;
+		public const float Size = 27f, Flat = 1.7f;
+
 		private bool started;
 		private int length;
 
 		public override void SetStaticDefaults() {
-			Main.projFrames[Type] = R.RiftFrames;
+			Main.projFrames[Type] = Frames;
 		}
 
 		public override void SetDefaults() {
@@ -52,15 +55,15 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 			}
 			Projectile.velocity = Vector2.Zero;
 			float t = 1f - Projectile.timeLeft / (float)Math.Max(1, length);
-			Projectile.frame = Math.Clamp((int)(t * R.RiftFrames), 0, R.RiftFrames - 1);
+			Projectile.frame = Math.Clamp((int)(t * Frames), 0, Frames - 1);
 			if (Main.dedServ) {
 				return;
 			}
+			GhostFire.MarkTrain();
 			Lighting.AddLight(Projectile.Center, 0.1f + 0.2f * t, 0.35f + 0.4f * t, 0.3f + 0.3f * t);
-			if (Main.rand.NextFloat() < 0.2f + 0.5f * t && CogpunkClientConfig.RollEffect()
-				&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(10f, 4f), 20, 8, DustID.CursedTorch, out Dust d)) {
-				d.noGravity = true;
-				d.velocity = new Vector2(Main.rand.NextFloat(-0.3f, 0.3f), -Main.rand.NextFloat(0.8f, 2.2f));
+			if (Main.rand.NextFloat() < 0.12f + 0.4f * t) {
+				GhostFire.Wisp(GhostFire.Plane.Train, Projectile.Center + new Vector2(Main.rand.NextFloat(-18f, 18f) * t, 2f), new Vector2(Main.rand.NextFloat(-0.3f, 0.3f), -Main.rand.NextFloat(0.6f, 1.6f)),
+					Main.rand.Next(18, 30));
 			}
 			if (Projectile.timeLeft == 12) {
 				SoundEngine.PlaySound(SoundID.NPCHit36 with { Pitch = -0.4f, Volume = 0.5f, MaxInstances = 3 }, Projectile.Center);   // a moan
@@ -77,15 +80,25 @@ namespace Cogpunk.Content.Bosses.CursedConductor.Projectiles
 			}
 		}
 
+		/// <summary>How far open: quickly to two thirds, then slowly, a last gulp as the ghost comes.</summary>
+		public float Open {
+			get {
+				float t = 1f - Projectile.timeLeft / (float)Math.Max(1, length);
+				return MathHelper.Clamp(0.72f * (1f - (1f - t) * (1f - t)) + 0.28f * MathF.Pow(t, 6f), 0f, 1f);
+			}
+		}
+
 		public override bool PreDraw(ref Color lightColor) {
+			if (GhostGates.DrawRifts(Main.spriteBatch)) {
+				return false;                                      // all of them, with the first
+			}
 			Texture2D texture = TextureAssets.Projectile[Type].Value;
-			int cell = R.RiftCell;
-			Rectangle source = new(0, Math.Clamp(Projectile.frame, 0, R.RiftFrames - 1) * (cell + 2), cell, cell);
+			Rectangle source = new(0, Math.Clamp(Projectile.frame, 0, Frames - 1) * (Cell + 2), Cell, Cell);
 			if (source.Bottom > texture.Height) {
 				return false;
 			}
 			float pulse = 0.75f + 0.25f * MathF.Sin(Main.GlobalTimeWrappedHourly * 9f);
-			Vector2 at = (Projectile.Center - Main.screenPosition - new Vector2(cell * 0.5f)).Floor();
+			Vector2 at = (Projectile.Center - Main.screenPosition - new Vector2(Cell * 0.5f)).Floor();
 			Main.EntitySpriteDraw(texture, at, source, Color.White * pulse, 0f, Vector2.Zero, 1f, SpriteEffects.None);
 			return false;
 		}
