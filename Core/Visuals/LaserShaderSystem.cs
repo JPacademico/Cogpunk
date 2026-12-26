@@ -120,15 +120,8 @@ namespace Cogpunk.Core.Visuals
 		}
 
 		/// <summary>Queues a coloured laser beam for the single batched additive shader pass after <c>DrawProjectiles</c>.</summary>
-		public static void QueueBeam(Vector2 start, Vector2 end, Color beamColor, float auraWidth, float strength = 1f)
-			=> Queue(start, end, beamColor, auraWidth, strength, false, false);
-
-		/// <summary>Queues a prismatic rainbow beam (Fungimancer's <c>RainbowLaser</c>) for the batched shader pass.</summary>
-		public static void QueueRainbowBeam(Vector2 start, Vector2 end, float auraWidth, float strength, bool telegraph)
-			=> Queue(start, end, default, auraWidth, strength, true, telegraph);
-
-		private static void Queue(Vector2 start, Vector2 end, Color color, float width, float strength, bool rainbow, bool telegraph) {
-			if (!collecting || queuedCount >= MaxQueuedBeams || strength <= 0.01f || width <= 1f) {
+		public static void QueueBeam(Vector2 start, Vector2 end, Color beamColor, float auraWidth, float strength = 1f) {
+			if (!collecting || queuedCount >= MaxQueuedBeams || strength <= 0.01f || auraWidth <= 1f) {
 				return;
 			}
 			CogpunkClientConfig config = CogpunkClientConfig.Instance;
@@ -143,9 +136,8 @@ namespace Cogpunk.Core.Visuals
 			queue[queuedCount++] = new BeamEntry {
 				Start = start,
 				End = end,
-				AuraWidth = width,
-				EncodedTint = rainbow ? new Color(intensity, telegraph ? (byte)255 : (byte)0, (byte)0, (byte)0)
-					: new Color(color.R, color.G, color.B, intensity),
+				AuraWidth = auraWidth,
+				EncodedTint = new Color(beamColor.R, beamColor.G, beamColor.B, intensity),
 			};
 		}
 

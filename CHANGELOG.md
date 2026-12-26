@@ -4,6 +4,28 @@ Every update batch raises `version` in `build.txt` and adds an entry here, newes
 fixes and tweaks only the patch (user, 2026-11-26: "every following update batch and implementation should increase the
 version of our mod so we keep traceability for updates"). Balance rows: `docs/balance/*.csv`; proofs: `docs/media/`.
 
+## 0.82.0 (2026-12-26)
+
+- **The Fungimancer's magic, drawn anew** (user: "now improve fungimancer lasers mushroons and explosion visuals"):
+  - **The laser** is light from a prism. Its warning is a thin line and eight coloured strands that close in on it; where they meet it burns, white at its heart, the whole spectrum across it, and then the strands part again.
+  - **The prism's volleys**: the warning is as wide as the beam will be. It fills from its middle to its edges and arrows run the way the light will come, so you see the safe lanes from the start. The beams race with threads of light round a white heart.
+  - **What he rains** is a glowing cap that opens and closes like a jellyfish as it sinks, its gills full of the spores it carries. **What circles him** are red toadstools that spin; in their last second the toad inside opens its eyes, and then the cap bursts.
+  - **The rainbow mushroom** grows in spurts, its colours running down over it faster and faster, rays of light turning behind it, and cracks before it goes.
+  - **The missile** has a shark's mouth on its nose and spores burning out of its stalk. Before it goes off by itself a circle fills up as far as it will hit.
+  - **His explosions are toadstools**: a flash, a ring to the very edge of what it hits, and a cloud on a stem with a spotted cap that rolls over its lit gills. The rainbow mushroom's stands more than a third of the screen tall, with every colour in it. It is drawn behind everybody, so you still see the fight.
+  - My calls, so they don't look out of place beside the rest: his rainbow spores and the bubble he burps (there is a toad in it), and the cloud he teleports and dies in.
+- **The spore mist** of toadstools and falling mushrooms is a gas now (user: "Also rework/improve the spore mist effect from toadstools and falling mushrooms to better match our current quality"): puffs that swim round each other, lit, spores drifting in them. It hurts at the same moments
+  and as far as before; the thin haze round it doesn't.
+- **His mushrooms are never elites** (user: "fix a issue were his mushroons could spawn as elites"): every hostile creature rolls for a rank as it appears, and they are creatures so that you can shoot them. About one in thirty was an elite, the rainbow one as well (up to 75% more life
+  in the race against its five seconds). Now none is, nor the toadstools that hatch from his caps (my call). Wild toadstools still can be. Other mods can mark their own with the set `Cogpunk/NeverElite`.
+- Damage, timing and reach of his attacks are as they were: compared tick by tick with 0.81.1. The hitboxes of what he rains (30 x 28, was 20 x 20) and of what circles him (34 x 34, was 28 x 28) follow the bigger drawings, so they are a little easier to hit, and to run into.
+- **The Salamancer's wreaths can be seen** (found in the log of a real play session, not asked for): the lights she throws out in wreaths when she shouts had no picture of their own, so since 0.77.0 the game drew a sliver of the placeholder, 3 px high. They are
+  the same lights as in the rest of her shout now, as `docs/media/2026-12-25_boss-salamancer-shout.gif` always showed them. What they do is unchanged.
+- Two new checks for faults that make no noise: `tools/check_textures.py` (everything has its picture) and `tools/check_effects.py` (every shader is what its source compiles to). The second found that the light in his new laser would have slid along it as
+  you ran; it was built again.
+- Tested on a dedicated server without clients: 60,000 of his mushrooms, a whole fight in a real glowing mushroom cave, and every earlier suite again. No error. Not played in game: the drawing in motion, the sounds and a real session of two players are not tested.
+- Proofs: `docs/media/2026-12-26_boss-fungimancer-*` (`tools/sim/update_0_82_0_sim.py`: his attacks as the mod's own code played them in that cave, drawn with its own shaders; `-before-after.gif` has the old look beside it).
+
 ## 0.81.1 (2026-12-26)
 
 - **The Cursed Conductor's face is in front of his shoulders** (user: "on some of his animations his shoulder layer in getting in front of his face but the face should be in front of the shoulder in perspective so it does not causes visual disruption"):

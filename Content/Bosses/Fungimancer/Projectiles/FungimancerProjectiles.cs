@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cogpunk.Content.Bosses.Fungimancer.Polymorph;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Configs;
@@ -8,6 +9,7 @@ using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -35,15 +37,14 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// </summary>
 	public class RainbowSpore : CogpunkProjectile
 	{
-		public const int Life = 420, Frames = 6, ConfusionTicks = 120;
+		public const int Life = 420, ConfusionTicks = 120;
 		public const float Speed = 13f;
 
 		private int Age => Life - Projectile.timeLeft;
 		private bool Fired => Age >= Projectile.ai[0];
 
 		public override void SetStaticDefaults() {
-			Main.projFrames[Type] = Frames;
-			ProjectileID.Sets.TrailCacheLength[Type] = 6;
+			ProjectileID.Sets.TrailCacheLength[Type] = 9;
 			ProjectileID.Sets.TrailingMode[Type] = 0;
 		}
 
@@ -81,14 +82,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			if (Fired) {
 				Projectile.tileCollide = true;
 			}
-			Projectile.frame = (int)(Main.GameUpdateCount / 4 + (uint)Projectile.whoAmI) % Frames;
 			if (!Main.dedServ) {
-				Color c = Spectrum.At((int)(Main.GameUpdateCount / 4) + Projectile.whoAmI);
+				Color c = Spectrum.At(Age / 5 + Projectile.whoAmI);
 				Lighting.AddLight(Projectile.Center, c.ToVector3() * 0.4f);
-				if (Main.rand.NextBool(Fired ? 2 : 6) && CogpunkClientConfig.RollEffect()
-					&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(3f), 6, 6, DustID.RainbowMk2, out Dust d, 0f, 0f, 0, c, 0.8f)) {
-					d.noGravity = true;
-					d.velocity = -Projectile.velocity * 0.15f;
+				if (Main.rand.NextBool(Fired ? 2 : 7)) {
+					SporeArt.Spore(Projectile.Center + Main.rand.NextVector2Circular(6f, 6f), -Projectile.velocity * 0.12f + Main.rand.NextVector2Circular(0.6f, 0.6f), Main.rand.Next(18, 34), c);
 				}
 			}
 		}
@@ -100,18 +98,19 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
+			SporeArt.DrawAll(Main.spriteBatch);
 			Texture2D tex = TextureAssets.Projectile[Type].Value;
-			int fh = tex.Height / Frames;
-			Rectangle src = new(0, Projectile.frame * fh, tex.Width, fh - 2);
-			Vector2 origin = new(tex.Width * 0.5f, (fh - 2) * 0.5f);
+			int cell = MushroomArtData.SporeCell, hue = Age / 5 + Projectile.whoAmI;
 			if (Fired) {
-				for (int k = Projectile.oldPos.Length - 1; k > 0; k--) {   // a fading trail of itself (alpha-0: added light)
-					Vector2 at = Projectile.oldPos[k] + Projectile.Size * 0.5f - Main.screenPosition;
-					Color c = Spectrum.At(k + (int)(Main.GameUpdateCount / 4)) * (0.5f * (1f - k / (float)Projectile.oldPos.Length));
-					Main.EntitySpriteDraw(tex, at.Floor(), src, c with { A = 0 }, 0f, origin, 1f, SpriteEffects.None);
+				for (int k = Projectile.oldPos.Length - 1; k > 0; k--) {   // light left on its way, a colour a step
+					float t = 1f - k / (float)Projectile.oldPos.Length;
+					SporeArt.Glow(Main.spriteBatch, Projectile.oldPos[k] + Projectile.Size * 0.5f, 10f + 22f * t, Spectrum.At(hue + k), 0.55f * t);
 				}
 			}
-			Main.EntitySpriteDraw(tex, (Projectile.Center - Main.screenPosition).Floor(), src, Color.White, 0f, origin, 1f, SpriteEffects.None);
+			SporeArt.Glow(Main.spriteBatch, Projectile.Center, 46f + 4f * MathF.Sin(Age * 0.2f), Spectrum.At(hue), Fired ? 0.55f : 0.30f);
+			Rectangle src = new((Age / 3 + Projectile.whoAmI * 5) % MushroomArtData.SporeTurns * (cell + 2), 0, cell, cell);
+			Vector2 at = Projectile.Center - Main.screenPosition - new Vector2(cell * 0.5f);
+			Main.EntitySpriteDraw(tex, new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f), src, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None);
 			return false;
 		}
 	}
@@ -119,7 +118,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// <summary>
 	/// The mushroom missile: it hangs at the hand turning to follow its target (<c>ai[1]</c>: the telegraph of where
 	/// it will go) until its age reaches <c>ai[0]</c>, then shoots at <see cref="Speed"/> and bounces off blocks <see
-	/// cref="MaxBounces"/> times (<c>ai[2]</c> counts them). Drawn from 16 pre-rendered headings.
+	/// cref="MaxBounces"/> times (<c>ai[2]</c> counts them). 0.82.0: a toadstool with a shark's mouth on its nose, 25 headings, mirrored.
 	/// <para><b>It explodes</b> (0.16.0, user: "the pink missile mushroom attack should explode (dont break blocks) in a
 	/// huge area (dynamite size) once it expires or hits a player"): its touch no longer hurts by itself; the moment it
 	/// meets a player (judged by the server from its own copy, <see cref="HitSlack"/> px of slack: a hostile hit is only
@@ -129,13 +128,16 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// </summary>
 	public class MushroomMissile : CogpunkProjectile, ICutDetonation
 	{
-		public const int Life = 360, MaxBounces = 3, Headings = 16, Cell = 32, Stride = 34;
+		public const int Life = 360, MaxBounces = 3;
 		public const float Speed = 12f;
 		public const int FuseTicks = 36;                                  // the expiry's telegraph (T8 bosses: at least 20)
 		public const float HitSlack = 6f;
 
 		private int Age => Life - Projectile.timeLeft;
 		private bool Fired => Age >= Projectile.ai[0];
+
+		/// <summary>How far its fuse has burnt (0: not lit .. 1: it goes off).</summary>
+		public float Fuse => Fired && Projectile.timeLeft <= FuseTicks ? 1f - Projectile.timeLeft / (float)FuseTicks + 0.001f : 0f;
 
 		public override void SetDefaults() {
 			Projectile.width = 20;
@@ -164,10 +166,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 				if (t != null) {
 					Projectile.localAI[1] = (t.Center - Projectile.Center).ToRotation();   // where it points while it waits
 				}
-				if (!Main.dedServ && Main.rand.NextBool(3) && CogpunkClientConfig.RollEffect()
-					&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(8f), 16, 16, DustID.PurpleTorch, out Dust d)) {
-					d.noGravity = true;
-					d.velocity = Main.rand.NextVector2Circular(1.2f, 1.2f);
+				if (!Main.dedServ && Main.rand.NextBool(4)) {                 // its stalk splutters
+					Vector2 way = Projectile.localAI[1].ToRotationVector2();
+					SporeArt.Spore(Projectile.Center - way * 20f, -way * Main.rand.NextFloat(0.4f, 1.6f) + Main.rand.NextVector2Circular(0.5f, 0.5f), Main.rand.Next(16, 30), SporeArt.Orchid);
 				}
 				return;
 			}
@@ -201,10 +202,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			if (Projectile.timeLeft == FuseTicks) {
 				SoundEngine.PlaySound(SoundID.Item13 with { Pitch = 0.4f, Volume = 0.7f }, Projectile.Center);   // the fuse's hiss
 			}
-			if (CogpunkClientConfig.RollEffect()
-				&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(4f), 8, 8, fuse ? DustID.PinkTorch : DustID.PurpleTorch, out Dust trail)) {
-				trail.noGravity = true;
-				trail.velocity = fuse ? Main.rand.NextVector2Circular(2.5f, 2.5f) : -Projectile.velocity * 0.2f;
+			Vector2 heading = Projectile.localAI[1].ToRotationVector2();
+			Lighting.AddLight(Projectile.Center - heading * 18f, 0.55f, 0.22f, 0.55f);
+			for (int k = 0; k < 2; k++) {
+				SporeArt.Spore(Projectile.Center - heading * 24f + Main.rand.NextVector2Circular(4f, 4f), Main.rand.NextVector2Circular(fuse ? 2.6f : 0.9f, fuse ? 2.6f : 0.9f) - heading * 0.8f,
+					Main.rand.Next(20, 44), k == 0 ? SporeArt.Pink : SporeArt.Orchid);
 			}
 		}
 
@@ -265,47 +267,50 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 				Projectile.damage, 0f, out _);
 		}
 
-		public override bool PreDraw(ref Color lightColor) {
-			Texture2D tex = TextureAssets.Projectile[Type].Value;
-			float angle = Projectile.localAI[1];
-			int heading = (int)MathF.Round(angle / MathHelper.TwoPi * Headings);
-			heading = ((heading % Headings) + Headings) % Headings;
-			Rectangle src = new(heading * Stride, 0, Cell, Cell);
-			Vector2 at = Projectile.Center - Main.screenPosition - new Vector2(Cell * 0.5f);
-			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);
-			Main.EntitySpriteDraw(tex, at, src, Color.Lerp(lightColor, Color.White, 0.6f), 0f, Vector2.Zero, 1f, SpriteEffects.None);
-			int left = Projectile.timeLeft;
-			if (Fired && left <= FuseTicks) {
-				int beat = left > FuseTicks / 2 ? 6 : 3;                // it flashes faster as the fuse runs out
-				if (left / beat % 2 == 0) {
-					Main.EntitySpriteDraw(tex, at, src, new Color(255, 236, 246, 0), 0f, Vector2.Zero, 1f, SpriteEffects.None);
-				}
-				DrawReach(Projectile.Center, MushroomBlast.Radius, 1f - left / (float)FuseTicks);
-			}
-			return false;
+		private static Asset<Texture2D> glow;
+
+		public override void SetStaticDefaults() {
+			glow = DepthLayers.RequestOptional(Texture + "_Glow");
 		}
 
-		/// <summary>The blast's reach: a dashed ring of 2 px squares on the 2 px grid in the hostile ember colours (D3: hostile
-		/// effects use Ember and Steam), its dashes running round as it brightens. Clients only; about 130 squares.</summary>
-		public static void DrawReach(Vector2 center, float radius, float progress) {
-			Texture2D px = TextureAssets.MagicPixel.Value;
-			Vector2 c = center - Main.screenPosition;
-			float strength = 0.35f + 0.65f * progress;
-			if (CogpunkClientConfig.Instance?.ReduceFlashing == true) {
-				strength *= 0.6f;
+		public override void Unload() {
+			glow = null;
+		}
+
+		public override bool PreDraw(ref Color lightColor) {
+			SporeArt.DrawAll(Main.spriteBatch);                               // its danger circle with everything else of his
+			Texture2D tex = TextureAssets.Projectile[Type].Value;
+			// it faces right, straight up to straight down; mirrored, so its face is never on its head
+			Vector2 way = Projectile.localAI[1].ToRotationVector2();
+			bool flip = way.X < 0f;
+			float down = MathF.Asin(MathHelper.Clamp(way.Y, -1f, 1f));
+			int heading = Math.Clamp((int)MathF.Round((down / MathHelper.Pi + 0.5f) * (MushroomArtData.MissileHeadings - 1)), 0, MushroomArtData.MissileHeadings - 1);
+			int row = Fired ? 1 + Age / 3 % MushroomArtData.MissileFlames : 0, cell = MushroomArtData.MissileCell;
+			Rectangle src = new(heading * (cell + 2), row * (cell + 2), cell, cell);
+			if (src.Right > tex.Width || src.Bottom > tex.Height) {
+				return false;
 			}
-			Color hot = new Color(255, 132, 64, 0) * strength, dim = new Color(206, 74, 56, 0) * (strength * 0.7f);
-			int count = (int)(MathHelper.TwoPi * radius / 6f);
-			float turn = Main.GlobalTimeWrappedHourly * 1.6f;
-			for (int i = 0; i < count; i++) {
-				if (i % 4 == 3) {
-					continue;                                             // the gaps between the dashes
+			Vector2 at = Projectile.Center - Main.screenPosition - new Vector2(cell * 0.5f);
+			if (!Fired) {
+				at.Y += MathF.Sin(Age * 0.16f) * 2f;                         // it bobs in his hand
+			}
+			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);
+			SpriteEffects side = flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+			if (Fired) {
+				SporeArt.Glow(Main.spriteBatch, Projectile.Center - way * 26f, 54f, SporeArt.Orchid, 0.55f);
+			}
+			Main.EntitySpriteDraw(tex, at, src, Color.Lerp(lightColor, Color.White, 0.6f), 0f, Vector2.Zero, 1f, side);
+			if (glow?.IsLoaded == true) {
+				Main.EntitySpriteDraw(glow.Value, at, src, Color.White, 0f, Vector2.Zero, 1f, side);
+			}
+			int left = Projectile.timeLeft;
+			if (Fired && left <= FuseTicks) {
+				int beat = left > FuseTicks / 2 ? 6 : 3;                    // it flashes faster as the fuse runs out
+				if (left / beat % 2 == 0) {
+					Main.EntitySpriteDraw(tex, at, src, new Color(255, 236, 246, 0), 0f, Vector2.Zero, 1f, side);
 				}
-				float a = i * MathHelper.TwoPi / count + turn;
-				Vector2 p = c + new Vector2(MathF.Cos(a), MathF.Sin(a)) * radius;
-				int x = (int)p.X & ~1, y = (int)p.Y & ~1;
-				Main.spriteBatch.Draw(px, new Rectangle(x, y, 2, 2), i % 4 == 0 ? hot : dim);
 			}
+			return false;
 		}
 	}
 
@@ -313,18 +318,20 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// The mushroom missile's explosion (0.16.0): vanilla Dynamite's reach, 250 x 250 px (decompiled
 	/// <c>Projectile.PrepareBombToBlow</c>: <c>Resize(250, 250)</c> for type 29), as a circle of <see cref="Radius"/> that
 	/// hurts for its first <see cref="HurtTicks"/> ticks and breaks no block (it never touches a tile: hostile projectiles
-	/// only explode tiles through vanilla's bomb code, which this isn't). A violet spore burst
-	/// (<c>MushroomBlast.png</c>, <see cref="Frames"/> frames of <see cref="FrameTicks"/> ticks, 2 columns), the bang,
-	/// a shake for whoever is near and a flash of light. Spawned by the server with the missile's damage.
+	/// only explode tiles through vanilla's bomb code, which this isn't). 0.82.0: it goes up as a toadstool (<see cref="SporeArt"/>, <c>SporeBlast.fxc</c>):
+	/// a flash, a ring that runs out to the edge of what it hits, a cloud with a spotted cap that rolls over its gills and
+	/// comes apart (harmless; without the shader the violet burst it was, <see cref="Frames"/> frames of <see cref="FrameTicks"/> ticks).
+	/// The bang, a shake for whoever is near, light. Spawned by the server with the missile's damage.
 	/// </summary>
 	public class MushroomBlast : CogpunkProjectile, IBlastProjectile
 	{
 		public const float Radius = 125f;
-		public const int Frames = 6, FrameTicks = 3, Life = Frames * FrameTicks + 2, HurtTicks = 5;
+		public const int Life = 54, HurtTicks = 5;
+		public const int Frames = 6, FrameTicks = 3, OldLife = Frames * FrameTicks + 2;     // without the shader
 		public const int Cell = 256, Columns = 2;                       // game px; 2 px right of and under each frame
 		public const float ShakeRange = 1200f;
 
-		private int Age => Life - Projectile.timeLeft;
+		public int Age => Life - Projectile.timeLeft;
 
 		public override void SetDefaults() {
 			Projectile.width = (int)(Radius * 2f);
@@ -346,9 +353,14 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			if (Main.dedServ) {
 				return;
 			}
-			float glow = 1f - Age / (float)Life;
-			Lighting.AddLight(Projectile.Center, 1.1f * glow, 0.45f * glow, 1.0f * glow);
+			float glow = MathF.Exp(-Age / 9f);
+			Lighting.AddLight(Projectile.Center, 1.3f * glow, 0.60f * glow, 1.25f * glow);
+			Lighting.AddLight(Projectile.Center - new Vector2(0f, 0.8f * Radius * (1f - glow)), 0.75f * glow, 0.30f * glow, 0.75f * glow);
 			if (Projectile.localAI[0] != 0f) {
+				if (Age < 30 && Age % 2 == 0) {                               // spores rain out of its cap
+					Vector2 cap = Projectile.Center + new Vector2(Main.rand.NextFloat(-0.7f, 0.7f) * Radius, -Radius * (0.05f + 0.9f * (1f - MathF.Exp(-Age / 14f))));
+					SporeArt.Spore(cap, new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), Main.rand.NextFloat(0.4f, 1.6f)), Main.rand.Next(36, 70), Main.rand.NextBool(3) ? SporeArt.Cyan : SporeArt.Pink);
+				}
 				return;
 			}
 			Projectile.localAI[0] = 1f;
@@ -360,15 +372,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 				Main.instance.CameraModifiers.Add(new Terraria.Graphics.CameraModifiers.PunchCameraModifier(Projectile.Center, Vector2.UnitY, 6f, 6f, 18,
 					1000f, "Cogpunk:MushroomBlast"));
 			}
-			for (int i = 0; i < 48; i++) {
-				if (i > 16 && !CogpunkClientConfig.RollEffect()) {
-					continue;
-				}
-				int dust = i % 3 == 0 ? DustID.PinkTorch : i % 3 == 1 ? DustID.PurpleTorch : DustID.GlowingMushroom;
-				if (SafeSpawn.TryNewDust(Projectile.Center - new Vector2(20f), 40, 40, dust, out Dust d, 0f, 0f, 0, default, 1.5f)) {
-					d.noGravity = true;
-					d.velocity = Main.rand.NextVector2CircularEdge(1f, 1f) * Main.rand.NextFloat(4f, 11f);
-				}
+			SporeArt.Burst(Projectile.Center, 26, 7f, 20f);
+			for (int k = 0; k < 14; k++) {
+				SporeArt.Spark(Projectile.Center, Main.rand.NextVector2CircularEdge(1f, 1f) * Main.rand.NextFloat(6f, 15f), Main.rand.Next(14, 26), SporeArt.Pink);
 			}
 		}
 
@@ -383,6 +389,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
+			SporeArt.DrawAll(Main.spriteBatch);
+			if (SporeArt.BlastsReady || Age >= OldLife) {
+				return false;
+			}
 			Texture2D tex = TextureAssets.Projectile[Type].Value;
 			int frame = Math.Clamp(Age / FrameTicks, 0, Frames - 1);
 			Rectangle src = new(frame % Columns * (Cell + 2), frame / Columns * (Cell + 2), Cell, Cell);
@@ -391,7 +401,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			}
 			Vector2 at = Projectile.Center - Main.screenPosition - new Vector2(Cell * 0.5f);
 			at = new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f);
-			float fade = Age >= Life - 4 ? (Life - Age) / 4f : 1f;
+			float fade = Age >= OldLife - 4 ? (OldLife - Age) / 4f : 1f;
 			Main.EntitySpriteDraw(tex, at, src, Color.White * fade, 0f, Vector2.Zero, 1f, SpriteEffects.None);
 			return false;
 		}
@@ -404,11 +414,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// </summary>
 	public class PolymorphBolt : CogpunkProjectile
 	{
-		public const int Life = 240, Frames = 4, PolymorphTicks = 150;
+		public const int Life = 240, PolymorphTicks = 150;
 		public const float StartSpeed = 3.5f, Accel = 0.18f, MaxSpeed = 13f, Turn = 0.028f;
 
 		public override void SetStaticDefaults() {
-			Main.projFrames[Type] = Frames;
 			ProjectileID.Sets.TrailCacheLength[Type] = 8;
 			ProjectileID.Sets.TrailingMode[Type] = 0;
 		}
@@ -436,13 +445,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			}
 			float speed = Math.Min(MaxSpeed, Math.Max(StartSpeed, Projectile.velocity.Length()) + Accel);
 			Projectile.velocity = dir * speed;
-			Projectile.frame = (int)(Main.GameUpdateCount / 5) % Frames;
 			if (!Main.dedServ) {
 				Lighting.AddLight(Projectile.Center, 0.5f, 0.15f, 0.45f);
-				if (Main.rand.NextBool(2) && CogpunkClientConfig.RollEffect()
-					&& SafeSpawn.TryNewDust(Projectile.Center - new Vector2(5f), 10, 10, DustID.PinkTorch, out Dust d)) {
-					d.noGravity = true;
-					d.velocity = -Projectile.velocity * 0.2f;
+				if (Main.rand.NextBool(3)) {
+					SporeArt.Spore(Projectile.Center + Main.rand.NextVector2Circular(9f, 9f), -Projectile.velocity * 0.15f, Main.rand.Next(18, 36), Main.rand.NextBool(3) ? new Color(140, 228, 88) : SporeArt.Pink);
 				}
 			}
 		}
@@ -452,35 +458,37 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
+			SporeArt.DrawAll(Main.spriteBatch);
 			Texture2D tex = TextureAssets.Projectile[Type].Value;
-			int fh = tex.Height / Frames;
-			Rectangle src = new(0, Projectile.frame * fh, tex.Width, fh - 2);
-			Vector2 origin = new(tex.Width * 0.5f, (fh - 2) * 0.5f);
 			for (int k = Projectile.oldPos.Length - 1; k > 0; k--) {
-				Vector2 at = Projectile.oldPos[k] + Projectile.Size * 0.5f - Main.screenPosition;
-				Main.EntitySpriteDraw(tex, at.Floor(), src, new Color(255, 120, 230, 0) * (0.45f * (1f - k / (float)Projectile.oldPos.Length)),
-					0f, origin, 1f, SpriteEffects.None);
+				float t = 1f - k / (float)Projectile.oldPos.Length;
+				SporeArt.Glow(Main.spriteBatch, Projectile.oldPos[k] + Projectile.Size * 0.5f, 12f + 26f * t, SporeArt.Orchid, 0.42f * t);
 			}
-			Main.EntitySpriteDraw(tex, (Projectile.Center - Main.screenPosition).Floor(), src, Color.White, 0f, origin, 1f, SpriteEffects.None);
+			int age = Life - Projectile.timeLeft, cell = MushroomArtData.BubbleCell;
+			SporeArt.Glow(Main.spriteBatch, Projectile.Center, 60f, SporeArt.Orchid, 0.35f);
+			Rectangle src = new(age / 4 % MushroomArtData.Bubbles * (cell + 2), 0, cell, cell);
+			Vector2 at = Projectile.Center - Main.screenPosition - new Vector2(cell * 0.5f);
+			Main.EntitySpriteDraw(tex, new Vector2(MathF.Round(at.X / 2f) * 2f, MathF.Round(at.Y / 2f) * 2f), src, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None);
 			return false;
 		}
 	}
 
 	/// <summary>
-	/// The rainbow laser: a line through the spot its target stood on when it was cast (the projectile's position),
-	/// at the angle in <c>ai[0]</c> (diagonal), across the screen. For <see cref="Telegraph"/> ticks it is a thin
-	/// dotted rainbow line growing brighter (harmless; step off it), then a beam for <see cref="BeamTicks"/> that
-	/// hurts whoever is on it (vanilla's line test, <c>Collision.CheckAABBvLineCollision</c>, <see cref="Width"/>
-	/// wide).
+	/// The rainbow laser: a line through the spot its target stood on when it was cast (the projectile's position), at the angle in <c>ai[0]</c> (diagonal), across the
+	/// screen. For <see cref="Telegraph"/> ticks it only shows where it will burn (harmless; step off it): since 0.82.0 a thin line, and eight strands of the spectrum that
+	/// close in on it. Where they meet it burns for <see cref="BeamTicks"/> and hurts whoever is on it (vanilla's line test, <c>Collision.CheckAABBvLineCollision</c>, <see
+	/// cref="Width"/> wide); then the strands part again and go out (<see cref="Fade"/> ticks, harmless). Drawn by <see cref="SporeArt"/> (<c>PrismBeams.fxc</c>).
 	/// </summary>
 	public class RainbowLaser : CogpunkProjectile
 	{
-		public const int Telegraph = 36, BeamTicks = 12, Life = Telegraph + BeamTicks;
+		public const int Telegraph = 36, BeamTicks = 12, Fade = 14, Life = Telegraph + BeamTicks + Fade;
 		public const float HalfLength = 1500f, Width = 14f;
 
 		public override string Texture => "Cogpunk/Content/Bosses/Fungimancer/Projectiles/RainbowSpore";
 
-		private int Age => Life - Projectile.timeLeft;
+		public int Age => Life - Projectile.timeLeft;
+
+		private bool Burning => Age >= Telegraph && Age < Telegraph + BeamTicks;
 
 		public override void SetStaticDefaults() {
 			ProjectileID.Sets.DrawScreenCheckFluff[Type] = (int)HalfLength + 64;
@@ -499,10 +507,21 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			CooldownSlot = ImmunityCooldownID.Bosses;
 		}
 
-		private void Ends(out Vector2 a, out Vector2 b) {
+		public void Ends(out Vector2 a, out Vector2 b) {
 			Vector2 dir = Projectile.ai[0].ToRotationVector2();
 			a = Projectile.Center - dir * HalfLength;
 			b = Projectile.Center + dir * HalfLength;
+		}
+
+		/// <summary>How it looks now: how near its strands are (0 .. 1), how open the beam is (over 1 as it bursts open), how far it has gone out.</summary>
+		public void Look(out float close, out float open, out float gone) {
+			int age = Age, burning = age - Telegraph, after = burning - BeamTicks;
+			close = MathHelper.Clamp(age / (float)Telegraph, 0f, 1f);
+			open = burning < 0 || after >= 0 ? 0f : 1f + 0.55f * Math.Max(0f, 1f - burning / 4f);
+			if (after is >= -3 and < 0) {
+				open *= 0.7f;                                            // it narrows before it goes
+			}
+			gone = after < 0 ? 0f : MathHelper.Clamp((after + 1f) / Fade, 0.01f, 1f);
 		}
 
 		public override void AI() {
@@ -518,13 +537,22 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			}
 			if (Age >= Telegraph) {
 				Vector2 dir = Projectile.ai[0].ToRotationVector2();
-				float fade = 1f - (Age - Telegraph) / (float)BeamTicks * 0.6f;
-				LaserShaderSystem.AddBeamLight(Projectile.Center - dir * HalfLength, dir, HalfLength * 2f, new Vector3(0.42f, 0.23f, 0.48f) * fade);
+				float fade = Burning ? 1f : 1f - (Age - Telegraph - BeamTicks) / (float)Fade;
+				LaserShaderSystem.AddBeamLight(Projectile.Center - dir * HalfLength, dir, HalfLength * 2f, new Vector3(0.62f, 0.44f, 0.66f) * fade);
+				if (Age == Telegraph || Age == Telegraph + BeamTicks - 2) {     // what it burns out of the air, along the part of it on the screen
+					Ends(out Vector2 a, out Vector2 b);
+					if (LaserShaderSystem.ClipSegmentToView(a, b, 0f, out Vector2 first, out Vector2 last)) {
+						int count = Math.Min(34, (int)(Vector2.Distance(first, last) / 34f));
+						for (int k = 0; k < count; k++) {
+							SporeArt.Spore(Vector2.Lerp(first, last, Main.rand.NextFloat()), dir * Main.rand.NextFloat(-1.2f, 1.2f) + Main.rand.NextVector2Circular(1.3f, 1.3f), Main.rand.Next(18, 46), Spectrum.At(k));
+						}
+					}
+				}
 			}
 		}
 
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {
-			if (Age < Telegraph) {
+			if (!Burning) {
 				return false;
 			}
 			Ends(out Vector2 a, out Vector2 b);
@@ -533,15 +561,22 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
+			SporeArt.DrawAll(Main.spriteBatch);
+			if (!SporeArt.LasersReady && Age < Telegraph + BeamTicks) {
+				DrawPlain();
+			}
+			return false;
+		}
+
+		/// <summary>Without the shader: the dotted line and the bars of colour it was until 0.82.0.</summary>
+		private void DrawPlain() {
 			Ends(out Vector2 a, out Vector2 b);
 			if (!LaserShaderSystem.ClipSegmentToView(a, b, 32f, out Vector2 first, out Vector2 last)) {
-				return false;
+				return;
 			}
 			Vector2 dir = (b - a).SafeNormalize(Vector2.UnitX);
 			bool beam = Age >= Telegraph;
 			float strength = beam ? 1f - (Age - Telegraph) / (float)BeamTicks * 0.6f : 0.25f + 0.55f * Age / Telegraph;
-			LaserShaderSystem.QueueRainbowBeam(a, b, beam ? 36f : 12f, strength, !beam);
-
 			Texture2D pixel = TextureAssets.MagicPixel.Value;
 			Rectangle source = new(0, 0, 1, 1);
 			Vector2 origin = new(0f, 0.5f);
@@ -565,7 +600,6 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 				Main.EntitySpriteDraw(pixel, first - Main.screenPosition, source, new Color(255, 255, 255, 0) * strength, rotation, origin,
 					new Vector2(end - start, 2f), SpriteEffects.None);
 			}
-			return false;
 		}
 	}
 
@@ -574,13 +608,21 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// <see cref="HalfHeight"/>, vanilla's 1920 x 1200 largest view and a little more), Shell-Shocked for <see
 	/// cref="StunTicks"/>. Each client near it sees the white flash (<see cref="ScreenFlash"/>) and hears the
 	/// ringing over muffled sound (<see cref="SoundMuffle"/>).
+	/// <para>0.82.0: as the white fades a toadstool of a cloud stands there, all the rainbow rolling over its cap, and a ring of it runs out over
+	/// the screen (<see cref="SporeArt.DrawNova"/>). By then it hurts nobody (<see cref="HurtTicks"/>), and it is drawn behind everybody, so the fight
+	/// stays in sight.</para>
 	/// </summary>
 	public class ChannelBlast : CogpunkProjectile, IBlastProjectile
 	{
-		public const int Life = 8, StunTicks = 90;
+		public const int HurtTicks = 8, Life = 86, StunTicks = 90;
+		public const float CloudSize = 250f;
 		public const float HalfWidth = 1000f, HalfHeight = 640f;
 
 		public override string Texture => "Cogpunk/Content/Bosses/Fungimancer/Projectiles/RainbowSpore";
+
+		public override void SetStaticDefaults() {
+			ProjectileID.Sets.DrawScreenCheckFluff[Type] = SporeArt.NovaWide / 2;     // seen while its middle is off the screen
+		}
 
 		public override void SetDefaults() {
 			Projectile.width = 16;
@@ -592,11 +634,27 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			Projectile.ignoreWater = true;
 			Projectile.timeLeft = Life;
 			Projectile.aiStyle = -1;
+			Projectile.hide = true;                                      // drawn behind everybody (DrawBehind)
 			CooldownSlot = ImmunityCooldownID.Bosses;
 		}
 
+		private int Age => Life - Projectile.timeLeft;
+
+		public override bool CanHitPlayer(Player target) => Age < HurtTicks;
+
 		public override void AI() {
 			Projectile.velocity = Vector2.Zero;
+			if (!Main.dedServ) {
+				int age = Age;
+				float glow = MathF.Exp(-age / 26f);
+				Vector3 hue = Vector3.Lerp(Vector3.One, Spectrum.At(age / 9).ToVector3(), MathHelper.Clamp(age / 14f, 0f, 0.7f));
+				Lighting.AddLight(Projectile.Center, hue * (1.6f * glow));
+				Lighting.AddLight(Projectile.Center - new Vector2(0f, CloudSize * 0.9f * (1f - MathF.Exp(-age / 23f))), hue * (1.3f * glow));
+				if (age > 4 && age < 60) {                                 // spores of every colour rain out of its cap
+					Vector2 cap = Projectile.Center + new Vector2(Main.rand.NextFloat(-0.75f, 0.75f) * CloudSize, -CloudSize * (0.1f + 0.9f * (1f - MathF.Exp(-age / 23f))));
+					SporeArt.Spore(cap, new Vector2(Main.rand.NextFloat(-1.2f, 1.2f), Main.rand.NextFloat(0.6f, 2.4f)), Main.rand.Next(50, 100), Spectrum.At(age));
+				}
+			}
 			if (Projectile.localAI[0] != 0f) {
 				return;
 			}
@@ -612,14 +670,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 				SoundMuffle.Muffle(120);
 				SoundEngine.PlaySound(SoundMuffle.Tinnitus);
 			}
-			for (int i = 0; i < 60; i++) {
-				if (i > 12 && !CogpunkClientConfig.RollEffect()) {
-					continue;
-				}
-				if (SafeSpawn.TryNewDust(Projectile.Center - new Vector2(16f), 32, 32, DustID.RainbowMk2, out Dust d, 0f, 0f, 0, Spectrum.At(i), 1.6f)) {
-					d.noGravity = true;
-					d.velocity = Main.rand.NextVector2CircularEdge(1f, 1f) * Main.rand.NextFloat(6f, 18f);
-				}
+			if (me != null && me.active && Near(me.Center) && CogpunkClientConfig.Instance?.ScreenShake != false) {
+				Main.instance.CameraModifiers.Add(new Terraria.Graphics.CameraModifiers.PunchCameraModifier(Projectile.Center, Vector2.UnitY, 11f, 7f, 34, 1600f, "Cogpunk:ChannelBlast"));
+			}
+			for (int k = 0; k < 60; k++) {
+				SporeArt.Spark(Projectile.Center, Main.rand.NextVector2CircularEdge(1f, 1f) * Main.rand.NextFloat(8f, 26f), Main.rand.Next(24, 50), Spectrum.At(k));
 			}
 		}
 
@@ -631,6 +686,13 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			target.AddBuff(ModContent.BuffType<ShellShocked>(), StunTicks);
 		}
 
-		public override bool PreDraw(ref Color lightColor) => false;
+		public override void DrawBehind(int index, List<int> behindNPCsAndTiles, List<int> behindNPCs, List<int> behindProjectiles, List<int> overPlayers, List<int> overWiresUI) {
+			behindNPCs.Add(index);
+		}
+
+		public override bool PreDraw(ref Color lightColor) {
+			SporeArt.DrawNova(Main.spriteBatch, Projectile.Center, Age, Life, CloudSize, Projectile.identity * 0.3819660f % 1f);
+			return false;
+		}
 	}
 }

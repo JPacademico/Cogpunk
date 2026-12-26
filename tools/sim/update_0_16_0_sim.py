@@ -369,6 +369,7 @@ class Prism:
 
 
 def scene_prism(font, small):
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     fung, prism = Fung(), Prism()
     c, k = fung.c, prism.k
     W, H, floor = 480, 270, 236
@@ -482,6 +483,7 @@ def dashed_ring(img, x, y, radius, progress, t):
 
 
 def scene_missile(font, small):
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     fung, blast = Fung(), Blast()
     c = fung.c
     mk = consts(FB + "Projectiles/FungimancerProjectiles.cs", "MushroomMissile")
@@ -579,6 +581,7 @@ def scene_missile(font, small):
 
 # --- the spore cloud ----------------------------------------------------------------------------------------------------
 def scene_cloud(font, small):
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     k = consts(FB + "Projectiles/SporeCloud.cs", seed=consts(FB + "Projectiles/SporeCloudData.cs"))
     new = load(FB + "Projectiles/SporeCloud.png")
     old = git_image(FB + "Projectiles/SporeCloud.png")
@@ -676,6 +679,7 @@ def find_clear(want, w, h, max_tiles):
 
 
 def scene_spawns(font, small):
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     fung = Fung()
     c = fung.c
     mush = consts(FB + "NPCs/FungimancerMushrooms.cs", "FloatyMushroom")

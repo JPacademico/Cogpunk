@@ -58,7 +58,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		// the idle mechanics
 		public const int RainInterval = 60, MaxRain = 10, RainTries = 6;
 		public const int RainMinHeight = 15, RainMaxHeight = 22, RainMinFall = 6;  // tiles over the fighter; at least this much open fall
-		public const float RainColumnHalf = 34f;                          // the mushroom's half width and its sway (1.1 / 0.05 = 22 px)
+		public const float RainColumnHalf = 39f;                          // the mushroom's half width (as it is drawn, 34 px) and its sway (1.1 / 0.05 = 22 px)
 		public const int LaserInterval = 120;
 		public const int BurpCooldown = 600, BurpTicks = 30, BurpRelease = 16;
 
@@ -154,6 +154,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);
+			NPCID.Sets.MustAlwaysDraw[Type] = true;                     // 0.82.0: the puff he left in is drawn with him, wherever he has gone
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() {
@@ -591,7 +592,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			if (climbed < RainMinFall) {
 				return false;                                    // a wall at their height, or too low a ceiling to fall from
 			}
-			bottom = (row - climbed + 1) * 16f + FloatyMushroom.Size + 2f;     // its box inside the open column's top row and the next
+			bottom = (row - climbed + 1) * 16f + FloatyMushroom.High + 2f;     // its box inside the open column's top row and the next
 			return true;
 		}
 
@@ -1069,10 +1070,12 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 						teleportFrom = Origin;
 						SoundEngine.PlaySound(SoundID.Item6 with { Pitch = 0.35f, Volume = 0.9f }, NPC.Center);
 						Spores(NPC.Center, 22, 5f);
+						SporeArt.AddPuff(NPC.Center, PuffHalf, PuffTicks, PuffDense);
 					}
 					if (Once(TeleportJumpTick)) {
 						SoundEngine.PlaySound(SoundID.Item8 with { Pitch = 0.25f, Volume = 0.85f }, NPC.Center);
 						Spores(NPC.Center, 26, 5.5f);
+						SporeArt.AddPuff(NPC.Center, PuffHalf, PuffTicks, PuffDense);
 					}
 					break;
 				case Phase.Dying:
@@ -1096,6 +1099,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 				SoundEngine.PlaySound(SoundID.Item6 with { Pitch = 0.2f, Volume = 1f }, NPC.Center);       // poof
 				SoundEngine.PlaySound(SoundID.Item16 with { Pitch = -0.2f, Volume = 0.8f }, NPC.Center);
 				Punch(NPC.Center, 4f, 20);
+				SporeArt.AddPuff(NPC.Center, PuffHalf * 1.15f, PuffTicks + 16, PuffDense);
 			}
 			if (Once(HideTick)) {
 				frogged = true;
@@ -1103,18 +1107,12 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			}
 		}
 
-		private static void Spores(Vector2 at, int count, float speed) {
-			if (!CogpunkClientConfig.RollEffect()) {
-				return;
-			}
-			for (int i = 0; i < count; i++) {
-				if (SafeSpawn.TryNewDust(at - new Vector2(10f), 20, 20, i % 3 == 0 ? DustID.PurpleTorch : DustID.GlowingMushroom, out Dust d)) {
-					d.noGravity = true;
-					d.velocity = Main.rand.NextVector2Circular(speed, speed) - Vector2.UnitY * 0.5f;
-					d.scale = 1.1f;
-				}
-			}
-		}
+		private static void Spores(Vector2 at, int count, float speed) => SporeArt.Burst(at, count, speed, 10f);
+
+		/// <summary>The cloud he goes and comes in (0.82.0, <see cref="SporeArt.AddPuff"/>): it hides all of him for the ticks in which he isn't there.</summary>
+		private static readonly Vector2 PuffHalf = new(80f, 70f);
+		private const int PuffTicks = 48;
+		private const float PuffDense = 0.98f;
 
 		private static void Punch(Vector2 at, float strength, int frames) {
 			if (CogpunkClientConfig.Instance?.ScreenShake == false) {
@@ -1147,7 +1145,11 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 			if (!hideBody) {
 				DrawBody(spriteBatch, anchor, flip, dummy, NPC.GetAlpha(drawColor));
 			}
-			if (dying && t >= PuffTick && puffSheet?.IsLoaded == true) {
+			if (!dummy && SporeArt.MistReady) {
+				SporeArt.DrawPuffs(spriteBatch);
+				return false;
+			}
+			if (dying && t >= PuffTick && puffSheet?.IsLoaded == true) {   // without the shader: the sheet of puffs it was until 0.82.0
 				int f = (t - PuffTick) / PuffFrameTicks;
 				if (f < R.PuffFrames) {
 					DepthLayers.DrawCell(spriteBatch, puffSheet.Value, f, 1, R.PuffCellW, R.PuffCellH, 2, R.PuffOriginX, R.PuffOriginY, anchor, 0,

@@ -199,6 +199,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 		}
 
 		private void Effects() {
+			if (FromBoss && NPC.localAI[2] == 0f) {
+				NPC.localAI[2] = 1f;                                      // it has just burst out of one of his caps
+				OrbitMushroom.HatchLook(NPC.Center);
+			}
 			if (CurrentPhase == Phase.Crouch && Timer == 2f) {
 				SoundEngine.PlaySound(SoundID.Zombie13 with { Pitch = 0.5f, Volume = 0.45f, MaxInstances = 3 }, NPC.Center);   // a croak
 			}

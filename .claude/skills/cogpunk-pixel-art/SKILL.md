@@ -56,6 +56,8 @@ and cheap (the Fungimancer v1: edge density 0.36, patches of 8 px). Work from st
 - **Depth.** Detailed entities: up to three planes (far, middle, near, D4 rule 13), the far plane one or two steps darker,
   parts that overlap cast a one-pixel shadow on what is behind them.
 
+**Round things that spin, open or lean** (mushrooms, missiles, orbs): `art/templates/toadstool3d.py` renders them as lit solids and pixelates them (worked example: `art/bosses/fungimancer/make_mushrooms_art.py`, 2026-12-26).
+
 ### Complex creatures: model, then pixelate (codixel's method)
 
 For organic subjects (creatures, faces, fur, scales), coarse shapes at 1x come out flat. Instead:

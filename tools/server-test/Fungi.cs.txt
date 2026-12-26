@@ -1,0 +1,161 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Bosses.Fungimancer;
+using Cogpunk.Content.Bosses.Fungimancer.NPCs;
+using Cogpunk.Content.Bosses.Fungimancer.Projectiles;
+using Cogpunk.Content.Elites;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	/// <summary>0.82.0, --only fungi: the Fungimancer in a real glowing mushroom cave: whether anything he makes can be an elite, when and where each of his shots hurts
+	/// (a line each, to compare with an older build's), and a whole fight. With --record: his attacks, tick by tick (trace_fungi_*.jsonl), and the cave they are played in
+	/// (region_fungi.json, names_fungi.json), for tools/sim/update_0_82_0_sim.py.</summary>
+	public static class FungiTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static Player P => Main.player[0];
+		static string F(float v) => v.ToString("0.##", C);
+		static object Call(object o, string f, params object[] a) => o.GetType().GetMethod(f, Any).Invoke(o, a);
+		static object Get(object o, string f) => o.GetType().GetField(f, Any)?.GetValue(o) ?? o.GetType().GetProperty(f, Any)?.GetValue(o);
+		static void Set(object o, string f, object v) => o.GetType().GetField(f, Any).SetValue(o, v);
+		static void To(NPC b, Fungimancer.Phase phase) => typeof(StateMachineNPC).GetMethod("ChangeState", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(b.ModNPC, new object[] { (int)phase });
+		static StreamWriter w; static int t;
+
+		/// <summary>The roomiest floor of glowing mushroom grass in the world, and the cave round it (tiles).</summary>
+		static Vector2 Place(out Rectangle area) {
+			long best = -1; Point at = new(Main.spawnTileX, Main.spawnTileY);
+			for (int x = 80; x < Main.maxTilesX - 80; x += 3) for (int y = (int)Main.worldSurface; y < Main.maxTilesY - 220; y++) {
+				Tile q = Main.tile[x, y]; if (!q.HasTile || q.TileType != TileID.MushroomGrass || WorldGen.SolidTile(x, y - 1)) continue;
+				int air = 0; while (air < 34 && !WorldGen.SolidTile(x, y - 1 - air)) air++; if (air < 14) continue; int open = 0, grass = 0;
+				for (int i = -44; i <= 44; i += 4) for (int j = -30; j <= 6; j += 3) { Tile s = Main.tile[x + i, y + j]; if (!WorldGen.SolidTile(x + i, y + j)) open++; if (s.HasTile && s.TileType is TileID.MushroomGrass or TileID.MushroomPlants or TileID.MushroomTrees) grass++; }
+				long score = open * 3 + grass * 2 + air * 3; if (score > best) { best = score; at = new Point(x, y); }
+			}
+			area = new Rectangle(at.X - 95, at.Y - 62, 190, 104); area = Rectangle.Intersect(area, new Rectangle(42, 42, Main.maxTilesX - 84, Main.maxTilesY - 84)); return new Vector2(at.X * 16 + 8, at.Y * 16);
+		}
+
+		static NPC Spawn(Vector2 at) {
+			NPC b = Main.npc[NPC.NewNPC(new EntitySource_TileBreak((int)at.X / 16, (int)at.Y / 16), (int)at.X, (int)at.Y, ModContent.NPCType<Fungimancer>())]; b.target = 0; b.Bottom = at; return b;
+		}
+
+		static void Hold() { P.ZoneGlowshroom = true; }
+
+		public static IEnumerator Run(Action<string> say) {
+			Main.hardMode = true; NPC.downedBoss3 = true; Driver.Move = false; Driver.ClearAll(); Vector2 floor = Place(out Rectangle a); P.Bottom = floor; Hold(); yield return null;
+			say($"-- the Fungimancer (cave {a}, its floor at {floor / 16f})"); NPC b = Spawn(floor + new Vector2(260f, -120f)); b.ai[1] = Fungimancer.IntroTicks - 1; Hold(); yield return null; Hold(); yield return null;
+			bool hurtsOnly = Environment.GetEnvironmentVariable("COGTEST_PART") == "hurts";       // only the fingerprint: two builds compared in a minute
+			if (!hurtsOnly) { Elites(say, b); Driver.ClearAll(); yield return null; }
+			Hurts(say); Driver.ClearAll(); yield return null; if (hurtsOnly) yield break;
+			// a whole fight, the stand-in running about in his cave
+			P.Bottom = floor; b = Spawn(floor + new Vector2(260f, -120f)); var phases = new SortedDictionary<string, int>(); var made = new SortedDictionary<string, int>(); var seen = new HashSet<object>(); int last = -1, k = 0; most = elites = 0;
+			for (; k < 9000 && b.active; k++) {
+				Hold(); if (k == 3000) b.life = (int)(b.lifeMax * 0.45f); if (k == 8600) b.StrikeInstantKill(); P.velocity.X = 5f * MathF.Sign(MathF.Sin(k * 0.021f)); P.direction = P.velocity.X >= 0f ? 1 : -1; if (Vector2.Distance(P.Center, floor) > 700f) P.Bottom = floor;
+				yield return null; if (!b.active) break; int state = (int)b.ai[0]; if (state != last) { string n = ((Fungimancer.Phase)state).ToString(); phases[n] = phases.GetValueOrDefault(n) + 1; last = state; }
+				Count(b, made, seen);
+			}
+			say($"   a fight of {k} ticks: {string.Join(", ", phases.Select(q => q.Key + " " + q.Value))}; made {string.Join(", ", made.Select(q => q.Key + " " + q.Value))}; at most {most} shots at once; ticks with an elite of his: {elites}; at the end he is there {b.active}");
+			Driver.ClearAll();
+		}
+
+		static int most, elites;
+
+		/// <summary>What is about this tick: every shot and mushroom of his counted once, the most shots at a time, the elites among his.</summary>
+		static void Count(NPC b, SortedDictionary<string, int> made, HashSet<object> seen) {
+			int alive = 0; foreach (Projectile q in Main.ActiveProjectiles) { if (!q.hostile) continue; alive++; string name = q.ModProjectile?.Name ?? q.Name; if (q.ModProjectile != null && seen.Add(q.ModProjectile)) made[name] = made.GetValueOrDefault(name) + 1; }
+			most = Math.Max(most, alive);
+			foreach (NPC n in Main.ActiveNPCs) {
+				if (n == b || !(n.ModNPC is FungimancerMushroom or Toadstool { FromBoss: true })) continue; if (EliteNPC.GetTier(n) != EliteTier.None) elites++;
+				if (n.ModNPC is ChannelMushroom ? n.ai[1] == 2f : n.ModNPC is FungimancerMushroom && n.ai[2] == 2f) made[n.ModNPC.Name] = made.GetValueOrDefault(n.ModNPC.Name) + 1;
+			}
+		}
+
+		/// <summary>Every creature he makes, tens of thousands of times, in a world where every rank can roll.</summary>
+		static void Elites(Action<string> say, NPC b) {
+			const int Times = 20000; var line = new StringBuilder("   elites among");
+			foreach (int type in new[] { ModContent.NPCType<FloatyMushroom>(), ModContent.NPCType<OrbitMushroom>(), ModContent.NPCType<ChannelMushroom>() }) {
+				int ranks = 0, infernal = 0; for (int k = 0; k < Times; k++) { NPC n = Main.npc[NPC.NewNPC(b.GetSource_FromAI(), (int)b.Center.X, (int)b.Center.Y, type, ai0: b.whoAmI)]; if (EliteNPC.GetTier(n) != EliteTier.None) ranks++; if (k < 50 && EliteNPC.TryMakeInfernal(n)) infernal++; n.active = false; }
+				line.Append($" {Times} {NPCLoader.GetNPC(type).Name}: {ranks} (made one by force: {infernal} of 50);");
+			}
+			int toad = ModContent.NPCType<Toadstool>(), hatched = 0, his = 0; NPC cap = Main.npc[NPC.NewNPC(b.GetSource_FromAI(), (int)b.Center.X, (int)b.Center.Y, ModContent.NPCType<OrbitMushroom>(), ai0: b.whoAmI)];
+			for (int k = 0; k < 4000; k++) { Call(cap.ModNPC, "HatchToads", b); foreach (NPC n in Main.ActiveNPCs) if (n.type == toad) { hatched++; if (EliteNPC.GetTier(n) != EliteTier.None) his++; n.active = false; } }
+			int wild = 0; for (int k = 0; k < Times; k++) { NPC n = Main.npc[NPC.NewNPC(new EntitySource_SpawnNPC(), (int)b.Center.X, (int)b.Center.Y, toad)]; if (EliteNPC.GetTier(n) != EliteTier.None) wild++; n.active = false; }
+			cap.active = false; line.Append($" {hatched} toadstools out of his caps: {his}; {Times} wild toadstools: {wild}"); say(line.ToString());
+		}
+
+		/// <summary>When (ticks of its life) and how far from its middle each shot hurts: a fingerprint of the fight.</summary>
+		static void Hurts(Action<string> say) {
+			Vector2 at = new((int)P.Center.X / 16 * 16, (int)P.Center.Y / 16 * 16 - 304);     // on whole px: two builds are asked about the same points
+			foreach ((string name, int type, float ai0, float ai1) in new[] { ("spore cloud", ModContent.ProjectileType<SporeCloud>(), 0f, 0f), ("missile's blast", ModContent.ProjectileType<MushroomBlast>(), 0f, 0f), ("channel's blast", ModContent.ProjectileType<ChannelBlast>(), 0f, 0f),
+				("laser", ModContent.ProjectileType<RainbowLaser>(), 0.7f, 0f), ("prism, columns", ModContent.ProjectileType<PrismVolley>(), 0f, 13f), ("prism, diagonals", ModContent.ProjectileType<PrismVolley>(), 5f, 13f) }) {
+				Projectile q = Main.projectile[Projectile.NewProjectile(null, at, Vector2.Zero, type, 10, 0f, Main.myPlayer, ai0, ai1)]; int life = q.timeLeft; var spans = new List<string>(); string was = ""; int from = 0;
+				for (int age = 0; age < life; age++) {                                              // vanilla hits, then counts down: at timeLeft 0 it is gone
+					q.timeLeft = life - age; if (q.ModProjectile is SporeCloud) q.ModProjectile.AI(); string now = q.ModProjectile.CanHitPlayer(P) ? Reach(q) : "no";
+					if (now != was) { if (age > 0) spans.Add($"{from}-{age - 1} {was}"); was = now; from = age; }
+				}
+				spans.Add($"{from}-{life - 1} {was}"); q.active = false; say($"   hurts: {name}: {string.Join("; ", spans.Where(s => !s.EndsWith(" no")))}");
+			}
+		}
+
+		/// <summary>How far a 2 px box can be from its middle and still be hit: right, left, up, down, and how many of 400 points round it are.</summary>
+		static string Reach(Projectile q) {
+			bool Hit(Vector2 o) { Vector2 p = q.Center + o; var box = new Rectangle((int)p.X - 1, (int)p.Y - 1, 2, 2); return q.ModProjectile.Colliding(q.Hitbox, box) ?? q.Hitbox.Intersects(box); }
+			int Far(Vector2 way) { int far = 0; for (int d = 0; d < 2600; d += 2) if (Hit(way * d)) far = d; return far; } int hits = 0; for (int x = -10; x < 10; x++) for (int y = -10; y < 10; y++) if (Hit(new Vector2(x * 97 + 31, y * 61 + 17))) hits++;
+			return $"{Far(Vector2.UnitX)}/{Far(-Vector2.UnitX)}/{Far(-Vector2.UnitY)}/{Far(Vector2.UnitY)} px, {hits} of 400";
+		}
+
+		// ---- the scenes -----------------------------------------------------------------------------------------------------------------------------------
+
+		static void Write(NPC b) {
+			t++; var s = new StringBuilder(); s.Append($"{{\"t\":{t},\"p\":[{F(P.Center.X)},{F(P.Bottom.Y)},{F(P.velocity.X)},{F(P.velocity.Y)},{P.direction}]");
+			if (b != null && b.active && b.ModNPC is Fungimancer f) s.Append($",\"b\":{{\"x\":{F(b.Bottom.X)},\"y\":{F(b.Bottom.Y)},\"vx\":{F(b.velocity.X)},\"vy\":{F(b.velocity.Y)},\"phase\":\"{f.CurrentPhase}\",\"time\":{(int)b.ai[1]},\"f\":{f.BodyFrame()},\"flip\":{(b.spriteDirection == 1 ? 1 : 0)},\"burp\":{Get(f, "burpTick")},\"clock\":{Main.GameUpdateCount}}}");
+			s.Append(",\"n\":["); bool first = true;
+			foreach (NPC n in Main.ActiveNPCs) if (n.ModNPC is FungimancerMushroom or Toadstool || n.type == NPCID.Frog) { if (!first) s.Append(','); first = false; int frame = n.ModNPC is Toadstool ? Toadstool.FrameFor((int)n.ai[0], n.velocity, (int)n.ai[1]) : 0; s.Append($"{{\"k\":\"{n.ModNPC?.Name ?? "Frog"}\",\"i\":{n.whoAmI},\"x\":{F(n.Center.X)},\"y\":{F(n.Center.Y)},\"b\":{F(n.Bottom.Y)},\"vx\":{F(n.velocity.X)},\"vy\":{F(n.velocity.Y)},\"a\":[{F(n.ai[0])},{F(n.ai[1])},{F(n.ai[2])},{F(n.ai[3])}],\"d\":{n.spriteDirection},\"w\":{n.width},\"h\":{n.height},\"l\":{n.life},\"f\":{frame}}}"); }
+			s.Append("],\"q\":["); first = true;
+			foreach (Projectile q in Main.ActiveProjectiles) if (q.ModProjectile?.GetType().Namespace == typeof(SporeCloud).Namespace) { if (!first) s.Append(','); first = false; s.Append($"{{\"k\":\"{q.ModProjectile.Name}\",\"i\":{q.identity},\"x\":{F(q.Center.X)},\"y\":{F(q.Center.Y)},\"vx\":{F(q.velocity.X)},\"vy\":{F(q.velocity.Y)},\"a\":[{q.ai[0].ToString("0.####", C)},{q.ai[1].ToString("0.####", C)},{q.ai[2].ToString("0.####", C)}],\"left\":{q.timeLeft},\"turn\":{q.localAI[1].ToString("0.###", C)}}}"); }
+			s.Append("]}"); w.WriteLine(s.ToString());
+		}
+
+		static void Open(string name) { w?.Dispose(); w = new StreamWriter(Path.Combine(Main.SavePath, "trace_fungi_" + name + ".jsonl")); t = 0; }
+
+		static void Walk(float x, float speed = 4.5f) { float d = x - P.Center.X; P.maxRunSpeed = P.accRunSpeed = speed; P.velocity.X = MathHelper.Clamp(d * 0.2f, -speed, speed); if (Math.Abs(d) > 6f) P.direction = d > 0 ? 1 : -1; }
+
+		public static IEnumerator Scenes(Action<string> say) {
+			NPC.downedBoss3 = true; Driver.Move = false; Driver.ClearAll(); Vector2 floor = Place(out Rectangle a); P.Bottom = floor; for (int k = 0; k < 20; k++) { Hold(); yield return null; }
+			GardenTest.Dump(a, "fungi"); Names(a, floor); say($"the cave {a}, its floor at {floor / 16f}"); string only = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach (string scene in new[] { "rain", "missile", "orbit", "channel", "prism", "spores", "teleport", "death" }) {
+				if (only != "" && !only.Split(',').Contains(scene)) continue; Driver.ClearAll(); P.Bottom = floor; P.velocity = Vector2.Zero; for (int k = 0; k < 30; k++) { Hold(); yield return null; }
+				NPC b = Spawn(floor + new Vector2(300f, -150f)); var f = (Fungimancer)b.ModNPC; To(b, Fungimancer.Phase.Idle); Set(f, "downtime", 100000); Open(scene); for (int k = 0; k < 90; k++) { Hold(); Set(f, "rainClock", 0); Set(f, "laserClock", 0); Set(f, "burpClock", 0); yield return null; }
+				int length = scene switch { "rain" => 620, "missile" => 420, "orbit" => 560, "channel" => 420, "prism" => 560, "spores" => 300, "teleport" => 90, _ => 220 };
+				for (int k = 0; k < length; k++) {
+					Hold(); if (scene != "rain") { Set(f, "rainClock", 0); Set(f, "laserClock", 0); } if (scene is not "spores") Set(f, "burpClock", 0);
+					if (k == 20) switch (scene) { case "missile": To(b, Fungimancer.Phase.Missile); break; case "orbit": To(b, Fungimancer.Phase.Orbit); break; case "channel": To(b, Fungimancer.Phase.Channel); break; case "prism": To(b, Fungimancer.Phase.Prism); break; case "spores": To(b, Fungimancer.Phase.Spores); Set(f, "burpClock", 540); break; case "death": b.StrikeInstantKill(); break; case "teleport": Set(f, "teleportDest", (Vector2)Call(f, "PickTeleportSpot")); To(b, Fungimancer.Phase.Teleport); break; }
+					if (scene == "orbit" && k >= 470 && k % 14 == 0) KillToad();
+					if ((int)f.CurrentPhase == (int)Fungimancer.Phase.Idle) Set(f, "downtime", 100000); if (scene is "rain" or "missile" or "prism" or "spores") Walk(floor.X + 150f * MathF.Sin(k * 0.017f), 4f); else P.velocity.X = 0f;
+					yield return null; Write(b);
+				}
+				w.Dispose(); w = null; say($"{scene}: {t} ticks, he is there {b.active}");
+			}
+			Driver.ClearAll();
+		}
+
+		static void KillToad() { foreach (NPC n in Main.ActiveNPCs) if (n.ModNPC is Toadstool) { n.StrikeInstantKill(); return; } }
+
+		static void Names(Rectangle a, Vector2 floor) {
+			var tiles = new SortedDictionary<int, string>(); var walls = new SortedDictionary<int, string>(); var kinds = new SortedDictionary<int, int>(); var sorts = new SortedDictionary<int, int>();
+			for (int x = a.Left; x < a.Right; x++) for (int y = a.Top; y < a.Bottom; y++) { Tile q = Main.tile[x, y]; if (q.HasTile) { kinds[q.TileType] = kinds.GetValueOrDefault(q.TileType) + 1; if (q.TileType >= TileID.Count) tiles[q.TileType] = TileLoader.GetTile(q.TileType).Texture; } sorts[q.WallType] = sorts.GetValueOrDefault(q.WallType) + 1; if (q.WallType >= WallID.Count) walls[q.WallType] = WallLoader.GetWall(q.WallType).Texture; }
+			File.WriteAllText(Path.Combine(Main.SavePath, "names_fungi.json"), "{\"tiles\":{" + string.Join(",", tiles.Select(q => $"\"{q.Key}\":\"{q.Value}\"")) + "},\"walls\":{" + string.Join(",", walls.Select(q => $"\"{q.Key}\":\"{q.Value}\"")) + "},\"kinds\":{" + string.Join(",", kinds.Select(q => $"\"{q.Key}\":{q.Value}")) + "},\"sorts\":{" + string.Join(",", sorts.Select(q => $"\"{q.Key}\":{q.Value}")) + $"}},\"flip\":0,\"area\":[{a.X},{a.Y},{a.Width},{a.Height}],\"street\":[{F(floor.X)},{F(floor.Y)}]}}");
+		}
+	}
+}

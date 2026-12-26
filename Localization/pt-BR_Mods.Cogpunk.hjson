@@ -1644,6 +1644,7 @@ Items: {
 		SelfDestructBound: Tecla de autodestruição: {0}
 		SelfDestructUnbound: Tecla de autodestruição: sem tecla. Defina 'Autodestruição do Mechactus' em Configurações > Controles
 	}
+
 	AmberHammer: {
 		DisplayName: Martelo de Âmbar
 		Tooltip:
@@ -1652,14 +1653,17 @@ Items: {
 			Clique direito para arremessar o âmbar: ele acerta com {1}% e volta
 			'''
 	}
+
 	AncientAmberMarker: {
 		DisplayName: Âmbar Antigo
 		Tooltip: ""
 	}
+
 	CursedCandle: {
 		DisplayName: Vela Amaldiçoada
 		Tooltip: Inimigos de elite aparecem com o dobro de frequência por perto
 	}
+
 	MudaDoUmbuzeiro: {
 		DisplayName: Muda do Umbuzeiro
 		Tooltip:
@@ -1668,6 +1672,7 @@ Items: {
 			Ele nunca pode ser derrubado, e o mal não se espalha além dele em direção ao início do mundo
 			'''
 	}
+
 	EternalFruit: {
 		DisplayName: Fruta Eterna
 		Tooltip:
@@ -1995,14 +2000,17 @@ Buffs: {
 		DisplayName: Veneno Infundido
 		Description: Perdendo vida e mana; a Naga que te mordeu se cura com elas
 	}
+
 	BubonicPlague: {
 		DisplayName: Peste Bubônica
 		Description: Seus ataques estão 20% mais lentos e nada pode te curar
 	}
+
 	FundamentalSpringBuff: {
 		DisplayName: Fonte Fundamental
 		Description: A água das ruínas restaura sua mana mais depressa
 	}
+
 	CursedCandleBuff: {
 		DisplayName: Vela Amaldiçoada
 		Description: Inimigos de elite aparecem com o dobro de frequência ao seu redor
@@ -2811,8 +2819,8 @@ Keybinds: {
 
 Parry: {
 	Parried: Aparou!
-	Key: "Tecla de aparar: {0}. Mude em Configurações > Controles"
-	KeyUnbound: "Tecla de aparar: sem tecla. Defina 'Aparar' em Configurações > Controles"
+	Key: Tecla de aparar: {0}. Mude em Configurações > Controles
+	KeyUnbound: Tecla de aparar: sem tecla. Defina 'Aparar' em Configurações > Controles
 }
 
 JadeNova: {
@@ -2831,7 +2839,7 @@ Secrets: {
 	ArenaSealed: A arena está selada enquanto Bezorro estiver de pé!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Escrita ghedalari. O Último Ghedalari às vezes explica suas palavras aos outros moradores.
-	GhedalariLearned: "Você aprendeu uma palavra ghedalari: {0} = {1}"
+	GhedalariLearned: Você aprendeu uma palavra ghedalari: {0} = {1}
 
 	CulturalTreasure: {
 		Search: Rastreie o minério enterrado com o GPS de Minério.
@@ -2869,7 +2877,7 @@ Secrets: {
 		Gone: O Caracol Mágico viu o bastante: seu jardim está em ruínas. Ele some numa explosão de magia, e não vai voltar.
 		Failed: Missão secreta fracassada: Caracol Guloso.
 		Status: Flores comidas: {0}/{1}
-		RuinStatus: "O jardim dele: {0}% destruído (acima de {1}% ele vai embora para sempre)"
+		RuinStatus: O jardim dele: {0}% destruído (acima de {1}% ele vai embora para sempre)
 		FailedStatus: O jardim foi destruído, e ele se foi para sempre. Esta missão não pode mais ser concluída neste mundo.
 		GiveButton: Dar flores
 		ChatButton: Conversar
@@ -2962,11 +2970,13 @@ Secrets: {
 	}
 }
 
-Emotes.FriendoboEmote.Command: ghedalari
-Emotes.BrokerEmote.Command: corretor
-Emotes.StonksEmote.Command: lucros
-Emotes.SilverBulletEmote.Command: balaprata
-Emotes.FullMoonEmote.Command: luacheia
+Emotes: {
+	FriendoboEmote.Command: ghedalari
+	BrokerEmote.Command: corretor
+	StonksEmote.Command: lucros
+	SilverBulletEmote.Command: balaprata
+	FullMoonEmote.Command: luacheia
+}
 
 DisposalFacility: {
 	Sign1: Nada de valor está guardado aqui. O que está guardado aqui não está morto.
@@ -3190,14 +3200,17 @@ Research: {
 			DisplayName: Bem Preservado
 			Description: Ele brilha para você, deve haver um jeito de quebrá-lo.
 		}
+
 		UmbuzeiroSagrado: {
 			DisplayName: Umbuzeiro Sagrado
 			Description: Um umbuzeiro segura o avanço do mal. Seu oco tem espaço para um pó purificador e quatro frutas diferentes.
 		}
+
 		GluttonousSnail: {
 			DisplayName: Caracol Guloso
 			Description: Debaixo da selva, num jardim que ele comeu inteiro, um caracol de costas de cristal quer 20 de cada uma das sete ervas do mundo. Destrua o jardim dele, e ele vai embora para sempre.
 		}
+
 		ShesMockingYou: {
 			DisplayName: Ela Está Zombando de Você!
 			Description: A cada três noites uma bruxa passa voando, jogando abóboras e rindo de você. Mate-a antes que ela escape.
@@ -3726,6 +3739,7 @@ Research: {
 			DisplayName: Livre Mercado
 			Description: Melhora moderadamente os preços de compra e venda nas lojas
 		}
+
 		WerewolfOfWallstreet: {
 			DisplayName: Lobisomem de Wall Street
 			Description: Um lobisomem de terno, o Corretor, se muda para uma casa livre. Invista qualquer quantia com ele, e a cada 3 dias ele deposita 10% dela no seu cofrinho. Sacar tudo devolve 90%.

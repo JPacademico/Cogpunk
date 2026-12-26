@@ -93,6 +93,19 @@ def set_defaults(body):
     return body[m.end():i]
 
 
+def floats(r):
+    """Whether SetDefaults gives it no gravity, itself or in a helper of the same file it calls (`Common();`, the Fungimancer's mushrooms since 0.82.0)."""
+    own = set_defaults(r["body"])
+    if re.search(r"NPC\.noGravity\s*=\s*true", own):
+        return True
+    text = open(os.path.join(ROOT, r["path"]), encoding="utf-8-sig").read()
+    for name in set(re.findall(r"(?<![\w.])(\w+)\(\);", own)):
+        m = re.search(r"\bvoid\s+%s\s*\(\s*\)\s*\{([^{}]*)\}" % re.escape(name), text)
+        if m and re.search(r"NPC\.noGravity\s*=\s*true", m.group(1)):
+            return True
+    return False
+
+
 def sequences(r):
     """(start, count, name) of the named frame runs in the NPC's rig data (Name = start, NameFrames = count)."""
     out = []
@@ -221,7 +234,7 @@ def walkers(only=None):
         if "skip" in r:
             out.append({"name": r["name"], "skip": r["skip"]})
             continue
-        if r["name"] in NOT_WALKERS or r["name"] not in OWN_WEIGHT and re.search(r"NPC\.noGravity\s*=\s*true", set_defaults(r["body"])):
+        if r["name"] in NOT_WALKERS or r["name"] not in OWN_WEIGHT and floats(r):
             continue
         clip = r["origin"][1] + BITE if r["layout"] == "grid" else None   # DepthLayers draws two rows under the origin
         gaps = []

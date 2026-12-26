@@ -3,7 +3,6 @@ using Cogpunk.Core.Configs;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -28,9 +27,9 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// beams sweep across the box from that side in <see cref="Sweep"/> ticks, burn for <see cref="BeamTicks"/>, and fade
 	/// (<see cref="Fade"/>, harmless). A player is hit where a beam has reached (<see cref="Colliding"/>: the comb's math,
 	/// no per-beam objects); one projectile a volley, so at most one at a time.</para>
-	/// <para>Drawn by one shader quad over the part of the box on screen (<c>Assets/Effects/PrismBeams</c>: every beam
-	/// from the same math, snapped to the 2 px grid, in the fight's palette rainbow <see cref="Spectrum"/>), added onto the
-	/// scene; without the shader, by stretched bars.</para>
+	/// <para>Drawn by <see cref="SporeArt"/>, one shader quad over the part of the box on screen (<c>Assets/Effects/PrismBeams</c>,
+	/// <c>Comb</c>: every beam from the same math, on the 2 px grid, in the fight's rainbow <see cref="Spectrum"/>; since 0.82.0
+	/// the warning is as wide as the beam will be and fills up as its time comes); without the shader, by stretched bars.</para>
 	/// </summary>
 	public class PrismVolley : CogpunkProjectile
 	{
@@ -42,22 +41,13 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		public const int Patterns = 6;
 		public const int MaxFallbackBeams = 96;
 
-		private static Asset<Effect> shader;
-
-		private int Age => Life - Projectile.timeLeft;
+		public int Age => Life - Projectile.timeLeft;
 		private int Pattern => Math.Clamp((int)Projectile.ai[0], 0, Patterns - 1);
 
 		public override string Texture => "Cogpunk/Content/Bosses/Fungimancer/Projectiles/RainbowSpore";
 
 		public override void SetStaticDefaults() {
 			ProjectileID.Sets.DrawScreenCheckFluff[Type] = (int)(HalfWidth + HalfHeight);   // drawn while any of its box is in view
-			if (!Main.dedServ && ModContent.HasAsset("Cogpunk/Assets/Effects/PrismBeams")) {
-				shader = ModContent.Request<Effect>("Cogpunk/Assets/Effects/PrismBeams");
-			}
-		}
-
-		public override void Unload() {
-			shader = null;
 		}
 
 		public override void SetDefaults() {
@@ -152,10 +142,25 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			return r < BeamWidth || r + 2f * half > period;
 		}
 
-		public override bool PreDraw(ref Color lightColor) {
-			int age = Age;
-			Geometry(Pattern, out Vector2 dir, out Vector2 normal, out _, out float period);
+		/// <summary>How it looks now: the way the light runs, across it, a beam and its lane, the box's edge on the light's side and how far the beams have come from it, how near
+		/// the warning is to its end (0 .. 1), whether they burn, how far they have gone out.</summary>
+		public void Look(out Vector2 dir, out Vector2 normal, out float period, out Vector2 span, out float close, out float open, out float gone) {
+			int age = Age, burning = age - Telegraph, after = burning - Sweep - BeamTicks;
+			Geometry(Pattern, out dir, out normal, out _, out period);
 			Span(dir, out float alongMin, out float length);
+			span = new Vector2(alongMin, burning < 0 ? length : length * Math.Min(1f, (burning + 1) / (float)Sweep));
+			close = MathHelper.Clamp(age / (float)Telegraph, 0f, 1f);
+			open = burning < 0 ? 0f : 1f;
+			gone = after < 0 ? 0f : MathHelper.Clamp((after + 1f) / Fade, 0.01f, 1f);
+		}
+
+		public override bool PreDraw(ref Color lightColor) {
+			SporeArt.DrawAll(Main.spriteBatch);
+			if (SporeArt.LasersReady) {
+				return false;
+			}
+			int age = Age;
+			Look(out Vector2 dir, out Vector2 normal, out float period, out Vector2 span, out _, out _, out _);
 			bool beam = age >= Telegraph;
 			float strength = beam
 				? (age < Telegraph + Sweep + BeamTicks ? 1f : 1f - (age - Telegraph - Sweep - BeamTicks) / (float)Fade)
@@ -163,75 +168,15 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 			if (CogpunkClientConfig.Instance?.ReduceFlashing == true) {
 				strength *= 0.6f;
 			}
-			float front = beam ? length * Math.Min(1f, (age - Telegraph + 1) / (float)Sweep) : length;
 			// the box's part on screen, in world px
 			Vector2 view = new Vector2(Main.screenWidth, Main.screenHeight) / Main.GameViewMatrix.Zoom;
 			Vector2 viewTopLeft = Main.screenPosition + new Vector2(Main.screenWidth, Main.screenHeight) * 0.5f * (Vector2.One - Vector2.One / Main.GameViewMatrix.Zoom);
 			float x0 = Math.Max(Projectile.Center.X - HalfWidth, viewTopLeft.X - 4f), x1 = Math.Min(Projectile.Center.X + HalfWidth, viewTopLeft.X + view.X + 4f);
 			float y0 = Math.Max(Projectile.Center.Y - HalfHeight, viewTopLeft.Y - 4f), y1 = Math.Min(Projectile.Center.Y + HalfHeight, viewTopLeft.Y + view.Y + 4f);
-			if (x1 <= x0 || y1 <= y0) {
-				return false;
-			}
-			if (shader?.IsLoaded == true) {
-				DrawShaded(shader.Value, new Vector2(x0, y0), new Vector2(x1 - x0, y1 - y0), dir, normal, period, alongMin, front, beam, strength);
-			}
-			else {
-				DrawFallback(new Vector2(x0, y0), new Vector2(x1, y1), dir, normal, period, alongMin, front, beam, strength);
+			if (x1 > x0 && y1 > y0) {
+				DrawFallback(new Vector2(x0, y0), new Vector2(x1, y1), dir, normal, period, span.X, span.Y, beam, strength);
 			}
 			return false;
-		}
-
-		private void DrawShaded(Effect fx, Vector2 topLeft, Vector2 size, Vector2 dir, Vector2 normal, float period, float alongMin, float front,
-			bool beam, float strength) {
-			float length = -2f * alongMin;
-			SpriteBatch sb = Main.spriteBatch;
-			fx.Parameters["uQuadTopLeft"]?.SetValue(topLeft);
-			fx.Parameters["uQuadSize"]?.SetValue(size);
-			fx.Parameters["uScreenPosition"]?.SetValue(Main.screenPosition);
-			fx.Parameters["uCenter"]?.SetValue(Projectile.Center);
-			fx.Parameters["uHalf"]?.SetValue(new Vector2(HalfWidth, HalfHeight));
-			fx.Parameters["uDir"]?.SetValue(dir);
-			fx.Parameters["uNormal"]?.SetValue(normal);
-			fx.Parameters["uPeriod"]?.SetValue(period);
-			fx.Parameters["uWidth"]?.SetValue(BeamWidth);
-			fx.Parameters["uOffset"]?.SetValue(Projectile.ai[1]);
-			fx.Parameters["uAlongMin"]?.SetValue(alongMin);
-			fx.Parameters["uFront"]?.SetValue(front);
-			fx.Parameters["uHead"]?.SetValue(beam && front < length ? 1f : 0f);
-			fx.Parameters["uMode"]?.SetValue(beam ? 1f : 0f);
-			fx.Parameters["uStrength"]?.SetValue(strength);
-			fx.Parameters["uTime"]?.SetValue(Main.GlobalTimeWrappedHourly);
-			fx.Parameters["uColors"]?.SetValue(SpectrumVectors);
-			sb.End();
-			sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.PointClamp, DepthStencilState.None, Main.Rasterizer, fx,
-				Main.GameViewMatrix.TransformationMatrix);
-			try {
-				// the whole texture over a destination rectangle: its texture coordinates run 0..1 across the quad, whatever the
-				// pixel texture's size (the shader maps them back to world px with uQuadTopLeft / uQuadSize)
-				Vector2 at = topLeft - Main.screenPosition;
-				sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle((int)at.X, (int)at.Y, (int)MathF.Ceiling(size.X), (int)MathF.Ceiling(size.Y)),
-					Color.White);
-			}
-			finally {
-				sb.End();
-				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null,
-					Main.GameViewMatrix.TransformationMatrix);
-			}
-		}
-
-		private static Vector3[] spectrumVectors;
-
-		/// <summary>The fight's rainbow (<see cref="Spectrum"/>) as shader colours, built once.</summary>
-		private static Vector3[] SpectrumVectors {
-			get {
-				if (spectrumVectors == null) {
-					spectrumVectors = new Vector3[Spectrum.Colors.Length];
-					for (int k = 0; k < spectrumVectors.Length; k++) {
-						spectrumVectors[k] = Spectrum.Colors[k].ToVector3();
-					}
-				}
-				return spectrumVectors;
-			}
 		}
 
 		/// <summary>No shader: each beam a bar of the rainbow (columns upright, diagonals turned), the telegraph a thin one; at

@@ -128,6 +128,7 @@ namespace CogTest
 				Main.hardMode = true; NPC.downedMechBossAny = true;
 				if (only == "dragon") { IEnumerator m = DragonTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "conductor") { IEnumerator m = ConductorTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "fungi") { IEnumerator m = FungiTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "facility") { IEnumerator m = FacilityScenes.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "garden") { IEnumerator m = GardenTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "bull") { IEnumerator m = BullTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
@@ -151,6 +152,7 @@ namespace CogTest
 			if (only == "rhino") { IEnumerator g = RhinoTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "orb") { IEnumerator g = OrbTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "conductor") { IEnumerator g = ConductorTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "fungi") { IEnumerator g = FungiTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "hits") { IEnumerator g = HitsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "waves") { IEnumerator g = WavesTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "stones") { IEnumerator g = StonesTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }

@@ -13,7 +13,8 @@ namespace Cogpunk.Content.Elites
 {
 	internal sealed class EliteBatSource(NPC summoner) : EntitySource_Parent(summoner);
 
-	/// <summary>Spawned to escort a quest elite (the Wanted Bandit's two outlaws, 0.16.0): never rolls a rank of its own.</summary>
+	/// <summary>Spawned to escort a quest elite (the Wanted Bandit's two outlaws, 0.16.0) or by a boss's own attack (the Fungimancer's toadstools, 0.82.0): never rolls
+	/// a rank of its own.</summary>
 	public sealed class EliteEscortSource(NPC leader) : EntitySource_Parent(leader);
 
 	/// <summary>Spawned with exactly this rank, whatever the luck of the roll (the Rat King's bronze court and his silver chariots, 0.68.0; the

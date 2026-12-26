@@ -6,7 +6,7 @@ It catches what a compile can't: load errors, exceptions, stuck states, wrong od
 sounds, menus or a client's side.
 
 ```
-python -P tools/server-test/run.py --work DIR --dll PATH [--only bezorro|lizard|parry|hog|mech|grabs|bull|dragon|garden|worlds|facility|stones|conch|rhino|orb|waves|hits|conductor] [--record] [--fresh [--seed ratfever] [--size 1]] [--port 7999]
+python -P tools/server-test/run.py --work DIR --dll PATH [--only bezorro|lizard|parry|hog|mech|grabs|bull|dragon|garden|worlds|facility|stones|conch|rhino|orb|waves|hits|conductor|fungi] [--record] [--fresh [--seed ratfever] [--size 1]] [--port 7999]
 ```
 
 - `--work`: a folder of its own outside the repo. Everything happens there (a copy of the mod, its own save folder and world); your own
@@ -34,7 +34,9 @@ python -P tools/server-test/run.py --work DIR --dll PATH [--only bezorro|lizard|
   40,000 stars, its fall, finding and dawn), `waves` (0.80.0: the four slam waves over steps, drops, walls and pits), `hits` (0.80.0: what a hostile projectile takes from somebody without armor
   in Classic, Expert and Master, against the number written for it). The last four take seconds. `conductor` (0.81.0: the Cursed Conductor in his town: which picture a client would show of
   him in every state at every tick, the outburst at half his life at every moment of the lantern's attack, a whole fight, his train's headings; recorded, his scenes and the town itself, `trace_conductor_*.jsonl`, `region_town.json`, `names_town.json`, for
-  `tools/sim/update_0_81_0_sim.py`; `COGTEST_PART=intro,hover,loop,whistle,burst,death`).
+  `tools/sim/update_0_81_0_sim.py`; `COGTEST_PART=intro,hover,loop,whistle,burst,death`). `fungi` (0.82.0: the Fungimancer in a real glowing mushroom cave: 60,000 of his mushrooms and none an elite, when and how far each of
+  his shots hurts, to compare with an older `--dll`, a whole fight; recorded, his attacks and the cave, `trace_fungi_*.jsonl`, `region_fungi.json`, `names_fungi.json`, for
+  `tools/sim/update_0_82_0_sim.py`; `COGTEST_PART=rain,missile,orbit,channel,prism,spores,teleport,death`; not recorded, `COGTEST_PART=hurts` prints only when and how far his shots hurt).
 - `--port`: another port, so that two runs with a `--work` folder each can go at the same time.
 - `--fresh`: make a new Expert world first (about 20 s for a small one). The first run always does. `--seed` and `--size` (1 small, 2 medium, 3 large: about
   2 minutes) say which; without `--fresh` the kept world plays an older one, made before the newest build.
@@ -54,7 +56,7 @@ The results are printed and kept in `DIR/save/cogtest.txt`. Don't run it while t
 - `Hog.cs.txt`, `Mech.cs.txt`, `Grabs.cs.txt`, `Bull.cs.txt`, `Dragon.cs.txt`, `Garden.cs.txt`: everything `--only hog`, `mech`, `grabs`, `bull`, `dragon` and
   `garden` run and record.
 - `Stones.cs.txt`: everything `--only stones` checks.
-- `Worlds.cs.txt`, `Facility.cs.txt`: everything `--only worlds` and `facility` check; `SalamancerMoves.cs.txt`: its part `moves`; `SalamancerLeap.cs.txt`: `leap`; `Blob.cs.txt`: `blob`, and everything `--only conch` checks; `Batch80.cs.txt`: `rhino`, `orb`, `waves` and `hits`; `Conductor.cs.txt`: `conductor`; `FacilityScenes.cs.txt`: what `--only facility --record` plays.
+- `Worlds.cs.txt`, `Facility.cs.txt`: everything `--only worlds` and `facility` check; `SalamancerMoves.cs.txt`: its part `moves`; `SalamancerLeap.cs.txt`: `leap`; `Blob.cs.txt`: `blob`, and everything `--only conch` checks; `Batch80.cs.txt`: `rhino`, `orb`, `waves` and `hits`; `Conductor.cs.txt`: `conductor`; `Fungi.cs.txt`: `fungi`; `FacilityScenes.cs.txt`: what `--only facility --record` plays.
 - `Recorder.cs.txt`: the flat field, the stand-in's moves (it dodges each attack the way a player would) and the set scenes: king, event,
   chariot, gas, gun (The Shitgun), boxer (the Beat-Boxer).
 

@@ -16,7 +16,7 @@ DIR/bin/Release/net8.0/fxbench.exe xnb "<Terraria>/Content" Images/Extra_48 out.
 effect.fxc  Technique  out.png  width  height  r  g  b  [name=value ...]
 ```
 
-- `name=1`, `name=1,2`, up to four numbers: one of the effect's parameters.
+- `name=1`, `name=1,2`, up to four numbers: one of the effect's parameters. A table (`float3 uColors[8]`) takes all its rows' numbers, one after another.
 - `@0=picture.png` is what is drawn (a white pixel if left out: the shader only needs its coordinates); `@1=picture.png`, `@2=...` are the effect's other textures, wrapped.
 - `blend=add` (as light, on black; the default) or `blend=alpha`; `bg=r,g,b`, or `bg=0,0,0,0` for a see-through ground.
 

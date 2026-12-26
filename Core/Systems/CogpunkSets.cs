@@ -105,6 +105,18 @@ namespace Cogpunk.Core.Systems
 				NPCID.MartianSaucer, NPCID.MartianSaucerCore, NPCID.MartianSaucerCannon, NPCID.MartianSaucerTurret);
 
 		/// <summary>
+		/// NPCs that are really somebody's attack and NPCs only so that players can shoot them (0.82.0, user: "fix a issue were his mushroons could spawn
+		/// as elites"): they never roll or take an elite rank, no elite's aura guards them and none feeds on them. Vanilla's own kind
+		/// (<c>NPCID.Sets.ProjectileNPC</c>) needs no entry. Set in the NPC's <c>SetStaticDefaults</c>: <c>CogpunkSets.NeverElite[Type] = true;</c>
+		/// </summary>
+		public static bool[] NeverElite = NPCID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(NeverElite))
+			.Description("NPCs that are really an attack (a boss's falling mushroom): they never become elites.")
+			.RegisterBoolSet(false);
+
+		/// <summary>Bounds-checked lookup of <see cref="NeverElite"/>.</summary>
+		public static bool IsNeverElite(int type) => type > NPCID.None && type < NeverElite.Length && NeverElite[type];
+
+		/// <summary>
 		/// Projectiles that keep running at full speed while <see cref="SlowMotion"/> holds everything else back (the effect
 		/// that started it, so its flash isn't frozen with the world).
 		/// </summary>

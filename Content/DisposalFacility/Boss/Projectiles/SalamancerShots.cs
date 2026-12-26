@@ -332,6 +332,8 @@ namespace Cogpunk.Content.DisposalFacility.Boss.Projectiles
 		public const float Drag = 0.90f, Bend = 74f, Speed = 7f;
 		private static Asset<Texture2D> halo;
 
+		/// <summary>The same light as the rest of her shout (0.82.0: it had no picture of its own, and the placeholder stood in for it).</summary>
+		public override string Texture => "Cogpunk/Content/DisposalFacility/Boss/Projectiles/FissionOrb";
 		protected override int Frames => 6;
 		protected override int FrameTicks => 4;
 		private int Age => Life - Projectile.timeLeft;

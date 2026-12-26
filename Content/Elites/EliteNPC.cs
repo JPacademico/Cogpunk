@@ -73,7 +73,7 @@ namespace Cogpunk.Content.Elites
 
 		/// <summary>The NPCs that can carry a rank at all (the elite globals apply only to these).</summary>
 		internal static bool IsHostileBody(NPC npc) => npc.type > NPCID.None && npc.type < NPCLoader.NPCCount
-			&& !npc.friendly && !npc.townNPC && npc.lifeMax > 5 && !npc.immortal
+			&& !npc.friendly && !npc.townNPC && npc.lifeMax > 5 && !npc.immortal && !CogpunkSets.IsNeverElite(npc.type)
 			&& !NPCID.Sets.ProjectileNPC[npc.type] && !NPCID.Sets.CountsAsCritter[npc.type]
 			&& !Main.npcCatchable[npc.type];
 

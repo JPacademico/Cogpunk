@@ -1,6 +1,4 @@
 using System;
-using Cogpunk.Core.Configs;
-using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -18,15 +16,30 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 	/// thick (not in its last <see cref="ThinTicks"/>); a player's hurt immunity keeps it to one hit at a time.
 	/// <para>0.16.0 (user: "the animation for the confusion spore cloud ... should have more animation frames so it does not
 	/// look "laggy", also make a bit more translucent so it actualy looks like a gas"): <see cref="Frames"/> frames of <see
-	/// cref="FrameTicks"/> ticks (6 of 15 before), its blobs swirling and drifting a little every frame and a dithered fringe
-	/// instead of an outline, drawn at <see cref="Opacity"/> (0.85 before) as a whole sprite (no translucent pixels, D4).
+	/// cref="FrameTicks"/> ticks (6 of 15 before), see-through (<see cref="Opacity"/>).
 	/// Each frame hurts only as far as its thick part reaches (<see cref="SporeCloudData"/>, written by its generator).</para>
+	/// <para>0.82.0 (user: "rework/improve the spore mist effect from toadstools and falling mushrooms to better match our current quality"): a gas that moves
+	/// every tick (<see cref="SporeArt"/>, <c>SporeMist.fxc</c>): puffs that swim round each other, lit, spores in them. It is thick where it hurts, the
+	/// same places at the same moments as before (<see cref="Half"/> goes smoothly through the same numbers); past that only wisps. Without the shader the old
+	/// sheet is drawn.</para>
 	/// </summary>
 	public class SporeCloud : CogpunkProjectile
 	{
 		public const int Size = 64, Lifetime = 90, ConfusionTicks = 120, ThinTicks = 14, FadeTicks = 24;
 		public const int Frames = SporeCloudData.Frames, FrameTicks = Lifetime / Frames;
-		public const float Opacity = 0.55f;
+		public const float Opacity = 0.60f;                                // its thickest part; most of it is thinner
+
+		public int Age => Lifetime - Projectile.timeLeft;
+
+		/// <summary>Half of its thick part, across and up (game px), between the steps it hurts by.</summary>
+		public Vector2 Half {
+			get {
+				float at = MathHelper.Clamp(Age / (float)FrameTicks - 0.5f, 0f, Frames - 2.001f);
+				int k = (int)at;
+				float t = at - k;
+				return new Vector2(MathHelper.Lerp(SporeCloudData.Width[k], SporeCloudData.Width[k + 1], t), MathHelper.Lerp(SporeCloudData.Height[k], SporeCloudData.Height[k + 1], t)) * 0.5f;
+			}
+		}
 
 		public override void SetStaticDefaults() {
 			Main.projFrames[Type] = Frames;
@@ -52,12 +65,13 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 				return;
 			}
 			float glow = Projectile.timeLeft < FadeTicks ? Projectile.timeLeft / (float)FadeTicks : 1f;
-			Lighting.AddLight(Projectile.Center, 0.30f * glow, 0.10f * glow, 0.34f * glow);
-			if (Main.rand.NextBool(3) && CogpunkClientConfig.RollEffect()
-				&& SafeSpawn.TryNewDust(Projectile.position, Projectile.width, Projectile.height, Main.rand.NextBool(3) ? DustID.GlowingMushroom : DustID.PurpleTorch, out Dust d)) {
-				d.noGravity = true;
-				d.velocity = Main.rand.NextVector2Circular(0.8f, 0.8f) - Vector2.UnitY * 0.3f;
-				d.scale = 0.9f;
+			Lighting.AddLight(Projectile.Center, 0.38f * glow, 0.13f * glow, 0.42f * glow);
+			if (Projectile.localAI[0] == 0f) {
+				Projectile.localAI[0] = 1f;
+				SporeArt.Burst(Projectile.Center, 14, 3.4f);                 // flung out as it bursts
+			}
+			if (Main.rand.NextBool(7)) {
+				SporeArt.Spore(Projectile.Center + Main.rand.NextVector2Circular(26f, 24f), Main.rand.NextVector2Circular(0.4f, 0.3f) - Vector2.UnitY * 0.35f, Main.rand.Next(34, 70), Main.rand.NextBool(3) ? SporeArt.Cyan : SporeArt.Pink);
 			}
 		}
 
@@ -76,6 +90,10 @@ namespace Cogpunk.Content.Bosses.Fungimancer.Projectiles
 		}
 
 		public override bool PreDraw(ref Color lightColor) {
+			SporeArt.DrawAll(Main.spriteBatch);
+			if (SporeArt.MistReady) {
+				return false;
+			}
 			Texture2D texture = TextureAssets.Projectile[Type].Value;
 			int frameHeight = texture.Height / Frames;
 			Rectangle source = new(0, Projectile.frame * frameHeight, texture.Width, frameHeight - 2);

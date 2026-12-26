@@ -79,7 +79,7 @@ def play(a, repo, tml, run, save, mod, test, work):
             shutil.copy2(os.path.join(repo, f), mod)
     dll = os.path.join(work, "Cogpunk.dll")
     shutil.copy2(a.dll, dll)
-    for f in ("CogTest.cs", "Recorder.cs", "Beetle.cs", "Parry.cs", "Hog.cs", "Mech.cs", "Grabs.cs", "Bull.cs", "Garden.cs", "Dragon.cs", "Worlds.cs", "Facility.cs", "FacilityScenes.cs", "SalamancerMoves.cs", "SalamancerLeap.cs", "Blob.cs", "Stones.cs", "Batch80.cs", "Conductor.cs"):
+    for f in ("CogTest.cs", "Recorder.cs", "Beetle.cs", "Parry.cs", "Hog.cs", "Mech.cs", "Grabs.cs", "Bull.cs", "Garden.cs", "Dragon.cs", "Worlds.cs", "Facility.cs", "FacilityScenes.cs", "SalamancerMoves.cs", "SalamancerLeap.cs", "Blob.cs", "Stones.cs", "Batch80.cs", "Conductor.cs", "Fungi.cs"):
         shutil.copy2(os.path.join(HERE, f + ".txt"), os.path.join(test, f))
     for name, text in (("CogTest.csproj", PROJECT % (os.path.join(tml, "tMLMod.targets"), dll)), ("build.txt", BUILD)):
         with open(os.path.join(test, name), "w", encoding="utf-8") as f:

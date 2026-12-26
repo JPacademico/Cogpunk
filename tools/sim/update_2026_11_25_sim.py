@@ -402,6 +402,7 @@ class ToadBody:
 
 def spells_gif(path):
     """The idle mechanics under three delayed spells."""
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     f, art = Fung(), Art()
     c, k, sp, ms = f.c, art.k["Laser"], art.k["Spore"], art.k["Missile"]
     rnd = random.Random(25)
@@ -549,6 +550,7 @@ def spells_gif(path):
 
 def burp_gif(path):
     """The burp's polymorph, then the orbiting mushrooms hatching into Toadstools."""
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     f, art, toad = Fung(), Art(), Toad()
     c, mc = f.c, art.m
     bk = art.k["Bolt"]
@@ -651,6 +653,7 @@ def burp_gif(path):
 
 def channel_gif(path):
     """Two channels: one left standing (the blast), one broken (the stun)."""
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     f, art = Fung(), Art()
     c, mc = f.c, art.m
     base = backdrop()
@@ -753,6 +756,7 @@ def death_gif(path):
 
 
 def toadstool_gif(path):
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     toad, art = Toad(), Art()
     rnd = random.Random(3)
     base = backdrop()
@@ -1089,6 +1093,7 @@ def slowmo_gif(path):
 
 def floaty_gif(path):
     """BossNPC's melee approach on the Fungimancer: the blend, the slow focus, the steering."""
+    sys.exit("The Fungimancer's mushrooms, spells and mist were drawn anew in 0.82.0: tools/sim/update_0_82_0_sim.py")
     f = Fung()
     b = S.consts("Core/Templates/BossNPC.cs")
     c = f.c

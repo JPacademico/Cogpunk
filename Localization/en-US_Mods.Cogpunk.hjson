@@ -1644,6 +1644,7 @@ Items: {
 		SelfDestructBound: Self destruction key: {0}
 		SelfDestructUnbound: Self destruction key: not bound. Set 'Mechactus Self Destruction' in Settings > Controls
 	}
+
 	AmberHammer: {
 		DisplayName: Amber Hammer
 		Tooltip:
@@ -1652,14 +1653,17 @@ Items: {
 			Right click to throw its amber: it strikes for {1}% and flies back
 			'''
 	}
+
 	AncientAmberMarker: {
 		DisplayName: Ancient Amber
 		Tooltip: ""
 	}
+
 	CursedCandle: {
 		DisplayName: Cursed Candle
 		Tooltip: Elite enemies appear twice as often nearby
 	}
+
 	MudaDoUmbuzeiro: {
 		DisplayName: Muda do Umbuzeiro
 		Tooltip:
@@ -1668,6 +1672,7 @@ Items: {
 			It can never be cut down, and evil can't spread past it towards the world's spawn
 			'''
 	}
+
 	EternalFruit: {
 		DisplayName: Eternal Fruit
 		Tooltip:
@@ -1995,14 +2000,17 @@ Buffs: {
 		DisplayName: Infused Poison
 		Description: Losing life and mana; the Naga that bit you drinks them
 	}
+
 	BubonicPlague: {
 		DisplayName: Bubonic Plague
 		Description: Your attacks are 20% slower and nothing can heal you
 	}
+
 	FundamentalSpringBuff: {
 		DisplayName: Fundamental Spring
 		Description: The ruins' water restores your mana faster
 	}
+
 	CursedCandleBuff: {
 		DisplayName: Cursed Candle
 		Description: Elite enemies appear twice as often around you
@@ -2811,8 +2819,8 @@ Keybinds: {
 
 Parry: {
 	Parried: Parry!
-	Key: "Parry key: {0}. Change it in Settings > Controls"
-	KeyUnbound: "Parry key: not bound. Set 'Parry' in Settings > Controls"
+	Key: Parry key: {0}. Change it in Settings > Controls
+	KeyUnbound: Parry key: not bound. Set 'Parry' in Settings > Controls
 }
 
 JadeNova: {
@@ -2831,7 +2839,7 @@ Secrets: {
 	ArenaSealed: The arena is sealed while Bezorro stands!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Ghedalari script. The Last Ghedalari sometimes explains his words to the other townsfolk.
-	GhedalariLearned: "You have learned a Ghedalari word: {0} = {1}"
+	GhedalariLearned: You have learned a Ghedalari word: {0} = {1}
 
 	CulturalTreasure: {
 		Search: Track the buried ore with the Ore GPS.
@@ -2869,7 +2877,7 @@ Secrets: {
 		Gone: The Magical Snail has seen enough: its garden lies in ruins. It is gone in a burst of magic, and it will not be back.
 		Failed: Secret quest failed: Gluttonous Snail.
 		Status: Flowers eaten: {0}/{1}
-		RuinStatus: "Its garden: {0}% torn up (past {1}% it leaves for good)"
+		RuinStatus: Its garden: {0}% torn up (past {1}% it leaves for good)
 		FailedStatus: Its garden was torn up, and it is gone for good. This quest can't be finished in this world.
 		GiveButton: Give flowers
 		ChatButton: Chat
@@ -2962,11 +2970,13 @@ Secrets: {
 	}
 }
 
-Emotes.FriendoboEmote.Command: ghedalari
-Emotes.BrokerEmote.Command: broker
-Emotes.StonksEmote.Command: stonks
-Emotes.SilverBulletEmote.Command: silverbullet
-Emotes.FullMoonEmote.Command: fullmoon
+Emotes: {
+	FriendoboEmote.Command: ghedalari
+	BrokerEmote.Command: broker
+	StonksEmote.Command: stonks
+	SilverBulletEmote.Command: silverbullet
+	FullMoonEmote.Command: fullmoon
+}
 
 DisposalFacility: {
 	Sign1: Nothing of worth is kept here. What is kept here is not dead.
@@ -3190,14 +3200,17 @@ Research: {
 			DisplayName: Well Preserved
 			Description: It shines at you, there must be a way to break it.
 		}
+
 		UmbuzeiroSagrado: {
 			DisplayName: Umbuzeiro Sagrado
 			Description: A Brazilian plum tree holds the evil back. Its hollow has room for a purifying powder and four different fruits.
 		}
+
 		GluttonousSnail: {
 			DisplayName: Gluttonous Snail
 			Description: Under the jungle, in a garden it ate bare, a crystal-backed snail wants 20 of each of the world's seven herbs. Tear up its garden, and it leaves for good.
 		}
+
 		ShesMockingYou: {
 			DisplayName: Shes Mocking You!
 			Description: Every three nights a witch flies by, throwing pumpkins and laughing at you. Kill her before she gets away.
@@ -3726,6 +3739,7 @@ Research: {
 			DisplayName: Free Market
 			Description: Moderately improves shop buy and sell prices
 		}
+
 		WerewolfOfWallstreet: {
 			DisplayName: Werewolf of Wallstreet
 			Description: A werewolf in a suit, the Broker, moves into a free house. Invest any amount of money with him, and every 3 days he pays 10% of it into your piggy bank. Withdrawing everything returns 90%.
