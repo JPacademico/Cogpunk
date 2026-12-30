@@ -34,4 +34,7 @@ namespace Cogpunk.Content.Bosses.BossBars
 
 	/// <summary>The Salamancer's bar: the light of its sludge.</summary>
 	public sealed class SalamancerBossBar : CogpunkBossBar { }
+
+	/// <summary>The Lethal Learning Mechanism's bar: the red of its eye.</summary>
+	public sealed class LethalLearningMechanismBossBar : CogpunkBossBar { }
 }

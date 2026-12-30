@@ -17,7 +17,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 	/// it simply subtracts up to <see cref="TrashTr0m.MaxPull"/> from their own speed. Walls and slopes still stop
 	/// them. Near the mouth it also lifts them towards it.</item>
 	/// <item><b>Swallowed</b> (<see cref="TrashTr0m.HeldPlayer"/>): locked in the mouth, hidden, controls off,
-	/// immune to everything but the jaws (<see cref="TakeCrush"/>). On the spit tick the owning client throws them up (<see
+	/// immune to everything but the jaws (<see cref="TakeCrush"/>, <see cref="GrabGuard"/>). On the spit tick the owning client throws them up (<see
 	/// cref="TrashTr0m.SpitLaunchSpeed"/>) and back over the boss (<see cref="TrashTr0m.SpitSideSpeed"/>), out of
 	/// any tile the mouth may be in.</item>
 	/// <item><b>Spat</b>: vanilla only resets <c>fallStart</c> on the ground or while jumping (decompiled
@@ -42,7 +42,6 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		private int spatTicks;
 		private bool finishSpat;
 		private int knockedBy = -1;
-		private bool crushing;
 
 		public bool IsHeld => held;
 
@@ -68,6 +67,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			if (held) {
 				heldBy = boss.NPC.whoAmI;
 				LockInMouth(boss);
+				GrabAttack.Hold(Player);                   // nothing reaches a player inside the boss but its jaws
 			}
 		}
 
@@ -106,15 +106,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 		}
 
 		/// <summary>The owner, once a swallow: the jaws close on them (<see cref="GrabAttack"/>). No knockback: they are held.</summary>
-		internal void TakeCrush(TrashTr0m boss) {
-			crushing = true;
-			try {
-				GrabAttack.Strike(boss.NPC, Player.whoAmI, TrashTr0m.CrushDamage, TrashTr0m.ExpertContactDamage, 0, 0f);
-			}
-			finally {
-				crushing = false;
-			}
-		}
+		internal void TakeCrush(TrashTr0m boss) => GrabAttack.Strike(boss.NPC, Player.whoAmI, TrashTr0m.CrushDamage, TrashTr0m.ExpertContactDamage, 0, 0f);
 
 		private void UpdateSpat() {
 			finishSpat = false;
@@ -215,10 +207,6 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			Player.controlLeft = Player.controlRight = Player.controlUp = Player.controlDown = false;
 			Player.controlJump = Player.controlUseItem = Player.controlUseTile = Player.controlHook = false;
 			Player.controlMount = Player.controlThrow = Player.controlQuickHeal = Player.controlQuickMana = false;
-		}
-
-		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) {
-			return held && !crushing;                      // nothing reaches a player inside the boss but its jaws
 		}
 
 		public override void HideDrawLayers(PlayerDrawSet drawInfo) {

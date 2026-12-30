@@ -1,28 +1,31 @@
-[h1]Cogpunk (Alpha)[/h1]
+[h1]Cogpunk (Beta)[/h1]
 A steampunk content mod of brass, steam and clockwork for tModLoader.
 
-[h1]+186 new items![/h1]
+[h1]+264 new items![/h1]
 
 [img]https://raw.githubusercontent.com/JPacademico/Cogpunk/main/docs/workshop/boss-trash-tr0m.png[/img]
 
-[h2]What's new[/h2]
+[h2]What's in it[/h2]
 [list]
 [*][b]The Mechanist[/b]: a new class that fights with steam, and the Combinator, which fuses two weapons into one.
-[*][b]5 bosses and 3 mini-bosses[/b], plus the Mech Army invasion.
-[*][b]24 new enemies[/b], and elite enemies: crowned, with special powers and better loot.
-[*][b]4 new areas[/b]: the Junkyard, Westworld, Coghaven and the Fundamental Ruins.
+[*][b]11 bosses and 5 mini-bosses[/b]. One of them, the Lethal Learning Mechanism, is a fourth mechanical boss: Plantera waits until it falls, too.
+[*][b]35 new enemies[/b], and elite enemies: crowned, with special powers and better loot.
+[*][b]7 new areas[/b]: the Junkyard, Westworld, Coghaven, the Fundamental Ruins, the Grotto-Garden, the Ancient Disposal Facility and the Hellish Data Center, at the right end of the Underworld, which opens after the Golem.
+[*][b]2 invasions[/b]: the Mech Army and the Rat Fever.
 [*][b]Research[/b]: earn knowledge points as you explore and fight, and spend them on upgrades, recipes and secret quests.
-[*][b]Artifacts[/b]: legendary items, only one of each per world.
-[*][b]Upgraded progression[/b]: new gear between vanilla's milestones and a tougher economy, balanced for Expert and made for co-op.
-[*]Original music for its bosses and areas.
+[*][b]Artifacts[/b]: 14 legendary items, only one of each per world. Most of them grow with you: a chain of upgrades to research, with a choice of two paths.
+[*][b]New weapons for every class[/b], from scrap guns to runic bows, lances and whips with moves of their own.
+[*][b]Elements[/b]: electricity builds up until it stuns, water makes enemies wet, and machines, the undead, plants, insects and slimes each have a weak spot.
+[*][b]Upgraded progression[/b]: new gear between vanilla's milestones, from copper well into Hardmode, and a tougher economy, balanced for Expert and made for co-op.
+[*]Original music.
 [/list]
 
 [img]https://raw.githubusercontent.com/JPacademico/Cogpunk/main/docs/workshop/research-menu.png[/img]
 
 [img]https://raw.githubusercontent.com/JPacademico/Cogpunk/main/docs/workshop/area-westworld.png[/img]
 
-[h2]Alpha build[/h2]
-Cogpunk is in early development: expect changes and the odd bug, and [b]back up your worlds and characters before updating[/b]. Bug reports are very welcome in the comments.
+[h2]Now in Beta[/h2]
+There is a lot to play already, and more to come. Expect changes and the odd bug, and [b]back up your worlds and characters before updating[/b]. Bug reports are very welcome in the comments.
 
 English and Brazilian Portuguese. No other mods needed.
 

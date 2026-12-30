@@ -5,6 +5,7 @@ using Cogpunk.Content.Secrets.RatFever.Buffs;
 using Cogpunk.Content.Secrets.RatFever.NPCs;
 using Cogpunk.Content.Secrets.RatFever.Weapons;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.UI;
 using Microsoft.Xna.Framework;
@@ -69,11 +70,12 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 		}
 
 		// Expert. Skeletron Prime (decompiled NPC 127, wiki's Expert column): 42,000 life, 24 defense, 80 contact, 160 spinning.
-		public const int ExpertLife = 46500, Defense = 24, ContactDamage = 84;
+		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life and every hit; a shot's is the even number it lands on (ExpertStats)
+		public const int ExpertLife = 48825, Defense = 24, ContactDamage = 88;
 		public const float LifePerExtraPlayer = 0.35f;
-		public const int ShotDamage = 76;
-		public const int EruptDamage = 130, ClodDamage = 60;
-		public const int WedgeDamage = 68, WheelDamage = 108;
+		public const int ShotDamage = 80;
+		public const int EruptDamage = 137, ClodDamage = 64;
+		public const int WedgeDamage = 72, WheelDamage = 113;
 
 		public const int HitboxWidth = R.BodyWidth, HitboxHeight = R.BodyHeight;
 
@@ -170,6 +172,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 		public static bool Falling => TryGet(out RatKing king) && king.IsDying;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Beast[Type] = true;
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);

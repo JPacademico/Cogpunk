@@ -70,7 +70,7 @@ def main():
     for index, part in enumerate((GRIP, SPRING, COG)):
         stamp(sheet, part, 0, index * 10)
     export(OUT / "CogspringWhip.png", icon())
-    export(OUT / "CogspringWhipProjectile.png", sheet)
+    # CogspringWhipProjectile.png: since 0.97.0 art/whips/make_lashes_art.py's; what this drew is kept in art/whips/previous, where its grip and tip come from
 
 
 if __name__ == "__main__":

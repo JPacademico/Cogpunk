@@ -68,8 +68,11 @@ namespace Cogpunk.Content.Secrets.Generation
 		public const int DaisWidth = 12, DaisHeight = 7, DaisInset = 3;   // the dais: from DaisInset columns in from the left wall
 		public const int StoneInset = 4;                          // the stone's left column, from the dais's left
 		public const int RuneEvery = 3, KelpChance = 4, KelpMin = 2, KelpMax = 5;
-		public const int Attempts = 280, StrictAttempts = 40;     // the first StrictAttempts never touch another flooded cave
+		public const int Attempts = 400, StrictAttempts = 40;     // the first StrictAttempts never touch another flooded cave
 		public const int CaveAttempts = 80;                       // after these it may cross dry caves too: its shell seals every side of it
+		/// <summary>After these the chamber may lie farther inland and deeper (0.98.0): where vanilla has put two of its own protected places right under the beach (the small world "thirteen"), no attempt fitted, and the world
+		/// had no grotto and one Fundamental Stone too few.</summary>
+		public const int NearAttempts = 200, InlandWide = 150, DeeperMax = 60;
 		public const double MaxOpenShare = 0.12;                  // at most this share of the carving may already be open (a cave)
 
 		/// <summary>The result of a build: the chamber's box and the whole footprint's (tiles).</summary>
@@ -269,13 +272,13 @@ namespace Cogpunk.Content.Secrets.Generation
 
 		/// <summary>The chamber's place: inland of the shore, its dome's top under the beach's falling blocks and deep enough
 		/// under the surface. False when the beach has no surface there.</summary>
-		private static bool PlaceChamber(Plan p, UnifiedRandom rand, int shore) {
-			p.Gx = shore - rand.Next(InlandMin, InlandMax + 1);
+		private static bool PlaceChamber(Plan p, UnifiedRandom rand, int shore, bool wide = false) {
+			p.Gx = shore - rand.Next(InlandMin, (wide ? InlandWide : InlandMax) + 1);
 			int deepest = DeepestFalling(p.Gx - ChamberHalfWidth - 2, p.Gx + ChamberHalfWidth + 2, out int surface);
 			if (surface < 0) {
 				return false;
 			}
-			p.Top = Math.Max(deepest + CeilingRock + 1, surface + MinDepthUnderSurface);
+			p.Top = Math.Max(deepest + CeilingRock + 1, surface + MinDepthUnderSurface) + (wide ? rand.Next(DeeperMax + 1) : 0);
 			p.Floor = p.Top + ChamberHeight;
 			return true;
 		}
@@ -347,9 +350,9 @@ namespace Cogpunk.Content.Secrets.Generation
 			p.Box = new Rectangle(minX - Liner - 1, minY - Liner - 1, maxX - minX + 2 * Liner + 3, maxY - minY + 2 * Liner + 3);
 		}
 
-		private static Plan MakePlan(UnifiedRandom rand, int shore, int[] floors) {
+		private static Plan MakePlan(UnifiedRandom rand, int shore, int[] floors, bool wide) {
 			Plan p = new() { Shore = shore };
-			if (!PlaceChamber(p, rand, shore)) {
+			if (!PlaceChamber(p, rand, shore, wide)) {
 				return null;
 			}
 			p.Mx = shore + rand.Next(MouthMin, MouthMax + 1);
@@ -545,7 +548,7 @@ namespace Cogpunk.Content.Secrets.Generation
 				}
 			}
 			for (int a = 0; a < Attempts && chosen == null; a++) {
-				Plan p = MakePlan(rand, shore, floors);
+				Plan p = MakePlan(rand, shore, floors, wide: a >= NearAttempts);
 				if (p != null && Fits(p, floors, retrofit, strict: a < StrictAttempts, forced: a >= CaveAttempts)) {
 					chosen = p;
 				}

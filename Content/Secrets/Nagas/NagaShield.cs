@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -27,8 +28,8 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// </summary>
 	public sealed class NagaShield : CogpunkNPC
 	{
-		public const int Life = 700;                        // Expert: "a 700 health shield"
-		public const int ExtraContact = 80;                 // Expert: "adds 80 contact damage to the enemy"
+		public const int Life = 900;                        // Expert: "a 700 health shield"; 0.94.0: grown with the nagas (NagaMage.Life)
+		public const int ExtraContact = 92;                 // Expert: "adds 80 contact damage to the enemy"; as above
 		public const int Margin = 12;
 		public const int FlashTicks = 14;
 
@@ -40,6 +41,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 		private ref float Flash => ref NPC.localAI[1];
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.ElectricTouch[Type] = true;
 			NPCID.Sets.ProjectileNPC[Type] = true;
 			NPCID.Sets.ImmuneToAllBuffs[Type] = true;
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() { Hide = true });
@@ -237,6 +239,8 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// <summary>The guard marks don't outlive the world.</summary>
 	public sealed class NagaShieldGuardSystem : ModSystem
 	{
+		public override void SetStaticDefaults() => ElectricCharge.LiveWhile(static npc => NagaShieldGuard.Guarded(npc.whoAmI));      // the shield's lightning is on its touch, too
+
 		public override void ClearWorld() => NagaShieldGuard.Clear();
 	}
 }

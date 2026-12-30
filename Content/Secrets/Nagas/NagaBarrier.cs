@@ -31,7 +31,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// </summary>
 	public sealed class NagaBarrier : CogpunkNPC
 	{
-		public const int Life = 500;                       // Expert: "destroiable with 500 health"
+		public const int Life = 650;                       // Expert: "destroiable with 500 health"; 0.94.0: grown with the nagas (NagaMage.Life)
 		public const int LifeTicks = 8 * 60;               // "or vanish after 8 seconds"
 		public const int Width = 24;
 		public const int MaxTiles = 30, MinTiles = 4, FloorSearch = 14, ColumnSearch = 4;

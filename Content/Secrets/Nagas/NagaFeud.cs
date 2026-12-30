@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -126,20 +127,23 @@ namespace Cogpunk.Content.Secrets.Nagas
 		/// cref="NagaDamageTaken"/> of the hit, any other <see cref="NagaDamageDealt"/> (after its defense, as vanilla's own damage
 		/// multipliers are). <paramref name="attacker"/>'s <c>ModifyHitNPC</c>/<c>OnHitNPC</c> hooks run for a touch (null for a shot).
 		/// </summary>
-		internal static void Strike(NPC victim, NPC attacker, int damage, float knockback, float fromX) {
+		internal static void Strike(NPC victim, NPC attacker, int damage, float knockback, float fromX, HitElement element = HitElement.None) {
 			if (damage <= 0 || !victim.active || victim.life <= 0) {
 				return;
 			}
 			int dir = fromX > victim.Center.X ? -1 : 1;
 			NPC.HitModifiers modifiers = victim.GetIncomingStrikeModifiers(DamageClass.Default, dir);
-			modifiers.FinalDamage *= IsNagaSide(victim) ? NagaDamageTaken : NagaDamageDealt;
+			modifiers.FinalDamage *= (IsNagaSide(victim) ? NagaDamageTaken : NagaDamageDealt) * Elements.Factor(victim, element);
 			if (attacker != null) {
 				NPCLoader.ModifyHitNPC(attacker, victim, ref modifiers);
 			}
 			NPC.HitInfo hit = modifiers.ToHitInfo(damage, false, knockback, damageVariation: true);
-			victim.StrikeNPC(hit, fromNet: false, noPlayerInteraction: true);
+			int done = victim.StrikeNPC(hit, fromNet: false, noPlayerInteraction: true);
 			if (Main.netMode != NetmodeID.SinglePlayer) {
 				NetMessage.SendStrikeNPC(victim, in hit);
+			}
+			if (element == HitElement.Electric) {
+				Electric.Shock.Give(victim, done, dir, byPlayer: false);         // a Mage's lightning shocks whoever it hits (0.88.0)
 			}
 			victim.netUpdate = true;
 			if (attacker != null) {
@@ -221,7 +225,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 					if (shot.Side == NagaFeudShot.FromRival && NagaShieldGuard.Guarded(n.whoAmI)) {
 						continue;                                    // its shield takes the shot (the shield is on the Nagas' side too)
 					}
-					NagaFeud.Strike(n, null, p.damage, p.knockBack, p.Center.X);
+					NagaFeud.Strike(n, null, p.damage, p.knockBack, p.Center.X, Elements.Of(p));
 					shotCooldown[n.whoAmI] = NagaFeud.ShotCooldown;
 					if (p.penetrate == 1) {
 						p.Kill();                                    // the server owns NPC shots: the kill is sent

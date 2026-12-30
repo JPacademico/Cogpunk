@@ -348,6 +348,25 @@ namespace Cogpunk.Content.Mechanist
 			return true;
 		}
 
+		/// <summary>Owner: steam that comes back into the tank (0.83.0, the Runecog Launcher's cog caught again), as far as there is room for it. The refill's wait goes on.</summary>
+		public void GiveBack(decimal amount) {
+			if (amount > 0) {
+				Steam = Math.Max(Steam, Math.Min(SteamMax, Steam + amount));
+			}
+		}
+
+		/// <summary>Owner: the tank is full at once (0.90.0, the Eternal Fruit's Life Changing), and an overheat, or one about to come, is over.</summary>
+		internal void Refill() {
+			if (SteamMax <= 0) {
+				return;                                    // no tank
+			}
+			Steam = SteamMax;
+			regenCarry = 0f;
+			overheatPending = false;
+			CleanseOverheat();
+			gaugeTimer = GaugeLingerTicks;
+		}
+
 		/// <summary>Owner: the last attack finished. Items lock until the tank is full again.</summary>
 		private void TriggerOverheat() {
 			NoteAttack();

@@ -42,7 +42,9 @@ namespace Cogpunk.Content.Secrets.Nagas
 	{
 		private enum Phase { Walk, CastOrb, CastBarrier, CastShield }
 
-		public const int Life = 1280, Defense = 34;                      // Expert (durability anchor: Red Devil, 1200 life / 40 defense)
+		// Expert. 0.94.0 (user: "buff the enemies of the area ... to match the progression level", the ruins opening after all four mechanical bosses): between what an eclipse brings at that stage (the Reaper, the
+		// Vampire: 1400-1500 life, 22-24 defense, 160 by touch) and the Dungeon after Plantera (Bone Lee: 2000, 42, 180). 1280 / 34, rays of 112 until then
+		public const int Life = 1650, Defense = 38;
 		public const float KnockbackResist = 0.45f;
 		public const float WalkSpeed = 1.3f, WalkAccel = 0.08f, JumpSpeed = 7.5f;
 		public const float BarrierRange = 30f * 16f;                     // "when they get close (30 blocks distance)"
@@ -52,7 +54,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 		public const int OrbCooldown = 200, MaxOrbs = 2;
 		public const int BarrierCooldown = 420;
 		public const int ShieldCheckTicks = 30;
-		public const int RayDamage = 112;                                 // Expert, per ray
+		public const int RayDamage = 130;                                 // Expert, per ray
 		public const float OrbAhead = 30f, OrbAbove = 44f;              // the orb, from the casting hand: clear of the snout
 		public const float RivalKeepAway = 12f * 16f, RivalApproach = 25f * 16f;   // my calls: its spacing from a rival enemy (the feud)
 		public const float SpawnWeightRuins = 0.6f;
@@ -77,7 +79,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 
 		public override void SetDefaults() {
 			BaseDefaults(Life, 0, Defense, KnockbackResist);
-			NPC.value = 900f;
+			NPC.value = 1300f;
 		}
 
 		public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;   // "no contact damage"

@@ -41,6 +41,8 @@ namespace Cogpunk.Content.Menu
 	/// <c>Assets/Effects/MenuRuinsLighting.fxc</c> with strong shadow-amplified rune illuminance/glow and real-time
 	/// 3D normal-mapped dynamic cursor illumination, backed by the seamless
 	/// <c>Assets/Music/fundamental_echos.ogg</c> soundtrack.
+	/// <para>The logo is the user's own drawing (0.98.0, 2026-12-30: "chance the main menu logo to be the cogpunk logo i give on this prompt"; <c>art/ui/logo</c>). It is drawn here, not by the loader: on whole
+	/// screen pixels and never turned or scaled by a fraction (vanilla sways and swells its logo, which would tear pixel art), with steam from its chimney and the light of its firebox on top (<see cref="DrawLogo"/>).</para>
 	/// </summary>
 	public sealed class CogpunkMenu : ModMenu
 	{
@@ -60,7 +62,13 @@ namespace Cogpunk.Content.Menu
 			public byte Seed;
 		}
 
-		private static Asset<Texture2D> sunTex, moonTex, moteTex, cursorHaloTex;
+		/// <summary>In the logo's own pixels (240 x 75): the chimney's mouth and the middle of the firebox.</summary>
+		private const int ChimneyX = 10, ChimneyY = 7, FireX = 7, FireY = 44;
+		/// <summary>The steam: how many puffs there are at a time, what each lives (seconds), how far it rises (the logo's pixels), and its frames.</summary>
+		private const int Puffs = 4, PuffRise = 17, PuffFrames = 6;
+		private const double PuffLife = 2.8;
+
+		private static Asset<Texture2D> sunTex, moonTex, moteTex, cursorHaloTex, logoTex, steamTex;
 		private static Asset<Texture2D> farTex, farGlowTex, farNormTex, farLightTex;
 		private static Asset<Texture2D> midTex, midGlowTex, midNormTex, midLightTex;
 		private static Asset<Texture2D> closeTex, closeGlowTex, closeNormTex, closeLightTex;
@@ -82,6 +90,8 @@ namespace Cogpunk.Content.Menu
 
 		public override Asset<Texture2D> SunTexture => sunTex ??= ModContent.Request<Texture2D>(MenuAssetPath + "MenuSun");
 
+		public override Asset<Texture2D> Logo => logoTex ??= ModContent.Request<Texture2D>(MenuAssetPath + "CogpunkLogo");
+
 		public override Asset<Texture2D> MoonTexture => moonTex ??= ModContent.Request<Texture2D>(MenuAssetPath + "MenuMoon");
 
 		public override int Music => MusicLoader.GetMusicSlot(Mod, FundamentalRuinsBiome.RuinsMusicPath);
@@ -95,6 +105,8 @@ namespace Cogpunk.Content.Menu
 			sunTex = ModContent.Request<Texture2D>(MenuAssetPath + "MenuSun");
 			moonTex = ModContent.Request<Texture2D>(MenuAssetPath + "MenuMoon");
 			moteTex = ModContent.Request<Texture2D>(MenuAssetPath + "MenuRuinsMote");
+			logoTex = ModContent.Request<Texture2D>(MenuAssetPath + "CogpunkLogo");
+			steamTex = ModContent.Request<Texture2D>(MenuAssetPath + "CogpunkLogo_Steam");
 
 			farTex = ModContent.Request<Texture2D>(MenuAssetPath + "MenuRuinsFar");
 			farGlowTex = ModContent.Request<Texture2D>(MenuAssetPath + "MenuRuinsFar_Glow");
@@ -117,7 +129,7 @@ namespace Cogpunk.Content.Menu
 		}
 
 		public override void Unload() {
-			sunTex = moonTex = moteTex = cursorHaloTex = null;
+			sunTex = moonTex = moteTex = cursorHaloTex = logoTex = steamTex = null;
 			farTex = farGlowTex = farNormTex = farLightTex = null;
 			midTex = midGlowTex = midNormTex = midLightTex = null;
 			closeTex = closeGlowTex = closeNormTex = closeLightTex = null;
@@ -228,6 +240,7 @@ namespace Cogpunk.Content.Menu
 			float waveTime = (float)(seconds * WaveSpeed % 100.0);
 
 			Effect fx = lightingShader != null && lightingShader.IsLoaded ? lightingShader.Value : null;
+			bool own = false;
 
 			try {
 				if (fx != null
@@ -315,14 +328,49 @@ namespace Cogpunk.Content.Menu
 					DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
 				DrawMotes(spriteBatch, layerFilter: 1, bw, bh, artScale, smoothCursorPx, 380f * scaleRatio);
 
-				// Keep the default logo and menu switcher label fully lit regardless of vanilla's background time-of-day
+				// Keep the logo and menu switcher label fully lit regardless of vanilla's background time-of-day
 				drawColor = Color.White;
+				// vanilla spins the logo away while a drunk world is made and turns it over for a remixed one: it draws ours itself then
+				own = logoScale > 0.85f && MathF.Abs(logoRotation) < 0.1f && DrawLogo(spriteBatch, logoDrawCenter, seconds, reduceFlash);
 			}
 			finally {
 				ClearAuxTextureSlots(gd);
 				spriteBatch.End();
 				spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
 					DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.UIScaleMatrix);
+			}
+			return !own;
+		}
+
+		/// <summary>
+		/// The logo round <paramref name="centre"/> (where vanilla has its own, in the interface's units): each of its pixels the same whole number of the screen's at any interface scale. Behind it steam rises from the
+		/// chimney, on its grid; over the firebox the fire's light breathes. The batch is a point-sampled one in screen pixels; false when the picture isn't there yet.
+		/// </summary>
+		private static bool DrawLogo(SpriteBatch sb, Vector2 centre, double seconds, bool calm) {
+			if (logoTex is not { IsLoaded: true }) {
+				return false;
+			}
+			Texture2D tex = logoTex.Value;
+			int px = Math.Max(1, (int)MathF.Round(2f * Main.UIScale)), w = tex.Width / 2 * px, h = tex.Height / 2 * px;
+			Vector2 at = Vector2.Transform(centre, Main.UIScaleMatrix);
+			int left = (int)MathF.Round(at.X) - w / 2, top = (int)MathF.Round(at.Y) - h / 2;
+			if (steamTex is { IsLoaded: true }) {
+				Texture2D steam = steamTex.Value;
+				int cell = steam.Width / 2, tall = steam.Height / PuffFrames;
+				for (int k = 0; k < Puffs; k++) {
+					double age = (seconds / PuffLife + k / (double)Puffs) % 1.0;
+					float t = (float)age;
+					int frame = Math.Clamp((int)(t * PuffFrames), 0, PuffFrames - 1);
+					int rise = (int)MathF.Round(PuffRise * MathF.Pow(t, 0.8f)), drift = (int)MathF.Round(5f * t * t + 1.5f * MathF.Sin(t * 5f + k * 1.7f) * t);
+					var dst = new Rectangle(left + (ChimneyX + drift - cell / 2) * px, top + (ChimneyY - rise - cell + 2) * px, cell * px, tall / 2 * px);
+					sb.Draw(steam, dst, new Rectangle(0, frame * tall, steam.Width, tall), Color.White * (0.85f * Math.Min(1f, (1f - t) * 3f)));
+				}
+			}
+			sb.Draw(tex, new Rectangle(left, top, w, h), Color.White);
+			if (cursorHaloTex is { IsLoaded: true }) {
+				float breath = calm ? 0.24f : 0.24f + 0.05f * MathF.Sin((float)(seconds * 7.3 % (Math.PI * 2))) + 0.04f * MathF.Sin((float)(seconds * 12.1 % (Math.PI * 2)));
+				int glow = 30 * px;
+				sb.Draw(cursorHaloTex.Value, new Rectangle(left + FireX * px - glow / 2, top + FireY * px - glow / 2, glow, glow), new Color(255, 132, 48, 0) * breath);
 			}
 			return true;
 		}

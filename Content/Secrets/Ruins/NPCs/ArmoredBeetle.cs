@@ -17,20 +17,22 @@ namespace Cogpunk.Content.Secrets.Ruins.NPCs
 	/// Armored Beetle (0.38.0, user, 2026-12-14: "make a variant of the rhino beetle with some armor plates called "armored beetle"
 	/// that should spawn on the fundamental ruins. it should have 50% chance to reflect ranged projectiles (it only takes 50% of the
 	/// damage from the reflected shot) and a bit more armor than the original").
-	/// <para>The <see cref="RhinoBeetle"/> in every way (its AI, frames, numbers, RigData) under riveted steel plates
-	/// (art/secrets/make_armored_beetle_art.py), with <see cref="ArmoredDefense"/> defense (the beetle's 45). A ranged shot that
+	/// <para>The <see cref="RhinoBeetle"/> in every way (its AI, frames, RigData) under riveted steel plates
+	/// (art/secrets/make_armored_beetle_art.py), with <see cref="ArmoredDefense"/> defense (the beetle's 45), more life and a harder ram. A ranged shot that
 	/// vanilla's own reflection could turn (<see cref="CanReflect"/>: <c>Projectile.CanBeReflected</c>, the Selenian's list:
 	/// arrows, bullets and other plain shots) glances off the plates <see cref="ReflectChance"/> of the time: the beetle takes <see
 	/// cref="ReflectedDamageTaken"/> of the hit and the shot flies back at its shooter, hostile, at half its damage, as vanilla's
 	/// reflection sends it (decompiled <c>NPC.ReflectProjectile</c>). The roll and the turn are the shooter's own client's, where
 	/// vanilla works out the hit (<see cref="ModifyHitByProjectile"/> then <see cref="OnHitByProjectile"/>).</para>
-	/// <para>Hardmode only, in the Fundamental Ruins only (one of the ruins' own enemies, <see cref="FundamentalRuinsSpawnRules"/>),
+	/// <para>Once the ruins are open, in the Fundamental Ruins only (one of the ruins' own enemies, <see cref="FundamentalRuinsSpawnRules"/>),
 	/// at most <see cref="MaxAlive"/> at once; it hunts the Nagas while no player is near (<see cref="RhinoBeetle.HuntsNagas"/>), and
 	/// they it (<see cref="Nagas.NagaFeud"/>).</para>
 	/// </summary>
 	public class ArmoredBeetle : RhinoBeetle
 	{
-		public const int ArmoredDefense = 55;                 // "a bit more armor than the original" (45): my call, +10
+		// 0.94.0 (user: "buff the enemies of the area ... to match the progression level"; anchors: NagaMage.Life): the Rhino Beetle's 800 life and 120 (192 as it charges), 55 defense, until then
+		public const int ArmoredLife = 1350, ArmoredTouch = 144;   // Expert; 230 as it charges
+		public const int ArmoredDefense = 60;                 // "a bit more armor than the original" (45)
 		public const float ReflectChance = 0.5f;               // "50% chance to reflect ranged projectiles"
 		public const float ReflectedDamageTaken = 0.5f;        // "it only takes 50% of the damage from the reflected shot"
 		public const float RuinsSpawnWeight = 0.4f;            // my call: rarer than the Raider (1.0) and the Mage (0.6)
@@ -44,7 +46,10 @@ namespace Cogpunk.Content.Secrets.Ruins.NPCs
 
 		// Its sheets share the Rhino Beetle's cells and frames: RhinoBeetleRigData (art/secrets/make_armored_beetle_art.py checks it).
 
+		protected override int ExpertLife => ArmoredLife;
+		protected override int ExpertContact => ArmoredTouch;
 		protected override int ExpertDefense => ArmoredDefense;
+		protected override int CoinValue => Item.buyPrice(silver: 15);
 		protected override string[] Gores => ArmoredGores;
 		protected override Asset<Texture2D> FarSheet => armoredFar;
 		protected override Asset<Texture2D> NearSheet => armoredNear;
@@ -68,7 +73,7 @@ namespace Cogpunk.Content.Secrets.Ruins.NPCs
 		}
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) {
-			if (!Main.hardMode || spawnInfo.Water) {
+			if (!Main.hardMode || !FundamentalRuinsWards.Opened || spawnInfo.Water) {
 				return 0f;
 			}
 			float weight = FundamentalRuinsSpawnRules.SpawnWeight(spawnInfo, RuinsSpawnWeight);

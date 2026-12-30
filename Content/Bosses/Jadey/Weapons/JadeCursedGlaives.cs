@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Cogpunk.Content.Artifacts;
 using Cogpunk.Content.Gems;
@@ -56,7 +57,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			FellflameTooltip = this.GetLocalization(nameof(FellflameTooltip)).WithFormatArgs(
 				JadeGlaiveResearch.FellflameInfusionBonusTicks / 60f);
 			BeamLine = this.GetLocalization(nameof(BeamLine)).WithFormatArgs((int)(JadeFellBeam.Range / 16f), (int)JadeFellBeam.PetrifiedMultiplier);
-			OmenLine = this.GetLocalization(nameof(OmenLine)).WithFormatArgs((int)(JadeGlaiveResearch.OmenHeal * 100f));
+			OmenLine = this.GetLocalization(nameof(OmenLine)).WithFormatArgs((int)(JadeGlaiveResearch.OmenHeal * 100f), (int)MathF.Round(JadeGlaiveResearch.OmenShare * 100f));
 		}
 
 		public override void SetDefaults() {

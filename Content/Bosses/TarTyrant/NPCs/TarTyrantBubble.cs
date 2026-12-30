@@ -27,7 +27,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant.NPCs
 	/// </summary>
 	public class TarTyrantBubble : CogpunkNPC
 	{
-		public const int Life = 40, ContactDamage = 30;      // Expert: one or two hits of a T3 weapon pop it
+		public const int Life = 40, ContactDamage = 32;      // Expert: one or two hits of a T3 weapon pop it
 		public const int GrowTicks = 180;
 		public const int SlimesPerBurst = 2;
 		public const float DriftSpeed = 0.9f, DriftAccel = 0.035f, LaunchDrag = 0.96f;

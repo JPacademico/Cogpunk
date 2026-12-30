@@ -19,7 +19,9 @@ using W = Cogpunk.Content.Secrets.RatFever.Weapons.TheShitgunRigData;
 
 namespace Cogpunk.Content.Secrets.RatFever.Boss
 {
-	/// <summary>What the <see cref="RatKing"/>'s shots share: hostile, the bosses' hit slot, the server's; all of them give the plague.</summary>
+	/// <summary>What the <see cref="RatKing"/>'s shots share: hostile, the bosses' hit slot, the server's; all of them give the plague. 0.83.0 (user: "increase speed of
+	/// rat king projectyles a bit"): everything he fires is 15% faster and gets as far as it did, by the same paths (a weight that goes with the speed squared, a turn that goes
+	/// with it, a life that much shorter). What he shows before each shot, and for how long, is the same; so is the slice he waits for (the user's 2 seconds).</summary>
 	public abstract class RatKingShot : CogpunkProjectile, IRatKingShot
 	{
 		protected void Defaults(int width, int height, int life, bool tiles) {
@@ -44,7 +46,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 	/// <c>ai[1]</c> the lane, <c>ai[2]</c> how far they take to fan out), straight, until something stops it.</summary>
 	public class RatKingDropping : RatKingShot
 	{
-		public const int LifeTicks = 96;
+		public const int LifeTicks = 84;
 
 		public override string Texture => "Cogpunk/Content/Secrets/RatFever/Weapons/RatDropping";
 
@@ -75,7 +77,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 	public class RatKingClod : RatKingShot
 	{
 		public const int LifeTicks = 200;
-		public const float Weight = 0.26f, MaxFall = 13f;
+		public const float Weight = 0.344f, MaxFall = 15f;
 
 		public override string Texture => "Cogpunk/Content/Secrets/RatFever/Weapons/RatDropping";
 
@@ -98,8 +100,8 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 	/// (1). Drawn from <see cref="R.WedgeHeadings"/> pre-turned cells, point first, with a short tail of itself.</summary>
 	public class RatCheeseWedge : RatKingShot
 	{
-		public const int LifeTicks = 104;
-		public const float StormSpeed = 9f, WheelSpeed = 7.4f, Weight = 0.12f, MaxFall = 11f;
+		public const int LifeTicks = 90;
+		public const float StormSpeed = 10.4f, WheelSpeed = 8.5f, Weight = 0.16f, MaxFall = 12.7f;
 
 		public override void SetStaticDefaults() {
 			ProjectileID.Sets.TrailCacheLength[Type] = 4;
@@ -321,7 +323,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 	public class RatCheeseWheel : RatKingCheese
 	{
 		public const int Size = 36, LifeTicks = 9 * 60, WarnTicks = 40, ArmTicks = 12, Wedges = 10;
-		public const float Speed = 4.5f, Turn = 0.045f;
+		public const float Speed = 5.2f, Turn = 0.052f;
 
 		/// <summary>About a second of a mechanical boss's tier weapon.</summary>
 		protected override int ExpertLife => 300;

@@ -1,5 +1,4 @@
 using System;
-using Cogpunk.Content.Research;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -18,12 +17,12 @@ namespace Cogpunk.Content.Mechanist.Weapons
 	/// <para>-05b: it is the Scrap armor's cog now, the Rusted Cog item sprite turning <see cref="SpinSpeed"/>
 	/// radians a tick the way it flies (<see cref="Scrap.Armor.ScrapCogProjectile"/>'s look and spin), rust flaking
 	/// off where it strikes; the gilt cog sheet is gone.</para>
-	/// <para>The owner's projectile (the owner decides its hits; the bounces are deterministic from the synced
-	/// flight); <c>ai[0]</c> counts the bounces.</para>
+	/// <para>0.85.0: it goes through nobody any more, it bounces off enemies as off walls (<see cref="BouncingCog"/>): <see cref="MaxBounces"/> in all, the three off walls it had and one for each
+	/// of the two enemies it went through.</para>
 	/// </summary>
-	public class CogLauncherCog : CogpunkProjectile
+	public class CogLauncherCog : BouncingCog
 	{
-		public const int Pierce = 2, MaxBounces = 3;
+		public const int MaxBounces = 5;
 		public const float RepeatBonus = 1.5f;
 		public const int Lifetime = 180;
 		public const int HitCooldown = 12;
@@ -35,28 +34,17 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		public override string Texture => texture ??= TextureFallback.Resolve(CogTexture);
 
-		private ref float Bounces => ref Projectile.ai[0];
-
-		public override void SetStaticDefaults() {
-			Core.Systems.CogpunkSets.RustedCog[Type] = true;           // a Rusted Cog: its hit gives Tetanus (0.17.0)
-		}
+		protected override int Bounces => MaxBounces;
 
 		public override void SetDefaults() {
+			base.SetDefaults();
 			Projectile.width = 18;
 			Projectile.height = 18;
-			Projectile.friendly = true;
-			Projectile.hostile = false;
-			Projectile.DamageType = ModContent.GetInstance<MechanistDamage>();
-			Projectile.penetrate = Pierce + 1;
-			Projectile.tileCollide = true;
 			Projectile.timeLeft = Lifetime;
-			Projectile.usesLocalNPCImmunity = true;
 			Projectile.localNPCHitCooldown = HitCooldown;
-			Projectile.aiStyle = -1;
 		}
 
-		public override void AI() {
-			MathSafety.Sanitize(ref Projectile.velocity);
+		protected override void Fly() {
 			Projectile.rotation += SpinSpeed * (Projectile.velocity.X >= 0f ? 1f : -1f);   // it rolls the way it flies
 			if (Projectile.localAI[0] == 0f) {
 				Projectile.localAI[0] = 1f;
@@ -77,38 +65,23 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			}
 		}
 
-		public override bool OnTileCollide(Vector2 oldVelocity) {
-			if (Bounces >= MaxBounces + CogWaysProjectile.ExtraBounces(Projectile)) {
-				return true;
+		protected override void OnBounce(NPC struck) {
+			if (Main.dedServ) {
+				return;
 			}
-			Bounces++;
-			Vector2 v = oldVelocity;
-			if (Projectile.velocity.X != oldVelocity.X) {
-				v.X = -oldVelocity.X;
-			}
-			if (Projectile.velocity.Y != oldVelocity.Y) {
-				v.Y = -oldVelocity.Y;
-			}
-			Projectile.velocity = v;
-			if (Projectile.owner == Main.myPlayer) {
-				Projectile.netUpdate = true;
-			}
-			if (!Main.dedServ) {
-				SoundEngine.PlaySound(SoundID.Item10 with { Pitch = 0.4f, Volume = 0.6f, MaxInstances = 4 }, Projectile.Center);   // a clang
-				if (CogpunkClientConfig.RollEffect()) {
-					for (int i = 0; i < 3; i++) {
-						SafeSpawn.TryNewDust(Projectile.position, Projectile.width, Projectile.height, DustID.Copper, out _);   // rust flakes
-					}
+			SoundEngine.PlaySound(SoundID.Item10 with { Pitch = 0.4f, Volume = 0.6f, MaxInstances = 4 }, Projectile.Center);   // a clang
+			if (CogpunkClientConfig.RollEffect()) {
+				for (int i = 0; i < 3; i++) {
+					SafeSpawn.TryNewDust(Projectile.position, Projectile.width, Projectile.height, DustID.Copper, out _);   // rust flakes
 				}
 			}
-			return false;
 		}
 
 		private bool HasHit(int npc) => npc == hitA || npc == hitB || npc == hitC;
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			if (HasHit(target.whoAmI)) {
-				modifiers.SourceDamage *= RepeatBonus;             // back through an enemy it already cut
+				modifiers.SourceDamage *= RepeatBonus;             // back at an enemy it already cut
 			}
 		}
 
@@ -124,11 +97,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 					hitC = target.whoAmI;
 				}
 			}
-			if (!Main.dedServ && CogpunkClientConfig.RollEffect()) {
-				for (int i = 0; i < 4; i++) {
-					SafeSpawn.TryNewDust(target.position, target.width, target.height, DustID.Copper, out _);
-				}
-			}
+			base.OnHitNPC(target, hit, damageDone);
 		}
 
 		public override void OnKill(int timeLeft) {

@@ -101,6 +101,8 @@ RAMP = {
     "umbu_gold": [(182, 104, 10), (192, 128, 48), (252, 208, 46), (250, 214, 116), (253, 240, 172)],
     # Witch (2026-12-23, 0.66.0): the mocking witch's hat and cape (art/secrets/make_witch_art.py), a vivid violet the palette lacked:
     # Rogue is grey, BezChitin blue, Amethyst magenta
+    # Cortex (2026-12-28, 0.87.0): the Lethal Learning Mechanism's skin, from the tones of the user's reference pictures (C98DA6, FFB0D0, 4D3540)
+    "cortex": [(30, 15, 32), (60, 32, 54), (94, 52, 80), (134, 80, 110), (176, 113, 142), (212, 147, 172), (242, 178, 200), (255, 214, 226)],
     "witch": [(22, 10, 36), (42, 20, 66), (66, 32, 102), (94, 50, 140), (126, 76, 176), (162, 112, 208), (206, 164, 236)],
 }
 WHITE = RAMP["steam"][3]

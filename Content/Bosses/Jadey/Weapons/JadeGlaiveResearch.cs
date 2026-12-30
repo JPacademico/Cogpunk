@@ -1,6 +1,7 @@
 using System;
 using Cogpunk.Content.Gems;
 using Cogpunk.Content.Research;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -42,6 +43,10 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public const int NodeDamage = 4;                                 // "it should increase in 4 points every unlocked node"
 		public const int HardmodeNodeDamage = 10;                        // 0.36.1: "hardmode nodes should increase damage by 10 instead of 4"
 		public const int TransformationDamage = 20;                      // 0.36.1: "and the transformation should increase in 20"
+		// 0.92.0 (user: "buff jade coin and cursed glaives final nodes so they stay at least 30% better than their anchors at that stage of progression (lunar fragments)"): 10 before, and the omen
+		public const int OmenNodeDamage = 50;
+		public const float OmenShare = 1.5f;                             // of all the glaives deal to an enemy, once more
+		public const int OmenDelay = 12;                                 // ticks from the first hit of it to when it comes true
 		public const int FellflameInfusionBonusTicks = 150;              // "making the infusion effect last more (+2.5 seconds)"
 		public const int DemonHeal = 5;                                  // "it should also heal 5 on hit"
 		public const float DemonShare = 0.5f;                            // "they take 50% of the damage that the hit did"
@@ -86,11 +91,11 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		}
 
 		/// <summary>Each chain node's base damage (0.36.1): the pre-Hardmode ones (Ninja armor, a Life Crystal, Bones) +4, the
-		/// Hardmode ones (Souls of Night and Might, Solar Fragments) +10, the transformations (Ectoplasm) +20.</summary>
+		/// Hardmode ones (Souls of Night and Might) +10, the transformations (Ectoplasm) +20, the last (Solar Fragments) +50 since 0.92.0.</summary>
 		private static readonly int[] nodeDamage = { NodeDamage, NodeDamage, NodeDamage, HardmodeNodeDamage, HardmodeNodeDamage,
-			TransformationDamage, TransformationDamage, HardmodeNodeDamage };
+			TransformationDamage, TransformationDamage, OmenNodeDamage };
 
-		/// <summary>The base damage the chain's unlocked research nodes add (0 to 72: the fork's two count once).</summary>
+		/// <summary>The base damage the chain's unlocked research nodes add (0 to 102: the fork's two count once).</summary>
 		internal static int NodeBonusDamage(Player owner) {
 			ResearchPlayer research = owner.GetModPlayer<ResearchPlayer>();
 			int bonus = 0;
@@ -138,6 +143,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 				return;
 			}
 			AfterHit(owner, target, wasPetrified, shot);
+			owner.GetModPlayer<FellOmenPlayer>().Foretell(target, damageDone, hit.HitDirection);
 			switch (FormOf(owner)) {
 				case GlaiveForm.Fellflame:
 					// "making it aply cursed flames debuff": vanilla's Flask of Cursed Flames numbers (decompiled
@@ -320,11 +326,59 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 	/// packet goes once). Every side sets the flag: the others only draw the flames, the life is the owner's.</para>
 	/// <para>The heal: the owner's client adds up the damage the player deals while infused (every hit, <c>OnHitNPC</c>, plus
 	/// the Jade Demon Glaive's shared strikes) and heals 5% of it when the infusion ends (<c>Player.Heal</c> syncs).</para>
+	/// <para><b>The omen</b> (0.92.0, the last node's buff): everything the glaives deal to an enemy, infused or not, is foretold and comes true <see cref="JadeGlaiveResearch.OmenDelay"/> ticks after
+	/// the first hit of it, <see cref="JadeGlaiveResearch.OmenShare"/> times over, in one cut of fell fire (<see cref="FellOmenCut"/>): a strike of its own (<see cref="ExtraStrike"/>), so it foretells
+	/// nothing itself. However many hits land in between, an enemy takes one cut. The heal doesn't count it: 5% of that as well would be a full heal every infusion.</para>
 	/// </summary>
 	public sealed class FellOmenPlayer : ModPlayer
 	{
 		private long dealt;
 		private bool wasInfused;
+
+		// the owner's client: what is still to come true, a slot an enemy
+		private readonly int[] foretold = new int[Main.maxNPCs];
+		private readonly int[] whom = new int[Main.maxNPCs];              // its type: whoever takes the slot of a dead one owes nothing
+		private readonly sbyte[] from = new sbyte[Main.maxNPCs];
+		private readonly byte[] left = new byte[Main.maxNPCs];
+		private int waiting;
+
+		/// <summary>The owner's client: a hit of the glaives has taken <paramref name="damageDone"/> from <paramref name="target"/>.</summary>
+		internal void Foretell(NPC target, int damageDone, int direction) {
+			int k = target.whoAmI;
+			if (damageDone <= 0 || (uint)k >= Main.maxNPCs || !target.active || target.life <= 0 || !JadeGlaiveResearch.Has(Player, JadeGlaiveResearch.OmenNode)) {
+				return;
+			}
+			if (left[k] == 0 || whom[k] != target.type) {
+				waiting += left[k] == 0 ? 1 : 0;
+				left[k] = JadeGlaiveResearch.OmenDelay;
+				whom[k] = target.type;
+				foretold[k] = 0;
+			}
+			foretold[k] = (int)Math.Min(int.MaxValue / 2, foretold[k] + (long)MathF.Round(damageDone * JadeGlaiveResearch.OmenShare));
+			from[k] = (sbyte)Math.Sign(direction);
+		}
+
+		public override void PostUpdate() {
+			if (waiting <= 0 || Player.whoAmI != Main.myPlayer) {
+				return;
+			}
+			waiting = 0;
+			for (int k = 0; k < Main.maxNPCs; k++) {
+				if (left[k] == 0) {
+					continue;
+				}
+				if (--left[k] > 0) {
+					waiting++;
+					continue;
+				}
+				NPC npc = Main.npc[k];
+				if (npc.active && npc.type == whom[k] && npc.life > 0 && !npc.friendly && !npc.dontTakeDamage) {
+					Vector2 at = npc.Center;
+					ExtraStrike.Deal(npc, foretold[k], from[k], DamageClass.Melee);
+					SafeSpawn.TryNewProjectile(Player.GetSource_Misc("Cogpunk:FellOmen"), at, Vector2.Zero, ModContent.ProjectileType<FellOmenCut>(), 0, 0f, out _, Player.whoAmI, k, Main.rand.Next(4));
+				}
+			}
+		}
 
 		private bool Active => JadeGlaiveResearch.IsInfused(Player) && JadeGlaiveResearch.Has(Player, JadeGlaiveResearch.OmenNode);
 
@@ -379,6 +433,10 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		public override void UpdateDead() {
 			dealt = 0;
 			wasInfused = false;
+			if (waiting > 0) {
+				Array.Clear(left);
+				waiting = 0;
+			}
 		}
 	}
 

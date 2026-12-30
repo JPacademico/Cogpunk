@@ -26,7 +26,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// <para>0.69.0 (user: "infused poison should heal 50% of the damage it causes instead of 100% (for players, enemies keep the 100%)"): a
 	/// Raider drinks all the life its poison takes (<see cref="EnemyDrain"/>), a player half of it (<see cref="PlayerDrain"/>, <see
 	/// cref="InfusedPoisonNPC"/>). No weapon of the players' lays it yet: one that will calls <see cref="Infect(NPC, Player, int)"/> from its
-	/// hit.</para>
+	/// hit. Only the Nagas themselves are immune to it (0.85.0, <see cref="EnemyImmunities"/>).</para>
 	/// </summary>
 	public sealed class InfusedPoison : CogpunkBuff
 	{
@@ -167,7 +167,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 				Player.lifeRegen = 0;
 			}
 			Player.lifeRegenTime = 0f;
-			if (++tickTimer < TickInterval) {
+			if (GrabAttack.Holds(Player) || ++tickTimer < TickInterval) {      // a grab has them: it waits (0.88.0)
 				return;
 			}
 			tickTimer = 0;                                       // chunks, as the Tar Plague's: every side, the owner kills

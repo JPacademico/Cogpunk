@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cogpunk.Content.Coghaven.Projectiles;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
@@ -18,6 +19,7 @@ using Bat = Cogpunk.Content.Bosses.Jadey.JadeyRigData;
 using Beetle = Cogpunk.Content.Jungle.NPCs.RhinoBeetleRigData;
 using Golem = Cogpunk.Content.Coghaven.NPCs.JadeGolemRigData;
 using BehemothRig = Cogpunk.Content.Research.Summons.JadeBehemothRigData;
+using Loong = Cogpunk.Content.Research.Summons.JadeLoongRigData;
 
 namespace Cogpunk.Content.Research.Summons
 {
@@ -82,10 +84,10 @@ namespace Cogpunk.Content.Research.Summons
 		/// over the owner's centre so the outstretched arm passes over their head.</summary>
 		public const float GolemIdleAim = 0f, GolemIdleHeight = -46f, GolemIdleGuard = 70f;   // the hand stops just behind the head
 		// the loong
-		public const int LoongSegments = 8;
-		public const float LoongSpacing = 16f, LoongSpeed = 13f, LoongIdleSpeed = 8f, LoongTurn = 0.14f, LoongIdleTurn = 0.08f;
+		public const int LoongSegments = Loong.Pieces;
+		public const float LoongSpacing = Loong.Spacing, LoongSpeed = 13f, LoongIdleSpeed = 8f, LoongTurn = 0.14f, LoongIdleTurn = 0.08f;
 		public const float LoongBite = 12f;                       // a body segment's bite radius
-		public const int LoongHeadings = 32, LoongCell = 60, LoongStride = 62;
+		public const float LoongNeck = 14f, LoongSway = 5f;       // its neck lies this far behind the middle of its skull (the projectile); how wide the wave down its body is
 		public const int LoongHeal = 20;                          // "heals the player (20) every time it hits a petrifyed enemy"
 		// the behemoth (0.34.0): "1 screen of range, increases a bit when the laser is already locked ... after 5 seconds of
 		// continuous laser it has to stop for 1.5 seconds to recharge"
@@ -95,6 +97,7 @@ namespace Cogpunk.Content.Research.Summons
 		public const float BehemothGravity = 0.4f, BehemothMaxFall = 12f, BehemothTurn = 0.07f, BehemothBeamRadius = 12f;
 		public const float BehemothLeashX = 560f, BehemothLeashY = 400f;   // farther from its owner it becomes its coin and follows
 		public const float BehemothPost = 84f, BehemothPostGap = 64f, BehemothLeap = 7f;   // where it lands: behind its owner, spaced
+		public const float BehemothWalk = 2.6f, BehemothStray = 60f, BehemothThere = 12f;   // px a tick; this far off its post it walks back to it, until it is this near
 		// idling round the owner
 		public const float IdleBack = 48f, IdleGap = 40f, IdleHeight = -56f;
 		public const int TransformTicks = 14, CoinGrace = 45, CoinFrames = 8, CoinTurnTicks = 6, BurstTicks = 10, BurstFrames = 5;
@@ -103,9 +106,9 @@ namespace Cogpunk.Content.Research.Summons
 		private const float MaxParallax = 2f;
 
 		private static Asset<Texture2D> bat, batGlow, beetleFar, beetle, beetleNear, beetleGlow, golemArm, golemArmGlow, loong,
-			loongGlow, coin, burst, behemoth, behemothGlow, behemothBeam, behemothSpark;
+			loongGlow, loongHead, coin, burst, behemoth, behemothGlow, behemothBeam, behemothSpark;
 
-		private Vector2[] segments;
+		private Vector2[] segments, swum;                         // the loong's pieces: where they were led, and where the wave has them (drawing)
 		private bool segmentsReady;
 		private int retargetTimer, duplicateTimer;
 		private float aim = GolemIdleAim;                        // the golem's arm: radians below forward (0: pointing ahead)
@@ -141,7 +144,11 @@ namespace Cogpunk.Content.Research.Summons
 		private bool landed;
 		private int landTicks;
 		private float beamAngle = float.NaN, beamLength;
+		private Vector2 beamFrom;                                 // its lens, or its middle while that is in a wall (every side alike)
+		private bool walking;
 		private byte[] curseHits;
+		private JadeBehemothRig rig;                               // its body, clients
+		private static readonly List<DrawData> stones = new(96);
 
 		/// <summary>A whole creature (it fights).</summary>
 		private bool Awake => Morph >= TransformTicks;
@@ -175,6 +182,17 @@ namespace Cogpunk.Content.Research.Summons
 
 		/// <summary>Jade Menagerie (0.34.0): every counter a spirit of its own, so every form fights at once.</summary>
 		public static bool Menagerie(Player owner) => owner.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.JadeMenagerie);
+
+		/// <summary>The menagerie fights as a pack (0.92.0, user: "buff jade coin and cursed glaives final nodes so they stay at least 30% better than their anchors at that stage of progression (lunar
+		/// fragments)"): each different form out makes every one of them deal <see cref="ResearchNodes.MenagerieBonus"/> more, up to the four there are; a second bat adds itself and nothing else, so
+		/// more slots don't multiply what the pack is worth.</summary>
+		public static float PackFactor(Player owner) {
+			if (!Menagerie(owner)) {
+				return 1f;
+			}
+			int counters = owner.ownedProjectileCounts[ModContent.ProjectileType<JadeCoinCounter>()];
+			return 1f + ResearchNodes.MenagerieBonus * Math.Min(counters, StagesFor(owner));
+		}
 
 		/// <summary>Healing Properties (0.34.0, user: "gives the player health regen while it has a jade summon and the bonus increases
 		/// in +1 for every summon level (example: bats = +1 regen, beetle = +2 regen, golem arm = +3 regen)"): its owner's highest
@@ -232,6 +250,7 @@ namespace Cogpunk.Content.Research.Summons
 				golemArmGlow = DepthLayers.RequestOptional(haven + "JadeGolem_ArmGlow");
 				loong = DepthLayers.RequestOptional("Cogpunk/Content/Research/Summons/JadeLoong");
 				loongGlow = DepthLayers.RequestOptional("Cogpunk/Content/Research/Summons/JadeLoong_Glow");
+				loongHead = DepthLayers.RequestOptional("Cogpunk/Content/Research/Summons/JadeLoong_Head");
 				behemoth = DepthLayers.RequestOptional("Cogpunk/Content/Research/Summons/JadeBehemoth");
 				behemothGlow = DepthLayers.RequestOptional("Cogpunk/Content/Research/Summons/JadeBehemoth_Glow");
 				behemothBeam = DepthLayers.RequestOptional("Cogpunk/Content/Research/Summons/JadeBehemothBeam");
@@ -241,7 +260,7 @@ namespace Cogpunk.Content.Research.Summons
 
 		public override void Unload() {
 			bat = batGlow = beetleFar = beetle = beetleNear = beetleGlow = golemArm =
-				golemArmGlow = loong = loongGlow = coin = burst = behemoth = behemothGlow = behemothBeam = behemothSpark = null;
+				golemArmGlow = loong = loongGlow = loongHead = coin = burst = behemoth = behemothGlow = behemothBeam = behemothSpark = null;
 		}
 
 		public override void SetDefaults() {
@@ -258,6 +277,7 @@ namespace Cogpunk.Content.Research.Summons
 			Projectile.usesLocalNPCImmunity = true;
 			Projectile.localNPCHitCooldown = FormCooldown[1];
 			segments = new Vector2[LoongSegments];
+			swum = new Vector2[LoongSegments];
 		}
 
 		/// <summary>The owner's client: the spirits that <paramref name="counters"/> counters need (spirit k for counters past
@@ -315,7 +335,9 @@ namespace Cogpunk.Content.Research.Summons
 
 		public override bool MinionContactDamage() => CurrentForm is not (Form.Golem or Form.Behemoth) && Awake;
 
-		public override bool? CanDamage() => CurrentForm == Form.Golem || !Awake || (CurrentForm == Form.Behemoth && !BeamOn) ? false : null;
+		/// <summary>While its beam is out the behemoth has to say yes: without an answer vanilla refuses for every minion that does no contact damage (decompiled <c>Projectile.Damage</c>), and its beam
+		/// hurt nobody from 0.34.0 to 0.91.0.</summary>
+		public override bool? CanDamage() => !Awake || CurrentForm == Form.Golem ? false : CurrentForm == Form.Behemoth ? BeamOn : null;
 
 		/// <summary>The behemoth's beam is out (every side, from the synced cycle).</summary>
 		private bool BeamOn => CurrentForm == Form.Behemoth && Awake && landed && TargetIndex >= 0 && Cycle >= BehemothBrace
@@ -357,7 +379,7 @@ namespace Cogpunk.Content.Research.Summons
 				ChangeForm(Shown, form);
 			}
 			int i = (int)form;
-			Projectile.originalDamage = (int)Math.Round(owner.GetModPlayer<JadeCoinPlayer>().CounterDamage * FormDamage[i]);
+			Projectile.originalDamage = (int)Math.Round(owner.GetModPlayer<JadeCoinPlayer>().CounterDamage * FormDamage[i] * PackFactor(owner));
 			Projectile.localNPCHitCooldown = FormCooldown[i];
 			Projectile.tileCollide = form is Form.Bat or Form.Beetle || (form == Form.Behemoth && creatureShown);   // the behemoth stands
 
@@ -438,8 +460,14 @@ namespace Cogpunk.Content.Research.Summons
 				LayOutSegments();                                // shown under the burst, still
 			}
 			aim = GolemIdleAim;
-			landed = false;
+			landed = walking = false;
 			beamAngle = float.NaN;
+			if (CurrentForm == Form.Behemoth && creatureShown) {
+				Embody(JadeBehemothRig.Mood.Rest, 0f);               // whole already, under the burst
+			}
+			else {
+				rig?.Forget();
+			}
 			int spirits = Math.Max(1, SpiritsFor(owner.ownedProjectileCounts[ModContent.ProjectileType<JadeCoinCounter>()], StagesFor(owner),
 				Menagerie(owner)));
 			float bob = MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f + Index * 0.9f) * 3f;
@@ -737,7 +765,7 @@ namespace Cogpunk.Content.Research.Summons
 		private void LayOutSegments() {
 			Vector2 back = -Projectile.velocity.SafeNormalize(Vector2.UnitX);
 			for (int k = 0; k < LoongSegments; k++) {
-				segments[k] = Projectile.Center + back * LoongSpacing * k;
+				segments[k] = Projectile.Center + back * (LoongNeck + LoongSpacing * k);
 			}
 			segmentsReady = true;
 		}
@@ -745,7 +773,7 @@ namespace Cogpunk.Content.Research.Summons
 		/// <summary>Segment 0 is the head (where the projectile will be after this tick's move); each after it keeps
 		/// <see cref="LoongSpacing"/> from the one in front.</summary>
 		private void FollowSegments(Vector2 head) {
-			segments[0] = head;
+			segments[0] = head - Projectile.velocity.SafeNormalize(Vector2.UnitX) * LoongNeck;
 			for (int k = 1; k < LoongSegments; k++) {
 				Vector2 d = segments[k] - segments[k - 1];
 				float length = d.Length();
@@ -760,36 +788,41 @@ namespace Cogpunk.Content.Research.Summons
 		/// <summary>
 		/// The behemoth (0.34.0, user: "a jade construct that shoots a constant powerfull jade laser beam at enemies in range (1 screen
 		/// of range, increases a bit when the laser is already locked), after 5 seconds of continuous laser it has to stop for 1.5
-		/// seconds to recharge"): it neither flies nor walks. Awake, it drops from its coin to the ground and lands; from where it
+		/// seconds to recharge"). Awake, it drops from its coin to the ground and lands; from where it
 		/// stands it turns to its target and works its cycle (<c>ai[2]</c>, synced as each phase starts): a brace of <see
-		/// cref="BehemothBrace"/> ticks, its core's beam held for <see cref="BehemothFire"/>, a recharge of <see
+		/// cref="BehemothBrace"/> ticks, its lens' beam held for <see cref="BehemothFire"/>, a recharge of <see
 		/// cref="BehemothRecharge"/>, again. The cycle runs only while it has a target and carries over from one target to the next
 		/// (it starts afresh only when it turns back into its coin). The beam turns towards the target at most <see
 		/// cref="BehemothTurn"/> a tick and runs to the first solid block, at most <see cref="BehemothLockRange"/>, every side alike;
 		/// it hits every enemy along it (<see cref="Colliding"/>). Too far from its owner (<see cref="Leashed"/>) it turns back into
 		/// its coin, which follows.
+		/// <para>Since 0.93.0 it walks: while it recharges, and between two targets, it treads back to its post behind its owner if they have moved on (<see cref="Walk"/>). Its body is <see
+		/// cref="JadeBehemothRig"/>'s.</para>
 		/// </summary>
 		private void UpdateBehemoth(Player owner, NPC target, bool isOwner) {
 			bool ground = Projectile.velocity.Y >= 0f && Collision.SolidCollision(Projectile.BottomLeft, Projectile.width, 4, true);
+			if (!ground && landed && walking && Projectile.velocity.Y >= 0f && Stand(Projectile.Center.X, 0, 1, out float below)) {
+				Projectile.position.Y = below - Projectile.height;            // down a step, not off it
+				ground = true;
+			}
 			Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + BehemothGravity, BehemothMaxFall);
+			float side = target != null ? Math.Sign(target.Center.X - owner.Center.X) : owner.direction;
+			if (side == 0f) {
+				side = owner.direction;
+			}
+			float post = LevelPost(owner.Center.X - side * (BehemothPost + Slot(owner) * BehemothPostGap), owner.Center.X);
 			if (!ground) {
 				// in the air (dropped from its coin): it steers for its post behind its owner, on the far side from the target, so it
 				// never stands on them; more behemoths stand further back
-				float side = target != null ? Math.Sign(target.Center.X - owner.Center.X) : owner.direction;
-				if (side == 0f) {
-					side = owner.direction;
-				}
-				float postX = owner.Center.X - side * (BehemothPost + Slot(owner) * BehemothPostGap);
-				Projectile.velocity.X = MathHelper.Clamp((postX - Projectile.Center.X) * 0.12f, -BehemothLeap, BehemothLeap);
-				landed = false;
+				Projectile.velocity.X = MathHelper.Clamp((post - Projectile.Center.X) * 0.12f, -BehemothLeap, BehemothLeap);
+				landed = walking = false;
 				Projectile.friendly = false;
 				beamLength = 0f;
+				Embody(JadeBehemothRig.Mood.Rest, 0f);
 				return;
 			}
-			Projectile.velocity.X *= 0.8f;
-			if (Math.Abs(Projectile.velocity.X) < 0.05f) {
-				Projectile.velocity.X = 0f;
-			}
+			bool idle = target == null || Cycle >= BehemothBrace + BehemothFire && Cycle < BehemothBrace + BehemothFire + BehemothRecharge - 12;
+			Walk(post - Projectile.Center.X, idle);
 			if (!landed) {
 				landed = true;
 				landTicks = BehemothLandTicks;
@@ -803,12 +836,13 @@ namespace Cogpunk.Content.Research.Summons
 			if (target == null) {
 				Projectile.friendly = false;                     // between targets: it holds its cycle and its heat
 				beamLength = 0f;
-				Face(0f, owner.direction);
+				Face(0f, walking ? Projectile.velocity.X : owner.direction);
+				Embody(JadeBehemothRig.Mood.Rest, 0f);
 				return;
 			}
 			Face(0f, target.Center.X - Projectile.Center.X);
-			Vector2 core = Core();
-			float goal = (target.Center - core).ToRotation();
+			beamFrom = Core();
+			float goal = (target.Center - beamFrom).ToRotation();
 			if (!float.IsFinite(beamAngle)) {
 				beamAngle = goal;
 			}
@@ -822,14 +856,104 @@ namespace Cogpunk.Content.Research.Summons
 			}
 			Cycle = next;
 			bool firing = Cycle >= BehemothBrace && Cycle < BehemothBrace + BehemothFire;
-			beamLength = firing ? Mechanist.Weapons.DiamondCutterBeam.WallDistance(core, BeamDirection(), BehemothLockRange) : 0f;
+			beamLength = firing ? Mechanist.Weapons.DiamondCutterBeam.WallDistance(beamFrom, BeamDirection(), BehemothLockRange) : 0f;
 			if (!float.IsFinite(beamLength)) {
 				beamLength = 0f;
 			}
 			Projectile.friendly = firing && beamLength > 1f;
-			if (!Main.dedServ) {
-				BehemothEffects(core, firing);
+			if (firing) {
+				Embody(JadeBehemothRig.Mood.Fire, (Cycle - BehemothBrace) / BehemothFire);
 			}
+			else if (Cycle < BehemothBrace) {
+				Embody(JadeBehemothRig.Mood.Brace, Cycle / BehemothBrace);
+			}
+			else {
+				Embody(JadeBehemothRig.Mood.Cool, (Cycle - BehemothBrace - BehemothFire) / BehemothRecharge);
+			}
+			if (!Main.dedServ) {
+				BehemothEffects(beamFrom, firing);
+			}
+		}
+
+		/// <summary>Its feet are on the ground: it has landed, or it is on its way back into its coin where it stood.</summary>
+		private bool Stands => landed || !Awake && creatureShown && Collision.SolidCollision(Projectile.BottomLeft, Projectile.width, 4, true);
+
+		/// <summary>The clients: a tick of its body.</summary>
+		private void Embody(JadeBehemothRig.Mood mood, float t) {
+			if (!Main.dedServ) {
+				(rig ??= new JadeBehemothRig()).Tick(Projectile.Bottom, Projectile.velocity, Projectile.spriteDirection, Stands, mood, t, BehemothPitch());
+			}
+		}
+
+		/// <summary>Whether there is ground to stand on at <paramref name="x"/>, <paramref name="up"/> blocks over its feet to <paramref name="down"/> under them, with room for it over that; <paramref name="top"/>:
+		/// how high it is.</summary>
+		private bool Stand(float x, int up, int down, out float top) {
+			top = 0f;
+			if (!SlamWave.Surface((int)(x / 16f), Projectile.Bottom.Y, up, down, out int row)) {
+				return false;
+			}
+			top = row * 16f;
+			return !Collision.SolidCollision(new Vector2(x - 8f, top - Projectile.height), 16, Projectile.height - 2);
+		}
+
+		/// <summary>On the ground, every side alike: <paramref name="off"/> px from its post it treads there while it is <paramref name="idle"/>, up steps of one block and down them, and stops at a wall and at
+		/// the edge of anything deeper; else it stands.</summary>
+		private void Walk(float off, bool idle) {
+			int way = Math.Sign(off);
+			float ahead = way > 0 ? Projectile.Right.X + 5f : Projectile.Left.X - 5f;
+			walking = idle && landTicks <= 0 && Math.Abs(off) > (walking ? BehemothThere : BehemothStray) && Stand(ahead, 1, 1, out float top) && Stand(Projectile.Center.X, 0, 1, out _);
+			if (!walking) {
+				Projectile.velocity.X *= 0.8f;
+				if (Math.Abs(Projectile.velocity.X) < 0.05f) {
+					Projectile.velocity.X = 0f;
+				}
+				return;
+			}
+			Projectile.velocity.X = MathHelper.Clamp(Projectile.velocity.X + way * 0.2f, -BehemothWalk, BehemothWalk);
+			Stand(ahead, 1, 1, out top);
+			if (top < Projectile.Bottom.Y - 6f) {
+				Projectile.position.Y = top - Projectile.height;                 // up the step before it
+			}
+		}
+
+		private float postAt = float.NaN;
+		private int postAge;
+
+		/// <summary>The most level ground within six blocks of where it wants to stand (0.92.0, user: "verify if jade behemoth foot is actualy toutching the ground so it does not look disruptive"): its paws
+		/// stand as wide apart as eight blocks, and over a step some would hang in the air. Rather than on top of <paramref name="owner"/> it stands uneven: its feet find the ground (0.93.0). Every side works it out
+		/// alike, from the tiles.</summary>
+		private float LevelPost(float want, float owner) {
+			if (float.IsFinite(postAt) && postAge-- > 0 && Math.Abs(postAt - want) <= 7f * 16f) {
+				return postAt;
+			}
+			postAge = 20;
+			postAt = want;
+			float best = float.MaxValue;
+			for (int k = 0; k <= 12; k++) {
+				int step = (k + 1) / 2 * ((k & 1) == 0 ? 1 : -1);                 // 0, -1, 1, -2, 2 ...
+				float cost = Unevenness(want + step * 16f) * 6f + Math.Abs(step) + (Math.Abs(want + step * 16f - owner) < BehemothPost - 20f ? 14f : 0f);
+				if (cost < best) {
+					best = cost;
+					postAt = want + step * 16f;
+				}
+			}
+			return postAt;
+		}
+
+		/// <summary>How many blocks lie between the highest and the lowest ground under its four paws, if it came down at <paramref name="x"/>.</summary>
+		private int Unevenness(float x) {
+			int high = int.MaxValue, low = int.MinValue, from = (int)(Projectile.Bottom.Y / 16f) - 2;
+			foreach (float foot in BehemothRig.Feet) {
+				int column = (int)((x + foot * Projectile.spriteDirection) / 16f), row = from;
+				for (; row < from + 40; row++) {
+					if (!TileSafety.TryGetTile(column, row, out Tile tile) || tile.HasUnactuatedTile && Main.tileSolid[tile.TileType]) {
+						break;
+					}
+				}
+				high = Math.Min(high, row);
+				low = Math.Max(low, row);
+			}
+			return low - high;
 		}
 
 		/// <summary>Its place among its owner's spirits of its own form (0 the first), for spacing them: its number, or with Jade
@@ -840,39 +964,19 @@ namespace Cogpunk.Content.Research.Summons
 		private bool Leashed(Player owner) => Math.Abs(owner.Center.X - Projectile.Center.X) > BehemothLeashX
 			|| Math.Abs(owner.Center.Y - Projectile.Center.Y) > BehemothLeashY;
 
-		/// <summary>The behemoth's sheet frame (every side, from its fall, its landing and the synced cycle): tucked while airborne,
-		/// absorbing its landing, a 6-frame breathing loop at rest, a 3-frame charge-up into its wide siege brace, a 6-frame sustained
-		/// firing loop, and a 4-frame cooling recovery.</summary>
-		private int BehemothFrame() {
-			if (!landed) {
-				return BehemothRig.Air;
+		/// <summary>How far up its mask looks, degrees: along its beam, or straight ahead.</summary>
+		private float BehemothPitch() {
+			if (TargetIndex < 0 || !float.IsFinite(beamAngle)) {
+				return 0f;
 			}
-			if (landTicks > 0) {
-				return landTicks > 8 ? BehemothRig.Brace0 + 1 : landTicks > 4 ? BehemothRig.Cool + 2 : BehemothRig.Idle;
-			}
-			if (TargetIndex < 0) {
-				return BehemothRig.Idle + (int)(Main.GameUpdateCount / 8 % BehemothRig.IdleFrames);
-			}
-			int c = (int)Cycle;
-			if (c < BehemothBrace) {
-				return BehemothRig.Brace0 + Math.Clamp(c * BehemothRig.BraceFrames / BehemothBrace, 0, BehemothRig.BraceFrames - 1);
-			}
-			if (c < BehemothBrace + BehemothFire) {
-				return BehemothRig.Fire + (c - BehemothBrace) / 5 % BehemothRig.FireFrames;
-			}
-			int r = c - BehemothBrace - BehemothFire;
-			return BehemothRig.Cool + Math.Clamp(r * BehemothRig.CoolFrames / BehemothRecharge, 0, BehemothRig.CoolFrames - 1);
+			return JadeBehemothRig.Within(MathHelper.ToDegrees(MathF.Atan2(-MathF.Sin(beamAngle), MathF.Cos(beamAngle) * Projectile.spriteDirection)));
 		}
 
-		/// <summary>The behemoth's core emitter offset from the middle of its feet for <paramref name="frame"/>, mirrored when facing left.</summary>
-		private Vector2 CoreOffset(int frame) {
-			float dx = frame >= 0 && frame < BehemothRig.CoreDX.Length ? BehemothRig.CoreDX[frame] : 0f;
-			float dy = frame >= 0 && frame < BehemothRig.CoreDY.Length ? BehemothRig.CoreDY[frame] : 0f;
-			return new Vector2((BehemothRig.CoreX + dx) * Projectile.spriteDirection, BehemothRig.CoreY + dy);
+		/// <summary>The behemoth's lens, where its beam starts; its middle while the lens is in a wall or behind one, so that a wall at its nose costs it nothing.</summary>
+		private Vector2 Core() {
+			Vector2 lens = JadeBehemothRig.Lens(BehemothPitch()), at = Projectile.Bottom + new Vector2(lens.X * Projectile.spriteDirection, -lens.Y), middle = new(Projectile.Center.X, Projectile.Top.Y + 8f);
+			return Collision.CanHitLine(middle, 1, 1, at, 1, 1) ? at : middle;
 		}
-
-		/// <summary>The behemoth's core, where its beam starts: exact centre of the glowing core seal, tracked per frame.</summary>
-		private Vector2 Core() => Projectile.Bottom + CoreOffset(BehemothFrame());
 
 		private Vector2 BeamDirection() {
 			float angle = float.IsFinite(beamAngle) ? beamAngle : Projectile.spriteDirection == 1 ? 0f : MathHelper.Pi;
@@ -918,13 +1022,13 @@ namespace Cogpunk.Content.Research.Summons
 			if (r == 0) {
 				SoundEngine.PlaySound(SoundID.Item13 with { Pitch = -0.4f, Volume = 0.5f, MaxInstances = 2 }, core);
 			}
-			if (r >= 0 && r < 40 && r % 4 == 0 && CogpunkClientConfig.RollEffect()) {
-				Vector2 top = new(Projectile.Center.X - Projectile.spriteDirection * 18f, Projectile.Bottom.Y - BehemothRig.CellHeight + 8f);
-				if (SafeSpawn.TryNewDust(top - new Vector2(10f, 4f), 20, 8, DustID.Smoke, out Dust steam, 0f, -1.2f, 150, default, 1.1f)) {
+			if (r >= 0 && r < 48 && r % 3 == 0 && rig != null && CogpunkClientConfig.RollEffect()) {
+				if (SafeSpawn.TryNewDust(rig.StoneTop(r / 3 % BehemothRig.Stones) - new Vector2(6f, 2f), 12, 8, DustID.Smoke, out Dust steam, 0f, -1.6f, 130, default, 1.3f)) {
 					steam.noGravity = true;
 				}
 			}
 		}
+
 		/// <summary>The loong bites with its whole body: the head's hitbox or any segment within <see cref="LoongBite"/>; the behemoth
 		/// hits along its beam.</summary>
 		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) {
@@ -932,8 +1036,7 @@ namespace Cogpunk.Content.Research.Summons
 				if (!BeamOn) {
 					return false;
 				}
-				Vector2 core = Core();
-				return SwingPose.CapsuleHitsRect(core, core + BeamDirection() * beamLength, BehemothBeamRadius, targetHitbox);   // along its beam
+				return SwingPose.CapsuleHitsRect(beamFrom, beamFrom + BeamDirection() * beamLength, BehemothBeamRadius, targetHitbox);   // along its beam
 			}
 			if (Projectile.tileCollide) {
 				return projHitbox.Intersects(targetHitbox)
@@ -1109,49 +1212,25 @@ namespace Cogpunk.Content.Research.Summons
 		}
 
 		/// <summary>
-		/// The behemoth (0.34.2): the sheet's frame for its state (<see cref="BehemothFrame"/>) standing on its feet, mirrored facing
-		/// left (its art faces right), its core and crystals' light added on top, and then its thick core-centered beam (or charge orb
-		/// during brace) drawn over the body so the laser visibly blasts straight from the middle of his glowing core face.
+		/// The behemoth: its stones, each with its own light on it (<see cref="JadeBehemothRig.Lay"/>), and over them its beam (or the charge's orb while it braces) out of the lens as it is drawn.
 		/// </summary>
 		private void DrawBehemoth(Color light) {
-			if (behemoth?.IsLoaded != true) {
+			if (behemoth?.IsLoaded != true || behemothGlow?.IsLoaded != true || rig == null) {
 				return;
 			}
-			int frame = BehemothFrame();
-			Rectangle source = new(0, frame * BehemothRig.Stride, BehemothRig.CellWidth, BehemothRig.CellHeight);
-			if (source.Bottom > behemoth.Value.Height) {
-				return;
+			stones.Clear();
+			rig.Lay(stones, Snapped(Projectile.Bottom - Main.screenPosition), light, behemoth.Value, behemothGlow.Value);
+			foreach (DrawData stone in stones) {
+				Main.EntitySpriteDraw(stone.texture, stone.position, stone.sourceRect, stone.color, 0f, stone.origin, stone.scale, stone.effect);
 			}
-			Vector2 bottomScreen = Snapped(Projectile.Bottom - Main.screenPosition);
-			Vector2 at = bottomScreen - new Vector2(BehemothRig.CellWidth / 2f, BehemothRig.CellHeight);
-			SpriteEffects fx = Projectile.spriteDirection == -1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-			Main.EntitySpriteDraw(behemoth.Value, at, source, light, 0f, Vector2.Zero, 1f, fx);
-			if (behemothGlow?.IsLoaded == true && source.Bottom <= behemothGlow.Value.Height) {
-				Main.EntitySpriteDraw(behemothGlow.Value, at, source, new Color(255, 255, 255, 0) * BehemothGlow(), 0f, Vector2.Zero, 1f, fx);
-			}
-			Vector2 coreScreen = bottomScreen + CoreOffset(frame);
+			stones.Clear();
+			Vector2 lens = Math.Abs(beamFrom.X - Projectile.Center.X) < 8f ? beamFrom : rig.LensAt;               // out of its middle while its nose is in a wall
 			if (BeamOn) {
-				DrawBehemothBeam(coreScreen);
+				DrawBehemothBeam(Snapped(lens - Main.screenPosition));
 			}
 			else if (landed && landTicks <= 0 && TargetIndex >= 0 && Cycle < BehemothBrace) {
-				DrawBehemothCharge(coreScreen);
+				DrawBehemothCharge(Snapped(lens - Main.screenPosition));
 			}
-		}
-
-		/// <summary>The core's light: 0.45 at rest, rising through the brace, full (a slow swell) while the beam is out, low as it cools.</summary>
-		private float BehemothGlow() {
-			if (!landed || TargetIndex < 0) {
-				return 0.45f;
-			}
-			int c = (int)Cycle;
-			if (c < BehemothBrace) {
-				return MathHelper.Lerp(0.45f, 1f, c / (float)BehemothBrace);
-			}
-			if (c < BehemothBrace + BehemothFire) {
-				return 0.88f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 9f);
-			}
-			float cool = (c - BehemothBrace - BehemothFire) / (float)BehemothRecharge;
-			return MathHelper.Lerp(0.12f, 0.45f, cool * cool);
 		}
 
 		/// <summary>Concentrating jade focal orb centered on the glowing core face during <see cref="BehemothBrace"/>.</summary>
@@ -1208,29 +1287,39 @@ namespace Cogpunk.Content.Research.Summons
 			LaserShaderSystem.QueueBeam(core, core + dir * beamLength, new Color(92, 244, 108), 68f, 1f);
 		}
 
-		/// <summary>The loong, tail first: each segment's own heading frame (32 headings, generator-rendered), lit where it
-		/// is; the head's eye glows.</summary>
+		/// <summary>The loong (drawn anew in 0.92.0, user: "improve jade loong design so it looks more like a jade chinese dragon (like terraria wyverns but smaler)"): from the flame at the end of its tail to
+		/// its head, each piece the pre-rendered one for the way it lies and laid on the one behind it, so they read as one body. It swims: a wave runs down it, wider towards the tail. Its legs paddle, and
+		/// its jaws are open while it is at somebody.</summary>
 		private void DrawLoong() {
-			if (loong?.IsLoaded != true || !segmentsReady) {
+			if (loong?.IsLoaded != true || loongHead?.IsLoaded != true || !segmentsReady) {
 				return;
 			}
-			Texture2D sheet = loong.Value;
+			float swim = (Main.GameUpdateCount % 100000) * 0.17f + Index * 2f;
+			Vector2 before = segments[0] + Projectile.velocity;                    // the place in front of the piece, on the line it was led along
+			for (int k = 0; k < LoongSegments; k++) {
+				Vector2 way = (before - segments[k]).SafeNormalize(Vector2.UnitX);
+				before = segments[k];
+				swum[k] = segments[k] + new Vector2(-way.Y, way.X) * (MathF.Sin(swim - k * 0.72f) * LoongSway * Math.Min(1f, k / 5f));
+			}
 			for (int k = LoongSegments - 1; k >= 0; k--) {
-				Vector2 at = segments[k];
-				Vector2 forward = k == 0 ? Projectile.velocity : segments[k - 1] - segments[k];
-				int heading = (int)Math.Round(forward.ToRotation() / MathHelper.TwoPi * LoongHeadings);
-				heading = ((heading % LoongHeadings) + LoongHeadings) % LoongHeadings;
-				int kind = k == 0 ? 0 : k == LoongSegments - 1 ? 3 : (k == 2 || k == 5) ? 2 : 1;
-				Rectangle source = new(heading * LoongStride, kind * LoongStride, LoongCell, LoongCell);
-				if (source.Right > sheet.Width || source.Bottom > sheet.Height) {
-					continue;
-				}
+				Vector2 at = swum[k], forward = k == 0 ? Projectile.velocity : swum[k - 1] - swum[k];
+				int heading = (int)Math.Round(forward.ToRotation() / MathHelper.TwoPi * Loong.Headings);
+				heading = (heading % Loong.Headings + Loong.Headings) % Loong.Headings;
 				Point tile = at.ToTileCoordinates();
 				Color light = TileSafety.InWorld(tile.X, tile.Y, 0) ? Lighting.GetColor(tile.X, tile.Y) : Color.White;
-				Vector2 draw = Snapped(at - Main.screenPosition - new Vector2(LoongCell / 2f));
-				Main.EntitySpriteDraw(sheet, draw, source, light, 0f, Vector2.Zero, 1f, SpriteEffects.None);
-				if (k == 0 && loongGlow?.IsLoaded == true && source.Bottom <= loongGlow.Value.Height) {
-					Main.EntitySpriteDraw(loongGlow.Value, draw, source, new Color(255, 255, 255, 0), 0f, Vector2.Zero, 1f, SpriteEffects.None);
+				if (k > 0) {
+					int row = Loong.Row[k] + (k is Loong.Fore or Loong.Hind ? (int)(Main.GameUpdateCount / 7 + (k == Loong.Hind ? 2 : 0)) % Loong.Strokes : 0);
+					Rectangle piece = new(heading * Loong.Stride, row * Loong.Stride, Loong.Cell, Loong.Cell);
+					Main.EntitySpriteDraw(loong.Value, Snapped(at - Main.screenPosition - new Vector2(Loong.Cell / 2f)), piece, light, 0f, Vector2.Zero, 1f, SpriteEffects.None);
+					continue;
+				}
+				bool bites = TargetIndex >= 0 && TargetIndex < Main.maxNPCs && Vector2.DistanceSquared(Main.npc[TargetIndex].Center, at) < 150f * 150f;
+				int line = (bites ? Loong.Headings / Loong.HeadColumns : 0) + heading / Loong.HeadColumns;
+				Rectangle head = new(heading % Loong.HeadColumns * Loong.HeadStride, line * Loong.HeadStride, Loong.HeadCell, Loong.HeadCell);
+				Vector2 draw = Snapped(at - Main.screenPosition - new Vector2(Loong.HeadCell / 2f));
+				Main.EntitySpriteDraw(loongHead.Value, draw, head, light, 0f, Vector2.Zero, 1f, SpriteEffects.None);
+				if (loongGlow?.IsLoaded == true) {
+					Main.EntitySpriteDraw(loongGlow.Value, draw, head, new Color(255, 255, 255, 0), 0f, Vector2.Zero, 1f, SpriteEffects.None);
 				}
 			}
 		}

@@ -401,3 +401,14 @@ Columns: 6
 126  76 176	Witch 4 #7e4cb0
 162 112 208	Witch 5 #a270d0
 206 164 236	Witch 6 #cea4ec
+
+# Cortex (2026-12-28, 0.87.0): the skin of the Lethal Learning Mechanism's brain, from the tones of the user's reference pictures. A flesh pink the palette
+# lacked: Bloom is magenta, Carmine red. Plum shadows warming to a rosy light.
+ 30  15  32	Cortex 0 #1e0f20
+ 60  32  54	Cortex 1 #3c2036
+ 94  52  80	Cortex 2 #5e3450
+134  80 110	Cortex 3 #86506e
+176 113 142	Cortex 4 #b0718e
+212 147 172	Cortex 5 #d493ac
+242 178 200	Cortex 6 #f2b2c8
+255 214 226	Cortex 7 #ffd6e2

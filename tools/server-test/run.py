@@ -79,7 +79,11 @@ def play(a, repo, tml, run, save, mod, test, work):
             shutil.copy2(os.path.join(repo, f), mod)
     dll = os.path.join(work, "Cogpunk.dll")
     shutil.copy2(a.dll, dll)
-    for f in ("CogTest.cs", "Recorder.cs", "Beetle.cs", "Parry.cs", "Hog.cs", "Mech.cs", "Grabs.cs", "Bull.cs", "Garden.cs", "Dragon.cs", "Worlds.cs", "Facility.cs", "FacilityScenes.cs", "SalamancerMoves.cs", "SalamancerLeap.cs", "Blob.cs", "Stones.cs", "Batch80.cs", "Conductor.cs", "Fungi.cs"):
+    ours = ("CogTest.cs", "Recorder.cs", "Beetle.cs", "Parry.cs", "Hog.cs", "Mech.cs", "Grabs.cs", "Bull.cs", "Garden.cs", "Dragon.cs", "Worlds.cs", "Facility.cs", "FacilityScenes.cs", "SalamancerMoves.cs", "SalamancerLeap.cs", "Blob.cs", "Stones.cs", "Batch80.cs", "Conductor.cs", "Fungi.cs", "Batch83.cs", "Batch84.cs", "Batch85.cs", "Fire.cs", "Mind.cs", "MindScenes.cs", "Shock.cs", "Fair.cs", "Slot.cs", "Fruit.cs", "Batch93.cs", "Batch94.cs", "Batch95.cs", "Batch96.cs", "Batch97.cs", "Batch98.cs", "Mirror.cs", "Blows.cs", "Anchors.cs")
+    for old in os.listdir(test):                                      # a test file that is no longer one
+        if old.endswith(".cs") and old not in ours:
+            os.remove(os.path.join(test, old))
+    for f in ours:
         shutil.copy2(os.path.join(HERE, f + ".txt"), os.path.join(test, f))
     for name, text in (("CogTest.csproj", PROJECT % (os.path.join(tml, "tMLMod.targets"), dll)), ("build.txt", BUILD)):
         with open(os.path.join(test, name), "w", encoding="utf-8") as f:
@@ -118,7 +122,10 @@ def play(a, repo, tml, run, save, mod, test, work):
         for ext in (".wld", ".twld"):
             if os.path.exists(world + ext):
                 shutil.copy2(world + ext, clean + ext)
-    print(open(result, encoding="utf-8").read() if os.path.exists(result) else "no result: see " + os.path.join(work, "server_out.txt"))
+    said = open(result, encoding="utf-8").read() if os.path.exists(result) else "no result: see " + os.path.join(work, "server_out.txt")
+    print(said)
+    if "no result: see" in said or "EXCEPTION" in said or " WRONG" in said:       # whoever runs several looks at this, not at the words
+        sys.exit(1)
 
 
 if __name__ == "__main__":

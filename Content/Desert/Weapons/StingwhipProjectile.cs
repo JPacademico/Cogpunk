@@ -1,53 +1,31 @@
-using System.Collections.Generic;
-using Cogpunk.Content.Desert.Items;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
-using Cogpunk.Core.Templates;
+using Cogpunk.Content.Desert.Items;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Desert.Weapons
 {
 	/// <summary>
-	/// The <see cref="Stingwhip"/>'s lash (ExampleMod 1.4.4 <c>ExampleWhipProjectile</c>): vanilla's whip AI and collision, the Tar
-	/// Whip's <see cref="Segments"/> segments at range x<see cref="RangeMultiplier"/>. Every enemy it hits is tagged (<see
-	/// cref="StingwhipDebuff"/>, the minions' target too) and poisoned for <see cref="PoisonTicks"/>; a hit with the tip (<see
-	/// cref="WhipTip.Touches"/>, the last <see cref="TipPoints"/> control points) deals +<see cref="Stingwhip.TipBonusPercent"/>%
-	/// with a crack and a jade spark; each further enemy in one lash takes <see cref="MultihitFactor"/> of the last one's damage.
-	/// Drawn from <c>StingwhipProjectile.png</c> (a brass grip, three tail segments, the Deathsting) over a brass cord.
+	/// The <see cref="Stingwhip"/>'s lash (<see cref="LashProjectile"/>): a scorpion's tail, plate over plate, the Deathsting at its end. Every enemy it hits is tagged (<see cref="StingwhipDebuff"/>, the minions' target too)
+	/// and poisoned for <see cref="PoisonTicks"/>; a hit with the tip (<see cref="WhipTip.Touches"/>, the last <see cref="TipPoints"/> control points) deals +<see cref="Stingwhip.TipBonusPercent"/>% with a crack and a jade
+	/// spark; each further enemy in one lash takes <see cref="MultihitFactor"/> of the last one's damage.
 	/// </summary>
-	public class StingwhipProjectile : CogpunkProjectile
+	public class StingwhipProjectile : LashProjectile
 	{
-		public const int Segments = 20;
-		public const float RangeMultiplier = 1f;
+		public const float RangeMultiplier = 1f, MultihitFactor = 0.9f;
 		public const int PoisonTicks = 240;                       // my call: 4 s
-		public const float MultihitFactor = 0.9f;
-		public const int TipPoints = 3;                            // my call: the sting and the two joints before it
-		public const int JointX = 7, JointY = 8;
-		private const int FrameWidth = 14;
-		private const int HandleY = 0, HandleHeight = 24;
-		private const int SegmentY = 24, SegmentHeight = 16, SegmentKinds = 3;
-		private const int TipY = 72, TipHeight = 22;
-		private const int CordWidth = 2;
-		private static readonly Color CordColor = new(90, 58, 23);   // Brass 1: the tendon between the plates
+		public const int TipPoints = 5;                            // of 33: the sting and the last plates (3 of 21 until 0.97.0)
 
-		private static readonly List<Vector2> points = new(Segments + 2);
-
-		public override void SetStaticDefaults() {
-			ProjectileID.Sets.IsAWhip[Type] = true;
-		}
-
-		public override void SetDefaults() {
-			Projectile.DefaultToWhip();
-			Projectile.WhipSettings.Segments = Segments;
-			Projectile.WhipSettings.RangeMultiplier = RangeMultiplier;
-		}
+		protected override float Range => RangeMultiplier;
+		protected override Color Sheen => new(255, 196, 96);
+		protected override float GripLong => 14f;
+		protected override float TipLong => 18f;
+		protected override int SparkDust => DustID.GemEmerald;
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			if (!WhipTip.Touches(Projectile, target.Hitbox, TipPoints)) {
@@ -73,43 +51,6 @@ namespace Cogpunk.Content.Desert.Weapons
 			DeathstingPlayer.Poison(target, PoisonTicks);
 			owner.MinionAttackTargetNPC = target.whoAmI;
 			Projectile.damage = (int)(Projectile.damage * MultihitFactor);
-		}
-
-		public override bool PreDraw(ref Color lightColor) {
-			points.Clear();
-			Projectile.FillWhipControlPoints(Projectile, points);
-			if (points.Count < 2) {
-				return false;
-			}
-			Texture2D texture = TextureAssets.Projectile[Type].Value;
-			Texture2D pixel = TextureAssets.MagicPixel.Value;
-			SpriteEffects flip = Projectile.spriteDirection < 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
-			Vector2 origin = new(JointX, JointY);
-			for (int i = 0; i < points.Count - 1; i++) {
-				Vector2 diff = points[i + 1] - points[i];
-				Color color = Lighting.GetColor(points[i].ToTileCoordinates(), CordColor);
-				Main.EntitySpriteDraw(pixel, points[i] - Main.screenPosition, new Rectangle(0, 0, 1, 1), color, diff.ToRotation() - MathHelper.PiOver2,
-					new Vector2(0.5f, 0f), new Vector2(CordWidth, diff.Length() + 1f), SpriteEffects.None);
-			}
-			for (int i = 0; i < points.Count - 1; i++) {
-				Rectangle frame;
-				if (i == 0) {
-					frame = new Rectangle(0, HandleY, FrameWidth, HandleHeight);
-				}
-				else if (i == points.Count - 2) {
-					frame = new Rectangle(0, TipY, FrameWidth, TipHeight);
-				}
-				else if (i % 2 == 1) {
-					continue;                                  // a plate every other joint: the cord shows between them
-				}
-				else {
-					frame = new Rectangle(0, SegmentY + (i / 2 % SegmentKinds) * SegmentHeight, FrameWidth, SegmentHeight);
-				}
-				Vector2 diff = points[i + 1] - points[i];
-				Color color = Lighting.GetColor(points[i].ToTileCoordinates());
-				Main.EntitySpriteDraw(texture, points[i] - Main.screenPosition, frame, color, diff.ToRotation() - MathHelper.PiOver2, origin, 1f, flip);
-			}
-			return false;
 		}
 	}
 

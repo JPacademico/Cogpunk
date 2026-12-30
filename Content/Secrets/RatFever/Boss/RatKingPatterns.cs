@@ -20,7 +20,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 	public struct LaneVolley
 	{
 		public const int Shots = 5;
-		public const float Speed = 13f;                       // px a tick: the fastest of his shots
+		public const float Speed = 15f;                       // px a tick: the fastest of his shots (13 until 0.83.0)
 		public const float ShotSize = 12f;                    // the dropping's hitbox
 		public const float Bait = 0.55f, SafeMargin = 16f;
 		public const float NearestGap = 0.9f, FarthestGap = 1.8f;      // the safe gap's middle from the player's, in their own sizes

@@ -1,0 +1,196 @@
+// 0.88.0 (--only shock): Shocked!: what a stack is worth on whom, how they come and go, the stun and who is spared it, every electric attack there is on a player, every electric weapon; the weaknesses at a tenth; and the guard
+// round whoever a grab attack holds (Trash-Tr0m, Horacio, the Salamancer, the Blob; the Lethal Learning Mechanism's own is in --only mind, part grab). Since 0.90.0 what the third stack takes (jolt: half of its blow since 0.91.0) and water (water: electricity,
+// fire and burns on whoever is wet, in a real pool). COGTEST_PART=enemies,players,items,guard,jolt,water runs some of them.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Bosses.Horacio;
+using Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles;
+using Cogpunk.Content.Bosses.TrashTr0m;
+using Cogpunk.Content.DisposalFacility.Boss;
+using Cogpunk.Content.DisposalFacility.Boss.Projectiles;
+using Cogpunk.Content.DisposalFacility.NPCs;
+using Cogpunk.Content.Electric;
+using Cogpunk.Content.Secrets.Nagas;
+using Cogpunk.Core.Combat;
+using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	/// <summary>Every strike an enemy takes, in order (0.91.0).</summary>
+	public sealed class Struck91 : ModSystem
+	{
+		public static readonly List<(int who, int damage, bool crit)> Hits = new();
+		public static void Clear() => Hits.Clear();
+		public override void Load() => On_NPC.StrikeNPC_HitInfo_bool_bool += static (orig, npc, hit, net, none) => { if (Hits.Count < 1000) Hits.Add((npc.whoAmI, hit.Damage, hit.Crit)); return orig(npc, hit, net, none); };
+	}
+
+	public static class ShockTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static string N(float v) => v.ToString("0.00", CultureInfo.InvariantCulture);
+		static int One => ModContent.BuffType<Shocked>(); static int Two => ModContent.BuffType<ShockedTwice>(); static int Gone => ModContent.BuffType<ShockDischarge>();
+
+		static void Cure(NPC n) { for (int k = 0; k < NPC.maxBuffs; k++) { n.buffType[k] = 0; n.buffTime[k] = 0; } }
+		static void Cure(Player p) { for (int k = 0; k < Player.MaxBuffs; k++) { p.buffType[k] = 0; p.buffTime[k] = 0; } }
+
+		/// <summary>A shot of the player's in the middle of an enemy, worked out as on the player's own client: the life it takes.</summary>
+		static int Hit(NPC b, int type, int damage = 1000) {
+			int before = b.life; b.immune[0] = 0; int lost = 0;
+			ParryTest.AsOwner(() => { int k = Projectile.NewProjectile(null, b.Center, Vector2.UnitX * 0.1f, type, damage, 0f, 0); Projectile q = Main.projectile[k]; q.friendly = true; q.hostile = false; q.CritChance = 0; q.usesLocalNPCImmunity = q.usesIDStaticNPCImmunity = false; q.width = q.height = 10; q.Center = b.Center; q.velocity = Vector2.UnitX * 0.1f; q.alpha = 0; try { q.Damage(); } catch (NullReferenceException) { } lost = before - b.life; q.active = false; });
+			b.life = b.lifeMax; return lost;
+		}
+		static float Mean(NPC n, int type, int stacks) { float all = 0f; int hits = 0; for (int k = 0; k < 500; k++) { Cure(n); if (stacks > 0) n.AddBuff(stacks == 1 ? One : Two, Shock.Ticks, true); int one = Hit(n, type); if (one > 0) { all += one; hits++; } } Cure(n); return hits > 0 ? all / hits : 0f; }
+
+		static IEnumerator Enemies(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Main.hardMode = true; Recorder.Place(100); for (int k = 0; k < 10; k++) yield return null;
+			int bolt = ProjectileID.ThunderStaffShot, bullet = ProjectileID.Bullet, holy = ProjectileID.HolyArrow;
+			foreach ((string who, int type, bool mech, bool undead) in new[] { ("a slime", NPCID.BlueSlime, false, false), ("a zombie", NPCID.Zombie, false, true), ("a Probe", NPCID.Probe, true, false), ("Retinazer", NPCID.Retinazer, true, false) }) {
+				NPC n = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), 0, type); float plain = Mean(n, bullet, 0), e0 = Mean(n, bolt, 0) / plain, e1 = Mean(n, bolt, 1) / plain, e2 = Mean(n, bolt, 2) / plain, b2 = Mean(n, bullet, 2) / plain, h = Mean(n, holy, 0) / plain; float m = mech ? 1.10f : 1f;
+				bool right = Math.Abs(e0 - m) < 0.025f && Math.Abs(e1 - m - 0.05f) < 0.025f && Math.Abs(e2 - m - 0.10f) < 0.025f && Math.Abs(b2 - 1f) < 0.025f && Math.Abs(h - (undead ? 1.10f : 1f)) < 0.025f;
+				say($"-- {who}: electricity {N(e0)}, with one stack {N(e1)}, with two {N(e2)}; a bullet with two {N(b2)}; a holy arrow {N(h)} {Ok(right)}"); n.active = false;
+			}
+			// struck again and again: a walking zombie, a flying Probe, a machine boss, a mini-boss
+			foreach ((string who, int type, bool spared) in new[] { ("a zombie", NPCID.Zombie, false), ("a Probe", NPCID.Probe, false), ("Retinazer", NPCID.Retinazer, true), ("the Ice Queen", NPCID.IceQueen, true) }) {
+				Driver.ClearAll(); NPC n = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)Recorder.At(120).X, (int)Recorder.At(120).Y - 40, type)]; n.lifeMax = n.life = 10000000; n.target = 0; n.knockBackResist = 0f; for (int k = 0; k < 30; k++) yield return null;          // no push: the Guide shoots at them from afar now and then
+				List<string> steps = new(); int last = 0, stunned = 0, discharged = 0, still = 0, ran = 0, first = -1, again = -1, over = -1; float drift = 0f; int ticks = 640;
+				for (int t = 0; t < ticks; t++) {
+					if (t % 6 == 0) Hit(n, bolt, 10); float a = n.ai[0] + n.ai[1] * 7f + n.ai[2] * 13f + n.ai[3] * 31f + n.localAI[0]; Vector2 v = n.velocity; yield return null; int s = ElectricCharge.Of(n); bool gone = n.HasBuff(Gone);
+					if (s != last && !gone) { steps.Add($"{s} at {t}"); if (discharged > 0 && again < 0 && s == 1) again = t; } if (gone && discharged == 0) { steps.Add($"gone at {t}"); first = t; } last = s; if (gone) { discharged++; over = t; if (s > 0) failed++; }
+					if (Cogpunk.Content.Mechanist.Buffs.StunnedNPC.IsStunned(n)) { stunned++; if (Math.Abs(n.ai[0] + n.ai[1] * 7f + n.ai[2] * 13f + n.ai[3] * 31f + n.localAI[0] - a) < 0.0001f) still++; drift = Math.Max(drift, stunned > 20 ? Math.Abs(n.velocity.X) : 0f); }
+					if (again >= 0) break;
+				}
+				say($"-- a bolt every 6 ticks at {who}: stacks {string.Join(", ", steps.Take(6))}; stunned {stunned} ticks (thought nothing in {still}, still moving {N(drift)} px), nothing new for {again - first} ticks {Ok((spared ? stunned == 0 : stunned is >= 88 and <= 91 && still >= stunned - 1 && drift < 1f) && steps.Count >= 4 && again - first is >= 290 and <= 310)}"); n.active = false;
+			}
+			// a worm: its charge is on the head, whichever part is struck
+			Driver.ClearAll(); NPC head = Main.npc[NPC.NewNPC(null, (int)Recorder.At(120).X, (int)Recorder.At(120).Y - 100, NPCID.DiggerHead)]; for (int k = 0; k < 20; k++) yield return null; NPC part = Main.npc.FirstOrDefault(q => q.active && q.realLife == head.whoAmI && q.whoAmI != head.whoAmI); if (part != null) { head.lifeMax = head.life = part.life = part.lifeMax = 100000; Cure(head); Hit(part, bolt, 10); say($"-- a digger struck in its body: the charge is on its head {head.HasBuff(One)}, counts for the body {ElectricCharge.Of(part)} {Ok(head.HasBuff(One) && ElectricCharge.Of(part) == 1)}"); }
+			Driver.ClearAll();
+		}
+
+		static (float took, int stacks, bool stun) Struck(PlayerDeathReason by, int stacks, int damage = 200) {
+			ShockedPlayer it = P.GetModPlayer<ShockedPlayer>(); it.GetType().GetField("Spent", Any).SetValue(it, 0); Cure(P); if (stacks > 0) P.AddBuff(stacks == 1 ? One : Two, 100); float lost = 0; bool stun = false; int now = 0;
+			ParryTest.AsOwner(() => { P.immune = false; P.immuneTime = 0; for (int c = 0; c < P.hurtCooldowns.Length; c++) P.hurtCooldowns[c] = 0; P.statLife = 500; P.Hurt(by, damage, 0, dodgeable: false); lost = 500 - P.statLife; stun = P.HasBuff<Electrocuted>(); now = ElectricCharge.Of(P); P.statLife = 500; }); return (lost, now, stun);
+		}
+
+		static IEnumerator Players(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Recorder.Place(100); Driver.Mortal = true; for (int k = 0; k < 10; k++) yield return null; P.statDefense *= 0f;
+			(string name, int type, bool electric)[] shots = { ("the Martian Turret's bolt", ProjectileID.MartianTurretBolt, true), ("the Gigazapper's spear", ProjectileID.GigaZapperSpear, true), ("the Cultist's lightning orb", ProjectileID.CultistBossLightningOrb, true), ("and its arcs", ProjectileID.CultistBossLightningOrbArc, true), ("the Vortex's lightning", ProjectileID.VortexLightning, true), ("and its vortices'", ProjectileID.VortexVortexLightning, true), ("the Lightning Bug's zap", ProjectileID.DD2LightningBugZap, true),
+				("a Naga Mage's ray", ModContent.ProjectileType<NagaLightning>(), true), ("a live catwalk", ModContent.ProjectileType<CatwalkShock>(), true), ("his net", ModContent.ProjectileType<SynapseNet>(), true), ("his gates", ModContent.ProjectileType<WireGate>(), true), ("his words", ModContent.ProjectileType<TypedSentence>(), false), ("his beam", ModContent.ProjectileType<AttentionBeam>(), false), ("a Death Laser", ProjectileID.DeathLaser, false) };
+			foreach (var s in shots) {
+				int k = Projectile.NewProjectile(null, P.Center + new Vector2(3000f, 0f), Vector2.Zero, s.type, 10, 0f, 255); PlayerDeathReason by = PlayerDeathReason.ByProjectile(255, k); by.SourceProjectileType = s.type; float[] took = new float[3]; int crits = 0; (float, int, bool) a = default, b = default, c = default; for (int stacks = 0; stacks < 3; stacks++) { float least = 9999f; for (int q = 0; q < 30; q++) { var r = Struck(by, stacks); least = Math.Min(least, r.took); if (stacks == 0) a = r; else if (stacks == 1) b = r; else c = r; } took[stacks] = least; }
+				Main.projectile[k].active = false; bool right = s.electric ? a.Item2 == 1 && b.Item2 == 2 && c.Item3 && c.Item2 == 0 && Math.Abs(took[1] / took[0] - 1.05f) < 0.012f && Math.Abs(took[2] / took[0] - 1.65f) < 0.015f : a.Item2 == 0 && b.Item2 == 1 && !c.Item3 && took[1] == took[0]; say($"   {s.name}: {took[0]:0} / {took[1]:0} / {took[2]:0} with none, one, two stacks; then {a.Item2}, {b.Item2}, {(c.Item3 ? "stunned" : c.Item2.ToString())} {Ok(right)}"); _ = crits;
+			}
+			// enemies that touch
+			foreach ((string name, int type, Action<NPC> make, bool electric) in new (string, int, Action<NPC>, bool)[] { ("a jellyfish while it discharges", NPCID.BlueJellyfish, n => { n.wet = true; n.ai[1] = 1f; }, true), ("a jellyfish otherwise", NPCID.BlueJellyfish, n => { n.wet = true; n.ai[1] = 0f; }, false), ("an Etherian Lightning Bug", NPCID.DD2LightningBugT3, n => { }, true), ("a naga under a Mage's shield", ModContent.NPCType<NagaRaider>(), n => typeof(NagaShieldGuard).GetMethod("Guard", Any).Invoke(null, new object[] { n.whoAmI }), true), ("a naga without", ModContent.NPCType<NagaRaider>(), n => { }, false), ("a zombie", NPCID.Zombie, n => { }, false) }) {
+				for (int q = 0; q < 3; q++) yield return null; NPC n = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 900, (int)P.Center.Y, type)]; n.aiStyle = type == NPCID.BlueJellyfish ? NPCAIStyleID.Jellyfish : n.aiStyle; make(n); var r = Struck(PlayerDeathReason.ByNPC(n.whoAmI), 0); say($"   the touch of {name}: stacks {r.stacks} {Ok(r.stacks == (electric ? 1 : 0))}"); n.active = false;
+			}
+			// the stun, tick by tick, on the player's own client
+			Cure(P); ShockedPlayer me = P.GetModPlayer<ShockedPlayer>(); me.GetType().GetField("Spent", Any).SetValue(me, 0); int first = -1, stun = 0, acted = 0, again = -1; List<string> seen = new(); int last = 0; Projectile gate = Main.projectile[Projectile.NewProjectile(null, P.Center + new Vector2(3000f, 0f), Vector2.Zero, ModContent.ProjectileType<WireGate>(), 10, 0f, 255)]; PlayerDeathReason g = PlayerDeathReason.ByProjectile(255, gate.whoAmI); g.SourceProjectileType = gate.type;
+			for (int t = 0; t < 640 && again < 0; t++) {
+				if (t % 10 == 0) ParryTest.AsOwner(() => { P.immune = false; for (int c = 0; c < P.hurtCooldowns.Length; c++) P.hurtCooldowns[c] = 0; P.statLife = 500; P.Hurt(g, 60, 0, dodgeable: false); P.statLife = 500; }); yield return null; for (int k = 0; k < Player.MaxBuffs; k++) if (P.buffType[k] > 0 && --P.buffTime[k] <= 0) { P.DelBuff(k); k--; }          // their own client counts them down
+				 int s = ElectricCharge.Of(P); bool held = P.HasBuff<Electrocuted>(); if (s != last) { seen.Add($"{s} at {t}"); if (first >= 0 && s == 1) again = t; last = s; } if (held && first < 0) { first = t; seen.Add("stunned at " + t); }
+				if (held) { stun++; ParryTest.AsOwner(() => { P.controlUseItem = P.controlJump = P.controlLeft = P.controlQuickHeal = true; P.GetModPlayer<ElectrocutedPlayer>().SetControls(); if (P.controlUseItem || P.controlJump || P.controlLeft || P.controlQuickHeal) acted++; }); }
+			}
+			say($"-- a gate's blow every 10 ticks on a player: {string.Join(", ", seen)}; stunned for {stun} ticks (1.5 s), could act in {acted}; the next stack {again - first} ticks after the stun began {Ok(stun is >= 88 and <= 91 && acted <= 1 && again - first is >= 295 and <= 315)}"); gate.active = false; Cure(P); Driver.Mortal = false; Driver.ClearAll();
+		}
+
+		static IEnumerator Items(Action<string> say) {
+			List<string> electric = new(), mine = new(); int wrongLine = 0; for (int t = 1; t < ItemLoader.ItemCount; t++) { Item i = new(); try { i.SetDefaults(t); } catch { continue; } if (i.IsAir || Elements.Of(i) != HitElement.Electric) continue; (t < ItemID.Count ? electric : mine).Add(i.Name); }
+			string en = Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.Elements.Electric", Elements.WeaknessPercent, ElectricCharge.PercentEach, ElectricCharge.DischargePercent), ho = Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.Elements.Holy", Elements.WeaknessPercent);
+			say($"-- electric weapons, vanilla's {electric.Count}: {string.Join(", ", electric)}; the mod's {mine.Count}: {string.Join(", ", mine)}"); say($"   \"{en}\" / \"{ho}\" / burns +{Burns.WeaknessPercent}% {Ok(electric.Count >= 9 && wrongLine == 0 && en.Contains("10%") && en.Contains("5%") && en.Contains("50%") && ho.Contains("10%") && Burns.WeaknessPercent == 10)}");
+			List<string> fire = new(), hot = new(); for (int t = 1; t < ItemLoader.ItemCount; t++) { Item i = new(); try { i.SetDefaults(t); } catch { continue; } if (!i.IsAir && Elements.Of(i) == HitElement.Fire) (t < ItemID.Count ? fire : hot).Add(i.Name); }
+			say($"-- fiery weapons, vanilla's {fire.Count}: {string.Join(", ", fire)}; the mod's {hot.Count}: {string.Join(", ", hot)}"); say($"   \"{Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.Elements.Fire", Elements.WetPercent, Burns.WeaknessPercent)}\" {Ok(fire.Count > 30 && fire.Contains("Flamethrower") && fire.Contains("Volcano") && hot.Contains("Firesaw"))}"); yield return null;
+		}
+
+		/// <summary>0.91.0: "instead of a fixed 30 damage for the lightning proc make it 50% of the damage that caused the proc as bonus damage".</summary>
+		static string Says(int buff) => BuffLoader.GetBuff(buff).Description.Value;
+		static IEnumerator Jolt(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Main.hardMode = true; Recorder.Place(100); Driver.Mortal = true; for (int k = 0; k < 10; k++) yield return null; int bolt = ProjectileID.ThunderStaffShot;
+			// the third blow against the second's worth: the charge's 10% instead of 5%, and half of it all again, whoever it is and whatever they wear
+			foreach ((string who, int type, bool wet, int defense, float dry) in new[] { ("a slime", (int)NPCID.BlueSlime, false, 0, 1f), ("a slime with 400 defense", NPCID.BlueSlime, false, 400, 1f), ("a wet slime", NPCID.BlueSlime, true, 0, 1.1f), ("a Probe", NPCID.Probe, false, 0, 1.1f), ("a wet Probe", NPCID.Probe, true, 0, 1.2f), ("Retinazer", NPCID.Retinazer, false, 0, 1.1f), ("the Ice Queen", NPCID.IceQueen, false, 0, 1f) }) {
+				NPC n = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), defense, type); float[] mean = new float[3]; bool gone = true, twice = true; for (int stacks = 0; stacks < 3; stacks++) { float all = 0; for (int k = 0; k < 500; k++) { Cure(n); if (wet) n.AddBuff(BuffID.Wet, 999, true); if (stacks > 0) n.AddBuff(stacks == 1 ? One : Two, 100, true); all += Hit(n, bolt); if (stacks == 2) gone &= n.HasBuff(Gone); } mean[stacks] = all / 500f; }
+				float due1 = (dry + 0.05f) / dry, due2 = (dry + 0.10f) / dry * 1.5f; say($"   {who}: a blow takes {mean[0]:0}; with one stack x{N(mean[1] / mean[0])}, with two x{N(mean[2] / mean[0])}, and they let go {gone} {Ok(gone && twice && Math.Abs(mean[1] / mean[0] - due1) < 0.025f && Math.Abs(mean[2] / mean[0] - due2) < 0.04f)}"); n.active = false;
+			}
+			// exactly half of what the blow took, in a strike of its own, there where the blow landed; critical or not; a dummy shows it, too
+			Driver.ClearAll(); NPC worm = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), 0, NPCID.TheDestroyer), tail = RunesTest.Foe(Recorder.At(126) - new Vector2(0f, 200f), 0, NPCID.TheDestroyerBody); tail.realLife = worm.realLife = worm.whoAmI;
+			foreach ((string name, NPC b, int crit) in new[] { ("the Destroyer's body", tail, 0), ("critically", tail, 100), ("a target dummy", RunesTest.Foe(Recorder.At(140) - new Vector2(0f, 200f), 0, NPCID.TargetDummy), 0) }) {
+				NPC whole = ElectricCharge.Bearer(b); if (b.type == NPCID.TargetDummy) b.immortal = true; Cure(whole); Cure(b); whole.AddBuff(Two, 100, true); Struck91.Clear(); ParryTest.AsOwner(() => { Projectile q = Main.projectile[Projectile.NewProjectile(null, b.Center, Vector2.UnitX * 0.1f, bolt, 100, 0f, 0)]; q.friendly = true; q.CritChance = crit; q.usesLocalNPCImmunity = q.usesIDStaticNPCImmunity = false; q.Center = b.Center; b.immune[0] = 0; try { q.Damage(); } catch (NullReferenceException) { } q.active = false; });
+				var hits = Struck91.Hits; bool right = hits.Count == 2 && hits.All(h => h.who == b.whoAmI) && hits[1].damage == Math.Max(1, (int)MathF.Round(hits[0].damage * 0.5f)) && hits[0].crit == (crit > 0) && !hits[1].crit; say($"   {name}: strikes {string.Join(" and ", hits.Select(h => h.damage + (h.crit ? "!" : "")))}, on the part that was hit {hits.All(h => h.who == b.whoAmI)}; the charge is gone from the whole {whole.HasBuff(Gone)} {Ok(right && whole.HasBuff(Gone))}");
+			}
+			Driver.ClearAll(); NPC weak = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)Recorder.At(120).X, (int)Recorder.At(120).Y, NPCID.Zombie)]; weak.life = 110; weak.defense = 0; weak.AddBuff(Two, 100, true); FruitPurse.Values.Clear(); ParryTest.AsOwner(() => { Projectile q = Main.projectile[Projectile.NewProjectile(null, weak.Center, Vector2.UnitX * 0.1f, bolt, 80, 0f, 0)]; q.friendly = true; q.CritChance = 0; q.usesLocalNPCImmunity = q.usesIDStaticNPCImmunity = false; q.Center = weak.Center; try { q.Damage(); } catch (NullReferenceException) { } q.active = false; });
+			say($"   a zombie with 110 life left, hit for 80, dies of the bonus {!weak.active || weak.life <= 0}, once {FruitPurse.Values.Count} {Ok((!weak.active || weak.life <= 0) && FruitPurse.Values.Count == 1)}"); foreach (Item i in Main.item) i.active = false;
+			int k0 = Projectile.NewProjectile(null, P.Center + new Vector2(3000f, 0f), Vector2.Zero, ModContent.ProjectileType<WireGate>(), 10, 0f, 255); PlayerDeathReason by = PlayerDeathReason.ByProjectile(255, k0); by.SourceProjectileType = Main.projectile[k0].type; int mode = Main.GameMode;
+			foreach ((string name, int m) in new[] { ("Classic", 0), ("Expert", 1), ("Master", 2) }) {
+				Main.GameMode = m; float a = 0, b = 0, c = 0, d = 0; P.statDefense *= 0f; P.endurance = 0f; a = Struck(by, 1, 200).took; b = Struck(by, 2, 200).took; P.endurance = 0.5f; for (int q = 0; q < 5; q++) P.statDefense += 10; c = Struck(by, 1, 200).took; d = Struck(by, 2, 200).took; float early = 0; ParryTest.AsOwner(() => { Cure(P); P.AddBuff(Two, Shock.Ticks); P.immune = false; for (int q = 0; q < P.hurtCooldowns.Length; q++) P.hurtCooldowns[q] = 0; P.statLife = 500; P.Hurt(by, 200, 0, dodgeable: false); early = 500 - P.statLife; P.statLife = 500; }); P.endurance = 0f; P.statDefense *= 0f;
+				say($"   a player in {name}: a blow of 200 takes {a} with one stack, {b} with two; behind 50 defense and 50% reduction {c} and {d}; with the second stack hardly on them {early}, no bonus {Ok(Math.Abs(a - 210f) <= 1f && Math.Abs(b - 330f) <= 1f && Math.Abs(d / c - 1.1f / 1.05f * 1.5f) < 0.03f && Math.Abs(early - d / 1.5f) <= 1f)}"); yield return null;
+			}
+			say($"   their debuffs say \"{Says(One)}\" and \"{Says(Two)}\" {Ok(Says(One).Contains("50%") && Says(Two).Contains("50%") && !Says(One).Contains("{"))}");
+			Main.GameMode = mode; Main.projectile[k0].active = false; Cure(P); Driver.Mortal = false; Driver.ClearAll();
+		}
+
+		/// <summary>0.90.0: "enemies on water or with the wet effect recieve 10% extra electric damage and -10% fire damage".</summary>
+		static IEnumerator Water(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Main.hardMode = true; Recorder.Place(100); for (int k = 0; k < 10; k++) yield return null; int bolt = ProjectileID.ThunderStaffShot, bullet = ProjectileID.Bullet, flame = ProjectileID.FireArrow, cursed = ProjectileID.CursedFlameFriendly;
+			Point at = (Recorder.At(150) - new Vector2(0f, 480f)).ToTileCoordinates(); Vector2 mid = at.ToWorldCoordinates(); void Pool(int liquid, int amount = 255) { for (int x = at.X - 9; x <= at.X + 9; x++) for (int y = at.Y - 7; y <= at.Y + 7; y++) { Tile t = Main.tile[x, y]; bool wall = Math.Abs(x - at.X) > 7 || y == at.Y + 7; t.HasTile = wall; if (wall) t.TileType = TileID.Stone; t.LiquidAmount = (byte)(wall || y < at.Y - 5 ? 0 : amount); t.LiquidType = Math.Max(0, liquid); if (liquid < 0) t.LiquidAmount = 0; } }
+			foreach ((string where, int liquid, bool buff, bool wet) in new[] { ("dry", -1, false, false), ("in water", (int)LiquidID.Water, false, true), ("with the Wet effect", -1, true, true), ("both", LiquidID.Water, true, true), ("in honey", LiquidID.Honey, false, false), ("in shimmer", LiquidID.Shimmer, false, false), ("in lava", LiquidID.Lava, false, false) }) {
+				foreach ((string who, int type, bool mech, bool well) in new[] { ("a zombie", NPCID.Zombie, false, false), ("a Probe", NPCID.Probe, true, false), ("Retinazer, who flies through walls", NPCID.Retinazer, true, false) }) {
+					Pool(-1); NPC n = RunesTest.Foe(mid, 0, type); n.Center = mid; n.lavaImmune = true; n.buffImmune[BuffID.Wet] = false; for (int k = 0; k < 14; k++) { yield return null; n.Center = mid; n.velocity = Vector2.Zero; } Pool(liquid); if (buff) n.AddBuff(BuffID.Wet, 9999, true); for (int k = 0; k < 4; k++) { yield return null; n.Center = mid; n.velocity = Vector2.Zero; if (liquid >= 0) Pool(liquid); }
+					float Ratio(int shot) { float all = 0; int hits = 0; for (int k = 0; k < 600; k++) { for (int q = 0; q < NPC.maxBuffs; q++) if (n.buffType[q] != BuffID.Wet) { n.buffType[q] = 0; n.buffTime[q] = 0; } n.life = n.lifeMax; int one = Hit(n, shot); if (one > 0) { all += one; hits++; } } return hits > 0 ? all / hits / 1000f : 0f; }
+					bool is_ = Elements.Wet(n); float b = Ratio(bullet), e = Ratio(bolt) / b, f = Ratio(flame) / b, c = Ratio(cursed) / b; float dueE = 1f + (mech ? 0.1f : 0f) + (wet ? 0.1f : 0f), dueF = wet ? 0.9f : 1f; say($"   {who} {where}: wet {is_}; electricity {N(e)}, a flaming arrow {N(f)}, a cursed flame {N(c)} {Ok(is_ == wet && Math.Abs(e - dueE) < 0.025f && Math.Abs(f - dueF) < 0.025f && Math.Abs(c - dueF) < 0.025f)}"); n.active = false;
+				}
+			}
+			// the surface: feet in it, or only just over it
+			Pool(LiquidID.Water); foreach ((string name, float dy, bool due) in new[] { ("its whole body under", 0f, true), ("half of it under", -96f, true), ("standing over the water", -170f, false) }) { NPC n = RunesTest.Foe(mid, 0, NPCID.Retinazer); n.Center = mid + new Vector2(0f, dy); yield return null; n.Center = mid + new Vector2(0f, dy); bool is_ = Elements.Wet(n); say($"   Retinazer, {name}: wet {is_} {Ok(is_ == due)}"); n.active = false; }
+			Pool(-1);
+			// burns: ten seconds of each, dry and wet
+			foreach ((string what, int burn) in new[] { ("Hellfire", BuffID.OnFire3), ("Cursed Inferno", BuffID.CursedInferno), ("On Fire!", BuffID.OnFire) }) {
+				Driver.ClearAll(); NPC[] them = { RunesTest.Foe(Recorder.At(80), 0, NPCID.Zombie), RunesTest.Foe(Recorder.At(90), 0, NPCID.Zombie), RunesTest.Foe(Recorder.At(100), 0, NPCID.BlueSlime), RunesTest.Foe(Recorder.At(110), 0, NPCID.BlueSlime) }; foreach (NPC n in them) { n.buffImmune[burn] = false; n.AddBuff(burn, 600, true); } them[1].AddBuff(BuffID.Wet, 9999, true); them[3].AddBuff(BuffID.Wet, 9999, true); int[] start = them.Select(n => n.life).ToArray();
+				for (int k = 0; k < 640; k++) { foreach (NPC n in them) { n.velocity = Vector2.Zero; n.timeLeft = 9999; } yield return null; } float[] lost = them.Select((n, k) => (float)(start[k] - n.life)).ToArray(); say($"   ten seconds of {what}: a zombie loses {lost[0]}, a wet one {lost[1]} ({N(lost[1] / lost[0])}); a slime {lost[2]} ({N(lost[2] / lost[0])}), a wet one {lost[3]} ({N(lost[3] / lost[0])}) {Ok(Math.Abs(lost[1] / lost[0] - 0.9f) < 0.03f && Math.Abs(lost[2] / lost[0] - 1.1f) < 0.03f && Math.Abs(lost[3] / lost[0] - 1f) < 0.02f)}");
+			}
+			// the Firesaw is fire only while it burns
+			Item saw = new(ModContent.ItemType<Cogpunk.Content.Mechanist.Weapons.Firesaw>()); var sp = P.GetModPlayer<Cogpunk.Content.Mechanist.Weapons.FiresawPlayer>(); bool cold = Elements.OfBlade(saw, P) == HitElement.None, shown = Elements.Of(saw) == HitElement.Fire; say($"   the Firesaw: fire by its tooltip {shown}, not while its fire is out {cold} {Ok(cold && shown)}"); Driver.ClearAll();
+		}
+
+		/// <summary>Whoever holds them: a blow of 300 from somewhere else, and a burn, every few ticks of the hold.</summary>
+		static (int blow, int burn) Outside() { int lost = 0, burn = 0; ParryTest.AsOwner(() => { P.immune = false; P.immuneTime = 0; for (int c = 0; c < P.hurtCooldowns.Length; c++) P.hurtCooldowns[c] = 0; int was = P.statLife; P.Hurt(PlayerDeathReason.ByOther(3), 300, 0, dodgeable: false); lost = was - P.statLife; P.statLife = was; P.lifeRegen = -300; P.GetModPlayer<GrabGuard>().UpdateLifeRegen(); burn = Math.Min(0, P.lifeRegen); P.lifeRegen = 0; }); return (lost, burn); }
+		static object Get(object o, string f) => o.GetType().GetField(f, Any).GetValue(o);
+		static object Call(object o, string f, params object[] a) => o.GetType().GetMethod(f, Any).Invoke(o, a);
+		static string PhaseOf(NPC b) => Enum.GetName(b.ModNPC.GetType().GetNestedType("Phase", Any), (int)b.ai[0]);
+		static void To(NPC b, string phase) => typeof(StateMachineNPC).GetMethod("ChangeState", Any).Invoke(b.ModNPC, new object[] { Convert.ToInt32(Enum.Parse(b.ModNPC.GetType().GetNestedType("Phase", Any), phase)) });
+
+		static IEnumerator Guard(Action<string> say) {
+			Main.hardMode = true; Main.dayTime = true; Main.time = 1000; Driver.Move = false; Recorder.Field(); Driver.ClearAll(); Driver.Mortal = true; Recorder.Place(120); for (int k = 0; k < 30; k++) yield return null; var free = Outside(); say($"-- from outside, on somebody nobody holds: a blow {free.blow}, a burn {free.burn} {Ok(free.blow > 0 && free.burn < 0)}");
+			// Trash-Tr0m
+			NPC b = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 300, (int)P.Bottom.Y, ModContent.NPCType<TrashTr0m>())]; b.target = 0; TrashTr0m tr = (TrashTr0m)b.ModNPC; for (int k = 0; k < 900 && PhaseOf(b) == "Emerge"; k++) yield return null; To(b, "SuckWindup"); int ticks = 0, blow = 0, burn = 0, crush = 0;
+			for (int k = 0; k < 900; k++) { string s = PhaseOf(b); if (s == "Suck" && b.ai[1] > 60) { P.Center = tr.MouthWorld(); P.velocity = Vector2.Zero; } if (s == "SwallowPlayer" && (int)b.ai[1] == TrashTr0m.CrushTick) { P.statLife = 500; Cure(P); ParryTest.AsOwner(() => Call(tr, "CrushHeld")); crush = 500 - P.statLife; P.statLife = 500; } yield return null; if (tr.HeldPlayer == 0 && P.GetModPlayer<TrashTr0mPlayer>().IsHeld) { ticks++; var o = Outside(); blow += o.blow; burn += o.burn; } else if (ticks > 0) break; }
+			say($"-- Trash-Tr0m has them for {ticks} ticks: from outside {blow} and {burn}; his jaws take {crush} {Ok(ticks > 30 && blow == 0 && burn == 0 && crush > 0)}"); b.active = false; Driver.ClearAll(); for (int k = 0; k < 40; k++) yield return null;
+			// Horacio: the held player's own client is what holds them
+			Recorder.Place(120); b = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 260, (int)P.Bottom.Y - 4, ModContent.NPCType<Horacio>())]; b.target = 0; Horacio h = (Horacio)b.ModNPC; for (int k = 0; k < 900 && PhaseOf(b) == "Intro"; k++) yield return null; for (int k = 0; k < 10; k++) yield return null; To(b, "Leap"); b.ai[2] = 0; ticks = blow = burn = 0; int slam = 0; HoracioGrabPlayer hp = P.GetModPlayer<HoracioGrabPlayer>(); MethodInfo hands = typeof(Horacio).GetMethod("HandsAt", Any); PropertyInfo step = typeof(Horacio).GetProperty("Step", Any), sub = typeof(Horacio).GetProperty("SubTimer", Any);
+			for (int k = 0; k < 500 && PhaseOf(b) == "Leap" || k < 3; k++) { byte who = (byte)Get(h, "grabbed"); if (Convert.ToInt32(step.GetValue(h)) == 1 && who == Horacio.NoGrab) { P.Center = (Vector2)hands.Invoke(h, new object[] { HoracioRigData.Grab + HoracioRigData.GrabReach }); P.velocity = Vector2.Zero; } if (Convert.ToInt32(step.GetValue(h)) == 2 && Convert.ToInt32(sub.GetValue(h)) == 27 && slam == 0) { Cure(P); P.statLife = 500; ParryTest.AsOwner(() => { hp.SetControls(); P.immune = false; Call(h, "SlamHeld"); }); slam = 500 - P.statLife; P.statLife = 500; } yield return null; if ((byte)Get(h, "grabbed") != 0 || !h.TryGetHold(0, out _, out _)) continue; ticks++; ParryTest.AsOwner(() => { hp.SetControls(); hp.PostUpdate(); }); var o = Outside(); blow += o.blow; burn += o.burn; }
+			say($"-- Horacio has them for {ticks} ticks: from outside {blow} and {burn}; his slam takes {slam} {Ok(ticks > 10 && blow == 0 && burn == 0 && slam > 0)}"); b.active = false; Driver.ClearAll(); for (int k = 0; k < 40; k++) yield return null;
+			// the Blob
+			Recorder.Place(120); b = Main.npc[NPC.NewNPC(null, (int)P.Center.X + 60, (int)P.Bottom.Y, ModContent.NPCType<Blob>())]; b.target = 0; yield return null; To(b, "Creep"); b.Center = P.Center; bool has = (bool)typeof(Blob).GetMethod("TryHold", Any).Invoke(null, new object[] { b.whoAmI, 0 }); ticks = blow = burn = 0; int eaten = 0; BlobVictim bv = P.GetModPlayer<BlobVictim>(); Cure(P); P.statLife = 500; for (int k = 0; k < 400; k++) { int was = P.statLife; bv.GetType().GetField("inside", Any).SetValue(bv, Math.Max(0, ticks)); ParryTest.AsOwner(() => bv.PostUpdate()); eaten += Math.Max(0, was - P.statLife); P.statLife = 500; yield return null; if (!bv.Held) { if (ticks > 0) break; continue; } ticks++; var o = Outside(); blow += o.blow; burn += o.burn; }
+			say($"-- the Blob has them ({has}) for {ticks} ticks: from outside {blow} and {burn}; it eats {eaten} {Ok(ticks > 100 && blow == 0 && burn == 0 && eaten > 0)}"); b.active = false; Cure(P); Driver.ClearAll(); for (int k = 0; k < 10; k++) yield return null;
+			// the Salamancer's own keeping is GrabAttack.Hold from her Carry: that it is asked there
+			bool asks = typeof(SalamancerVictim).GetMethod("ImmuneTo", Any | BindingFlags.DeclaredOnly) == null; int left = 0; GrabAttack.Hold(P); for (int k = 0; k < 6; k++) { yield return null; if (GrabAttack.Holds(P)) left++; } say($"-- the Salamancer keeps them by the same guard {asks}; it ends {left} ticks after nobody holds them {Ok(asks && left <= 2)}"); Driver.Mortal = false; Driver.ClearAll();
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("enemies", Enemies), ("players", Players), ("items", Items), ("guard", Guard), ("jolt", Jolt), ("water", Water) }) { if (part != "" && !part.Split(',').Contains(name)) continue; IEnumerator m = what(say); while (m.MoveNext()) yield return null; }
+			say($"shock: {(failed == 0 ? "all as promised" : failed + " WRONG")}");
+		}
+	}
+}

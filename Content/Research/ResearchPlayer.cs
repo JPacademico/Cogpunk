@@ -1365,6 +1365,10 @@ namespace Cogpunk.Content.Research
 				if (revealed.Remove(RenamedSteamDash)) {
 					revealed.Add(ResearchNodes.Parry);
 				}
+				RenameHammerNodes(unlocked);
+				RenameHammerNodes(revealed);
+				RenameOrbullomNodes(unlocked);
+				RenameOrbullomNodes(revealed);
 				oreTiers = tag.GetByte("OreTiers");
 				edges = tag.GetByte("Edges");
 				if (!tag.GetBool("DistinctCoastVisits") && ReachedBothEdges && !unlocked.Contains(ResearchNodes.Jogger)) {
@@ -1391,6 +1395,34 @@ namespace Cogpunk.Content.Research
 			}
 			RebuildBits();
 			artifactFound = AnyArtifactRecord();
+		}
+
+		/// <summary>The Amber Hammer's chain of 0.92.0, as far as the one of 0.93.0 has a step in its place. Its last node bore the name the fourth has now: whoever had that has them all.</summary>
+		private static void RenameHammerNodes(HashSet<string> set) {
+			if (set.Remove("FaultLine") && set.Contains(ResearchNodes.ExtinctionEvent)) {
+				set.Add(ResearchNodes.Preserved);
+			}
+			if (set.Remove("HolyRelic")) {
+				set.Add(ResearchNodes.ExtinctionEvent);
+			}
+			if (set.Remove("PrimevalMaw")) {
+				set.Add(ResearchNodes.Jadefied);
+			}
+		}
+
+		/// <summary>The Orbullom's chain of 0.94.0: its last node is another one now. The others kept their names, in another order: whoever had Constellation, then the second, has all up to it, now the fourth.</summary>
+		private static void RenameOrbullomNodes(HashSet<string> set) {
+			if (set.Remove("Skyfall")) {
+				set.Add(ResearchNodes.CosmicRevelation);
+			}
+			if (set.Contains(ResearchNodes.Constellation) && !set.Contains(ResearchNodes.WishingStar)) {
+				set.Remove(ResearchNodes.Constellation);                     // bought as the second step: it is the second step's
+				set.Add(ResearchNodes.WishingStar);
+			}
+			else if (set.Contains(ResearchNodes.Constellation) && !set.Contains(ResearchNodes.Alignment)) {
+				set.Remove(ResearchNodes.Constellation);                     // as the second of three
+				set.Add(ResearchNodes.Alignment);
+			}
 		}
 
 		private static void Fill(HashSet<string> set, TagCompound tag, string key) {

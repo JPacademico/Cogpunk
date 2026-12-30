@@ -11,6 +11,8 @@ using Cogpunk.Content.Bosses.Horacio;
 using Cogpunk.Content.Bosses.Horacio.Items;
 using Cogpunk.Content.Bosses.Jadey;
 using Cogpunk.Content.Bosses.Jadey.Items;
+using Cogpunk.Content.Bosses.LethalLearningMechanism;
+using Cogpunk.Content.Bosses.LethalLearningMechanism.Items;
 using Cogpunk.Content.Bosses.Mechactus;
 using Cogpunk.Content.Bosses.TarTyrant;
 using Cogpunk.Content.Bosses.TarTyrant.Summon;
@@ -78,9 +80,10 @@ namespace Cogpunk.Core.Systems
 			RegisterNpc<Mechromancer>(Miniboss, 7.2f, static () => ResearchWorld.MechromancerDefeated,
 				icon: MechromancerIcon);
 			RegisterNpc<Horacio>(Boss, 8.3f, static () => HoracioSystem.Downed, ModContent.ItemType<CultistFlyer>());
-			RegisterNpc<Bezorro>(Boss, 9.1f, static () => BezorroSystem.Downed, discovery: static r => r.TouchedRuinsStone);
 			RegisterRatFever();
 			RegisterNpc<RatKing>(Boss, 9.6f, static () => RatFeverInvasion.Won, discovery: static r => r.Has(ResearchNodes.TheKing));
+			RegisterNpc<LethalLearningMechanism>(Boss, 11.5f, static () => MindSystem.Downed, ModContent.ItemType<MechanicalBrain>());          // the fourth of them, before Plantera (12)
+			RegisterNpc<Bezorro>(Boss, 11.7f, static () => BezorroSystem.Downed, discovery: static r => r.TouchedRuinsStone);          // the ruins open after all four of them (0.94.0)
 			RegisterNpc<Salamancer>(Boss, 12.5f, static () => SalamancerSystem.Downed);          // after Plantera (12), before Golem (13)
 			RegisterNpc<Fungimancer>(Boss, 14.1f, static () => FungimancerSystem.Downed, discovery: static r => r.FoundRainbowMushroom);
 		}

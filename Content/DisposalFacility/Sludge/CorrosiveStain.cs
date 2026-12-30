@@ -25,6 +25,7 @@ namespace Cogpunk.Content.DisposalFacility.Sludge
 			Main.debuff[Type] = true;
 			Main.pvpBuff[Type] = true;
 			Main.buffNoSave[Type] = true;
+			Core.Combat.DebuffOrigin.From(Type, CorrosiveStainPlayer.InSludge);      // the sludge's own; a zombie's is an attack
 		}
 
 		public override void Update(Player player, ref int buffIndex) {
@@ -54,9 +55,11 @@ namespace Cogpunk.Content.DisposalFacility.Sludge
 			clock = 0;
 		}
 
+		internal static bool InSludge(Player player) => player.wet && !player.lavaWet && !player.honeyWet && !player.shimmerWet && FacilitySystem.Contains(player.Center);
+
 		/// <summary>In the facility's sludge: stained, and stained anew for as long as they are in it.</summary>
 		public override void PreUpdateBuffs() {
-			if (Player.whoAmI == Main.myPlayer && Player.wet && !Player.lavaWet && !Player.honeyWet && !Player.shimmerWet && FacilitySystem.Contains(Player.Center)) {
+			if (Player.whoAmI == Main.myPlayer && InSludge(Player)) {
 				CorrosiveStain.Give(Player);
 			}
 		}
@@ -73,6 +76,9 @@ namespace Cogpunk.Content.DisposalFacility.Sludge
 			if (!Stained) {
 				clock = 0;
 				return;
+			}
+			if (GrabAttack.Holds(Player) && !NPCs.Blob.Holding(Player.whoAmI, out _)) {
+				return;                                                  // a grab has them: it waits. In the Blob it is part of being eaten
 			}
 			if (++clock < CorrosiveStain.Every) {
 				return;

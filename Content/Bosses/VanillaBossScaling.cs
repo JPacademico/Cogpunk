@@ -23,12 +23,16 @@ namespace Cogpunk.Content.Bosses
 	/// cref="LifeExtra"/> more on top of <see cref="Boost"/> (x1.2096 of vanilla's), except the worms (the Eater of Worlds, the
 	/// Destroyer) and Moon Lord's parts, which keep x1.12; damage stays at <see cref="Boost"/>. Cogpunk's own bosses carry the
 	/// 8% in their Expert life.</para>
+	/// <para>0.91.0 (user, 2026-12-29: "increase life and damage of all post skeletron bosses by 5%"): whoever comes after Skeletron takes <see cref="LateBoost"/> more, life and damage, on top of
+	/// the rest: Deerclops (the wiki's order, and this mod's), the Wall of Flesh and all of Hardmode's, this time the Destroyer and Moon Lord, too. Cogpunk's own carry it in their numbers.</para>
 	/// </summary>
 	public class VanillaBossScaling : GlobalNPC
 	{
 		public const float Boost = 1.12f;
 		/// <summary>0.28.0: the extra life every boss gets, the worms and Moon Lord excepted (<see cref="NoExtraLife"/>).</summary>
 		public const float LifeExtra = 1.08f;
+		/// <summary>0.91.0: what the bosses after Skeletron have more, in life and in damage (<see cref="UpToSkeletron"/> are the others).</summary>
+		public const float LateBoost = 1.05f;
 
 		private static readonly int[] BoostedTypes = {
 			NPCID.KingSlime, NPCID.EyeofCthulhu, NPCID.EaterofWorldsHead, NPCID.EaterofWorldsBody, NPCID.EaterofWorldsTail,
@@ -47,8 +51,12 @@ namespace Cogpunk.Content.Bosses
 			NPCID.TheDestroyerTail, NPCID.MoonLordCore, NPCID.MoonLordHead, NPCID.MoonLordHand, NPCID.MoonLordFreeEye,
 		};
 
-		private static bool[] boosted;
-		private static bool[] extraLife;
+		private static readonly int[] UpToSkeletron = {
+			NPCID.KingSlime, NPCID.EyeofCthulhu, NPCID.EaterofWorldsHead, NPCID.EaterofWorldsBody, NPCID.EaterofWorldsTail,
+			NPCID.BrainofCthulhu, NPCID.Creeper, NPCID.QueenBee, NPCID.SkeletronHead, NPCID.SkeletronHand,
+		};
+
+		private static bool[] boosted, extraLife, late;
 
 		/// <summary>True for a vanilla boss part this boost covers (any id is safe to ask).</summary>
 		public static bool Boosts(int type) => boosted != null && type >= 0 && type < boosted.Length && boosted[type];
@@ -56,33 +64,38 @@ namespace Cogpunk.Content.Bosses
 		public override void Load() {
 			boosted = new bool[NPCID.Count];
 			extraLife = new bool[NPCID.Count];
+			late = new bool[NPCID.Count];
 			foreach (int type in BoostedTypes) {
-				boosted[type] = true;
-				extraLife[type] = true;
+				boosted[type] = extraLife[type] = late[type] = true;
 			}
 			foreach (int type in NoExtraLife) {
 				extraLife[type] = false;
 			}
+			foreach (int type in UpToSkeletron) {
+				late[type] = false;
+			}
 		}
 
-		public override void Unload() {
-			boosted = null;
-			extraLife = null;
-		}
+		public override void Unload() => boosted = extraLife = late = null;
 
-		/// <summary>The life multiplier of a boosted part: x1.12, and x1.08 more unless it is a worm's or Moon Lord's.</summary>
-		public static float LifeBoost(int type) => extraLife != null && type >= 0 && type < extraLife.Length && extraLife[type] ? Boost * LifeExtra : Boost;
+		private static bool In(bool[] set, int type) => set != null && type >= 0 && type < set.Length && set[type];
+
+		/// <summary>The damage multiplier of a boosted part: x1.12, and x1.05 more after Skeletron.</summary>
+		public static float DamageBoost(int type) => Boost * (In(late, type) ? LateBoost : 1f);
+
+		/// <summary>The life multiplier of a boosted part: as its damage, and x1.08 more unless it is a worm's or Moon Lord's.</summary>
+		public static float LifeBoost(int type) => DamageBoost(type) * (In(extraLife, type) ? LifeExtra : 1f);
 
 		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) => Boosts(entity.type);
 
 		public override void SetDefaults(NPC npc) {
 			npc.lifeMax = Math.Max(1, (int)Math.Round(npc.lifeMax * LifeBoost(npc.type)));
-			npc.damage = (int)Math.Round(npc.damage * Boost);
+			npc.damage = (int)Math.Round(npc.damage * DamageBoost(npc.type));
 		}
 	}
 
 	/// <summary>The hostile projectiles a <see cref="VanillaBossScaling"/> boss part spawns hit <see
-	/// cref="VanillaBossScaling.Boost"/> harder. Vanilla bosses spawn their attacks through
+	/// cref="VanillaBossScaling.DamageBoost"/> times as hard. Vanilla bosses spawn their attacks through
 	/// <c>GetSpawnSource_ForProjectile</c> (an <see cref="EntitySource_Parent"/> naming the NPC), on the server or in
 	/// singleplayer; <c>ProjectileLoader.OnSpawn</c> runs before <c>Projectile.NewProjectile</c> sends the projectile to
 	/// the clients (decompiled), so they get the boosted damage. A projectile spawned by a projectile is left alone.</summary>
@@ -92,7 +105,7 @@ namespace Cogpunk.Content.Bosses
 
 		public override void OnSpawn(Projectile projectile, IEntitySource source) {
 			if (projectile.damage > 0 && source is EntitySource_Parent { Entity: NPC npc } && VanillaBossScaling.Boosts(npc.type)) {
-				projectile.damage = (int)Math.Round(projectile.damage * VanillaBossScaling.Boost);
+				projectile.damage = (int)Math.Round(projectile.damage * VanillaBossScaling.DamageBoost(npc.type));
 			}
 		}
 	}

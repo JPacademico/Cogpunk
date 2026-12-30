@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Microsoft.Xna.Framework;
+
+using Terraria;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	/// <summary>
+	/// What another player sees (0.98.0, user, 2026-12-30: "verify multiplayer visual compatibility for the new weapons and effects"). With COGTEST_MIRROR=1, whatever suite runs, every projectile gets a twin that only hears what
+	/// the game sends to others (message 27 as decompiled <c>NetMessage</c> and <c>MessageBuffer</c> have it: place, speed, ai, extra data; 29: it is gone) and works everything else out for itself, as on a client that owns
+	/// nothing. A shot a test sweeps away without killing it is dropped. Each tick the two are held against each other: where they part, and by how much, is in save/mirror.txt, a block for each kind of projectile. The twin lives outside the game's list and strikes nobody.
+	/// </summary>
+	public sealed class Mirror : ModSystem
+	{
+		sealed class Twin { public Projectile Own, Copy; public int Identity, Type, Ticks, Gone; public bool Told, Killed; public readonly Queue<Dictionary<string, float>> Past = new(), Mine = new(); public string Log = ""; }
+		sealed class Field { public int Apart; public float Most; public string Seen = ""; }
+		sealed class Kind { public int Count, Ticks, Lingers, Early; public float LongestGhost; public readonly SortedDictionary<string, Field> Fields = new(); public string Fault = "", Short = ""; }
+
+		static bool on, inside; static string ended = ""; static int tick, traced; static readonly string trace = Environment.GetEnvironmentVariable("COGTEST_TRACE");
+		static readonly Dictionary<int, Twin> twins = new();
+		static readonly SortedDictionary<string, Kind> kinds = new();
+		static readonly Dictionary<Type, FieldInfo[]> own = new();
+
+		public override void Load() {
+			if (!Main.dedServ || Environment.GetEnvironmentVariable("COGTEST_MIRROR") != "1") return;
+			on = true;
+			On_NetMessage.SendData += static (orig, msg, remote, ignore, text, number, n2, n3, n4, n5, n6, n7) => {
+				if (inside) return;
+				if (msg == MessageID.SyncProjectile && number >= 0 && number < Main.maxProjectiles) Heard(Main.projectile[number]);
+				else if (msg == MessageID.KillProjectile) foreach (Twin t in twins.Values) if (t.Identity == number && t.Own.owner == (int)n2) t.Told = true;
+				orig(msg, remote, ignore, text, number, n2, n3, n4, n5, n6, n7);
+			};
+			On_Projectile.SetDefaults += static (orig, self, type) => { if (!inside && self.whoAmI < Main.maxProjectiles && twins.TryGetValue(self.whoAmI, out Twin t) && t.Own == self) twins.Remove(self.whoAmI); orig(self, type); };      // the slot is somebody else's now
+			On_Projectile.Kill += static (orig, self) => { if (inside && self.active && self.ModProjectile != null) ended = string.Join(" < ", Environment.StackTrace.Split('\n').Skip(2).Take(6).Select(l => l.Trim().Replace("at ", "").Split('(')[0]).Where(l => !l.Contains("Hook") && !l.Contains("Mirror")).Take(3)); if (!inside && self.active && self.whoAmI < Main.maxProjectiles && Main.projectile[self.whoAmI] == self && twins.TryGetValue(self.whoAmI, out Twin t) && t.Own == self) t.Killed = true; orig(self); };
+			On_Lighting.AddLight_int_int_int_float += static (orig, x, y, torch, k) => { if (!inside) orig(x, y, torch, k); };      // a server has no light
+			On_Lighting.AddLight_int_int_float_float_float += static (orig, x, y, r, g, b) => { if (!inside) orig(x, y, r, g, b); };
+			MonoModHooks.Add(typeof(ModPacket).GetMethod("Send"), static (Action<ModPacket, int, int> orig, ModPacket self, int to, int not) => { if (!inside) orig(self, to, not); });
+		}
+
+		/// <summary>Message 27, written by the one and read by the other.</summary>
+		static void Heard(Projectile p) {
+			if (!p.active || p.type <= 0 || p.ModProjectile == null || p.ModProjectile.Mod.Name != "Cogpunk") return;
+			if (!twins.TryGetValue(p.whoAmI, out Twin t) || t.Own != p || t.Type != p.type || t.Killed || t.Ticks > 0 && !p.active) {
+				twins[p.whoAmI] = t = new Twin { Own = p, Copy = new Projectile(), Identity = p.identity, Type = p.type };
+				t.Copy.SetDefaults(p.type); t.Copy.whoAmI = p.whoAmI; t.Copy.active = true; t.Copy.light = 0f; Of(p).Count++;
+			}
+			if (t.Log != "done") t.Log += $" {tick}:{p.ai[0]:0.#}"; Projectile c = t.Copy; c.identity = p.identity; c.position = p.position; c.velocity = p.velocity; c.damage = p.damage; c.originalDamage = p.originalDamage; c.knockBack = p.knockBack; c.owner = p.owner; for (int k = 0; k < 3; k++) c.ai[k] = p.ai[k];
+			try { byte[] extra = (byte[])typeof(ProjectileLoader).GetMethod("WriteExtraAI", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { p }); if (extra is { Length: > 0 }) typeof(ProjectileLoader).GetMethod("ReceiveExtraAI", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { c, extra }); }
+			catch (Exception e) { Of(p).Fault = "extra data: " + (e.InnerException ?? e).Message; }
+		}
+
+		static Kind Of(Projectile p) { string n = p.ModProjectile.GetType().FullName.Replace("Cogpunk.Content.", "").Replace("Cogpunk.", ""); if (!kinds.TryGetValue(n, out Kind k)) kinds[n] = k = new Kind(); return k; }
+
+		static FieldInfo[] Own(Type t) {
+			if (own.TryGetValue(t, out FieldInfo[] f)) return f; var all = new List<FieldInfo>();
+			for (Type q = t; q != null && q != typeof(ModProjectile); q = q.BaseType) all.AddRange(q.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Where(x => x.FieldType.IsEnum || x.FieldType == typeof(float) || x.FieldType == typeof(int) || x.FieldType == typeof(bool) || x.FieldType == typeof(byte) || x.FieldType == typeof(sbyte) || x.FieldType == typeof(short) || x.FieldType == typeof(uint) || x.FieldType == typeof(Vector2)));
+			return own[t] = all.ToArray();
+		}
+
+		/// <summary>What there is to be seen of it.</summary>
+		static Dictionary<string, float> Look(Projectile p) {
+			var d = new Dictionary<string, float> { ["x"] = p.position.X, ["y"] = p.position.Y, ["speed x"] = p.velocity.X, ["speed y"] = p.velocity.Y, ["rotation"] = MathHelper.WrapAngle(p.rotation), ["scale"] = p.scale, ["alpha"] = p.alpha, ["frame"] = p.frame, ["way"] = p.spriteDirection, ["direction"] = p.direction, ["left"] = p.timeLeft, ["hide"] = p.hide ? 1 : 0, ["wide"] = p.width, ["high"] = p.height };
+			for (int k = 0; k < 3; k++) { d["ai" + k] = p.ai[k]; d["local" + k] = p.localAI[k]; }
+			foreach (FieldInfo f in Own(p.ModProjectile.GetType())) { object v = f.GetValue(p.ModProjectile); if (v is Vector2 w) { d["." + f.Name + ".x"] = w.X; d["." + f.Name + ".y"] = w.Y; } else d["." + f.Name] = v is bool b ? b ? 1f : 0f : Convert.ToSingle(v is Enum ? Convert.ToInt32(v) : v); }
+			return d;
+		}
+
+		static float Slack(string field, float a, float b) => field is "x" or "y" ? 6f : field is "speed x" or "speed y" ? 0.6f : field == "rotation" ? 0.12f : field is "scale" ? 0.06f : field == "alpha" ? 24f : field is "left" ? 6f : field.StartsWith("ai") || field.StartsWith("local") || field.StartsWith(".") ? Math.Max(0.99f, 0.03f * Math.Max(Math.Abs(a), Math.Abs(b))) : 0.01f;
+
+		public override void PostUpdateEverything() {
+			if (!on) return; tick++;
+			foreach ((int slot, Twin t) in twins.ToArray()) {
+				Projectile p = t.Own, c = t.Copy; bool lives = p.active && p.type == t.Type && !t.Killed; Kind k = Of(c); if (!p.active && !t.Killed) { twins.Remove(slot); continue; }
+				if (c.active) { int me = Main.myPlayer, mode = Main.netMode; bool hands = OwnHands.On; OwnHands.On = false; inside = true; Main.myPlayer = 1; Main.netMode = NetmodeID.MultiplayerClient; try { c.Update(slot); } catch (Exception e) { if (k.Fault == "") k.Fault = e.GetType().Name + " " + string.Join(" < ", (e.StackTrace ?? "").Split('\n').Take(4).Select(l => l.Trim().Replace("at ", "").Split('(')[0])); c.active = false; } finally { inside = false; OwnHands.On = hands; Main.myPlayer = me; Main.netMode = mode; } }
+				if (!lives) { if (t.Told || !c.active || ++t.Gone > 600) { if (t.Gone > 4) { k.Lingers++; k.LongestGhost = Math.Max(k.LongestGhost, t.Gone); } twins.Remove(slot); } continue; }
+				if (!c.active) { if (p.timeLeft > 4 && !t.Told) { k.Early++; if (k.Short == "" && t.Past.Count > 0) { var w = t.Past.Last(); var v = t.Mine.Last(); k.Short = $" (left {p.timeLeft} here, {v["left"]:0} there; ai {p.ai[0]:0.#} {p.ai[1]:0.#} {p.ai[2]:0.#} here, {v["ai0"]:0.#} {v["ai1"]:0.#} {v["ai2"]:0.#} there; {p.position.X - v["x"]:0},{p.position.Y - v["y"]:0} px apart, age {t.Ticks}; by {ended})"; } } twins.Remove(slot); continue; }
+				t.Past.Enqueue(Look(p)); while (t.Past.Count > 6) t.Past.Dequeue(); t.Mine.Enqueue(Look(c)); if (++t.Ticks < 4) continue; k.Ticks++; while (t.Mine.Count > 3) t.Mine.Dequeue(); var seen = t.Mine.Peek();      // two ticks ago for the others, against three before and two after
+				if (trace != null && c.ModProjectile.GetType().Name == trace && traced < 12 && Math.Abs(p.ai[0] - c.ai[0]) > 0.4f && t.Log != "done") { traced++; File.AppendAllText(Path.Combine(Main.SavePath, "mirror_trace.txt"), $"tick {tick} slot {slot} age {t.Ticks}: ai {p.ai[0]:0.#},{p.ai[1]:0.#} / {c.ai[0]:0.#},{c.ai[1]:0.#}, left {p.timeLeft}/{c.timeLeft}, spam {p.netSpam}, update {p.netUpdate} {p.netUpdate2}, owner {p.owner}; heard: {t.Log}\n"); t.Log = "done"; }
+				foreach ((string f, float v) in seen) { float best = float.MaxValue, at = 0f; foreach (var then in t.Past) if (then.TryGetValue(f, out float w)) { float off = f == "rotation" ? Math.Abs(MathHelper.WrapAngle(v - w)) : Math.Abs(v - w); if (off < best) (best, at) = (off, w); } if (!(best > Slack(f, v, at))) continue; if (!k.Fields.TryGetValue(f, out Field x)) k.Fields[f] = x = new Field(); x.Apart++; if (best > x.Most) { x.Most = best; x.Seen = $"{at:0.##} here, {v:0.##} there"; } }
+			}
+			if (tick % 300 == 0) Write();
+		}
+
+		public override void OnWorldUnload() { if (on) Write(); }
+
+		static void Write() {
+			var s = new System.Text.StringBuilder(); foreach ((string n, Kind k) in kinds) { if (k.Count == 0) continue; s.Append($"{n}: {k.Count} of them, {k.Ticks} ticks{(k.Lingers > 0 ? $"; {k.Lingers} stay on for others, up to {k.LongestGhost} ticks" : "")}{(k.Early > 0 ? $"; {k.Early} end early for others{k.Short}" : "")}{(k.Fault != "" ? "; FAULT " + k.Fault : "")}\n"); foreach ((string f, Field x) in k.Fields.OrderByDescending(q => q.Value.Apart)) if (x.Apart * 50 >= k.Ticks || x.Apart > 20) s.Append($"      {f}: apart {x.Apart * 100f / Math.Max(1, k.Ticks):0}% of the time, most {x.Seen}\n"); }
+			File.WriteAllText(Path.Combine(Main.SavePath, "mirror.txt"), s.ToString());
+		}
+	}
+}

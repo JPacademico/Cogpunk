@@ -32,6 +32,9 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		public const float SlowMotionSpeed = 0.2f;
 		public const int ParrySteamCost = 10;
 
+		/// <summary>How long nothing hurts them after a parry: less than after a hit (0.97.0, user: "bounces should give less imunity frames than getting hit. Parry aswell"; <see cref="Deflect"/>).</summary>
+		public static int Immunity(Player player) => Deflect.Immunity(player);
+
 		/// <summary>The held item parries: an <see cref="IParryWeapon"/>, or a Combinator product whose right click is one's
 		/// (<see cref="RightClickOwner"/>).</summary>
 		public static bool Wields(Player player) {
@@ -175,24 +178,29 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		}
 
 		public override bool FreeDodge(Player.HurtInfo info) {
-			if (guardTicks <= 0 || !FromEnemy(info.DamageSource, out Vector2 attacker)) {
+			if (guardTicks <= 0 || !Parries(info.DamageSource, out Vector2 attacker)) {
 				return false;
 			}
 			Vector2 toward = (attacker - Player.Center).SafeNormalize(Vector2.UnitX * Player.direction);
 			SafeSpawn.TryNewProjectile(Player.GetSource_FromThis(), Player.Center + toward * ClashDistance, Vector2.Zero,
 				ModContent.ProjectileType<MetalClash>(), 0, 0f, out _, Player.whoAmI, ai0: MetalClash.ParryMode);
-			Player.SetImmuneTimeForAllTypes(Player.longInvince ? 80 : 40);
+			Player.SetImmuneTimeForAllTypes(WrenchParry.Immunity(Player));
 			Player.AddBuff(ModContent.BuffType<WrenchRiposteBuff>(), WrenchParry.RiposteBuffTicks);
 			RiposteSteam = guardSteam;
 			EndGuard();
 			return true;
 		}
 
-		/// <summary>An NPC's touch or a hostile projectile; out: where it came from. Indices validated.</summary>
-		private static bool FromEnemy(PlayerDeathReason source, out Vector2 at) {
+		/// <summary>An NPC's touch, a hostile projectile, or the ground under a fall (0.97.0, user: "fall damage should be able to be parryed"; decompiled <c>PlayerDeathReason.ByOther(0)</c>); out: where it came from. Indices
+		/// validated.</summary>
+		private bool Parries(PlayerDeathReason source, out Vector2 at) {
 			at = Vector2.Zero;
 			if (source == null) {
 				return false;
+			}
+			if (source.SourceOtherIndex == 0) {
+				at = Player.Center + new Vector2(0f, 60f * Player.gravDir);
+				return true;
 			}
 			int npc = source.SourceNPCIndex;
 			if (npc >= 0 && npc < Main.maxNPCs && Main.npc[npc].active) {

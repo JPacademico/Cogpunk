@@ -1,7 +1,7 @@
 """D5 proofs for the tar and polished-metal weapons of 2026-10-30 (Content/Junkyard/Weapons/), built from the real
 sprites and the constants parsed out of the C# files, replayed tick by tick (60 ticks = 1 s).
 
-    python -P tools/sim/tar_weapons_sim.py --out docs/media --date 2026-11-03 [--only sprites,wrench,tarmancer,staff,shower,whip]
+    python -P tools/sim/tar_weapons_sim.py --out docs/media --date 2026-11-03 [--only sprites,wrench,tarmancer,staff,shower]
 
 Writes:
     <date>_weapons-tar-sprites.png      the four items, their projectiles, effects and buff icons at 2x zoom, on a dark and
@@ -20,10 +20,6 @@ Writes:
                                         reach marked) plaguing two walkers; then a 2.5 s charge (the ball's five sizes and
                                         the full rim), the big glob arcing through both enemies, its 6-tile stain, a third
                                         enemy walking into it.
-    <date>_weapon-tar-whip.gif          (2026-11-03, the set's numbers 2026-11-06) the Tar Whip's lash
-                                        (Projectile.FillWhipControlPoints replayed) on three walkers: 23, then -10% each, 2 s
-                                        of Tar Plague; then in the Tyrant set: the cape's +12% faster lashes (the timers
-                                        over enemies still show the weapon's 2 s plague).
 
 Leaves out: lighting, vanilla's exact item and arm drawing (the player is a standing sprite, the swing is the item sprite
 turned about the hand by vanilla's style-1 formula), tile collision beyond a flat floor, enemy AI (they walk), defense,
@@ -556,147 +552,8 @@ def scene_shower(out, font):
 
 
 # ================================================================================================
-# Tar Whip (2026-11-03) and the Tyrant set's bonus
+# The Tar Whip: tools/sim/update_0_97_0_sim.py, where it has its new motion
 # ================================================================================================
-KWH = consts(D + "TarWhip.cs", D + "TarWhipProjectile.cs", D + "TarWhipDebuff.cs")
-KTY = consts("Content/Bosses/TarTyrant/Armor/TyrantSkull.cs", "Content/Bosses/TarTyrant/Armor/TyrantCape.cs")   # the whip speed is the cape's since 2026-11-06
-
-
-def rot_about(p, c, a):
-    """Vector2.RotatedBy(a, c): x' = cx + dx cos - dy sin, y' = cy + dx sin + dy cos (screen space, y down)."""
-    dx, dy = p[0] - c[0], p[1] - c[1]
-    return (c[0] + dx * math.cos(a) - dy * math.sin(a), c[1] + dx * math.sin(a) + dy * math.cos(a))
-
-
-def whip_points(ai0, time_to_fly, vel, arm, sprite_dir, segments, range_mult, use_animation):
-    """Projectile.FillWhipControlPoints, line for line (decompiled 1.4.4): ai0 updates into the lash of time_to_fly
-    (itemAnimationMax x 2 updates a tick), the shoot velocity, the arm position."""
-    num = ai0 / time_to_fly
-    num2, num3 = 0.5, 1.5
-    num4 = math.pi * 10.0 * (1.0 - num * num3) * (-sprite_dir) / segments
-    num5 = num * num3
-    num6 = 0.0
-    if num5 > 1.0:
-        num6 = (num5 - 1.0) / num2
-        num5 = 1.0 + (0.0 - 1.0) * num6
-    num7 = use_animation * 2 * num * 1.0
-    num8 = math.hypot(*vel) * num7 * num5 * range_mult / segments
-    val = val2 = val3 = arm
-    num10, num11, num12 = -math.pi / 2, math.pi / 2 + math.pi / 2 * sprite_dir, math.pi / 2
-    rot = math.atan2(vel[1], vel[0]) + math.pi / 2
-    pts = [arm]
-    for i in range(segments):
-        num14 = num4 * (i / segments)
-        val4 = (val[0] + math.cos(num10) * num8, val[1] + math.sin(num10) * num8)
-        val5 = (val3[0] + math.cos(num12) * num8 * 2, val3[1] + math.sin(num12) * num8 * 2)
-        val6 = (val2[0] + math.cos(num11) * num8 * 2, val2[1] + math.sin(num11) * num8 * 2)
-        num16 = 1.0 - (1.0 - num5) ** 2
-        t7 = num16 * 0.9 + 0.1
-        val7 = (val5[0] + (val4[0] - val5[0]) * t7, val5[1] + (val4[1] - val5[1]) * t7)
-        t8 = num16 * 0.7 + 0.3
-        val8 = (val6[0] + (val7[0] - val6[0]) * t8, val6[1] + (val7[1] - val6[1]) * t8)
-        sp = (arm[0] + (val8[0] - arm[0]), arm[1] + (val8[1] - arm[1]) * num3)
-        pts.append(rot_about(sp, arm, rot + 4.712389 * num6 * num6 * sprite_dir))
-        num10 += num14
-        num11 += num14
-        num12 += num14
-        val, val3, val2 = val4, val5, val6
-    return pts
-
-
-def draw_whip(img, sheet_img, pts, sprite_dir):
-    """TarWhipProjectile.PreDraw: the tar cord (a 2 px line per gap), then the handle, a vertebra every other joint and
-    the fang, each turned to point at the next joint (as every vanilla whip's segments do)."""
-    d = ImageDraw.Draw(img)
-    for a, b in zip(pts, pts[1:]):
-        d.line([a, b], fill=(47, 27, 20, 255), width=2)
-    frames_ = {"handle": (0, 24), "tip": (72, 22)}
-    for i in range(len(pts) - 1):
-        if i == 0:
-            y0, hgt = frames_["handle"]
-        elif i == len(pts) - 2:
-            y0, hgt = frames_["tip"]
-        elif i % 2 == 1:
-            continue
-        else:
-            y0, hgt = 24 + (i // 2 % 3) * 16, 16
-        seg = sheet_img.crop((0, y0, 14, y0 + hgt))
-        if sprite_dir > 0:
-            seg = seg.transpose(Image.FLIP_LEFT_RIGHT)
-        a, b = pts[i], pts[i + 1]
-        ang = math.atan2(b[1] - a[1], b[0] - a[0]) - math.pi / 2
-        pad = Image.new("RGBA", (64, 64))
-        pad.alpha_composite(seg, (32 - KWH["JointX"], 32 - KWH["JointY"]))      # the joint at the pad's centre
-        r = pad.rotate(-math.degrees(ang), resample=Image.NEAREST)
-        img.alpha_composite(r, (int(a[0] - 32), int(a[1] - 32)))
-
-
-def scene_whip(out, font):
-    """Lashes at three walkers with the current base damage, -10% for each further enemy, a +7 tag and 2 s of Tar
-    Plague a lash. The Tyrant Cape makes whips 12% faster (27 ticks a lash instead of 30)."""
-    import tartyrant_sim as tts
-    sheet_img = load(D + "TarWhipProjectile.png")
-    W, H, G = 700, 300, 250
-    bg = backdrop(W, H, G)
-    gif = Gif(font, (W, H), scale=1.5)
-    pc = (150.0, G - 21.0)
-    arm = (pc[0] + 6, pc[1] - 8)
-    plain, armored = player_sprite(), tts.tyrant_player()
-    foes = [Foe(collector_sprite(), 300 + 46 * k, G, speed=0.0, name=str(k), mech=True) for k in range(3)]
-    use = 30                                                 # DefaultToWhip's animationTotalTime (decompiled Item.DefaultToWhip)
-    plan = [("plain", 3, use), ("set", 4, int(round(use / (1 + KTY["WhipSpeed"] / 100.0))))]
-    tick = 0
-    for mode, lashes, anim in plan:
-        for f in foes:
-            f.plague_until = -1
-        for lash in range(lashes):
-            fly = anim * 2                                   # updates: itemAnimationMax x MaxUpdates (extraUpdates 1)
-            hit = set()
-            dmg = KWH["Damage"]
-            for t in range(anim + (14 if lash == lashes - 1 else 0)):
-                for upd in range(2):
-                    ai0 = min(fly, t * 2 + upd + 1)
-                    pts = whip_points(ai0, fly, (KWH["ShootSpeed"], 0.0), arm, 1, KWH["Segments"], KWH["RangeMultiplier"], use) if t < anim else None
-                    if pts:
-                        for f in foes:
-                            if f.name in hit:
-                                continue
-                            bx = f.box
-                            if any(bx[0] - 9 < p[0] < bx[2] + 9 and bx[1] - 9 < p[1] < bx[3] + 9 for p in pts):
-                                hit.add(f.name)
-                                f.hit(tick, dmg, EMBER)
-                                f.plague(tick, KWH["PlagueTicks"])
-                                dmg = int(dmg * KWH["MultihitFactor"])
-                for f in foes:
-                    f.walk(tick, move=False)
-                if tick % TPF == 0:
-                    img = bg.copy()
-                    d = ImageDraw.Draw(img)
-                    for f in foes:
-                        f.draw(img, gif, tick)
-                        left = max(0, f.plague_until - tick)
-                        if left:
-                            bx = f.box
-                            d.rectangle([bx[0], bx[1] - 8, bx[0] + 40 * left / KWH["PlagueTicks"], bx[1] - 5], fill=PLAGUE + (255,))
-                            gif.text(img, (int(bx[0]), int(bx[1]) - 26), "%.1f s" % (left / 60.0), fill=PLAGUE)
-                    spr = armored if mode == "set" else plain
-                    img.alpha_composite(spr, (int(pc[0] - spr.width / 2), int(G - spr.height + (4 if mode == "set" else 0))) if mode == "set"
-                                        else (int(pc[0] - 20), int(pc[1] - 35)))
-                    if pts:
-                        draw_whip(img, sheet_img, pts, 1)
-                    if mode == "plain":
-                        gif.text(img, (10, 8), "Tar Whip: %d damage (-10%% per extra enemy), +%d tag damage for minions, %d-tick lash" % (
-                            KWH["Damage"], KWH["TagDamage"], anim))
-                        gif.text(img, (10, 28), "every lash: Tar Plague %.1f s (%d every 0.5 s, brown), half speed" % (KWH["PlagueTicks"] / 60, KP["TickDamage"]))
-                    else:
-                        gif.text(img, (10, 8), "Tyrant Cape: +%d%% whip speed (%d-tick lash), Tar Plague for %.1f s" % (
-                            KTY["WhipSpeed"], anim, KWH["PlagueTicks"] / 60), fill=AETHER)
-                        gif.text(img, (10, 28), "Tyrant set: +%d%% summon and magic damage, +1 minion, the tar claw, 17 defense" % KTY["Damage"])
-                    gif.push(img)
-                tick += 1
-    gif.save(out)
-
-
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--out", default="docs/media")
@@ -712,8 +569,7 @@ def main():
             ("wrench", lambda: __import__("update_2026_11_05b_sim").scene_wrench(p("weapon-metal-wrench.gif"), args.font)),
             ("tarmancer", lambda: scene_tarmancer(p("weapon-tarmancer.gif"), args.font)),
             ("staff", lambda: scene_staff(p("weapon-tar-bone-staff.gif"), args.font)),
-            ("shower", lambda: scene_shower(p("weapon-tar-shower.gif"), args.font)),
-            ("whip", lambda: scene_whip(p("weapon-tar-whip.gif"), args.font))]
+            ("shower", lambda: scene_shower(p("weapon-tar-shower.gif"), args.font))]
     for name, job in jobs:
         if only is None or name in only:
             job()

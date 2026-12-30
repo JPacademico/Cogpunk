@@ -2,7 +2,6 @@ using System;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Cogpunk.Core.Combat
@@ -18,18 +17,9 @@ namespace Cogpunk.Core.Combat
 
 		/// <summary>A fixed holy strike on the attacking client. Unlike a projectile hit, it runs no on-contact hooks.</summary>
 		internal static void Strike(NPC target, int damage, int direction) {
-			if (damage <= 0 || !target.active || target.life <= 0 || target.dontTakeDamage || target.immortal) {
-				return;
-			}
-			NPC.HitInfo hit = new() {
-				Damage = damage,
-				SourceDamage = damage,
-				DamageType = ModContent.GetInstance<HolyDamageClass>(),
-				HitDirection = direction,
-			};
-			target.StrikeNPC(hit);
-			if (Main.netMode != NetmodeID.SinglePlayer) {
-				NetMessage.SendStrikeNPC(target, in hit);
+			if (damage > 0) {
+				damage = (int)MathF.Round(damage * Elements.Factor(target, HitElement.Holy));       // 0.85.0: the undead take more
+				ExtraStrike.Deal(target, damage, direction, ModContent.GetInstance<HolyDamageClass>());
 			}
 		}
 	}

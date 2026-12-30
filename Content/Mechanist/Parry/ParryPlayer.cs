@@ -133,7 +133,7 @@ namespace Cogpunk.Content.Mechanist.Parry
 		}
 
 		/// <summary>Not dead, stunned, frozen or swallowed, and in a body that has arms to parry with.</summary>
-		private bool Able() {
+		internal bool Able() {
 			if (Player.dead || Player.ghost || Player.CCed || Player.GetModPlayer<MechactusFormPlayer>().Form
 				|| Player.GetModPlayer<JadeShaperPlayer>().Statue || Player.GetModPlayer<TrashTr0mPlayer>().IsHeld) {
 				return false;

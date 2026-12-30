@@ -23,7 +23,7 @@ previous/):
   * The icon (JadeCursedGlaives.png): the glaive as the user drew it.
 
 Outputs (Content/Bosses/Jadey/...): Items/JadeShaperPendant.png, Items/JadeIncense.png, Buffs/JadeStatue.png,
-Buffs/JadeShaperRest.png, Weapons/JadeShaperWhip.png, Weapons/JadeShaperWhipProjectile.png, Weapons/JadeShaperWhipDebuff.png,
+Buffs/JadeShaperRest.png, Weapons/JadeShaperWhip.png, Weapons/JadeShaperWhipDebuff.png,
 Weapons/JadeCursedGlaives.png, Weapons/JadeGlaiveSlash.png, Weapons/JadeGlaiveSlash_Trail.png, Weapons/JadeGlaiveThrown.png,
 Weapons/JadeGlaiveRigData.cs, Weapons/FireworkCannon.png, Weapons/FireworkRocket.png, Weapons/FireworkRocket_Burst.png.
 """
@@ -760,7 +760,7 @@ def outputs():
         OUT + "Weapons/JadeGlaiveThrown.png": columns(data["spins"], SPIN_ROWS, spin_cell, spin_cell, half, half),
         OUT + "Weapons/JadeCursedGlaives.png": flat_image(icon(), U_MAX - U_MIN, V_MAX - V_MIN),
         OUT + "Weapons/JadeShaperWhip.png": flat_image(whip_item(), 18, 18),
-        OUT + "Weapons/JadeShaperWhipProjectile.png": flat_image(whip_sheet(), 8, 40),
+        # JadeShaperWhipProjectile.png: since 0.97.0 art/whips/make_lashes_art.py's; what this drew is kept in art/whips/previous, where its grip and tip come from
         OUT + "Weapons/JadeShaperWhipDebuff.png": flat_image(tag_icon(), 16, 16),
         OUT + "Weapons/FireworkCannon.png": flat_image(cannon(), 26, 12),
         OUT + "Weapons/FireworkRocket.png": cells([rocket(k) for k in range(ROCKET_HEADINGS)], ROCKET_CELL, ROCKET_CELL, 0, 0),

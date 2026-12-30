@@ -176,14 +176,41 @@ namespace Cogpunk.Core.Combat
 			Projectile.tileCollide = false;
 			Projectile.netUpdate = true;
 
+			BurstIfFull(target, root, hit.HitDirection);
+		}
+
+		/// <summary>Owner: this needle has just gone into <paramref name="target"/>; if that makes enough of them, they burst.</summary>
+		private void BurstIfFull(NPC target, int root, int hitDirection) {
 			int stuckCount = CountStuckOnEnemy(root);
-			if (stuckCount >= Math.Max(1, NeedlesToBurst)) {
-				double multiplier = BurstMultiplier;
-				BurstAllOnEnemy(root, stuckCount, target.Center);
-				int burstDamage = (int)Math.Clamp(Math.Round(NeedleDamage * multiplier), 1d, int.MaxValue);
-				Main.player[Projectile.owner].ApplyDamageToNPC(target, burstDamage, 0f, hit.HitDirection, false, Projectile.DamageType);
-				OnBurst(target);
+			if (stuckCount < Math.Max(1, NeedlesToBurst)) {
+				return;
 			}
+			double multiplier = BurstMultiplier;
+			BurstAllOnEnemy(root, stuckCount, target.Center);
+			int burstDamage = (int)Math.Clamp(Math.Round(NeedleDamage * multiplier), 1d, int.MaxValue);
+			Main.player[Projectile.owner].ApplyDamageToNPC(target, burstDamage, 0f, hitDirection, false, Projectile.DamageType);
+			OnBurst(target);
+		}
+
+		/// <summary>Owner: <paramref name="count"/> needles of <paramref name="type"/> go straight into <paramref name="host"/>, as a lash leaves them that is dragged across it (0.97.0, the cactus whips; user: "should stick 2
+		/// spikes on the enemy (like the cak-ti spike mechanic) per hit instead of launching spikes"), on the side that faces <paramref name="from"/>. From there on they are as any that flew.</summary>
+		public static void Plant(Projectile source, NPC host, int type, int damage, int count, Vector2 from, int hitDirection) {
+			if (source.owner != Main.myPlayer || !host.active || host.life <= 0) {
+				return;
+			}
+			Vector2 side = (from - host.Center).SafeNormalize(-Vector2.UnitX * hitDirection);
+			StickingNeedle last = null;
+			for (int k = 0; k < count; k++) {
+				Vector2 out_ = side.RotatedBy(Main.rand.NextFloat(-1.1f, 1.1f)), at = new Vector2(out_.X * host.width, out_.Y * host.height) * (0.5f * Embed);
+				if (SafeSpawn.TryNewProjectile(source.GetSource_FromThis(), host.Center + at, at, type, damage, 1f, out Projectile p, source.owner, Stuck, host.whoAmI, HeadingSprite.RowOf(-out_, Headings))
+					&& p.ModProjectile is StickingNeedle needle) {
+					p.tileCollide = false;
+					needle.VictimType = host.type;
+					needle.NeedleDamage = damage;
+					last = needle;
+				}
+			}
+			last?.BurstIfFull(host, RootEnemyIndex(host.whoAmI), hitDirection);
 		}
 
 		/// <summary>The enemy an index belongs to: a worm's segments, their head.</summary>

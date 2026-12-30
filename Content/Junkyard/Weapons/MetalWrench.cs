@@ -13,8 +13,9 @@ namespace Cogpunk.Content.Junkyard.Weapons
 {
 	/// <summary>
 	/// Metal Wrench: a big, slow wrench of polished metal swung like a sword (<see cref="UseTime"/> ticks a swing).
-	/// Redrawn a 68x68 pipe wrench drawn from the user's reference image (a long silver handle with a hanging hole,
-	/// the knurled nut, the heel and hook jaws), the Blade of Grass's 1.4.4 sprite size (a swing's hitbox is the
+	/// A 72x72 pipe wrench after the user's reference image (a long handle with a hanging hole, the knurled nut, the heel and
+	/// hook jaws), drawn anew in 0.92.0 (user: "improve the design of the meatl wrench as it is bellow average"; art/junkyard/make_metal_wrench_art.py);
+	/// a swing's hitbox is the
 	/// sprite's frame, decompiled <c>Player.ItemCheck_GetMeleeHitbox</c>; the item's own 40x40 is only its hitbox on
 	/// the ground, as the Blade of Grass's) that deals +<see cref="MechanicalBonus"/>% to mechanical enemies (<see
 	/// cref="CogpunkSets.Mechanical"/>).
@@ -29,9 +30,9 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		public const int MechanicalBonus = 50;
 
 		// the sprite measured along its diagonal from the handle corner (game px at scale 1; MetalWrench.png): the shaft from
-		// 14 px (4 px below the diagonal), the jaws from 44 to 78 px, 14 px either side; held by the corner itself
-		public const float ShaftStart = 14f, HeadStart = 44f, HeadEnd = 78f, ShaftBelow = 4f, ShaftRadius = 6f, HeadRadius = 14f;
-		private static readonly SlamShape Shape = new(0f, HeadStart, HeadEnd, HeadRadius, ShaftStart, ShaftBelow, ShaftRadius, DustID.Iron);
+		// 14 px, the jaws from 44 to 78 px, 14 px either side (the reach of the old drawing); held by the corner itself
+		public const float ShaftStart = 14f, HeadStart = 44f, HeadEnd = 78f, ShaftBelow = 0f, ShaftRadius = 6f, HeadRadius = 14f;
+		private static readonly SlamShape Shape = new(0f, HeadStart, HeadEnd, HeadRadius, ShaftStart, ShaftBelow, ShaftRadius, DustID.Iron, SlamLook.Steel);
 
 		/// <summary>The slam's shape (<see cref="SlamSwing"/>).</summary>
 		public SlamShape Slam => Shape;

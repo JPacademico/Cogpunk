@@ -42,6 +42,7 @@ namespace Cogpunk.Content.Bosses.CursedConductor.NPCs
 		public override string Texture => "Terraria/Images/NPC_" + NPCID.Ghost;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Spirit[Type] = true;
 			CogpunkSets.Undead[Type] = true;
 			Main.npcFrameCount[Type] = Main.npcFrameCount[NPCID.Ghost];
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() { Hide = true });

@@ -16,6 +16,7 @@ namespace Cogpunk.Core.Hooks
 	public sealed class PoisonImmunityHooks : ModSystem
 	{
 		[ThreadStatic] private static bool piercing;
+		[ThreadStatic] private static bool others;
 		private static bool installed;
 
 		public override void Load() {
@@ -33,6 +34,9 @@ namespace Cogpunk.Core.Hooks
 
 		public override void Unload() => installed = false;
 
+		/// <summary>The hit being worked out is a town NPC's shot's or a trap's, which a single player's game keeps under the player's own name (0.86.0, for <see cref="Pyromania"/>).</summary>
+		internal static bool StruckByOthers => others;
+
 		private static bool HasResearch(Player player) => player is { active: true }
 			&& player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.TheDoseMakesThePoison);
 
@@ -47,10 +51,14 @@ namespace Cogpunk.Core.Hooks
 		}
 
 		private static void ApplyProjectile(On_Projectile.orig_Damage orig, Projectile projectile) {
-			bool previous = piercing;
+			bool previous = piercing, were = others;
 			piercing = FromPlayer(projectile);
+			others = projectile.npcProj || projectile.trap;
 			try { orig(projectile); }
-			finally { piercing = previous; }
+			finally {
+				piercing = previous;
+				others = were;
+			}
 		}
 
 		private static void ApplyProjectileStatus(On_Projectile.orig_StatusNPC orig, Projectile projectile, int target) {

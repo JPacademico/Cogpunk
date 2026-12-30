@@ -1,0 +1,359 @@
+// 0.93.0 (--only batch93; batch92 until then): how many a slam strikes, weapon by weapon (slams); The Reassemblers: who drops them (drop), how far they reach, whom they spear and how hard, when they work and
+// with how many claws (spear); what the Amber Hammer does at each step of its chain, by either fork (rules), whether its skull can be caught and is not caught by itself (skull), the amber round its wielder
+// (shell), a second's damage step by step (amber); film writes a fight on either down. COGTEST_PART runs some of the parts; COGTEST_FORK=Jadefied or AmberReliquary: one of them; COGTEST_STEPS=3,4: some of the
+// steps. With --record it writes down what the arms' own drawing code lays (trace_arms.jsonl), which tools/sim/update_0_93_0_sim.py plays.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Artifacts;
+using Cogpunk.Content.Bosses.LethalLearningMechanism;
+using Cogpunk.Content.Bosses.LethalLearningMechanism.Reassemblers;
+using Cogpunk.Content.Research;
+using Cogpunk.Content.Research.Summons;
+using Cogpunk.Content.CogCultists.Weapons;
+using Cogpunk.Content.Gems;
+using Cogpunk.Content.Junkyard.Weapons;
+using Cogpunk.Content.Secrets.WellPreserved;
+using Cogpunk.Core.Combat;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace CogTest
+{
+	/// <summary>While a weapon is measured: no luck. Damage doesn't spread and nothing is critical; what 8% of criticals add is counted afterwards.</summary>
+	public sealed class NoLuck : GlobalNPC
+	{
+		public static bool On;
+		public override void ModifyIncomingHit(NPC npc, ref NPC.HitModifiers modifiers) { if (On) { modifiers.DamageVariationScale *= 0f; modifiers.DisableCrit(); } }
+	}
+
+	/// <summary>The jade curse's stacks, without a client to send them: laid on whoever is hit.</summary>
+	public sealed class CurseHere : ModSystem
+	{
+		public override void Load() => MonoModHooks.Add(typeof(JadeCurseNPC).GetMethod("Hit", BindingFlags.Public | BindingFlags.Static), static (Action<NPC> orig, NPC npc) => { if (OwnHands.On) JadeCurseNPC.Apply(npc); else orig(npc); });
+	}
+
+	public static class Batch93Test
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+		static object Call(object o, string f, params object[] a) { MethodInfo x = null; for (Type t = o as Type ?? o.GetType(); t != null && x == null; t = t.BaseType) x = t.GetMethods(Any).FirstOrDefault(m => m.Name == f && m.GetParameters().Length == a.Length); return x.Invoke(o is Type ? null : o, a); }
+		static T Get<T>(object o, string f) => (T)o.GetType().GetField(f, Any).GetValue(o);
+		static void Set(object o, string f, object v) => o.GetType().GetField(f, Any).SetValue(o, v);
+
+		// ---- The Reassemblers -------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static ReassemblersPlayer Arms => P.GetModPlayer<ReassemblersPlayer>();
+		static Item worn;
+		/// <summary>What wearing them does in a tick, on their wearer's own client.</summary>
+		static void Wear() { worn ??= new Item(ModContent.ItemType<TheReassemblers>()); Set(Arms, "Worn", true); Set(Arms, "Seen", true); ParryTest.AsOwner(() => Call(Arms, "Attack")); }
+		static int Spears => Main.projectile.Count(q => q.active && q.ModProjectile is ReassemblerSpear);
+
+		static IEnumerator Drop(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); int item = ModContent.ItemType<TheReassemblers>(), fell = 0, kills = 24, copies = 0; bool[] dropped = (bool[])typeof(ArtifactSystem).GetField("dropped", Any).GetValue(null); int at = Array.IndexOf(ArtifactSystem.Names, "TheReassemblers");
+			for (int k = 0; k < kills; k++) {
+				Driver.ClearAll(); foreach (Item i in Main.item) i.active = false; dropped[at] = false; NPC n = (NPC)Call(typeof(MindTest), "Ready", 1, -1f); n.Center = P.Center + new Vector2(260f, -260f); yield return null; Call(typeof(MindSystem), "CallCopy", n.ModNPC); NPC c = Main.npc.FirstOrDefault(q => q.active && q.ModNPC is LethalLearningMechanismCopy); if (c == null) continue; copies++;
+				((LethalLearningMechanismCopy)c.ModNPC).NPC.ai[0] = 0; c.dontTakeDamage = false; c.lastInteraction = 0; c.playerInteraction[0] = true; c.life = 1; c.SimpleStrikeNPC(500, 1, noPlayerInteraction: true); int t = 0; while (c.active && c.ModNPC is LethalLearningMechanismCopy && t++ < 200) yield return null; fell += Main.item.Count(i => i.active && i.type == item);
+			}
+			say($"-- the duplicate killed {copies} times while he lived: it left them {fell} times (due: about {copies / 2}) {Ok(copies == kills && fell is >= 5 and <= 19)}");
+			int none = 0, tries = 5; for (int k = 0; k < tries; k++) {
+				Driver.ClearAll(); foreach (Item i in Main.item) i.active = false; dropped[at] = false; NPC n = (NPC)Call(typeof(MindTest), "Ready", 1, -1f); yield return null; Call(typeof(MindSystem), "CallCopy", n.ModNPC); NPC c = Main.npc.FirstOrDefault(q => q.active && q.ModNPC is LethalLearningMechanismCopy); n.dontTakeDamage = false; n.life = 1; n.StrikeInstantKill(); int t = 0; while (c.active && c.ModNPC is LethalLearningMechanismCopy && t++ < 400) yield return null; none += Main.item.Count(i => i.active && i.type == item);
+			}
+			say($"   he killed first, {tries} times: they fell {none} times {Ok(none == 0)}"); dropped[at] = false; foreach (Item i in Main.item) i.active = false; Driver.ClearAll();
+		}
+
+		/// <summary>As far as they place blocks with them on, on their own client.</summary>
+		static void Far() { Player.tileRangeX = 5 + TheReassemblers.Tiles; Player.tileRangeY = 4 + TheReassemblers.Tiles; }
+
+		static IEnumerator Spear(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); Driver.ClearAll(); Recorder.Place(100); for (int k = 0; k < 10; k++) yield return null; worn ??= new Item(ModContent.ItemType<TheReassemblers>());
+			Player.tileRangeX = 5; Player.tileRangeY = 4; int x = 5, y = 4; ParryTest.AsOwner(() => worn.ModItem.UpdateAccessory(P, false)); say($"-- worn: reach {x} x {y} -> {Player.tileRangeX} x {Player.tileRangeY} {Ok(Player.tileRangeX == x + TheReassemblers.Tiles && Player.tileRangeY == y + TheReassemblers.Tiles)}");
+			int plain = TheReassemblers.DamageOf(P); P.GetDamage(DamageClass.Melee) += 0.1f; P.GetDamage(DamageClass.Magic) += 0.2f; P.GetDamage(DamageClass.Summon) += 0.05f; P.GetDamage(DamageClass.Generic) += 0.15f; int all = TheReassemblers.DamageOf(P); say($"   a strike {plain}; with 10% melee, 20% magic, 5% summon and 15% of everything {all} {Ok(plain == 55 && all == (int)(55 * 1.5f))}"); yield return null; yield return null;
+			foreach ((string what, Vector2 off, Vector2 go, int due) in new[] { ("one that stands 9 tiles away", new Vector2(150f, 0f), Vector2.Zero, 1), ("one that flies by, 8 px a tick", new Vector2(-240f, -120f), new Vector2(8f, 0f), 2), ("behind them", new Vector2(-140f, -60f), Vector2.Zero, 1), ("just out of reach, 12 tiles", new Vector2(200f, 0f), Vector2.Zero, 0), ("high over them, 11 tiles", new Vector2(20f, -220f), Vector2.Zero, 0) }) {
+				Driver.ClearAll(); Recorder.Place(100); yield return null; NPC n = RunesTest.Foe(Recorder.At(100) + off, 0); int strikes = 0, hits = 0, last = n.life, most = 0, least = int.MaxValue; long start = n.life; float out_ = 0f, up = 0f; const int T = 600;
+				for (int t = 0; t < T; t++) { n.Bottom = Recorder.At(100) + off + go * (30f - Math.Abs(t % 120 - 60)); Far(); Wear(); yield return null; foreach (Projectile p in Main.projectile) if (p.active && p.ModProjectile is ReassemblerSpear) { if (p.timeLeft == ReassemblerSpear.Life - 1) strikes++; out_ = Math.Max(out_, Math.Abs(p.Center.X - P.Center.X)); up = Math.Max(up, P.Center.Y - p.Center.Y); } if (n.life < last) { hits++; most = Math.Max(most, last - n.life); least = Math.Min(least, last - n.life); } last = n.life; }
+				float dps = (start - n.life) / (T / 60f); say($"   {what}: {strikes} strikes, {hits} hits in 10 s, {F(dps)} a second, {(hits == 0 ? "-" : least + " to " + most)} each; the claw at most {F(out_ / 16f)} tiles off, {F(up / 16f)} up {Ok((due == 0 ? strikes == 0 : due == 2 ? hits > 4 : hits >= strikes - 1 && strikes is >= 18 and <= 26) && most <= 64 && out_ <= 11 * 16f && up <= 11 * 16f)}");
+			}
+			// a wall, and held fast: nothing
+			Driver.ClearAll(); Recorder.Place(100); yield return null; NPC hid = RunesTest.Foe(Recorder.At(107), 0); Point w = Recorder.At(104).ToTileCoordinates(); for (int k = -30; k < 2; k++) { Tile q = Main.tile[w.X, w.Y + k]; q.HasTile = true; q.TileType = TileID.Stone; } for (int t = 0; t < 200; t++) { Far(); Wear(); yield return null; } say($"   behind a wall: {hid.lifeMax - hid.life} {Ok(hid.life == hid.lifeMax)}"); for (int k = -30; k < 0; k++) Main.tile[w.X, w.Y + k].ClearEverything();
+			Driver.ClearAll(); yield return null; NPC z = RunesTest.Foe(Recorder.At(106), 0); int busy = 0; for (int t = 0; t < 90; t++) { P.frozen = true; Far(); Wear(); P.frozen = false; yield return null; busy = Math.Max(busy, Spears); } say($"   frozen: {busy} strikes {Ok(busy == 0)}"); Driver.ClearAll();
+			// at work: only where their own hands don't reach; walls with both
+			object arms = Get<object>(Arms, "Arms"); Item brick = new(ItemID.StoneBlock) { stack = 999 }, wall = new(ItemID.StoneWall) { stack = 999 }; P.inventory[0] = brick; P.selectedItem = 0; string line = "";
+			foreach ((string what, int dx, int dy, bool due) in new[] { ("3 tiles off", 3, 0, false), ("5 off", 5, 0, false), ("8 off", 8, 0, true), ("10 off", 10, 0, true), ("13 off", 13, 0, false), ("7 over them", 0, -9, true) }) {
+				Point at = new((int)(P.Center.X / 16f) + dx, (int)(P.Center.Y / 16f) + dy); Far(); Set(Arms, "Worn", true); P.itemAnimation = 5; Player.tileTargetX = at.X; Player.tileTargetY = at.Y; ParryTest.AsOwner(() => Call(Arms, "Work")); bool works = Get<Point>(Arms, "tile").X >= 0; line += $"{what} {works} {Ok(works == due)}, ";
+			}
+			say($"   a claw is at the block: {line.TrimEnd(' ', ',')}"); P.itemAnimation = 0; HashSet<int> alone = new(), two = new(); Point tile = new((int)(P.Center.X / 16f) + 8, (int)(P.Center.Y / 16f)); Call(arms, "Forget");
+			for (int t = 0; t < 60; t++) { Call(arms, "Tick", P, new Point(tile.X, tile.Y - t / 20), true, false); alone.Add(Count2(arms)); } for (int t = 0; t < 60; t++) { Call(arms, "Tick", P, new Point(tile.X, tile.Y - t / 7), true, true); if (t > 0) two.Add(Count2(arms)); } Call(arms, "Tick", P, new Point(-1, -1), true, false); say($"   claws at work: a block {string.Join("/", alone)}, a wall {string.Join("/", two)}, then {Count2(arms)} {Ok(alone.SetEquals(new[] { 1 }) && two.SetEquals(new[] { 2 }) && Count2(arms) == 0)}");
+			P.inventory[0] = new Item(); Player.tileRangeX = 5; Player.tileRangeY = 4; Driver.ClearAll();
+			static int Count2(object a) => ((bool)Call(a, "Works", 0) ? 1 : 0) + ((bool)Call(a, "Works", 1) ? 1 : 0);
+		}
+
+		// ---- Slams ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Slams(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true;
+			foreach ((string what, int type, float far) in new[] { ("Metal Wrench", ModContent.ItemType<MetalWrench>(), 62f), ("Macuahuitl", ModContent.ItemType<Macuahuitl>(), 62f), ("Jade Macuahuitl", ModContent.ItemType<JadeMacuahuitl>(), 70f), ("Cogwrench", ModContent.ItemType<Cogwrench>(), 78f), ("Amber Hammer", ModContent.ItemType<AmberHammer>(), 104f) }) {
+				Driver.ClearAll(); Recorder.Place(100); Item it = type == ModContent.ItemType<AmberHammer>() ? hammer ??= new Item(type) : new Item(type); P.inventory[0] = it; P.selectedItem = 0; P.itemAnimation = P.itemTime = P.reuseDelay = 0; P.altFunctionUse = 0; Know();
+				if (it == hammer) { IEnumerator g = Slam(false, null, 10); while (g.MoveNext()) yield return null; Driver.ClearAll(); }
+				List<NPC> crowd = new(); for (int k = 0; k < 8; k++) crowd.Add(RunesTest.Foe(Recorder.At(100) + new Vector2(far - 21f + 6f * k, 0f))); int[] lost = new int[8], hits = new int[8]; HashSet<int> ticks = new(); bool swung = false;
+				for (int t = 0; t < 80; t++) { OwnHands.Aim = P.Center + new Vector2(200f, 0f); OwnHands.Use = !swung; if (P.itemAnimation > 0) swung = true; P.direction = 1; yield return null; for (int k = 0; k < 8; k++) if (crowd[k].lifeMax - crowd[k].life > lost[k]) { lost[k] = crowd[k].lifeMax - crowd[k].life; hits[k]++; ticks.Add(t); } } OwnHands.Use = false;
+				say($"   {what}: of eight together it struck {hits.Count(h => h > 0)}, each at most {hits.Max()} time, all within {(ticks.Count == 0 ? 0 : ticks.Max() - ticks.Min() + 1)} ticks {Ok(hits.All(h => h == 1))}");
+			}
+			NoLuck.On = false; P.inventory[0] = new Item(); Driver.ClearAll();
+		}
+
+		// ---- The Amber Hammer's chain ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static ResearchPlayer Mind => P.GetModPlayer<ResearchPlayer>();
+		static void Know(params string[] nodes) { Mind.Initialize(); Mind.LoadData(new TagCompound { ["Unlocked"] = nodes.ToList() }); }
+		static AmberHammerPlayer Hands => P.GetModPlayer<AmberHammerPlayer>();
+		static Item hammer; static float dps; static readonly Dictionary<string, long> by = new();
+		static readonly string[] first = { ResearchNodes.QuickSet, ResearchNodes.CaughtInAmber, ResearchNodes.FullCircle, ResearchNodes.ExtinctionEvent };
+		static string[] Steps(int n, string fork) => first.Concat(new[] { fork, ResearchNodes.Preserved }).Take(n).ToArray();
+		static Projectile Stone => Main.projectile.FirstOrDefault(p => p.active && p.ModProjectile is AmberHammerAmber);
+		static bool Loose => Stone is Projectile p && p.ai[0] == AmberHammerAmber.Loose;
+
+		/// <summary>A step towards the skull while it is in the air, at walking pace, and back to one's place afterwards.</summary>
+		static void Walk(float home) { float to = Loose ? Stone.Center.X : home, off = to - P.Center.X; if (Math.Abs(off) > (Loose ? 8f : 2f)) P.position.X += Math.Clamp(off, -3f, 3f); }
+
+		/// <summary>The hammer in the stand-in's own hands at one foe without armor. Held: to the full and let go, each time. Else the best it can do: thrown, the skull caught, the slam that charges; a slam that is
+		/// charged by itself (the fourth) without a throw before it. <paramref name="awake"/>: under Preserved's ten seconds all the time. Timed from the start of the fifth slam to that of the thirteenth, two whole
+		/// rounds of Quick Set's: cut anywhere else, one slam more or less in it is 7% (0.94.0).</summary>
+		static IEnumerator Hit(int foe, bool throws, bool awake = false) {
+			Driver.ClearAll(); Recorder.Place(100); hammer ??= new Item(ModContent.ItemType<AmberHammer>()); P.inventory[0] = hammer; P.selectedItem = 0; P.itemAnimation = P.itemTime = P.reuseDelay = 0; P.altFunctionUse = 0; Set(Hands, "primed", 0); Set(Hands, "slams", 0); by.Clear(); float home = P.Center.X;
+			NPC n = RunesTest.Foe(Recorder.At(100) + new Vector2(112f, 0f), 0, foe); n.boss = true; n.life = n.lifeMax / 2; long start = 0; int began = 0, count = 0, last = 0, k_ = 0; for (int k = 0; k < 3200 && count < 13; k++) {
+				bool busy = P.itemAnimation > 0, out_ = AmberHammer.AmberOut(P); OwnHands.On = true; OwnHands.Aim = n.Center; P.direction = 1; P.statLife = P.statLifeMax2; if (awake) P.AddBuff(ModContent.BuffType<AmberWrath>(), 30);
+				if (throws) { Walk(home); bool ready = !busy && !out_ && Math.Abs(P.Center.X - home) < 40f; OwnHands.Use = ready && Hands.Ready; OwnHands.Alt = ready && !Hands.Ready; } else { OwnHands.Use = !(busy && Hands.Full); OwnHands.Alt = false; }
+				yield return null; if (P.itemAnimation > last && P.altFunctionUse != 2 && ++count == 5) { start = n.life; began = k; } last = P.itemAnimation; k_ = k;
+			}
+			dps = count < 13 ? 0f : (start - n.life) / ((k_ - began) / 60f) * 1.08f; OwnHands.Use = OwnHands.Alt = false; Driver.ClearAll(); for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } P.position.X = home - P.width / 2f;
+		}
+
+		static IEnumerator Amber(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); string[] who = (Environment.GetEnvironmentVariable("COGTEST_FORK") ?? "Jadefied,AmberReliquary").Split(',');
+			NoLuck.On = true; (string tier, float low)[] anchor = { ("T5", 117.7f), ("T5", 117.7f), ("T5", 117.7f), ("T6", 246.4f), ("T6, all four", 349.6f), ("T7", 603.8f), ("T9", 1864.7f) };
+			string only = Environment.GetEnvironmentVariable("COGTEST_STEPS") ?? ""; foreach (string fork in who) for (int k = fork == who[0] ? 0 : 5; k <= 6; k++) {
+				if (only != "" && !only.Split(',').Contains(k.ToString())) continue;
+				Know(Steps(k, fork)); string line = $"   {(k == 0 ? "bare" : k + " " + Steps(k, fork)[k - 1])}{(k > 5 ? " (" + fork + ")" : "")}, damage {P.GetWeaponDamage(hammer ??= new Item(ModContent.ItemType<AmberHammer>()))}, {anchor[k].tier} {anchor[k].low}:"; float best = 0f, least = 1e9f;
+				foreach ((string what, int foe) in new[] { ("small", (int)NPCID.Zombie), ("large", NPCID.KingSlime) }) foreach (bool throws in k >= 3 ? new[] { false, true } : new[] { false }) if (foe == NPCID.Zombie || k >= 2) { IEnumerator h = Hit(foe, throws); while (h.MoveNext()) yield return null; best = Math.Max(best, dps); least = Math.Min(least, dps); line += $" {what} {(throws ? "thrown and caught" : "held")} {dps:0} ({(dps / anchor[k].low - 1f) * 100f:+0;-0}%)"; }
+				if (k == 6) { IEnumerator h = Hit(NPCID.Zombie, false, true); while (h.MoveNext()) yield return null; line += $"; awake {dps:0}"; }
+				say(line + " " + (best <= anchor[k].low * 1.8f ? "ok" : "TOO MUCH") + (least < anchor[k].low ? " LITTLE" : ""));
+			}
+			NoLuck.On = false; Know(); P.inventory[0] = new Item(); if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why}");
+		}
+
+		static bool Has(NPC n, string buff) => n.HasBuff(ModLoader.GetMod("Cogpunk").Find<ModBuff>(buff).Type);
+		static int Count<X>() where X : ModProjectile => Main.projectile.Count(q => q.active && q.ModProjectile is X);
+		/// <summary>One slam, held to the full or only tapped; what is alive of the hammer's own meanwhile.</summary>
+		static IEnumerator Slam(bool full, Action<int> each = null, int after = 90) { bool done = false; for (int t = 0; t < 400; t++) { bool busy = P.itemAnimation > 0; if (t > 3 && !busy) done = true; OwnHands.Aim = P.Center + new Vector2(200f, 0f); OwnHands.Use = !done && (full ? !(busy && Hands.Full) : t < 2); each?.Invoke(t); yield return null; if (done && --after <= 0) break; } OwnHands.Use = false; }
+
+		static void Ready(Vector2? at = null) { Driver.ClearAll(); Recorder.Place(100); if (at is Vector2 a) P.Bottom = a; P.inventory[0] = hammer; P.selectedItem = 0; P.itemAnimation = P.itemTime = P.reuseDelay = 0; P.altFunctionUse = 0; Set(Hands, "primed", 0); Set(Hands, "slams", 0); for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } }
+		static void Bricks(int column, int up, int down, bool there) { Point w = Recorder.At(column).ToTileCoordinates(); for (int k = -up; k < down; k++) { Tile q = Main.tile[w.X, w.Y + k]; if (there) { q.HasTile = true; q.TileType = TileID.Stone; } else q.ClearEverything(); } }
+
+		static IEnumerator Rules(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; hammer ??= new Item(ModContent.ItemType<AmberHammer>()); IEnumerator g;
+			Know(); Ready(); g = Slam(true); while (g.MoveNext()) yield return null;                  // the first use of an artifact: the world makes it theirs
+			// every fourth
+			foreach (bool known in new[] { false, true }) { Know(known ? Steps(1, "") : new string[0]); Ready(); string row = ""; for (int k = 0; k < 9; k++) { float at = 0f; g = Slam(false, t => { if (P.itemAnimation > 0) at = Math.Max(at, Hands.Fraction); }, 4); while (g.MoveNext()) yield return null; row += at >= 1f ? "4" : at < 0.1f ? "1" : "?"; } say($"-- nine tapped slams{(known ? ", Quick Set" : "")}: {row} times the damage {Ok(row == (known ? "111411141" : "111111111"))}"); }
+			Know(Steps(3, "")); Ready(); string both = ""; for (int k = 0; k < 9; k++) { if (k == 3) Set(Hands, "primed", 100); float at = 0f; g = Slam(false, t => { if (P.itemAnimation > 0) at = Math.Max(at, Hands.Fraction); }, 4); while (g.MoveNext()) yield return null; both += at >= 1f ? "4" : "1"; } say($"   and the skull caught before the fourth: {both} {Ok(both == "111411141")}");
+			// the spikes: how many, how far, how hard
+			Know(Steps(2, "")); foreach (bool full in new[] { false, true }) {
+				Ready(); NPC near = RunesTest.Foe(Recorder.At(100) + new Vector2(168f, 0f)), far = RunesTest.Foe(Recorder.At(100) + new Vector2(330f, 0f)); int most = 0; float out_ = 0f; g = Slam(full, t => { most = Math.Max(most, Count<AmberSpike>()); foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is AmberSpike) out_ = Math.Max(out_, q.Center.X - P.Center.X); }, 90); while (g.MoveNext()) yield return null; float d = P.GetWeaponDamage(hammer), a = (near.lifeMax - near.life) / d, b = (far.lifeMax - far.life) / d;
+				say($"   a slam {(full ? "at full charge" : "only tapped")}: {most} spikes out to {out_ / 16f:0} tiles; somebody 10 tiles off loses {F(a)} x its damage, 20 tiles off {F(b)} {Ok(most == (full ? AmberHammerChain_("FullSpikes") : AmberHammerChain_("TapSpikes")) && a > 0f && (full ? b > 0f : b == 0f))}");
+			}
+			// the shatter
+			foreach (int k in new[] { 1, 2 }) { Know(Steps(k, "")); Ready(); NPC hit = RunesTest.Foe(Recorder.At(100) + new Vector2(200f, 0f)), beside = RunesTest.Foe(Recorder.At(100) + new Vector2(275f, 0f)), off = RunesTest.Foe(Recorder.At(100) + new Vector2(400f, 0f)); int away = 0, bare = 0; for (int t = 0; t < 120; t++) { OwnHands.Aim = hit.Center; OwnHands.Alt = t < 20 && away == 0 && P.itemAnimation == 0; yield return null; if (Stone is Projectile q) { away++; if (((int)q.ai[2] & 1) != 0) bare++; } } OwnHands.Alt = false; float d = P.GetWeaponDamage(hammer); float a = (hit.lifeMax - hit.life) / d, b = (beside.lifeMax - beside.life) / d, c = (off.lifeMax - off.life) / d; say($"   thrown{(k == 1 ? ", before it can shatter" : "")}: whoever it strikes loses {F(a)} x its damage, 5 tiles beside them {F(b)}, 12 tiles {F(c)}; away {away} ticks, {bare} of them a skull {Ok(c == 0f && !AmberHammer.AmberOut(P) && (k == 1 ? b == 0f && bare == 0 && Math.Abs(a - 1.25f) < 0.05f : b > 0f && bare > 0 && Math.Abs(a - b - 1.25f) < 0.05f))}"); }
+			// the meteor: who it goes for
+			Know(Steps(4, "")); foreach ((string what, float[] at, int due) in new[] { ("one struck, one 25 tiles off", new[] { 112f, 400f }, 1), ("one struck, nobody else", new[] { 112f }, 0), ("nobody struck, one 25 tiles off", new[] { 400f }, 0), ("nobody at all", new float[0], -1), ("one struck, two far off, the nearer", new[] { 112f, 640f, 420f }, 2) }) {
+				Ready(); NPC[] n = at.Select(x => RunesTest.Foe(Recorder.At(100) + new Vector2(x, 0f))).ToArray(); int whom = -2, meteors = 0; float power = 0f; g = Slam(true, t => { if (Main.projectile.FirstOrDefault(q => q.active && q.ModProjectile is AmberMeteor) is Projectile m) { whom = (int)m.ai[2]; meteors = 1; power = m.damage / (float)P.GetWeaponDamage(hammer); } }, 110); while (g.MoveNext()) yield return null; int who = whom < 0 ? whom : Array.FindIndex(n, q => q.whoAmI == whom); float took = who >= 0 ? (n[who].lifeMax - n[who].life) / (float)P.GetWeaponDamage(hammer) : 0f;
+				say($"   {what}: {meteors} meteor, on {(who < 0 ? "the place" : "number " + (who + 1))}, {F(power)} x the hammer's damage, they lose {F(took)} {Ok(meteors == 1 && who == due && Math.Abs(power - 2f) < 0.02f && (due < 0 || took >= 1.9f))}");
+			}
+			Know(Steps(4, "")); Ready(); int none = 0; g = Slam(false, t => none = Math.Max(none, Count<AmberMeteor>()), 60); while (g.MoveNext()) yield return null; say($"   a tapped slam: {none} meteors {Ok(none == 0)}");
+			// jade: everything curses; charged attacks on the petrified
+			foreach (string fork in new[] { "Jadefied", "AmberReliquary" }) {
+				Know(Steps(5, fork)); string got = ""; foreach (string how in new[] { "slam", "spike", "throw", "shatter", "meteor" }) {
+					Ready(); NPC z = RunesTest.Foe(Recorder.At(100) + new Vector2(how == "slam" ? 112f : how == "spike" ? 200f : how == "meteor" ? 420f : how == "shatter" ? 270f : 200f, 0f), 40, NPCID.KingSlime); if (how == "shatter") RunesTest.Foe(Recorder.At(100) + new Vector2(170f, 0f)); z.boss = true; JadeCurseNPC jade = z.GetGlobalNPC<JadeCurseNPC>(); int stacks = 0, first_ = 0; string holy = "";
+					if (how is "slam" or "spike" or "meteor") { g = Slam(how != "slam", t => { stacks = Math.Max(stacks, jade.JadeStacks); if (first_ == 0) first_ = z.lifeMax - z.life; }, 100); while (g.MoveNext()) yield return null; }
+					else for (int t = 0; t < 110; t++) { OwnHands.Aim = how == "shatter" ? Recorder.At(100) + new Vector2(170f, -20f) : z.Center; OwnHands.Alt = t < 20 && !AmberHammer.AmberOut(P) && P.itemAnimation == 0; yield return null; stacks = Math.Max(stacks, jade.JadeStacks); if (first_ == 0) first_ = z.lifeMax - z.life; }
+					OwnHands.Alt = false; got += $"{how} {(fork == "Jadefied" ? stacks + " stacks" : "first blow " + first_)}, "; if (fork == "Jadefied" && stacks < 1 || fork != "Jadefied" && stacks > 0) failed++;
+				}
+				say($"   {fork}, on a boss with 40 defense: {got.TrimEnd(' ', ',')}");
+			}
+			Know(Steps(5, "Jadefied")); foreach (bool stone in new[] { false, true }) foreach (bool full in new[] { true, false }) { Ready(); NPC z = RunesTest.Foe(Recorder.At(100) + new Vector2(112f, 0f)); z.boss = true; int blow = 0; if (stone) z.AddBuff(ModContent.BuffType<Cogpunk.Content.Gems.Buffs.JadePetrified>(), 600); g = Slam(full, t => { if (blow == 0) blow = z.lifeMax - z.life; }, 10); while (g.MoveNext()) yield return null; say($"   jade, a {(full ? "charged" : "tapped")} blow on {(stone ? "a statue" : "somebody free")}: {F(blow / (float)P.GetWeaponDamage(hammer))} x {Ok(Math.Abs(blow / (float)P.GetWeaponDamage(hammer) - (full ? stone ? 6f : 4f : 1f)) < 0.06f)}"); }
+			// what is alive at once; in the air; by a wall
+			foreach ((string what, string fork) in new[] { ("on the ground", "Jadefied"), ("on the ground", "AmberReliquary"), ("high in the air", "Jadefied"), ("by a wall", "Jadefied") }) {
+				Know(Steps(6, fork)); Vector2 home = Recorder.At(100); Ready(); if (what == "by a wall") Bricks(112, 30, 1, true); int spikes = 0, most = 0, meteors = 0; float far = 0f; g = Slam(true, t => { if (what == "high in the air") { P.Bottom = home - new Vector2(0f, 500f); P.velocity = Vector2.Zero; } most = Math.Max(most, Main.projectile.Count(q => q.active && q.owner == 0)); spikes = Math.Max(spikes, Count<AmberSpike>()); meteors = Math.Max(meteors, Count<AmberMeteor>()); foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is AmberSpike) far = Math.Max(far, q.Center.X - P.Center.X); }, 120); while (g.MoveNext()) yield return null; Bricks(112, 30, 0, false);
+				say($"   {what}, all of it ({fork}): {spikes} spikes out to {far / 16f:0} tiles, {meteors} meteor, {most} at once {Ok(meteors == 1 && most <= 14 && (what == "on the ground" ? spikes == 12 : what == "by a wall" ? spikes is > 0 and < 12 : spikes == 0))}");
+			}
+			// the fork, what the chain asks for, and who had the old one
+			Know(Steps(4, "")); ResearchNode jd = ResearchNodes.Get(ResearchNodes.Jadefied), rel = ResearchNodes.Get(ResearchNodes.AmberReliquary), last = ResearchNodes.Get(ResearchNodes.Preserved); bool open = jd.Condition(P) && rel.Condition(P) && !last.Condition(P); Know(Steps(5, "Jadefied")); bool one = jd.Condition(P) && !rel.Condition(P) && last.Condition(P); Know(Steps(5, "AmberReliquary")); bool other = !jd.Condition(P) && rel.Condition(P) && last.Condition(P); say($"   the fork: both open before it, one seals the other, the last step after either {Ok(open && one && other)}");
+			Know("QuickSet", "CaughtInAmber", "FullCircle", "HolyRelic", "PrimevalMaw"); bool old5 = AmberNames.Take(5).All(n => Mind.Has(n)) && !Mind.Has(ResearchNodes.Preserved); Know("QuickSet", "CaughtInAmber", "FullCircle", "HolyRelic", "AmberReliquary", "FaultLine", "ExtinctionEvent"); bool old7 = Mind.Has(ResearchNodes.ExtinctionEvent) && Mind.Has(ResearchNodes.AmberReliquary) && Mind.Has(ResearchNodes.Preserved) && !Mind.Has(ResearchNodes.Jadefied); say($"   whoever researched the chain of 0.92.0 keeps its place in this one {Ok(old5 && old7)}");
+			foreach (string n in AmberNames) { ResearchNode q = ResearchNodes.Get(n); say($"   {q.DisplayName.Value} ({q.Cost} points; {string.Join(", ", q.Items.Select(i => Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.Research.Costs." + i.LabelKey, i.Count)))}): {q.Description.Value}"); }
+			NoLuck.On = false; Know(); P.inventory[0] = new Item(); Driver.ClearAll();
+		}
+		static int AmberHammerChain_(string field) => (int)typeof(AmberHammer).Assembly.GetType("Cogpunk.Content.Secrets.WellPreserved.AmberHammerChain").GetField(field, Any).GetValue(null);
+		static readonly string[] AmberNames = { ResearchNodes.QuickSet, ResearchNodes.CaughtInAmber, ResearchNodes.FullCircle, ResearchNodes.ExtinctionEvent, ResearchNodes.Jadefied, ResearchNodes.AmberReliquary, ResearchNodes.Preserved };
+
+		/// <summary>The skull: whether whoever stands still, walks to it, or runs away has it, from near and far.</summary>
+		static IEnumerator Skull(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; hammer ??= new Item(ModContent.ItemType<AmberHammer>()); Know(Steps(3, "")); Ready(); IEnumerator g = Slam(false, null, 10); while (g.MoveNext()) yield return null;
+			foreach (float far in new[] { 70f, 120f, 200f, 320f }) foreach (int way in new[] { 0, 1, -1 }) {
+				Ready(); NPC z = RunesTest.Foe(Recorder.At(100) + new Vector2(far, 0f)); z.lifeMax = z.life = 1000000; int loose = 0, away = 0; float x0 = P.Center.X, walked = 0f, high = 0f; bool caught = false; for (int t = 0; t < 260; t++) { OwnHands.Aim = z.Center; OwnHands.Alt = t < 20 && away == 0 && P.itemAnimation == 0; P.direction = 1; if (Loose && way != 0) { float off = Stone.Center.X - P.Center.X, step = way > 0 ? Math.Abs(off) > 6f ? Math.Sign(off) * 3f : 0f : -Math.Sign(off) * 3f; if (loose > 14) { P.position.X += step; walked = Math.Max(walked, Math.Abs(P.Center.X - x0)); } } yield return null; if (Stone != null) away++; if (Loose) { loose++; high = Math.Max(high, P.Center.Y - Stone.Center.Y); } caught |= Get<int>(Hands, "primed") > 0; if (away > 0 && Stone == null) break; }
+				OwnHands.Alt = false; say($"   thrown at {far / 16f:0} tiles, {(way == 0 ? "standing still" : way > 0 ? "going to it" : "going away from it")}: {(caught ? "caught" : "missed")}, in the air {loose} ticks, {high / 16f:0.0} tiles up, walked {walked / 16f:0.0} tiles, away {away} ticks {Ok(caught == (way > 0) && Stone == null)}");
+			}
+			// nothing in its way: the stone comes back whole, and charges nothing
+			Ready(); int whole = 0; bool charged = false; for (int t = 0; t < 120; t++) { OwnHands.Aim = P.Center + new Vector2(200f, -200f); OwnHands.Alt = t < 20 && whole == 0 && P.itemAnimation == 0; yield return null; if (Stone is Projectile q) { whole++; if (((int)q.ai[2] & 1) != 0) failed++; } charged |= Get<int>(Hands, "primed") > 0; } OwnHands.Alt = false; say($"   at nothing: back whole after {whole} ticks, charged {charged} {Ok(whole > 0 && !charged && !AmberHammer.AmberOut(P))}"); NoLuck.On = false; Know(); P.inventory[0] = new Item(); Driver.ClearAll();
+		}
+
+		/// <summary>Preserved: the second in amber, a blow, what comes after.</summary>
+		static IEnumerator Shell(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); hammer ??= new Item(ModContent.ItemType<AmberHammer>()); AmberShellPlayer A = P.GetModPlayer<AmberShellPlayer>(); int shell = ModContent.BuffType<AmberEncased>(), wrath = ModContent.BuffType<AmberWrath>(), rest = ModContent.BuffType<AmberRest>(); IEnumerator g;
+			void Older() { for (int k = Player.MaxBuffs - 1; k >= 0; k--) if (P.buffTime[k] > 0 && (P.buffType[k] == shell || P.buffType[k] == wrath || P.buffType[k] == rest) && --P.buffTime[k] == 0) P.DelBuff(k); }      // on a client of their own they run out by themselves
+			bool Press() { bool did = false; ParryTest.AsOwner(() => did = (bool)Call(A, "TryEncase")); return did; }
+			void Blow(int from, int dmg = 60) => ParryTest.AsOwner(() => { P.immune = false; P.immuneTime = 0; Array.Clear(P.hurtCooldowns); P.Hurt(Terraria.DataStructures.PlayerDeathReason.ByNPC(from), dmg, 1); });
+			Know(Steps(5, "Jadefied")); Ready(); g = Slam(false, null, 10); while (g.MoveNext()) yield return null; Ready(); yield return null; bool early = Press(); Know(Steps(6, "Jadefied")); Ready(); P.inventory[0] = new Item(ItemID.TerraBlade); yield return null; bool other = Press(); P.inventory[0] = hammer; yield return null; say($"-- its key: before the node {early}, with another weapon {other} {Ok(!early && !other)}");
+			// nobody comes: a second, sliding
+			foreach ((string what, float vx, float up) in new[] { ("running", 6f, 0f), ("in the air", 6f, 400f), ("standing", 0f, 0f) }) {
+				Ready(up > 0f ? Recorder.At(100) - new Vector2(0f, up) : null); yield return null; P.velocity = new Vector2(vx, 0f); float x = P.position.X, y = P.position.Y; bool did = Press(); int ticks = 0; float v1 = 0f; bool used = false; while (P.HasBuff(shell) && ticks < 200) { OwnHands.Use = true; OwnHands.Aim = P.Center + new Vector2(100f, 0f); P.controlLeft = P.controlJump = true; yield return null; Older(); ticks++; v1 = P.velocity.X; used |= P.itemAnimation > 0; } OwnHands.Use = false; float went = (P.position.X - x) / 16f; yield return null; say($"   {what}: in amber for {ticks} ticks, {F(went)} tiles on, {F((P.position.Y - y) / 16f)} down, still {F(v1)} px a tick; attacked {used}; awake after it {P.HasBuff(wrath)}, resting {P.HasBuff(rest)} {Ok(did && ticks is >= 58 and <= 62 && !used && !P.HasBuff(wrath) && P.HasBuff(rest) && (vx == 0f ? Math.Abs(went) < 0.1f : up > 0f ? went > 20f : went is > 12f and < 20f))}");
+			}
+			// a blow
+			Ready(); yield return null; NPC foe = RunesTest.Foe(Recorder.At(110)); int life = P.statLife = P.statLifeMax2; Press(); for (int k = 0; k < 20; k++) yield return null; Blow(foe.whoAmI, 5000); int left = P.statLife; bool broke = !P.HasBuff(shell), woke = P.HasBuff(wrath); int restFor = P.HasBuff(rest) ? P.buffTime[P.FindBuffIndex(rest)] : 0, immune = P.immuneTime; ParryTest.AsOwner(() => P.Hurt(Terraria.DataStructures.PlayerDeathReason.ByNPC(foe.whoAmI), 60, 1)); bool again = P.statLife < left; say($"   a blow of 5000 in the middle of it: life {life} -> {left}, broken {broke}, awake {woke}, {immune} ticks untouched, the next one lands {again}; it rests for {restFor / 60f:0} s {Ok(left == life && broke && woke && immune >= 30 && !again && restFor is > 10700 and <= 10800)}");
+			// what doesn't break it
+			for (int k = 0; k < 3; k++) yield return null; Ready(); yield return null; Press(); for (int k = 0; k < 10; k++) yield return null; ParryTest.AsOwner(() => { P.immune = false; P.Hurt(Terraria.DataStructures.PlayerDeathReason.ByOther(3), 20, 0); }); bool holds = P.HasBuff(shell); say($"   spikes in the ground: they still hurt, the amber holds {holds} {Ok(holds)}");
+			// awake: everything counts as charged
+			Ready(); yield return null; bool twice = false; P.AddBuff(wrath, 600); yield return null; NPC z = RunesTest.Foe(Recorder.At(100) + new Vector2(112f, 0f)); int meteors = 0, spikes = 0; float at = 0f; int blow = 0; g = Slam(false, t => { at = Math.Max(at, Hands.Fraction); meteors = Math.Max(meteors, Count<AmberMeteor>()); spikes = Math.Max(spikes, Count<AmberSpike>()); if (blow == 0) blow = z.lifeMax - z.life; }, 60); while (g.MoveNext()) yield return null; float d = P.GetWeaponDamage(hammer); say($"   awake, a tapped slam: {F(blow / d)} x, {spikes} spikes, {meteors} meteor {Ok(blow / d > 3.5f && spikes == 12 && meteors == 1)}");
+			Ready(); P.AddBuff(wrath, 600); yield return null; z = RunesTest.Foe(Recorder.At(100) + new Vector2(200f, 0f)); z.boss = true; blow = 0; meteors = 0; for (int t = 0; t < 60; t++) { OwnHands.Aim = z.Center; OwnHands.Alt = t < 20 && !AmberHammer.AmberOut(P) && P.itemAnimation == 0; yield return null; if (blow == 0) blow = z.lifeMax - z.life; meteors = Math.Max(meteors, Count<AmberMeteor>()); } OwnHands.Alt = false; say($"   awake, thrown: {F(blow / d)} x, {meteors} meteor {Ok(blow / d > 4.5f && meteors == 1)}");
+			Ready(); yield return null; bool once = Press(); for (int k = 0; k < 70; k++) { yield return null; Older(); } bool again2 = Press(); P.buffTime[P.FindBuffIndex(rest)] = 1; Older(); yield return null; twice = Press(); say($"   its key: once {once}, again a second later {again2}, after its rest {twice} {Ok(once && !again2 && twice)}"); Know(); P.inventory[0] = new Item(); Driver.ClearAll(); for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; }
+		}
+
+		/// <summary>A fight on either fork, written down for tools/sim/update_0_93_0_sim.py: thrown, the skull caught, the slam that charges, its spikes and its meteor on somebody far off; then into the amber on the
+		/// run, a blow, and two slams that are charged by themselves. Where the hammer is, how far its charge is, whatever it calls up, and what everybody loses.</summary>
+		static IEnumerator Film(Action<string> say) {
+			foreach (string fork in new[] { "Jadefied", "AmberReliquary" }) {
+				string path = Path.Combine(Main.SavePath, "trace_hammer_" + fork + ".jsonl"); using StreamWriter o = new(path); Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); Driver.ClearAll(); Recorder.Place(96); hammer ??= new Item(ModContent.ItemType<AmberHammer>()); Know(Steps(6, fork)); Ready(Recorder.At(96)); IEnumerator w = Slam(false, null, 10); while (w.MoveNext()) yield return null; Ready(Recorder.At(96)); yield return null;
+				AmberShellPlayer shell = P.GetModPlayer<AmberShellPlayer>(); List<NPC> foes = new(); float x0 = Recorder.At(96).X; foreach ((float dx, int type, int life) in new[] { (215f, (int)NPCID.PossessedArmor, 7000), (262f, NPCID.PossessedArmor, 6200), (470f, NPCID.PossessedArmor, 3400), (520f, NPCID.PossessedArmor, 5200) }) { NPC n = RunesTest.Foe(new Vector2(x0 + dx, Recorder.At(96).Y), 28, type); n.lifeMax = n.life = life; n.knockBackResist = 0f; foes.Add(n); }
+				Dictionary<int, int> before = foes.ToDictionary(n => n.whoAmI, n => n.life); int phase = 0, since = 0, pressed = -1, struck = -1; float home = P.Center.X;
+				for (int t = 0; t < 600; t++) {
+					bool busy = P.itemAnimation > 0, away = AmberHammer.AmberOut(P); since++; void Next() { phase++; since = 0; } NPC first_ = foes.Where(n => n.active).OrderBy(n => Math.Abs(n.Center.X - P.Center.X)).FirstOrDefault(); OwnHands.Aim = first_?.Center ?? P.Center + new Vector2(200f, 0f); OwnHands.Use = OwnHands.Alt = false; P.direction = 1; float walk = 0f;
+					switch (phase) {
+						case 0: OwnHands.Alt = t > 14 && !busy && !away; if (away) Next(); break;
+						case 1: if (Loose) { if (since > 14) { float off = Stone.Center.X - P.Center.X; walk = Math.Abs(off) > 6f ? Math.Sign(off) * 3f : 0f; } } if (Get<int>(Hands, "primed") > 0) Next(); break;
+						case 2: walk = first_ != null && first_.Center.X - P.Center.X > 118f ? 3f : 0f; if (walk == 0f || since > 60) { OwnHands.Use = !busy; if (busy) Next(); } break;
+						case 3: if (!busy && since > 70) Next(); break;
+						case 4: walk = -3f; if (since > 26) { P.velocity.X = 6.5f; ParryTest.AsOwner(() => Call(shell, "TryEncase")); pressed = t; Next(); } break;
+						case 5: if (since == 34 && foes.FirstOrDefault(n => n.active) is NPC by) { struck = t; ParryTest.AsOwner(() => { P.immune = false; P.immuneTime = 0; Array.Clear(P.hurtCooldowns); P.Hurt(PlayerDeathReason.ByNPC(by.whoAmI), 80, -1); }); } if (since > 52) Next(); break;
+						default: walk = !busy && first_ != null ? Math.Clamp(first_.Center.X - P.Center.X - 116f, -3f, 3f) : 0f; OwnHands.Use = !busy && since > 4; if (busy && since > 40) since = 0; break;
+					}
+					if (walk != 0f && !busy) { P.velocity.X = walk; P.position.X += walk; }
+					foreach (NPC n in foes) if (n.active && !JadeCurseNPC.Petrified(n) && t > 60 && n.Center.X - P.Center.X > 96f) n.position.X -= n == foes[0] || n == foes[1] ? 0.5f : 0.2f;
+					yield return null; StringBuilder b = new(); b.Append("{\"t\":").Append(t).Append(",\"p\":[").Append(F(P.position.X)).Append(',').Append(F(P.position.Y)).Append(',').Append(P.direction).Append(',').Append(F(walk)).Append("],\"s\":[").Append(Get2(shell, "Closed")).Append(',').Append(Get2(shell, "Wrath")).Append("],\"use\":[").Append(P.itemAnimation).Append(',').Append(P.itemAnimationMax).Append(',').Append(P.altFunctionUse).Append(',').Append(F(Hands.Fraction)).Append(',').Append(away ? 1 : 0).Append(',').Append(F(P.itemLocation.X)).Append(',').Append(F(P.itemLocation.Y)).Append(',').Append(P.itemRotation.ToString("0.###", CultureInfo.InvariantCulture)).Append("],\"n\":[");
+					b.Append(string.Join(",", foes.Where(n => n.active).Select(n => { int lost = before[n.whoAmI] - n.life; before[n.whoAmI] = n.life; return $"[{n.whoAmI},{n.type},{F(n.position.X)},{F(n.position.Y)},{n.width},{n.height},{lost},{(JadeCurseNPC.Petrified(n) ? 9 : n.GetGlobalNPC<JadeCurseNPC>().JadeStacks)},{n.life}]"; }))).Append("],\"q\":[");
+					b.Append(string.Join(",", Main.projectile.Where(q => q.active && q.owner == 0 && q.ModProjectile?.Mod.Name == "Cogpunk").Select(q => $"[\"{q.ModProjectile.Name}\",{F(q.Center.X)},{F(q.Center.Y)},{F(q.ai[0])},{F(q.ai[1])},{F(q.ai[2])},{F(q.localAI[0])},{F(q.rotation)},{F(q.Bottom.Y)},{F(q.velocity.X)},{q.whoAmI}]"))).Append("]}"); o.WriteLine(b.ToString());
+				}
+				say($"-- {fork}: written, {foes.Count(n => !n.active)} of {foes.Count} beaten, in the amber at {pressed}, struck at {struck}, phase {phase}"); Know();
+			}
+			P.inventory[0] = new Item(); OwnHands.Use = OwnHands.Alt = false; Driver.ClearAll();
+			static int Get2(object o, string f) => (int)o.GetType().GetProperty(f, Any).GetValue(o);
+		}
+
+		static IEnumerator Scene(Action<string> say) {
+			string path = Path.Combine(Main.SavePath, "trace_arms.jsonl"); using StreamWriter o = new(path); Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); Driver.ClearAll(); Recorder.Place(96); Recorder.On = true; for (int k = 0; k < 10; k++) yield return null; object arms = Get<object>(Arms, "Arms"); Call(arms, "Forget");
+			List<DrawData> cache = new(); List<NPC> foes = new(); Point none = new(-1, -1); int most = 0; double sum = 0; float trail = 0f; Vector2 rest0 = Vector2.Zero;
+			for (int t = 0; t < 600; t++) {
+				// stands; runs, stops; jumps; runs back; lays blocks near, then further than their hands; a wall behind them; two that come
+				Recorder.Want = t is >= 60 and < 118 ? 1f : t is >= 190 and < 232 ? -1f : 0f; if (t == 146) P.velocity.Y = -8.6f; Point tile = none; bool both = false; Point foot = P.Bottom.ToTileCoordinates();
+				if (t is >= 262 and < 340) { int k = (t - 262) / 13; Point at = new(foot.X + 2 + k * 2, foot.Y - 1); if ((t - 262) % 13 == 12) { Tile q = Main.tile[at.X, at.Y]; q.HasTile = true; q.TileType = TileID.GrayBrick; } if (2 + k * 2 > 5) tile = at; }
+				if (t is >= 352 and < 424) { int k = (t - 352) / 4; Point at = new(foot.X + 7 + k % 3, foot.Y - 3 - k / 3); both = true; tile = at; if ((t - 352) % 4 == 3) { Main.tile[at.X, at.Y].WallType = WallID.GrayBrick; } }
+				if (t == 440) foes.Add(Foe(P.Center + new Vector2(-300f, -60f), NPCID.DemonEye, 170)); if (t == 452) foes.Add(Foe(P.Center + new Vector2(320f, -130f), NPCID.DemonEye, 170)); if (t == 486) foes.Add(Foe(P.Center + new Vector2(-310f, -150f), NPCID.DemonEye, 170));
+				foreach (NPC n in foes) if (n.active) { Vector2 to = P.Center - n.Center; float far = to.Length(); n.velocity = Vector2.Zero; if (far > 90f) n.position += to / far * 3.2f; n.direction = n.spriteDirection = Math.Sign(to.X); }
+				Far(); Set(Arms, "Worn", true); if (t >= 430) Wear(); yield return null;
+				foreach (Projectile p in Main.projectile) if (p.active && p.ModProjectile is ReassemblerSpear s) Call(arms, "Send", s.Arm, p.Center, s.Heading, s.Comes);
+				if (Math.Abs(P.velocity.X) > 0.5f) P.direction = Math.Sign(P.velocity.X); else if (t >= 250) P.direction = 1; Call(arms, "Tick", P, tile, true, both); cache.Clear(); for (int i = 0; i < ReassemblerArms.Count; i++) Call(arms, "Lay", cache, i, P.position, P.position, 1f, 0, null, null); most = Math.Max(most, cache.Count); sum += cache.Count; Vector2 claw = (Vector2)Call(arms, "Node", 0, ReassemblerArms.Nodes - 1) - P.Center; if (t == 50) rest0 = claw; if (t is > 60 and < 118) trail = Math.Max(trail, Vector2.Distance(claw, rest0));
+				StringBuilder b = new(); b.Append("{\"t\":").Append(t).Append(",\"p\":[").Append(F(P.position.X)).Append(',').Append(F(P.position.Y)).Append(',').Append(P.direction).Append(',').Append(F(P.velocity.X)).Append(',').Append(F(P.velocity.Y)).Append("],\"tile\":[").Append(tile.X).Append(',').Append(tile.Y).Append("],\"n\":[");
+				b.Append(string.Join(",", foes.Where(n => n.active).Select(n => $"[{n.type},{F(n.position.X)},{F(n.position.Y)},{n.width},{n.height},{n.direction},{n.life}]"))).Append("],\"d\":["); b.Append(string.Join(",", cache.Select(d => $"[{F(d.position.X)},{F(d.position.Y)},{d.sourceRect.Value.X},{d.sourceRect.Value.Y},{d.sourceRect.Value.Width}]"))).Append("]}"); o.WriteLine(b.ToString());
+			}
+			say($"-- the scene is written: at most {most} pictures a frame, {F((float)(sum / 600))} on average; running, the claw trails {F(trail)} px behind its place {Ok(most < 220 && trail is > 8f and < 60f)}"); Recorder.On = false; Recorder.Want = 0f; Recorder.Field(); Driver.ClearAll();
+			static NPC Foe(Vector2 at, int type, int life) { NPC n = RunesTest.Foe(at, 0, type); n.lifeMax = n.life = life; return n; }
+		}
+
+		// ---- The Jade Behemoth --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static readonly string[] coinNodes = { ResearchNodes.Jademancy1, ResearchNodes.GreenTarget, ResearchNodes.Jademancy2, ResearchNodes.HealingProperties, ResearchNodes.JadeBehemoth };
+		static Projectile Beast => Main.projectile.FirstOrDefault(p => p.active && p.ModProjectile is JadeSpirit j && (int)p.localAI[0] == (int)JadeSpirit.Form.Behemoth);
+		static Item coin;
+		static IEnumerator Summon4() { Know(coinNodes); MoreSlots.More = 3; coin ??= new Item(ModContent.ItemType<JadeCoin>()); P.inventory[0] = coin; P.selectedItem = 0; P.itemAnimation = P.itemTime = 0; P.statMana = P.statManaMax2 = 400; for (int k = 0; k < 260 && P.ownedProjectileCounts[ModContent.ProjectileType<JadeCoinCounter>()] < 4; k++) { OwnHands.Use = true; OwnHands.Aim = P.Center + new Vector2(60f, -40f); P.statMana = 400; yield return null; } OwnHands.Use = false; for (int k = 0; k < 40; k++) yield return null; }
+
+		/// <summary>Its body, which a server doesn't have: ticked here as a client would (JadeSpirit.Embody), and what it lays.</summary>
+		sealed class Body
+		{
+			readonly Type rig = typeof(JadeSpirit).Assembly.GetType("Cogpunk.Content.Research.Summons.JadeBehemothRig"); readonly object o; readonly MethodInfo tick, lay; public readonly List<DrawData> Cache = new();
+			public Body() { o = Activator.CreateInstance(rig, true); tick = rig.GetMethod("Tick", Any); lay = rig.GetMethod("Lay", Any); }
+			public void Tick(Projectile p) {
+				JadeSpirit j = (JadeSpirit)p.ModProjectile; bool landed = (bool)typeof(JadeSpirit).GetProperty("Stands", Any).GetValue(j); float c = p.ai[2]; int mood = 0; float t = 0f; if (landed && p.ai[1] > 0f) { if (c < 18f) { mood = 1; t = c / 18f; } else if (c < 318f) { mood = 2; t = (c - 18f) / 300f; } else { mood = 3; t = (c - 318f) / 90f; } }
+				tick.Invoke(o, new object[] { p.Bottom, p.velocity, p.spriteDirection, landed, Enum.ToObject(rig.GetNestedType("Mood", Any), mood), t, (float)Call(j, "BehemothPitch") }); Cache.Clear(); lay.Invoke(o, new object[] { Cache, Vector2.Zero, Color.White, null, null });
+			}
+			public Vector2 Foot(int k) => ((Vector2[])rig.GetField("foot", Any).GetValue(o))[k];
+			public float Step(int k) => ((float[])rig.GetField("step", Any).GetValue(o))[k];
+			public Vector2 Lens => (Vector2)rig.GetProperty("LensAt", Any).GetValue(o);
+			public IEnumerable<string> Soles(Projectile p) => Cache.Where(d => d.color.A > 0 && soles.Any(c => d.sourceRect.Value.X == cells[c] && d.sourceRect.Value.Y == cells[c + 1])).Select(d => F(d.position.X * p.spriteDirection) + "/" + F(-(d.position.Y - d.origin.Y + d.sourceRect.Value.Height - 2f)));
+			static readonly Type data = typeof(JadeSpirit).Assembly.GetType("Cogpunk.Content.Research.Summons.JadeBehemothRigData"); static readonly short[] cells = (short[])data.GetField("Cells", Any).GetValue(null);
+			static readonly int[] soles = { (int)data.GetField("Foot", Any).GetRawConstantValue() * 6, (int)data.GetField("FootFar", Any).GetRawConstantValue() * 6 };
+			/// <summary>How far the sole that is drawn at a planted foot lies from two px under where it stands (999: none is drawn there).</summary>
+			public float Sole(Projectile p, int k) { float best = 999f; Vector2 f = Foot(k) - p.Bottom; foreach (DrawData d in Cache) { Rectangle s = d.sourceRect.Value; if (d.color.A == 0 || !soles.Any(c => s.X == cells[c] && s.Y == cells[c + 1]) || Math.Abs(d.position.X - f.X) > 2.1f) continue; best = Math.Min(best, Math.Abs(d.position.Y - d.origin.Y + s.Height - f.Y - 2f)); } return best; }
+		}
+
+		/// <summary>A foot's toes are in the side of a block.</summary>
+		static bool Stubbed(Vector2 foot, int way) { Tile q = Main.tile[(int)((foot.X + way * 21f) / 16f), (int)((foot.Y - 6f) / 16f)]; return q.HasTile && Main.tileSolid[q.TileType] && !Main.tileSolidTop[q.TileType]; }
+		static float GroundAt(float x, float y) { int c = (int)(x / 16f); for (int r = (int)(y / 16f) - 4; r < (int)(y / 16f) + 8; r++) if (Main.tile[c, r].HasTile && Main.tileSolid[Main.tile[c, r].TileType]) return r * 16f; return -1f; }
+
+		static IEnumerator Behemoth(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); Driver.ClearAll(); Recorder.Place(140); yield return null; IEnumerator g = Summon4(); while (g.MoveNext()) yield return null;
+			// level ground: it lands, all four feet on it, and burns
+			Body body = new(); NPC foe = RunesTest.Foe(Recorder.At(140) + new Vector2(380f, 0f)); foe.boss = true; foe.life = foe.lifeMax / 2; long start = foe.life; int landedAt = -1, on = 0, off = 0, most = 0; float worst = 0f, lens = 0f, sole = 0f; string hits = "";
+			for (int t = 0; t < 420; t++) { yield return null; Projectile b = Beast; if (b == null) continue; body.Tick(b); most = Math.Max(most, body.Cache.Count); if (Get<bool>(b.ModProjectile, "landed")) { if (landedAt < 0) landedAt = t; if (t > landedAt + 14) for (int k = 0; k < 4; k++) if (body.Step(k) == 0f) { float gap = Math.Abs(body.Foot(k).Y - GroundAt(body.Foot(k).X, b.Bottom.Y)); worst = Math.Max(worst, gap); sole = Math.Max(sole, body.Sole(b, k)); if (gap < 1f) on++; else off++; } if (b.ai[2] is > 40f and < 300f) lens = Math.Max(lens, Vector2.Distance(body.Lens, Get<Vector2>(b.ModProjectile, "beamFrom"))); } }
+			float dps = (start - foe.life) / 7f; say($"-- on level ground: down after {landedAt} ticks; its feet on the ground {on} times, off it {off} (at most {F(worst)} px); the soles as they are drawn at most {F(sole)} px from two px in it; {F(dps)} damage a second; its lens at most {F(lens)} px from where its beam is reckoned; {most} pictures {Ok(landedAt >= 0 && off == 0 && sole < 0.6f && dps > 100f && lens < 34f && most <= 64)}");
+			// its owner goes on: it follows while it recharges, over a step, and does not walk off an edge
+			foreach ((string what, int from, int to, int high, bool hole) in new[] { ("over level ground", 0, 0, 0, false), ("up a step", 86, 104, 1, false), ("against a wall", 90, 92, 5, false), ("before a pit", 90, 98, 0, true) }) {
+				Recorder.Field(); Driver.ClearAll(); Recorder.Place(140); for (int k = 0; k < 6; k++) yield return null; Point zero = Recorder.At(140).ToTileCoordinates(); g = Summon4(); while (g.MoveNext()) yield return null; foe = RunesTest.Foe(Recorder.At(140) + new Vector2(380f, 0f)); foe.boss = true; Projectile b = null; for (int t = 0; t < 120 && (b == null || !Get<bool>(b.ModProjectile, "landed")); t++) { yield return null; b = Beast; }
+				if (b == null) { say($"   {what}: it never came WRONG"); failed++; continue; }
+				float x0 = b.Center.X; int col = (int)(b.Center.X / 16f); int a0 = col + 5, a1 = col + 9; for (int c = a0; c <= a1; c++) { if (high > 0) for (int r = 1; r <= high; r++) { Tile q = Main.tile[c, zero.Y - r]; q.HasTile = true; q.TileType = TileID.Stone; } if (hole) for (int r = 0; r < 8; r++) Main.tile[c, zero.Y + r].ClearEverything(); }
+				b.ai[2] = 318f; P.position.X += 230f; foe.position.X += 230f; body = new(); float top = b.Bottom.Y; int moved = 0, stubbed = 0; bool down = false; worst = sole = 0f; on = off = 0; string which = ""; for (int t = 0; t < 80; t++) { P.velocity = Vector2.Zero; yield return null; if (Beast is not Projectile q || !Get<bool>(q.ModProjectile, "creatureShown")) break; b = q; body.Tick(b); if (Math.Abs(b.velocity.X) > 0.5f) moved++; top = Math.Min(top, b.Bottom.Y); down |= b.Bottom.Y > Recorder.At(140).Y + 6f; if (t > 16) for (int k = 0; k < 4; k++) if (body.Step(k) == 0f) { float y = GroundAt(body.Foot(k).X, b.Bottom.Y), gap = y < 0f ? 0f : Math.Abs(body.Foot(k).Y - y); if (high > 2 && body.Foot(k).X - a0 * 16f is > 0f and < 18f) gap = 0f; worst = Math.Max(worst, gap); if (Stubbed(body.Foot(k), b.spriteDirection)) stubbed++; float s = body.Sole(b, k); if (s > sole) { sole = s; if (s > 2.1f) which = $" (tick {t}, foot {k}: {F((body.Foot(k).X - b.Bottom.X) * b.spriteDirection)} ahead, {F(b.Bottom.Y - body.Foot(k).Y)} up; it stands {Get<bool>(b.ModProjectile, "landed")}; soles {string.Join(" ", body.Soles(b))})"; } } }
+				float went = b.Center.X - x0; say($"   its owner 230 px on, {what}: it treads {F(went)} px in 80 ticks, {moved} of them moving, {F(Recorder.At(140).Y - top)} px up, fell {down}; a planted foot at most {F(worst)} px off the ground, its sole drawn at most {F(sole)} px from where it stands{which}, its toes in a block {stubbed} times {Ok(stubbed == 0 && sole < 2.1f && !down && (what == "over level ground" || high == 1 ? went > 90f : went < 90f) && (high != 1 || Recorder.At(140).Y - top > 12f) && worst < 9f)}");
+			}
+			// its nose to a wall: the beam still leaves it, and hurts who stands between them
+			Recorder.Field(); Driver.ClearAll(); Recorder.Place(140); for (int k = 0; k < 6; k++) yield return null; g = Summon4(); while (g.MoveNext()) yield return null; foe = RunesTest.Foe(Recorder.At(112)); foe.boss = true; for (int t = 0; t < 160; t++) { yield return null; } Projectile w = Beast; bool beams = w != null && Get<float>(w.ModProjectile, "beamLength") > 100f; say($"   a foe on the other side: it stands {(w == null ? "nowhere" : F(w.Center.X - P.Center.X) + " px off")}, beam {beams}, they lose {foe.lifeMax - foe.life} {Ok(beams && foe.life < foe.lifeMax)}");
+			Know(); P.inventory[0] = new Item(); MoreSlots.More = 0; Recorder.Field(); Driver.ClearAll();
+		}
+
+		/// <summary>The behemoth's day, for the preview: out of its coin, a brace, the beam, the recharge while its owner goes on over two steps, and the next brace.</summary>
+		static IEnumerator Beastly(Action<string> say) {
+			string path = Path.Combine(Main.SavePath, "trace_behemoth.jsonl"); using StreamWriter o = new(path); Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); Driver.ClearAll(); Recorder.Place(130); for (int k = 0; k < 8; k++) yield return null; Point zero = Recorder.At(130).ToTileCoordinates(); IEnumerator g = Summon4(); while (g.MoveNext()) yield return null;
+			int col = (int)(P.Center.X / 16f); for (int c = col + 4; c < col + 30; c++) for (int r = 1; r <= (c >= col + 8 ? 2 : 1); r++) { Tile q = Main.tile[c, zero.Y - r]; q.HasTile = true; q.TileType = TileID.Grass; }
+			List<NPC> foes = new(); foreach ((float dx, float dy) in new[] { (430f, -150f), (520f, -210f) }) { NPC n = RunesTest.Foe(P.Bottom + new Vector2(dx, dy), 0, NPCID.WyvernHead); n.width = n.height = 40; n.noGravity = true; n.lifeMax = n.life = 60000; foes.Add(n); } Body body = new(); Dictionary<int, int> before = foes.ToDictionary(n => n.whoAmI, n => n.life); int wrote = 0; float px = P.position.X;
+			for (int t = 0; t < 640; t++) {
+				if (t is >= 372 and < 432) { P.velocity.X = 0f; P.position.X += 3f; if (Collision.SolidCollision(P.position, P.width, P.height)) P.position.Y -= 16f; P.direction = 1; } foreach (NPC n in foes) { n.velocity = Vector2.Zero; n.position.Y += MathF.Sin(t * 0.05f + n.whoAmI) * 0.8f; if (t >= 372 && t < 432) n.position.X += 3f; }
+				yield return null; Projectile b = Beast; StringBuilder s = new(); s.Append("{\"t\":").Append(t).Append(",\"p\":[").Append(F(P.position.X)).Append(',').Append(F(P.position.Y)).Append(',').Append(P.direction).Append(',').Append(t is >= 372 and < 432 ? 3 : 0).Append("],\"n\":[").Append(string.Join(",", foes.Select(n => { int lost = before[n.whoAmI] - n.life; before[n.whoAmI] = n.life; return $"[{F(n.position.X)},{F(n.position.Y)},{lost}]"; }))).Append(']');
+				if (b != null) { bool shown = Get<bool>(b.ModProjectile, "creatureShown"); s.Append(",\"b\":[").Append(F(b.Center.X)).Append(',').Append(F(b.Bottom.Y)).Append(',').Append(b.spriteDirection).Append(',').Append(shown ? 1 : 0).Append(',').Append(F(b.ai[2])).Append(',').Append(Get<bool>(b.ModProjectile, "landed") ? 1 : 0).Append(',').Append(F(b.localAI[1])).Append(']'); if (shown) { body.Tick(b); Vector2 lens = body.Lens; float a = Get<float>(b.ModProjectile, "beamAngle"); s.Append(",\"l\":[").Append(F(lens.X)).Append(',').Append(F(lens.Y)).Append(',').Append(float.IsFinite(a) ? a.ToString("0.###", CultureInfo.InvariantCulture) : "0").Append(',').Append(F(Get<float>(b.ModProjectile, "beamLength"))).Append("],\"d\":[").Append(string.Join(",", body.Cache.Select(d => $"[{F(d.position.X)},{F(d.position.Y)},{d.sourceRect.Value.X},{d.sourceRect.Value.Y},{d.sourceRect.Value.Width},{d.sourceRect.Value.Height},{F(d.origin.X)},{F(d.origin.Y)},{(d.effect == Microsoft.Xna.Framework.Graphics.SpriteEffects.None ? 0 : 1)},{d.color.A},{d.color.R}]"))).Append(']'); wrote++; } } s.Append('}'); o.WriteLine(s.ToString());
+			}
+			say($"-- the behemoth's scene is written, {wrote} ticks of it {Ok(wrote > 400)}"); Know(); P.inventory[0] = new Item(); MoreSlots.More = 0; Recorder.Field(); Driver.ClearAll();
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			Main.hardMode = true; OwnHands.On = true; OwnHands.Use = false; Driver.ClearAll(); string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? ""; failed = 0;
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("drop", Drop), ("spear", Spear), ("arms", Scene), ("slams", Slams), ("rules", Rules), ("skull", Skull), ("shell", Shell), ("behemoth", Behemoth), ("beastly", Beastly), ("film", Film), ("amber", Amber) }) { if (part != "" && !part.Split(',').Contains(name)) continue; IEnumerator g = what(say); while (g.MoveNext()) yield return null; }
+			say(failed == 0 ? "-- all as promised" : $"-- {failed} WRONG"); OwnHands.On = false; Driver.ClearAll();
+		}
+	}
+}

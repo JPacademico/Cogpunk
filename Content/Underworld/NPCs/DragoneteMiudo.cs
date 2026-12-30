@@ -2,6 +2,7 @@ using System;
 using Cogpunk.Content.Underworld.Projectiles;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -109,6 +110,7 @@ namespace Cogpunk.Content.Underworld.NPCs
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
+			CogpunkSets.Beast[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.OnFire] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.OnFire3] = true;
 		}

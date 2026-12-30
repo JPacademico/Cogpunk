@@ -175,6 +175,9 @@ namespace Cogpunk.Content.Junkyard.Generation
 			Rectangle surfaceArea = new(EdgeMargin, top, right - EdgeMargin, yardGround + 25 - top);
 			Rectangle poolArea = new(poolLeft, poolTop, poolRight - poolLeft, poolBottom - poolTop);
 			JunkyardSystem.SetBounds(surfaceArea, poolArea);
+			if (!JunkyardVault.Place(poolArea, WorldGen.genRand.Next)) {
+				SafeLog.Warn("Junkyard.NoChest", "Junkyard: the chest on the floor of the tar pool could not be placed; it is tried again when the world is loaded.");
+			}
 			Foliage.CogpunkFoliageTile.SeedArea(surfaceArea, Foliage.CogpunkFoliageTile.BiomeJunkyard, chanceDenominator: 4);
 			GenVars.structures?.AddProtectedStructure(strip);
 			surface = null;

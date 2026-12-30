@@ -9,8 +9,8 @@ Blue-white, the one colour in the hall that is not hers, so nobody takes it for 
     CatwalkShock_Creep.png  4 of what crawls along the edge behind the two sparks (32 x 9; the top is row 5)
     CatwalkShock_Spark.png  4 of a spark that runs in from an end (17 x 17, its middle)
     CatwalkShock_Burst.png  5 of the clap where they meet and at both ends (40 x 40, its middle)
-    ../Electrocuted_Arcs.png  6 of the arcs over whoever it caught (24 x 32); ../Electrocuted_Bones.png  what shows of them for an instant (20 x 28, a player's frame)
-    ../Electrocuted.png     the debuff's icon
+    Content/Electric/Electrocuted_Bones.png  what shows for an instant of whoever it caught (20 x 28, a player's frame); the arcs round them are art/electric's since 0.91.0
+    Content/Electric/Electrocuted.png     the debuff's icon (moved there in 0.88.0: the third stack of Shocked! gives it, too)
 """
 import argparse
 import math
@@ -163,22 +163,6 @@ def clap(f):
     return a
 
 
-def arcs(f):
-    """Round a body 10 x 21 in the middle of it."""
-    rng = random.Random(900 + f)
-    b = Bolt(24, 32, wrap=False)
-    for k in range(3):
-        y0, y1 = 5 + k * 8 + rng.uniform(-2, 2), 9 + k * 8 + rng.uniform(-3, 4)
-        left, right = 12 - rng.uniform(5, 9), 12 + rng.uniform(5, 9)
-        if (k + f) % 2:
-            left, right = right, left
-        b.line(jag(rng, left, y0, right, y1, 2.4, 2.0), 1.0)
-    for _ in range(2):
-        an, y = rng.uniform(0, math.tau), rng.uniform(8, 26)
-        b.line(jag(rng, 12 + math.cos(an) * 5, y, 12 + math.cos(an) * 11, y + math.sin(an) * 6, 2.4, 1.4), 0.6)
-    return b.art(seed=f)
-
-
 BONES = (                                                     # a player's frame (20 x 28), facing right as vanilla draws them
     "....................",
     "....................",
@@ -246,7 +230,7 @@ def strip(arts):
 
 
 SHEETS = {"Projectiles/CatwalkShock": lambda: [current(f) for f in range(8)], "Projectiles/CatwalkShock_Creep": lambda: [creep(f) for f in range(4)], "Projectiles/CatwalkShock_Spark": lambda: [spark(f) for f in range(4)],
-          "Projectiles/CatwalkShock_Burst": lambda: [clap(f) for f in range(5)], "Electrocuted_Arcs": lambda: [arcs(f) for f in range(6)], "Electrocuted_Bones": lambda: [bones()], "Electrocuted": lambda: [icon()]}
+          "Projectiles/CatwalkShock_Burst": lambda: [clap(f) for f in range(5)], "Electrocuted_Bones": lambda: [bones()], "Electrocuted": lambda: [icon()]}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
@@ -266,4 +250,4 @@ if __name__ == "__main__":
         sys.exit()
     for name, fn in SHEETS.items():
         cells = fn()
-        export(strip(cells) if len(cells) > 1 else cells[0].image(), "Content/DisposalFacility/Boss/" + name + ".png")
+        export(strip(cells) if len(cells) > 1 else cells[0].image(), ("Content/Electric/" if name.startswith("Electrocuted") else "Content/DisposalFacility/Boss/") + name + ".png")

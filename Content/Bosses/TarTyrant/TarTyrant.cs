@@ -5,6 +5,7 @@ using Cogpunk.Content.Junkyard;
 using Cogpunk.Content.Junkyard.NPCs;
 using Cogpunk.Content.Junkyard.Tar;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -50,11 +51,12 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 	{
 		public enum Phase { Emerge, Idle, Burp, Spit, Melt, Summon, Rage, Retreat, Dying }
 
-		public const int ExpertLife = 16988;                       // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 15730
+		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life and every hit; a shot's is the even number it lands on (ExpertStats)
+		public const int ExpertLife = 17837;                       // 16988 since 0.28.0 (user: "increase all bosses health by 8%"), 15730 before
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 12;
-		public const int ExpertContactDamage = 50;
-		public const int GlobDamage = 50, SpikeDamage = 55, SkullDamage = 52, ClawDamage = 125;
+		public const int ExpertContactDamage = 53;
+		public const int GlobDamage = 52, SpikeDamage = 58, SkullDamage = 54, ClawDamage = 132;
 		public const int PlagueTicks = 60;
 		public const float EnrageLifeFraction = 0.33f;
 
@@ -135,6 +137,7 @@ namespace Cogpunk.Content.Bosses.TarTyrant
 		public Vector2 CameraFocus => RigOrigin - new Vector2(0f, 110f * Size);
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Slime[Type] = true;
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);

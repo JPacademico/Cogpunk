@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -77,6 +78,7 @@ namespace Cogpunk.Content.Secrets.RatThief
 		private static bool IsAuthority => Main.netMode != NetmodeID.MultiplayerClient;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Beast[Type] = true;
 			Main.npcFrameCount[Type] = Frames;
 			NPCID.Sets.CantTakeLunchMoney[Type] = true;
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() { Hide = true });   // a secret

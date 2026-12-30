@@ -88,7 +88,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 	/// </summary>
 	public class FloatyMushroom : FungimancerMushroom
 	{
-		public const int Life = 40, ContactDamage = 50, CloudDamage = 40, ConfusionTicks = 120, Grace = 20, MaxAge = 900;
+		public const int Life = 40, ContactDamage = Fungimancer.RainDamage, CloudDamage = Fungimancer.CloudDamage, ConfusionTicks = 120, Grace = 20, MaxAge = 900;
 		public const float FallSpeed = 1.5f, SwayX = 1.1f, SwayRate = 0.05f;
 		public const int Wide = 30, High = 28, PulseTicks = 48;
 
@@ -184,7 +184,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 	/// </summary>
 	public class OrbitMushroom : FungimancerMushroom
 	{
-		public const int Life = 250, ContactDamage = 90, Defense = 10, Hatch = 360, SwellAt = 300, MaxToads = 8;
+		public const int Life = 250, ContactDamage = Fungimancer.OrbitDamage, Defense = 10, Hatch = 360, SwellAt = 300, MaxToads = 8;
 		public const float Radius = 7f * 16f, Spin = 0.035f;
 		public const int Wide = 34, High = 34;
 		/// <summary>The toadstool's hitbox (its rig data's body box), the room each hatched toad needs.</summary>

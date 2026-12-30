@@ -176,7 +176,7 @@ namespace CogTest
 		}
 
 		public static IEnumerator Fight(Action<string> say) {
-			NPC.downedMechBossAny = true; NPC.downedMechBoss1 = true; Main.hardMode = true; Driver.Move = false; Driver.Mortal = false;
+			Batch94Test.Mechs(15); Main.hardMode = true; Driver.Move = false; Driver.Mortal = false;
 			if (!Enter()) { say("-- bezorro: this world has no arena"); yield break; }
 			foreach (NPC n in Main.npc) if (n.active && !n.townNPC) n.active = false;
 			for (int k = 0; k < 40; k++) yield return null;
@@ -275,7 +275,7 @@ namespace CogTest
 
 		/// <summary>Set scenes in his own hall: the hall itself, his intro, each attack once, his moves between them, his end.</summary>
 		public static IEnumerator Scenes(Action<string> say) {
-			NPC.downedMechBossAny = true; NPC.downedMechBoss1 = true; Main.hardMode = true; Driver.Move = false;
+			Batch94Test.Mechs(15); Main.hardMode = true; Driver.Move = false;
 			if (!Enter()) { say("no arena"); yield break; }
 			using (StreamWriter hall = new(Path.Combine(Main.SavePath, "trace_hall.json"))) {
 				int x0 = arena.Left - 10, x1 = arena.Right + 10, y0 = arena.Top - 12, y1 = floor + 14; var rows = new List<string>();

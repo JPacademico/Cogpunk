@@ -1,6 +1,7 @@
 using Cogpunk.Content.Coghaven;
 using Cogpunk.Content.Gems;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -25,6 +26,7 @@ namespace Cogpunk.Content.Bosses.Jadey.NPCs
 		private static Asset<Texture2D> glow;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Construct[Type] = true;
 			Main.npcFrameCount[Type] = JadeyRigData.BatFrames;
 			glow = Core.Visuals.DepthLayers.RequestOptional(Texture + "_Glow");
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() { Velocity = 1f });

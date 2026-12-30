@@ -30,6 +30,8 @@ namespace Cogpunk.Content.Gems
 		/// <summary>The local player's stacks (owner-side; others see the buff).</summary>
 		public byte Stacks;
 		private bool wasPetrified;
+		/// <summary>Clients: how it is seen (<see cref="JadeStoneLayer"/>), the Jade Shaper pendant's statue included.</summary>
+		internal JadeLook Look;
 
 		public bool Petrified => Player.HasBuff(ModContent.BuffType<JadePetrified>());
 
@@ -122,8 +124,26 @@ namespace Cogpunk.Content.Gems
 			}
 		}
 
+		public override void UpdateDead() => Look.Clear();
+
+		/// <summary>Every client: how much of them is stone. Only the owner knows the stacks: the others see a third of them for the buff.</summary>
+		private void Seen() {
+			bool statue = Player.GetModPlayer<Bosses.Jadey.JadeShaperPlayer>().Statue, stone = statue || Petrified;
+			int whole = statue ? Bosses.Jadey.Items.JadeShaperPendant.StatueTicks : JadeCurseNPC.PetrifyTicks;
+			float share = Player.whoAmI == Main.myPlayer ? Stacks / (float)JadeCurseNPC.Stacks : Player.HasBuff(ModContent.BuffType<JadeCurse>()) ? 1f / JadeCurseNPC.Stacks : 0f;
+			if (Look.Tick(share, stone, whole - Look.Age - 1)) {
+				JadeStoneArt.Shatter(Player.Hitbox, Player.velocity);
+			}
+			if (Look.Shows) {
+				Lighting.AddLight(Player.Center, 0.05f + 0.10f * Look.Amount, 0.20f + 0.34f * Look.Amount, 0.12f + 0.22f * Look.Amount);
+			}
+		}
+
 		/// <summary>Every client: the turn to jade and back (from the synced buff): a crack and shards.</summary>
 		public override void PostUpdate() {
+			if (!Main.dedServ && !Player.dead) {
+				Seen();
+			}
 			bool stone = Petrified;
 			if (stone == wasPetrified) {
 				return;
@@ -146,15 +166,17 @@ namespace Cogpunk.Content.Gems
 			}
 		}
 
-		/// <summary>Every client: jade green while turned to stone; a jade mote now and then while cursed.</summary>
+		/// <summary>Every client: without the shader jade green while turned to stone; a jade mote now and then while cursed.</summary>
 		public override void DrawEffects(PlayerDrawSet drawInfo, ref float r, ref float g, ref float b, ref float a, ref bool fullBright) {
 			if (drawInfo.shadow != 0f) {
 				return;
 			}
 			if (Petrified) {
-				r *= JadeCurseNPC.Jade.R / 255f;
-				g *= JadeCurseNPC.Jade.G / 255f;
-				b *= JadeCurseNPC.Jade.B / 255f;
+				if (!JadeStoneArt.Ready) {
+					r *= JadeCurseNPC.Jade.R / 255f;
+					g *= JadeCurseNPC.Jade.G / 255f;
+					b *= JadeCurseNPC.Jade.B / 255f;
+				}
 				return;
 			}
 			if (Player.HasBuff(ModContent.BuffType<JadeCurse>()) && Main.rand.NextBool(10) && CogpunkClientConfig.RollEffect()

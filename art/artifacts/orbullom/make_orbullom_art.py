@@ -1,15 +1,18 @@
 """The Orbullom (D4; 0.80.0, user, with a picture of Mysterio's helmet: "add a new artifact mage head armor piece called "Orbullom" it should look like an astral orb (like
-mysterio helmet, ensure cool effect)"). The picture gave the idea (a glass globe for a head, green mist and stars in it, a violet collar with gold on it), none of its
-pixels. Run from the repo root:
+mysterio helmet, ensure cool effect)"). The picture gave the idea (a glass globe for a head, green mist and stars in it), none of its pixels. 0.83.0, user: "the orbs and the
+floating stars are great already but the pieces under the orb are cropping into chest piece area and does not look great with other robes or mage armors": the violet collar is
+gone (previous/make_orbullom_art_0-80-0.py). A chest piece's own picture begins in row 13 of a player (37 of the 39 measured, the other two in row 12), and the arm and the
+shoulder next to us are drawn over the head: whatever hangs lower than the globe is on the chest and gets cut by the arm. So there is only a thin gold ring round its foot now,
+like a planet's, inside the head's own rows. Run from the repo root:
 
     python -P art/artifacts/orbullom/make_orbullom_art.py [--preview FILE]
 
 A globe with a piece of another sky in it. Two shells of mist, one inside the other, turn against each other about a leaning axis; the stars hang in them at both depths, so
 the near ones pass the far ones; the glass over them never moves. One turn in FRAMES pictures, and the last leads into the first. Drawn at 1x, exported 2x.
-    Content/Artifacts/Orbullom/Orbullom.png        globe and collar, FRAMES pictures under each other: the item (it turns in the bags too) and what is worn (OrbullomLayer)
+    Content/Artifacts/Orbullom/Orbullom.png        globe and ring, FRAMES pictures under each other: the item (it turns in the bags too) and what is worn (OrbullomLayer)
     Content/Artifacts/Orbullom/Orbullom_Head.png   empty: the slot, the dye and vanity are vanilla's, the picture isn't
     Content/Artifacts/Orbullom/OrbullomStar.png    the globe alone: what falls from the sky
-    Content/Artifacts/Orbullom/OrbullomMote.png    the little stars that go round it: unlit, lit (two pictures)
+The little stars that go round it (MOTES), and its other two skies, are make_orbullom_sky_art.py's to write (0.94.0).
 """
 import argparse
 import math
@@ -31,16 +34,15 @@ FRAMES, SIZE, OUT = 48, 14, "Content/Artifacts/Orbullom/"
 MIST = [RO[0], SP[0], GH[1], EM[1], GH[2], GH[3], GH[4], GH[5]]       # the dark between the stars, then the mist, then its heart
 HAZE = [RO[0], WI[0], WI[1], WI[2], WI[3], WI[4]]                      # the violet at its edges
 WHITE = (255, 255, 255)
-COLLAR = (                                                            # as wide as the globe; its first row is the globe's third from its foot
-    ".G..........G.",
-    "GhG........GhG",
-    "PGhGGGGGGGGhGp",
-    "PPgGhhhhhhGgpp",
-    "oQpqgGGGGgqppo",
-    ".oqppqggqppqo.",
-    "..ooooooooooo.",
+RING_Y = 9                                                              # the row of the globe where the ring's tips are
+RING = (                                                              # its near half, a pixel wider than the glass on each side; the far half is behind the globe
+    "hG............Gg",
+    ".Gh..........gd.",
+    "..GhGG....GGgd..",
+    "....gGhhhGgd....",
 )
-CKEY = {"o": WI[0], "q": WI[1], "p": WI[2], "P": WI[3], "Q": WI[4], "d": GI[2], "g": GI[4], "G": GI[6], "h": GI[8]}
+RKEY = {"d": GI[1], "g": GI[3], "G": GI[5], "h": GI[7]}
+SHINE = {GI[1]: GI[4], GI[3]: GI[6], GI[5]: GI[8], GI[7]: WHITE}         # where the light is that runs along it
 MOTES = ((
     "..a..",
     ".aba.",
@@ -54,7 +56,6 @@ MOTES = ((
     ".dwd.",
     "..d..",
 ))
-MKEY = {"a": SP[1], "b": SP[2], "c": GH[4], "d": GH[4], "w": WHITE}
 
 
 def lattice(i, j, k, s):
@@ -171,16 +172,26 @@ def letters(rows, key):
     return im
 
 
-def whole(orb, w, h, x, y):
-    """Collar and globe: the collar's sides stand up round it, its front over it."""
-    im = Image.new("RGBA", (w, h))
-    collar = letters(COLLAR, CKEY)
-    im.alpha_composite(orb, (x, y))
-    im.alpha_composite(collar, (x, y + SIZE - 3))
+WIDE = len(RING[0])                                                    # as wide as the ring; no higher than the globe
+
+
+def ring(f):
+    """The ring, and a light that runs along it from the left once a turn."""
+    im, at = letters(RING, RKEY), f - 3
+    for y in range(im.height):
+        for x in range(im.width):
+            c = im.getpixel((x, y))
+            if c[3] and at - 1 <= x <= at:
+                im.putpixel((x, y), SHINE[c[:3]] + (255,))
     return im
 
 
-HIGH = SIZE + len(COLLAR) - 3                                          # globe and collar
+def whole(orb, f, w=WIDE, h=SIZE, x=0, y=0):
+    """The globe in its ring."""
+    im = Image.new("RGBA", (w, h))
+    im.alpha_composite(orb, (x + (WIDE - SIZE) // 2, y))
+    im.alpha_composite(ring(f), (x, y + RING_Y))
+    return im
 
 
 def main():
@@ -189,25 +200,21 @@ def main():
     a = ap.parse_args()
     orbs = [globe(f) for f in range(FRAMES)]
     if a.preview:
-        page = Image.new("RGB", (12 * 26, 4 * 32), (44, 48, 62))
+        page = Image.new("RGB", (12 * 22, 4 * 20), (44, 48, 62))
         for k, o in enumerate(orbs):
-            im = whole(o, 22, 28, 4, 4)
-            page.paste(im, (k % 12 * 26 + 2, k // 12 * 32 + 2), im)
+            im = whole(o, k)
+            page.paste(im, (k % 12 * 22 + 3, k // 12 * 20 + 3), im)
         page.resize((page.width * 6, page.height * 6), Image.NEAREST).save(a.preview)
         return
-    item = Image.new("RGBA", (SIZE, FRAMES * (HIGH + 1)))                # DrawAnimationVertical: equal frames, 2 px (one here) under each of them, the last too
+    item = Image.new("RGBA", (WIDE, FRAMES * (SIZE + 1)))                # DrawAnimationVertical: equal frames, 2 px (one here) under each of them, the last too
     for k, o in enumerate(orbs):
-        item.paste(whole(o, SIZE, HIGH, 0, 0), (0, k * (HIGH + 1)))
+        item.paste(whole(o, k), (0, k * (SIZE + 1)))
     export(item, OUT + "Orbullom.png")
     export(Image.new("RGBA", (20, 20 * 28)), OUT + "Orbullom_Head.png")
     star = Image.new("RGBA", (SIZE, FRAMES * (SIZE + 1)))
     for k, o in enumerate(orbs):
         star.paste(o, (0, k * (SIZE + 1)))
     export(star, OUT + "OrbullomStar.png")
-    motes = Image.new("RGBA", (11, 5))
-    for k, m in enumerate(MOTES):
-        motes.paste(letters(m, MKEY), (k * 6, 0))
-    export(motes, OUT + "OrbullomMote.png")
 
 
 if __name__ == "__main__":

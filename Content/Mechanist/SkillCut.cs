@@ -26,7 +26,7 @@ namespace Cogpunk.Content.Mechanist
 		/// <summary>The box a blade must cross to cut it: its drawn body (its hitbox may be elsewhere, such as a blast zone).</summary>
 		Rectangle CutBox { get; }
 
-		/// <summary>Server or singleplayer: cut down by <paramref name="cutter"/>'s skill; blow up now, where it is (its blast and
+		/// <summary>Server or singleplayer: cut down by <paramref name="cutter"/>'s skill (null: by nobody near it); blow up now, where it is (its blast and
 		/// whatever it releases, a blast that reaches the cutter: <see cref="SkillCut.SpawnBlast"/>), and die.</summary>
 		void DetonateWhenCut(Player cutter);
 	}
@@ -82,7 +82,7 @@ namespace Cogpunk.Content.Mechanist
 		/// <summary>The box a blade must cross to cut it.</summary>
 		public static Rectangle CutBox(Projectile p) => p.ModProjectile is ICutDetonation d ? d.CutBox : p.Hitbox;
 
-		/// <summary>Cuts <paramref name="p"/> (it passed <see cref="CanCut"/>) for <paramref name="cutter"/> by the rule above;
+		/// <summary>Cuts <paramref name="p"/> (it passed <see cref="CanCut"/>) for <paramref name="cutter"/> (null: nobody's hand is at it, the Orbullom's black hole) by the rule above;
 		/// true when it went (the cut's sound), false on a multiplayer client for an explosive (the server cuts it).</summary>
 		public static bool Cut(Projectile p, Player cutter) {
 			bool explosive = IsExplosive(p);

@@ -1,0 +1,83 @@
+// 0.86.0 (--only fire): how hard each burn burns each kind of enemy, and Pyromania: the node, and what it makes last longer and what not.
+// Recorded (--record --only fire): four enemies burning side by side, and the same fire without and with the node, for tools/sim/update_0_86_0_sim.py.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Cogpunk.Content.Bosses.Fungimancer.NPCs;
+using Cogpunk.Content.DisposalFacility.NPCs;
+using Cogpunk.Content.Jungle.NPCs;
+using Cogpunk.Content.Research;
+using Cogpunk.Core.Combat;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace CogTest
+{
+	public static class FireTest
+	{
+		static Player P => Main.player[0];
+		static ResearchPlayer Mind => P.GetModPlayer<ResearchPlayer>();
+		static string Name(int type) => type < NPCID.Count ? NPCID.Search.GetName(type) : NPCLoader.GetNPC(type).Name;
+		static readonly (string, int)[] burns = { ("On Fire!", BuffID.OnFire), ("Hellfire", BuffID.OnFire3), ("Cursed Inferno", BuffID.CursedInferno), ("Shadowflame", BuffID.ShadowFlame), ("Daybreak", BuffID.Daybreak) };
+
+		static void Know(params string[] nodes) { Mind.Initialize(); Mind.LoadData(new TagCompound { ["Unlocked"] = nodes.ToList() }); }
+		static int Left(NPC n, int buff) { for (int k = 0; k < NPC.maxBuffs; k++) if (n.buffType[k] == buff) return n.buffTime[k]; return 0; }
+		static void Mine(Action what) => ParryTest.AsOwner(what);
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Main.hardMode = true; Driver.ClearAll(); Recorder.Field(); Recorder.Place(40); Know("TheBasics"); for (int k = 0; k < 20; k++) yield return null;
+			// ten seconds of each burn, on enemies of every kind that can have it
+			say("-- life lost to ten seconds of each burn (and what that is of what a zombie loses)");
+			int[] foes = { NPCID.Zombie, NPCID.Demon, NPCID.Probe, NPCID.CaveBat, NPCID.BlueSlime, NPCID.QueenSlimeBoss, NPCID.Hornet, NPCID.WalkingAntlion, NPCID.ManEater, NPCID.Plantera, NPCID.MushiLadybug, ModContent.NPCType<RhinoBeetle>(), ModContent.NPCType<Toadstool>(), ModContent.NPCType<Blob>() };
+			foreach ((string what, int[] buffs) in burns.Select(b => (b.Item1, new[] { b.Item2 })).Concat(new[] { ("On Fire! in oil", new[] { (int)BuffID.OnFire, BuffID.Oiled }), ("Frostburn", new[] { (int)BuffID.Frostburn }), ("Poisoned", new[] { (int)BuffID.Poisoned }) })) {
+				Driver.ClearAll(); List<NPC> them = new(); foreach (int f in foes) them.Add(RunesTest.Foe(Recorder.At(80 + them.Count * 7), 0, f));
+				foreach (NPC n in them) { n.boss = false; foreach (int b in buffs) { n.buffImmune[b] = false; n.AddBuff(b, 600, quiet: true); } }
+				int[] start = them.Select(n => n.life).ToArray(); for (int k = 0; k < 640; k++) { foreach (NPC n in them) { n.velocity = Vector2.Zero; n.timeLeft = 9999; } yield return null; }
+				int zombie = start[0] - them[0].life; say($"   {what,-16} {string.Join(", ", them.Select((n, k) => $"{Name(foes[k])} {start[k] - n.life} ({(start[k] - n.life) / (float)Math.Max(1, zombie):0.00})"))}");
+			}
+			// the node
+			ResearchNode node = ResearchNodes.Get(ResearchNodes.Pyromania); say($"-- Pyromania: tab {node.Tab}, column {node.Column}, row {node.Row}, {node.Cost} point, after {string.Join(", ", node.Requires)}, the last of {ResearchNodes.All.Count} nodes {node.Index == ResearchNodes.All.Count - 1}, nobody else there {ResearchNodes.All.Count(o => o.Tab == node.Tab && o.Column == node.Column && o.Row == node.Row) == 1}; \"{node.DisplayName.Value}\": {node.Description.Value}");
+			bool bought = false, poor = false; Know("TheBasics"); Mind.Knowledge = 0; Mine(() => poor = Mind.TryUnlock(node)); Mind.Knowledge = 3; ParryTest.On(NetmodeID.SinglePlayer, 0, () => { try { bought = Mind.TryUnlock(node); } catch (Exception e) { say("   (" + e.GetType().Name + " " + e.StackTrace.Split('\n')[0].Trim() + ")"); bought = Mind.Has(node); } });
+			TagCompound saved = new(); Mind.SaveData(saved); int points = Mind.Knowledge; Mind.Initialize(); bool gone = !Mind.Has(node); Mind.LoadData(saved); say($"   without a point {(poor ? "BOUGHT" : "refused")}, with three {(bought ? "bought" : "REFUSED")} and {points} left; saved and loaded it is had {gone && Mind.Has(node)}");
+			// how long each burn lasts, laid by its researcher and by others
+			NPC a = RunesTest.Foe(Recorder.At(90)); int Laid(int buff, int ticks, Action<Action> by, bool quiet = false) { for (int k = 0; k < NPC.maxBuffs; k++) { a.buffType[k] = 0; a.buffTime[k] = 0; } a.buffImmune[buff] = false; by(() => a.AddBuff(buff, ticks, quiet)); return Left(a, buff); }
+			foreach (bool has in new[] { false, true }) {
+				Know(has ? new[] { "TheBasics", "Pyromania" } : new[] { "TheBasics" });
+				say($"   {(has ? "with it" : "without it")}, 180 ticks laid: {string.Join(", ", burns.Select(b => $"{b.Item1} {Laid(b.Item2, 180, Mine)}"))}; Frostburn {Laid(BuffID.Frostburn, 180, Mine)}, Poisoned {Laid(BuffID.Poisoned, 180, Mine)}, Ichor {Laid(BuffID.Ichor, 180, Mine)}");
+			}
+			int server = Laid(BuffID.OnFire, 180, what => what()), passed = Laid(BuffID.OnFire, 180, Mine, true); a.lavaWet = true; int lava = Laid(BuffID.OnFire, 420, Mine); a.lavaWet = false; a.friendly = true; int friend = Laid(BuffID.OnFire, 180, Mine); a.friendly = false;
+			say($"   as written stay: the server's own {server}, what it passes on {passed}, lava's {lava} of 420, a friend's {friend}");
+			// again before it is out: the longer of the two, as vanilla's rule
+			Laid(BuffID.OnFire, 180, Mine); for (int k = 0; k < 100; k++) yield return null; int before = Left(a, BuffID.OnFire); Mine(() => a.AddBuff(BuffID.OnFire, 60)); int kept = Left(a, BuffID.OnFire); Mine(() => a.AddBuff(BuffID.OnFire, 180)); say($"   laid again after 100 ticks, {before} left: a shorter one leaves {kept}, the same one makes it {Left(a, BuffID.OnFire)}");
+			// real shots: a flaming arrow of the player's, a town NPC's, a trap's; and a real sword
+			foreach ((string whose, Action<Projectile> mark) in new (string, Action<Projectile>)[] { ("the player's", _ => { }), ("a town NPC's", q => q.npcProj = true), ("a trap's", q => q.trap = true) }) {
+				List<int> times = new(); for (int k = 0; k < 60; k++) {
+					Driver.ClearAll(); a = RunesTest.Foe(Recorder.At(90)); Projectile q = null; Mine(() => q = Main.projectile[Projectile.NewProjectile(P.GetSource_FromThis(), a.Center - new Vector2(40f, 0f), new Vector2(10f, 0f), ProjectileID.FireArrow, 10, 0f, 0)]); mark(q); OwnHands.On = true;
+					for (int t = 0; t < 12 && q.active; t++) yield return null; if (Left(a, BuffID.OnFire) > 0) times.Add(Left(a, BuffID.OnFire)); OwnHands.On = false;
+				}
+				say($"   sixty flaming arrows of {whose}: {times.Count} set it alight, for {(times.Count == 0 ? "-" : times.Min() + " to " + times.Max())} ticks still to go");
+			}
+			Driver.ClearAll(); Know("TheBasics");
+		}
+
+		// ---- for the pictures ------------------------------------------------------------------------------------------------------------------------------------------------
+
+		public static IEnumerator Scenes(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 20000; Main.hardMode = true; Driver.ClearAll(); Recorder.Field(); Recorder.Place(40); for (int k = 0; k < 20; k++) yield return null;
+			using StreamWriter w = new(Path.Combine(Main.SavePath, "trace_fire.jsonl")); CultureInfo C = CultureInfo.InvariantCulture;
+			int[] foes = { NPCID.Zombie, NPCID.BlueSlime, NPCID.Hornet, NPCID.ManEater }; List<NPC> them = new(); foreach (int f in foes) them.Add(RunesTest.Foe(Recorder.At(80 + them.Count * 8), 0, f));
+			NPC plain = RunesTest.Foe(Recorder.At(120)), longer = RunesTest.Foe(Recorder.At(128)); foreach (NPC n in them) n.AddBuff(BuffID.OnFire3, 420, quiet: true);
+			Know("TheBasics"); Mine(() => plain.AddBuff(BuffID.OnFire3, 180)); Know("TheBasics", "Pyromania"); Mine(() => longer.AddBuff(BuffID.OnFire3, 180)); them.Add(plain); them.Add(longer);
+			for (int k = 0; k < 480; k++) { foreach (NPC n in them) { n.velocity = Vector2.Zero; n.timeLeft = 9999; } yield return null; w.WriteLine("[" + string.Join(",", them.Select(n => $"[{n.lifeMax - n.life},{Left(n, BuffID.OnFire3)}]")) + "]"); }
+			Know("TheBasics"); Driver.ClearAll(); say("recorded");
+		}
+	}
+}

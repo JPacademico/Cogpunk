@@ -19,6 +19,8 @@ namespace Cogpunk.Core.Combat
 	/// springs;</item>
 	/// <item>slimes (vanilla's slime AI): gel in their own colour;</item>
 	/// <item>skeletons (vanilla's <c>NPCID.Sets.Skeletons</c>): bone dust and bone splinters;</item>
+	/// <item>since 0.85.0 the other groups that have no red blood (<see cref="CogpunkSets.GroupsOf"/>): ghosts a cold light that rises, constructs rubble and dust, plants leaves and
+	/// splinters, insects green blood;</item>
 	/// <item>everything else: blood and flesh, a splinter of bone among it.</item>
 	/// </list>
 	/// The bits float when they land in water (<see cref="Hooks.GoreFloatHooks"/>).
@@ -34,21 +36,28 @@ namespace Cogpunk.Core.Combat
 		/// set one), which would otherwise spray invisible: a dark, tar-like gel.</summary>
 		public static readonly Color GelFallback = new(52, 48, 58, 255);
 
-		public enum Kind : byte { Flesh, Slime, Bone, Machine }
+		public enum Kind : byte { Flesh, Slime, Bone, Machine, Spirit, Stone, Plant, Insect }
+
+		public const Kind LastKind = Kind.Insect;
 
 		/// <summary>What <paramref name="npc"/> bleeds.</summary>
 		public static Kind KindOf(NPC npc) {
 			if (CogpunkSets.IsMechanical(npc)) {
 				return Kind.Machine;
 			}
-			if (npc.aiStyle == NPCAIStyleID.Slime) {
+			EnemyGroup groups = CogpunkSets.GroupsOf(npc.type);
+			if (npc.aiStyle == NPCAIStyleID.Slime || (groups & EnemyGroup.Slime) != 0) {
 				return Kind.Slime;
+			}
+			if ((groups & EnemyGroup.Spirit) != 0) {
+				return Kind.Spirit;
 			}
 			int type = npc.type;
 			if (type > NPCID.None && type < NPCID.Sets.Skeletons.Length && NPCID.Sets.Skeletons[type]) {
 				return Kind.Bone;
 			}
-			return Kind.Flesh;
+			return (groups & EnemyGroup.Construct) != 0 ? Kind.Stone : (groups & EnemyGroup.Plant) != 0 && (groups & EnemyGroup.Undead) == 0 ? Kind.Plant
+				: (groups & EnemyGroup.Insect) != 0 ? Kind.Insect : Kind.Flesh;
 		}
 
 		/// <summary>Clients: the burst at <paramref name="at"/>, along <paramref name="direction"/> (any length), for an enemy of
@@ -105,6 +114,18 @@ namespace Cogpunk.Core.Combat
 				case Kind.Bone:
 					Make(from, DustID.Bone, v, 1.1f, noGravity: false);
 					break;
+				case Kind.Spirit:
+					Make(from, DustID.DungeonSpirit, v * 0.6f - Vector2.UnitY * 1.5f, 1.3f, noGravity: true);
+					break;
+				case Kind.Stone:
+					Make(from, i % 3 == 2 ? DustID.Smoke : DustID.Stone, i % 3 == 2 ? v * 0.35f : v, i % 3 == 2 ? 1.3f : 1.2f, noGravity: i % 3 == 2, alpha: i % 3 == 2 ? 120 : 0);
+					break;
+				case Kind.Plant:
+					Make(from, i % 3 == 2 ? DustID.WoodFurniture : DustID.GrassBlades, v, 1.2f, noGravity: false);
+					break;
+				case Kind.Insect:
+					Make(from, DustID.GreenBlood, v, i % 4 == 0 ? 1.4f : 1.1f, noGravity: false);
+					break;
 				default:
 					Make(from, DustID.Blood, v, i % 4 == 0 ? 1.5f : 1.15f, noGravity: false);
 					break;
@@ -124,7 +145,7 @@ namespace Cogpunk.Core.Combat
 			string name = kind switch {
 				Kind.Machine => (i % 3) switch { 0 => "KillBitNut", 1 => "KillBitPlate", _ => "KillBitSpring" },
 				Kind.Bone => "KillBitBone",
-				Kind.Slime => null,                                     // gel only
+				Kind.Slime or Kind.Spirit or Kind.Stone or Kind.Plant or Kind.Insect => null,                                     // the spray alone
 				_ => i % 4 == 3 ? "KillBitBone" : (i % 2 == 0 ? "KillBitFlesh0" : "KillBitFlesh1"),
 			};
 			bleeds = kind == Kind.Flesh && name != "KillBitBone";

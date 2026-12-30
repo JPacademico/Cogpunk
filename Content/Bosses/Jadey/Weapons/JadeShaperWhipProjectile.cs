@@ -1,50 +1,37 @@
 using System.Collections.Generic;
 using Cogpunk.Content.Gems;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
-using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Bosses.Jadey.Weapons
 {
 	/// <summary>
-	/// The <see cref="JadeShaperWhip"/>'s lash (ExampleMod 1.4.4 <c>ExampleWhipProjectile</c>): vanilla's whip AI
-	/// and collision (<c>DefaultToWhip</c>, aiStyle 165), <see cref="Segments"/> segments at range x<see
-	/// cref="RangeMultiplier"/>. A hit on an enemy turned to jade deals x<see cref="PetrifiedBonus"/> (<see
-	/// cref="ModifyHitNPC"/>, the owner's client, where vanilla works out a player's hit); every enemy it hits is
-	/// tagged (<see cref="JadeShaperWhipDebuff"/>) and becomes the minions' target; each further enemy in one lash
-	/// takes <see cref="MultihitFactor"/> of the last one's damage.
+	/// The <see cref="JadeShaperWhip"/>'s lash (<see cref="LashProjectile"/>): blades of jade strung on Jadey's red cord, a rope dart at the end, at range x<see cref="RangeMultiplier"/>. A hit on an enemy turned to jade deals
+	/// x<see cref="PetrifiedBonus"/> (<see cref="ModifyHitNPC"/>, the owner's client, where vanilla works out a player's hit); every enemy it hits is tagged (<see cref="JadeShaperWhipDebuff"/>) and becomes the minions'
+	/// target; each further enemy in one lash takes <see cref="MultihitFactor"/> of the last one's damage.
 	/// </summary>
-	public class JadeShaperWhipProjectile : CogpunkProjectile
+	public class JadeShaperWhipProjectile : LashProjectile
 	{
-		public const int Segments = 20;
-		public const float RangeMultiplier = 1.05f;
-		public const float PetrifiedBonus = 1.5f;
-		public const float MultihitFactor = 0.92f;
-		public const int FrameWidth = 16;
-		public const int HandleY = 0, HandleHeight = 28;
-		public const int BeadY = 30, BeadHeight = 10, BeadKinds = 2, BeadStride = 12;
-		public const int TipY = 54, TipHeight = 26;
-		private const int CordWidth = 2;
-		private static readonly Color CordColor = new(126, 30, 36);    // crimson 2: Jadey's cord
-		private const int MoteOneIn = 4;
+		public const float RangeMultiplier = 1.05f, PetrifiedBonus = 1.5f, MultihitFactor = 0.92f;
 
-		private static readonly List<Vector2> points = new(Segments + 2);
+		private static Asset<Texture2D> glow;
 
-		public override void SetStaticDefaults() {
-			ProjectileID.Sets.IsAWhip[Type] = true;
-		}
+		protected override float Range => RangeMultiplier;
+		protected override Color Sheen => new(96, 236, 172);
+		protected override float TipLong => 22f;
+		protected override int SparkDust => DustID.GemEmerald;
 
-		public override void SetDefaults() {
-			Projectile.DefaultToWhip();
-			Projectile.WhipSettings.Segments = Segments;
-			Projectile.WhipSettings.RangeMultiplier = RangeMultiplier;
-		}
+		public override void Load() => glow = DepthLayers.RequestOptional("Cogpunk/Content/Bosses/Jadey/Weapons/JadeShaperWhipProjectile_Glow");
+
+		public override void Unload() => glow = null;
 
 		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) {
 			if (JadeCurseNPC.Petrified(target)) {
@@ -67,66 +54,20 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 			}
 		}
 
-		// Jade motes off the dart while the lash is out (clients only).
-		public override void PostAI() {
-			if (Main.dedServ || !Main.rand.NextBool(MoteOneIn) || !CogpunkClientConfig.RollEffect()) {
-				return;
+		protected override void DrawLash(Texture2D sheet, List<Vector2> on, float done, float seen, float from) {
+			base.DrawLash(sheet, on, done, seen, from);
+			if (from <= 0f && glow?.IsLoaded == true) {
+				LashRibbon.Lay(glow.Value, 0, GripLong, LashRibbon.Measure(on) - TipLong, 0.85f, 4, lit: true);
 			}
-			Projectile.GetWhipSettings(Projectile, out float timeToFlyOut, out _, out _);
-			float t = timeToFlyOut > 0f ? Projectile.ai[0] / timeToFlyOut : 1f;
-			if (t < 0.3f || t > 0.85f) {
-				return;
-			}
-			points.Clear();
-			Projectile.FillWhipControlPoints(Projectile, points);
-			if (points.Count < 2) {
-				return;
-			}
-			if (SafeSpawn.TryNewDust(points[^1] - new Vector2(4f), 8, 8, DustID.GemEmerald, out Dust mote)) {
+		}
+
+		// Jade motes off the dart while the lash is out.
+		protected override void LashSeen(float done) {
+			if (done is > 0.3f and < 0.85f && Main.rand.NextBool(4) && CogpunkClientConfig.RollEffect() && SafeSpawn.TryNewDust(Points[^1] - new Vector2(4f), 8, 8, DustID.GemEmerald, out Dust mote)) {
 				mote.velocity *= 0.3f;
 				mote.noGravity = true;
 				mote.scale = 0.9f;
 			}
-		}
-
-		public override bool PreDraw(ref Color lightColor) {
-			points.Clear();
-			Projectile.FillWhipControlPoints(Projectile, points);
-			if (points.Count < 2) {
-				return false;
-			}
-			Texture2D texture = TextureAssets.Projectile[Type].Value;
-			Texture2D pixel = TextureAssets.MagicPixel.Value;
-			SpriteEffects flip = Projectile.spriteDirection < 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
-			for (int i = 0; i < points.Count - 1; i++) {
-				Vector2 diff = points[i + 1] - points[i];
-				Color color = Lighting.GetColor(points[i].ToTileCoordinates(), CordColor);
-				Main.EntitySpriteDraw(pixel, points[i] - Main.screenPosition, new Rectangle(0, 0, 1, 1), color, diff.ToRotation() - MathHelper.PiOver2,
-					new Vector2(0.5f, 0f), new Vector2(CordWidth, diff.Length() + 1f), SpriteEffects.None);
-			}
-			for (int i = 0; i < points.Count - 1; i++) {
-				Rectangle frame;
-				Vector2 origin;
-				if (i == 0) {
-					frame = new Rectangle(0, HandleY, FrameWidth, HandleHeight);
-					origin = new Vector2(FrameWidth / 2, 10);
-				}
-				else if (i == points.Count - 2) {
-					frame = new Rectangle(0, TipY, FrameWidth, TipHeight);
-					origin = new Vector2(FrameWidth / 2, 3);
-				}
-				else if (i % 2 == 1) {
-					continue;                                  // a bead every other joint: the cord shows between them
-				}
-				else {
-					frame = new Rectangle(0, BeadY + (i / 2 % BeadKinds) * BeadStride, FrameWidth, BeadHeight);
-					origin = new Vector2(FrameWidth / 2, BeadHeight / 2);
-				}
-				Vector2 diff = points[i + 1] - points[i];
-				Color color = Lighting.GetColor(points[i].ToTileCoordinates());
-				Main.EntitySpriteDraw(texture, points[i] - Main.screenPosition, frame, color, diff.ToRotation() - MathHelper.PiOver2, origin, 1f, flip);
-			}
-			return false;
 		}
 	}
 }

@@ -1,6 +1,7 @@
 using System;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -40,6 +41,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 		private ref float Age => ref Projectile.localAI[0];
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.ElectricShot[Type] = true;
 			ProjectileID.Sets.DrawScreenCheckFluff[Type] = 1400;   // the aim line is drawn while any of it is on screen
 		}
 
@@ -199,6 +201,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 		public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.ThunderSpearShot;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.ElectricShot[Type] = true;
 			Main.projFrames[Type] = 4;
 			ProjectileID.Sets.TrailCacheLength[Type] = 8;
 			ProjectileID.Sets.TrailingMode[Type] = 0;

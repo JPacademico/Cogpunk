@@ -1,0 +1,76 @@
+// 0.94.0 (--only batch94): when the Fundamental Ruins open, and who waits in them (gate, ruins). COGTEST_PART runs one of the parts. The Orbullom's chain, which was tested here, is batch95's since 0.95.0.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Bosses.Bezorro;
+using Cogpunk.Content.Bosses.LethalLearningMechanism;
+using Cogpunk.Content.Secrets;
+using Cogpunk.Content.Secrets.Nagas;
+using Cogpunk.Content.Secrets.Nagas.Armor;
+using Cogpunk.Content.Secrets.Ruins.NPCs;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	/// <summary>What each kind of shot has done to whom.</summary>
+	public sealed class Dealt : GlobalProjectile
+	{
+		public static readonly Dictionary<(int shot, int whom), long> By = new();
+		public static long Of<T>(NPC n) where T : ModProjectile => By.GetValueOrDefault((ModContent.ProjectileType<T>(), n.whoAmI));
+		public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone) => By[(projectile.type, target.whoAmI)] = By.GetValueOrDefault((projectile.type, target.whoAmI)) + damageDone;
+	}
+
+	public static class Batch94Test
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+		static object Call(object o, string f, params object[] a) { MethodInfo x = null; for (Type t = o as Type ?? o.GetType(); t != null && x == null; t = t.BaseType) x = t.GetMethods(Any).FirstOrDefault(m => m.Name == f && m.GetParameters().Length == a.Length); return x.Invoke(o is Type ? null : o, a); }
+		static T Get<T>(object o, string f) => (T)o.GetType().GetField(f, Any).GetValue(o);
+		static void Set(object o, string f, object v) => o.GetType().GetField(f, Any).SetValue(o, v);
+
+		/// <summary>All four mechanical bosses beaten in this world, or as many as the bits say.</summary>
+		public static void Mechs(int m) { NPC.downedMechBoss1 = (m & 1) != 0; NPC.downedMechBoss2 = (m & 2) != 0; NPC.downedMechBoss3 = (m & 4) != 0; MindSystem.DownedFlag = (m & 8) != 0; NPC.downedMechBossAny = m != 0; }
+
+		// ---- the ruins -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Gate(Action<string> say) {
+			Main.hardMode = true; bool plant = NPC.downedPlantBoss; NPC.downedPlantBoss = false; string open = ""; int right = 0; for (int m = 0; m < 16; m++) { Mechs(m); if (FundamentalRuinsWards.Opened == (m == 15)) right++; if (FundamentalRuinsWards.Opened) open += m + " "; } Mechs(0); NPC.downedPlantBoss = true; bool old = FundamentalRuinsWards.Opened; NPC.downedPlantBoss = false;
+			say($"-- the ruins are open with {open.Trim()} of the sixteen mixes of the four beaten (15: all of them), and in a world where Plantera has fallen {old} {Ok(right == 16 && old)}");
+			if (!FundamentalRuinsSystem.Exists) { say("   this world has no ruins WRONG"); failed++; yield break; }
+			Rectangle area = FundamentalRuinsSystem.Area; NPCSpawnInfo info = new() { Player = P, SpawnTileX = area.Center.X, SpawnTileY = area.Center.Y }; string line = "";
+			foreach (int m in new[] { 7, 15 }) { Mechs(m); float r = ModContent.GetInstance<NagaRaider>().SpawnChance(info), g = ModContent.GetInstance<NagaMage>().SpawnChance(info), b = ModContent.GetInstance<ArmoredBeetle>().SpawnChance(info); line += $"{(m == 15 ? "; with him, too" : "with the three")}: wards up {FundamentalRuinsWards.Up}, Raider {F(r)}, Mage {F(g)}, Armored Beetle {F(b)} {Ok(m == 15 ? r > 0f && g > 0f && b > 0f && !FundamentalRuinsWards.Up : r == 0f && g == 0f && b == 0f && FundamentalRuinsWards.Up)}"; }
+			say("   " + line); Point stone = new(-1, -1); int tile = ModContent.TileType<FundamentalStoneTile>(); for (int x = area.Left; x < area.Right && stone.X < 0; x++) for (int y = area.Top; y < area.Bottom; y++) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType == tile) { FundamentalStoneTile.StyleAt(x, y, out int x0, out int y0); stone = new(x0, y0); break; }
+			bool had = BezorroSystem.Downed; BezorroSystem.DownedFlag = false; Vector2 home = P.position; P.Center = new Vector2(stone.X * 16 + 32, stone.Y * 16 + 48); Mechs(7); bool early = (bool)Call(typeof(BezorroSummon), "TrySpawn", 0, stone.X, stone.Y, false); Mechs(15); bool late = (bool)Call(typeof(BezorroSummon), "TrySpawn", 0, stone.X, stone.Y, false); NPC he = Main.npc.FirstOrDefault(n => n.active && n.type == ModContent.NPCType<Bezorro>());
+			say($"   Bezorro wakes at the stone ({stone.X}, {stone.Y}) with the three {early}, with all four {late}; his life {he?.lifeMax}, defense {he?.defense}, touch {he?.damage} {Ok(!early && late && he?.lifeMax == Bezorro.ExpertLife && he.damage is 0 or Bezorro.ContactDamage)}"); if (he != null) he.active = false; Driver.ClearAll(); P.position = home; BezorroSystem.DownedFlag = had; Mechs(0); NPC.downedPlantBoss = plant; yield return null;
+		}
+
+		static IEnumerator Ruins(Action<string> say) {
+			Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); yield return null; string line = "";
+			foreach ((string what, int type, int life, int touch, int defense) in new[] { ("Naga Raider", ModContent.NPCType<NagaRaider>(), 1900, 184, 44), ("Naga Mage", ModContent.NPCType<NagaMage>(), 1650, 0, 38), ("Armored Beetle", ModContent.NPCType<ArmoredBeetle>(), 1350, 144, 60) }) { NPC n = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)P.Center.X + 500, (int)P.Bottom.Y, type)]; line += $"{what} {n.lifeMax} life, {n.damage} by touch, {n.defense} defense {Ok(n.lifeMax == life && n.damage == touch && n.defense == defense)}; "; n.active = false; }
+			say("-- in Expert: " + line.TrimEnd(' ', ';'));
+			Item[] old = P.armor.Take(3).Select(i => i.Clone()).ToArray(); line = "";
+			foreach ((string what, int[] set, int due) in new[] { ("bare", new[] { 0, 0, 0 }, 0), ("Hallowed", new[] { (int)ItemID.HallowedHeadgear, ItemID.HallowedPlateMail, ItemID.HallowedGreaves }, 0), ("Chlorophyte", new[] { (int)ItemID.ChlorophyteHeadgear, ItemID.ChlorophytePlateMail, ItemID.ChlorophyteGreaves }, 0), ("Spectre", new[] { (int)ItemID.SpectreMask, ItemID.SpectreRobe, ItemID.SpectrePants }, 0), ("Naga Scale", new[] { ModContent.ItemType<NagaScaleHood>(), ModContent.ItemType<NagaScaleVestments>(), ModContent.ItemType<NagaScaleGreaves>() }, 35) }) {
+				for (int k = 0; k < 3; k++) P.armor[k] = set[k] == 0 ? new Item() : new Item(set[k]); for (int k = 0; k < 4; k++) yield return null; float dmg = P.GetTotalDamage(DamageClass.Magic).Additive, crit = P.GetTotalCritChance(DamageClass.Magic); float worth = dmg * (1f + crit / 100f) / 1.04f; int def = set.Sum(t => t == 0 ? 0 : new Item(t).defense);
+				line += $"{what} {def} defense, a cast x{F(worth)}, {P.statManaMax2} mana at {F(P.manaCost)}; "; if (due > 0) line += Ok(def == due) + " ";
+			}
+			for (int k = 0; k < 3; k++) P.armor[k] = old[k]; say("   mages' sets: " + line.TrimEnd(' ', ';')); yield return null;
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; Main.hardMode = true; Item head = P.armor[0]; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("gate", Gate), ("ruins", Ruins) }) {
+				if (part != "" && !part.Split(',').Contains(name)) continue; IEnumerator g = what(say); while (g.MoveNext()) yield return null; NoLuck.On = false;
+			}
+			if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why} WRONG"); OwnHands.On = OwnHands.Use = false; P.armor[0] = head; P.inventory[0] = new Item(); Mechs(0); Driver.ClearAll(); say(failed == 0 ? "-- all as promised" : $"-- {failed} WRONG");
+		}
+	}
+}

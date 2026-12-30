@@ -162,6 +162,13 @@ namespace Cogpunk.Content.Research
 		public const string AManOfPrinciples = "AManOfPrinciples";
 		public const string EliteSlayer = "EliteSlayer";
 		public const string TheCogWays = "TheCogWays";
+		// 0.86.0 (user, 2026-12-28): Pyromania.cs
+		public const string Pyromania = "Pyromania";
+		public const int PyromaniaTicks = 90;                 // "makes so fire burn effects last longer (+1.5 seconds)"
+		// 0.89.0 (user, 2026-12-29): "defeating all mech bosses reveal a new secret node called "very cog, very punk" that costs 4 knowledge points and unlocks the cogpunk artifact accessory slot"
+		// (Equipment.CogpunkAccessorySlot)
+		public const string VeryCogVeryPunk = "VeryCogVeryPunk";
+		public const int VeryCogVeryPunkCost = 4;
 		public const string CulturalTreasure = "CulturalTreasure", TarTyrantQuest = "TarTyrantQuest";
 		public const string WellPreserved = "WellPreserved";
 		// 0.63.0: the pre-Hardmode secret quest "Umbuzeiro Sagrado" (Secrets.Umbuzeiro)
@@ -192,6 +199,7 @@ namespace Cogpunk.Content.Research
 		public const int JadeForkCost = 2, JadeForkSouls = 10;     // "costs 2 knowledge points and soul of might" / "of vision" (10: mine)
 		public const int JadeNovaCost = 2, JadeNovaEctoplasm = 10; // "costs 2 knowledge points and ectoplasm" (10: mine)
 		public const int JadeNovaCooldownTicks = 120 * 60;          // "it should have a 120 seconds cooldown"
+		public const float MenagerieBonus = 0.75f;             // 0.92.0: for each different form out (four of them: x4), so the finished chain keeps up with the Lunar Fragments' own weapons
 		public const int JadeMenagerieCost = 3, JadeMenagerieFragments = 20;   // "costs 3 knowledge points and stardust fragments" (20: mine)
 		public const int UsurperBeeDamage = 11;                // "the bee should deal 11 base damage and scale with any damage type"
 		public const int UsurperIntervalTicks = 90;            // 1.5 seconds at 60 ticks per second
@@ -237,6 +245,23 @@ namespace Cogpunk.Content.Research
 		public const double CoreSpikedBurst = 1.2;             // "increased burst damage is only 20% instead of 50%" (0.65.1)
 		public const int CoreSpikedCooldownTicks = 60;         // "every burst reduces cooldown for the other attacks by 1 second"
 		public const int CoreSelfDestructLife = 50, CoreSelfDestructArmor = 10, CoreSelfDestructWire = 30, CoreSelfDestructFragments = 10;
+		// 0.90.0 (user, 2026-12-29): the Eternal Fruit's chain. What each does, and its numbers: Secrets.GrottoGarden.EternalFruitChain. The materials are the user's; the amounts they gave none for are mine.
+		public const string Yummers = "Yummers", Glazed = "Glazed", LifeChanging = "LifeChanging", PalateCleanser = "PalateCleanser", FruitOfLife = "FruitOfLife", FruitOfDeath = "FruitOfDeath",
+			FlavourExplosion = "FlavourExplosion";
+		// 0.93.0 (user, 2026-12-29: "amber hammer node chain rework"): the Amber Hammer's chain, the user's own; Extinction Event's cost, too ("one of each mechanical boss soul (and the 20 amber)"), the others'
+		// materials are mine. What each does, and its numbers: Secrets.WellPreserved.AmberHammerChain
+		public const string QuickSet = "QuickSet", CaughtInAmber = "CaughtInAmber", FullCircle = "FullCircle", ExtinctionEvent = "ExtinctionEvent", Jadefied = "Jadefied", AmberReliquary = "AmberReliquary",
+			Preserved = "Preserved";
+		// The Orbullom's chain: what each does is the user's (0.95.0, 2026-12-30: "great but lets update the orbullom chain"), what it takes is mine, by its place in the chain (0.94.0: "build the artifact node chain
+		// for orbullom"). Its numbers: Artifacts.Orbullom.OrbullomChain
+		public const string ShootingStar = "ShootingStar", WishingStar = "WishingStar", Alignment = "Alignment", Constellation = "Constellation", BlackHole = "BlackHole", SecondSun = "SecondSun",
+			CosmicRevelation = "CosmicRevelation";
+		// 0.96.0, the user's own since 0.97.0 (HeadFirst is Payback now): what each does, and its numbers: Bosses.Bezorro.Items.RhinoHelmetChain
+		public const string ThickSkinned = "ThickSkinned", Rhinoplasty = "Rhinoplasty", HeadFirst = "HeadFirst", Beetlemania = "Beetlemania", Kabuto = "Kabuto", Juggernaut = "Juggernaut", Stampede = "Stampede";
+		public const int RhinoMight = 5, RhinoChlorophyte = 10, RhinoShells = 1, RhinoEctoplasm = 10, RhinoForkCost = 2, RhinoHusks = 8, RhinoLastCost = 3, RhinoLastFragments = 20;
+		public const int OrbMeteorite = 10, OrbCrystals = 15, OrbSight = 5, OrbForkCost = 2, OrbForkEctoplasm = 10, OrbLastCost = 3, OrbLastFragments = 20;
+		public const int HammerFossils = 15, HammerSouls = 5, HammerForkCost = 2, HammerForkEctoplasm = 10, HammerForkJade = 15, HammerLastCost = 3, HammerLastFragments = 20;
+		public const int GlazedHoney = 5, LifeChangingBones = 15, PalateSouls = 10, FruitForkBars = 10, FlavourExplosionCost = 1, FlavourExplosionFragments = 10;
 		public const float GreenTargetBonus = 0.50f;           // "jade summons deal 50% more damage to petrified enemies"
 		public const int ManamaxxingMana = 200;               // "reveals after the player reaches 200 max mana"
 		public const int ManamaxxingBonus = 20;               // "increase the mana restored by mana potions in 20"
@@ -915,6 +940,28 @@ namespace Cogpunk.Content.Research
 			AddArtifactRecords(9, 11);
 			// 0.78.0: the Irradiated Scales' artifact record; their chain is the user's to give ("i will give its artifact node chain on the future")
 			AddArtifactRecords(11, 12);
+			// 0.86.0, appended (an index is a sync bit): Pyromania, beside the sparks but none of their chain: it is there from the start (user: "add a new node to the mais research tab called
+			// "pyromania" that costs a knowledge point")
+			Add(new ResearchNode {
+				Name = Pyromania, Branch = ResearchBranch.Sparks, Column = 2, Row = 0, Cost = 1, IconItem = ItemID.MolotovCocktail,
+				Requires = new[] { TheBasics },
+			});
+			// 0.89.0, appended (an index is a sync bit): Very Cog, Very Punk, right over The Basics, once the four mechanical bosses are beaten; and the Orbullom's artifact record, whose lore was written in 0.80.0
+			// and whose record was never added
+			destroyerKey = KnowledgeTasks.Boss(NPCID.TheDestroyer);
+			twinsKey = KnowledgeTasks.Boss(NPCID.Retinazer);                 // the pair counts under this one (ResearchWorld.CanonicalBoss)
+			primeKey = KnowledgeTasks.Boss(NPCID.SkeletronPrime);
+			mindKey = KnowledgeTasks.Boss(ModContent.NPCType<Bosses.LethalLearningMechanism.LethalLearningMechanism>());
+			Add(new ResearchNode {
+				Name = VeryCogVeryPunk, Branch = ResearchBranch.Utility, Column = 0, Row = 2, Cost = VeryCogVeryPunkCost,
+				IconTexture = "Cogpunk/Content/Research/UI/VeryCogVeryPunk", Requires = new[] { TheBasics }, Reveal = static p => AllMechsDown(p),
+			});
+			AddArtifactRecords(12, 13);
+			AddEternalFruitChain();                           // 0.90.0, appended (an index is a sync bit)
+			AddAmberHammerChain();                            // 0.92.0, appended
+			AddArtifactRecords(13, 14);                       // 0.92.0: The Reassemblers' record; their chain is the user's to give ("i will give the artifact node chain on future updates")
+			AddOrbullomChain();                               // 0.94.0, appended
+			AddRhinoHelmetChain();                            // 0.96.0, appended
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -1313,6 +1360,239 @@ namespace Cogpunk.Content.Research
 			});
 		}
 
+		/// <summary>
+		/// The Eternal Fruit's chain (0.90.0, user, 2026-12-29): Yummers, Glazed, Life Changing, Palate Cleanser, the fork "Fruit of Life" (5a) or "Fruit of Death" (5b), Flavour Explosion. "costs any food
+		/// item", "costs 5 honey bottles and a moonglow plant", "costs a heart crystal a mana star and bones", "costs souls of light and dark", "costs clorophyte and light shard", "costs clorophyte and dark
+		/// shard", "should cost a knowledge point and solar tablet fragments".
+		/// </summary>
+		private static void AddEternalFruitChain() {
+			int fruit = ModContent.ItemType<Secrets.GrottoGarden.EternalFruit>();
+			string record = ArtifactNode(nameof(Secrets.GrottoGarden.EternalFruit));
+			const string icons = "Cogpunk/Content/Secrets/GrottoGarden/Nodes/";
+			Add(new ResearchNode {
+				Name = Yummers, Tab = ArtifactsTab, ArtifactItemType = fruit, Column = 0, Row = 1, IconTexture = icons + Yummers,
+				Requires = new[] { record }, Links = new[] { record },
+				Items = new[] { new ResearchItemCost(static item => ResearchCrafting.IsFood(item), 1, "AnyFood") },
+			});
+			Add(new ResearchNode {
+				Name = Glazed, Tab = ArtifactsTab, ArtifactItemType = fruit, Column = 0, Row = 2, IconTexture = icons + Glazed,
+				Requires = new[] { Yummers }, Links = new[] { Yummers },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ItemID.BottledHoney, GlazedHoney, "BottledHoney"),
+					new ResearchItemCost(static item => item.type == ItemID.Moonglow, 1, "Moonglow"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = LifeChanging, Tab = ArtifactsTab, ArtifactItemType = fruit, Column = 0, Row = 3, IconTexture = icons + LifeChanging,
+				Requires = new[] { Glazed }, Links = new[] { Glazed },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ItemID.LifeCrystal, 1, "LifeCrystal"),
+					new ResearchItemCost(static item => item.type == ItemID.ManaCrystal, 1, "ManaCrystal"),
+					new ResearchItemCost(static item => item.type == ItemID.Bone, LifeChangingBones, "Bones"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = PalateCleanser, Tab = ArtifactsTab, ArtifactItemType = fruit, Column = 0, Row = 4, IconTexture = icons + PalateCleanser,
+				Requires = new[] { LifeChanging }, Links = new[] { LifeChanging },
+				Items = new[] {
+					new ResearchItemCost(static item => item.type == ItemID.SoulofLight, PalateSouls, "SoulsOfLight"),
+					new ResearchItemCost(static item => item.type == ItemID.SoulofNight, PalateSouls, "SoulsOfNight"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = FruitOfLife, Tab = ArtifactsTab, ArtifactItemType = fruit, Column = -1, Row = 5, IconTexture = icons + FruitOfLife,
+				Requires = new[] { PalateCleanser }, Links = new[] { PalateCleanser },
+				Items = new[] { ChlorophyteCost(), new ResearchItemCost(static item => item.type == ItemID.LightShard, 1, "LightShard") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(FruitOfDeath),
+				ConditionText = static p => ForkText(p, FruitOfDeath),
+			});
+			Add(new ResearchNode {
+				Name = FruitOfDeath, Tab = ArtifactsTab, ArtifactItemType = fruit, Column = 1, Row = 5, IconTexture = icons + FruitOfDeath,
+				Requires = new[] { PalateCleanser }, Links = new[] { PalateCleanser },
+				Items = new[] { ChlorophyteCost(), new ResearchItemCost(static item => item.type == ItemID.DarkShard, 1, "DarkShard") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(FruitOfLife),
+				ConditionText = static p => ForkText(p, FruitOfLife),
+			});
+			Add(new ResearchNode {
+				Name = FlavourExplosion, Tab = ArtifactsTab, ArtifactItemType = fruit, Column = 0, Row = 6, Cost = FlavourExplosionCost, IconTexture = icons + FlavourExplosion,
+				Links = new[] { FruitOfLife, FruitOfDeath },
+				Items = new[] { new ResearchItemCost(static item => item.type == ItemID.LunarTabletFragment, FlavourExplosionFragments, "SolarTabletFragments") },
+				Condition = static p => {
+					ResearchPlayer research = p.GetModPlayer<ResearchPlayer>();
+					return research.Has(FruitOfLife) || research.Has(FruitOfDeath);
+				},
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(FruitOfLife).DisplayName.Value, Get(FruitOfDeath).DisplayName.Value),
+			});
+		}
+
+		/// <summary>The Orbullom's chain (0.95.0): up from its record, a fork, together again. Each step takes Fallen Stars and something of its stage. In the order it was added in: a node's index is a sync bit.</summary>
+		private static void AddOrbullomChain() {
+			int orb = ModContent.ItemType<Artifacts.Orbullom.Orbullom>();
+			string record = ArtifactNode(nameof(Artifacts.Orbullom.Orbullom));
+			const string icons = "Cogpunk/Content/Artifacts/Orbullom/Node_";
+			static ResearchItemCost Stars(int amount) => new(static item => item.type == ItemID.FallenStar, amount, "FallenStar");
+			static ResearchItemCost One(int type, string text) => new(item => item.type == type, 1, text);
+			static string SkillKey(Player _) => Artifacts.Orbullom.OrbullomSkill.BoundKey() is string key ? Language.GetTextValue("Mods.Cogpunk.Research.OrbSkillKey", key) : Language.GetTextValue("Mods.Cogpunk.Research.OrbSkillUnbound");
+			Add(new ResearchNode {
+				Name = ShootingStar, Tab = ArtifactsTab, ArtifactItemType = orb, Column = 0, Row = 1, IconTexture = icons + ShootingStar,
+				Requires = new[] { record }, Links = new[] { record },
+				Items = new[] { Stars(10), new ResearchItemCost(static item => item.type == ItemID.MeteoriteBar, OrbMeteorite, "MeteoriteBars") },
+			});
+			Add(new ResearchNode {
+				Name = WishingStar, Tab = ArtifactsTab, ArtifactItemType = orb, Column = 0, Row = 2, IconTexture = icons + WishingStar,
+				Requires = new[] { ShootingStar }, Links = new[] { ShootingStar },
+				Items = new[] { Stars(15), new ResearchItemCost(static item => item.type == ItemID.CrystalShard, OrbCrystals, "CrystalShards") },
+			});
+			Add(new ResearchNode {
+				Name = Alignment, Tab = ArtifactsTab, ArtifactItemType = orb, Column = 0, Row = 3, IconTexture = icons + Alignment,
+				Requires = new[] { WishingStar }, Links = new[] { WishingStar },
+				Items = new[] { Stars(20), new ResearchItemCost(static item => item.type == ItemID.SoulofSight, OrbSight, "SoulsOfSight") },
+			});
+			Add(new ResearchNode {
+				Name = Constellation, Tab = ArtifactsTab, ArtifactItemType = orb, Column = 0, Row = 4, IconTexture = icons + Constellation,
+				Requires = new[] { Alignment }, Links = new[] { Alignment },
+				Items = new[] {
+					Stars(20), One(ItemID.SoulofMight, "SoulsOfMight"), One(ItemID.SoulofSight, "SoulsOfSight"), One(ItemID.SoulofFright, "SoulsOfFright"),
+					One(ModContent.ItemType<Bosses.LethalLearningMechanism.Items.SoulOfInsight>(), "SoulsOfInsight"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = BlackHole, Tab = ArtifactsTab, ArtifactItemType = orb, Column = -1, Row = 5, Cost = OrbForkCost, IconTexture = icons + BlackHole,
+				Requires = new[] { Constellation }, Links = new[] { Constellation },
+				Items = new[] { Stars(25), new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, OrbForkEctoplasm, "Ectoplasm") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(SecondSun),
+				ConditionText = static p => ForkText(p, SecondSun),
+				StatusText = SkillKey,
+			});
+			Add(new ResearchNode {
+				Name = SecondSun, Tab = ArtifactsTab, ArtifactItemType = orb, Column = 1, Row = 5, Cost = OrbForkCost, IconTexture = icons + SecondSun,
+				Requires = new[] { Constellation }, Links = new[] { Constellation },
+				Items = new[] { Stars(25), new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, OrbForkEctoplasm, "Ectoplasm") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(BlackHole),
+				ConditionText = static p => ForkText(p, BlackHole),
+				StatusText = SkillKey,
+			});
+			Add(new ResearchNode {
+				Name = CosmicRevelation, Tab = ArtifactsTab, ArtifactItemType = orb, Column = 0, Row = 6, Cost = OrbLastCost, IconTexture = icons + CosmicRevelation, Links = new[] { BlackHole, SecondSun },
+				Items = new[] { Stars(40), new ResearchItemCost(static item => item.type == ItemID.FragmentNebula, OrbLastFragments, "NebulaFragments") },
+				Condition = static p => p.GetModPlayer<ResearchPlayer>().Has(BlackHole) || p.GetModPlayer<ResearchPlayer>().Has(SecondSun),
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(BlackHole).DisplayName.Value, Get(SecondSun).DisplayName.Value),
+				StatusText = SkillKey,
+			});
+		}
+
+		/// <summary>The Rhino Helmet's (0.96.0), up from its record: four steps, the fork (Beetle Husks), and a last one reached from either side. Every step takes scales of the nagas it was won among, and something of its
+		/// stage. In the order it was added in: a node's index is a sync bit.</summary>
+		private static void AddRhinoHelmetChain() {
+			int helm = ModContent.ItemType<Bosses.Bezorro.Items.RhinoHelmet>();
+			string record = ArtifactNode(nameof(Bosses.Bezorro.Items.RhinoHelmet));
+			const string icons = "Cogpunk/Content/Bosses/Bezorro/Items/Node_";
+			static ResearchItemCost Scales(int amount) => new(static item => item.type == ModContent.ItemType<Secrets.Nagas.NagaScale>(), amount, "NagaScales");
+			static string SkillKey(Player _) => Bosses.Bezorro.Items.RhinoSkillSystem.BoundKey() is string key ? Language.GetTextValue("Mods.Cogpunk.Research.RhinoKey", key) : Language.GetTextValue("Mods.Cogpunk.Research.RhinoUnbound");
+			Add(new ResearchNode {
+				Name = ThickSkinned, Tab = ArtifactsTab, ArtifactItemType = helm, Column = 0, Row = 1, IconTexture = icons + ThickSkinned,
+				Requires = new[] { record }, Links = new[] { record },
+				Items = new[] { Scales(10), new ResearchItemCost(static item => item.type == ItemID.SoulofMight, RhinoMight, "SoulsOfMight") },
+			});
+			Add(new ResearchNode {
+				Name = Rhinoplasty, Tab = ArtifactsTab, ArtifactItemType = helm, Column = 0, Row = 2, IconTexture = icons + Rhinoplasty,
+				Requires = new[] { ThickSkinned }, Links = new[] { ThickSkinned },
+				Items = new[] { Scales(10), new ResearchItemCost(static item => item.type == ItemID.ChlorophyteBar, RhinoChlorophyte, "ChlorophyteBars") },
+			});
+			Add(new ResearchNode {
+				Name = HeadFirst, Tab = ArtifactsTab, ArtifactItemType = helm, Column = 0, Row = 3, IconTexture = icons + HeadFirst,
+				Requires = new[] { Rhinoplasty }, Links = new[] { Rhinoplasty },
+				Items = new[] { Scales(15), new ResearchItemCost(static item => item.type == ItemID.TurtleShell, RhinoShells, "TurtleShell") },
+			});
+			Add(new ResearchNode {
+				Name = Beetlemania, Tab = ArtifactsTab, ArtifactItemType = helm, Column = 0, Row = 4, IconTexture = icons + Beetlemania,
+				Requires = new[] { HeadFirst }, Links = new[] { HeadFirst },
+				Items = new[] { Scales(15), new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, RhinoEctoplasm, "Ectoplasm") },
+			});
+			Add(new ResearchNode {
+				Name = Kabuto, Tab = ArtifactsTab, ArtifactItemType = helm, Column = -1, Row = 5, Cost = RhinoForkCost, IconTexture = icons + Kabuto,
+				Requires = new[] { Beetlemania }, Links = new[] { Beetlemania },
+				Items = new[] { Scales(20), new ResearchItemCost(static item => item.type == ItemID.BeetleHusk, RhinoHusks, "BeetleHusks") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(Juggernaut),
+				ConditionText = static p => ForkText(p, Juggernaut),
+				StatusText = SkillKey,
+			});
+			Add(new ResearchNode {
+				Name = Juggernaut, Tab = ArtifactsTab, ArtifactItemType = helm, Column = 1, Row = 5, Cost = RhinoForkCost, IconTexture = icons + Juggernaut,
+				Requires = new[] { Beetlemania }, Links = new[] { Beetlemania },
+				Items = new[] { Scales(20), new ResearchItemCost(static item => item.type == ItemID.BeetleHusk, RhinoHusks, "BeetleHusks") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(Kabuto),
+				ConditionText = static p => ForkText(p, Kabuto),
+				StatusText = SkillKey,
+			});
+			Add(new ResearchNode {
+				Name = Stampede, Tab = ArtifactsTab, ArtifactItemType = helm, Column = 0, Row = 6, Cost = RhinoLastCost, IconTexture = icons + Stampede, Links = new[] { Kabuto, Juggernaut },
+				Items = new[] { Scales(30), new ResearchItemCost(static item => item.type == ItemID.FragmentSolar, RhinoLastFragments, "SolarFragments") },
+				Condition = static p => p.GetModPlayer<ResearchPlayer>().Has(Kabuto) || p.GetModPlayer<ResearchPlayer>().Has(Juggernaut),
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(Kabuto).DisplayName.Value, Get(Juggernaut).DisplayName.Value),
+			});
+		}
+
+		/// <summary>The Amber Hammer's (0.92.0; the user's own since 0.93.0), up from its record: four steps, the fork (Ectoplasm, as the glaives' and the coin's), and a last one reached from either side. Every step
+		/// asks for amber.</summary>
+		private static void AddAmberHammerChain() {
+			int hammer = ModContent.ItemType<Secrets.WellPreserved.AmberHammer>();
+			string record = ArtifactNode(nameof(Secrets.WellPreserved.AmberHammer));
+			const string icons = "Cogpunk/Content/Secrets/WellPreserved/Node_";
+			static ResearchItemCost AmberCost(int amount) => new(static item => item.type == ItemID.Amber, amount, "Amber");
+			static bool Forked(Player p) => p.GetModPlayer<ResearchPlayer>().Has(Jadefied) || p.GetModPlayer<ResearchPlayer>().Has(AmberReliquary);
+			Add(new ResearchNode {
+				Name = QuickSet, Tab = ArtifactsTab, ArtifactItemType = hammer, Column = 0, Row = 1, IconTexture = icons + QuickSet,
+				Requires = new[] { record }, Links = new[] { record },
+				Items = new[] { AmberCost(10), new ResearchItemCost(static item => item.type == ItemID.FossilOre, HammerFossils, "SturdyFossils") },
+			});
+			Add(new ResearchNode {
+				Name = CaughtInAmber, Tab = ArtifactsTab, ArtifactItemType = hammer, Column = 0, Row = 2, IconTexture = icons + CaughtInAmber,
+				Requires = new[] { QuickSet }, Links = new[] { QuickSet },
+				Items = new[] { AmberCost(15), new ResearchItemCost(static item => item.type == ItemID.AncientBattleArmorMaterial, 1, "ForbiddenFragment") },
+			});
+			Add(new ResearchNode {
+				Name = FullCircle, Tab = ArtifactsTab, ArtifactItemType = hammer, Column = 0, Row = 3, IconTexture = icons + FullCircle,
+				Requires = new[] { CaughtInAmber }, Links = new[] { CaughtInAmber },
+				Items = new[] { AmberCost(20), new ResearchItemCost(static item => item.type == ItemID.SoulofMight, HammerSouls, "SoulsOfMight") },
+			});
+			Add(new ResearchNode {
+				Name = ExtinctionEvent, Tab = ArtifactsTab, ArtifactItemType = hammer, Column = 0, Row = 4, IconTexture = icons + ExtinctionEvent,
+				Requires = new[] { FullCircle }, Links = new[] { FullCircle },
+				Items = new[] {
+					AmberCost(20),
+					new ResearchItemCost(static item => item.type == ItemID.SoulofMight, 1, "SoulsOfMight"),
+					new ResearchItemCost(static item => item.type == ItemID.SoulofSight, 1, "SoulsOfSight"),
+					new ResearchItemCost(static item => item.type == ItemID.SoulofFright, 1, "SoulsOfFright"),
+					new ResearchItemCost(static item => item.type == ModContent.ItemType<Bosses.LethalLearningMechanism.Items.SoulOfInsight>(), 1, "SoulsOfInsight"),
+				},
+			});
+			Add(new ResearchNode {
+				Name = Jadefied, Tab = ArtifactsTab, ArtifactItemType = hammer, Column = -1, Row = 5, Cost = HammerForkCost, IconTexture = icons + Jadefied,
+				Requires = new[] { ExtinctionEvent }, Links = new[] { ExtinctionEvent },
+				Items = new[] { AmberCost(25), new ResearchItemCost(static item => item.type == ModContent.ItemType<Gems.Items.Jade>(), HammerForkJade, "Jade"), new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, HammerForkEctoplasm, "Ectoplasm") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(AmberReliquary),
+				ConditionText = static p => ForkText(p, AmberReliquary),
+			});
+			Add(new ResearchNode {
+				Name = AmberReliquary, Tab = ArtifactsTab, ArtifactItemType = hammer, Column = 1, Row = 5, Cost = HammerForkCost, IconTexture = icons + AmberReliquary,
+				Requires = new[] { ExtinctionEvent }, Links = new[] { ExtinctionEvent },
+				Items = new[] { AmberCost(25), new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, HammerForkEctoplasm, "Ectoplasm") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(Jadefied),
+				ConditionText = static p => ForkText(p, Jadefied),
+			});
+			Add(new ResearchNode {
+				Name = Preserved, Tab = ArtifactsTab, ArtifactItemType = hammer, Column = 0, Row = 6, Cost = HammerLastCost, IconTexture = icons + Preserved, Links = new[] { Jadefied, AmberReliquary },
+				Items = new[] { AmberCost(40), new ResearchItemCost(static item => item.type == ItemID.FragmentSolar, HammerLastFragments, "SolarFragments") },
+				Condition = static p => Forked(p),
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(Jadefied).DisplayName.Value, Get(AmberReliquary).DisplayName.Value),
+				StatusText = static _ => Secrets.WellPreserved.AmberShellSystem.BoundKey() is string key ? Language.GetTextValue("Mods.Cogpunk.Research.PreservedKey", key)
+					: Language.GetTextValue("Mods.Cogpunk.Research.PreservedUnbound"),
+			});
+		}
+
+		private static ResearchItemCost ChlorophyteCost() => new(static item => item.type == ItemID.ChlorophyteBar, FruitForkBars, "ChlorophyteBars");
+
 		private static ResearchItemCost WireCost(int amount) => new(static item => item.type == ItemID.Wire, amount, "Wire");
 
 		/// <summary>The fork's line: a warning that researching this seals the other path, or, once the other was taken, that this one
@@ -1416,7 +1696,11 @@ namespace Cogpunk.Content.Research
 		private static bool ReadManual(Player p, string manual) => p.GetModPlayer<Manuals.ManualPlayer>().Knows(manual);
 
 		// The vanilla bosses' task keys, built once
-		private static string eyeKey, slimeKey, skeletronKey, queenBeeKey;
+		private static string eyeKey, slimeKey, skeletronKey, queenBeeKey, destroyerKey, twinsKey, primeKey, mindKey;
+
+		/// <summary>All four mechanical bosses are down for this player, each in this world or in one they were in when it fell.</summary>
+		public static bool AllMechsDown(Player p) => BossDown(p, NPC.downedMechBoss1, destroyerKey) && BossDown(p, NPC.downedMechBoss2, twinsKey) && BossDown(p, NPC.downedMechBoss3, primeKey)
+			&& BossDown(p, Bosses.LethalLearningMechanism.MindSystem.Downed, mindKey);
 
 		/// <summary>A vanilla boss down for this player: the world has it (<paramref name="downed"/>), or the character was
 		/// paid for its first kill somewhere (<see cref="KnowledgeTasks.Boss"/>).</summary>

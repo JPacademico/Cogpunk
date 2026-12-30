@@ -1,7 +1,7 @@
 """D5 proofs for 0.38.0 (2026-12-14). Offline simulations with the real sheets and the C# constants (parsed from the sources).
 Run from the repo root:
 
-    python -P tools/sim/update_0_38_0_sim.py [--only feud,whips,spear,cape,png]
+    python -P tools/sim/update_0_38_0_sim.py [--only feud,spear,cape,png]
 
 Writes to docs/media/:
     2026-12-14_npc-armored-beetle.gif   the Fundamental Ruins' hall (its own brick): 1. a player's bullets at an Armored Beetle,
@@ -9,9 +9,6 @@ Writes to docs/media/:
         damage); 2. the feud: no player within 50 tiles, a Naga Raider and the beetle go for each other (the Raider runs in at
         2.9 px a tick, coils 24 ticks and leaps; the beetle braces 40 ticks and charges at 7.5), each touch striking the other
         (vanilla's NPC-on-NPC hit: a 30-tick cooldown); 3. a player walks in within 50 tiles and both turn on the player.
-    2026-12-14_weapon-desert-whips.gif   the Stingwhip at three enemies (the farthest struck by the tip: x1.5 and a jade crack;
-        all poisoned), then the Cacti Whip (the first three enemies of a lash each shed three spikes on through them, 30% of
-        the lash's damage, falling after 10 ticks). Vanilla's whip points (tar_weapons_sim.whip_points, line for line).
     2026-12-14_weapon-stingspear.gif   the Tetanus's moveset with the Stingspear: quick thrusts out and back (a tip hit x1.5),
         a full right-click charge and the lunge; green numbers: poisoned.
     2026-12-14_armor-tyrant-cape-drips.gif   the Tyrant Cape on a stand-in body, standing then walking (vanilla's 3 ticks a walk
@@ -35,7 +32,6 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import update_0_37_0_sim as n37  # noqa: E402  (the ruins' hall, the Nagas' sheets, the mannequin)
-from tar_weapons_sim import whip_points  # noqa: E402
 import armor_preview as ap  # noqa: E402
 
 OUT = "docs/media/"
@@ -297,128 +293,9 @@ def scene_feud():
     gif.save(OUT + "2026-12-14_npc-armored-beetle.gif")
 
 
-# ---------------------------------------------------------------------------------------------------------------------
-# the whips
-# ---------------------------------------------------------------------------------------------------------------------
-JOINT = (7, 8)
-FRAMES = {"handle": (0, 24), "tip": (72, 22)}
+# (the whips: tools/sim/update_0_97_0_sim.py, where they have their new motion)
 
 
-def draw_lash(img, sheet, pts, cord):
-    d = ImageDraw.Draw(img)
-    for a, b in zip(pts, pts[1:]):
-        d.line([a, b], fill=cord + (255,), width=2)
-    for i in range(len(pts) - 1):
-        if i == 0:
-            y0, h = FRAMES["handle"]
-        elif i == len(pts) - 2:
-            y0, h = FRAMES["tip"]
-        elif i % 2 == 1:
-            continue
-        else:
-            y0, h = 24 + (i // 2 % 3) * 16, 16
-        seg = sheet.crop((0, y0, 14, y0 + h)).transpose(Image.FLIP_LEFT_RIGHT)
-        a, b = pts[i], pts[i + 1]
-        ang = math.atan2(b[1] - a[1], b[0] - a[0]) - math.pi / 2
-        pad = Image.new("RGBA", (64, 64))
-        pad.alpha_composite(seg, (32 - JOINT[0], 32 - JOINT[1]))
-        r = pad.rotate(-math.degrees(ang), resample=Image.NEAREST)
-        img.alpha_composite(r, (int(a[0] - 32), int(a[1] - 32)))
-
-
-def touches(pt, box, half=9):
-    return box[0] - half < pt[0] < box[2] + half and box[1] - half < pt[1] < box[3] + half
-
-
-def scene_whips():
-    gif = Gif(scale=2)
-    W, H, G = 420, 220, 190
-    bg = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-    d = ImageDraw.Draw(bg)
-    for y in range(H):
-        t = y / H
-        d.line([0, y, W, y], fill=(int(214 - 60 * t), int(180 - 60 * t), int(130 - 50 * t), 255))     # a desert dusk
-    d.rectangle([0, G, W, H], fill=(196, 164, 104, 255))
-    d.rectangle([0, G, W, G + 2], fill=(222, 196, 132, 255))
-    man = n37.mannequin()
-    arm = (52, G - 28)
-    foe = load("Content/Junkyard/NPCs/RustCollector.png").crop((0, 0, 40, 40)).transpose(Image.FLIP_LEFT_RIGHT)
-    spike_sheet = load(D + "Weapons/CaktiSpike.png")
-    spikes_img = [spike_sheet.crop((0, k * 20, 18, k * 20 + 18)) for k in range(16)]
-    tick = 0
-    for name, sheet_path, cord, kind in (("Stingwhip", D + "Weapons/StingwhipProjectile.png", (90, 58, 23), "sting"),
-                                         ("Cacti Whip", D + "Weapons/CactiWhipProjectile.png", (46, 84, 30), "cacti")):
-        sheet = load(sheet_path)
-        targets = [(x - 18, G - 40, x + 18, G) for x in ((140, 230, 338) if kind == "sting" else (125, 165, 205))]
-        poisoned = {}
-        numbers, spikes = [], []
-        for lash in range(3):
-            hit = set()
-            lash_damage = float(TAR["Damage"])
-            spiked = 0
-            for t in range(36):
-                pts = None
-                if t < 30:
-                    for sub in range(2):
-                        pts = whip_points(t * 2 + sub + 1, 60, (TAR["ShootSpeed"], 0), arm, 1, int(STING["Segments"]), STING["RangeMultiplier"], 30)
-                        for i, box in enumerate(targets):
-                            if i in hit or not any(touches(p, box) for p in pts):
-                                continue
-                            hit.add(i)
-                            cx = (box[0] + box[2]) / 2
-                            if kind == "sting":
-                                tip = any(touches(p, box) for p in pts[-int(STING["TipPoints"]):])
-                                dmg = int(lash_damage * (1 + STING["TipBonusPercent"] / 100 if tip else 1))
-                                numbers.append((cx, box[1] - 20, ("%d TIP" % dmg) if tip else str(dmg), (140, 238, 128) if tip else (223, 185, 78), tick))
-                                poisoned[i] = tick + int(STING["PoisonTicks"])
-                            else:
-                                numbers.append((cx, box[1] - 20, str(int(lash_damage)), (223, 185, 78), tick))
-                                if spiked < CACTI["SpikeHits"]:
-                                    spiked += 1
-                                    sd = max(1, round(lash_damage * CACTI["SpikeDamagePercent"] / 100))
-                                    away = math.atan2((box[1] + box[3]) / 2 - arm[1], cx - arm[0])
-                                    for k in range(int(CACTI["SpikeCount"])):
-                                        a = away + (-CACTI["SpikeSpread"] + 2 * CACTI["SpikeSpread"] * k / (CACTI["SpikeCount"] - 1))
-                                        spikes.append({"x": cx, "y": (box[1] + box[3]) / 2, "vx": math.cos(a) * CACTI["SpikeSpeed"],
-                                                       "vy": math.sin(a) * CACTI["SpikeSpeed"], "age": 0, "from": i, "dmg": sd, "hit": False})
-                            lash_damage *= STING["MultihitFactor"]
-                for s in spikes:
-                    s["age"] += 1
-                    if s["age"] > 10:
-                        s["vy"] = min(s["vy"] + 0.2, 12.0)
-                    s["x"] += s["vx"]
-                    s["y"] += s["vy"]
-                    for i, box in enumerate(targets):
-                        if not s["hit"] and i != s["from"] and box[0] < s["x"] < box[2] and box[1] < s["y"] < box[3]:
-                            s["hit"] = True
-                            numbers.append(((box[0] + box[2]) / 2 + 8, box[1] - 34, str(s["dmg"]), (164, 206, 96), tick))
-                spikes = [s for s in spikes if not s["hit"] and s["y"] < G and s["age"] < 50]
-                if tick % TPF == 0:
-                    img = bg.copy()
-                    n37.blit(img, man, arm[0] - 24, G - man.height + 2)
-                    for i, box in enumerate(targets):
-                        f = foe if poisoned.get(i, -1) < tick else n37.tint_rgb(foe, 0.7, 1.15, 0.7)   # poisoned: tinted green
-                        img.alpha_composite(f, (int((box[0] + box[2]) / 2) - 20, G - 40))
-                    if pts:
-                        draw_lash(img, sheet, pts, cord)
-                    for s in spikes:
-                        k = int(round(math.atan2(s["vy"], s["vx"]) / (2 * math.pi) * 16)) % 16
-                        img.alpha_composite(spikes_img[k], (int(s["x"]) - 9, int(s["y"]) - 9))
-                    floating(gif, img, numbers, tick)
-                    if kind == "sting":
-                        gif.text(img, (8, 6), "Stingwhip: 35 damage, +7 tag, poison", big=True)
-                        gif.text(img, (8, 28), "the farthest enemy, struck by the tip: x1.5 (green); poisoned: tinted")
-                    else:
-                        gif.text(img, (8, 6), "Cacti Whip: 35 damage, +7 tag", big=True)
-                        gif.text(img, (8, 28), "the first 3 enemies a lash strikes each shed 3 spikes (30%)")
-                    gif.push(img)
-                tick += 1
-    gif.save(OUT + "2026-12-14_weapon-desert-whips.gif")
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# the Stingspear (the Tetanus's moveset, trashtr0m_loot_sim.scene_tetanus's timeline)
-# ---------------------------------------------------------------------------------------------------------------------
 def scene_spear():
     import trashtr0m_loot_sim as tl
     K = dict(SPEAR)
@@ -635,15 +512,13 @@ def items_png():
 
 def main():
     ap_ = argparse.ArgumentParser()
-    ap_.add_argument("--only", default="feud,whips,spear,cape,png")
+    ap_.add_argument("--only", default="feud,spear,cape,png")
     a = ap_.parse_args()
     jobs = set(a.only.split(","))
     if "png" in jobs:
         items_png()
     if "cape" in jobs:
         scene_cape()
-    if "whips" in jobs:
-        scene_whips()
     if "spear" in jobs:
         scene_spear()
     if "feud" in jobs:

@@ -7,7 +7,6 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using Terraria.ModLoader.Default;
 
 namespace Cogpunk.Core.Hooks
 {
@@ -80,11 +79,11 @@ namespace Cogpunk.Core.Hooks
 				Lift(self.inventory, ref held);
 				Lift(self.armor, ref held);
 				Lift(self.miscEquips, ref held);
-				EquipmentLoadout[] loadouts = self.Loadouts;
-				for (int k = 0; loadouts != null && k < loadouts.Length; k++) {
-					Lift(loadouts[k].Armor, ref held);
+				int n = StowedItems.Of(self, stowed);                   // the other loadouts and every modded slot: vanilla's drop empties those too
+				for (int k = 0; k < n; k++) {
+					Lift(stowed[k], ref held);
+					stowed[k] = null;
 				}
-				LiftModSlots(self, ref held);
 				if (Main.mouseItem != null && Kept(Main.mouseItem)) {
 					(held ??= new List<Item>()).Add(Main.mouseItem);
 					Main.mouseItem = new Item();
@@ -106,33 +105,13 @@ namespace Cogpunk.Core.Hooks
 			}
 		}
 
+		private static readonly Item[][] stowed = new Item[StowedItems.Most][];
+
 		private static void Lift(Item[] slots, ref List<Item> held) {
 			for (int i = 0; slots != null && i < slots.Length; i++) {
 				if (Kept(slots[i])) {
 					(held ??= new List<Item>()).Add(slots[i]);
 					slots[i] = new Item();
-				}
-			}
-		}
-
-		/// <summary>Modded accessory slots (Cogpunk's own among them): vanilla's death drop empties them too
-		/// (<c>AccessorySlotLoader.ModSlotPlayer(player).DropItems</c>). Read only in the player's own context, as
-		/// <c>ArtifactGlobalItem.CanEquipAccessory</c> does.</summary>
-		private static void LiftModSlots(Player self, ref List<Item> held) {
-			if (Main.CurrentPlayer != self) {
-				return;
-			}
-			ModAccessorySlotPlayer slots = self.GetModPlayer<ModAccessorySlotPlayer>();
-			AccessorySlotLoader loader = LoaderManager.Get<AccessorySlotLoader>();
-			for (int k = 0; k < slots.SlotCount; k++) {
-				ModAccessorySlot slot = loader.Get(k, self);
-				if (Kept(slot.FunctionalItem)) {
-					(held ??= new List<Item>()).Add(slot.FunctionalItem);
-					slot.FunctionalItem = new Item();
-				}
-				if (Kept(slot.VanityItem)) {
-					(held ??= new List<Item>()).Add(slot.VanityItem);
-					slot.VanityItem = new Item();
 				}
 			}
 		}

@@ -61,7 +61,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		// wrapped handle and its strap loop to 26 (the hand at 12, the ring pommel behind it), the paddle and its obsidian
 		// teeth from 26 to the tip at 91, 15 px either side (Macuahuitl.png, 68 x 68)
 		public const float GripFromCorner = 12f, BladeFrom = 26f, BladeTo = 91f, BladeRadius = 15f, HandleRadius = 5f;
-		private static readonly SlamShape Shape = new(GripFromCorner, BladeFrom, BladeTo, BladeRadius, GripFromCorner, 0f, HandleRadius, DustID.Obsidian);
+		private static readonly SlamShape Shape = new(GripFromCorner, BladeFrom, BladeTo, BladeRadius, GripFromCorner, 0f, HandleRadius, DustID.Obsidian, SlamLook.Ember);
 
 		/// <summary>The slam's shape (<see cref="SlamSwing"/>).</summary>
 		public SlamShape Slam => Shape;

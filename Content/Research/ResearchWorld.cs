@@ -349,6 +349,9 @@ namespace Cogpunk.Content.Research
 			if (npc.realLife >= 0 && npc.realLife != npc.whoAmI) {
 				return 0;                                            // a part sharing its head's life
 			}
+			if (npc.ModNPC is Bosses.LethalLearningMechanism.LethalLearningMechanismCopy) {
+				return 0;                                            // his duplicate: it is he who counts (0.88.0)
+			}
 			bool mini = t < CogpunkSets.Miniboss.Length && CogpunkSets.Miniboss[t];
 			return npc.boss || mini ? t : 0;
 		}

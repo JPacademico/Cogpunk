@@ -1,0 +1,103 @@
+// 0.91.0 (--only anchors): what the artifact weapons really do at each step of their research, beside vanilla's weapons of the stage of the game that step belongs to (SKILL.md D3, rule 11; docs/balance/artifacts.csv). The mouse held
+// down for 15 s at one boss without armor, by the stand-in's own hands: vanilla's code swings, shoots and casts, minions fight by themselves. Bare numbers: no armor, no buffs, no reforge. It says numbers, not right or wrong.
+// COGTEST_PART=melee,ranged,magic,summon runs some of them.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Cogpunk.Content.Artifacts;
+using Cogpunk.Content.Bosses.Jadey.Weapons;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.Research;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace CogTest
+{
+	/// <summary>Room for as many minions as the measurement wants.</summary>
+	public sealed class MoreSlots : ModPlayer
+	{
+		public static int More;
+		public override void PostUpdateEquips() => Player.maxMinions += More;
+	}
+
+	public static class AnchorsTest
+	{
+		static Player P => Main.player[0];
+		static ResearchPlayer Mind => P.GetModPlayer<ResearchPlayer>();
+		static void Know(params string[] nodes) { Mind.Initialize(); Mind.LoadData(new TagCompound { ["Unlocked"] = nodes.ToList() }); }
+		static int Mine(string name) => ModLoader.GetMod("Cogpunk").Find<ModItem>(name).Type;
+		static string F(float v) => v.ToString("0.0", CultureInfo.InvariantCulture);
+		static float dps;
+		static readonly Dictionary<int, Item> kept = new();                                                    // the world has one of each artifact: a second copy is taken away
+
+		static IEnumerator Fight(int type, float far, int slots, Action<int> each = null) {
+			const int T = 900; Driver.ClearAll(); Recorder.Place(100); MoreSlots.More = Math.Max(0, slots - 1);
+			if (!kept.TryGetValue(type, out Item mine)) kept[type] = mine = new Item(type); P.inventory[0] = mine; P.selectedItem = 0; P.itemAnimation = P.itemTime = P.reuseDelay = 0; P.inventory[54] = new Item(ItemID.WoodenArrow) { stack = 9999 }; P.inventory[55] = new Item(ItemID.MusketBall) { stack = 9999 }; P.inventory[56] = new Item(ItemID.StyngerBolt) { stack = 9999 };
+			NPC n = RunesTest.Foe(Recorder.At(100) + new Vector2(far, 0f)); n.boss = true; n.life = n.lifeMax / 2; int calls = slots > 0 ? 60 + 45 * slots + 120 : 30; long start = 0; Item held = P.inventory[0];
+			for (int k = -calls; k < T; k++) {
+				if (k == 0) start = n.life;
+				OwnHands.On = true; OwnHands.Use = slots == 0 || k < -120; OwnHands.Aim = slots > 0 ? P.Center + new Vector2(60f, -40f) : n.Center; P.statMana = P.statManaMax2 = 400; SteamPlayer s = P.GetModPlayer<SteamPlayer>(); s.Steam = s.SteamMax = 500; P.direction = 1; n.velocity = Vector2.Zero; P.Bottom = Recorder.At(100); P.velocity = Vector2.Zero; P.fallStart = (int)(P.position.Y / 16f);
+				if (slots == 0 && !held.noMelee && held.shoot == 0) P.itemLocation = P.Center + new Vector2(4f, 8f);                   // a server never puts a vanilla sword in the hand
+				each?.Invoke(k); ParryTest.AsOwner(() => P.GetModPlayer<FellOmenPlayer>().PostUpdate()); yield return null;                      // what the owner's own client does between the ticks
+			}
+			dps = (start - n.life) / (T / 60f); OwnHands.Use = false; if (P.inventory[0].type != type) dps = -1f; MoreSlots.More = 0; Driver.ClearAll(); for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } for (int k = 0; k < 30; k++) yield return null; OwnHands.On = false;
+		}
+
+		/// <summary>For a check elsewhere: what an artifact does a second with these nodes (four slots' worth of it, if it summons), left in <see cref="Last"/>.</summary>
+		public static IEnumerator One(string item, float far, int slots, params string[] nodes) { Know(nodes); IEnumerator f = Fight(Mine(item), far, slots); while (f.MoveNext()) yield return null; Know(); P.inventory[0] = new Item(); }
+		public static float Last => dps;
+
+		static IEnumerator Table(Action<string> say, string what, (string tier, string name, int type, float far, int slots)[] theirs) {
+			say($"-- {what}: vanilla's by stage, damage a second{(theirs[0].slots > 0 ? " a slot (four of them out)" : "")}"); string line = "";
+			foreach (var w in theirs) { IEnumerator f = Fight(w.type, w.far, w.slots); while (f.MoveNext()) yield return null; line += $"{w.tier} {w.name} {F(w.slots > 0 ? dps / w.slots : dps)}; "; }
+			say("   " + line.TrimEnd(' ', ';'));
+		}
+
+		static IEnumerator Steps(Action<string> say, string item, float far, int slots, (string what, string[] nodes)[] steps, Action<int> each = null, string also = "") {
+			string line = ""; foreach (var s in steps) { Know(s.nodes); IEnumerator f = Fight(Mine(item), far, slots, each); while (f.MoveNext()) yield return null; line += $"{s.what} {F(slots > 0 ? dps / slots : dps)}; "; }
+			Know(); say($"   {item}{also}: {line.TrimEnd(' ', ';')}");
+		}
+
+		static (string, string[])[] Grown(string[] names, string[] nodes) => names.Select((n, k) => (n, nodes.Take(k).ToArray())).ToArray();
+
+		static IEnumerator Melee(Action<string> say) {
+			IEnumerator t = Table(say, "melee", new[] { ("T4", "Night's Edge", (int)ItemID.NightsEdge, 50f, 0), ("T5", "Breaker Blade", ItemID.BreakerBlade, 50f, 0), ("T6", "Excalibur", ItemID.Excalibur, 50f, 0), ("T7", "Terra Blade", ItemID.TerraBlade, 50f, 0), ("T8", "Influx Waver", ItemID.InfluxWaver, 50f, 0), ("T9", "Daybreak", ItemID.DayBreak, 160f, 0), ("T9", "Solar Eruption", ItemID.SolarEruption, 120f, 0), ("T10", "Meowmere", ItemID.Meowmere, 50f, 0) }); while (t.MoveNext()) yield return null;
+			string[] demon = { ResearchNodes.ThrowProficiency, ResearchNodes.JadeTreatment, ResearchNodes.Lapidate, ResearchNodes.FellEnergy, ResearchNodes.FellLink, ResearchNodes.JadeDemonGlaive, ResearchNodes.CurseOfTheFellOmen }, fell = demon.Select(n => n == ResearchNodes.JadeDemonGlaive ? ResearchNodes.FellflameGlaive : n).ToArray(), names = { "bare", "Ninja set", "Life Crystal", "Bones", "Souls of Night", "Soul of Might", "Ectoplasm", "Solar Fragments" };
+			t = Steps(say, "JadeCursedGlaives", 50f, 0, Grown(names, demon), null, " (the demon's)"); while (t.MoveNext()) yield return null; int infusion = ModContent.BuffType<JadeGlaiveInfusion>();
+			t = Steps(say, "JadeCursedGlaives", 50f, 0, Grown(names, demon).Skip(4).ToArray(), k => P.AddBuff(infusion, 60), " (the demon's), infused all the time"); while (t.MoveNext()) yield return null;
+			t = Steps(say, "JadeCursedGlaives", 50f, 0, Grown(names, fell).Skip(6).ToArray(), k => P.AddBuff(infusion, 60), " (the fellflame's), infused all the time"); while (t.MoveNext()) yield return null;
+			// a hammer that is held to its full charge and let go, and one that only taps (its chain, step by step, by either fork: --only batch93, COGTEST_PART=amber)
+			t = Steps(say, "AmberHammer", 50f, 0, new[] { ("bare", new string[0]) }, k => OwnHands.Use = (k + 9999) % 104 < 100, ", held to the full"); while (t.MoveNext()) yield return null;
+			t = Steps(say, "AmberHammer", 50f, 0, new[] { ("bare", new string[0]) }, k => OwnHands.Use = (k + 9999) % 62 < 4, ", tapped"); while (t.MoveNext()) yield return null;
+		}
+
+		static IEnumerator Ranged(Action<string> say) {
+			IEnumerator t = Table(say, "ranged, with Musket Balls", new[] { ("T4", "Phoenix Blaster", (int)ItemID.PhoenixBlaster, 100f, 0), ("T5", "Clockwork Assault Rifle", ItemID.ClockworkAssaultRifle, 100f, 0), ("T6", "Megashark", ItemID.Megashark, 100f, 0), ("T7", "Venus Magnum", ItemID.VenusMagnum, 100f, 0), ("T7", "Tactical Shotgun", ItemID.TacticalShotgun, 100f, 0), ("T8", "Stynger", ItemID.Stynger, 100f, 0), ("T8", "Chain Gun", ItemID.ChainGun, 100f, 0), ("T9", "Vortex Beater", ItemID.VortexBeater, 100f, 0), ("T10", "S.D.M.G.", ItemID.SDMG, 100f, 0) }); while (t.MoveNext()) yield return null;
+			t = Steps(say, "TheShitgun", 100f, 0, new[] { ("bare", new string[0]) }); while (t.MoveNext()) yield return null;
+		}
+
+		static IEnumerator Magic(Action<string> say) {
+			IEnumerator t = Table(say, "magic", new[] { ("T4", "Demon Scythe", (int)ItemID.DemonScythe, 160f, 0), ("T5", "Laser Rifle", ItemID.LaserRifle, 160f, 0), ("T6", "Unholy Trident", ItemID.UnholyTrident, 160f, 0), ("T7", "Leaf Blower", ItemID.LeafBlower, 160f, 0), ("T8", "Staff of Earth", ItemID.StaffofEarth, 160f, 0), ("T8", "Razorblade Typhoon", ItemID.RazorbladeTyphoon, 160f, 0), ("T9", "Nebula Blaze", ItemID.NebulaBlaze, 160f, 0), ("T9", "Nebula Arcanum", ItemID.NebulaArcanum, 160f, 0), ("T10", "Lunar Flare", ItemID.LunarFlareBook, 160f, 0) }); while (t.MoveNext()) yield return null;
+			t = Steps(say, "ElderWand", 160f, 0, new[] { ("bare", new string[0]) }); while (t.MoveNext()) yield return null;
+		}
+
+		static IEnumerator Summon(Action<string> say) {
+			IEnumerator t = Table(say, "summon", new[] { ("T4", "Imp Staff", (int)ItemID.ImpStaff, 160f, 4), ("T5", "Spider Staff", ItemID.SpiderStaff, 160f, 4), ("T6", "Optic Staff", ItemID.OpticStaff, 160f, 4), ("T7", "Pygmy Staff", ItemID.PygmyStaff, 160f, 4), ("T8", "Tempest Staff", ItemID.TempestStaff, 160f, 4), ("T8", "Xeno Staff", ItemID.XenoStaff, 160f, 4), ("T9", "Stardust Cell Staff", ItemID.StardustCellStaff, 160f, 4), ("T9", "Stardust Dragon Staff", ItemID.StardustDragonStaff, 160f, 4), ("T10", "Terraprisma", ItemID.EmpressBlade, 160f, 4) }); while (t.MoveNext()) yield return null;
+			string[] loong = { ResearchNodes.Jademancy1, ResearchNodes.GreenTarget, ResearchNodes.Jademancy2, ResearchNodes.HealingProperties, ResearchNodes.JadeLoong, ResearchNodes.JadeNova, ResearchNodes.JadeMenagerie }, behemoth = loong.Select(n => n == ResearchNodes.JadeLoong ? ResearchNodes.JadeBehemoth : n).ToArray();
+			t = Steps(say, "JadeCoin", 160f, 4, new[] { ("bare", loong.Take(0).ToArray()), ("1 beetle", loong.Take(1).ToArray()), ("3 golem's arm", loong.Take(3).ToArray()), ("5 loong", loong.Take(5).ToArray()), ("5 behemoth", behemoth.Take(5).ToArray()), ("6 (loong)", loong.Take(6).ToArray()), ("7 menagerie (loong)", loong.ToArray()), ("7 menagerie (behemoth)", behemoth.ToArray()) }); while (t.MoveNext()) yield return null;
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Main.hardMode = true; Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); for (int k = 0; k < 20; k++) yield return null; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("melee", Melee), ("ranged", Ranged), ("magic", Magic), ("summon", Summon) }) { if (part != "" && !part.Split(',').Contains(name)) continue; IEnumerator m = what(say); while (m.MoveNext()) yield return null; }
+			if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why}"); OwnHands.On = false; P.inventory[0] = new Item(); Driver.ClearAll();
+		}
+	}
+}

@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -9,55 +10,39 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The <see cref="CogLauncher"/> in its holder's hands while it fires (it is <c>noUseGraphic</c>, so vanilla
-	/// draws nothing): the piston's frames from <c>CogLauncher_Held.png</c>, picked from how far the use has run:
-	/// <see cref="FiredFrame"/> (the ram punched forward through the empty cup) for the first <see
-	/// cref="FiredUntil"/> of it, then <see cref="ReturnFrame"/> (the ram halfway back, the next cog dropping in)
-	/// until <see cref="ReturnUntil"/>, then <see cref="LoadedFrame"/> (the item sprite: a cog clocked in, the ram
-	/// behind it).
-	/// <para>Placed exactly as vanilla places a gun (decompiled <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>,
-	/// useStyle 5: drawn at <c>ItemLocation + (0, H/2 + gravDir * HoldoutOffset.Y)</c>, origin <c>(-HoldoutOffset.X,
-	/// H/2)</c>, or <c>(W + HoldoutOffset.X, H/2)</c> facing left, turned by <c>itemRotation</c>, the item's scale
-	/// and flip; and <c>Main.DrawPlayerItemPos</c>: the offset's X is the mod's own), in the same slot as the held
-	/// item, so the arm still covers its grip.</para>
+	/// A cog-launcher in its holder's hands while it fires (it is <c>noUseGraphic</c>, so vanilla draws nothing; 0.84.0: the <see cref="CogLauncher"/> and the Runecog Launcher): the
+	/// pictures of one use, one after another as it runs (<c>art/mechanist/cog_gun.py</c>: thrown, the slide coming back, the next cog rolling out of the drum into the claws), its
+	/// lights over it at full brightness.
+	/// <para>Placed as vanilla places a gun (decompiled <c>PlayerDrawLayers.DrawPlayer_27_HeldItem</c>, useStyle 5): the hand's point of the picture at <c>ItemLocation</c>, down by half
+	/// the item's height, turned by <c>itemRotation</c>, with the item's scale and flip; in the same slot as the held item, so the arm covers its grip.</para>
 	/// </summary>
-	public sealed class CogLauncherLayer : PlayerDrawLayer
+	public abstract class CogGunLayer : PlayerDrawLayer
 	{
-		public const int FrameWidth = 60, FrameHeight = 32, Stride = FrameHeight + 2;
-		public const int FiredFrame = 0, ReturnFrame = 1, LoadedFrame = 2;
-		public const float FiredUntil = 0.25f, ReturnUntil = 0.55f;
+		private Asset<Texture2D> held, lights;
 
-		private static Asset<Texture2D> held;
-		private static int launcherType = -1;
+		/// <summary>The weapon's item type.</summary>
+		protected abstract int Weapon { get; }
+
+		/// <summary>The held pictures; <c>_Glow</c> beside them, if there is one.</summary>
+		protected abstract string Sheet { get; }
+
+		/// <summary>One picture (px), where the hand holds it in that, how many there are, and how tall the item's own sprite is.</summary>
+		protected abstract (Point Size, Vector2 Hand, int Count, int ItemHeight) Pictures { get; }
 
 		public override void Load() {
-			if (Main.dedServ) {
-				return;
-			}
-			const string path = "Cogpunk/Content/Mechanist/Weapons/CogLauncher_Held";
-			held = ModContent.HasAsset(path) ? ModContent.Request<Texture2D>(path) : null;
+			held = DepthLayers.RequestOptional(Sheet);
+			lights = DepthLayers.RequestOptional(Sheet + "_Glow");
 		}
 
 		public override void Unload() {
-			held = null;
-			launcherType = -1;
+			held = lights = null;
 		}
 
 		public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.HeldItem);
 
 		public override bool GetDefaultVisibility(PlayerDrawSet drawInfo) {
-			if (launcherType < 0) {
-				launcherType = ModContent.ItemType<CogLauncher>();
-			}
 			Player player = drawInfo.drawPlayer;
-			return drawInfo.shadow == 0f && player.itemAnimation > 0 && player.HeldItem.type == launcherType && !player.dead && !player.frozen
-				&& !player.JustDroppedAnItem;
-		}
-
-		/// <summary>The frame for <paramref name="player"/>'s use so far (every side reads the same synced numbers).</summary>
-		public static int FrameFor(Player player) {
-			float done = 1f - player.itemAnimation / (float)Math.Max(1, player.itemAnimationMax);
-			return done < FiredUntil ? FiredFrame : done < ReturnUntil ? ReturnFrame : LoadedFrame;
+			return drawInfo.shadow == 0f && player.itemAnimation > 0 && player.HeldItem.type == Weapon && !player.dead && !player.frozen && !player.JustDroppedAnItem;
 		}
 
 		protected override void Draw(ref PlayerDrawSet drawInfo) {
@@ -65,18 +50,28 @@ namespace Cogpunk.Content.Mechanist.Weapons
 				return;
 			}
 			Player player = drawInfo.drawPlayer;
-			Texture2D texture = held.Value;
-			Rectangle source = new(0, FrameFor(player) * Stride, FrameWidth, FrameHeight);
-			if (source.Bottom > texture.Height) {
+			(Point size, Vector2 hand, int count, int itemHeight) = Pictures;
+			float done = 1f - player.itemAnimation / (float)Math.Max(1, player.itemAnimationMax);      // every side reads the same synced numbers
+			Rectangle source = new(0, Math.Clamp((int)(done * count), 0, count - 1) * (size.Y + 2), size.X, size.Y);
+			if (source.Bottom > held.Value.Height) {
 				return;
 			}
-			int back = (int)CogLauncher.Holdout.X;
-			float offsetY = FrameHeight / 2 + player.gravDir * CogLauncher.Holdout.Y;
-			Vector2 origin = player.direction == -1 ? new Vector2(FrameWidth + back, FrameHeight / 2) : new Vector2(-back, FrameHeight / 2);
-			Vector2 at = new((int)(drawInfo.ItemLocation.X - Main.screenPosition.X), (int)(drawInfo.ItemLocation.Y - Main.screenPosition.Y + offsetY));
-			Color light = Lighting.GetColor((int)((drawInfo.Position.X + player.width * 0.5f) / 16f), (int)((drawInfo.Position.Y + player.height * 0.5f) / 16f));
-			drawInfo.DrawDataCache.Add(new DrawData(texture, at, source, player.HeldItem.GetAlpha(light), player.itemRotation, origin,
-				player.GetAdjustedItemScale(player.HeldItem), drawInfo.itemEffect));
+			Vector2 origin = new(player.direction == -1 ? size.X - hand.X : hand.X, player.gravDir == -1f ? size.Y - hand.Y : hand.Y);
+			Vector2 at = new((int)(drawInfo.ItemLocation.X - Main.screenPosition.X), (int)(drawInfo.ItemLocation.Y - Main.screenPosition.Y + itemHeight * 0.5f));
+			Color light = player.HeldItem.GetAlpha(Lighting.GetColor((int)((drawInfo.Position.X + player.width * 0.5f) / 16f), (int)((drawInfo.Position.Y + player.height * 0.5f) / 16f)));
+			float scale = player.GetAdjustedItemScale(player.HeldItem);
+			drawInfo.DrawDataCache.Add(new DrawData(held.Value, at, source, light, player.itemRotation, origin, scale, drawInfo.itemEffect));
+			if (lights?.IsLoaded == true) {
+				drawInfo.DrawDataCache.Add(new DrawData(lights.Value, at, source, Color.White * (light.A / 255f), player.itemRotation, origin, scale, drawInfo.itemEffect));
+			}
 		}
+	}
+
+	public sealed class CogLauncherLayer : CogGunLayer
+	{
+		protected override int Weapon => ModContent.ItemType<CogLauncher>();
+		protected override string Sheet => "Cogpunk/Content/Mechanist/Weapons/CogLauncher_Held";
+		protected override (Point Size, Vector2 Hand, int Count, int ItemHeight) Pictures => (new Point(CogLauncherData.Width, CogLauncherData.Height),
+			new Vector2(CogLauncherData.HandX, CogLauncherData.HandY), CogLauncherData.Frames, CogLauncherData.ItemHeight);
 	}
 }

@@ -32,6 +32,7 @@ namespace Cogpunk.Core.Combat
 					player.potionDelay = 0;                  // vanilla copies the buff's time into it, never back to zero early
 				}
 			}
+			HealBlock.Lift(player);
 		}
 	}
 }

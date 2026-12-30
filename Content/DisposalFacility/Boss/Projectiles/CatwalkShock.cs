@@ -1,6 +1,8 @@
 using System;
+using Cogpunk.Content.Electric;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -86,6 +88,7 @@ namespace Cogpunk.Content.DisposalFacility.Boss.Projectiles
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
+			CogpunkSets.ElectricShot[Type] = true;
 			ProjectileID.Sets.DrawScreenCheckFluff[Type] = 700;
 			creep = DepthLayers.RequestOptional(Texture + "_Creep");
 			spark = DepthLayers.RequestOptional(Texture + "_Spark");

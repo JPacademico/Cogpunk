@@ -2,6 +2,7 @@ using System;
 using Cogpunk.Content.Bosses.Fungimancer.Projectiles;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -84,6 +85,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer.NPCs
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
+			CogpunkSets.Plant[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;     // its own spores
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
 		}

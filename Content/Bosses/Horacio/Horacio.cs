@@ -3,6 +3,7 @@ using System.IO;
 using Cogpunk.Content.Bosses.Horacio.Items;
 using Cogpunk.Content.Bosses.Horacio.Projectiles;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.UI;
 using Microsoft.Xna.Framework;
@@ -55,19 +56,20 @@ namespace Cogpunk.Content.Bosses.Horacio
 		}
 
 		// Queen Slime has 28,800 Expert life, 26 defense, 120 contact damage, a 160-damage smash and 120-damage Regal Gel.
-		public const int ExpertLife = 32000;
+		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life and every hit; a shot's is the even number it lands on (ExpertStats)
+		public const int ExpertLife = 33600;
 		public const int Defense = 24;
 		public const float LifePerExtraPlayer = 0.35f;
-		public const int ContactDamage = 104;
-		public const int GhostCogDamage = 100;                 // up to five at once, each throwing itself every ~4 s
-		public const int ShockwaveDamage = 96;
-		public const int FelOrbDamage = 130;
-		public const int DashPunchDamage = 150;                // "deal heavy damage": his hardest normal hit
-		/// <summary>"doing heavy damage": a grab attack's (<see cref="GrabAttack"/>), 225 since 0.72.0 (180 before).</summary>
+		public const int ContactDamage = 109;
+		public const int GhostCogDamage = 106;                 // up to five at once, each throwing itself every ~4 s
+		public const int ShockwaveDamage = 100;
+		public const int FelOrbDamage = 136;
+		public const int DashPunchDamage = 158;                // "deal heavy damage": his hardest normal hit
+		/// <summary>"doing heavy damage": a grab attack's (<see cref="GrabAttack"/>): 237 (225 since 0.72.0, 180 before).</summary>
 		public static readonly int GrabSlamDamage = GrabAttack.Damage(DashPunchDamage);
-		public const int BurstCogDamage = 80;                  // six in a fan
-		public const int FlurryCogDamage = 64;                 // ten in a row (vanilla's immunity spaces the hits)
-		public const int FlurryFistDamage = 110;
+		public const int BurstCogDamage = 84;                  // six in a fan
+		public const int FlurryCogDamage = 68;                 // ten in a row (vanilla's immunity spaces the hits)
+		public const int FlurryFistDamage = 116;
 
 		// --- the shield (user: "he should gain 500 shield every time he hits an player") ---
 		public const int ShieldPerHit = 500;
@@ -204,6 +206,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);
+			CogpunkSets.CogCultist[Type] = CogpunkSets.Mechanical[Type] = true;     // 0.85.0 (user: "it is a ascended form of a cog cultist who gave his sould to turn into machine"); so is every boss of the cult
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;        // hollow armour: nothing to poison
 			NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers() {

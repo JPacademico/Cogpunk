@@ -1,5 +1,6 @@
 using System;
 using Cogpunk.Content.Bosses.TrashTr0m.Projectiles;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
@@ -261,34 +262,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m
 			}
 		}
 
-		/// <summary>Friendly, damaging, free-flying projectiles. Never minions, sentries, pets, hooks, whips, yoyos, flails,
-		/// spears or anything the player is holding; never a companion (<see cref="CogpunkSets.SuctionProof"/>: the Star of
-		/// Honor's star), nor anything lodged in an enemy or otherwise not moved by its velocity. 0.17.1 (user: the star "gets
-		/// sucked to the middle of his boddy, redenring it unreachable"): a lodged star, like vanilla's stuck javelins (decompiled
-		/// <c>Projectile.AI</c> style 113: <c>Center = npc.Center - velocity * 2f</c>), keeps its offset from the enemy in
-		/// <c>velocity</c>, so steering it pulled its spot into the body.</summary>
-		public static bool IsEdible(Projectile p) {
-			if (!p.active || !p.friendly || p.hostile || p.damage <= 0 || p.minion || p.sentry || Main.projPet[p.type]) {
-				return false;
-			}
-			if (CogpunkSets.IsSuctionProof(p.type) || (p.aiStyle == ProjAIStyleID.StickProjectile && p.ai[0] == 1f)
-				|| !ProjectileLoader.ShouldUpdatePosition(p)) {
-				return false;
-			}
-			switch (p.aiStyle) {
-				case ProjAIStyleID.Hook:
-				case ProjAIStyleID.Flail:
-				case ProjAIStyleID.Spear:
-				case ProjAIStyleID.HeldProjectile:
-				case ProjAIStyleID.Yoyo:
-				case ProjAIStyleID.Whip:
-					return false;
-			}
-			if (ProjectileID.Sets.IsAWhip[p.type] || p.owner < 0 || p.owner >= Main.maxPlayers) {
-				return false;
-			}
-			return Main.player[p.owner].heldProj != p.whoAmI;
-		}
+		/// <summary>A player's shot that is loose in the air (<see cref="LooseShots.OfPlayer"/>).</summary>
+		public static bool IsEdible(Projectile p) => LooseShots.OfPlayer(p);
 
 		private void Eat(Projectile p) {
 			if (Main.netMode == NetmodeID.MultiplayerClient && p.owner == Main.myPlayer) {

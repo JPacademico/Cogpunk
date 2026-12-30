@@ -8,11 +8,7 @@ ramp 0 of its own material (rig.py parts, the rod rasteriser of art/bosses/trash
 details on top). Friendly effects use Brass, Steam and Aether (D3 colour coding); tar keeps its own ramp (rig.RAMP["tar"]),
 the bone Tar Tyrant's (rig.RAMP["bone"]). Outputs (Content/Junkyard/Weapons/):
 
-    MetalWrench.png             68x68   item and swing (redrawn twice on 2026-11-03: "a big thick metal wrench" at the
-                                        Blade of Grass's 1.4.4 sprite size, then the user's own reference image): a pipe
-                                        wrench of polished steel, a long silver handle with a hanging hole, the frame and
-                                        its heel jaw, the knurled nut, the hook jaw; points to the top right like every
-                                        sword (the reference points top-left: mirrored)
+    (MetalWrench.png has a generator of its own since 0.92.0: make_metal_wrench_art.py)
     MetalClash.png              64x394  6 frames (stride 66): the clash, a starburst of brass and white with sparks flying
     WrenchRiposteBuff.png       32x32   buff icon: the wrench with a spark at its jaw (the empowered riposte)
     WrenchParryCooldown.png     32x32   debuff icon: the wrench under a turning arrow (the parry is cooling down)
@@ -33,8 +29,6 @@ the bone Tar Tyrant's (rig.RAMP["bone"]). Outputs (Content/Junkyard/Weapons/):
     TarStain.png                96x50   4 frames (stride 14) of 96x12: the 6-tile stain it leaves, bottom row on the ground
     TarShowerCharge.png         32x202  6 frames (stride 34): the ball of tar swelling at the nozzle (5 sizes, then full)
     TarWhip.png                 32x32   item (2026-11-03): the Tar Whip coiled, a bone handle, tar-stained vertebrae, a fang
-    TarWhipProjectile.png       14x94   the lash, segments facing down, the joint at (7, 8) of each: the bone handle (24),
-                                        three vertebrae (16 each), the tyrant's fang at the tip (22)
     TarWhipDebuff.png           32x32   the tag's icon: a vertebra dipped in tar
 """
 import argparse
@@ -859,7 +853,6 @@ def charge_frames():
 # ================================================================================================
 def build():
     return {
-        "MetalWrench.png": metal_wrench(),
         "MetalClash.png": vertical(clash_frames()),
         "WrenchRiposteBuff.png": riposte_icon(),
         "WrenchParryCooldown.png": cooldown_icon(),
@@ -877,7 +870,7 @@ def build():
         "TarStain.png": vertical(stain_frames()),
         "TarShowerCharge.png": vertical(charge_frames()),
         "TarWhip.png": tar_whip_item(),
-        "TarWhipProjectile.png": whip_sheet(),
+        # TarWhipProjectile.png: since 0.97.0 art/whips/make_lashes_art.py's; what this drew is kept in art/whips/previous, where its grip and tip come from
         "TarWhipDebuff.png": tar_whip_tag_icon(),
     }
 

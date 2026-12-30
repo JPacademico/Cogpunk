@@ -38,6 +38,8 @@ namespace Cogpunk.Content.Gems
 
 		private float skip;
 		private bool wasPetrified;
+		/// <summary>Clients: how it is seen (<see cref="JadeStoneNPC"/>); the root's for a body in parts.</summary>
+		internal JadeLook Look;
 		private byte halfHits;                         // the hitter's client: hits of the Jade Cursed Glaives on this enemy (HalfHit)
 		private byte thornHalfHits;                    // Jade Infused Thorns uses a separate pair of hits
 		private Rectangle petrifyFrame;
@@ -225,8 +227,29 @@ namespace Cogpunk.Content.Gems
 				}
 				if (!Main.dedServ) {
 					SoundEngine.PlaySound(SoundID.Item27 with { Pitch = stone ? -0.5f : 0.1f, Volume = 0.8f }, npc.Center);
-					Shards(npc, stone ? 10 : 18);
+					if (stone && npc.whoAmI == Root(npc).whoAmI) {
+						SoundEngine.PlaySound(SoundID.DD2_MonkStaffGroundImpact with { Pitch = 0.45f, Volume = 0.7f, MaxInstances = 3 }, npc.Center);      // the seal comes down
+					}
+					Shards(npc, stone ? 10 : 12);
+					if (!stone) {
+						JadeStoneArt.Shatter(npc.Hitbox, npc.velocity);
+					}
 				}
+			}
+			if (!Main.dedServ) {
+				int buff = stone ? npc.FindBuffIndex(ModContent.BuffType<JadePetrified>()) : -1;
+				Look.Tick(JadeStacks / (float)(CogpunkSets.IsBossOrMiniboss(npc) ? BossStacks : Stacks), stone, buff >= 0 ? npc.buffTime[buff] : 0);
+				if (Look.Shows) {
+					Lighting.AddLight(npc.Center, 0.05f + 0.10f * Look.Amount, 0.20f + 0.34f * Look.Amount, 0.12f + 0.22f * Look.Amount);
+				}
+			}
+		}
+
+		/// <summary>Clients: killed as a statue, it breaks as one.</summary>
+		public override void HitEffect(NPC npc, NPC.HitInfo hit) {
+			if (!Main.dedServ && npc.life <= 0 && Look.Age >= 0) {
+				Look.Clear();
+				JadeStoneArt.Shatter(npc.Hitbox, npc.velocity);
 			}
 		}
 
@@ -239,9 +262,12 @@ namespace Cogpunk.Content.Gems
 
 		public override bool CanHitPlayer(NPC npc, Player target, ref int cooldownSlot) => !Petrified(npc);
 
-		/// <summary>Clients: jade green while turned to stone; a jade mote now and then for each stack.</summary>
+		/// <summary>Clients: without the shader (or with too many already drawn through it, <see cref="JadeStoneArt.Room"/>) green all over while turned to stone; a jade mote now and then for each stack.</summary>
 		public override void DrawEffects(NPC npc, ref Color drawColor) {
 			if (Petrified(npc)) {
+				if (JadeStoneArt.Room) {
+					return;
+				}
 				float light = (drawColor.R + drawColor.G + drawColor.B) / (3f * 255f);
 				drawColor = new Color((int)(Jade.R * (0.35f + 0.65f * light)), (int)(Jade.G * (0.35f + 0.65f * light)),
 					(int)(Jade.B * (0.35f + 0.65f * light)), drawColor.A);

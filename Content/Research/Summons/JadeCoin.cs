@@ -16,7 +16,7 @@ namespace Cogpunk.Content.Research.Summons
 	/// pond turns into it, once a world (<see cref="Coghaven.MakeAWishSystem"/>). Until then it was crafted once the research
 	/// node Jade Menagerie was unlocked (retired; its knowledge point refunded). It calls only jade bats until its artifact
 	/// chain grows its spirits further (<see cref="JadeSpirit.StagesFor"/>: Jademancy 1, the beetle; Jademancy 2, the golem's
-	/// arm; the loong waits for future nodes).
+	/// arm; since 0.34.0 the Jade Loong or the Jade Behemoth).
 	/// <para>Built as vanilla's Abigail's Flower (decompiled 1.4.4: every use makes an invisible counter, projectile
 	/// 970, that takes the minion slot, and one visible Abigail, 963, with no slot of her own, grows with the
 	/// counters): every use makes a <see cref="JadeCoinCounter"/> (one slot); the visible <see cref="JadeSpirit"/>s

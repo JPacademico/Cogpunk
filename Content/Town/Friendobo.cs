@@ -41,6 +41,8 @@ namespace Cogpunk.Content.Town
 	{
 		public const string ShopName = "Shop";
 		public const int ScrapPrice = 50;
+		/// <summary>Gold for a Mechanical Brain (0.87.0), before the markup of every shop (<see cref="Economy.ShopPrices"/>: 12.8 with it).</summary>
+		public const int MechanicalBrainGold = 8;
 		/// <summary>His lines as chat text in the Ghedalari script (<see cref="Secrets.GhedalariScript.Phrases"/>), built once.</summary>
 		private static string[] lines;
 		private static string witchDoctorLine, dryadLine, poem;
@@ -206,6 +208,7 @@ namespace Cogpunk.Content.Town
 			Condition fungimancer = new(Mod.GetLocalization("Conditions.DownedFungimancer"), () => Bosses.Fungimancer.FungimancerSystem.Downed);
 			Condition bezorro = new(Mod.GetLocalization("Conditions.DownedBezorro"), () => Bosses.Bezorro.BezorroSystem.Downed);
 			Condition horacio = new(Mod.GetLocalization("Conditions.DownedHoracio"), () => Bosses.Horacio.HoracioSystem.Downed);
+			Condition mind = new(Mod.GetLocalization("Conditions.DownedLethalLearningMechanism"), () => Bosses.LethalLearningMechanism.MindSystem.Downed);
 			// 0.29.1: no Mechactus summon here any more (the Meteor Cactus Pod is gone: he comes only from the Metal Cactus).
 			new NPCShop(Type, ShopName)
 				.Add(new Item(ModContent.ItemType<RustedCog>()) { shopCustomPrice = Item.buyPrice(copper: ScrapPrice) })
@@ -217,6 +220,7 @@ namespace Cogpunk.Content.Town
 				.Add<Bosses.Fungimancer.Items.RainbowMushroom>(fungimancer)
 				.Add<Bosses.Bezorro.Items.RiftSigil>(bezorro)
 				.Add<Bosses.Horacio.Items.CultistFlyer>(Condition.Hardmode, horacio)
+				.Add(new Item(ModContent.ItemType<Bosses.LethalLearningMechanism.Items.MechanicalBrain>()) { shopCustomPrice = Item.buyPrice(gold: MechanicalBrainGold) }, Condition.Hardmode, mind)
 				.Add<Mechanist.Stations.SteamInjector>()
 				.Register();
 		}

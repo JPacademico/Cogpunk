@@ -1,0 +1,420 @@
+// 0.97.0 (--only batch97): the mod's eight whips in their new motion (whips), the spikes they leave (needles) and the Chimera Whip's gifts (chimera), Lockjaw (lance), the Rhino Helmet's rules and its chain, node by node (bounce, skills,
+// nodes), what is no longer bounced (beams), the shield dashes that no longer parry (dash), the parried fall and how long a turned attack protects (parry); what each weapon does a second beside vanilla's of its stage (weapons) and
+// what the helm adds to a swordsman who is struck as often as can be (worth). COGTEST_PART runs some of them, COGTEST_STEPS some of the lists or steps. film writes trace_97_<What>.jsonl for tools/sim/update_0_97_0_sim.py.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Bosses.Bezorro.Items;
+using Cogpunk.Content.Bosses.Jadey.Weapons;
+using Cogpunk.Content.Bosses.TrashTr0m.Buffs;
+using Cogpunk.Content.CogCultists.Weapons;
+using Cogpunk.Content.Desert.Weapons;
+using Cogpunk.Content.Gems;
+using Cogpunk.Content.Junkyard.Tar;
+using Cogpunk.Content.Junkyard.Weapons;
+using Cogpunk.Content.Mechanist.Buffs;
+using Cogpunk.Content.Mechanist.Parry;
+using Cogpunk.Content.Research;
+using Cogpunk.Content.Scrap.Weapons;
+using Cogpunk.Content.SoulWeapons;
+using Cogpunk.Core.Combat;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.GameContent.Achievements;
+using Terraria.ID;
+using Terraria.ModLoader;
+using static CogTest.Batch96Test;
+
+namespace CogTest
+{
+	/// <summary>The helm's own hooks, worked out as on the wearer's client; when asked, the stand-in's whole tick (its falls, its dash, who touches it); and no numbers over a hit: a server has no font.</summary>
+	public sealed class WearerHere : ModSystem
+	{
+		public static bool Whole, OldDash; public static int Failed; public static string Why = ""; static bool immune; static int left;
+		public static int Immune => left;
+		public static void Begin() { immune = false; left = 0; Whole = true; }
+		public override void Load() {
+			foreach (string name in new[] { "PreUpdateMovement", "PostUpdate" })
+				MonoModHooks.Add(typeof(RhinoSkillPlayer).GetMethod(name), static (Action<RhinoSkillPlayer> orig, RhinoSkillPlayer self) => { if (OwnHands.On && Main.myPlayer != 0) ParryTest.AsOwner(() => orig(self)); else orig(self); });
+			foreach (string name in new[] { "PostUpdateEquips", "PostUpdate" })
+				MonoModHooks.Add(typeof(RhinoHelmetPlayer).GetMethod(name), static (Action<RhinoHelmetPlayer> orig, RhinoHelmetPlayer self) => { if (OwnHands.On && Main.myPlayer != 0) ParryTest.AsOwner(() => orig(self)); else orig(self); });
+			MonoModHooks.Add(typeof(WrenchParry).GetMethod("Wields"), static (Func<Player, bool> orig, Player who) => Whole || orig(who));               // no weapon has the right-click parry now: the rule is tried all the same
+			MonoModHooks.Add(typeof(ShieldDash).GetMethod("TakeBack", BindingFlags.NonPublic | BindingFlags.Instance), static (Action<ShieldDash> orig, ShieldDash self) => { if (!OldDash) orig(self); });
+			On_AchievementsHelper.HandleRunning += static (orig, px) => { if (!Whole) orig(px); };
+			On_Player.UpdateBiomes += static (orig, self) => { if (!Whole) orig(self); };                       // skies and lights: a client's
+			On_CombatText.NewText_Rectangle_Color_int_bool_bool += static (orig, r, c, n, a, b) => Main.dedServ ? Main.maxCombatText : orig(r, c, n, a, b);
+			On_CombatText.NewText_Rectangle_Color_string_bool_bool += static (orig, r, c, n, a, b) => Main.dedServ ? Main.maxCombatText : orig(r, c, n, a, b);
+			On_Player.Update += static (orig, self, i) => {
+				if (!Whole || self.whoAmI != 0 || Main.myPlayer == 0) { orig(self, i); return; }
+				self.immune = immune; self.immuneTime = left;                      // the driver takes it away before and after every tick
+				ParryTest.AsOwner(() => { try { orig(self, i); } catch (Exception e) { if (Failed++ == 0) Why = e.ToString(); } }); immune = self.immune; left = self.immuneTime;
+			};
+		}
+	}
+
+	public static class Batch97Test
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static RhinoHelmetPlayer Helm => P.GetModPlayer<RhinoHelmetPlayer>();
+		static RhinoSkillPlayer Skill => P.GetModPlayer<RhinoSkillPlayer>();
+		static int HelmType => ModContent.ItemType<RhinoHelmet>();
+		static int Guard => ModContent.BuffType<KabutoGuard>();
+		static string Only => Environment.GetEnvironmentVariable("COGTEST_STEPS") ?? "";
+		static object Get(object o, string f) { for (Type t = o.GetType(); t != null; t = t.BaseType) if ((t.GetField(f, Any) ?? t.GetField("<" + f + ">k__BackingField", Any)) is FieldInfo i) return i.GetValue(o); throw new MissingFieldException(f); }
+		static void Put(object o, string f, object v) { for (Type t = o.GetType(); t != null; t = t.BaseType) if ((t.GetField(f, Any) ?? t.GetField("<" + f + ">k__BackingField", Any)) is FieldInfo i) { i.SetValue(o, v); return; } throw new MissingFieldException(f); }
+		static void Mine(Action what) => ParryTest.AsOwner(what);
+		static NPC Dummy(float dx, float dy = 0f, int wide = 24, int high = 40) { NPC n = Foe(dx, dy); n.width = wide; n.height = high; n.Bottom = Recorder.At(100) + new Vector2(dx, dy); return n; }
+		static void Quiet() { Know(); P.armor[0] = P.armor[3] = new Item(); P.inventory[0] = new Item(); NoLuck.On = WearerHere.Whole = Driver.Mortal = false; OwnHands.Use = OwnHands.Alt = P.channel = false; Driver.ClearAll(); }
+
+		// ---- the whips ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		internal static readonly (string name, Func<int> item)[] Lashes = {
+			("Cogwhip", ModContent.ItemType<Cogwhip>), ("Cogspring", ModContent.ItemType<CogspringWhip>), ("Tar", ModContent.ItemType<TarWhip>), ("Cacti", ModContent.ItemType<CactiWhip>), ("Sting", ModContent.ItemType<Stingwhip>),
+			("JadeShaper", ModContent.ItemType<JadeShaperWhip>), ("Runespring", ModContent.ItemType<RunespringWhip>), ("Chimera", ModContent.ItemType<ChimeraWhip>) };
+
+		/// <summary>How far its tip gets, px: vanilla's formula.</summary>
+		static float Reach(Item whip) => whip.shootSpeed * whip.useAnimation * 2f * ContentSamples.ProjectilesByType[whip.shoot].WhipSettings.RangeMultiplier * P.whipRangeMultiplier;
+
+		static IEnumerator Whips(Action<string> say) {
+			NoLuck.On = true; List<Vector2> pts = new();
+			foreach ((string name, Func<int> item) in Lashes) {
+				string line = ""; bool good = true;
+				foreach ((float angle, int face) in new[] { (0f, 1), (-0.6f, -1), (-1.45f, 1) }) {
+					Ready(item()); P.direction = face; for (int k = 0; k < 2; k++) { Hold(); yield return null; } float reach = Reach(P.HeldItem); Vector2 way = new(MathF.Cos(angle) * face, MathF.Sin(angle));
+					NPC[] them = new[] { reach * 0.35f, reach * 0.92f, reach + 44f }.Select(s => { NPC n = Dummy(0f, 0f, 20, 20); n.Center = P.MountedCenter + way * s; return n; }).ToArray(); Vector2[] at = them.Select(n => n.Center).ToArray(); int[] was = them.Select(n => n.life).ToArray(), blows = new int[3];
+					int lashes = 0, ticks = 0, own = P.GetWeaponDamage(P.HeldItem); float far = 0f, when = 0f, last = 1f; bool sound = true;
+					for (int t = 0; t < 130; t++) {
+						OwnHands.Aim = P.MountedCenter + way * 400f; OwnHands.Use = t < 90; Hold(); yield return null; bool any = false;
+						foreach (Projectile q in All<LashProjectile>()) { any = true; float done = ((LashProjectile)q.ModProjectile).Done; if (done < last) lashes++; last = done; pts.Clear(); Projectile.FillWhipControlPoints(q, pts); sound &= pts.Count > 20 && pts.All(v => float.IsFinite(v.X + v.Y)); float d = Vector2.Distance(pts[0], pts[^1]); if (d > far) { far = d; when = ((LashProjectile)q.ModProjectile).Done; } }
+						if (any) ticks++;
+						for (int k = 0; k < 3; k++) { them[k].Center = at[k]; them[k].velocity = Vector2.Zero; if (them[k].life < was[k]) { if (was[k] - them[k].life > own / 3) blows[k]++; was[k] = them[k].life; } }
+					}
+					bool fine = sound && Math.Abs(far / reach - 1f) < 0.05f && lashes >= 3 && blows[0] == lashes && blows[1] == lashes && blows[2] == 0; good &= fine;
+					line += $" {(angle == 0f ? "level" : F(-MathHelper.ToDegrees(angle)) + " up" + (face < 0 ? " to the left" : ""))}: tip {F(far / 16f)} of {F(reach / 16f)} tiles at {F(when)}, blows {blows[0]}/{blows[1]}/{blows[2]} in {lashes} lashes of {F(ticks / (float)Math.Max(1, lashes))} ticks{(fine ? "" : " (!)")};";
+				}
+				say($"-- {name}:{line} {Ok(good)}");
+			}
+			// what a lash's shape costs
+			Ready(ModContent.ItemType<TarWhip>()); for (int k = 0; k < 8; k++) { OwnHands.Use = true; OwnHands.Aim = P.Center + new Vector2(200f, 0f); Hold(); yield return null; }
+			Projectile one = All<LashProjectile>().First(); void Time(int n) { for (int k = 0; k < n; k++) { pts.Clear(); Projectile.FillWhipControlPoints(one, pts); } } Time(20000); long before = GC.GetAllocatedBytesForCurrentThread(); var clock = System.Diagnostics.Stopwatch.StartNew(); Time(100000); double each = clock.Elapsed.TotalMilliseconds * 1000.0 / 100000; long made = GC.GetAllocatedBytesForCurrentThread() - before;
+			say($"   its shape is worked out in {each:0.00} microseconds, making {made / 100000f:0.##} bytes {Ok(made < 100000)}"); Quiet();
+		}
+
+		static IEnumerable<Projectile> StuckIn(NPC n) => All<WhipNeedle>().Where(q => q.ai[0] == StickingNeedle.Stuck && (int)q.ai[1] == n.whoAmI);
+
+		static IEnumerator Needles(Action<string> say) {
+			NoLuck.On = true;
+			foreach (int type in new[] { ModContent.ItemType<CactiWhip>(), ModContent.ItemType<ChimeraWhip>() }) {
+				Ready(type); Know(); for (int k = 0; k < 2; k++) { Hold(); yield return null; } NPC foe = Dummy(150f); List<int> stuck = new(), blows = new(); int was = foe.life, lash = 0, bursts = 0, flying = 0; List<int> ends = new(); HashSet<int> seen = new();
+				for (int t = 0; t < 420 && ends.Count < 9; t++) {
+					OwnHands.Aim = foe.Center; OwnHands.Use = true; Hold(); yield return null; foe.velocity = Vector2.Zero; if (foe.life < was) { if (was - foe.life > 9) { blows.Add(was - foe.life); ends.Add(StuckIn(foe).Count()); } was = foe.life; } lash = Math.Max(lash, All<WhipNeedle>().Count(q => q.ai[0] == StickingNeedle.Flying)); flying = Math.Max(flying, lash);
+				}
+				int own = P.GetWeaponDamage(P.HeldItem), needle = (int)MathF.Round(own * WhipNeedle.Percent / 100f), burst = needle * WhipNeedle.BurstDamageMultiplier; bursts = ends.Count(n => n == 0);
+				bool good = ends.Count >= 9 && ends[0] == 2 && ends[1] == 4 && ends[2] == 6 && ends[3] == 0 && ends[4] == 2 && bursts == 2 && flying == 0; say($"-- {new Item(type).Name}, a lash of {own}: spikes in the enemy after each blow {string.Join(" ", ends)}; it loses {string.Join(" ", blows)} (a burst of {WhipNeedle.BurstCount}: {burst}); none flies at it: {flying == 0} {Ok(good && blows[3] >= blows[2] + burst - 2 - blows[2] / 5)}");
+				// one that dies with them in, ten side by side, and what is left alone
+				Ready(type); NPC mortal = Dummy(150f); mortal.lifeMax = 5000; mortal.life = own * 2 + own / 2 + needle; for (int k = 0; k < 160 && mortal.active; k++) { OwnHands.Aim = mortal.Center; OwnHands.Use = true; Hold(); yield return null; mortal.velocity = Vector2.Zero; } OwnHands.Use = false; int thrown = All<WhipNeedle>().Count(q => q.ai[0] == StickingNeedle.Flung);
+				Ready(type); NPC[] ten = Enumerable.Range(0, 10).Select(k => Dummy(90f + 12f * k)).ToArray(); int first = 0; for (int k = 0; k < 40; k++) { OwnHands.Aim = P.Center + new Vector2(200f, 0f); OwnHands.Use = k < 3; Hold(); yield return null; foreach (NPC n in ten) n.velocity = Vector2.Zero; first = Math.Max(first, ten.Count(n => StuckIn(n).Any())); } int most = All<WhipNeedle>().Count();
+				int left = 0; while (All<WhipNeedle>().Any() && left < 700) { Hold(); yield return null; left++; }
+				say($"   an enemy that dies with some in it throws {thrown}; of ten in a row {first} get theirs, {most} spikes in all; left alone they fall out after {F(left / 60f + 0.4f)} s {Ok(!mortal.active && thrown > 0 && first == WhipNeedle.MostEnemies && most == 2 * WhipNeedle.MostEnemies && left is > 540 and < 640)}");
+			}
+			Quiet();
+		}
+
+		static IEnumerator Chimera(Action<string> say) {
+			NoLuck.On = true; Ready(ModContent.ItemType<ChimeraWhip>()); bool tar = false, jade = false; NPC one = Dummy(200f, 0f, 26, 26), up = Dummy(190f, -44f, 26, 26), low = Dummy(270f, 0f, 26, 26); List<int> learned = new(); int last = 0;
+			for (int t = 0; t < 420; t++) {
+				OwnHands.Aim = one.Center; OwnHands.Use = t < 300; Hold(); yield return null; foreach (NPC n in new[] { one, up, low }) n.velocity = Vector2.Zero; tar |= one.HasBuff<TarPlague>(); jade |= JadeCurseNPC.Cursed(one) || JadeCurseNPC.Petrified(one);
+				if (one.TryGetGlobalNPC(out ChimeraMarkNPC m)) { int now = (byte)typeof(ChimeraMarkNPC).GetField("learned", Any).GetValue(m); if (now != last) { learned.Add(now); last = now; } }
+			}
+			say($"-- Chimera Whip: struck {Lost(one)}, one above {Lost(up)}, one behind {Lost(low)}; marked {one.HasBuff<ChimeraMark>()}, tar {tar}, jade {jade}; learned {string.Join(" ", learned)} {Ok(tar && jade && Lost(one) > 0 && Lost(up) > 0 && Lost(low) > 0 && learned.Contains(ChimeraMark.MostLearned))}");
+			Ready(0); NPC plain = Foe(60f, -200f), marked = Foe(120f, -200f), taught = Foe(180f, -200f); int[] took = new int[3];
+			Mine(() => { marked.AddBuff(ModContent.BuffType<ChimeraMark>(), 200); taught.AddBuff(ModContent.BuffType<ChimeraMark>(), 200); for (int k = 0; k < ChimeraMark.MostLearned + 1; k++) Call(typeof(ChimeraMarkNPC), "Learn", taught); });
+			NPC[] three = { plain, marked, taught }; for (int k = 0; k < 3; k++) { int j = k; Projectile bolt = null; Mine(() => bolt = Main.projectile[Projectile.NewProjectile(P.GetSource_FromThis(), three[j].Center, Vector2.Zero, ProjectileID.MiniRetinaLaser, 40, 0f, 0)]); bolt.CritChance = 0; int was = three[j].life; for (int t = 0; t < 6; t++) { bolt.Center = three[j].Center; Hold(); yield return null; } took[k] = was - three[j].life; bolt.active = false; }
+			float share = ProjectileID.Sets.SummonTagDamageMultiplier[ProjectileID.MiniRetinaLaser], full = ChimeraMark.TagDamage + ChimeraMark.MostLearned * ChimeraMark.LearnsEach;
+			say($"   a summon's hit of 40: {took[0]} on nobody in particular, {took[1]} on one marked (+{ChimeraMark.TagDamage}), {took[2]} on one taught to the end (+{F(full)}), of which it gets {F(share)} {Ok(took[1] > took[0] && MathF.Abs((took[2] - took[0]) / (float)(took[1] - took[0]) - full / ChimeraMark.TagDamage) < 0.4f)}"); Quiet();
+		}
+
+		// ---- the lance --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static float Long(Projectile q) => (float)typeof(LockjawProjectile).GetProperty("Length", Any).GetValue(q.ModProjectile);
+
+		static IEnumerator Lance(Action<string> say) {
+			int lance = ModContent.ItemType<Lockjaw>(); NoLuck.On = true; float behind = 0f, ahead = 0f, shortest = 999f;
+			void Watch() { foreach (Projectile q in All<LockjawProjectile>()) { float butt = Vector2.Dot(q.Center - q.velocity * Long(q) * 0.5f - P.MountedCenter, q.velocity); behind = Math.Min(behind, butt); ahead = Math.Max(ahead, butt); shortest = Math.Min(shortest, Long(q)); } }
+			foreach ((float at, bool hits) in new[] { (60f, true), (150f, true), (262f, true), (300f, false) }) {
+				Ready(lance); NPC n = Dummy(at, 0f, 18); int blows = 0, was = n.life; for (int t = 0; t < 40; t++) { OwnHands.Aim = n.Center; OwnHands.Use = t < 3; Hold(); yield return null; Watch(); n.velocity = Vector2.Zero; if (n.life < was) { blows++; was = n.life; } }
+				say($"-- a thrust at one {F(at / 16f)} tiles off: {blows} blows, {Lost(n)}; tetanus {n.HasBuff<TetanusDebuff>()}, venom {n.HasBuff(BuffID.Venom)} {Ok(hits ? blows >= 2 && n.HasBuff<TetanusDebuff>() && n.HasBuff(BuffID.Venom) : blows == 0)}");
+			}
+			foreach (int held in new[] { 0, 80 }) {
+				Ready(lance); NPC near = Dummy(120f, 0f, 18), far = Dummy(340f, 0f, 18); float reach = 0f; int first = 0;
+				for (int t = 0; t < held + 60; t++) {
+					OwnHands.Aim = P.Center + new Vector2(300f, -8f); OwnHands.Alt = t <= held; P.controlUseTile = t < held; Hold(); int was = near.life; yield return null; Watch(); near.velocity = far.velocity = Vector2.Zero; if (first == 0 && near.life < was) first = was - near.life;
+					foreach (Projectile q in All<LockjawProjectile>()) reach = Math.Max(reach, Vector2.Distance(P.MountedCenter, q.Center + q.velocity * Long(q) * 0.5f));
+				}
+				OwnHands.Alt = false; P.controlUseTile = false;
+				say($"   held back {held} ticks: the point goes {F(reach / 16f)} tiles, the first blow {first}; one 21 tiles off struck {Lost(far) > 0}; the near one held still {StunnedNPC.IsStunned(near)} {Ok(held == 0 || reach > 340f && Lost(far) > 0 && StunnedNPC.IsStunned(near))}");
+			}
+			say($"   its butt is never more than {F(-behind)} px behind the middle of who holds it, nor {F(ahead)} ahead; it is {F(shortest)} px long at its shortest {Ok(behind > -13f && ahead < 14f)}"); Quiet();
+		}
+
+		// ---- the helm: what bounces -------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static readonly string[] line4 = { ResearchNodes.ThickSkinned, ResearchNodes.Rhinoplasty, ResearchNodes.HeadFirst, ResearchNodes.Beetlemania };
+		internal static string[] Steps(int n, string fork) => line4.Concat(new[] { fork, ResearchNodes.Stampede }).Take(n).ToArray();
+		static Player.HurtModifiers Blow() => new() { DamageSource = PlayerDeathReason.LegacyEmpty() };
+
+		/// <summary>A shot, or somebody's body, lands on the wearer, through the helm's own hooks, for <paramref name="hit"/> before armor. True: it bounced.</summary>
+		static bool Shot(int hit, out int taken, float from = 1f) {
+			Projectile s = Main.projectile[Projectile.NewProjectile(null, P.Center + new Vector2(30f * from, 0f), new Vector2(-8f * from, 0f), ProjectileID.DeathLaser, 25, 0f, 255)]; Player.HurtInfo info = default;
+			Mine(() => { Player.HurtModifiers m = Blow(); Helm.ModifyHitByProjectile(s, ref m); info = m.ToHurtInfo(hit, 0, 0f, 0f, true); info.CooldownCounter = -1; Helm.OnHitByProjectile(s, info); }); taken = info.Damage; bool back = !s.active; s.active = false; return back;
+		}
+		static bool Touch(NPC who, int hit, out int taken) {
+			int life = who.life; Player.HurtInfo info = default; Mine(() => { Player.HurtModifiers m = Blow(); Helm.ModifyHitByNPC(who, ref m); info = m.ToHurtInfo(hit, 0, 0f, 0f, true); info.CooldownCounter = -1; Helm.OnHitByNPC(who, info); }); taken = info.Damage; return who.life < life;
+		}
+		static void Sweep(int keep) { foreach (Projectile q in All<BouncedShot>().Concat(All<HornClash>()).Concat(All<StampedeBeetle>()).Skip(keep).ToArray()) q.active = false; }
+		static IEnumerator Settle(int n = 4) { for (int k = 0; k < n; k++) { Hold(); yield return null; } }
+
+		static IEnumerator Bounce(Action<string> say) {
+			NoLuck.On = true; IEnumerator w;
+			// the base: no speed of its own
+			Ready(ItemID.Excalibur); w = Settle(); while (w.MoveNext()) yield return null; float d0 = P.GetTotalDamage(DamageClass.Melee).Additive, c0 = P.GetTotalCritChance(DamageClass.Melee), s0 = P.GetTotalAttackSpeed(DamageClass.Melee); int def0 = P.statDefense;
+			Ready(ItemID.Excalibur, HelmType); Know(); w = Settle(); while (w.MoveNext()) yield return null; float speed = P.GetTotalAttackSpeed(DamageClass.Melee) - s0;
+			say($"-- worn alone: +{(P.GetTotalDamage(DamageClass.Melee).Additive - d0) * 100f:0}% damage, +{P.GetTotalCritChance(DamageClass.Melee) - c0:0}% critical, +{speed * 100f:0}% speed, {P.statDefense - def0} defense {Ok(Math.Abs(speed - 0.10f) < 0.001f)}");
+			// how often, never twice in a row, for how much
+			foreach (int step in new[] { 0, 1, 2, 3 }) {
+				Ready(ItemID.Excalibur, HelmType); Know(Steps(step, ResearchNodes.Kabuto)); w = Settle(); while (w.MoveNext()) yield return null; NPC body = Dummy(300f); int back = 0, bodies = 0, touched = 0, twice = 0, whole = 0, share = 0; bool last = false; const int Tries = 3000;
+				for (int k = 0; k < Tries; k++) {
+					bool touch = step > 0 && k % 3 == 0; bool now = touch ? Touch(body, 100, out int taken) : Shot(100, out taken); if (touch) { touched++; if (now) bodies++; } else if (now) back++; if (now && last) twice++; last = now; if (now) share = Math.Max(share, taken); else whole = Math.Max(whole, taken);
+					Sweep(0); if (k % 100 == 0) { Hold(); yield return null; }
+				}
+				float p = RhinoHelmetChain_("BounceChance") / 100f, due = p / (1f + p) * 100f, shots = back * 100f / (Tries - touched);
+				say($"-- step {step}: {F(shots)}% of the shots bounce{(step > 0 ? $", {F(bodies * 100f / touched)}% of the bodies" : ", no body")} ({p * 100f:0}% and never twice in a row make {F(due)}%); twice in a row {twice}; of 100 a bounced one still does {share}, any other {whole} {Ok(twice == 0 && whole == 100 && share == (step == 0 ? 100 : 50) && Math.Abs(shots - due) < 2.5f && (step == 0 || Math.Abs(bodies * 100f / touched - due) < 4f))}");
+			}
+			// what flies back, and whether it turns after an enemy
+			foreach (int step in new[] { 0, 1, 2 }) {
+				Ready(ItemID.Excalibur, HelmType); Know(Steps(step, ResearchNodes.Kabuto)); w = Settle(); while (w.MoveNext()) yield return null; NPC ahead = Dummy(300f), behind; Projectile s = Main.projectile[Projectile.NewProjectile(null, P.Center + new Vector2(30f, -10f), new Vector2(-8f, 0f), ProjectileID.DeathLaser, 25, 0f, 255)];
+				Mine(() => Call(typeof(BouncedShot), "Bounce", P, s, 100)); w = Settle(90); while (w.MoveNext()) yield return null; int one = Lost(ahead); ahead.active = false; behind = Dummy(-260f, -150f); s = Main.projectile[Projectile.NewProjectile(null, P.Center + new Vector2(30f, -10f), new Vector2(-8f, 0f), ProjectileID.DeathLaser, 25, 0f, 255)];
+				Mine(() => Call(typeof(BouncedShot), "Bounce", P, s, 100)); for (int k = 0; k < 150; k++) { behind.velocity = Vector2.Zero; Hold(); yield return null; }
+				say($"   a shot of 100 goes back at step {step}: {one} on whoever sent it, {Lost(behind)} on one behind the wearer's back {Ok(one == (step == 2 ? 100 : 50) && Lost(behind) == (step == 2 ? 100 : 0))}");
+			}
+			// the clash: their own blow back, thrown off
+			foreach (int step in new[] { 1, 2 }) {
+				Ready(ItemID.Excalibur, HelmType); Know(Steps(step, ResearchNodes.Kabuto)); w = Settle(); while (w.MoveNext()) yield return null; NPC body = Dummy(26f); body.lifeMax = body.life = 900; body.knockBackResist = 0.8f; body.noGravity = false; Mine(() => P.AddBuff(Guard, 60)); bool clash = Touch(body, 100, out int taken); int shown = All<HornClash>().Count(); float up = 0f, x = body.Center.X, y = body.Bottom.Y; Vector2 thrown = body.velocity;
+				for (int k = 0; k < 40; k++) { Hold(); yield return null; up = Math.Max(up, y - body.Bottom.Y); body.velocity.X *= 0.98f; } say($"   a body of 100 at step {step}: the wearer takes {taken}, it loses {Lost(body)} and flies off at {F(thrown.X)}, {F(thrown.Y)}: {F((body.Center.X - x) / 16f)} tiles away, {F(up / 16f)} up; clashes shown {shown} {Ok(clash && taken == 50 && Lost(body) == (step == 2 ? 100 : 50) && shown == 1 && thrown.X > 3f && thrown.Y < -2f)}");
+			}
+			// how long a hit and a bounce protect, worked out by the game itself
+			Driver.Mortal = true; string times = ""; int[] got = new int[4]; int n4 = 0;
+			foreach (bool bounce in new[] { false, true }) foreach (bool touch in new[] { false, true }) {
+				Ready(ItemID.Excalibur, HelmType); Know(Steps(1, ResearchNodes.Kabuto)); w = Settle(); while (w.MoveNext()) yield return null; if (bounce) Mine(() => P.AddBuff(Guard, 60)); else Put(Helm, "spent", true); P.immune = false; P.immuneTime = 0; Array.Clear(P.hurtCooldowns); int life = P.statLife;
+				if (touch) { NPC body = Dummy(10f); body.damage = 60; Mine(() => P.Update_NPCCollision()); } else { Projectile s = Main.projectile[Projectile.NewProjectile(null, P.Center, new Vector2(-4f, 0f), ProjectileID.DeathLaser, 20, 0f, 255)]; ParryTest.On(NetmodeID.SinglePlayer, 0, s.Damage); s.active = false; }
+				got[n4++] = P.immuneTime; times += $"{(bounce ? "a bounced " : "a ")}{(touch ? "touch" : "shot")} {life - P.statLife} life, {P.immuneTime} ticks; ";
+			}
+			say($"   {times}{Ok(got[0] == 40 && got[1] == 40 && got[2] == 30 && got[3] == 30)}"); Driver.Mortal = false;
+			Quiet();
+		}
+
+		static int RhinoHelmetChain_(string name) => (int)Call(typeof(RhinoHelmet).Assembly.GetType("Cogpunk.Content.Bosses.Bezorro.Items.RhinoHelmetChain"), name, P);
+		static int Const(string name) => Convert.ToInt32(typeof(RhinoHelmet).Assembly.GetType("Cogpunk.Content.Bosses.Bezorro.Items.RhinoHelmetChain").GetField(name, Any).GetRawConstantValue());
+		static void Turned(int times = 1) { for (int k = 0; k < times; k++) Mine(() => Call(Helm, "Bounced", new Vector2(1f, 0f))); }
+		static bool Use(int way = 1) { bool r = false; Mine(() => r = (bool)Call(Skill, "TryUse", way)); return r; }
+		static void Fresh() { Put(Skill, "rest", 0); Put(Skill, "left", 0); Put(Helm, "Payback", 0); Put(Helm, "Anger", 0); Put(Helm, "angerLeft", 0); Put(Helm, "spent", false); for (int k = Player.MaxBuffs - 1; k >= 0; k--) if (P.buffType[k] == Guard || P.buffType[k] == ModContent.BuffType<HornsWinded>()) P.DelBuff(k); }
+
+		static IEnumerator Skills(Action<string> say) {
+			NoLuck.On = true; IEnumerator w; int strength;
+			// Payback: the next blow, and only that
+			string paid = ""; bool fair = true;
+			foreach (int times in new[] { 0, 1, 3, 9 }) {
+				Ready(ItemID.Excalibur, HelmType); Know(Steps(3, ResearchNodes.Kabuto)); Fresh(); w = Settle(); while (w.MoveNext()) yield return null; NPC foe = Dummy(60f); Turned(times); int was = foe.life; List<int> blows = new(); for (int k = 0; k < 70; k++) { OwnHands.Aim = foe.Center; OwnHands.Use = true; Hold(); yield return null; foe.velocity = Vector2.Zero; if (foe.life < was) { blows.Add(was - foe.life); was = foe.life; } } OwnHands.Use = false;
+				float more = blows[0] / (float)blows[1]; paid += $"{times} bounces: {blows[0]}, then {blows[1]} (x{F(more)}); "; fair &= Math.Abs(more - (1f + 0.5f * Math.Min(times, Const("MostPayback")))) < 0.03f;
+			}
+			say($"-- Payback: {paid}{Ok(fair)}");
+			// Beetlemania
+			Ready(ItemID.Excalibur, HelmType); Know(Steps(4, ResearchNodes.Kabuto)); Fresh(); w = Settle(); while (w.MoveNext()) yield return null; int d0 = P.statDefense; float s0 = P.GetTotalAttackSpeed(DamageClass.Melee); string anger = ""; for (int k = 1; k <= 6; k++) { Turned(); w = Settle(2); while (w.MoveNext()) yield return null; anger += $"+{P.statDefense - d0}/+{(P.GetTotalAttackSpeed(DamageClass.Melee) - s0) * 100f:0}% "; }
+			int lasts = 0; while (P.statDefense > d0 && lasts < 700) { Hold(); yield return null; lasts++; } say($"-- Beetlemania, six bounces: {anger}for {F(lasts / 60f)} s after the last {Ok(anger.StartsWith("+3/+2% +6/+4%") && anger.EndsWith("+15/+10% +15/+10% ") && Math.Abs(lasts - 480) < 5)}");
+			// the Kabuto: everything, for five seconds
+			Ready(ItemID.Excalibur, HelmType); Know(Steps(5, ResearchNodes.Kabuto)); Fresh(); w = Settle(); while (w.MoveNext()) yield return null; NPC body = Dummy(120f); bool goes = Use(), again = Use(); int tries = 0, back = 0, most = 0, until = 0;
+			for (int k = 0; k < 420; k++) { if (P.HasBuff(Guard)) { until = k; bool b = k % 2 == 0 ? Shot(100, out int taken) : Touch(body, 100, out taken); tries++; if (b) back++; most = Math.Max(most, taken); Sweep(0); } Hold(); yield return null; }
+			say($"-- Kabuto: goes {goes}, again at once {again}; {back} of {tries} attacks bounced in {F((until + 1) / 60f)} s, at most {most} of 100 taken; next in {F(Skill.Rest_() / 60f)} s {Ok(goes && !again && back == tries && tries > 280 && Math.Abs(until - 299) < 4 && most == 50 && Math.Abs(Skill.Rest_() - (7200 - 420)) < 4)}");
+			// the Juggernaut: through everybody
+			Ready(ItemID.Excalibur, HelmType); Know(Steps(5, ResearchNodes.Juggernaut)); Fresh(); w = Settle(); while (w.MoveNext()) yield return null; NPC near = Dummy(130f), big = Dummy(260f, 0f, 90, 90), late = Dummy(640f); near.lifeMax = near.life = 4000; near.knockBackResist = 0.8f; near.noGravity = false; near.damage = 60; big.damage = 80; strength = P.GetWeaponDamage(P.HeldItem);
+			Projectile shot = Main.projectile[Projectile.NewProjectile(null, P.Center + new Vector2(600f, 0f), new Vector2(-6f, 0f), ProjectileID.DeathLaser, 25, 0f, 255)]; float x0 = P.Center.X, top = 0f, y0 = near.position.Y; goes = Use(1); again = Use(1); int ticks = 0, touches = 0, clashes = 0; HashSet<int> seen = new();
+			for (int k = 0; k < 110; k++) { Hold(false); yield return null; if (Skill.Ramming) { ticks++; int slot = 0; if (!Skill.CanBeHitByNPC(near, ref slot)) touches++; } top = Math.Max(top, y0 - near.position.Y); foreach (Projectile q in All<HornClash>()) seen.Add(q.identity); big.velocity = Vector2.Zero; } clashes = seen.Count;
+			say($"-- Juggernaut: goes {goes}, again at once {again}; {F((P.Center.X - x0) / 16f)} tiles in {ticks} ticks, nobody can touch them in {touches} of these; the first loses {Lost(near)} ({F(100f * (Lost(near) - 60) / strength)}% of {strength} and its own 60), thrown {F(top / 16f)} tiles up; the big one {Lost(big)}; one 40 tiles off {Lost(late)}; clashes {clashes}; the shot in front bounced {!shot.active || shot.type != ProjectileID.DeathLaser}; owed {Helm.Payback} {Ok(goes && !again && touches == ticks && ticks > 20 && Lost(near) > 0 && Lost(big) > 0 && Lost(late) <= 200 && top > 80f && clashes == 2 && (!shot.active || shot.type != ProjectileID.DeathLaser) && Helm.Payback == 3)}");
+			// a worm is one enemy
+			Ready(ItemID.Excalibur, HelmType); Know(Steps(6, ResearchNodes.Juggernaut)); Fresh(); w = Settle(); while (w.MoveNext()) yield return null; NPC[] worm = Enumerable.Range(0, 8).Select(k => Dummy(120f + 34f * k, 0f, 30, 30)).ToArray(); foreach (NPC s in worm) { s.realLife = worm[0].whoAmI; s.damage = 40; } seen.Clear(); HashSet<int> herd = new(); Use(1);
+			for (int k = 0; k < 40; k++) { Hold(false); yield return null; foreach (NPC s in worm) s.velocity = Vector2.Zero; foreach (Projectile q in All<HornClash>()) seen.Add(q.identity); foreach (Projectile q in All<StampedeBeetle>()) herd.Add(q.identity); } say($"   a worm of eight loses {Lost(worm[0])}, {seen.Count} clash, {herd.Count} beetle {Ok(herd.Count == 1 && seen.Count == 1)}");
+			// the herd
+			Ready(ItemID.Excalibur, HelmType); Know(Steps(6, ResearchNodes.Kabuto)); Fresh(); w = Settle(); while (w.MoveNext()) yield return null; NPC[] row = { Dummy(130f), Dummy(230f), Dummy(330f) }; strength = P.GetWeaponDamage(P.HeldItem); Turned(3); int beetles = All<StampedeBeetle>().Count(); for (int k = 0; k < 60; k++) { Hold(); yield return null; foreach (NPC n in row) n.velocity = Vector2.Zero; }
+			say($"-- Stampede: three bounces send {beetles}; three in a row lose {string.Join(" / ", row.Select(Lost))} to them ({F(100f * Lost(row[2]) / 3f / strength)}% of {strength} a beetle) {Ok(beetles == 3 && Lost(row[0]) == Lost(row[2]) && Lost(row[2]) == 3 * (int)MathF.Round(strength * Const("BeetlePercent") / 100f))}");
+			Quiet();
+		}
+		static int Rest_(this RhinoSkillPlayer s) => (int)typeof(RhinoSkillPlayer).GetProperty("Rest", Any).GetValue(s);
+
+		static IEnumerator Nodes(Action<string> say) {
+			yield return null; foreach (string name in line4.Concat(new[] { ResearchNodes.Kabuto, ResearchNodes.Juggernaut, ResearchNodes.Stampede })) {
+				ResearchNode n = ResearchNodes.Get(name); if (n == null) { say($"-- {name} is missing {Ok(false)}"); continue; }
+				bool text = !n.DisplayName.Value.Contains("Mods.") && !n.Description.Value.Contains("Mods.") && n.Description.Value.Length > 20; string costs = string.Join(" + ", n.Items.Select(i => Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.Research.Costs." + i.LabelKey, i.Count))); say($"-- {n.DisplayName.Value}: {n.Cost} points, {costs}; after {string.Join(" or ", n.Links.Select(l => ResearchNodes.Get(l)?.DisplayName.Value))} {Ok(text && !costs.Contains("Mods."))}");
+			}
+			Know(Steps(5, ResearchNodes.Kabuto)); bool sealed_ = !ResearchNodes.Get(ResearchNodes.Juggernaut).Condition(P), last = ResearchNodes.Get(ResearchNodes.Stampede).Condition(P); Know(Steps(4, "")); bool open = ResearchNodes.Get(ResearchNodes.Juggernaut).Condition(P) && !ResearchNodes.Get(ResearchNodes.Stampede).Condition(P); say($"   Kabuto seals Juggernaut {sealed_}, and opens the last {last}; without either both are open and the last shut {open} {Ok(sealed_ && last && open)}");
+			foreach (string fork in new[] { ResearchNodes.Kabuto, ResearchNodes.Juggernaut }) { List<TooltipLine> lines = new() { new TooltipLine(ModContent.GetInstance<Cogpunk.CogpunkMod>(), "x", "x") }; Know(Steps(6, fork)); Mine(() => Call(typeof(RhinoHelmet).Assembly.GetType("Cogpunk.Content.Bosses.Bezorro.Items.RhinoHelmetChain"), "Tell", lines, ModContent.GetInstance<Cogpunk.CogpunkMod>(), P)); foreach (TooltipLine l in lines.Skip(fork == ResearchNodes.Kabuto ? 1 : 5)) say("      " + l.Text); say($"   {lines.Count - 1} lines in the tooltip {Ok(lines.Count == 7 && lines.All(l => !l.Text.Contains("Mods.") && !l.Text.Contains("{")))}"); }
+			say("      " + new Item(HelmType).ToolTip.GetLine(2) + " | " + new Item(HelmType).ToolTip.GetLine(3)); Quiet();
+		}
+
+		static IEnumerator Beams(Action<string> say) {
+			yield return null; List<string> beams = new(), wrong = new(); int shots = 0;
+			for (int type = 1; type < ProjectileLoader.ProjectileCount; type++) {
+				Projectile s = ContentSamples.ProjectilesByType[type]; if (!s.hostile || s.friendly) continue; Projectile q = new(); q.SetDefaults(type); q.active = true; q.damage = 20; q.velocity = new Vector2(6f, 0f); bool goes = BouncedShot.CanBounce(q); if (goes) shots++; if (BeamShot.Is(q)) { beams.Add(q.ModProjectile?.Name ?? ProjectileID.Search.GetName(type)); if (goes) wrong.Add(beams[^1]); }
+			}
+			string[] must = { "PhantasmalDeathray", "SaucerDeathray", "EyeFire" }; say($"-- of the enemies' attacks {shots} can be bounced; {beams.Count} are beams and can't: {string.Join(", ", beams)} {Ok(wrong.Count == 0 && must.All(beams.Contains) && beams.Count > 6 && shots > 100)}");
+		}
+
+		// ---- the shield dashes, the parried fall --------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Dash(Action<string> say) {
+			Driver.Mortal = true; NoLuck.On = true; Ready(0); WearerHere.Begin(); for (int k = 0; k < 3; k++) yield return null; WearerHere.Whole = false;
+			foreach ((string name, int dash) in new[] { ("Shield of Cthulhu", 2), ("Solar Flare", 3) }) foreach (bool old in new[] { true, false }) foreach (float off in old ? new[] { 90f } : new[] { 86f, 88f, 90f, 93f, 96f, 99f }) {
+				Ready(0); if (dash == 2) P.armor[3] = new Item(ItemID.EoCShield); else { P.armor[0] = new Item(ItemID.SolarFlareHelmet); P.armor[1] = new Item(ItemID.SolarFlareBreastplate); P.armor[2] = new Item(ItemID.SolarFlareLeggings); }
+				for (int k = 0; k < 6; k++) { P.statLife = P.statLifeMax2; P.Bottom = Recorder.At(100); P.velocity = Vector2.Zero; yield return null; } NPC foe = Dummy(off, 0f, 30, 44); foe.damage = 60; foe.lifeMax = foe.life = 100000; P.dash = dash; WearerHere.OldDash = old; WearerHere.Begin(); P.statLife = P.statLifeMax; int life = P.statLifeMax, hits = 0; float turned = 0f, on = 99f; List<string> log = new();
+				P.dashDelay = -1; P.velocity.X = dash == 2 ? 14.5f : 21.9f; if (dash == 2) { P.eocDash = 15; P.eocHit = -1; } else { P.solarDashing = true; P.solarDashConsumedFlare = true; P.solarShields = 0; }
+				for (int k = 0; k < 40; k++) { yield return null; foe.velocity = Vector2.Zero; foe.Bottom = Recorder.At(100) + new Vector2(off, 0f); if (P.statLife < life) { hits++; log.Add($"tick {k}: {life - P.statLife}"); life = P.statLife; } turned = Math.Min(turned, P.velocity.X); if (k < 9) on = Math.Min(on, P.velocity.X); if (k == 25) foe.damage = 0; }
+				WearerHere.Whole = false; WearerHere.OldDash = false; bool good = Lost(foe) > 0 && (old ? hits == 0 : hits == 1) && (dash == 3 ? on > 8f : turned < -8f);
+				say($"-- {name}, {(old ? "as vanilla has it" : "ours")}: the enemy loses {Lost(foe)}, {(dash == 3 ? $"they go on through it at {F(on)} px a tick" : $"they bounce off at {F(-turned)}")}, and its touch hurts them {hits}x {string.Join(", ", log)} {Ok(good)}"); for (int k = 0; k < 3; k++) P.armor[k] = new Item(); P.armor[3] = new Item();
+			}
+			if (WearerHere.Failed > 0) say($"   THE STAND-IN'S TICK FAILED {WearerHere.Failed}x: {WearerHere.Why} {Ok(false)}"); Quiet();
+		}
+
+		static IEnumerator Parry(Action<string> say) {
+			Driver.Mortal = true; NoLuck.On = true; int wrench = ModContent.ItemType<MetalWrench>(), riposte = ModContent.BuffType<WrenchRiposteBuff>();
+			foreach (string how in new[] { "nothing", "a right-click parry", "the Parry key" }) {
+				Ready(wrench); Know(ResearchNodes.Parry); for (int k = 0; k < 6; k++) { Hold(); P.statLife = 500; yield return null; } P.Bottom = Recorder.At(100) - new Vector2(0f, 45f * 16f); P.velocity = Vector2.Zero; P.fallStart = (int)(P.position.Y / 16f); P.statLife = P.statLifeMax; WearerHere.Begin(); bool guard = false, landed = false; int immune = 0, lost = 0; MetalWrenchPlayer own = P.GetModPlayer<MetalWrenchPlayer>(); ParryPlayer key = P.GetModPlayer<ParryPlayer>();
+				for (int k = 0; k < 200 && !landed; k++) {
+					float left = Recorder.At(100).Y - P.Bottom.Y; if (!guard && left < P.velocity.Y * 8f + 16f && P.velocity.Y > 3f) { guard = true; if (how == "a right-click parry") Mine(() => { Put(own, "guardTicks", 60); }); if (how == "the Parry key") Mine(() => Call(key, "TryRaise")); }
+					yield return null; if (P.velocity.Y == 0f && k > 10) { landed = true; for (int j = 0; j < 2 && P.statLife == P.statLifeMax && immune == 0; j++) { yield return null; immune = WearerHere.Immune; } lost = P.statLifeMax - P.statLife; }
+				}
+				WearerHere.Whole = false; bool ready = P.HasBuff(riposte); say($"-- a fall of 45 tiles with {how}: {lost} life lost; untouchable for {(how == "the Parry key" ? key.Ward : immune)} ticks; a riposte ready {ready} {Ok(landed && (how == "nothing" ? lost > 100 : lost == 0) && (how != "a right-click parry" || ready && immune is 29 or 30) && (how != "the Parry key" || key.Ward is 29 or 30))}");
+				for (int k = 0; k < 90; k++) { Hold(); yield return null; }
+			}
+			// a blow parried that way, beside one that lands
+			Ready(wrench); NPC body = Dummy(10f); body.damage = 60; int[] ticks = new int[2]; for (int k = 0; k < 2; k++) { P.immune = false; P.immuneTime = 0; Array.Clear(P.hurtCooldowns); P.statLife = 500; if (k == 1) Put(P.GetModPlayer<MetalWrenchPlayer>(), "guardTicks", 60); Mine(() => P.Update_NPCCollision()); ticks[k] = P.immuneTime; }
+			say($"   a touch that lands protects for {ticks[0]} ticks, one that is parried for {ticks[1]} (life {P.statLife}) {Ok(ticks[0] == 40 && ticks[1] == 30 && P.statLife == 500)}");
+			if (WearerHere.Failed > 0) say($"   THE STAND-IN'S TICK FAILED {WearerHere.Failed}x: {WearerHere.Why} {Ok(false)}"); Quiet();
+		}
+
+		// ---- what they do a second --------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Weapons(Action<string> say) {
+			(string list, string what, int type, float far, int release)[] all = {
+				("lance", "Excalibur", ItemID.Excalibur, 70f, 0), ("lance", "LOCKJAW", ModContent.ItemType<Lockjaw>(), 90f, 0), ("lance", "LOCKJAW, 12 tiles off", ModContent.ItemType<Lockjaw>(), 200f, 0), ("lance", "LOCKJAW, full lunges", ModContent.ItemType<Lockjaw>(), 90f, -1),
+				("early", "Spinal Tap", ItemID.BoneWhip, 110f, 0), ("early", "Tar Whip", ModContent.ItemType<TarWhip>(), 110f, 0), ("early", "CACTI WHIP", ModContent.ItemType<CactiWhip>(), 110f, 0), ("early", "Stingwhip", ModContent.ItemType<Stingwhip>(), 110f, 0), ("early", "Jade-shaper Whip", ModContent.ItemType<JadeShaperWhip>(), 110f, 0), ("early", "Cogspring Whip", ModContent.ItemType<CogspringWhip>(), 110f, 0),
+				("whip", "four spiders alone", 0, 120f, 0), ("whip", "+ Durendal", ItemID.SwordWhip, 120f, 0), ("whip", "+ CHIMERA WHIP", ModContent.ItemType<ChimeraWhip>(), 120f, 0), ("whip", "+ Cool Whip", ItemID.CoolWhip, 120f, 0), ("whip", "+ Runespring Whip", ModContent.ItemType<RunespringWhip>(), 120f, 0), ("whip", "+ Morning Star", ItemID.MaceWhip, 120f, 0),
+				("bare", "Durendal", ItemID.SwordWhip, 120f, 0), ("bare", "CHIMERA WHIP", ModContent.ItemType<ChimeraWhip>(), 120f, 0) };
+			bool spiders = false; NoLuck.On = true; string only = Only; int T = int.TryParse(Environment.GetEnvironmentVariable("COGTEST_SPAN"), out int own) ? own : 1200; say($"-- damage a second over {T / 60} s, no criticals, nothing worn: one enemy without armor / with 20 defense / three abreast");
+			foreach ((string list, string what, int type, float far, int release) in all) {
+				if (only != "" && !only.Split(',').Contains(list)) continue;
+				if (list == "whip" && !spiders) {
+					spiders = true; Ready(ItemID.SpiderStaff); P.armor[0] = new Item(ItemID.SpiderMask); P.armor[1] = new Item(ItemID.SpiderBreastplate); P.armor[2] = new Item(ItemID.SpiderGreaves); for (int k = 0; k < 260; k++) { OwnHands.Use = true; OwnHands.Aim = P.Center + new Vector2(40f, 0f); Hold(); yield return null; }
+					OwnHands.Use = false; for (int k = 0; k < 60; k++) { Hold(); yield return null; } say($"   (out: {Main.projectile.Count(q => q.active && q.owner == 0 && q.minion)} spiders)");
+				}
+				else if (list != "whip" && spiders) { spiders = false; for (int k = 0; k < 3; k++) P.armor[k] = new Item(); Ready(0); for (int k = 0; k < 5; k++) { Hold(); yield return null; } }
+				string line = "";
+				foreach ((int foes, int defense) in new[] { (1, 0), (1, 20), (3, 0) }) {
+					if (!spiders) Ready(type); else { foreach (NPC n in Main.npc) if (n.active && !n.townNPC) n.active = false; foreach (Projectile q in All<WhipNeedle>()) q.active = false; P.inventory[0] = type > 0 ? new Item(type) : new Item(); P.itemAnimation = P.itemTime = 0; } OwnHands.Alt = false; P.channel = false;
+					List<NPC> them = new(); for (int k = 0; k < foes; k++) them.Add(Foe(far + k * 34f, 0f, defense)); long start = 0; int lead = spiders ? 150 : 8;
+					for (int k = -lead; k < T; k++) {
+						if (k == 0) start = them.Sum(n => (long)n.life); int beat = Math.Max(0, k); OwnHands.Aim = them[0].Center;
+						if (release == -1) { bool back = beat % 100 < 77; OwnHands.Use = false; OwnHands.Alt = beat % 100 == 0; P.controlUseTile = back; } else { OwnHands.Use = type != 0; P.channel = type != 0 && new Item(type).channel; }
+						Hold(); P.direction = 1; foreach (NPC n in them) n.velocity = Vector2.Zero; yield return null;
+					}
+					OwnHands.Use = OwnHands.Alt = P.channel = P.controlUseTile = false; line += $"{(start - them.Sum(n => (long)n.life)) / (T / 60f),7:0.0} / "; for (int k = 0; k < 60; k++) { Hold(); yield return null; }
+				}
+				say($"   {what,-26} {line.TrimEnd(' ', '/')}");
+			}
+			for (int k = 0; k < 3; k++) P.armor[k] = new Item(); Quiet();
+		}
+
+		// ---- what the helm is worth --------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static float dps; static string tally = "";
+
+		/// <summary>A swordsman at a boss that strikes them every <paramref name="every"/> ticks (0: never), a shot and a touch in turn, for <paramref name="hit"/> before armor; whoever wears the helm uses the skill as soon as it is ready.</summary>
+		static IEnumerator Swordsman(int weapon, int head, int span, int every, int hit, float far) {
+			Ready(weapon, head); bool helm = head == HelmType; for (int k = 0; k < 5; k++) { Hold(); yield return null; } NPC boss = Foe(far); boss.width = boss.height = 60; boss.Bottom = Recorder.At(100) + new Vector2(far, 0f); long start = 0; if (helm) Fresh(); int back = 0, turned = 0, struck = 0, next = every, uses = 0;
+			for (int k = -30; k < span; k++) {
+				if (k == 0) start = boss.life; OwnHands.Aim = boss.Center; OwnHands.Use = true; P.direction = 1; boss.velocity = Vector2.Zero; bool running = helm && Skill.Ramming; if (running) back = 14; else back--; Hold(!running && back <= 0);
+				if (helm && k >= 0 && !running && back <= 0 && Use(1)) uses++;
+				if (helm && every > 0 && k >= 0 && --next <= 0) { bool guard = P.HasBuff(Guard); struck++; bool off = struck % 2 == 0 ? Shot(hit, out _) : Touch(boss, hit, out _); if (off) turned++; next = Math.Max(off ? 30 : 40, guard ? 30 : every); }
+				yield return null;
+			}
+			OwnHands.Use = false; dps = (start - boss.life) / (span / 60f) * (1f + P.GetTotalCritChance(DamageClass.Melee) / 100f); tally = $"{turned} of {struck} attacks bounced, {uses} skills"; for (int k = 0; k < 90; k++) { Hold(); yield return null; }
+		}
+
+		static IEnumerator Worth(Action<string> say) {
+			string only = Only, forks = Environment.GetEnvironmentVariable("COGTEST_FORK") ?? "Kabuto,Juggernaut"; NoLuck.On = true; IEnumerator m; int span = int.TryParse(Environment.GetEnvironmentVariable("COGTEST_SPAN"), out int own) ? own : 7200;
+			(string stage, int weapon, string name, float far, int hit)[] at = { ("T6", ItemID.Excalibur, "Excalibur", 90f, 110), ("T6", ItemID.Excalibur, "Excalibur", 90f, 110), ("T6", ItemID.Excalibur, "Excalibur", 90f, 110), ("T7", ItemID.TerraBlade, "Terra Blade", 90f, 140), ("T7", ItemID.TerraBlade, "Terra Blade", 90f, 140), ("T8", ItemID.TerraBlade, "Terra Blade", 90f, 160), ("T9", ItemID.DayBreak, "Daybreak", 90f, 200) };
+			Dictionary<int, (float bare, float mask, string what)> known = new();
+			for (int k = 0; k <= 6; k++) {
+				if (only != "" && !only.Split(',').Contains(k.ToString())) continue; int w = at[k].weapon;
+				if (!known.ContainsKey(w)) { Know(); m = Swordsman(w, 0, 1500, 0, 0, at[k].far); while (m.MoveNext()) yield return null; float bare = dps, best = 0f; string who = ""; foreach (int mask in new[] { ItemID.HallowedMask, ItemID.ChlorophyteMask, ItemID.SolarFlareHelmet }) { m = Swordsman(w, mask, 1500, 0, 0, at[k].far); while (m.MoveNext()) yield return null; who += $"{Lang.GetItemNameValue(mask)} +{(dps / bare - 1f) * 100f:0.0}%, "; best = Math.Max(best, dps); } known[w] = (bare, best, who.TrimEnd(' ', ',')); say($"   {at[k].name}: {F(bare)} a second alone; {known[w].what}"); }
+				foreach (string fork in k >= 5 ? forks.Split(',') : new[] { "Kabuto" }) foreach (int every in new[] { 180, 40 }) {
+					Know(Steps(k, fork)); m = Swordsman(w, HelmType, k >= 5 ? span : Math.Min(span, 3600), every, at[k].hit, at[k].far); while (m.MoveNext()) yield return null; float gain = dps / known[w].bare - 1f, theirs = known[w].mask / known[w].bare - 1f;
+					say($"   {(k == 0 ? "bare" : k + " " + Steps(k, fork)[k - 1])}{(k > 5 ? $" ({fork})" : "")}, {at[k].stage}, {at[k].name}, struck every {F(every / 60f)} s: {F(dps)} (+{gain * 100f:0.0}%), {(gain / theirs - 1f) * 100f:+0;-0}% over the best head piece's +{theirs * 100f:0.0}%; {tally}");
+				}
+			}
+			Quiet();
+		}
+
+		// ---- for the previews --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static string Trace(Projectile q) {
+			string more = "null"; if (q.ModProjectile is LashProjectile lash) { List<Vector2> pts = new(); Projectile.FillWhipControlPoints(q, pts); more = $"[{lash.Done.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)},{F(q.spriteDirection)}," + string.Join(",", pts.Select(v => F(v.X) + "," + F(v.Y))) + "]"; }
+			if (q.ModProjectile is LockjawProjectile l) more = $"[{F(Long(q))},{l.ChargeSteps},{Get(l, "snapped")}]";
+			return $"[\"{(q.ModProjectile?.Name ?? ProjectileID.Search.GetName(q.type))}\",{q.identity},{F(q.Center.X)},{F(q.Center.Y)},{F(q.velocity.X)},{F(q.velocity.Y)},{F(q.rotation)},{F(q.ai[0])},{F(q.ai[1])},{F(q.ai[2])},{F(q.localAI[0])},{q.timeLeft},{more}]";
+		}
+
+		static IEnumerator Film(Action<string> say) {
+			string only = Only; NoLuck.On = true;
+			foreach (string what in new[] { "tar", "cacti", "chimera", "all", "lance", "clash", "kabuto", "juggernaut" }) {
+				if (only != "" && !only.Split(',').Contains(what)) continue; bool horns = what is "clash" or "kabuto" or "juggernaut"; int[] eight = Lashes.Select(l => l.item()).ToArray();
+				Ready(what switch { "tar" => ModContent.ItemType<TarWhip>(), "cacti" => ModContent.ItemType<CactiWhip>(), "chimera" => ModContent.ItemType<ChimeraWhip>(), "all" => eight[0], "lance" => ModContent.ItemType<Lockjaw>(), _ => ItemID.Excalibur }, horns ? HelmType : 0); if (horns) { Know(Steps(what == "clash" ? 4 : 6, what == "juggernaut" ? ResearchNodes.Juggernaut : ResearchNodes.Kabuto)); Fresh(); }
+				List<NPC> foes = new(); void Add(float dx, float dy, int type) { NPC n = Foe(dx, dy, 0, type); n.knockBackResist = 0.7f; n.damage = 60; foes.Add(n); }
+				switch (what) { case "tar": case "cacti": Add(150f, 0f, NPCID.Skeleton); Add(215f, 0f, NPCID.Zombie); break; case "chimera": Add(180f, 0f, NPCID.PossessedArmor); Add(250f, 0f, NPCID.PossessedArmor); Add(220f, -70f, NPCID.Pixie); break; case "all": break; case "lance": Add(130f, 0f, NPCID.PossessedArmor); Add(215f, 0f, NPCID.PossessedArmor); Add(300f, 0f, NPCID.Werewolf); break;
+					case "juggernaut": Add(150f, 0f, NPCID.PossessedArmor); Add(235f, 0f, NPCID.Werewolf); Add(330f, 0f, NPCID.PossessedArmor); break; default: Add(230f, 0f, NPCID.Werewolf); Add(330f, 0f, NPCID.PossessedArmor); break; }
+				Vector2[] stand = foes.Select(n => n.Center).ToArray(); Dictionary<int, int> life = foes.ToDictionary(n => n.whoAmI, n => n.life); string path = Path.Combine(Main.SavePath, "trace_97_" + what + ".jsonl"); using StreamWriter o = new(path); int rows = 0; Vector2 home = Recorder.At(100); int length = what switch { "tar" or "cacti" => 270, "chimera" => 270, "all" => 8 * 62, "lance" => 330, "clash" => 300, _ => 420 }; if (horns) foreach (NPC n in foes) { n.noGravity = false; n.lifeMax = n.life = life[n.whoAmI] = what == "juggernaut" ? 9000 : 1600; } int spent = 0;
+				for (int t = 0; t < length; t++) {
+					if (!horns) for (int k = 0; k < foes.Count; k++) { foes[k].velocity = Vector2.Zero; foes[k].Center = stand[k] + new Vector2(0f, foes[k].type == NPCID.Pixie ? 10f * MathF.Sin(t * 0.05f) : 0f); }
+					else for (int k = 0; k < foes.Count; k++) { NPC n = foes[k]; n.velocity.X *= 0.94f; bool down = Math.Abs(n.velocity.Y) < 0.1f; if (what != "juggernaut" && down && n.Center.X - P.Center.X > 30f) n.velocity.X = -2.6f; }
+					OwnHands.Alt = false; bool struck = false; switch (what) {
+						case "tar": case "cacti": case "chimera": OwnHands.Aim = foes[0].Center; OwnHands.Use = t > 6; break;
+						case "all": if (t % 62 == 0) { P.inventory[0] = new Item(eight[t / 62]); P.itemAnimation = P.itemTime = 0; foreach (Projectile q in Main.projectile) if (q.active) q.active = false; } OwnHands.Aim = P.MountedCenter + new Vector2(400f, 0f); OwnHands.Use = t % 62 > 1; break;
+						case "lance": { OwnHands.Aim = P.Center + new Vector2(300f, -6f); bool back = t is >= 134 and < 219; OwnHands.Use = t is > 6 and < 100 or > 264; OwnHands.Alt = t is >= 134 and < 140; P.controlUseTile = back; break; }
+						case "juggernaut": { OwnHands.Aim = P.Center + new Vector2(P.direction * 200f, 0f); OwnHands.Use = false; if (t is 30 or 230) { Put(Skill, "rest", 0); int way = t == 30 ? 1 : -1; Projectile.NewProjectile(null, P.Center + new Vector2(way * 330f, -4f), new Vector2(-way * 7f, 0f), ProjectileID.DeathLaser, 40, 0f, 255); Use(way); } break; }
+						default: {      // whoever gets close runs into the horns; every so often a shot
+							OwnHands.Aim = P.Center + new Vector2(200f, 0f); OwnHands.Use = what == "clash" && t is > 150 and < 200; if (what == "kabuto" && t == 24) { Put(Skill, "rest", 0); Use(); } if (t % 75 == 40) Projectile.NewProjectile(null, P.Center + new Vector2(380f, -30f - 30f * (t / 75 % 3)), new Vector2(-9f, 0.7f + 0.7f * (t / 75 % 3)), ProjectileID.DeathLaser, 40, 0f, 255); spent--;
+							foreach (NPC n in foes) if (spent <= 0 && n.Hitbox.Intersects(P.Hitbox)) { if (what == "clash") Mine(() => P.AddBuff(Guard, 1)); Put(Helm, "spent", false); struck = Touch(n, 110, out _); spent = 30; if (what == "clash") P.DelBuff(P.FindBuffIndex(Guard)); break; }
+							foreach (Projectile q in Main.projectile) if (q.active && q.type == ProjectileID.DeathLaser && q.Hitbox.Intersects(P.Hitbox)) { Mine(() => { Player.HurtModifiers m = Blow(); if (what == "clash") P.AddBuff(Guard, 1); Helm.ModifyHitByProjectile(q, ref m); Helm.OnHitByProjectile(q, m.ToHurtInfo(120, 0, 0f, 0f, true)); if (what == "clash") P.DelBuff(P.FindBuffIndex(Guard)); }); }
+							break; }
+					}
+					Hold(what != "juggernaut"); if (what == "juggernaut" && !Skill.Ramming) P.velocity.X *= 0.8f; yield return null;
+					StringBuilder b = new(); b.Append("{\"t\":").Append(t).Append($",\"p\":[{F(P.position.X)},{F(P.position.Y)},{P.direction},{P.itemAnimation},{P.itemAnimationMax},{F(P.velocity.X)},{P.HeldItem.type}]");
+					if (horns) b.Append($",\"horns\":[{(Skill.Ramming ? 1 : 0)},{Call(Skill, "get_Way")},{F((float)Call(Skill, "get_Done"))},{F(P.fullRotation)},{Helm.Anger},{Helm.Payback},{(P.HasBuff(Guard) ? P.buffTime[P.FindBuffIndex(Guard)] : 0)}]");
+					b.Append(",\"n\":[").Append(string.Join(",", foes.Select(n => { int lost = life[n.whoAmI] - n.life; if (horns) n.life = n.lifeMax; life[n.whoAmI] = n.life; return $"[{n.whoAmI},{n.type},{F(n.position.X)},{F(n.position.Y)},{n.width},{n.height},{lost}]"; }))).Append("],\"q\":[").Append(string.Join(",", Main.projectile.Where(q => q.active).Select(Trace))).Append("]}"); o.WriteLine(b.ToString()); rows++;
+				}
+				say($"-- {what}: {rows} ticks written ok"); OwnHands.Use = OwnHands.Alt = P.channel = P.controlUseTile = false;
+			}
+			Quiet();
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; Main.hardMode = true; Item head = P.armor[0]; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("whips", Whips), ("needles", Needles), ("chimera", Chimera), ("lance", Lance), ("bounce", Bounce), ("skills", Skills), ("nodes", Nodes), ("beams", Beams), ("dash", Dash), ("parry", Parry), ("weapons", Weapons), ("worth", Worth), ("film", Film) }) {
+				if (part != "" ? !part.Split(',').Contains(name) : name is "film" or "worth" or "weapons") continue; IEnumerator g = what(say); while (g.MoveNext()) yield return null; NoLuck.On = WearerHere.Whole = WearerHere.OldDash = Driver.Mortal = false;
+			}
+			if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why} WRONG"); OwnHands.On = OwnHands.Use = OwnHands.Alt = false; P.armor[0] = head; P.inventory[0] = new Item(); Know(); for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } Driver.ClearAll(); say(failed == 0 ? "-- all as promised" : $"-- {failed} WRONG");
+		}
+	}
+}

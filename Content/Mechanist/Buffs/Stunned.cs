@@ -20,6 +20,7 @@ namespace Cogpunk.Content.Mechanist.Buffs
 		public override void SetStaticDefaults() {
 			Main.debuff[Type] = true;
 			Main.buffNoSave[Type] = true;
+			BuffID.Sets.IsATagBuff[Type] = true;                     // so that a machine immune to debuffs can carry it at all; who may give it to one: CanStun
 		}
 	}
 
@@ -58,8 +59,9 @@ namespace Cogpunk.Content.Mechanist.Buffs
 			stars = null;
 		}
 
-		/// <summary>A basic enemy that a stun may hold (bounds-checked through <see cref="CogpunkSets"/>).</summary>
-		public static bool CanStun(NPC npc) {
+		/// <summary>A basic enemy that a stun may hold (bounds-checked through <see cref="CogpunkSets"/>). <paramref name="through"/>: also one that vanilla makes immune to every debuff, as a Probe (0.88.0: an
+		/// electric discharge stuns a machine whatever it shrugs off otherwise).</summary>
+		public static bool CanStun(NPC npc, bool through = false) {
 			if (npc == null || !npc.active || npc.friendly || npc.townNPC || npc.dontTakeDamage || npc.immortal || npc.lifeMax <= 5) {
 				return false;
 			}
@@ -71,13 +73,13 @@ namespace Cogpunk.Content.Mechanist.Buffs
 				return false;
 			}
 			int stun = ModContent.BuffType<Stunned>();
-			return stun < npc.buffImmune.Length && !npc.buffImmune[stun];
+			return stun < npc.buffImmune.Length && !npc.buffImmune[stun] && (through || !NPCID.Sets.ImmuneToRegularBuffs[type]);
 		}
 
 		/// <summary>The hitting player's client: stuns <paramref name="npc"/> for <paramref name="ticks"/> if it can be (vanilla
 		/// syncs the buff).</summary>
-		public static bool TryStun(NPC npc, int ticks) {
-			if (ticks <= 0 || !CanStun(npc)) {
+		public static bool TryStun(NPC npc, int ticks, bool through = false) {
+			if (ticks <= 0 || !CanStun(npc, through)) {
 				return false;
 			}
 			npc.AddBuff(ModContent.BuffType<Stunned>(), ticks);

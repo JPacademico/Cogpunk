@@ -2,6 +2,7 @@ using System;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -34,6 +35,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 		private static Asset<Texture2D> chain;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.HolyShot[Type] = true;                              // a priest's censer (0.85.0)
 			ProjectileID.Sets.HeldProjDoesNotUsePlayerGfxOffY[Type] = true;
 			if (!Main.dedServ) {
 				const string path = "Cogpunk/Content/Bosses/Jadey/Weapons/IncenseMaceChain";

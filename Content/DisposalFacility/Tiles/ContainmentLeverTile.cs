@@ -36,7 +36,7 @@ namespace Cogpunk.Content.DisposalFacility.Tiles
 			}
 		}
 
-		protected override int GlowShift => Thrown ? 72 : 0;
+		protected override int GlowShift(int i, int j) => Thrown ? 72 : 0;
 
 		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
 			if (Main.tile[i, j].TileFrameY == 36) {

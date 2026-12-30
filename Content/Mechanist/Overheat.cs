@@ -19,6 +19,7 @@ namespace Cogpunk.Content.Mechanist
 			Main.buffNoTimeDisplay[Type] = true;            // it lasts until the tank is full, not for a time
 			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
 			CogpunkSets.Cleansed[Type] = true;
+			CogpunkSets.NoAttack[Type] = true;                // their own doing
 		}
 
 		public override void Update(Player player, ref int buffIndex) {

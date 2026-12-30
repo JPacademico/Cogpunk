@@ -45,7 +45,7 @@ namespace Cogpunk.Content.Junkyard.Weapons
 		// the collar to 37, the guard and the paddle with its jade teeth from 37 to the tip at 103, 14 px either side
 		// (JadeMacuahuitl.png, 76 x 76; art/junkyard/make_jade_macuahuitl_art.py)
 		public const float GripFromCorner = 15f, BladeFrom = 37f, BladeTo = 103f, BladeRadius = 14f, HandleRadius = 5f;
-		private static readonly SlamShape Shape = new(GripFromCorner, BladeFrom, BladeTo, BladeRadius, GripFromCorner, 0f, HandleRadius, DustID.GemEmerald);
+		private static readonly SlamShape Shape = new(GripFromCorner, BladeFrom, BladeTo, BladeRadius, GripFromCorner, 0f, HandleRadius, DustID.GemEmerald, SlamLook.Jade);
 
 		/// <summary>The slam's shape (<see cref="SlamSwing"/>).</summary>
 		public SlamShape Slam => Shape;

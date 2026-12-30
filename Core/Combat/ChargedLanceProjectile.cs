@@ -44,13 +44,17 @@ namespace Cogpunk.Core.Combat
 		/// <summary>The item that holds it: the lance is put away when another is held.</summary>
 		protected abstract int LanceItemType { get; }
 		protected abstract float ReachTiles { get; }
+		/// <summary>How far a lunge goes, by what was stored; as far as a thrust, unless a lance says otherwise.</summary>
+		protected virtual float LungeTiles => ReachTiles;
+		/// <summary>Where the point is at rest, px from the player's middle.</summary>
+		protected virtual float RestReach => ReachMin;
 		protected abstract int ChargeStepTicks { get; }
 		protected abstract int ChargeStepPercent { get; }
 		protected abstract int MaxChargeSteps { get; }
 		/// <summary>Its glow sheet (<see cref="GlowFrames"/> frames, 2 px apart) and the lunge's flash ring (5 square frames); null: none.</summary>
 		protected abstract Asset<Texture2D> Glow { get; }
 		protected abstract Asset<Texture2D> Flash { get; }
-		/// <summary>Sprite length (2x art), the needle point at the right end.</summary>
+		/// <summary>Sprite length (2x art), the needle point at the right end. A lance that slides out of itself says how long it is now, by <see cref="TipDistance"/>.</summary>
 		protected virtual float Length => 112f;
 		protected virtual float ShaftWidth => 10f;
 		/// <summary>The hand covers the butt: it doesn't hit.</summary>
@@ -85,6 +89,13 @@ namespace Cogpunk.Core.Combat
 		private float tipDistance;
 
 		private float ReachMax => ReachTiles * 16f;
+
+		/// <summary>How far the point is from the player's middle now; whether it is held back and charged, whether this is a lunge, and for how long; whether it is on its way back.</summary>
+		protected float TipDistance => tipDistance;
+		protected bool Charges => Mode == Charging;
+		protected bool Lunges => Mode == Thrust;
+		protected int ModeTicks => (int)ModeTimer;
+		protected bool ComesBack => Returning != 0f;
 
 		public int ChargeSteps => Math.Min(MaxChargeSteps, (int)ChargeTicks / Math.Max(1, ChargeStepTicks));
 
@@ -147,7 +158,7 @@ namespace Cogpunk.Core.Combat
 					Returning = 1f;
 					Array.Clear(Projectile.localNPCImmunity);   // second hit on the way back
 				}
-				tipDistance = MathHelper.Lerp(ReachMin, ReachMax, Extension(progress, QuickOut, QuickHold));
+				tipDistance = MathHelper.Lerp(RestReach, ReachMax, Extension(progress, QuickOut, QuickHold));
 			}
 			else if (Mode == Thrust) {
 				progress = ModeTimer / ThrustTicks;
@@ -162,10 +173,10 @@ namespace Cogpunk.Core.Combat
 					Returning = 1f;
 					Array.Clear(Projectile.localNPCImmunity);   // the lunge hits again on the way back
 				}
-				tipDistance = MathHelper.Lerp(ReachMin - DrawBack, ReachMax, Extension(progress, ThrustOut, ThrustHold));
+				tipDistance = MathHelper.Lerp(RestReach - DrawBack, LungeTiles * 16f, Extension(progress, ThrustOut, ThrustHold));
 			}
 			else {
-				tipDistance = ReachMin - DrawBack * MathHelper.Clamp(ModeTimer / 12f, 0f, 1f);
+				tipDistance = RestReach - DrawBack * MathHelper.Clamp(ModeTimer / 12f, 0f, 1f);
 			}
 			if (Mode != Quick) {
 				player.itemAnimation = player.itemTime = 2;   // keep holding the lance while charging and lunging
@@ -359,7 +370,7 @@ namespace Cogpunk.Core.Combat
 		}
 
 		/// <summary>The ring that bursts from the needle point as the lunge lands (unrotated frames, radially symmetric).</summary>
-		private void DrawFlash(Texture2D texture, Vector2 centre) {
+		protected void DrawFlash(Texture2D texture, Vector2 centre) {
 			const int Frames = 5;
 			int start = (int)(ThrustTicks * ThrustOut) - 2;
 			int frame = ((int)ModeTimer - start) / 2;

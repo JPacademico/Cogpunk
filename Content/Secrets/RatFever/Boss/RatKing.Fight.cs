@@ -400,7 +400,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 			int damage = ExpertStats.HostileProjectile(NPC, ClodDamage), count = rallied ? HalfLifeClods : Clods;
 			for (int k = 0; k < count; k++) {
 				float u = k / (count - 1f) * 2f - 1f;
-				Vector2 v = new(u * 6.2f + Main.rand.NextFloat(-0.4f, 0.4f), -9.5f - (1f - Math.Abs(u)) * 2f + Main.rand.NextFloat(-0.6f, 0.6f));
+				Vector2 v = new(u * 7.1f + Main.rand.NextFloat(-0.46f, 0.46f), -10.9f - (1f - Math.Abs(u)) * 2.3f + Main.rand.NextFloat(-0.7f, 0.7f));
 				SafeSpawn.TryNewProjectile(NPC.GetSource_FromAI(), at + new Vector2(u * 20f, -16f), v, ModContent.ProjectileType<RatKingClod>(), damage, 0f,
 					out _, Main.myPlayer);
 			}
@@ -719,7 +719,7 @@ namespace Cogpunk.Content.Secrets.RatFever.Boss
 				Vector2 at = RigPoint(R.WheelX, R.WheelY);
 				if (SafeSpawn.TryNewNPC(NPC.GetSource_FromAI(), (int)at.X, (int)at.Y + RatCheeseWheel.Size / 2, ModContent.NPCType<RatCheeseWheel>(), out NPC wheel,
 					target: NPC.target)) {
-					wheel.velocity = new Vector2(NPC.direction * 6f, -3.5f);
+					wheel.velocity = new Vector2(NPC.direction * 6.9f, -4f);
 					wheel.netUpdate = true;
 				}
 			}

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Cogpunk.Content.Bosses.LethalLearningMechanism;
 using Cogpunk.Content.Secrets.Generation;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Networking;
@@ -18,8 +19,9 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets
 {
 	/// <summary>
-	/// A curtain of aether light stands in each of the Fundamental Ruins' two entrances until the world defeats its first
-	/// mechanical boss (<see cref="AnyMechanicalBossDefeated"/>). Both wards then shatter.
+	/// A curtain of aether light stands in each of the Fundamental Ruins' two entrances until the world has defeated all four
+	/// mechanical bosses (<see cref="Opened"/>; 0.94.0, user: "make so the ruins now only open after all 4 mech bosses are
+	/// defeated"; the first of them until then). Both wards then shatter. In an older world they stand again until the fourth falls.
 	/// <para><b>Blocking</b>: the ruins' bricks can't be mined or blown up, so the entrances are the only ways in. A player
 	/// coming in through one is thrown back out (<see cref="TryRepel"/>: the owner's client, where vanilla moves players;
 	/// the bounce reaches the others with the position), hooks let go, with a ripple of light where they touched it (sent to
@@ -54,11 +56,11 @@ namespace Cogpunk.Content.Secrets
 
 		public static readonly SoundStyle Zap = SoundID.Item93 with { Pitch = 0.35f, Volume = 0.55f, MaxInstances = 2 };
 
-		/// <summary>The Destroyer, the Twins or Skeletron Prime has fallen in this world.</summary>
-		public static bool AnyMechanicalBossDefeated => NPC.downedMechBoss1 || NPC.downedMechBoss2 || NPC.downedMechBoss3;
+		/// <summary>The Destroyer, the Twins, Skeletron Prime and the Lethal Learning Mechanism have all fallen in this world.</summary>
+		public static bool Opened => MechProgression.AllFour;
 
-		/// <summary>The wards stand until the world's first mechanical boss defeat.</summary>
-		public static bool Up => FundamentalRuinsSystem.Exists && !AnyMechanicalBossDefeated;
+		/// <summary>The wards stand until then.</summary>
+		public static bool Up => FundamentalRuinsSystem.Exists && !Opened;
 
 		public override void Load() {
 			if (!Main.dedServ && ModContent.HasAsset("Cogpunk/Assets/Effects/RuinsWard")) {

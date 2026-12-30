@@ -88,7 +88,8 @@ namespace CogTest
 		/// <summary>As the stand-in's own client would.</summary>
 		static void As(Action what) { int me = Main.myPlayer; Main.myPlayer = 0; try { what(); } finally { Main.myPlayer = me; } }
 
-		static void Fake() { One(0); if (Two) One(1); else if (Main.player[1].active) Main.player[1].active = false; }
+		public static int Crowd;                                            // so many stand-ins (0: one, or Two)
+		static void Fake() { One(0); for (int k = 1; k < 8; k++) if (k < Crowd || k == 1 && Two) One(k); else if (Main.player[k].active) Main.player[k].active = false; }
 
 		static void One(int who) {
 			Player p = Main.player[who];
@@ -129,6 +130,11 @@ namespace CogTest
 				if (only == "dragon") { IEnumerator m = DragonTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "conductor") { IEnumerator m = ConductorTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "fungi") { IEnumerator m = FungiTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "runes") { IEnumerator m = RunesTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "fruit") { IEnumerator m = FruitTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "fire") { IEnumerator m = FireTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "mind") { IEnumerator m = MindScenes.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
+				if (only == "naga") { IEnumerator m = TailTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "facility") { IEnumerator m = FacilityScenes.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "garden") { IEnumerator m = GardenTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
 				if (only == "bull") { IEnumerator m = BullTest.Scenes(Say); while (m.MoveNext()) yield return null; yield break; }
@@ -153,6 +159,25 @@ namespace CogTest
 			if (only == "orb") { IEnumerator g = OrbTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "conductor") { IEnumerator g = ConductorTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "fungi") { IEnumerator g = FungiTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "naga") { IEnumerator g = NagaArmorTest.Run(Say); while (g.MoveNext()) yield return null; g = TailTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "driller") { IEnumerator g = DrillerTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "runes") { IEnumerator g = RunesTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only is "blades" or "spells") { IEnumerator g = RunesTest.Measure(Say, only == "blades"); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "fire") { IEnumerator g = FireTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "mind") { IEnumerator g = MindTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "fruit") { IEnumerator g = FruitTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "slot") { IEnumerator g = SlotTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "fair") { IEnumerator g = FairTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "shock") { IEnumerator g = ShockTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "anchors") { IEnumerator g = AnchorsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch93") { IEnumerator g = Batch93Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch94") { IEnumerator g = Batch94Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch95") { IEnumerator g = Batch95Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch96") { IEnumerator g = Batch96Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch97") { IEnumerator g = Batch97Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch98") { IEnumerator g = Batch98Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "blows") { IEnumerator g = BlowsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "groups") { IEnumerator g = GroupsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "hits") { IEnumerator g = HitsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "waves") { IEnumerator g = WavesTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "stones") { IEnumerator g = StonesTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }

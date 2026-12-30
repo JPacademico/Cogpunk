@@ -3,6 +3,7 @@ using System.IO;
 using Cogpunk.Content.Artifacts;
 using Cogpunk.Content.DisposalFacility.Items;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.UI;
 using Microsoft.Xna.Framework;
@@ -63,15 +64,16 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 		}
 
 		// --- Expert numbers (D3 rule 0): anchor Golem (decompiled NPC 245-247: 15000 life the body, 25000 the head, 60000 the two in Expert; 26 defense; 144, 128 and 118 by touch in Expert) ---
-		public const int ExpertLife = 66000;                // the Golem's +10%, the low end of the boss rule: Irradiated and the shield of her plates stretch the fight
+		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life and every hit; a shot's is the even number it lands on (ExpertStats)
+		public const int ExpertLife = 69300;                // the Golem's +10%, the low end of the boss rule (Irradiated and the shield of her plates stretch the fight), and those 5%
 		public const int Defense = 30;
 		public const float LifePerExtraPlayer = 0.35f;
-		public const int ContactDamage = 110, TailDamage = 130, SlamDamage = 150;
+		public const int ContactDamage = 116, TailDamage = 137, SlamDamage = 158;
 		/// <summary>Her bite, 1.5 times her hardest normal hit, the slam (D3 rule 14; her breath and her last charge are what her plates pay for, not normal hits).</summary>
 		public static readonly int BiteDamage = GrabAttack.Damage(SlamDamage);
-		public const int BreathDamage = 400;                       // user, 2026-12-25: "the mega laser (it also should deal 400 damage)"
-		public const int ShockDamage = 200;                        // the current in a catwalk (user: "dealing heavy damage"): between her slam and her breath
-		public const int GlobDamage = 84, WaveDamage = 100, ChunkDamage = 90, OrbDamage = 84, ShardDamage = 90, FalloutDamage = 70;
+		public const int BreathDamage = 420;                       // user, 2026-12-25: "the mega laser (it also should deal 400 damage)", and the 5% of 0.91.0
+		public const int ShockDamage = 210;                        // the current in a catwalk (user: "dealing heavy damage"): between her slam and her breath
+		public const int GlobDamage = 88, WaveDamage = 106, ChunkDamage = 94, OrbDamage = 88, ShardDamage = 94, FalloutDamage = 74;
 		public const float MeltdownAt = 0.50f, CriticalAt = 0.05f;      // user: "at 50% health her iddle scales should light faster"; 0.78.0: "make so she uses at 5% max health instead" (a tenth in 0.77.0)
 
 		public const int BoxWidth = 300, BoxHeight = 200;           // only the broad box: her flesh is what counts
@@ -167,6 +169,7 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 		private Vector2 Feet => NPC.Bottom;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Beast[Type] = true;
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);

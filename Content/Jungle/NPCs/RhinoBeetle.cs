@@ -108,6 +108,11 @@ namespace Cogpunk.Content.Jungle.NPCs
 		protected virtual bool HuntsNagas => true;
 
 		private Phase CurrentPhase => (Phase)State;
+
+		public override void SetStaticDefaults() {
+			base.SetStaticDefaults();
+			Core.Systems.CogpunkSets.Insect[Type] = true;
+		}
 		private ref float ChargeDir => ref NPC.ai[2];
 		private ref float Cooldown => ref NPC.ai[3];
 		private float targetX;

@@ -4,6 +4,7 @@ using Cogpunk.Content.Research;
 using Cogpunk.Content.Underground.Items;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -104,6 +105,7 @@ namespace Cogpunk.Content.Underground.NPCs
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
+			CogpunkSets.Beast[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
 		}
 

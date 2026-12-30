@@ -34,10 +34,10 @@ namespace Cogpunk.Content.Bosses.Jadey
 	{
 		public enum Phase { Intro, Idle, Whip, Zone, Channel, Laser, Leave, Dying, Statue }
 
-		public const int ExpertLife = 16500;
+		public const int ExpertLife = 17325;                                 // 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): 16500, and her darts 100, her lasers 32 before
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 16;
-		public const int DartDamage = 100, LaserDamage = 32;                 // "high damage", "small damage" (Expert)
+		public const int DartDamage = 106, LaserDamage = 34;                 // "high damage", "small damage" (Expert)
 
 		// the cadence
 		public const int AttackInterval = 120;

@@ -22,7 +22,7 @@ namespace Cogpunk.Content.Secrets
 	{
 		public const int Count = 5;
 		/// <summary>The stones, by their sigils' places in the sheet. The fleur's stood on the tar pit's floor until 0.78.0 (user: "Remove the stone on the botton of the
-		/// tar pit, i will build another place for it on the future"); it and the cross's have no place yet.</summary>
+		/// tar pit, i will build another place for it on the future"); since 0.98.0 it feeds the Hellish Data Center, in its core. The cross's has no place yet.</summary>
 		public const int Fleur = 0, Westworld = 1, Ruins = 2, Cross = 3;
 		/// <summary>The fifth stone (the wave's sigil), in the Hidden Grotto under the right beach (0.28.0).</summary>
 		public const int Grotto = 4;
@@ -30,7 +30,8 @@ namespace Cogpunk.Content.Secrets
 		/// <summary>True once stone <paramref name="style"/>'s guardian (its area's boss) has been killed in this world: the
 		/// Cursed Conductor for Westworld's, Bezorro for the ruins' (0.44.0, his touch wakes him), Duke Fishron for the
 		/// Hidden Grotto's (0.28.0, user: "For this fundamental stone shield disable the player has to first defeat duke
-		/// fishroom"). The fleur's and the cross's get theirs with their places.</summary>
+		/// fishroom"). The fleur's gets its own with the data center's boss, which the user will give; the cross's
+		/// with its place. Until then both stay sealed.</summary>
 		public static bool GuardianDefeated(int style) => style switch {
 			Westworld => CursedConductorSystem.Downed,
 			Ruins => BezorroSystem.Downed,

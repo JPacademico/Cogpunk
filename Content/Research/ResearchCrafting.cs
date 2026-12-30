@@ -1,3 +1,4 @@
+using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -38,9 +39,10 @@ namespace Cogpunk.Content.Research
 				&& (item.buffType > 0 || item.healLife > 0 || item.healMana > 0);
 		}
 
-		/// <summary>A food: vanilla's food and drinks (<c>ItemID.Sets.IsFood</c>), or anything that feeds (a fed state's buff).</summary>
+		/// <summary>A food: vanilla's food and drinks (<c>ItemID.Sets.IsFood</c>), or anything that feeds (a fed state's buff). Never an artifact: whatever takes foods (Seasoning, the Eternal Fruit's own
+		/// first node) would eat the one Eternal Fruit of the world (0.90.0).</summary>
 		public static bool IsFood(Item item) {
-			if (item == null || item.IsAir) {
+			if (item == null || item.IsAir || CogpunkSets.IsArtifactType(item.type)) {
 				return false;
 			}
 			if (item.type < ItemID.Sets.IsFood.Length && ItemID.Sets.IsFood[item.type]) {

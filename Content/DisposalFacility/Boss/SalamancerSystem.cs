@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Cogpunk.Content.Bosses.Bezorro;
 using Cogpunk.Content.DisposalFacility.Sludge;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Networking;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Systems;
@@ -246,22 +247,18 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
 		}
 
-		public override void Update(Player player, ref int buffIndex) => player.GetModPlayer<IrradiatedPlayer>().On = true;
+		public override void Update(Player player, ref int buffIndex) {
+			player.GetModPlayer<IrradiatedPlayer>().On = true;
+			Healing.Scale(player, 1f - HealingLost);
+		}
 	}
 
 	public sealed class IrradiatedPlayer : ModPlayer
 	{
 		internal bool On;
-		internal int Drunk;                                       // what a potion gave this tick, halved already (GetHealLife)
-		private int lastLife = -1, owed;
 
 		public override void ResetEffects() {
 			On = false;
-		}
-
-		public override void UpdateDead() {
-			lastLife = -1;
-			Drunk = 0;
 		}
 
 		public override void PreUpdateBuffs() {
@@ -284,45 +281,6 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 				Player.maxRunSpeed *= 1f - Irradiated.SpeedLost;
 				Player.accRunSpeed *= 1f - Irradiated.SpeedLost;
 				Player.runAcceleration *= 1f - Irradiated.SpeedLost;
-			}
-		}
-
-		public override void GetHealLife(Item item, bool quickHeal, ref int healValue) {
-			if (On) {
-				healValue = (int)Math.Ceiling(healValue * (1f - Irradiated.HealingLost));
-			}
-		}
-
-		/// <summary>The player's own client: whatever else gave life since the last tick (life steal, hearts, regeneration, a heal from any mod) gave half; a potion
-		/// was halved where it is drunk, so its text is true.</summary>
-		public override void PostUpdate() {
-			if (Player.whoAmI != Main.myPlayer) {
-				return;
-			}
-			if (On && lastLife >= 0 && !Player.dead) {
-				int gained = Math.Max(0, Player.statLife - lastLife - Drunk);
-				owed += gained;                                      // odd points are carried, so slow regeneration is halved too
-				int back = (int)(owed * Irradiated.HealingLost);
-				Player.statLife = Math.Max(1, Player.statLife - Math.Min(back, gained));
-				owed -= back * 2;
-			}
-			else {
-				owed = 0;
-			}
-			lastLife = Player.dead ? -1 : Player.statLife;
-			Drunk = 0;
-		}
-	}
-
-	/// <summary>Potions drunk while irradiated: what they gave isn't halved a second time.</summary>
-	public sealed class IrradiatedPotions : GlobalItem
-	{
-		public override bool AppliesToEntity(Item entity, bool lateInstantiation) => lateInstantiation && entity.healLife > 0;
-
-		public override void OnConsumeItem(Item item, Player player) {
-			IrradiatedPlayer p = player.GetModPlayer<IrradiatedPlayer>();
-			if (p.On) {
-				p.Drunk += player.GetHealLife(item);
 			}
 		}
 	}

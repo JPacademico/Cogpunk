@@ -239,6 +239,7 @@ class Tape:
         self.rows = [json.loads(line) for line in open(os.path.join(args.trace, "trace_%s.jsonl" % name), encoding="utf-8")]
         for r in self.rows:
             dx, dy = r["left"], r["floor"]
+            r["n"] = [n for n in r["n"] if n["k"] != "MagicalSnail"]              # a newer world has one of its own, at home far off
             r["p"][0] -= dx
             r["p"][1] -= dy
             for q in r["n"] + r["q"]:

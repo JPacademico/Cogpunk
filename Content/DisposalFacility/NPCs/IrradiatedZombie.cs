@@ -3,6 +3,7 @@ using Cogpunk.Content.Banners;
 using Cogpunk.Content.DisposalFacility.Sludge;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -57,6 +58,7 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
+			CogpunkSets.Undead[Type] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][ModContent.BuffType<CorrosiveStain>()] = true;
 		}
@@ -78,6 +80,7 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ItemID.Ectoplasm, 6));
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Items.GlowingResidue>(), 2, 1, 2));
 			npcLoot.Add(ItemDropRule.Common(ItemID.GreaterHealingPotion, 12));
 		}
 
@@ -153,6 +156,7 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 		private static Asset<Texture2D> glow;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Undead[Type] = true;
 			Main.npcFrameCount[Type] = H.Frames;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;

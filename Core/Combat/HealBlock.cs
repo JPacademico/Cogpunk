@@ -21,6 +21,9 @@ namespace Cogpunk.Core.Combat
 		public static void Block(Player player) => player.GetModPlayer<HealBlockPlayer>().Hold();
 
 		public static bool IsBlocked(Player player) => player.GetModPlayer<HealBlockPlayer>().Blocked;
+
+		/// <summary>What held it is gone this moment (0.90.0, a cleanse that heals in the same breath: <see cref="Cleanse.Debuffs"/>). If something still does, it says so again next tick.</summary>
+		internal static void Lift(Player player) => player.GetModPlayer<HealBlockPlayer>().LetGo();
 	}
 
 	public sealed class HealBlockPlayer : ModPlayer
@@ -31,6 +34,11 @@ namespace Cogpunk.Core.Combat
 		internal bool Blocked => now || before;
 
 		internal void Hold() => now = true;
+
+		internal void LetGo() {
+			now = before = false;
+			cap = int.MaxValue;
+		}
 
 		public override void ResetEffects() {
 			before = now;

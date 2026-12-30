@@ -1,0 +1,205 @@
+// 0.90.0 (--only fruit): the Eternal Fruit's seven nodes: what each costs and takes (never the fruit itself, though it is a food), the fork, what a bite does at every step of the chain, by hand and by Quick Buff, how long it lasts,
+// what the cooldown outlives; the two seconds after a bite; healing a fifth more, alone and in the Salamancer's radiation; the Fruit of Death's kills, coins and hours, from the server to the killer's client; and the explosion: whom it
+// reaches, when, how hard, a worm once, walls or not. COGTEST_PART=nodes,eat,rush,heal,kills,boom,words runs some of them. Recorded (--record --only fruit): the scenes of tools/sim/update_0_90_0_sim.py.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.DisposalFacility.Boss;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.OldBrassTown.Accessories;
+using Cogpunk.Content.Research;
+using Cogpunk.Content.Secrets.GrottoGarden;
+using Cogpunk.Content.Secrets.RatFever.Buffs;
+using Cogpunk.Core.Combat;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace CogTest
+{
+	/// <summary>What vanilla is about to roll an enemy's coins from.</summary>
+	public sealed class FruitPurse : ModSystem
+	{
+		public static readonly List<float> Values = new();
+		public override void Load() { On_NPC.NPCLoot_DropMoney += static (orig, npc, near) => { Values.Add(npc.value); orig(npc, near); }; }
+	}
+
+	public static class FruitTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static Player P => Main.player[0];
+		static ResearchPlayer Mind => P.GetModPlayer<ResearchPlayer>();
+		static EternalFruitPlayer Eater => P.GetModPlayer<EternalFruitPlayer>();
+		static SteamPlayer Steam => P.GetModPlayer<SteamPlayer>();
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static object Call(object o, string f, params object[] a) => (o as Type ?? o.GetType()).GetMethod(f, Any).Invoke(o is Type ? null : o, a);
+		static void Mine(Action what) => ParryTest.AsOwner(what);
+		static int Fruit => ModContent.ItemType<EternalFruit>(); static int Flavour => ModContent.BuffType<EternalFlavour>(); static int Rush => ModContent.BuffType<FruitRush>(); static int Cool => ModContent.BuffType<EternalFruitCooldown>();
+		static readonly string[] Four = { ResearchNodes.Yummers, ResearchNodes.Glazed, ResearchNodes.LifeChanging, ResearchNodes.PalateCleanser };
+		static readonly string[] Life = Four.Append(ResearchNodes.FruitOfLife).ToArray(), Death = Four.Append(ResearchNodes.FruitOfDeath).ToArray(), LifeBoom = Life.Append(ResearchNodes.FlavourExplosion).ToArray(), DeathBoom = Death.Append(ResearchNodes.FlavourExplosion).ToArray();
+		static readonly string Record = ResearchNodes.ArtifactNode("EternalFruit");
+
+		static void Know(params string[] nodes) { Mind.Initialize(); Mind.LoadData(new TagCompound { ["Unlocked"] = nodes.Append("TheBasics").Append("Cogpunker").Append(Record).ToList(), ["Knowledge"] = 9 }); }
+		static void Cure() { for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } }
+		static int Left(int buff) { int k = P.FindBuffIndex(buff); return k < 0 ? 0 : P.buffTime[k]; }
+		static void Bag(params (int type, int n)[] items) { for (int k = 0; k < 58; k++) P.inventory[k] = new Item(); for (int k = 0; k < items.Length; k++) P.inventory[k] = new Item(items[k].type, items[k].n); }
+		static int Have(int type) => P.inventory.Take(50).Where(i => i.type == type).Sum(i => i.stack);
+		static bool Buy(string node) { bool got = false; Mine(() => { try { got = Mind.TryUnlock(ResearchNodes.Get(node)); } catch (Exception) { got = Mind.Has(node); } }); return got; }
+		static IEnumerator Wait(int n) { for (int k = 0; k < n; k++) yield return null; }
+
+		static IEnumerator Nodes(Action<string> say) {
+			var all = ResearchNodes.All; int first = ResearchNodes.Get(ResearchNodes.Yummers).Index; string[] chain = { ResearchNodes.Yummers, ResearchNodes.Glazed, ResearchNodes.LifeChanging, ResearchNodes.PalateCleanser, ResearchNodes.FruitOfLife, ResearchNodes.FruitOfDeath, ResearchNodes.FlavourExplosion };
+			say($"-- {all.Count} nodes of {ResearchNodes.MaxNodes}, the fruit's are seven in a row {Ok(all.Count <= ResearchNodes.MaxNodes && first > 0 && first + 7 <= all.Count && chain.Select(n => ResearchNodes.Get(n).Index).SequenceEqual(Enumerable.Range(first, 7)))}");
+			foreach (string n in chain) { ResearchNode o = ResearchNodes.Get(n); bool fine = o.Tab == ResearchNodes.ArtifactsTab && o.ArtifactItemType == Fruit && ModContent.FileExists(o.IconTexture["Cogpunk/".Length..].Insert(0, "Cogpunk/") + ".rawimg") && !o.DisplayName.Value.StartsWith("Mods.") && all.Count(q => q.IconTexture == o.IconTexture) == 1; say($"   {o.DisplayName.Value} at {o.Column},{o.Row}: {string.Join(" + ", o.Items.Select(i => Language.GetTextValue("Mods.Cogpunk.Research.Costs." + i.LabelKey, i.Count)))}{(o.Cost > 0 ? $" + {o.Cost} knowledge" : "")} | {o.Description.Value} {Ok(fine && !o.Items.Any(i => Language.GetTextValue("Mods.Cogpunk.Research.Costs." + i.LabelKey, i.Count).Contains("Mods.")))}"); }
+			// each one bought: refused without, and exactly that taken
+			(string node, (int, int)[] cost, int knowledge)[] steps = { (chain[0], new[] { ((int)ItemID.CookedFish, 1) }, 0), (chain[1], new[] { ((int)ItemID.BottledHoney, 5), (ItemID.Moonglow, 1) }, 0), (chain[2], new[] { ((int)ItemID.LifeCrystal, 1), (ItemID.ManaCrystal, 1), (ItemID.Bone, 15) }, 0), (chain[3], new[] { ((int)ItemID.SoulofLight, 10), (ItemID.SoulofNight, 10) }, 0),
+				(chain[4], new[] { ((int)ItemID.ChlorophyteBar, 10), (ItemID.LightShard, 1) }, 0), (chain[5], new[] { ((int)ItemID.ChlorophyteBar, 10), (ItemID.DarkShard, 1) }, 0), (chain[6], new[] { ((int)ItemID.LunarTabletFragment, 10) }, 1) };
+			for (int k = 0; k < steps.Length; k++) {
+				List<string> before = chain.Take(k == 5 ? 4 : k == 6 ? 5 : k).ToList(); Know(before.ToArray()); Bag((Fruit, 1)); bool nothing = Buy(steps[k].node);
+				bool short1 = false; for (int j = 0; j < steps[k].cost.Length; j++) { Know(before.ToArray()); Bag(steps[k].cost.Select((c, q) => (c.Item1, q == j ? c.Item2 - 1 : c.Item2)).Where(c => c.Item2 > 0).Prepend((Fruit, 1)).ToArray()); short1 |= Buy(steps[k].node); }
+				bool early = false; if (k > 0) { Know(before.Take(before.Count - 1).ToArray()); Bag(steps[k].cost.Prepend((Fruit, 1)).ToArray()); early = Buy(steps[k].node); }
+				Know(before.ToArray()); Bag(steps[k].cost.Select(c => (c.Item1, c.Item2 + 3)).Prepend((Fruit, 1)).ToArray()); bool bought = Buy(steps[k].node); bool exact = steps[k].cost.All(c => Have(c.Item1) == 3) && Have(Fruit) == 1 && Mind.Knowledge == 9 - steps[k].knowledge;
+				say($"   {steps[k].node}: with nothing {(nothing ? "BOUGHT" : "refused")}, one short {(short1 ? "BOUGHT" : "refused")}, before its turn {(k == 0 ? "-" : early ? "BOUGHT" : "refused")}, then bought {bought}, three of each left and the fruit still there {exact} {Ok(!nothing && !short1 && !early && bought && exact)}");
+			}
+			Know(Life); bool other = false; Bag((ItemID.ChlorophyteBar, 30), (ItemID.DarkShard, 3)); other = Buy(ResearchNodes.FruitOfDeath); Know(Death); Bag((ItemID.ChlorophyteBar, 30), (ItemID.LightShard, 3)); other |= Buy(ResearchNodes.FruitOfLife); Know(Death); Bag((ItemID.LunarTabletFragment, 10)); bool either = Buy(ResearchNodes.FlavourExplosion);
+			say($"   the fork: the other side is {(other ? "NOT sealed" : "sealed")}; the last node opens from Death as well {either} {Ok(!other && either)}");
+			TagCompound saved = new(); Mind.SaveData(saved); Mind.Initialize(); bool gone = !Mind.Has(ResearchNodes.FlavourExplosion); Mind.LoadData(saved); say($"   saved and loaded, all still there {Ok(gone && DeathBoom.All(n => Mind.Has(n)))}");
+			// Seasoning takes five foods: with the fruit first in the bags it took the fruit until now
+			Know(); int[] foods = { ItemID.CookedFish, ItemID.BowlofSoup, ItemID.PumpkinPie, ItemID.CookedShrimp, ItemID.Sashimi }; Mind.LoadData(new TagCompound { ["Unlocked"] = new List<string> { "TheBasics" }, ["Revealed"] = new List<string> { "Seasoning" } }); Bag(foods.Take(4).Select(f => (f, 1)).Prepend((Fruit, 1)).ToArray()); bool four = Buy("Seasoning"); Bag(foods.Select(f => (f, 1)).Prepend((Fruit, 1)).ToArray()); bool five = Buy("Seasoning");
+			say($"-- Seasoning, the fruit first in the bags: with four foods {(four ? "BOUGHT" : "refused")}, with five bought {five}, the fruit is still there {Ok(!four && five && Have(Fruit) == 1 && foods.All(f => Have(f) == 0))}"); yield return null;
+		}
+
+		static IEnumerator Eat(Action<string> say) {
+			Driver.Mortal = true; Recorder.Place(100); int poison = BuffID.Poisoned, plague = ModContent.BuffType<BubonicPlague>();
+			foreach ((string name, string[] nodes) in new (string, string[])[] { ("nothing", Array.Empty<string>()), ("Yummers", Four[..1]), ("+ Glazed", Four[..2]), ("+ Life Changing", Four[..3]), ("+ Palate Cleanser", Four), ("+ Fruit of Life", Life), ("+ Fruit of Death", Death), ("Life + Explosion", LifeBoom), ("Death + Explosion", DeathBoom) }) {
+				int n = nodes.Length; bool life = nodes.Contains(ResearchNodes.FruitOfLife), death = nodes.Contains(ResearchNodes.FruitOfDeath), clean = n >= 4; int minutes = death ? 5 : clean ? 15 : 10, meal = n >= 4 ? BuffID.WellFed3 : n >= 1 ? BuffID.WellFed2 : BuffID.WellFed;
+				foreach (bool quick in new[] { false, true }) {
+					Know(nodes); Cure(); Driver.ClearAll(); Bag((Fruit, 1)); P.selectedItem = 0; P.itemAnimation = P.itemTime = 0; P.dead = false; for (int k = 0; k < 4; k++) yield return null;
+					P.statLife = 100; P.ConsumedManaCrystals = 9; P.statMana = 3; Mine(() => { P.AddBuff(poison, 900); P.AddBuff(BuffID.PotionSickness, 900); P.AddBuff(plague, 900); }); yield return null; P.statLife = 100; P.statMana = 3; P.lifeRegenCount = 0; int max = P.statManaMax2; typeof(SteamPlayer).GetField("Steam").SetValue(Steam, 0m); int tank = Steam.SteamMax;
+					if (quick) Mine(() => P.QuickBuff()); else { OwnHands.On = true; OwnHands.Aim = P.Center + new Vector2(100f, 0f); OwnHands.Use = true; for (int k = 0; k < 40 && !P.HasBuff(Cool); k++) yield return null; OwnHands.Use = false; }
+					int life1 = P.statLife, mana1 = P.statMana, steam1 = (int)Steam.Steam, boom = Main.projectile.Count(q => q.active && q.type == ModContent.ProjectileType<FlavourExplosion>()); Projectile b = Main.projectile.FirstOrDefault(q => q.active && q.type == ModContent.ProjectileType<FlavourExplosion>());
+					int sick = new[] { poison, BuffID.PotionSickness, plague }.Count(q => P.HasBuff(q)); bool can = false; Mine(() => can = ItemLoader.CanUseItem(P.inventory[0], P));
+					bool fine = Left(meal) == minutes * 3600 && new[] { BuffID.WellFed, BuffID.WellFed2, BuffID.WellFed3 }.Count(q => P.HasBuff(q)) == 1 && Left(BuffID.Honey) == (n >= 2 ? minutes * 3600 : 0) && Left(Flavour) == (n >= 2 ? minutes * 3600 : 0) && Left(Rush) == (life ? 120 : 0) && Left(Cool) == 36000
+						&& sick == (clean ? 0 : 3) && (n >= 3 ? mana1 == max && steam1 == tank && tank > 0 : mana1 < 30 && steam1 == 0) && boom == (n >= 6 ? 1 : 0) && (b == null || b.ai[0] == (death ? 1f : 0f)) && Have(Fruit) == 1 && !can;
+					bool lifeFine = life ? life1 == (quick ? 500 : 400) : clean ? Math.Abs(life1 - 250) <= 3 : life1 <= 103 && life1 >= 60;       // the plague lets nothing heal until node 4 takes it away
+					say($"   {name}, {(quick ? "Quick Buff" : "by hand")}: {Lang.GetBuffName(meal)} {Left(meal) / 60} s, honey {Left(BuffID.Honey) / 60}, its own {Left(Flavour) / 60}, rush {Left(Rush)} ticks, grows back in {Left(Cool) / 60}; life 100 -> {life1}, mana 3 -> {mana1}/{max}, steam 0 -> {steam1}/{tank}; {sick} of 3 debuffs left; explosions {boom} {Ok(fine && lifeFine)}"); OwnHands.On = false;
+				}
+			}
+			// without a sickness that forbids it, 150 comes on node 3; nothing to heal, nothing said
+			Know(Four[..3]); Cure(); P.statLife = 100; for (int k = 0; k < 2; k++) yield return null; P.statLife = 100; Mine(() => { Call(Eater, "Eat"); Call(Eater, "Eat"); }); int a1 = P.statLife; Cure(); P.statLife = 460; Mine(() => Call(Eater, "Eat")); int a2 = P.statLife; say($"   Life Changing, healthy: 100 -> {a1}, 460 -> {a2} {Ok(a1 == 250 && a2 == 500)}");
+			// the cooldown: through death, and past the Shining Star, which takes every passing debuff
+			Know(LifeBoom); Cure(); Mine(() => { P.AddBuff(Cool, 36000); P.AddBuff(BuffID.Poisoned, 600); }); int had = Left(Cool); Mine(() => Call(typeof(Honored), "Grant", P)); int star = Left(Cool); bool cured = !P.HasBuff(BuffID.Poisoned); Mine(() => Cleanse.Debuffs(P)); int swept = Left(Cool); P.dead = true; P.UpdateDead(); int dead = Left(Cool); P.dead = false; P.statLife = 500; bool nurse = BuffID.Sets.NurseCannotRemoveDebuff[Cool];
+			say($"-- growing back, {had / 60} s: after the Shining Star {star / 60} (poison gone {cured}), a cleanse {swept / 60}, death {dead / 60}, the Nurse can't {nurse} {Ok(star == had && cured && swept == had && dead == had && nurse)}");
+			// eating again with more left than a bite gives (kills add to it): the longer of the two
+			Know(Death); Cure(); Mine(() => { P.AddBuff(Flavour, 40000); P.AddBuff(BuffID.WellFed3, 40000); P.AddBuff(BuffID.Honey, 40000); }); Bag((Fruit, 1)); Mine(() => P.QuickBuff()); Cure(); Mine(() => { P.AddBuff(Flavour, 40000); P.AddBuff(BuffID.Honey, 40000); }); Bag((Fruit, 1)); Mine(() => P.QuickBuff()); say($"   with 666 s left, a bite worth 300 leaves {Left(BuffID.WellFed3) / 60}, {Left(BuffID.Honey) / 60} and {Left(Flavour) / 60} {Ok(Left(BuffID.WellFed3) == 40000 && Left(Flavour) == 40000)}");
+			// Quick Buff between foods: the better meal, and others while it grows back
+			Know(Four); Cure(); Bag((ItemID.CookedFish, 5), (Fruit, 1), (ItemID.PumpkinPie, 5)); IEnumerator w = Wait(3); while (w.MoveNext()) yield return null; Mine(() => P.QuickBuff()); bool best = P.HasBuff(BuffID.WellFed3) && Have(ItemID.CookedFish) == 5; P.ClearBuff(BuffID.WellFed3); Mine(() => P.QuickBuff()); bool rest = P.HasBuff(BuffID.WellFed) || P.HasBuff(BuffID.WellFed2); say($"   Quick Buff takes the fruit before a fish {best}, and another food while it grows back {rest} {Ok(best && rest)}"); Cure(); Driver.ClearAll(); Driver.Mortal = false;
+		}
+
+		static IEnumerator Rushing(Action<string> say) {
+			Driver.Mortal = true; Know(Life); Cure(); Recorder.Place(100); P.statLife = 300; for (int k = 0; k < 3; k++) yield return null; NPC foe = RunesTest.Foe(Recorder.At(130), 0, NPCID.Zombie); PlayerDeathReason by = PlayerDeathReason.ByNPC(foe.whoAmI);
+			int Struck() { int lost = 0; Mine(() => { P.immune = false; P.immuneTime = 0; for (int c = 0; c < P.hurtCooldowns.Length; c++) P.hurtCooldowns[c] = 0; P.statLife = 400; P.Hurt(by, 90, 0, dodgeable: false); P.Hurt(PlayerDeathReason.ByOther(0), 60, 0, dodgeable: false, cooldownCounter: 1); lost = 400 - P.statLife; P.statLife = 400; }); return lost; }
+			int before = Struck(); float run0 = P.maxRunSpeed, acc0 = P.accRunSpeed; float RunOf() { P.maxRunSpeed = 3f; P.accRunSpeed = 6f; P.runAcceleration = 0.08f; Eater.PostUpdateRunSpeeds(); return P.accRunSpeed; } float slow = RunOf(); Mine(() => P.AddBuff(Rush, 120)); for (int k = 0; k < 2; k++) yield return null; int during = Struck(); float fast = RunOf(); bool shadow = false; P.armorEffectDrawShadow = false; Eater.FrameEffects(); shadow = P.armorEffectDrawShadow; Eater.PostUpdateEquips(); bool frames = P.immune && P.immuneTime > 0 && P.hurtCooldowns.All(c => c > 0) && P.immuneNoBlink; P.lifeRegen = -300; Eater.UpdateLifeRegen(); int burn1 = P.lifeRegen; P.ClearBuff(Rush); for (int k = 0; k < 4; k++) yield return null; int after = Struck(); P.lifeRegen = -300; Eater.UpdateLifeRegen(); int burn2 = P.lifeRegen; P.lifeRegen = 0;
+			say($"-- two seconds: a blow and a fall take {before} before, {during} during, {after} after; run {slow:0.0} -> {fast:0.0}; seen running {shadow}; shots pass {frames}; a burn of 150 a second takes {-burn1 / 2} during, {-burn2 / 2} after {Ok(burn1 == 0 && burn2 == -300 && before > 0 && during == 0 && after > 0 && Math.Abs(fast / slow - 1.5f) < 0.001f && shadow && frames)}"); foe.active = false; Driver.Mortal = false;
+		}
+
+		static IEnumerator Heals(Action<string> say) {
+			Driver.Mortal = true; HealingPlayer H() => P.GetModPlayer<HealingPlayer>(); int irradiated = ModContent.BuffType<Irradiated>(); Item potion = new(ItemID.GreaterHealingPotion); int plain = 0; Know(Life); Cure(); Mine(() => { P.ResetEffects(); plain = P.GetHealLife(potion); });
+			foreach ((string name, int[] buffs, string[] nodes, float worth) in new (string, int[], string[], float)[] { ("without the fruit", Array.Empty<int>(), Life, 1f), ("Glazed alone", new[] { Flavour }, Four, 1f), ("the Fruit of Life", new[] { Flavour }, Life, 1.2f), ("the Fruit of Death", new[] { Flavour }, Death, 1f), ("the Salamancer's radiation", new[] { irradiated }, Life, 0.5f), ("both at once", new[] { Flavour, irradiated }, Life, 0.6f) }) {
+				Know(nodes); Cure(); int drunk = 0, at40 = 0, slow = 0, bag = 0, full = 0;
+				Mine(() => {
+					foreach (int b in buffs) P.AddBuff(b, 6000); void Tick() { P.ResetEffects(); P.UpdateBuffs(0); } P.statLifeMax2 = 500; P.statLife = 100; Tick(); drunk = P.GetHealLife(potion); H().PostUpdate();
+					Tick(); P.statLifeMax2 = 500; P.Heal(40); H().PostUpdate(); at40 = P.statLife - 100; int from = P.statLife; for (int k = 0; k < 100; k++) { Tick(); P.statLifeMax2 = 500; P.statLife++; H().PostUpdate(); } slow = P.statLife - from;
+					Tick(); P.statLifeMax2 = 500; P.statLife = 100; H().PostUpdate(); Tick(); P.statLifeMax2 = 500; P.statLife += P.GetHealLife(potion); ItemLoader.OnConsumeItem(potion, P); H().PostUpdate(); bag = P.statLife - 100; Tick(); P.statLifeMax2 = 500; P.statLife = 495; H().PostUpdate(); Tick(); P.statLifeMax2 = 500; P.Heal(4); H().PostUpdate(); full = P.statLife;
+				});
+				say($"   {name}: a {plain} potion says {drunk} and gives {bag}, 40 stolen give {at40}, 100 regained one by one {slow}; from 495, 4 more {full} {Ok(Math.Abs(drunk - plain * worth) < 1f && bag == drunk && Math.Abs(at40 - 40 * worth) <= 1f && Math.Abs(slow - 100 * worth) <= 1f && full <= 500)}");
+			}
+			// a cleanse that heals in the same breath as the plague
+			Know(Life); Cure(); P.statLife = 100; Mine(() => { P.AddBuff(ModContent.BuffType<BubonicPlague>(), 900); P.ResetEffects(); P.UpdateBuffs(0); }); HealBlockPlayer hb = P.GetModPlayer<HealBlockPlayer>(); Mine(() => { hb.PostUpdate(); P.ResetEffects(); P.UpdateBuffs(0); Call(Eater, "Eat"); hb.PostUpdate(); }); say($"   plagued, then the Fruit of Life: 100 -> {P.statLife} {Ok(P.statLife == P.statLifeMax2)}"); Cure(); Driver.Mortal = false; yield return null;
+		}
+
+		static IEnumerator Kills(Action<string> say) {
+			Driver.Mortal = true; Recorder.Place(100); Know(Death); Cure(); for (int k = 0; k < 3; k++) yield return null;
+			void Full(int ticks = 18000) { Cure(); Mine(() => { P.AddBuff(BuffID.WellFed3, ticks); P.AddBuff(BuffID.Honey, ticks); P.AddBuff(Flavour, ticks); }); P.statLife = 300; }
+			// damage taken and critical hits
+			P.ResetEffects(); float hard0 = P.endurance; Full(); P.ResetEffects(); P.UpdateBuffs(0); float hard1 = P.endurance; NPC n = RunesTest.Foe(Recorder.At(130), 0, NPCID.BlueSlime); float Crits(bool on) { float all = 0; for (int k = 0; k < 5000; k++) { typeof(EternalFruitPlayer).GetField("Deadly", Any).SetValue(Eater, on); n.life = n.lifeMax; n.immune[0] = 0; Mine(() => { Projectile q = Main.projectile[Projectile.NewProjectile(null, n.Center, Vector2.UnitX * 0.1f, ProjectileID.Bullet, 1000, 0f, 0)]; q.friendly = true; q.CritChance = 100; q.Center = n.Center; q.usesLocalNPCImmunity = q.usesIDStaticNPCImmunity = false; try { q.Damage(); } catch (NullReferenceException) { } q.active = false; }); all += n.lifeMax - n.life; } return all / 5000; }
+			float c0 = Crits(false), c1 = Crits(true); n.active = false; say($"-- the Fruit of Death: damage reduction {hard0:0.00} -> {hard1:0.00}, a critical hit of 1000 takes {c0:0} -> {c1:0} (x{c1 / c0:0.000}) {Ok(Math.Abs(hard1 - hard0 - 0.05f) < 0.001f && Math.Abs(c1 / c0 - 1.1f) < 0.006f)}");
+			// kills: whose they are, what they pay; the server's word to the killer's client
+			(int value, int packets) Kill(int type, Action<NPC> make, int by, bool statue = false) { NPC m = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)Recorder.At(120).X, (int)Recorder.At(120).Y, type)]; m.value = 1000f; m.SpawnedFromStatue = statue; if (by >= 0) m.lastInteraction = by; make?.Invoke(m); FruitPurse.Values.Clear(); SlotWire.Sent.Clear(); SlotWire.On = true; try { m.StrikeInstantKill(); } finally { SlotWire.On = false; } foreach (Item i in Main.item) i.active = false; return (FruitPurse.Values.Count > 0 ? (int)MathF.Round(FruitPurse.Values[0]) : 0, SlotWire.Sent.Count); }
+			void Tell() { foreach (byte[] b in SlotWire.Sent.ToArray()) ParryTest.On(NetmodeID.MultiplayerClient, 0, () => { using MemoryStream m = new(b[^8..]); using BinaryReader r = new(m); try { ModContent.GetInstance<EternalFruitPacket>().Receive(r, 256); } catch (TypeInitializationException) { } catch (NullReferenceException) { } }); }
+			Full(); var mine = Kill(NPCID.Zombie, null, 0); int packet = mine.packets; Tell(); int life = P.statLife, more = Left(Flavour) - 18000, moreHoney = Left(BuffID.Honey) - 18000, moreMeal = Left(BuffID.WellFed3) - 18000;
+			Full(); var statue = Kill(NPCID.Zombie, null, 0, true); Full(); var nobody = Kill(NPCID.Zombie, m => m.lastInteraction = 255, -1); Full(); var bunny = Kill(NPCID.Bunny, null, 0); Know(Life); Full(); var alive = Kill(NPCID.Zombie, null, 0); Know(Death); Cure(); var hungry = Kill(NPCID.Zombie, null, 0);
+			say($"-- a kill of theirs: worth {mine.value} of 1000, one word to them ({packet}), life 300 -> {life}, {more / 60} s more ({moreHoney / 60} of honey, {moreMeal / 60} of the meal) {Ok(mine.value == 1200 && packet == 1 && life == 310 && more == 600 && moreHoney == 600 && moreMeal == 600)}");
+			say($"   not theirs: a statue's {statue}, nobody's {nobody}, a bunny {bunny}, with the Fruit of Life {alive}, with nothing eaten {hungry} {Ok(new[] { statue, nobody, alive, hungry }.All(q => q.value <= 1000 && q.packets == 0) && bunny.packets == 0)}");
+			// a burn's kill is theirs, too; and there is an end to it
+			Full(); n = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)Recorder.At(120).X, (int)Recorder.At(120).Y, NPCID.Zombie)]; n.lastInteraction = 0; n.value = 1000f; n.life = 3; n.aiStyle = -1; n.AddBuff(BuffID.OnFire3, 600, true); SlotWire.Sent.Clear(); SlotWire.On = true; int t = 0; while (n.active && t++ < 200) yield return null; SlotWire.On = false; int burnt = SlotWire.Sent.Count(b => b.Length < 24); Full(60 * 60 * 60 - 200); for (int k = 0; k < 5; k++) Mine(() => Call(Eater, "Reap", P.Center)); int cap = Left(Flavour); Full(400); P.statLife = 497; Mine(() => Call(Eater, "Reap", P.Center)); int top = P.statLife; Cure(); P.statLife = 200; Mine(() => Call(Eater, "Reap", P.Center)); int late = P.statLife;
+			say($"   one that burned to death after their hit ({t} ticks): told {burnt > 0}; five kills from an hour less 3 s: {cap / 60} s; life 497 -> {top}; told when it has run out: 200 -> {late} {Ok(burnt > 0 && cap == 216000 && top == 500 && late == 200)}"); Cure(); Driver.ClearAll(); Driver.Mortal = false;
+		}
+
+		static IEnumerator Boom(Action<string> say) {
+			Driver.Mortal = true; Know(LifeBoom); Cure(); Driver.ClearAll(); Recorder.Place(130); for (int k = 0; k < 4; k++) yield return null; OwnHands.On = true; OwnHands.Use = false;
+			void Burst(bool death) => Mine(() => typeof(FlavourExplosion).GetMethod("Burst", Any).Invoke(null, new object[] { P, death })); int type = ModContent.ProjectileType<FlavourExplosion>(); Vector2 home = P.Center;
+			List<(string name, NPC n)> them = new(); NPC Put(string name, int npc, Vector2 at, int defense = 40) { NPC n = RunesTest.Foe(at, defense, npc); n.Center = at; them.Add((name, n)); return n; }
+			Put("a slime beside them", NPCID.BlueSlime, home + new Vector2(60f, 0f)); Put("a slime 15 tiles off", NPCID.BlueSlime, home + new Vector2(240f, 0f)); Put("one whose edge is just inside", NPCID.BlueSlime, home + new Vector2(320f + 8f, 0f)); Put("one just outside", NPCID.BlueSlime, home + new Vector2(-320f - 20f, 0f)); Put("a zombie over them", NPCID.Zombie, home - new Vector2(0f, 200f)); Put("a demon under the ground", NPCID.Demon, home + new Vector2(0f, 220f)); Put("a target dummy", NPCID.TargetDummy, home + new Vector2(-100f, 0f)); Put("Retinazer", NPCID.Retinazer, home + new Vector2(120f, -160f));
+			NPC bunny = Put("a bunny", NPCID.Bunny, home + new Vector2(-60f, 0f)), guide = Put("the Guide", NPCID.Guide, home + new Vector2(-140f, 0f)); int[] when = new int[them.Count];
+			NPC head = Main.npc[NPC.NewNPC(null, (int)home.X - 150, (int)home.Y - 40, NPCID.DiggerHead)]; for (int k = 0; k < 6; k++) yield return null; List<NPC> worm = Main.npc.Where(q => q.active && (q.whoAmI == head.whoAmI || q.realLife == head.whoAmI)).ToList(); foreach (NPC q in worm) { q.lifeMax = q.life = 100000; q.defense = 30; } for (int k = 0; k < them.Count; k++) { them[k].n.life = them[k].n.lifeMax; }
+			Burst(false); int hits = 0, last = head.life; for (int t = 1; t <= 90; t++) { head.velocity = Vector2.Zero; foreach (NPC q in worm) { q.Center = home + new Vector2(-150f + worm.IndexOf(q) * 20f, -60f); q.velocity = Vector2.Zero; } yield return null; for (int k = 0; k < them.Count; k++) if (when[k] == 0 && them[k].n.life < them[k].n.lifeMax) when[k] = t; if (head.life < last) { hits++; last = head.life; } }
+			for (int k = 0; k < them.Count; k++) { NPC n = them[k].n; int lost = n.lifeMax - n.life; int due = them[k].name switch { "one just outside" or "a bunny" or "the Guide" => 0, "a zombie over them" => 550, "a target dummy" => 0, _ => 500 }; say($"   {them[k].name}: {lost}{(when[k] > 0 ? $" at tick {when[k]}" : "")} {Ok(lost == due)}"); }
+			say($"   a digger of {worm.Count} parts all in reach: {100000 - head.life} in {hits} hit(s) {Ok(100000 - head.life == 500 && hits == 1)}; it is gone {Main.projectile.All(q => !q.active || q.type != type)}"); Driver.ClearAll();
+			// every class's bonus, each once
+			int plain = 0, dressed = 0; Mine(() => plain = EternalFruitChain.DamageOf(P)); Item[] armor = P.armor.Select(i => i.Clone()).ToArray(); int[] emblems = { ItemID.WarriorEmblem, ItemID.RangerEmblem, ItemID.SorcererEmblem, ItemID.SummonerEmblem, ItemID.AvengerEmblem }; for (int k = 0; k < 5; k++) P.armor[3 + k] = new Item(emblems[k]); IEnumerator w = Wait(3); while (w.MoveNext()) yield return null; Mine(() => dressed = EternalFruitChain.DamageOf(P));
+			NPC foe = RunesTest.Foe(home + new Vector2(100f, 0f), 200, NPCID.BlueSlime); foe.Center = home + new Vector2(100f, 0f); Mine(() => P.AddBuff(BuffID.WellFed3, 36000)); Burst(true); w = Wait(40); while (w.MoveNext()) yield return null; int fed = foe.lifeMax - foe.life; for (int k = 0; k < P.armor.Length; k++) P.armor[k] = armor[k]; say($"-- with nothing on {plain}; with +15% melee, ranged, magic and summon damage and +12% to all {dressed}; and on a full stomach (+10%) it takes {fed} {Ok(plain == 500 && Math.Abs(dressed - 860) <= 1 && Math.Abs(fed - 910) <= 1)}"); Driver.ClearAll(); Cure();
+			// it goes where they go; nobody else is hurt, and two eaters at once
+			foe = RunesTest.Foe(home + new Vector2(600f, 0f), 0, NPCID.BlueSlime); foe.Center = home + new Vector2(520f, 0f); Burst(false); float off = 0f; for (int t = 0; t < 40; t++) { P.position.X += 14f; yield return null; Projectile q = Main.projectile.FirstOrDefault(o => o.active && o.type == type); if (q != null) off = Math.Max(off, Vector2.Distance(q.Center, P.Center)); } say($"   running at 14 px a tick towards something 33 tiles off: it takes {foe.lifeMax - foe.life}, the light never more than {off:0} px behind {Ok(foe.lifeMax - foe.life == 500 && off < 30f)}");
+			Know(DeathBoom); Cure(); Mine(() => P.AddBuff(Flavour, 18000)); Recorder.Place(130); home = P.Center; Driver.ClearAll(); List<NPC> crowd = new(); for (int k = 0; k < 8; k++) { NPC z = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)home.X - 200 + k * 50, (int)home.Y, NPCID.Zombie)]; z.aiStyle = -1; z.life = z.lifeMax = 200; z.lastInteraction = 0; crowd.Add(z); } P.statLife = 200; SlotWire.Sent.Clear(); SlotWire.On = true; Burst(true); w = Wait(45); while (w.MoveNext()) yield return null; SlotWire.On = false; int fell = crowd.Count(z => !z.active || z.life <= 0), told = SlotWire.Sent.Count(b => b.Length < 24); say($"   the Fruit of Death's, amid eight zombies: {fell} fall, their killer is told of {told} {Ok(fell == 8 && told == 8)}");
+			OwnHands.On = false; Driver.ClearAll(); Cure(); Driver.Mortal = false;
+		}
+
+		static IEnumerator Words(Action<string> say) {
+			foreach ((string name, string[] nodes) in new (string, string[])[] { ("nothing", Array.Empty<string>()), ("four", Four), ("life", LifeBoom), ("death", DeathBoom) }) {
+				Know(nodes); Cure(); Mine(() => P.AddBuff(Flavour, 600)); Item i = new(Fruit); string text = "", buff = ""; Mine(() => { ItemLoader.UpdateInventory(i, P); ConstructorInfo make = typeof(TooltipLine).GetConstructor(Any, null, new[] { typeof(string), typeof(string), typeof(string) }, null); List<TooltipLine> lines = new(); string[] own = i.ToolTip == null ? Array.Empty<string>() : Enumerable.Range(0, i.ToolTip.Lines).Select(k => i.ToolTip.GetLine(k)).ToArray(); for (int k = 0; k < own.Length; k++) lines.Add((TooltipLine)make.Invoke(new object[] { "Terraria", "Tooltip" + k, own[k] })); i.ModItem.ModifyTooltips(lines); text = string.Join(" | ", lines.Select(l => l.Text)); string n = "", tip = ""; int rare = 0; BuffLoader.GetBuff(Flavour).ModifyBuffText(ref n, ref tip, ref rare); buff = tip.Replace("\n", " / "); });
+				say($"   {name}: {text}"); if (nodes.Length > 0) say($"      buff: {buff}"); if (text.Contains("Mods.") || buff.Contains("Mods.") || text.Contains("{0}") || buff.Contains("{0}")) say("      " + Ok(false));
+			}
+			Cure(); yield return null;
+		}
+
+		// ---- for the pictures ------------------------------------------------------------------------------------------------------------------------------------------------
+
+		/// <summary>Two bites amid a crowd, by night: the Fruit of Life's, and the run after it; the Fruit of Death's, and what its kills give. Every tick of them.</summary>
+		public static IEnumerator Scenes(Action<string> say) {
+			Driver.Move = false; Main.hardMode = true; Driver.Mortal = true; Recorder.Field(); int type = ModContent.ProjectileType<FlavourExplosion>(); float Middle = Recorder.At(130).X;
+			foreach ((string name, string[] nodes, int life, int run) in new[] { ("life", LifeBoom, 900, 1), ("death", DeathBoom, 420, 0) }) {
+				Driver.Night(); Driver.ClearAll(); Know(nodes); Cure(); if (P.inventory[0].type != Fruit) Bag((Fruit, 1)); P.selectedItem = 0; Recorder.Place(130); Recorder.On = false; for (int k = 0; k < 20; k++) yield return null; Recorder.Place(130);         // the same fruit both times: a second one in the world is taken away
+				List<NPC> them = new(); void Put(int npc, float dx, float dy) { NPC n = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)(Middle + dx), (int)(Recorder.At(130).Y + dy), npc)]; n.lifeMax = n.life = npc == NPCID.DemonEye ? Math.Min(life, 600) : life; n.target = 0; n.lastInteraction = 0; n.value = 0f; them.Add(n); }
+				foreach (float dx in new[] { -380f, -300f, -215f, 200f, 290f, 390f }) Put(NPCID.Zombie, dx, 0f); Put(NPCID.DemonEye, -240f, -230f); Put(NPCID.DemonEye, 260f, -200f);
+				P.statLife = 120; OwnHands.Aim = P.Center + new Vector2(100f, 0f); SlotWire.On = true; int told = 0; SlotWire.Sent.Clear();
+				using StreamWriter w = new(Path.Combine(Main.SavePath, "trace_fruit_" + name + ".jsonl"));
+				for (int t = 0; t < 230; t++) {
+					OwnHands.On = true; OwnHands.Use = t is >= 30 and < 34; if (t > 60 && run > 0) { Recorder.On = true; Recorder.Want = 1; } else P.velocity.X = 0f; P.immune = true; P.immuneTime = 2; yield return null;
+					foreach (byte[] b in SlotWire.Sent.ToArray()) { if (b.Length >= 24) continue; told++; ParryTest.On(NetmodeID.Server, 0, () => { using MemoryStream m = new(b[^8..]); using BinaryReader r = new(m); Call(Eater, "Reap", r.ReadVector2()); }); } SlotWire.Sent.Clear();
+					Projectile q = Main.projectile.FirstOrDefault(o => o.active && o.type == type); string F(float v) => v.ToString("0.##", C);
+					w.WriteLine($"{{\"t\":{t},\"p\":[{F(P.Center.X - Middle)},{F(P.Bottom.Y - Recorder.At(130).Y)}],\"dir\":{P.direction},\"life\":{P.statLife},\"eat\":{P.itemAnimation},\"rush\":{Left(Rush)},\"left\":{Left(Flavour)},\"told\":{told},\"boom\":{(q == null ? "null" : $"[{F(q.Center.X - Middle)},{F(q.Center.Y - Recorder.At(130).Y)},{FlavourExplosion.Life - q.timeLeft},{q.identity}]")},\"npcs\":[{string.Join(",", them.Select((n, k) => $"[{k},{n.type},{F(n.Center.X - Middle)},{F(n.Bottom.Y - Recorder.At(130).Y)},{n.direction},{(n.active ? Math.Max(0, n.life) : 0)},{F(n.velocity.X)},{F(n.velocity.Y)},{F(n.rotation)}]"))}]}}");
+				}
+				OwnHands.On = OwnHands.Use = SlotWire.On = false; Recorder.On = false; say($"{name}: recorded, {them.Count(n => !n.active)} fell, told {told}, life {P.statLife}");
+			}
+			Driver.ClearAll(); Know(); Bag(); Cure(); Driver.Mortal = false;
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; Driver.Move = false; Main.dayTime = true; Main.time = 1000; Main.hardMode = true; Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); for (int k = 0; k < 10; k++) yield return null; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("nodes", Nodes), ("eat", Eat), ("rush", Rushing), ("heal", Heals), ("kills", Kills), ("boom", Boom), ("words", Words) }) { if (part != "" && !part.Split(',').Contains(name)) continue; say("== " + name); IEnumerator m = what(say); while (m.MoveNext()) yield return null; }
+			say($"fruit: {(failed == 0 ? "all as promised" : failed + " WRONG")}{(OwnHands.Failed > 0 ? "; the stand-in's hands failed: " + OwnHands.Why : "")}"); Know(); Bag();
+		}
+	}
+}

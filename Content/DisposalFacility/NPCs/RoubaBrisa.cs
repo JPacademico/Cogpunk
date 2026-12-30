@@ -109,6 +109,7 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
+			CogpunkSets.Beast[Type] = true;
 			NPCID.Sets.NeedsExpertScaling[Type] = true;             // it does no damage, and vanilla scales no such NPC unless told (decompiled NPC.ScaleStats)
 			NPCID.Sets.DontDoHardmodeScaling[Type] = true;          // or vanilla gives a small one a tenth more life than is written (NPC.ScaleStats_ApplyExpertTweaks)
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
@@ -133,6 +134,7 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ItemID.Ectoplasm, 5));
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Items.GlowingResidue>(), 2, 1, 3));
 			npcLoot.Add(ItemDropRule.Common(ItemID.LifeFruit, 40));
 		}
 

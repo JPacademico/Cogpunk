@@ -56,7 +56,7 @@ namespace CogTest
 			failed = 0; Driver.Move = false; Driver.ClearAll(); var said = new List<string>();
 			// ---- where they stand ----
 			var here = InWorld(); Rectangle pool = JunkyardSystem.PoolArea; string[] names = { "fleur", "sun", "mountain", "cross", "wave" };
-			said.Add($"stones in this world: {string.Join(", ", here.Select(s => $"{names[s.style]} at {s.at.X},{s.at.Y}"))}; none in the tar pit ({pool.Width}x{pool.Height}) {Ok(here.All(s => s.style != FundamentalStones.Fleur))}");
+			said.Add($"stones in this world: {string.Join(", ", here.Select(s => $"{names[s.style]} at {s.at.X},{s.at.Y}"))}; none in the tar pit ({pool.Width}x{pool.Height}) {Ok(here.All(s => s.style != FundamentalStones.Fleur || Cogpunk.Content.HellDataCenter.CenterSystem.ContainsTile(s.at.X, s.at.Y)))}");
 			// an older world's: put back, then the world's first tick again
 			int left = pool.Left + pool.Width / 2 - 2; bool put = FundamentalStones.TryPlace(FundamentalStones.Fleur, left, pool.Bottom); int wet = 0; for (int x = left; x < left + 4; x++) for (int y = pool.Bottom - 6; y < pool.Bottom; y++) if (Main.tile[x, y].LiquidAmount > 200) wet++;
 			Sleep(); Flag("StoneAwake2", true); Flag("StoneAwake1", true); typeof(FundamentalStoneAwakening).GetField("checkedOldStone", Any).SetValue(null, false); Ticks(1); int after = 0, solid = 0; for (int x = left; x < left + 4; x++) for (int y = pool.Bottom - 6; y < pool.Bottom; y++) { if (Main.tile[x, y].LiquidAmount > 200) after++; if (Main.tile[x, y].HasTile) solid++; }

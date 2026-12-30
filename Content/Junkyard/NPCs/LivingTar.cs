@@ -3,6 +3,7 @@ using Cogpunk.Content.Junkyard.Items;
 using Cogpunk.Content.Junkyard.Projectiles;
 using Cogpunk.Content.Junkyard.Tar;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -40,6 +41,7 @@ namespace Cogpunk.Content.Junkyard.NPCs
 		private ref float Cooldown => ref NPC.localAI[2];
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Slime[Type] = true;
 			Main.npcFrameCount[Type] = 2;
 			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.OnFire] = true;   // already boiling
 		}

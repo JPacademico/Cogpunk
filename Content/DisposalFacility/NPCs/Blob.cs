@@ -96,6 +96,7 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 		private Player Target => NPC.HasValidTarget ? Main.player[NPC.target] : null;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Slime[Type] = true;
 			Main.npcFrameCount[Type] = 1;
 			CogpunkSets.Miniboss[Type] = true;
 			NPCID.Sets.DontDoHardmodeScaling[Type] = true;          // the life written is the life it has
@@ -146,6 +147,7 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ItemID.Ectoplasm, 1, 5, 9));
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Items.GlowingResidue>(), 1, 6, 10));
 			npcLoot.Add(ItemDropRule.Common(ItemID.ChlorophyteOre, 1, 20, 35));
 			npcLoot.Add(ItemDropRule.Common(ItemID.LifeFruit, 4));
 			npcLoot.Add(ItemDropRule.Common(ItemID.Gel, 1, 20, 40));

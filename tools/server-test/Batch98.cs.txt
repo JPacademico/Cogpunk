@@ -1,0 +1,189 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Cogpunk.Content.HellDataCenter;
+using Cogpunk.Content.HellDataCenter.Gate;
+using Cogpunk.Content.HellDataCenter.Generation;
+using Cogpunk.Content.HellDataCenter.Tiles;
+using Cogpunk.Content.Secrets;
+using Cogpunk.Core.WorldGeneration;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using L = Cogpunk.Content.HellDataCenter.Generation.CenterLayout;
+
+namespace CogTest
+{
+	/// <summary>0.98.0: the Hellish Data Center: every cell against its map, no way in but the gate, the seal, its guards, what spawns there, an older world with something built where it would stand, saving, sending, mending.</summary>
+	public static class Batch98Test
+	{
+		static Player P => Main.player[0];
+		static void As(int who, Action what) { int me = Main.myPlayer; Main.myPlayer = who; try { what(); } finally { Main.myPlayer = me; } }
+		static string Ok(bool right) => right ? "ok" : "WRONG";
+		static Vector2 Spot(int column, int row) => new((CenterSystem.Area.X + column) * 16f + 8f, (CenterSystem.Area.Y + row) * 16f);
+		static void Put(Vector2 bottom) { P.Bottom = bottom; P.velocity = Vector2.Zero; P.oldPosition = P.position; P.fallStart = (int)(P.position.Y / 16f); }
+		static bool Solid(int x, int y) => Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType];
+		static bool Block(char c) => c is '#' or 'A' or 'P' or 'B' or 'G' or 'C';
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Driver.ClearAll(); string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> run) in new (string, Func<Action<string>, IEnumerator>)[] { ("place", Place), ("gate", Gate), ("keep", Keep), ("sea", Settled), ("older", Older), ("logo", Logo), ("arsenal", Arsenal), ("told", Told), ("missing", Missing) }) {
+				if (part != "" && !part.Split(',').Contains(name)) continue; IEnumerator e = run(say); while (e.MoveNext()) yield return null; Driver.ClearAll(); yield return null;
+			}
+		}
+
+		// ---- the building against its map ------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Place(Action<string> say) {
+			foreach (string w in Center(say)) say("   ** " + w + " WRONG"); if (CenterSystem.Exists) { Rectangle a = CenterSystem.Area; a.Inflate(20, 8); a = Rectangle.Intersect(a, new Rectangle(12, 12, Main.maxTilesX - 24, Main.maxTilesY - 24)); Picture(a, "center"); }
+			for (int k = 0; k < 900; k++) yield return null; say("   15 s later:"); foreach (string w in Center(say)) say("   ** " + w + " WRONG");
+		}
+
+		/// <summary>The data center against its map; what is wrong with it.</summary>
+		public static List<string> Center(Action<string> say) {
+			var wrong = new List<string>(); if (!CenterSystem.Exists) { CenterBuilder.Fits(CenterBuilder.Place(out _), true, out string why); wrong.Add("NO DATA CENTER" + (CenterSystem.Blocked ? " (blocked: " + why + ")" : "") + About(why)); return wrong; }
+			Rectangle a = CenterSystem.Area, gate = CenterSystem.GateBox; var bad = new SortedDictionary<string, int>(); void Bad(string w) => bad[w] = bad.GetValueOrDefault(w) + 1; int open = 0, lava = 0, lockers = 0, things = 0;
+			int plate = ModContent.TileType<InfernalPlatingTile>(), brass = ModContent.TileType<CultBrassTile>(), grate = ModContent.TileType<HellGrateTile>(), line = ModContent.TileType<FelConduitTile>(), walk = ModContent.TileType<HellCatwalkTile>(), stone = ModContent.TileType<FundamentalStoneTile>();
+			for (int x = a.Left; x < a.Right; x++) for (int y = a.Top; y < a.Bottom; y++) {
+				char c = CenterSystem.Cell(x, y); Tile t = Main.tile[x, y]; if (c == ' ') continue; bool room = !Block(c), inside = x - a.X >= L.Front; if (room && inside) open++;
+				if (c == 'P' && t.TileType != plate || c == 'B' && t.TileType != brass || c == 'G' && t.TileType != grate || c == 'C' && t.TileType != line || (c == 'A' || c == '#' && y >= Main.UnderworldLayer) && !(t.HasTile && Main.tileSolid[t.TileType])) Bad($"'{c}' is {(t.HasTile ? t.TileType : -1)}"); if (c == '=' && t.TileType != walk) Bad("no catwalk");
+				if (c == '~') { lava += t.LiquidAmount; if (inside && (t.LiquidAmount < 200 || t.LiquidType != LiquidID.Lava)) Bad("lava not full"); } else if (inside && t.LiquidAmount > 0 && !(c == '#' && y < Main.UnderworldLayer)) Bad("wet where it is dry"); if (room && inside && t.WallType < WallID.Count) Bad("no wall"); if (c is '.' or 'o' && t.HasTile && Main.tileSolid[t.TileType] && !(t.TileType == TileID.Ash && x - a.X < 14 /* the levee, where the lava stands higher */)) Bad($"a block in a room (tile {t.TileType}, at columns {(x - a.X) / 20 * 20}, rows {(y - a.Y) / 20 * 20} of the map)");
+				if (!room && inside && t.TileType == plate && WorldGen.CanKillTile(x, y)) Bad("can be mined");
+			}
+			foreach (L.Thing q in L.Things) { Tile t = Main.tile[a.X + q.X, a.Y + q.Y]; if (!t.HasTile || t.TileType < TileID.Count && q.What != 'q') Bad($"no thing '{q.What}'"); else things++; }
+			for (int k = 0; k < Main.maxChests; k++) if (Main.chest[k] is Chest q && a.Contains(q.x, q.y)) { lockers++; if (q.item.All(i => i == null || i.IsAir)) Bad("empty locker"); }
+			int stones = 0; for (int x = a.Left; x < a.Right; x++) for (int y = a.Top; y < a.Bottom; y++) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType == stone && Main.tile[x, y].TileFrameX / FundamentalStoneTile.StyleWidth == FundamentalStones.Fleur) stones++;
+			Point from = new(a.X + 24, a.Y + L.Ground - 2); Rectangle hall = new(a.X + L.Front, gate.Top, gate.Right - a.X - L.Front, gate.Height);
+			Rectangle near = a; near.Inflate(60, 30); int In(bool shut, out int outside) { var seen = new HashSet<Point> { from }; var todo = new Queue<Point>(seen); int inside = 0; outside = 0; while (todo.Count > 0 && seen.Count < 120000) { Point q = todo.Dequeue(); if (a.Contains(q) && q.X - a.X >= L.Front) { if (!hall.Contains(q)) inside++; } else outside++; for (int d = 0; d < 4; d++) { Point m = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (near.Contains(m) && WorldGen.InWorld(m.X, m.Y, 20) && !Solid(m.X, m.Y) && !(shut && gate.Contains(m)) && seen.Add(m)) todo.Enqueue(m); } } return inside; }
+			int behind = In(true, out int caves), all = In(false, out _), passage = hall.Width * hall.Height; if (behind > 0) wrong.Add($"A WAY ROUND THE GATE: {behind} cells"); if (all < open - passage) wrong.Add($"ROOMS SHUT OFF: {all} of {open}"); if (lockers != 6) wrong.Add($"{lockers} LOCKERS"); if (stones != FundamentalStoneTile.Width * FundamentalStoneTile.Height) wrong.Add($"THE STONE: {stones} tiles"); if (caves < 2000) wrong.Add($"SHUT IN: {caves} cells outside"); if (!FundamentalStones.Sealed(FundamentalStones.Fleur)) wrong.Add("THE STONE ISN'T SEALED");
+			foreach (string c in StructureRegistry.Conflicts().Where(c => c.Contains("HellData"))) wrong.Add("CONFLICT " + c);
+			say($"   data center {a.X},{a.Y} {a.Width}x{a.Height} in {Main.maxTilesX}x{Main.maxTilesY}: {open} open cells, {all} reached from the causeway, {behind} with the seal up; {caves}+ cells of the Underworld; {lava / 255} of lava, {things} of {L.Things.Length} things, {lockers} lockers, the stone {stones} tiles; {(bad.Count == 0 ? "every cell as drawn" : string.Join(", ", bad.Select(b => $"{b.Key} x{b.Value}")))}");
+			if (bad.Count > 0) wrong.Add("CELLS NOT AS DRAWN"); say("   " + Sea()); return wrong;
+		}
+
+		/// <summary>How high the Underworld's own lava stands before the building (rows over the world's lower edge): each level at least 8 columns wide and 8 deep, with its columns, near its front and further off.</summary>
+		static string Sea() {
+			string Levels(int x0, int x1) { var at = new SortedDictionary<int, int>(); for (int x = x0; x < x1; x++) for (int y = Main.maxTilesY - 180; y < Main.maxTilesY - 45; y++) { Tile t = Main.tile[x, y], up = Main.tile[x, y - 1]; if (t.LiquidAmount > 0 && t.LiquidType == LiquidID.Lava && !Solid(x, y) && up.LiquidAmount == 0 && !Solid(x, y - 1)) { int n = 0; while (n < 8 && Main.tile[x, y + n].LiquidAmount > 0 && !Solid(x, y + n)) n++; if (n >= 8) at[Main.maxTilesY - y] = at.GetValueOrDefault(Main.maxTilesY - y) + 1; } } return string.Join(" ", at.Where(q => q.Value >= 8).Select(q => $"{q.Key}x{q.Value}")); }
+			int X = CenterBuilder.Place(out _).X; return $"lava levels over the lower edge, within 60 columns of the front: {Levels(X - 60, X)}; 60 to 200: {Levels(X - 200, X - 60)}; 200 to 600: {Levels(X - 600, X - 200)}";
+		}
+
+		/// <summary>What stands at the place a refusal names.</summary>
+		static string About(string why) {
+			var m = System.Text.RegularExpressions.Regex.Match(why ?? "", @"\((\d+), (\d+)\)"); if (!m.Success) return ""; int x = int.Parse(m.Groups[1].Value), y = int.Parse(m.Groups[2].Value); string Name(int i, int j) { Tile t = Main.tile[i, j]; return (t.HasTile ? (t.TileType < TileID.Count ? TileID.Search.GetName(t.TileType) : TileLoader.GetTile(t.TileType).Name) + ":" + t.TileFrameX / 36 : "-") + "/" + (t.WallType == 0 ? "-" : t.WallType < WallID.Count ? WallID.Search.GetName(t.WallType) : "mod"); }
+			int chest = Chest.FindChest(x, y); return $" at {x},{y}: {Name(x, y)}, under it {Name(x, y + 1)}, {Name(x, y + 2)}, beside {Name(x - 2, y)}, {Name(x + 3, y)}, {Name(x + 6, y)}{(chest >= 0 ? ", in it " + string.Join(", ", Main.chest[chest].item.Where(i => i != null && !i.IsAir).Take(6).Select(i => i.Name)) : "")}";
+		}
+
+		static void Picture(Rectangle r, string name) {
+			GardenTest.Dump(r, name); var tiles = new SortedDictionary<int, string>(); var walls = new SortedDictionary<int, string>(); for (int x = r.Left; x < r.Right; x++) for (int y = r.Top; y < r.Bottom; y++) { Tile t = Main.tile[x, y]; if (t.HasTile && t.TileType >= TileID.Count) tiles[t.TileType] = TileLoader.GetTile(t.TileType).Texture; if (t.WallType >= WallID.Count) walls[t.WallType] = WallLoader.GetWall(t.WallType).Texture; }
+			string Json(SortedDictionary<int, string> d) => "{" + string.Join(",", d.Select(p => $"\"{p.Key}\":\"{p.Value}\"")) + "}"; Rectangle a = CenterSystem.Area; File.WriteAllText(Path.Combine(Main.SavePath, "names_" + name + ".json"), $"{{\"tiles\":{Json(tiles)},\"walls\":{Json(walls)},\"flip\":0,\"hell\":{Main.UnderworldLayer},\"area\":[{a.X},{a.Y},{a.Width},{a.Height}]}}");
+		}
+
+		// ---- the seal ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Gate(Action<string> say) {
+			if (!CenterSystem.Exists) { say("NO DATA CENTER WRONG"); yield break; } bool golem = NPC.downedGolemBoss; NPC.downedGolemBoss = false; FelGatePlayer mp = P.GetModPlayer<FelGatePlayer>(); float face = FelGate.Face; Rectangle gate = CenterSystem.GateBox; float floor = gate.Bottom * 16f;
+			foreach ((string how, float speed) in new[] { ("walking", 3f), ("dashing", 14f), ("a very fast mount", 26f), ("falling onto it", 34f) }) {
+				Put(new Vector2(face - 120f, floor)); int hits = 0; float worst = -9999f; for (int k = 0; k < 60; k++) { P.oldPosition = P.position; P.velocity.X = P.velocity.X < 0 ? P.velocity.X * 0.9f : speed; if (P.velocity.X > -1f) P.velocity.X = speed; P.position.X += P.velocity.X; P.position.Y = floor - P.height; float before = P.velocity.X; As(0, () => mp.PostUpdate()); if (P.velocity.X < 0 && before > 0) hits++; worst = Math.Max(worst, P.position.X + P.width - face); }
+				say($"   {how}: thrown back {hits} times, never further than {worst:0} px past its face {Ok(hits > 0 && worst <= 0)}");
+			}
+			Put(Spot(90, L.Ground)); As(0, () => mp.PostUpdate()); bool put = !CenterSystem.Within(P.Center) && P.Center.X < face; Put(Spot(241, L.CoreFloor - 6)); As(0, () => mp.PostUpdate()); bool core = !CenterSystem.Within(P.Center) && P.Center.X < face; bool free = !Collision.SolidCollision(P.position, P.width, P.height); say($"   whoever is in there all the same is set down outside {put} (intake), {core} (core), in the open {free} {Ok(put && core && free)}");
+			Put(new Vector2(face - 200f, floor)); Point t = Spot(90, 70).ToTileCoordinates(), o = Spot(24, 70).ToTileCoordinates(); bool Lands(Point q, string how) => CombinedHooks.CanBeTeleportedTo(P, q.ToWorldCoordinates(), q.X, q.Y, how); bool shut = !Lands(t, "TeleportRod") && !Lands(t, "TeleportationPotion"), out2 = Lands(o, "TeleportRod"); NPC.downedGolemBoss = true; bool then = Lands(t, "TeleportRod"); NPC.downedGolemBoss = false; say($"   no teleport lands in it {shut}, before its front one does {out2}, once it is open one does {then} {Ok(shut && out2 && then)}");
+			Rectangle a = CenterSystem.Area; var own = new List<(int x, int y, int type)>(); for (int x = a.Left; x < a.Right; x += 3) for (int y = a.Top; y < a.Bottom; y += 3) if (Main.tile[x, y].HasTile && TileLoader.GetTile(Main.tile[x, y].TileType) is Cogpunk.Core.Templates.GuardedTile) own.Add((x, y, Main.tile[x, y].TileType));
+			int Harm() { int n = 0; foreach ((int x, int y, int type) in own) { Tile q = Main.tile[x, y]; if (!q.HasTile || q.TileType != type || q.IsActuated || q.Slope != SlopeType.Solid || q.IsHalfBlock) n++; } return n; }
+			foreach ((string how, Action<int, int> blow) in new (string, Action<int, int>)[] { ("a pick of 5000", (x, y) => As(0, () => P.PickTile(x, y, 5000))), ("KillTile", (x, y) => WorldGen.KillTile(x, y)), ("a hammer", (x, y) => { if (WorldGen.CanPoundTile(x, y) && TileLoader.Slope(x, y, Main.tile[x, y].TileType)) WorldGen.SlopeTile(x, y, 1); }), ("an actuator", (x, y) => Wiring.DeActive(x, y)), ("a block swap", (x, y) => { if (WorldGen.IsTileReplacable(x, y) && TileLoader.CanReplace(x, y, Main.tile[x, y].TileType, TileID.Stone)) WorldGen.ReplaceTile(x, y, TileID.Stone, 0); }) }) {
+				int k = 0; foreach ((int x, int y, int _) in own) { blow(x, y); if (++k % 400 == 0) yield return null; } int harm = Harm(); say($"   {how} at {own.Count} of its tiles: {harm} harmed {Ok(harm == 0)}");
+			}
+			for (int round = 0; round < 2; round++) { foreach ((int x, int y, int _) in own.Where((_, k) => k % 97 == round * 40)) { int b = Projectile.NewProjectile(null, new Vector2(x * 16 + 8, y * 16 - 24), Vector2.Zero, round == 0 ? ProjectileID.Dynamite : ProjectileID.Bomb, 100, 0f, 0); if (b < Main.maxProjectiles) Main.projectile[b].timeLeft = 2; } for (int k = 0; k < 8; k++) yield return null; } int blown = Harm(); say($"   dynamite and bombs: {blown} harmed {Ok(blown == 0)}");
+			// what spawns in it, before and after
+			var pools = new List<string>(); bool calm = true; foreach ((string where, Vector2 at, bool inn) in new[] { ("the causeway", Spot(24, L.Ground), false), ("the intake hall", Spot(90, L.Ground), true), ("the core", Spot(225, L.CoreFloor), true) }) foreach (bool down in new[] { false, true }) { NPC.downedGolemBoss = down; Put(at); P.ZoneUnderworldHeight = true; var pool = new Dictionary<int, float> { [0] = 1f }; var info = new NPCSpawnInfo { Player = P, SpawnTileX = (int)(at.X / 16), SpawnTileY = (int)(at.Y / 16) }; new CenterSpawnRules().EditSpawnPool(pool, info); pools.Add($"{where} {(down ? "after" : "before")}: {pool.Count}"); calm &= inn ? pool.Count == 0 : pool.Count == 1; } say($"   kinds that may spawn (1: the Underworld's own): {string.Join(", ", pools)} {Ok(calm)}"); NPC.downedGolemBoss = false;
+			// the Golem falls
+			var gateSystem = ModContent.GetInstance<FelGate>(); gateSystem.PostUpdateWorld(); bool stood = FelGate.Up; NPC.downedGolemBoss = true; gateSystem.PostUpdateWorld(); Put(new Vector2(face - 60f, floor)); for (int k = 0; k < 60; k++) { P.oldPosition = P.position; P.velocity.X = 4f; P.position.X += 4f; As(0, () => mp.PostUpdate()); } bool through = CenterSystem.Within(P.Center); say($"   it stood {stood}; once the Golem has fallen it is gone {!FelGate.Up} and one walks through {through} {Ok(stood && !FelGate.Up && through)}");
+			NPC.downedGolemBoss = golem;
+		}
+
+		// ---- kept, sent, mended --------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Keep(Action<string> say) {
+			if (!CenterSystem.Exists) { say("NO DATA CENTER WRONG"); yield break; } var sys = ModContent.GetInstance<CenterSystem>(); Rectangle a = CenterSystem.Area; var tag = new Terraria.ModLoader.IO.TagCompound(); sys.SaveWorldData(tag); var ms = new MemoryStream(); var w = new BinaryWriter(ms); sys.NetSend(w); w.Flush();
+			sys.ClearWorld(); bool gone = !CenterSystem.Exists; sys.LoadWorldData(tag); bool saved = CenterSystem.Area == a; sys.ClearWorld(); ms.Position = 0; sys.NetReceive(new BinaryReader(ms)); bool sent = CenterSystem.Area == a && ms.Position == ms.Length; sys.ClearWorld(); sys.LoadWorldData(new Terraria.ModLoader.IO.TagCompound()); bool none = !CenterSystem.Exists; sys.LoadWorldData(tag); say($"   cleared {gone}, saved and loaded {saved}, sent and read {sent}, a world without one {none} {Ok(gone && saved && sent && none)}");
+			// a bite out of it, as an editor or another mod would take one: whole again
+			CenterBuilder.Mend(); int clean = CenterBuilder.Mend(); int taken = 0; foreach ((int x, int y) in new[] { (60, 67), (100, 83), (150, 68), (110, 90), (241, 105), (260, 91), (140, 120), (90, 70) }) for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) { Tile t = Main.tile[a.X + x + i, a.Y + y + j]; if (t.TileType == ModContent.TileType<FundamentalStoneTile>() && t.HasTile) continue; t.ClearTile(); t.LiquidAmount = 0; t.WallType = 0; taken++; }
+			int back = CenterBuilder.Mend(), again = CenterBuilder.Mend(); yield return null; var left = Center(say); say($"   whole: {clean} cells to mend; {taken} cells taken out of it, {back} put back, then {again} {Ok(clean == 0 && back > 40 && again == 0 && left.Count == 0)}");
+			// what a player puts in its rooms stays
+			Point s = Spot(100, L.Ground - 1).ToTileCoordinates(); s.X = a.X + 91; s.Y = a.Y + 62; WorldGen.PlaceTile(s.X, s.Y, TileID.Torches, true, true); bool torch = Main.tile[s.X, s.Y].HasTile; CenterBuilder.Mend(); bool stays = Main.tile[s.X, s.Y].HasTile && Main.tile[s.X, s.Y].TileType == TileID.Torches; WorldGen.KillTile(s.X, s.Y, noItem: true); say($"   a player's torch in it: set {torch}, still there after mending {stays}, and theirs to take again {!Main.tile[s.X, s.Y].HasTile} {Ok(torch && stays && !Main.tile[s.X, s.Y].HasTile)}");
+		}
+
+		// ---- the lava settles, as it does whenever a world is loaded ----------------------------------------------------------------------------------------------------------------
+
+		/// <summary>Vanilla's own settling (decompiled WorldFile.LoadWorld).</summary>
+		static int Settle() { Liquid.quickSettle = true; WorldGen.WaterCheck(); int n = 0; while (Liquid.numLiquid > 0 && n < 100000) { n++; Liquid.UpdateLiquid(); } Liquid.quickSettle = false; WorldGen.WaterCheck(); return n; }
+
+		static IEnumerator Settled(Action<string> say) { foreach (string w in Settling(say)) say("   ** " + w + " WRONG"); yield return null; }
+
+		public static List<string> Settling(Action<string> say) {
+			var wrong = new List<string>(); if (!CenterSystem.Exists) { wrong.Add("NO DATA CENTER"); return wrong; } Rectangle a = CenterSystem.Area; CenterBuilder.Mend(); var told = new List<string>(); int worst = 0, deck = 0;
+			for (int load = 0; load < 3; load++) {
+				int steps = Settle(), rooms = 0, road = 0; for (int x = a.Left; x < a.Right; x++) for (int y = a.Top; y < a.Bottom; y++) { char c = CenterSystem.Cell(x, y); if (Block(c) || c is ' ' or '~' || Main.tile[x, y].LiquidAmount == 0) continue; if (x - a.X >= L.Front) rooms++; else if (y - a.Y >= L.Ground - 6 && y - a.Y < L.Ground && x - a.X >= 14) road++; }
+				if (rooms + road > 0) { var wet = new List<Point>(); for (int x = a.Left; x < a.Right; x++) for (int y = a.Top; y < a.Bottom; y++) { char c = CenterSystem.Cell(x, y); if (Block(c) || c is ' ' or '~' || Main.tile[x, y].LiquidAmount == 0) continue; wet.Add(new Point(x - a.X, y - a.Y)); } say($"   wet in the box: {wet.Count} cells, columns {wet.Min(q => q.X)} to {wet.Max(q => q.X)}, rows {wet.Min(q => q.Y)} to {wet.Max(q => q.Y)} (the causeway's {L.Ground}): {string.Join(" ", wet.GroupBy(q => q.X / 8 * 8).Select(g => $"{g.Key}:{g.Min(q => q.Y)}-{g.Max(q => q.Y)}x{g.Count()}"))}; before it, the lava's top over the edge: {string.Join(" ", Enumerable.Range(1, 30).Select(k => a.Left - k * 10).Where(x => x > 50).Select(x => { for (int y = Main.maxTilesY - 190; y < Main.maxTilesY - 30; y++) if (Main.tile[x, y].LiquidAmount > 0) return Main.maxTilesY - y; return 0; }))}"); }
+				int back = CenterBuilder.Mend(); told.Add($"{steps} steps: {rooms} cells of the rooms wet, {road} of the causeway's; {back} put right"); worst = Math.Max(worst, rooms); deck = Math.Max(deck, road);
+			}
+			say($"   loaded three times over: {string.Join("; ", told)} (the causeway {Main.maxTilesY - a.Y - L.Ground} over the edge) {Ok(worst == 0 && deck == 0)}"); if (worst > 0) wrong.Add($"LAVA IN THE ROOMS: {worst}"); if (deck > 0) wrong.Add($"LAVA ON THE CAUSEWAY: {deck}"); return wrong;
+		}
+
+		// ---- an older world with something built there ------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Older(Action<string> say) {
+			var builder = typeof(CenterBuilder); Rectangle place = CenterBuilder.Place(out _); int x0 = 100; Rectangle there = new(x0, place.Y, place.Width, place.Height);
+			string Why(Action put, Action undo) { put(); builder.GetMethod("Measure", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null); string why = (string)builder.GetMethod("Built", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { there }); undo(); return why; }
+			int y = there.Y + 60, x = there.X + 120; var keep = new Dictionary<Point, (bool, ushort, ushort)>(); void Lay(int count, int type, int step = 1) { for (int k = 0; k < count; k++) { Point q = new(x + k * step, y); Tile t = Main.tile[q.X, q.Y]; keep[q] = (t.HasTile, t.TileType, t.WallType); t.HasTile = true; t.TileType = (ushort)type; } }
+			void Back() { foreach ((Point q, var was) in keep) { Tile t = Main.tile[q.X, q.Y]; t.HasTile = was.Item1; t.TileType = was.Item2; t.WallType = was.Item3; } keep.Clear(); }
+			string bare = Why(() => { }, () => { }); say($"   the Underworld's left end as it is, by the same rule: {(bare ?? "nothing built")}{About(bare)} {Ok(bare == null)}");
+			string torches = Why(() => Lay(20, TileID.Torches, 5), Back), road = Why(() => Lay(130, TileID.Platforms), Back), bricks = Why(() => Lay(1, TileID.ObsidianBrick), Back), wall = Why(() => { Lay(1, TileID.Ash); Main.tile[x, y].WallType = WallID.ObsidianBrick; }, Back), table = Why(() => Lay(2, TileID.Tables), Back); yield return null;
+			say($"   twenty torches: {(torches ?? "built all the same")}; a road of 130 platforms: {road}; one brick: {bricks}; a wall: {wall}; a table: {table} {Ok(torches == null && road != null && bricks != null && wall != null && table != null)}");
+		}
+
+		/// <summary>With COGTEST_MIRROR=1: every weapon of the mod's in the stand-in's own hands, two and a half seconds of its attack and a second and a half of its other one, at somebody ten tiles off; what the others see of it is in
+		/// save/mirror.txt. COGTEST_STEPS: only those whose name has one of these words.</summary>
+		static IEnumerator Arsenal(Action<string> say) {
+			string only = Environment.GetEnvironmentVariable("COGTEST_STEPS") ?? ""; int done = 0; var failed = new List<string>(); NoLuck.On = true;
+			for (int type = ItemID.Count; type < ItemLoader.ItemCount; type++) {
+				Item item = ContentSamples.ItemsByType[type]; if (item.ModItem == null || item.ModItem.Mod.Name != "Cogpunk" || item.damage <= 0 || item.useStyle == 0 && item.shoot == 0 || item.ammo > 0 || item.accessory || only != "" && !only.Split(',').Any(w => item.ModItem.Name.Contains(w))) continue;
+				Batch96Test.Ready(type); if (item.useAmmo > 0) { int ammo = Enumerable.Range(1, ItemLoader.ItemCount - 1).FirstOrDefault(k => ContentSamples.ItemsByType[k].ammo == item.useAmmo && ContentSamples.ItemsByType[k].type > 0); P.inventory[54] = new Item(ammo, 999); } int was = OwnHands.Failed; OwnHands.Failed = 0;
+				for (int t = 0; t < 330; t++) { if (t % 110 == 0) for (int k = 0; k < 2; k++) Batch96Test.Foe(150f + k * 60f, 0f, 10, NPCID.Werewolf); OwnHands.Aim = P.Center + new Vector2(150f, -20f); OwnHands.Use = t < 150 && t % 40 < 36; OwnHands.Alt = t >= 190 && t < 280 && item.ModItem.AltFunctionUse(P); P.controlUseTile = OwnHands.Alt; Batch96Test.Hold(); yield return null; }
+				if (OwnHands.Failed > 0) failed.Add($"{item.ModItem.Name}: {OwnHands.Why.Split('\n')[0]}"); OwnHands.Failed = was; OwnHands.Use = OwnHands.Alt = P.controlUseTile = false; P.inventory[0] = new Item(); P.inventory[54] = new Item(); done++; Driver.ClearAll(); yield return null; yield return null;
+			}
+			OwnHands.On = NoLuck.On = false; say($"   {done} weapons tried{(failed.Count > 0 ? "; failed on a server without a screen: " + string.Join("; ", failed) : "")}");
+		}
+
+		// ---- what the others are told -----------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Told(Action<string> say) {
+			var orb = P.GetModPlayer<Cogpunk.Content.Artifacts.Orbullom.OrbullomPlayer>(); void Orb(byte who, byte lit, byte wishes, byte suns, bool shine) { var ms = new MemoryStream(); var w = new BinaryWriter(ms); w.Write(who); w.Write(lit); w.Write(wishes); w.Write(suns); w.Write(shine); w.Flush(); ms.Position = 0; ModContent.GetInstance<Cogpunk.Content.Artifacts.Orbullom.OrbullomPacket>().Receive(new BinaryReader(ms), 0); if (ms.Position != ms.Length) say("   NOT READ TO THE END WRONG"); }
+			void Client(Action what) => ParryTest.On(NetmodeID.MultiplayerClient, 1, what);
+			// from somebody who isn't there the server takes nothing; another player's client hears what the server passes on
+			Orb(0, 3, 2, 1, true); bool refused = orb.Lit == 0 && orb.Wishes == 0; Client(() => Orb(0, 3, 2, 1, true)); bool heard = orb.Lit == 3 && orb.Wishes == 2 && orb.Suns == 1 && orb.Flash > 0; Client(() => Orb(0, 250, 250, 250, false)); bool held = orb.Lit == 4 && orb.Wishes is > 2 and <= 30 && orb.Suns is > 1 and <= 6; Client(() => Orb(255, 1, 1, 1, true)); say($"   the globe's count: refused from nobody {refused}, heard by the others {heard}, a wrong one held to its limits {held} ({orb.Lit}, {orb.Wishes}, {orb.Suns}) {Ok(refused && heard && held)}"); Client(() => Orb(0, 0, 0, 0, false));
+			void Gate(float y) { var ms = new MemoryStream(); var w = new BinaryWriter(ms); w.Write(y); w.Flush(); ms.Position = 0; ModContent.GetInstance<FelGateTouchPacket>().Receive(new BinaryReader(ms), 0); } bool sound = true; foreach (float y in new[] { 0f, 1e9f, float.NaN, float.NegativeInfinity }) try { Gate(y); } catch (Exception e) { sound = false; say("   " + e.Message); } say($"   the seal's touch at any height, whole or not {Ok(sound)}"); yield return null;
+			// something else asks a projectile to tell the others: it does, a tick later
+			int n = Projectile.NewProjectile(null, P.Center, Vector2.Zero, ModContent.ProjectileType<Cogpunk.Content.Desert.Weapons.CaktiSpike>(), 5, 0f, 0); Projectile p = Main.projectile[n]; yield return null; yield return null; int before = p.netSpam; bool sent = false; p.netUpdate = true; ParryTest.AsOwner(() => p.Update(n)); sent = p.active && p.netSpam > before; p.active = false; say($"   an update asked for from outside its own turn is sent {sent} {Ok(sent)}");
+		}
+
+		// ---- what has no source or no use, for the user's list ---------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Missing(Action<string> say) {
+			var made = new HashSet<int>(); var used = new HashSet<int>(); for (int k = 0; k < Recipe.numRecipes; k++) { Recipe q = Main.recipe[k]; if (q.Disabled) continue; made.Add(q.createItem.type); foreach (Item i in q.requiredItem) used.Add(i.type); foreach (int g in q.acceptedGroups) if (RecipeGroup.recipeGroups.TryGetValue(g, out RecipeGroup group)) foreach (int v in group.ValidItems) used.Add(v); }
+			var dropped = new HashSet<int>(); void Take(IEnumerable<Terraria.GameContent.ItemDropRules.IItemDropRule> rules) { foreach (var rule in rules) { var into = new List<Terraria.GameContent.ItemDropRules.DropRateInfo>(); try { rule.ReportDroprates(into, new Terraria.GameContent.ItemDropRules.DropRateInfoChainFeed(1f)); } catch { } foreach (var d in into) dropped.Add(d.itemId); } } for (int t = 1; t < NPCLoader.NPCCount; t++) Take(Main.ItemDropsDB.GetRulesForNPCID(t, false)); Take(Main.ItemDropsDB.GetRulesForNPCID(-1, true)); for (int t = 1; t < ItemLoader.ItemCount; t++) Take(Main.ItemDropsDB.GetRulesForItemID(t));
+			var sold = new HashSet<int>(); foreach (var shop in NPCShopDatabase.AllShops) if (shop is NPCShop s) foreach (var entry in s.Entries) sold.Add(entry.Item.type); yield return null; var none = new List<string>(); var idle = new List<string>();
+			for (int t = ItemID.Count; t < ItemLoader.ItemCount; t++) { Item i = ContentSamples.ItemsByType[t]; if (i.ModItem?.Mod.Name != "Cogpunk") continue; if (!made.Contains(t) && !dropped.Contains(t) && !sold.Contains(t)) none.Add(i.ModItem.Name); bool does = used.Contains(t) || i.damage > 0 || i.defense > 0 || i.accessory || i.createTile >= 0 || i.createWall >= 0 || i.buffType > 0 || i.healLife > 0 || i.healMana > 0 || i.useStyle > 0 || i.headSlot > 0 || i.bodySlot > 0 || i.legSlot > 0 || i.ammo > 0 || i.vanity; if (!does) idle.Add(i.ModItem.Name); }
+			say($"   no recipe, drop or shop has them ({none.Count}): {string.Join(", ", none)}"); say($"   nothing uses them and they do nothing ({idle.Count}): {string.Join(", ", idle)}");
+			var bare = new List<string>(); for (int t = NPCID.Count; t < NPCLoader.NPCCount; t++) { NPC b = ContentSamples.NpcsByNetId[t]; if (b.ModNPC?.Mod.Name != "Cogpunk" || b.townNPC || b.friendly || b.lifeMax <= 5 || b.dontTakeDamage) continue; int own = 0; foreach (var rule in Main.ItemDropsDB.GetRulesForNPCID(t, false)) { var into = new List<Terraria.GameContent.ItemDropRules.DropRateInfo>(); try { rule.ReportDroprates(into, new Terraria.GameContent.ItemDropRules.DropRateInfoChainFeed(1f)); } catch { } own += into.Count(d => d.itemId > ItemID.Count); } if (own == 0) bare.Add(b.ModNPC.Name); }
+			say($"   enemies that leave nothing of the mod's ({bare.Count}): {string.Join(", ", bare)}");
+			var mute = new List<string>(); for (int t = NPCID.Count; t < NPCLoader.NPCCount; t++) { NPC b = ContentSamples.NpcsByNetId[t]; if (b.ModNPC?.Mod.Name != "Cogpunk" || NPCID.Sets.NPCBestiaryDrawOffset.TryGetValue(t, out var hide) && hide.Hide) continue; var page = Main.BestiaryDB.FindEntryByNPCID(t); if (page?.Info == null || !page.Info.Any(q => q is Terraria.GameContent.Bestiary.FlavorTextBestiaryInfoElement)) mute.Add(b.ModNPC.Name); } say($"   shown in the bestiary without a text ({mute.Count}): {string.Join(", ", mute)}");
+			var bosses = new List<string>(); for (int t = NPCID.Count; t < NPCLoader.NPCCount; t++) { NPC b = ContentSamples.NpcsByNetId[t]; if (b.ModNPC?.Mod.Name == "Cogpunk" && b.boss) bosses.Add(b.ModNPC.Name); } say($"   bosses: {string.Join(", ", bosses)}"); say($"   towns, invasions and places: {string.Join(", ", ModContent.GetContent<ModNPC>().Where(q => q.Mod.Name == "Cogpunk" && q.NPC != null && ContentSamples.NpcsByNetId[q.Type].townNPC).Select(q => q.Name))}; {string.Join(", ", ModContent.GetContent<ModBiome>().Where(q => q.Mod.Name == "Cogpunk").Select(q => q.Name))}");
+		}
+
+		static IEnumerator Logo(Action<string> say) { say($"   the menu's logo asks for its own picture: {ModContent.GetInstance<Cogpunk.Content.Menu.CogpunkMenu>() != null}"); yield return null; }
+	}
+}

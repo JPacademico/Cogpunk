@@ -1,0 +1,139 @@
+// 0.89.0 (--only slot): the node "Very Cog, Very Punk" and the artifact slot it opens: when it shows, what it costs, what goes in (every item there is), that what is in it works, and above all that nothing in it is
+// ever lost (user: "Verify for bugs like itens vanishing on this slot when reloading or reentering the world"): real character files written and read, the same world again, another world, three loadouts, a
+// mediumcore death, a slot that is shut, the mod gone for a while, from a client to the server and on to another client, two of the same artifact.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Artifacts;
+using Cogpunk.Content.Equipment;
+using Cogpunk.Content.Research;
+using Cogpunk.Core.Hooks;
+using Cogpunk.Core.Systems;
+using Terraria;
+using Terraria.ID;
+using Terraria.IO;
+using Terraria.ModLoader;
+using Terraria.ModLoader.Default;
+using Terraria.ModLoader.IO;
+using Terraria.UI;
+
+namespace CogTest
+{
+	/// <summary>Packets of any mod, caught instead of sent.</summary>
+	public sealed class SlotWire : ModSystem
+	{
+		delegate void Sending(ModPacket self, int to, int but);
+		public static readonly List<byte[]> Sent = new(); public static bool On;
+		public override void Load() { MonoModHooks.Add(typeof(ModPacket).GetMethod("Send", new[] { typeof(int), typeof(int) }), (Action<Sending, ModPacket, int, int>)((orig, self, to, but) => { if (!On) { orig(self, to, but); return; } self.Flush(); Sent.Add(((MemoryStream)self.BaseStream).ToArray()); })); }
+	}
+
+	public static class SlotTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P { get => Main.player[0]; set => Main.player[0] = value; }
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static object Call(object o, string f, params object[] a) => (o as Type ?? o.GetType()).GetMethod(f, Any).Invoke(o is Type ? null : o, a);
+		static AccessorySlotLoader Loader => LoaderManager.Get<AccessorySlotLoader>();
+		static int Ours => ModContent.GetInstance<CogpunkAccessorySlot>().Type;
+		static int Count(Player p) => p.GetModPlayer<ModAccessorySlotPlayer>().SlotCount;
+		static Item[] Slots(Player p) => (Item[])typeof(ModAccessorySlotPlayer).GetField("exAccessorySlot", Any).GetValue(p.GetModPlayer<ModAccessorySlotPlayer>());
+		static Item[] Dyes(Player p) => (Item[])typeof(ModAccessorySlotPlayer).GetField("exDyesAccessory", Any).GetValue(p.GetModPlayer<ModAccessorySlotPlayer>());
+		static ulong[] Owners => (ulong[])typeof(ArtifactSystem).GetField("ownerIds", Any).GetValue(null);
+		static ulong Id(Item i) => i.TryGetGlobalItem(out ArtifactGlobalItem g) ? g.InstanceId : 0UL;
+		static Item New(int type) { Item i = new(); i.SetDefaults(type); if (ArtifactSystem.IsArtifact(i)) Call(typeof(ArtifactSystem), "EnsureInstanceId", i); return i; }
+		static void Audit(int entering = -1) => Call(typeof(ArtifactSystem), "AuditWorldAndPlayers", entering);
+		static void AsClient(Action what) => ParryTest.AsOwner(what);
+		static void Research(Player p, bool has) { TagCompound t = new() { ["Unlocked"] = has ? new List<string> { "TheBasics", ResearchNodes.VeryCogVeryPunk } : new List<string> { "TheBasics" }, ["Knowledge"] = 9 }; p.GetModPlayer<ResearchPlayer>().LoadData(t); }
+		static void Bare(Player p) { foreach (Item[] a in new[] { p.inventory, p.armor, p.miscEquips, Slots(p), Dyes(p), p.bank.item }) for (int k = 0; k < a.Length; k++) a[k] = new Item(); foreach (EquipmentLoadout l in p.Loadouts) for (int k = 0; k < l.Armor.Length; k++) l.Armor[k] = new Item(); Main.mouseItem = new Item(); }
+
+		/// <summary>The character's own files, as the game writes and reads them; the player who comes back is another object altogether.</summary>
+		static Player Again(Player p, string file, Func<TagCompound, TagCompound> between = null) {
+			PlayerFileData data = new(file, false) { Player = p, Metadata = FileMetadata.FromCurrentSettings(FileType.Player) }; typeof(Player).GetMethod("InternalSavePlayerFile", Any).Invoke(null, new object[] { data });
+			if (between != null) { string mod = Path.ChangeExtension(file, ".tplr"); TagCompound tag = TagIO.FromFile(mod); TagIO.ToFile(between(tag), mod); }
+			Player back = Player.LoadPlayer(file, false).Player; back.whoAmI = 0; back.active = true; return back;
+		}
+		/// <summary>Into a world with it, as its own client does.</summary>
+		static void Enter(Player p) { P = p; AsClient(() => PlayerLoader.OnEnterWorld(0)); Audit(0); }
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; Driver.Move = false; Driver.ClearAll(); Main.hardMode = true; for (int k = 0; k < 5; k++) yield return null; string file = Path.Combine(Main.SavePath, "slottest.plr"); Player old = P; int[] wear = ArtifactSystem.Types.Where(t => t > 0 && New(t).accessory).ToArray();
+			Player fresh = new() { name = "Tester0", whoAmI = 0, active = true, statLifeMax = 500, statLife = 500 }; P = fresh; P.position = old.position; Bare(P); ResearchPlayer mind = P.GetModPlayer<ResearchPlayer>(); ResearchNode node = ResearchNodes.Get(ResearchNodes.VeryCogVeryPunk);
+
+			// 1: the node
+			(bool a, bool b, bool c) was = (NPC.downedMechBoss1, NPC.downedMechBoss2, NPC.downedMechBoss3); bool him = WorldFlagSystem.Flag(WorldFlagSystem.Register("DownedLethalLearningMechanism")); int flag = WorldFlagSystem.Register("DownedLethalLearningMechanism"); List<string> seen = new(); bool early = false;
+			for (int m = 0; m < 16; m++) { NPC.downedMechBoss1 = (m & 1) != 0; NPC.downedMechBoss2 = (m & 2) != 0; NPC.downedMechBoss3 = (m & 4) != 0; WorldFlagSystem.Flag(flag) = (m & 8) != 0; mind.LoadData(new TagCompound { ["Unlocked"] = new List<string> { "TheBasics" } }); bool shows = false; AsClient(() => shows = mind.Visible(node)); if (shows != (m == 15)) early = true; if (shows) seen.Add(m.ToString()); }
+			NPC.downedMechBoss1 = NPC.downedMechBoss2 = NPC.downedMechBoss3 = false; WorldFlagSystem.Flag(flag) = false; bool stays = false; AsClient(() => stays = mind.Visible(node)); TagCompound kept = new(); mind.SaveData(kept); mind.LoadData(kept); bool after = false; AsClient(() => after = mind.Visible(node));
+			say($"-- the node: hidden with every other mix of the four machines beaten, there with all four {Ok(!early && seen.Count == 1)}; once seen it stays in another world and after a load {Ok(stays && after)}; it costs {node.Cost} {Ok(node.Cost == 4)}, \"{node.DisplayName.Value}\": {node.Description.Value}; no other node in its place {Ok(!ResearchNodes.All.Any(q => q != node && q.Tab == node.Tab && q.Column == node.Column && q.Row == node.Row))}, {ResearchNodes.All.Count} nodes in all {Ok(ResearchNodes.All.Count < ResearchNodes.MaxNodes)}; the Orbullom has its record {Ok(ResearchNodes.Get("ArtifactOrbullom") is { Record: true })}");
+			NPC.downedMechBoss1 = NPC.downedMechBoss2 = NPC.downedMechBoss3 = true; WorldFlagSystem.Flag(flag) = true; bool poor = false, paid = false, open0 = CogpunkAccessorySlot.Open(P), again = false; mind.Knowledge = 3; AsClient(() => poor = mind.TryUnlock(node)); mind.Knowledge = 5; AsClient(() => paid = mind.TryUnlock(node)); int left = mind.Knowledge; AsClient(() => again = mind.TryUnlock(node));
+			say($"   with 3 points it can't be had {Ok(!poor)}, with 5 it can and 1 is left {Ok(paid && left == 1 && mind.Knowledge == 1 && !again)}; the slot was shut {Ok(!open0)} and is open {Ok(CogpunkAccessorySlot.Open(P) && !Rests(P))}");
+			(NPC.downedMechBoss1, NPC.downedMechBoss2, NPC.downedMechBoss3) = was; WorldFlagSystem.Flag(flag) = him;
+
+			// 2: what goes in
+			List<string> inFunctional = new(), inVanity = new(), inDye = new(); int wrong = 0, dyes = 0; for (int t = 1; t < ItemLoader.ItemCount; t++) { Item i = new(); try { i.SetDefaults(t); } catch { continue; } if (i.IsAir) continue; bool f = false, v = false, d = false; AsClient(() => { f = Loader.CanAcceptItem(Ours, i, -10) && i.accessory; v = Loader.CanAcceptItem(Ours, i, -11) && i.accessory; d = Loader.CanAcceptItem(Ours, i, -12); }); if (f) inFunctional.Add(i.Name); if (v) inVanity.Add(i.Name); if (d) { dyes++; if (i.dye <= 0) wrong++; } if (f && !ArtifactSystem.IsArtifact(i) || !f && i.accessory && ArtifactSystem.IsArtifact(i)) wrong++; }
+			say($"-- of {ItemLoader.ItemCount} items it takes {string.Join(", ", inFunctional)}; for looks {string.Join(", ", inVanity)} (dyes: {dyes}; a server knows of none) {Ok(wrong == 0 && inFunctional.Count == wear.Length && wear.Length == 4)}");
+			Research(P, false); int shut = 0; AsClient(() => { foreach (int t in wear) if (Loader.CanAcceptItem(Ours, New(t), -10) || Loader.ModSlotCheck(New(t), Ours, -10)) shut++; }); say($"   shut it takes nothing {Ok(shut == 0)}"); Research(P, true);
+
+			// 3: by the right click and by hand, and does it work there?
+			foreach (int t in wear) {
+				Bare(P); Item art = New(t), charm = New(ItemID.LuckyHorseshoe); ulong id = Id(art); P.inventory[3] = art; P.inventory[4] = charm; AsClient(() => { ItemSlot.SwapEquip(P.inventory, 0, 3); ItemSlot.SwapEquip(P.inventory, 0, 4); }); bool here = Slots(P)[Ours].type == t && Id(Slots(P)[Ours]) == id && P.inventory[3].IsAir, there = P.armor[3].type == ItemID.LuckyHorseshoe;
+				for (int k = 3; k < 10; k++) P.armor[k] = New(ItemID.HermesBoots + 0); Item other = New(ItemID.CloudinaBottle); P.inventory[5] = other; Slots(P)[Ours] = new Item(); AsClient(() => ItemSlot.SwapEquip(P.inventory, 0, 5)); bool never = Slots(P)[Ours].IsAir;
+				Bare(P); Slots(P)[Ours] = New(t); int second = wear.First(q => q != t); Item two = New(second); P.inventory[6] = two; AsClient(() => ItemSlot.SwapEquip(P.inventory, 0, 6)); bool swapped = Slots(P)[Ours].type == second && P.inventory[6].type == t;
+				P.armor[3] = New(t); Slots(P)[Ours] = new Item(); P.inventory[6] = New(second); AsClient(() => ItemSlot.SwapEquip(P.inventory, 0, 6)); bool onlyOne = Slots(P)[Ours].IsAir && P.inventory[6].type == second && P.armor[3].type == t;
+				say($"-- {New(t).Name}: a right click puts it in the slot, itself and no copy {Ok(here)}, a charm goes to the ordinary ones {Ok(there)}, also when those are full {Ok(never)}; another artifact changes places with it {Ok(swapped)}; none goes in while one is worn elsewhere {Ok(onlyOne)}");
+				Bare(P); Slots(P)[Ours] = New(t); for (int k = 0; k < 4; k++) yield return null; string on = Effects(P); Research(P, false); for (int k = 0; k < 4; k++) yield return null; string off = Effects(P); Research(P, true); Slots(P)[Ours] = new Item(); for (int k = 0; k < 4; k++) yield return null; string none = Effects(P); say($"   worn there it gives \"{on}\", with the slot shut \"{off}\", without it \"{none}\" {Ok(on != off && off == none)}");
+			}
+
+			// 4: out of the world and in again, by real files
+			int lost = 0, twice = 0, other_ = 0, rounds = 0; foreach (int t in wear) foreach (int place in new[] { 0, 1 }) {
+				Bare(P); Array.Clear(Owners); Research(P, true); int at = Ours + place * Count(P); Slots(P)[at] = New(t); Slots(P)[at].Prefix(PrefixID.Warding); int prefix = Slots(P)[at].prefix; Dyes(P)[Ours] = New(ItemID.RedDye); ulong id = Id(Slots(P)[at]); Audit(0);
+				for (int round = 0; round < 25; round++) {
+					Player back = Again(P, file); TagCompound world = new(); ModContent.GetInstance<ArtifactSystem>().SaveWorldData(world); ModContent.GetInstance<ArtifactSystem>().ClearWorld(); if (round % 5 != 4) ModContent.GetInstance<ArtifactSystem>().LoadWorldData(world);      // now and then a world that has never seen one
+					Enter(back); for (int k = 0; k < 3; k++) { Audit(); } if (round % 6 == 0) { yield return null; yield return null; } rounds++;
+					at = Ours + place * Count(P); Item i = Slots(P)[at]; if (i.type != t) lost++; else if (Id(i) != id || i.prefix != prefix) other_++; if (Dyes(P)[Ours].type != ItemID.RedDye) lost++; if (!CogpunkAccessorySlot.Open(P)) lost++; int n = Slots(P).Concat(P.inventory).Concat(P.armor).Concat(P.Loadouts.SelectMany(l => l.Armor)).Count(q => q.type == t); if (n > 1) twice++; if (lost > 0) break;
+				}
+			}
+			say($"-- {rounds} times out of the world and in again through the character's own files, with each artifact in either place and a dye beside it: lost {lost}, there twice {twice}, not the same one any more {other_} {Ok(lost + twice + other_ == 0 && rounds == wear.Length * 50)}");
+			// the mod is away for a while: the slot has no name anybody knows
+			Bare(P); Research(P, true); Slots(P)[Ours] = New(wear[0]); ulong mine = Id(Slots(P)[Ours]); TagCompound Rename(TagCompound tag, string from, string to) { foreach (TagCompound m in tag.GetList<TagCompound>("modData")) if (m.GetString("name") == "ModAccessorySlotPlayer") { TagCompound d = m.GetCompound("data"); d["order"] = d.GetList<string>("order").Select(s => s == from ? to : s).ToList(); } return tag; }
+			string name = ModContent.GetInstance<CogpunkAccessorySlot>().FullName; Player gone = Again(P, file, tag => Rename(tag, name, "Cogpunk/SomethingElse")); bool notOurs = Slots(gone)[Ours].IsAir && Count(gone) == gone.GetModPlayer<ModAccessorySlotPlayer>().LoadedSlotCount + 1; Player home = Again(gone, file, tag => Rename(tag, "Cogpunk/SomethingElse", "Cogpunk/Swap")); home = Again(P, file, tag => tag);
+			Player gone2 = Again(gone, file, tag => { foreach (TagCompound m in tag.GetList<TagCompound>("modData")) if (m.GetString("name") == "ModAccessorySlotPlayer") { TagCompound d = m.GetCompound("data"); d["order"] = d.GetList<string>("order").Select(s => s == name ? "Cogpunk/Empty" : s == "Cogpunk/SomethingElse" ? name : s).ToList(); } return tag; });
+			say($"   while nothing answers to the slot's name it is kept aside {Ok(notOurs)}, and is back in the slot when something does {Ok(Slots(gone2)[Ours].type == wear[0] && Id(Slots(gone2)[Ours]) == mine)}");
+
+			// 5: three loadouts
+			P = fresh; Bare(P); Research(P, true); Slots(P)[Ours] = New(wear[0]); ulong one = Id(Slots(P)[Ours]); int stayed = 0; void To(int k) { int me = Main.myPlayer; Main.myPlayer = 255; try { P.TrySwitchingLoadout(k); } finally { Main.myPlayer = me; } }
+			foreach (int k in new[] { 1, 2, 0, 2, 1, 0 }) { To(k); if (Slots(P)[Ours].type == wear[0] && Id(Slots(P)[Ours]) == one) stayed++; } bool works = Rests(P) == false; To(1); P.armor[4] = New(wear[1]); bool rests = Rests(P); To(0); bool awake = !Rests(P); To(1); Player saved = Again(P, file); Enter(saved); bool both = Slots(P)[Ours].type == wear[0] && P.armor[4].type == wear[1] && P.CurrentLoadoutIndex == 1; To(0); bool still = Slots(P)[Ours].type == wear[0] && !Rests(P);
+			say($"-- loadouts: it stays through {stayed} of 6 changes and works {Ok(stayed == 6 && works)}; it rests where another loadout wears an artifact of its own {Ok(rests)}, awake again in this one {Ok(awake)}; both still there after a load {Ok(both && still)}");
+
+			// 6: a slot that is shut gives back what is in it
+			Bare(P); Research(P, true); Slots(P)[Ours] = New(wear[2]); Research(P, false); bool idle = Rests(P); Main.mouseItem = new Item(); AsClient(() => { Main.mouseLeft = Main.mouseLeftRelease = true; ItemSlot.LeftClick(Slots(P), -10, Ours); Main.mouseLeft = Main.mouseLeftRelease = false; });
+			say($"-- shut with something in it: it gives nothing {Ok(idle)}, an empty hand takes it out {Ok(Main.mouseItem.type == wear[2] && Slots(P)[Ours].IsAir)}"); Main.mouseItem = new Item(); Research(P, true);
+
+			// 7: a mediumcore death
+			Bare(P); Slots(P)[Ours] = New(wear[0]); Slots(P)[Ours + Count(P)] = New(wear[1]); P.Loadouts[2].Armor[5] = New(wear[2]); P.inventory[12] = New(ItemID.TerraBlade); P.difficulty = PlayerDifficultyID.MediumCore; foreach (Item i in Main.item) i.active = false; AsClient(() => P.DropItems()); int inBag = wear.Count(t => P.inventory.Count(i => i.type == t) == 1), onGround = Main.item.Count(i => i.active && ArtifactSystem.IsArtifact(i)); bool blade = Main.item.Any(i => i.active && i.type == ItemID.TerraBlade); P.difficulty = PlayerDifficultyID.SoftCore;
+			say($"-- a mediumcore death: {inBag} of 3 artifacts (in the slot, beside it, in another loadout) stay in the bag, {onGround} on the ground, the sword drops {Ok(inBag == 3 && onGround == 0 && blade && Slots(P)[Ours].IsAir)}"); foreach (Item i in Main.item) i.active = false;
+
+			// 8: from their client to the server and on to another client
+			Bare(P); Research(P, true); Slots(P)[Ours] = New(wear[1]); ulong sent = Id(Slots(P)[Ours]); Player there_ = new() { whoAmI = 0, name = "copy", active = true }; SlotWire.Sent.Clear(); SlotWire.On = true; ParryTest.On(NetmodeID.MultiplayerClient, 0, () => P.GetModPlayer<ModAccessorySlotPlayer>().SyncPlayer(-1, 0, false)); SlotWire.On = false; Type wire = typeof(ModAccessorySlotPlayer).GetNestedType("NetHandler", Any); int packets = SlotWire.Sent.Count, unread = 0; Player real = P; P = there_;
+			try { SlotWire.On = true; foreach (byte[] b in SlotWire.Sent.ToArray()) { int head = b.Length; for (int h = 4; h <= 7; h++) if (Fits(b, h)) { head = h; break; } using MemoryStream m = new(b); m.Position = head; using BinaryReader r = new(m); try { wire.GetMethod("HandlePacket", Any).Invoke(null, new object[] { r, 0 }); } catch { unread++; } if (m.Position != m.Length) unread++; } SlotWire.On = false; } finally { P = real; SlotWire.On = false; }
+			say($"-- {packets} packets as they join: the server has the same one in the same place {Ok(Slots(there_)[Ours].type == wear[1] && Id(Slots(there_)[Ours]) == sent)}, all of them read to the end {Ok(unread == 0)}");
+
+			// 9: two of them
+			Bare(P); Array.Clear(Owners); Slots(P)[Ours] = New(wear[0]); ulong first = Id(Slots(P)[Ours]); Audit(); P.inventory[7] = New(wear[0]); Audit(); bool oneLeft = P.inventory[7].IsAir && Id(Slots(P)[Ours]) == first; P.Loadouts[1].Armor[4] = New(wear[0]); Audit(); bool loadout = P.Loadouts[1].Armor[4].IsAir && Id(Slots(P)[Ours]) == first;
+			Array.Clear(Owners); Owners[ArtifactSystem.IndexOf(wear[0])] = 12345UL; Audit(0); bool foreign = Slots(P)[Ours].IsAir; Array.Clear(Owners); Main.mouseItem = new Item(); Slots(P)[Ours] = New(wear[0]); for (int k = 0; k < 40; k++) { P.inventory[58] = Main.mouseItem.Clone(); if (k % 4 == 1) (Main.mouseItem, Slots(P)[Ours]) = (Slots(P)[Ours], Main.mouseItem); ParryTest.On(NetmodeID.SinglePlayer, 0, () => Audit()); } bool drag = Slots(P)[Ours].type == wear[0] ^ Main.mouseItem.type == wear[0];
+			say($"-- two of one artifact: a second in the bag turns to dust, the one in the slot stays {Ok(oneLeft)}; one hidden in a loadout as well {Ok(loadout)}; one from another world where this one has its own {Ok(foreign)} (as in any other slot); dragged in and out of the slot over and over it is still there {Ok(drag)}");
+			P = old; try { File.Delete(file); File.Delete(Path.ChangeExtension(file, ".tplr")); File.Delete(file + ".bak"); File.Delete(Path.ChangeExtension(file, ".tplr") + ".bak"); } catch { }
+			Array.Clear(Owners); say($"slot: {(failed == 0 ? "all as promised" : failed + " WRONG")}");
+		}
+
+		static bool Fits(byte[] b, int h) { try { using MemoryStream m = new(b); m.Position = h; using BinaryReader r = new(m); byte kind = r.ReadByte(); if (kind == 2) return b.Length - h == 3; if (kind != 1) return false; r.ReadSByte(); r.ReadSByte(); ItemIO.Receive(r, true); return m.Position == m.Length; } catch { return false; } }
+		static bool Rests(Player p) { using (new Main.CurrentPlayerOverride(p)) return !Loader.ModdedIsSpecificItemSlotUnlockedAndUsable(Ours, p, false); }
+		/// <summary>What the three of them set while they are worn.</summary>
+		static string Effects(Player p) {
+			List<string> on = new(); foreach (ModPlayer m in (ModPlayer[])typeof(Player).GetField("modPlayers", Any).GetValue(p)) { string n = m.GetType().Name; if (!n.Contains("Star") && !n.Contains("Mechactus") && !n.Contains("Scales") && !n.Contains("Reassemblers")) continue; foreach (FieldInfo f in m.GetType().GetFields(Any).Where(f => !f.IsStatic && f.FieldType == typeof(bool))) if ((bool)f.GetValue(m)) on.Add(n + "." + f.Name); foreach (PropertyInfo f in m.GetType().GetProperties(Any).Where(f => f.PropertyType == typeof(bool) && f.GetMethod?.IsStatic == false && f.DeclaringType == m.GetType() && f.GetIndexParameters().Length == 0)) { try { if ((bool)f.GetValue(m)) on.Add(n + "." + f.Name); } catch { } } } return string.Join(" ", on.Distinct().OrderBy(s => s));
+		}
+	}
+}

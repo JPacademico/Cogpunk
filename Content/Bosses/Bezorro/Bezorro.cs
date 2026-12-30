@@ -4,6 +4,7 @@ using Cogpunk.Content.Artifacts;
 using Cogpunk.Content.Bosses.Bezorro.Items;
 using Cogpunk.Content.Secrets;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.UI;
 using Microsoft.Xna.Framework;
@@ -24,7 +25,8 @@ namespace Cogpunk.Content.Bosses.Bezorro
 	/// waves and shield with him (user: "bezorro needs to be smaller (at least 32% smaller) so the fight is more balanced for his fast moves"):
 	/// a 32 x 76 body, 48 x 114 before. He wakes when someone touches
 	/// the ruins' sealed Fundamental Stone (<see cref="BezorroSummon"/>), and his death breaks its shield for good (<see
-	/// cref="FundamentalStones.GuardianDefeated"/>). The ruins open after the first mechanical boss defeat, and Queen Slime is his balance anchor.
+	/// cref="FundamentalStones.GuardianDefeated"/>). The ruins open after all four mechanical bosses, and Plantera is his balance anchor (0.94.0; until then the first of them and
+	/// Queen Slime).
 	/// <para><b>Intro</b> (<see cref="Bezorro"/>.Cinematics): a rift tears open, a Naga Raider and a Naga Mage come through it at
 	/// the intruder, and Bezorro cuts through both in one anime stroke; the world slows, he sheathes, and they fall apart.</para>
 	/// <para><b>Fight</b> (<see cref="Bezorro"/>.Fight): <see cref="DowntimeTicks"/> of walking, or hovering on his hind wings
@@ -57,18 +59,19 @@ namespace Cogpunk.Content.Bosses.Bezorro
 			MarkDash,
 		}
 
-		// --- Expert numbers (D3 rule 0): anchor Queen Slime (decompiled 1.4.4 NPC 657: 18000 life, 26 defense, 60 contact; the
-		// wiki's Expert 28800 life, 120 contact, smash 160), +10% life (the boss rule's low end: his parries, reflections, dodges
-		// and shield already stretch the fight) ---
-		public const int ExpertLife = 31700;
-		public const int Defense = 26;
+		// --- Expert numbers (D3 rule 0): anchor Plantera (decompiled 1.4.4 NPC 262: 30000 life, in Expert 42000; 100 by touch, 140 once she is angry), +10% life (the boss rule's low end: his parries,
+		// reflections, dodges and shield already stretch the fight), and 5% more of life and of every hit since 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%").
+		// 0.94.0 (user: "make so the ruins now only open after all 4 mech bosses are defeated. buff the enemies of the area ... to match the progression level"): until then Queen Slime (28800 life, 120 by
+		// touch) was his anchor: 33285 life, 26 defense, and every hit a sixth weaker, as hers is than Plantera's ---
+		public const int ExpertLife = 48510;
+		public const int Defense = 30;
 		public const float LifePerExtraPlayer = 0.35f;
-		public const int ContactDamage = 100;
-		public const int DashDamage = 140;
-		public const int SlashDamage = 96;
-		public const int CounterDamage = 150;
-		public const int ZDamage = 150;
-		public const int FinalDamage = 230;
+		public const int ContactDamage = 122;
+		public const int DashDamage = 172;
+		public const int SlashDamage = 116;
+		public const int CounterDamage = 184;
+		public const int ZDamage = 184;
+		public const int FinalDamage = 282;
 
 		// --- size: 1.5 times a player's 20 x 42 ---
 		public const int HitboxWidth = R.BodyWidth, HitboxHeight = R.BodyHeight;
@@ -143,7 +146,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		public const int MarkDashEvery = 18;                         // "0.3 seconds between dashes"
 		public const int MarkDashTicks = 5, MarkCutLinger = 4;       // a stroke crosses its line in 5 ticks; its cut lasts 4 more
 		public const int MarkHold = 24, MarkSheathe = 16;
-		public const int MarkDamage = 160;                           // "high damage": the anchor's heaviest hit (Queen Slime's smash)
+		public const int MarkDamage = 196;                           // "high damage"; 168 until 0.94.0
 		public const float MarkZoneHalfX = 70f * 16f, MarkZoneHalfY = 45f * 16f;
 
 		// --- every hit (0.46.0, user, 2026-12-16: "bezorro should ignore 50% of player defense in every attack") ---
@@ -188,6 +191,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		public bool IsHidden => hidden;
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Insect[Type] = true;
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);

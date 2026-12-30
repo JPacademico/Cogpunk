@@ -214,7 +214,7 @@ namespace Cogpunk.Core.Combat
 			if (!float.IsFinite(angle)) {
 				angle = 0f;
 			}
-			KillSplatter.Kind k = kind <= (byte)KillSplatter.Kind.Machine ? (KillSplatter.Kind)kind : KillSplatter.Kind.Flesh;
+			KillSplatter.Kind k = kind <= (byte)KillSplatter.LastKind ? (KillSplatter.Kind)kind : KillSplatter.Kind.Flesh;
 			CritKillSlowMotion.Begin(new Vector2(x, y), angle, k, size, new Color { PackedValue = packed });
 		}
 	}

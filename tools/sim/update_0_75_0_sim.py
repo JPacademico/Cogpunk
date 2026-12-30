@@ -34,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import armor_preview as ap  # noqa: E402
 import facility_view as fv  # noqa: E402
+import shock_arcs as sa  # noqa: E402
 import update_0_74_0_sim as last  # noqa: E402
 from update_0_65_0_sim import blit, load, snap, vanilla  # noqa: E402
 from update_2026_10_27_sim import TPF, consts  # noqa: E402
@@ -46,7 +47,7 @@ S = consts(BOSS + "RigData.cs", BOSS + ".cs", BOSS + ".Fight.cs", BOSS + ".Plate
 ST = base.tables(BOSS + "RigData.cs")
 V = consts(VINE + "VineBarrier.cs")
 BOSS_HOME = HOME + "Boss/"
-CS, EL = consts(SHOTS + "CatwalkShock.cs"), consts(BOSS_HOME + "Electrocuted.cs")
+CS, EL = consts(SHOTS + "CatwalkShock.cs"), consts("Content/Electric/Electrocuted.cs")
 RB, RF = consts(NPCS + "RoubaBrisaRigData.cs", NPCS + "RoubaBrisa.cs"), consts(NPCS + "RoubaBrisaFaceRigData.cs")
 TOP, HANG = consts(NPCS + "RoubaBrisaTopRigData.cs"), consts(NPCS + "RoubaBrisaHangRigData.cs")
 IZ, IH = consts(NPCS + "IrradiatedZombieRigData.cs"), consts(NPCS + "IrradiatedZombieHeadRigData.cs")
@@ -402,11 +403,11 @@ class Walker:
             return
         blit(sh.img, img, snap(sx) - 20, snap(sy) + 2 - 58)
         if through:                                              # ElectrocutedLayer: their bones, then arcs round them
-            bones = sheet(BOSS_HOME + "Electrocuted_Bones")
+            bones = sheet("Content/Electric/Electrocuted_Bones")
             blit(sh.img, ImageOps.mirror(bones) if face < 0 else bones, snap(sx) - 20, snap(sy) + 2 - 58)
         elif stun > 0:
-            arcs, f = sheet(BOSS_HOME + "Electrocuted_Arcs"), stun // 3 % 6
-            blit(sh.img, cached(("arcs", f), lambda: arcs.crop((0, f * 66, 48, f * 66 + 64))), snap(sx) - 24, snap(sy) - 21 - 32, alpha=max(0.25, min(1.0, (EL["Ticks"] - stun) / 14)))
+            half = sa.outline(20, 42)
+            sa.draw(sh.img, snap(sx), snap(sy) - 21, half, sa.lap(half, 0, stun - 1, stun) if stun <= sa.ROUND_TICKS else sa.crawl(half, 0, 2, sa.HELD_PERIOD, stun))
         if brisa:
             brisa(sh, sx, sy, face, frame, light)
         if shooting:
@@ -1228,7 +1229,7 @@ def scene_current(args):
     sh, who, rows = Shot(place, 38, 66, 46, 31), Walker(), rows_of("current", args)
     sh.floor = (place.ay + 96) * 16
     old, was, life = None, None, 400
-    for k, row in enumerate(rows[8:600]):
+    for k, row in enumerate(rows[8:488]):
         p = row["p"][0]
         n = next((q for q in row["n"] if q["k"] == "Salamancer"), None)
         if n:
@@ -1237,8 +1238,8 @@ def scene_current(args):
             if q["k"] == "CatwalkShock":
                 shock_moments(sh, q)
         if row.get("note") == "shocked":
-            life -= 155                                          # 200 through 60 defense, in Expert
-            sh.numbers.append((p[0], p[1] - 62, 60, "155", (255, 80, 90)))
+            life -= 165                                          # 210 through 60 defense, in Expert
+            sh.numbers.append((p[0], p[1] - 62, 60, "165", (255, 80, 90)))
         if p[12] and sh.rng.random() < 0.5:
             a = sh.rng.uniform(0, math.tau)
             sh.dust(226, p[0] + sh.rng.uniform(-10, 10), p[1] - sh.rng.uniform(0, 42), math.cos(a) * 1.8, math.sin(a) * 1.8, 0.6, 24, 0.0)
@@ -1723,12 +1724,12 @@ def scene_enemies_frames(args):
     row.alpha_composite(men[0], (232, 72 - 58))
     row.alpha_composite(cells_of(b, RB, [4])[0], (274, 72 - 34))
     icons = [sheet(p).resize((sheet(p).width * 2, sheet(p).height * 2), Image.NEAREST) for p in
-             (HOME + "Sludge/CorrosiveStain", HOME + "Sludge/Irradiated", BOSS_HOME + "Electrocuted", HOME + "FacilityBiome_Icon", BOSS + "_Head_Boss", HOME + "Items/SalamancerBag", "Content/Banners/Items/RoubaBrisaBanner", "Content/Banners/Items/IrradiatedZombieBanner")]
+             (HOME + "Sludge/CorrosiveStain", HOME + "Sludge/Irradiated", "Content/Electric/Electrocuted", HOME + "FacilityBiome_Icon", BOSS + "_Head_Boss", HOME + "Items/SalamancerBag", "Content/Banners/Items/RoubaBrisaBanner", "Content/Banners/Items/IrradiatedZombieBanner")]
     strips = lambda path, w, hh, n, gap=2: [sheet(path).crop((0, k * (hh + gap), w, k * (hh + gap) + hh)).resize((w * 2, hh * 2), Image.NEAREST) for k in range(n)]      # noqa: E731
     poster("facility-enemies-frames", [("The Ancient Disposal Facility's own", []), ("Terraria's zombie and its Raincoat Zombie; the Irradiated Zombie; a player; a rouba-brisa", [row.resize((990, 216), Image.NEAREST)]),
            ("A rouba-brisa on two heads", [worn(m) for m in men]), ("Rouba-brisa: at rest, crawling, gathering itself, leaping", cells_of(b, RB, range(int(RB["Frames"])), 2)), ("Under a ceiling; on a wall, from its back (8 of the 16 ways it looks), crawling and gathering itself", cells_of(b + "_Hang", consts(b + "HangRigData.cs"), (0, 4, 6, 13, 15), 2) + [top_of(k, w) for k, w in ((0, 0), (0, 2), (0, 4), (0, 6), (0, 8), (0, 10), (0, 12), (0, 14), (1, 14), (3, 14), (5, 14), (6, 14), (8, 14))]), ("On a head", cells_of(f, RF, range(8), 2)),
            ("Irradiated Zombie: its shuffle, reeling", cells_of(z, IZ, range(int(IZ["Frames"])), 2)), ("Its head: flying, spitting", cells_of(h, IH, range(10), 2)), ("What it spits; an atom over the sludge", strips(NPCS + "CorrosiveSpit", 20, 12, 3) + strips(HOME + "Sludge/SludgeAtom", 34, 34, 8)),
-           ("The current in a catwalk", strips(SHOTS + "CatwalkShock", 64, 56, 4) + strips(SHOTS + "CatwalkShock_Spark", 34, 34, 4) + strips(SHOTS + "CatwalkShock_Burst", 80, 80, 3) + strips(BOSS_HOME + "Electrocuted_Arcs", 48, 64, 4) + [sheet(BOSS_HOME + "Electrocuted_Bones").resize((80, 112), Image.NEAREST)]),
+           ("The current in a catwalk", strips(SHOTS + "CatwalkShock", 64, 56, 4) + strips(SHOTS + "CatwalkShock_Spark", 34, 34, 4) + strips(SHOTS + "CatwalkShock_Burst", 80, 80, 3) + strips("Content/Electric/ShockArcs", 32, 32, 5) + [sheet("Content/Electric/Electrocuted_Bones").resize((80, 112), Image.NEAREST)]),
            ("Corrosive Stain, Irradiated, Electrocuted, the biome's icon, her map icon, the treasure bag, the banners", icons)], 1180, args)
 
 

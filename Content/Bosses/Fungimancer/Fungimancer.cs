@@ -6,6 +6,7 @@ using Cogpunk.Content.Bosses.Fungimancer.Projectiles;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.UI;
 using Cogpunk.Core.Visuals;
@@ -49,11 +50,12 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public enum Phase { Intro, Idle, Spores, Orbit, Channel, Fan, Missile, Stunned, Leave, Dying, Prism, Teleport }
 
 		// stats (Expert)
-		public const int ExpertLife = 113724;                             // Duke Fishron's Expert 78000 + 35% = 105300; 0.28.0: +8% (user: "increase all bosses health by 8%")
+		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life and every hit; a shot's is the even number it lands on (ExpertStats)
+		public const int ExpertLife = 119410;                             // Duke Fishron's Expert 78000 + 35% = 105300; 113724 since 0.28.0 (user: "increase all bosses health by 8%")
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 50;                                // Duke Fishron's
-		public const int RainDamage = 50, CloudDamage = 40, LaserDamage = 110, BurpDamage = 70, SporeDamage = 140, FanDamage = 120,
-			MissileDamage = 180, BlastDamage = 360;
+		public const int RainDamage = 53, CloudDamage = 42, OrbitDamage = 95, LaserDamage = 116, BurpDamage = 74, SporeDamage = 148, FanDamage = 126,
+			MissileDamage = 190, BlastDamage = 378;
 
 		// the idle mechanics
 		public const int RainInterval = 60, MaxRain = 10, RainTries = 6;
@@ -80,7 +82,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		public const int PrismTicks = 480;
 		public const float PrismReduction = 0.9f;
 		public const int PrismVolleyEvery = 120, PrismFirstFire = 60, PrismVolleys = 4;   // fires at 1, 3, 5 and 7 s
-		public const int PrismDamage = 110;                               // a beam (Expert): his idle laser's
+		public const int PrismDamage = LaserDamage;                       // a beam (Expert): his idle laser's
 		public const int PrismEvery = 3;                                  // at most once in four attacks
 		public const int PrismEyesIn = 8, PrismLower = 8;
 		public const float PrismConfusionRange = 150f * 16f;              // the fight's reach (FightRange)
@@ -151,6 +153,7 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 		}
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Plant[Type] = true;
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);

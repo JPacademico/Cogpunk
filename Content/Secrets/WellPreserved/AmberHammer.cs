@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cogpunk.Content.Artifacts;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
@@ -7,7 +8,6 @@ using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -25,6 +25,7 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 	/// dealing a bit more damage when hitting a enemy and then returning (like a mace). This hammer should have 60 base damage and a
 	/// one attack per second base attack speed, i will give its artifact node chain on future updates. The amber hammer design has to
 	/// be EXACTLY as the one on this prompt").
+	/// <para>That chain is the user's since 0.93.0: <see cref="AmberHammerChain"/>; its fork turns the amber to jade or hallows it (<see cref="HammerForm"/>).</para>
 	/// <para><b>The slam</b> (<see cref="SlamSwing"/>, the Metal Wrench's overhead curve, true melee): held, the swing stops at the top
 	/// of its wind-up (<see cref="HoldAt"/>: vanilla takes a tick off <c>itemAnimation</c> before <c>UseStyle</c>, decompiled
 	/// <c>Player.ItemCheck_Inner</c>, and the hold puts it back) and charges for up to <see cref="ChargeTicks"/>; let go, it comes
@@ -32,7 +33,7 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 	/// A tap slams at once. The hold reads <c>controlUseItem</c>, which reaches other clients with the player's controls, so every
 	/// side poses it alike; the damage is the owner's (melee hits are judged on the owner's client).</para>
 	/// <para><b>The throw</b> (right click): the hammer swings forward and its amber flies off it (<see cref="AmberHammerAmber"/>,
-	/// <see cref="ThrowDamageMult"/> x damage) and comes back; until it is back the hammer is headless and can't be used.</para>
+	/// <see cref="ThrowDamageMult"/> x damage) and comes back, or shatters and leaves its skull to come back; until then the hammer is headless and can't be used.</para>
 	/// <para>The sprite is the user's design (art/artifacts/amber_hammer): 84 x 146 px, its head up. Vanilla's swing draws a sprite that
 	/// points to its top right, so the hammer is drawn by <see cref="AmberHammerLayer"/> (no use graphic), turned along the haft's
 	/// direction at the hand (the shape below: measured from its bottom along the haft, game px). The amber slab's left end in the
@@ -40,7 +41,7 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 	/// strikes, facing either way (0.63.0, user: "the amber hammer is hitting with the wrong side, it should hit with the more blunt
 	/// side instead of the sharper one").</para>
 	/// </summary>
-	public class AmberHammer : CogpunkItem
+	public class AmberHammer : CogpunkItem, ISlamWeapon, IArtifactLook
 	{
 		// 0.63.0 (user: "Increase its base damage to 71. the charge should deal up to 400% now"): 71 (was 60), x4 at full charge (was x3)
 		public const int Damage = 71, UseTime = 60;
@@ -51,10 +52,16 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 		public const int ThrowUseTime = 50;
 		public const float ThrowDamageMult = 1.25f, ThrowSpeed = 15f, ThrowReleaseAt = 0.3f;
 
-		// the sprite measured from its bottom (the gem's point) up the haft, game px: the hand round the lower haft, the amber slab
-		// as a capsule (its middle at 127, half its height either side, 22 px round: the slab is wider than it is tall), the haft
+		// the sprite measured from its bottom (the gem's point) up the haft, game px: the hand round the lower haft, the amber slab round its
+		// middle at 127 (as far out as it was struck with until 0.92.0; to the sides it now is as wide as it is drawn), the haft. What
+		// touches the ground is the slab's blunt end, 38 px off the haft's line. Its forms change the stone, not its shape
 		public const float Grip = 32f, AmberAlong = 127f;
-		public static readonly SlamShape Shape = new(Grip, 111f, 143f, 22f, Grip, 0f, 4f, DustID.AmberBolt);
+		private static readonly SlamShape[] shapes = { Made(HammerForm.Amber, SlamLook.Amber), Made(HammerForm.Jade, SlamLook.AmberInJade), Made(HammerForm.Reliquary, SlamLook.AmberInLight) };
+
+		private static SlamShape Made(HammerForm form, SlamLook look) => new(Grip, AmberAlong - 1f, AmberAlong + 1f, 34f, Grip, 0f, 4f, AmberHammerChain.DustOf(form), look, 35f);
+
+		/// <summary>The slam's shape by its wielder's form (<see cref="HammerForm"/>).</summary>
+		public static ref readonly SlamShape ShapeOf(Player player) => ref shapes[(int)AmberHammerChain.FormOf(player)];
 		public const int OriginX = 43, OriginY = 146;            // the haft's bottom middle in the 2x texture
 
 		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs((int)(MaxDamageMult * 100f), (int)(ThrowDamageMult * 100f));
@@ -80,7 +87,49 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 			Item.rare = ModContent.RarityType<ArtifactRarity>();
 		}
 
+		public SlamShape Slam => shapes[0];
+		SlamShape ISlamWeapon.ShapeFor(Player player) => ShapeOf(player);
+		bool ISlamWeapon.Slams(Player player) => player.altFunctionUse != 2 && !AmberOut(player);
+		bool ISlamWeapon.DrawsItself => true;
+
 		public static bool AmberOut(Player player) => player.ownedProjectileCounts[ModContent.ProjectileType<AmberHammerAmber>()] > 0;
+
+		/// <summary>Every node of its chain adds base damage (<see cref="AmberHammerChain.BonusDamage"/>).</summary>
+		public override void ModifyWeaponDamage(Player player, ref StatModifier damage) => damage.Base += AmberHammerChain.BonusDamage(player);
+
+		// the transformation's look (0.92.0): the wielder's research names and draws it, as the Jade Cursed Glaives'
+
+		public override void UpdateInventory(Player player) {
+			if (player.whoAmI != Main.myPlayer) {
+				return;
+			}
+			HammerForm form = AmberHammerChain.FormOf(player);
+			if (form == HammerForm.Amber) {
+				Item.ClearNameOverride();
+			}
+			else {
+				Item.SetNameOverride(AmberHammerChain.NameOf(form));
+			}
+		}
+
+		public override void ModifyTooltips(List<TooltipLine> tooltips) => AmberHammerChain.Tell(tooltips, Mod, Main.LocalPlayer);
+
+		/// <summary>The form's sprite, fitted to the slot the way vanilla fits the base one.</summary>
+		public override bool PreDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale) {
+			Texture2D look = LookTexture();
+			if (look == null) {
+				return true;
+			}
+			float fit = scale * Math.Max(frame.Width, frame.Height) / Math.Max(look.Width, look.Height);
+			spriteBatch.Draw(look, position, null, drawColor, 0f, look.Size() * 0.5f, fit, SpriteEffects.None, 0f);
+			return false;
+		}
+
+		/// <summary>On the ground and in the slots: the form of whoever looks at it; the item's own sprite as it was found.</summary>
+		public Texture2D LookTexture() {
+			HammerForm form = AmberHammerChain.FormOf(Main.LocalPlayer);
+			return form == HammerForm.Amber ? null : AmberHammerArt.Whole(form);
+		}
 
 		public override bool AltFunctionUse(Player player) => true;
 
@@ -108,7 +157,7 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 		public override void UseStyle(Player player, Rectangle heldItemFrame) {
 			AmberHammerPlayer hp = player.GetModPlayer<AmberHammerPlayer>();
 			if (player.ItemAnimationJustStarted) {
-				hp.Begin();
+				hp.Begin(player.altFunctionUse != 2);
 			}
 			if (player.altFunctionUse == 2) {
 				ThrowPose(player, hp);
@@ -125,8 +174,8 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 					hp.Released = true;
 				}
 			}
-			SlamSwing.Pose(player, Shape, 1f);
-			hp.SlamEffects(player);
+			SlamSwing.Pose(player, ShapeOf(player), 1f, 0.8f + 0.9f * hp.Fraction);
+			hp.SlamEffects(player, Item);
 		}
 
 		/// <summary>The throw: the arm swung from up behind the head forward to the cursor's side; the owner lets the amber go at
@@ -148,21 +197,24 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 					SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.5f, Volume = 0.9f }, player.Center);
 				}
 				if (player.whoAmI == Main.myPlayer) {
-					Vector2 head = player.itemLocation + SwingPose.BladeDirection(player, facing) * AmberAlong;
-					Vector2 aim = (Main.MouseWorld - head).SafeNormalize(new Vector2(player.direction, 0f));
-					if (!MathSafety.IsFinite(head)) {
+					Vector2 head = player.itemLocation + SwingPose.BladeDirection(player, facing) * AmberAlong, off = Main.MouseWorld - player.MountedCenter;
+					float reach = AmberAlong - Grip + 50f;
+					if (off.LengthSquared() < reach * reach || !MathSafety.IsFinite(head) || Collision.SolidCollision(head - new Vector2(23f, 15f), 46, 30) || !Collision.CanHitLine(player.Center, 1, 1, head, 1, 1)) {
+						// 0.92.0: at somebody closer than the hammer's head it would start behind them, and let go over flat ground it would start in the floor and bounce straight back
 						head = player.MountedCenter;
 					}
-					int damage = (int)Math.Round(player.GetWeaponDamage(Item) * ThrowDamageMult);
+					Vector2 aim = (Main.MouseWorld - head).SafeNormalize(new Vector2(player.direction, 0f));
+					bool charged = hp.Awake;                                 // Preserved: this counts as a charged attack, too
+					int damage = (int)Math.Round(player.GetWeaponDamage(Item) * ThrowDamageMult * (charged ? MaxDamageMult : 1f));
 					SafeSpawn.TryNewProjectile(player.GetSource_ItemUse(Item), head, aim * ThrowSpeed, ModContent.ProjectileType<AmberHammerAmber>(),
-						damage, player.GetWeaponKnockback(Item), out _, player.whoAmI);
+						damage, player.GetWeaponKnockback(Item), out _, player.whoAmI, ai2: charged ? AmberHammerAmber.ChargedFlag : 0f);
 				}
 			}
 		}
 
 		/// <summary>Only while it comes down and recoils (the slam: not the throw).</summary>
 		public override void UseItemHitbox(Player player, ref Rectangle hitbox, ref bool noHitbox) {
-			if (player.altFunctionUse != 2 && SlamSwing.Hitbox(player, Shape, 1f, out Rectangle box)) {
+			if (player.altFunctionUse != 2 && SlamSwing.Hitbox(player, ShapeOf(player), 1f, out Rectangle box)) {
 				hitbox = box;
 			}
 			else {
@@ -171,14 +223,22 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 		}
 
 		public override bool? CanMeleeAttackCollideWithNPC(Rectangle meleeAttackHitbox, Player player, NPC target) {
-			return player.altFunctionUse != 2 && SlamSwing.Hits(player, Shape, 1f, target.Hitbox);
+			return player.altFunctionUse != 2 && SlamSwing.Hits(player, ShapeOf(player), 1f, target.Hitbox);
 		}
 
-		/// <summary>The charge: x1 to x3 damage and x1 to x2 knockback, in proportion to how long the slam was held.</summary>
+		/// <summary>The charge: x1 to x4 damage and x1 to x2 knockback, in proportion to how long the slam was held.</summary>
 		public override void ModifyHitNPC(Player player, NPC target, ref NPC.HitModifiers modifiers) {
-			float f = player.GetModPlayer<AmberHammerPlayer>().Fraction;
+			AmberHammerPlayer hp = player.GetModPlayer<AmberHammerPlayer>();
+			float f = hp.Fraction;
 			modifiers.SourceDamage *= 1f + (MaxDamageMult - 1f) * f;
 			modifiers.Knockback *= 1f + (MaxKnockbackMult - 1f) * f;
+			AmberHammerChain.Modify(player, target, hp.Full, ref modifiers);
+		}
+
+		/// <summary>The slam's own blow: whom it struck is whom a meteor falls on if nobody is far off.</summary>
+		public override void OnHitNPC(Player player, NPC target, NPC.HitInfo hit, int damageDone) {
+			AmberHammerChain.OnHit(player, target);
+			player.GetModPlayer<AmberHammerPlayer>().Struck(target);
 		}
 
 		public override void ModifyHitPvp(Player player, Player target, ref Player.HurtModifiers modifiers) {
@@ -188,18 +248,86 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 		}
 	}
 
-	/// <summary>The Amber Hammer's slam charge (every side poses it from the synced use; the owner's counts for the damage).</summary>
+	/// <summary>The Amber Hammer's slam charge (every side poses it from the synced use; the owner's counts for the damage), and what makes a slam start with a full one.</summary>
 	public sealed class AmberHammerPlayer : ModPlayer
 	{
 		public int Charge;
 		public bool Released, Thrown;
-		private bool fullAnnounced;
+		private bool fullAnnounced, spiked, called;
+		/// <summary>Ticks in which the next slam is charged as it starts (Full Circle: the skull was caught).</summary>
+		private int primed;
+		/// <summary>Quick Set: slams since the last fourth.</summary>
+		private int slams;
+		private int struck = -1;
 
 		public float Fraction => Math.Clamp(Charge / (float)AmberHammer.ChargeTicks, 0f, 1f);
+		public bool Full => Charge >= AmberHammer.ChargeTicks;
+		/// <summary>Preserved: the amber has shattered under a blow, and for a while every attack counts as charged.</summary>
+		public bool Awake => Player.HasBuff(ModContent.BuffType<AmberWrath>());
+		/// <summary>The next slam starts with a full charge, whatever for.</summary>
+		public bool Ready => primed > 0 || Awake || slams == AmberHammerChain.QuickEvery - 1 && AmberHammerChain.Has(Player, AmberHammerChain.QuickNode);
 
-		internal void Begin() {
+		/// <summary>Every side, as a use starts. Two reasons at once for a full charge are one charge: the other is spent with it (user: "its wasted if the player also procs with the "full circle" charged effect").</summary>
+		internal void Begin(bool slam) {
 			Charge = 0;
-			Released = Thrown = fullAnnounced = false;
+			Released = Thrown = spiked = called = fullAnnounced = false;
+			struck = -1;
+			if (!slam) {
+				return;
+			}
+			if (Ready) {
+				Charge = AmberHammer.ChargeTicks;
+			}
+			slams = AmberHammerChain.Has(Player, AmberHammerChain.QuickNode) ? (slams + 1) % AmberHammerChain.QuickEvery : 0;
+			primed = 0;
+		}
+
+		/// <summary>The owner's client: how often the last slam's spikes have struck each enemy.</summary>
+		private readonly byte[] spikes = new byte[Main.maxNPCs];
+
+		internal void NewSpikes() => Array.Clear(spikes);
+
+		internal bool SpikesMayStrike(NPC npc) => npc.whoAmI < 0 || npc.whoAmI >= spikes.Length || spikes[npc.whoAmI] < AmberHammerChain.SpikeStrikes(Player);
+
+		internal void SpikeStruck(NPC npc) {
+			if (npc.whoAmI >= 0 && npc.whoAmI < spikes.Length && spikes[npc.whoAmI] < byte.MaxValue) {
+				spikes[npc.whoAmI]++;
+			}
+		}
+
+		/// <summary>The owner's client: the slam has hit somebody; the one of them with the most life left is remembered.</summary>
+		internal void Struck(NPC npc) {
+			if (struck < 0 || !Main.npc[struck].active || npc.life > Main.npc[struck].life) {
+				struck = npc.whoAmI;
+			}
+		}
+
+		/// <summary>Every side, as its wielder catches the skull (<see cref="AmberHammerAmber"/>): with Full Circle the next slam is charged.</summary>
+		internal void Caught() {
+			if (!AmberHammerChain.Has(Player, AmberHammerChain.CircleNode)) {
+				return;
+			}
+			primed = AmberHammerChain.CircleTicks;
+			Sparkle(Player.Center, 14);
+		}
+
+		public override void PostUpdate() => primed = Math.Max(0, primed - 1);
+
+		public override void UpdateDead() => primed = slams = 0;
+
+		/// <summary>Clients: a chime and a ring of the stone's sparks. A slam is charged.</summary>
+		private void Sparkle(Vector2 at, int count) {
+			if (Main.dedServ) {
+				return;
+			}
+			SoundEngine.PlaySound(SoundID.MaxMana with { Pitch = -0.3f }, at);
+			int dust = AmberHammerChain.DustOf(AmberHammerChain.FormOf(Player));
+			for (int k = 0; k < count; k++) {
+				if (SafeSpawn.TryNewDust(at, 0, 0, dust, out Dust f)) {
+					f.velocity = (MathHelper.TwoPi * k / count).ToRotationVector2() * Main.rand.NextFloat(2.2f, 3.4f);
+					f.noGravity = true;
+				}
+			}
 		}
 
 		internal void Charging(Player player) {
@@ -211,35 +339,41 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 			}
 			Vector2 head = HeadAt(player);
 			if (Charge % 6 == 0 && CogpunkClientConfig.RollEffect()
-				&& SafeSpawn.TryNewDust(head + Main.rand.NextVector2Circular(30f, 16f), 0, 0, DustID.GoldFlame, out Dust d, 0f, -0.8f)) {
+				&& SafeSpawn.TryNewDust(head + Main.rand.NextVector2Circular(30f, 16f), 0, 0, AmberHammerChain.FormOf(player) == HammerForm.Jade ? DustID.GemEmerald : DustID.GoldFlame, out Dust d, 0f, -0.8f)) {
 				d.noGravity = true;
 				d.scale = 0.8f + Fraction * 0.6f;
 			}
-			if (Charge >= AmberHammer.ChargeTicks && !fullAnnounced) {
-				fullAnnounced = true;                            // fully charged: a ring and a flare of amber light
-				SoundEngine.PlaySound(SoundID.MaxMana with { Pitch = -0.3f }, head);
-				for (int k = 0; k < 14; k++) {
-					if (SafeSpawn.TryNewDust(head, 0, 0, DustID.AmberBolt, out Dust f, Main.rand.NextFloat(-3f, 3f), Main.rand.NextFloat(-3f, 3f))) {
-						f.noGravity = true;
-					}
-				}
-			}
 		}
 
-		/// <summary>Clients: the charged slam's strike: more amber shards, a heavier sound and a harder punch of the swinger's camera.</summary>
-		internal void SlamEffects(Player player) {
-			if (Main.dedServ || Fraction < 0.05f) {
-				return;
-			}
+		/// <summary>
+		/// Every tick of a slam. As it is fully charged: a flare on its head. As it lands, on its wielder's own client: the spikes (<see cref="AmberHammerChain.Spikes"/>); and once its blow is over and it is
+		/// known who was struck, a charged one's meteor (<see cref="AmberHammerChain.Meteor"/>). Clients: more shards, a heavier sound and a harder punch of the swinger's camera, by the charge.
+		/// </summary>
+		internal void SlamEffects(Player player, Item item) {
 			float done = SlamSwing.Done(player), prev = SlamSwing.Done(player, 1);
-			if (prev >= SlamSwing.ImpactAt || done < SlamSwing.ImpactAt) {
+			Vector2 head = HeadAt(player);
+			if (Full && !fullAnnounced) {
+				fullAnnounced = true;
+				Sparkle(head, 14);
+			}
+			if (Full && !called && done >= SlamSwing.BounceEnd) {
+				called = true;
+				if (player.whoAmI == Main.myPlayer) {
+					AmberHammerChain.Meteor(player, player.GetSource_ItemUse(item), player.GetWeaponDamage(item), player.GetWeaponKnockback(item), head, struck >= 0 ? Main.npc[struck] : null);
+				}
+			}
+			if (spiked || done < SlamSwing.ImpactAt) {
 				return;
 			}
-			Vector2 head = HeadAt(player);
+			spiked = true;
+			AmberHammerChain.Spikes(player, item, head, Fraction);
+			if (Main.dedServ || Fraction < 0.05f || prev >= SlamSwing.ImpactAt) {
+				return;
+			}
 			SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.6f, Volume = 0.5f + 0.5f * Fraction }, head);
-			int n = (int)(8 + 20 * Fraction);
+			int n = (int)(8 + 20 * Fraction), dust = AmberHammerChain.DustOf(AmberHammerChain.FormOf(player));
 			for (int k = 0; k < n; k++) {
-				SafeSpawn.TryNewDust(head + Main.rand.NextVector2Circular(20f, 8f), 0, 0, DustID.AmberBolt, out _,
+				SafeSpawn.TryNewDust(head + Main.rand.NextVector2Circular(20f, 8f), 0, 0, dust, out _,
 					Main.rand.NextFloat(-4f, 4f) * (0.5f + Fraction), -Main.rand.NextFloat(1f, 5f) * (0.5f + Fraction));
 			}
 			if (player.whoAmI == Main.myPlayer && (CogpunkClientConfig.Instance?.ScreenShake ?? true)) {
@@ -263,21 +397,7 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 	/// </summary>
 	public sealed class AmberHammerLayer : PlayerDrawLayer
 	{
-		private static Asset<Texture2D> full, headless, glow;
 		private static readonly float[] Smear = { 0.4f, 0.24f, 0.11f };
-
-		public override void Load() {
-			if (Main.dedServ) {
-				return;
-			}
-			full = ModContent.Request<Texture2D>("Cogpunk/Content/Secrets/WellPreserved/AmberHammer");
-			headless = ModContent.Request<Texture2D>("Cogpunk/Content/Secrets/WellPreserved/AmberHammer_Headless");
-			glow = ModContent.Request<Texture2D>("Cogpunk/Content/Secrets/WellPreserved/AmberHammer_Glow");
-		}
-
-		public override void Unload() {
-			full = headless = glow = null;
-		}
 
 		public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.HeldItem);
 
@@ -289,42 +409,59 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 		protected override void Draw(ref PlayerDrawSet drawInfo) {
 			Player player = drawInfo.drawPlayer;
 			bool away = AmberHammer.AmberOut(player);
-			Asset<Texture2D> sheet = away ? headless : full;
-			if (sheet?.IsLoaded != true) {
+			HammerForm form = AmberHammerChain.FormOf(player);
+			Texture2D tex = away ? AmberHammerArt.Headless(form) : AmberHammerArt.Whole(form);
+			if (tex == null) {
 				return;
 			}
-			Texture2D tex = sheet.Value;
 			// turned along the haft, the slab's left end leads the strike when unmirrored facing left, so the sprite is mirrored facing
 			// right: the blunt end comes down either way (the wedge-shaped right end trails)
 			SpriteEffects flip = player.direction == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-			Vector2 origin = new(player.direction == 1 ? tex.Width - AmberHammer.OriginX : AmberHammer.OriginX, AmberHammer.OriginY);
+			Vector2 origin = new(AmberHammer.OriginX, AmberHammer.OriginY);
+			if (player.direction == 1) {
+				origin.X = tex.Width - origin.X;
+			}
 			Color light = Lighting.GetColor((int)(player.Center.X / 16f), (int)(player.Center.Y / 16f));
 			Color tint = player.HeldItem.GetAlpha(light);
-			float charge = player.GetModPlayer<AmberHammerPlayer>().Fraction;
+			AmberHammerPlayer hammer = player.GetModPlayer<AmberHammerPlayer>();
+			float charge = hammer.Fraction;
+			Vector2 shake = Vector2.Zero;
 			if (player.altFunctionUse != 2 && !away) {
 				float done = SlamSwing.Done(player);
 				if (done >= SlamSwing.HangEnd && done < SlamSwing.ImpactAt + 0.05f) {
-					float ground = SlamSwing.GroundAngle(player, AmberHammer.Shape, 1f);
-					for (int k = 0; k < Smear.Length; k++) {
+					ref readonly SlamShape shape = ref AmberHammer.ShapeOf(player);
+					float ground = SlamSwing.GroundAngle(player, shape, 1f);
+					for (int k = Smear.Length - 1; k >= 0; k--) {
 						float d = SlamSwing.Done(player, k + 1);
 						if (d < SlamSwing.HangEnd) {
-							break;
+							continue;
 						}
-						Vector2 corner = SlamSwing.Corner(player, AmberHammer.Shape, SlamSwing.Angle(d, ground), 1f, out float rot);
+						Vector2 corner = SlamSwing.Corner(player, shape, SlamSwing.Angle(d, ground), 1f, out float rot);
 						if (MathSafety.IsFinite(corner)) {
 							Add(ref drawInfo, tex, corner, Turn(player, rot), origin, tint * Smear[k], flip);
 						}
 					}
 				}
+				else if (!hammer.Released && charge > 0.35f) {                  // it trembles as it fills
+					shake = new Vector2(Main.GameUpdateCount / 2 % 2 == 0 ? 0f : 2f, Main.GameUpdateCount / 3 % 2 == 0 ? 0f : -2f) * (charge >= 1f ? 1f : 0.5f);
+				}
 			}
-			Vector2 at = player.itemLocation;
+			Vector2 at = player.itemLocation + shake;
 			if (!MathSafety.IsFinite(at)) {
 				return;
 			}
 			float rotation = Turn(player, player.itemRotation);
+			if (!away && form == HammerForm.Reliquary && AmberHammerArt.Aura is Texture2D aura) {          // the light that lies round the stone
+				Rectangle frame = AmberHammerArt.AuraFrame;
+				Vector2 round = new(AmberHammer.OriginX + AmberArtData.AuraPad, AmberHammer.OriginY + AmberArtData.AuraPad);
+				if (player.direction == 1) {
+					round.X = frame.Width - round.X;
+				}
+				Add(ref drawInfo, aura, at, rotation, round, new Color(255, 255, 255, 0) * (0.42f + 0.38f * charge), flip, frame);
+			}
 			Add(ref drawInfo, tex, at, rotation, origin, tint, flip);
-			if (!away && glow?.IsLoaded == true) {
-				Add(ref drawInfo, glow.Value, at, rotation, origin, new Color(255, 232, 170, 0) * (0.3f + 0.7f * charge), flip);
+			if (!away && AmberHammerArt.Glow(form) is Texture2D glow) {
+				Add(ref drawInfo, glow, at, rotation, origin, (form == HammerForm.Jade ? new Color(190, 255, 214, 0) : new Color(255, 232, 170, 0)) * (0.3f + 0.7f * charge), flip);
 			}
 		}
 
@@ -335,10 +472,10 @@ namespace Cogpunk.Content.Secrets.WellPreserved
 			return MathF.Atan2(d.Y, d.X) + MathHelper.PiOver2;
 		}
 
-		private static void Add(ref PlayerDrawSet drawInfo, Texture2D tex, Vector2 worldCorner, float rotation, Vector2 origin, Color color, SpriteEffects flip) {
+		private static void Add(ref PlayerDrawSet drawInfo, Texture2D tex, Vector2 worldCorner, float rotation, Vector2 origin, Color color, SpriteEffects flip, Rectangle? source = null) {
 			Vector2 location = drawInfo.Position + (worldCorner - drawInfo.drawPlayer.position);    // as PlayerDrawSet.ItemLocation is made
 			Vector2 at = new((int)(location.X - Main.screenPosition.X), (int)(location.Y - Main.screenPosition.Y));
-			drawInfo.DrawDataCache.Add(new DrawData(tex, at, null, color, rotation, origin, 1f, flip));
+			drawInfo.DrawDataCache.Add(new DrawData(tex, at, source, color, rotation, origin, 1f, flip));
 		}
 	}
 }

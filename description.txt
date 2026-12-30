@@ -1,17 +1,20 @@
-Cogpunk (Alpha) - a steampunk content mod of brass, steam and clockwork.
+Cogpunk (Beta) - a steampunk content mod of brass, steam and clockwork.
 
-+186 new items!
++264 new items!
 
 - The Mechanist: a new class that fights with steam, and the Combinator, which fuses two weapons into one.
-- 5 bosses and 3 mini-bosses, plus the Mech Army invasion.
-- 24 new enemies, and elite enemies: crowned, with special powers and better loot.
-- 4 new areas: the Junkyard, Westworld, Coghaven and the Fundamental Ruins.
+- 11 bosses and 5 mini-bosses. One of them, the Lethal Learning Mechanism, is a fourth mechanical boss: Plantera waits until it falls, too.
+- 35 new enemies, and elite enemies: crowned, with special powers and better loot.
+- 7 new areas: the Junkyard, Westworld, Coghaven, the Fundamental Ruins, the Grotto-Garden, the Ancient Disposal Facility and the Hellish Data Center, at the right end of the Underworld, which opens after the Golem.
+- 2 invasions: the Mech Army and the Rat Fever.
 - Research: earn knowledge points as you explore and fight, and spend them on upgrades, recipes and secret quests.
-- Artifacts: legendary items, only one of each per world.
-- Upgraded progression: new gear between vanilla's milestones and a tougher economy, balanced for Expert and made for co-op.
-- Original music for its bosses and areas.
+- Artifacts: 14 legendary items, only one of each per world. Most of them grow with you: a chain of upgrades to research, with a choice of two paths.
+- New weapons for every class, from scrap guns to runic bows, lances and whips with moves of their own.
+- Elements: electricity builds up until it stuns, water makes enemies wet, and machines, the undead, plants, insects and slimes each have a weak spot.
+- Upgraded progression: new gear between vanilla's milestones, from copper well into Hardmode, and a tougher economy, balanced for Expert and made for co-op.
+- Original music.
 
-ALPHA BUILD (version {ModVersion}): expect changes and the odd bug, and back up your worlds and characters before updating. Bug reports are very welcome on the mod's Workshop page.
+BETA (version {ModVersion}): there is a lot to play already, and more to come. Expect changes and the odd bug, and back up your worlds and characters before updating. Bug reports are very welcome on the mod's Workshop page.
 
 English and Brazilian Portuguese. No other mods needed.
 

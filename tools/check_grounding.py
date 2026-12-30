@@ -73,6 +73,10 @@ FOLLOWERS = {
     "Tr0mheadSentry": ("bottom+2", "Content/Bosses/TrashTr0m/Weapons/Tr0mheadSentry.cs", ["Content/Bosses/TrashTr0m/Weapons/Tr0mheadSentry"]),
 }
 
+# standing summons put together out of stones (0.93.0): the rig data's cells, the code that says how deep the soles are drawn (Sink), the sheet, and the pictures of a foot that stands (0.92.0, user: "verify if jade
+# behemoth foot is actualy toutching the ground so it does not look disruptive")
+PAWS = {"JadeBehemoth": ("Content/Research/Summons/JadeBehemothRigData.cs", "Content/Research/Summons/JadeBehemothRig.cs", "Content/Research/Summons/JadeBehemoth", ("Foot", "FootFar"))}
+
 # vanilla's styles (decompiled TileObjectData): bottom-row heights and sizes a CopyFrom brings
 STYLES = {
     "Style1x1": (1, 1, [16]), "StyleOnTable1x1": (1, 1, [16]), "Style1x2": (1, 2, [16, 16]), "Style1x2Top": (1, 2, [16, 16]),
@@ -318,6 +322,29 @@ namespace Cogpunk.Content.Visuals
     print("wrote", os.path.relpath(DATA, ROOT), "(%d walkers, %d followers)" % (len(lines), len(flines)))
 
 
+def paws(only=None):
+    """[(name, [(foot, px it hangs over where it should stand)])]: the sole of each standing foot BITE px in the ground when its ankle is where the rig puts it. Which place that is, the game finds on the tiles
+    (tools/server-test --only batch93, part behemoth, checks that)."""
+    out = []
+    for name, (rig, code, sheet, feet) in PAWS.items():
+        if only and only != name:
+            continue
+        text = open(os.path.join(ROOT, rig), encoding="utf-8").read()
+        c = {k: float(v) for k, v in re.findall(r"\b(\w+) = (-?[\d.]+)f?[,;]", text)}
+        cells = [int(v) for v in re.search(r"Cells = \{([^}]*)\}", text).group(1).split(",") if v.strip()]
+        sink = int(re.search(r"const int Sink = (\d+);", open(os.path.join(ROOT, code), encoding="utf-8").read()).group(1))
+        a = Image.open(os.path.join(ROOT, sheet + ".png")).convert("RGBA").getchannel("A")
+        bad = []
+        for foot in feet:
+            x, y, w, h, _, py = cells[int(c[foot]) * 6:int(c[foot]) * 6 + 6]
+            box = a.crop((x, y, x + w, y + h)).getbbox()
+            gap = 999 if box is None else BITE - (box[3] - py - round(c["Ankle"] / 2) * 2 + sink)              # laid on the 2 px grid (JadeBehemothRig.Pen.Put)
+            if gap != 0:
+                bad.append((foot, gap))
+        out.append((name, bad))
+    return out
+
+
 def int_list(text):
     return [int(v) for v in re.findall(r"-?\d+", text)]
 
@@ -433,6 +460,9 @@ def main():
             print("      art  " + fmt(w["gaps"]))
             print("      sink " + fmt(w["sinks"]))
             print("      now  " + fmt(final))
+    for name, bad in paws(a.only):
+        fails += bool(bad)
+        print("  %-22s %-5s %s" % (name, "FAIL" if bad else "ok", "every foot that stands is on the ground" if not bad else "foot, px over it: " + ", ".join("%s %+d" % q for q in bad)))
     print("Object tiles (px between the bottom row's art and the block's top edge; vanilla 0 or -2):")
     for d in tile_defs():
         if a.only and a.only != d["name"]:

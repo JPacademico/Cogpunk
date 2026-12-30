@@ -1,0 +1,152 @@
+// 0.88.0 (--record --only mind): the Lethal Learning Mechanism's scenes for tools/sim/update_0_88_0_sim.py and update_0_89_0_sim.py (0.87.0's are gone with its attacks). Every third tick: what his own drawing code laid on the screen
+// (mind_<scene>.cmd, one sprite a line and one box a line for his shaders, for tools/fx-bench's replay) and who was where, held by which claw, how black, how broken the screen (trace_mind_<scene>.jsonl).
+// COGTEST_PART=words,net,follow,spin,snipe,grab,invert,dark,swap,blink,hand,split,two,trade,copyend,intro,death,eye,probes,together,hunt plays some of them.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Bosses.LethalLearningMechanism;
+using Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using L = Cogpunk.Content.Bosses.LethalLearningMechanism.LethalLearningMechanism;
+using Phase = Cogpunk.Content.Bosses.LethalLearningMechanism.LethalLearningMechanism.Phase;
+using Trick = Cogpunk.Content.Bosses.LethalLearningMechanism.LethalLearningMechanism.Trick;
+
+namespace CogTest
+{
+	public static class MindScenes
+	{
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
+		public const int Every = 3; static int step = Every; static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static Player P => Main.player[0];
+		static string F(float v) => v.ToString("0.##", C);
+		static T Screen<T>(string f) => (T)typeof(MindScreen).GetField(f, Hid).GetValue(null);
+		static object Get(object o, string f) => typeof(L).GetField(f, Hid).GetValue(o);
+		static void Set(object o, string f, object v) => typeof(L).GetField(f, Hid).SetValue(o, v);
+		static object Call(object o, string f, params object[] a) => typeof(L).GetMethod(f, Hid).Invoke(o, a);
+		static StreamWriter cmd, meta; static Vector2 corner; static int wide, high, frame;
+
+		static void Open(string name, Vector2 middle, int w, int h) { cmd = new(Path.Combine(Main.SavePath, "mind_" + name + ".cmd")); meta = new(Path.Combine(Main.SavePath, "trace_mind_" + name + ".jsonl")); corner = new Vector2(MathF.Round((middle.X - w / 2) / 2f) * 2f, MathF.Round((middle.Y - h / 2) / 2f) * 2f); (wide, high, frame) = (w, h, 0); }
+		static void Shut() { cmd.Dispose(); meta.Dispose(); }
+		static string Doing(NPC q) => (Phase)(int)q.ai[0] == Phase.Beam ? "Beam" + ((L)q.ModNPC).Kind : ((Phase)(int)q.ai[0]).ToString();
+		static NPC Copy() => Main.npc.FirstOrDefault(q => q.active && q.ModNPC is LethalLearningMechanismCopy);
+
+		/// <summary>After a tick of the game: his looks, the screen's own clock, and every third time a picture.</summary>
+		static void Keep(NPC n, int t, int crowd) {
+			NPC copy = Copy(); MindCanvas.Tick(n); MindCanvas.Tick(copy); MindCanvas.Enter(); try { ModContent.GetInstance<MindScreen>().PostUpdateEverything(); } finally { MindCanvas.Leave(); }
+			if (t % step != 0) return;
+			MindCanvas.Lines.Clear(); L m = n.active ? n.ModNPC as L : null; float dark = m?.Darkness ?? 0f;
+			MindCanvas.Frame(n, corner, wide, high); cmd.Write("F\n"); cmd.Write(MindCanvas.Lines.ToString()); if (dark > 0f) { MindCanvas.Lines.Clear(); MindCanvas.Dark(m, corner, wide, high); cmd.Write("K\t" + F(dark) + "\n"); cmd.Write(MindCanvas.Lines.ToString()); }
+			Vector4 b = Screen<Vector4>("broken"), o = Screen<Vector4>("other"), h = Screen<Vector4>("hand"); string V(Vector4 v) => $"[{F(v.X - corner.X)},{F(v.Y - corner.Y)},{F(v.Z)},{F(v.W)}]";
+			string who = string.Join(",", Enumerable.Range(0, crowd).Select(k => {
+				Player p = Main.player[k]; string hold = "null"; if (MindSystem.TryGetHolder(k, out L by) && by.TryGetHold(k, out Vector2 at, out int wire, out int ticks)) { Rectangle cell = MindWires.ClawCellOf(by.ClawAim(wire), 0.5f); hold = $"[{F(at.X - corner.X)},{F(at.Y - corner.Y)},{cell.X},{cell.Y},{ticks}]"; }
+				return $"[{F(p.Center.X - corner.X)},{F(p.Center.Y - corner.Y)},{p.direction},{hold}]"; }));
+			meta.WriteLine($"{{\"t\":{t},\"phase\":\"{(Phase)(int)n.ai[0]}\",\"kind\":{m?.Kind ?? 0},\"timer\":{(int)n.ai[1]},\"trick\":\"{m?.TrickNow}\",\"trickt\":{m?.TrickTimer ?? 0},\"him\":[{F(n.Center.X - corner.X)},{F(n.Center.Y - corner.Y)}],\"copy\":{(copy != null ? $"[{F(copy.Center.X - corner.X)},{F(copy.Center.Y - corner.Y)}]" : "null")},\"on\":{(n.active ? 1 : 0)},\"after\":[{n.target},{copy?.target ?? -1}],\"players\":[{who}],\"dark\":{F(dark)},\"up\":{(m?.Upside == true ? 1 : 0)},\"glitch\":{F(Math.Min(1f, Screen<float>("glitch") + Screen<float>("blow")))},\"broken\":{V(b)},\"other\":{V(o)},\"hand\":{V(h)},\"probes\":{Main.npc.Count(q => q.active && q.ModNPC is MindProbe)},\"life\":{F(n.life / (float)n.lifeMax)},\"doing\":[\"{Doing(n)}\",\"{(copy != null ? Doing(copy) : "")}\"],\"floor\":{F(Recorder.At(130).Y - corner.Y)},\"left\":{F(corner.X)}{(since0 >= 0 && packed ? Hands() : "")}}}"); frame++;
+		}
+
+		// ---- the hand: a bag as somebody would have it at this point of the game, shuffled by the mod's own code as his client would
+
+		static readonly string[] Bag = { "368", "533", "Cogwrench", "CogLauncher", "990", "3282", "Orbullom", "499", "965", "8",
+			"SoulOfInsight", "547", "548", "549", "1225", "", "520", "521", "530", "", "RustedCog", "544", "556", "557", "MechanicalBrain", "", "29", "502", "", "",
+			"", "1006", "", "28", "", "", "2350", "", "", "166", "", "", "2338", "", "", "", "", "", "", "" };
+		static int hand0, from0, to0, since0 = 9999, was0; static bool packed;
+		static void Pack() { for (int k = 0; k < 50; k++) { P.inventory[k] = new Item(); string s = Bag[k]; if (s != "") P.inventory[k].SetDefaults(int.TryParse(s, out int id) ? id : ModContent.Find<ModItem>("Cogpunk/" + s).Type); } P.selectedItem = 0; since0 = 9999; packed = true; }
+		static void Shuffle() { was0 = P.inventory[P.selectedItem].type; hand0 = P.selectedItem; if (HandShuffle.TryShuffle(P.inventory, hand0, Main.rand, out from0, out to0)) since0 = 0; }
+		static string Name(int type) => type == 0 ? "" : type < ItemID.Count ? type.ToString() : ItemLoader.GetItem(type).Texture["Cogpunk/".Length..];
+		static string Hands() => $",\"bag\":[{string.Join(",", Enumerable.Range(0, 50).Select(k => "\"" + Name(P.inventory[k].type) + "\""))}],\"since\":{since0},\"was\":\"{Name(was0)}\",\"moved\":[{hand0},{from0},{to0}]";
+
+		/// <summary>The next line of words comes this way, in this order.</summary>
+		static void Turn(int way, int order, Player at) {
+			foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is TypedSentence && q.timeLeft >= TypedSentence.Life - 2) {
+				q.ai[1] = way + 4 * order; q.ai[0] = q.ai[0] % TypedSentence.Texts(way).Length; q.Center = at.Center + way switch { TypedSentence.FromAbove => new Vector2(0f, -L.SentenceHeight), TypedSentence.FromBelow => new Vector2(0f, L.SentenceHeight), TypedSentence.FromLeft => new Vector2(-L.SentenceAside, 0f), _ => new Vector2(L.SentenceAside, 0f) }; typeof(TypedSentence).GetField("keys", Hid).SetValue(q.ModProjectile, 0);
+			}
+		}
+
+		/// <summary>His face alone, one look after the other.</summary>
+		static void Eye() {
+			const int w = 330, h = 330, each = 39; Vector2 at = new(w / 2, 128f); cmd = new(Path.Combine(Main.SavePath, "mind_eye.cmd")); meta = new(Path.Combine(Main.SavePath, "trace_mind_eye.jsonl")); frame = 0;
+			(string what, Mood mood, int tone, int sign, float x, float y)[] looks = {
+				("off", Mood.Shut, MindRigData.ColourOff, -1, 0f, 0f), ("starting up", Mood.Bored, MindRigData.ColourAmber, MindRigData.SignDots1, 0f, 0f), ("curious", Mood.Curious, MindRigData.ColourAmber, -1, -1f, -0.2f), ("at rest", Mood.Rest, MindRigData.ColourRed, -1, 0.3f, 0.4f),
+				("sly", Mood.Sly, MindRigData.ColourRed, -1, 1f, 0.3f), ("furious: his tentacles", Mood.Furious, MindRigData.ColourOrange, -1, -0.8f, 0.6f), ("taking aim: the net", Mood.Aim, MindRigData.ColourCyan, -1, -0.3f, 0.5f), ("who with whom?", Mood.Wide, MindRigData.ColourViolet, MindRigData.SignSwap, 0f, 0f),
+				("laughing at both", Mood.Laugh, MindRigData.ColourViolet, -1, 0f, 0f), ("what are you holding?", Mood.Curious, MindRigData.ColourGreen, MindRigData.SignWhich, 0f, 0f), ("this way up", Mood.Wide, MindRigData.ColourBlue, MindRigData.SignFlip, 0f, 0f), ("taking aim: the beam", Mood.Aim, MindRigData.ColourWhite, -1, 0.7f, 0.5f),
+				("hurt", Mood.Pain, MindRigData.ColourRed, -1, -0.2f, 0f), ("sad", Mood.Sad, MindRigData.ColourRed, -1, 0.2f, 0.8f), ("the end", Mood.Wide, MindRigData.ColourBlue, MindRigData.SignFrown, 0f, 0f) };
+			MindEye e = new(); e.Snap(Mood.Shut, MindRigData.ColourOff); MindWires wires = new(); Vector2 world = new(4000f, 3000f); for (int k = 0; k < 90; k++) wires.Tick(world); MindArt.Whole(); int clock = 0;
+			foreach (var q in looks) for (int t = 0; t < each; t++, clock++) {
+				int sign = q.sign == MindRigData.SignDots1 ? q.sign + t / 9 % 3 : q.sign; e.Tick(q.mood, q.tone, new Vector2(q.x, q.y), sign); wires.Tick(world); if (clock % Every != 0) continue;
+				MindLook look = new() { Light = new Color(206, 206, 214), Tint = e.Tint, Clock = clock, Strength = 1f, Spill = 0.75f * e.Openness, LeftUp = MathF.Sin(clock * 0.05f) * 1.6f, RightUp = MathF.Sin(clock * 0.05f + 1.4f) * 1.6f };
+				if (q.mood == Mood.Laugh && t > 8) { look.LeftUp = clock / 4 % 2 == 0 ? -4f : 0f; look.RightUp = clock / 4 % 2 == 0 ? 0f : -4f; }
+				MindCanvas.Lines.Clear(); MindCanvas.Catch(sb => { wires.Draw(sb, world, at, look.Light, true, new Vector2(w, h)); MindBody.Draw(sb, at, look, e); wires.Draw(sb, world, at, look.Light, false, new Vector2(w, h)); });
+				cmd.Write("F\n"); cmd.Write(MindCanvas.Lines.ToString()); meta.WriteLine($"{{\"t\":{clock},\"what\":\"{q.what}\",\"up\":0,\"dark\":0,\"glitch\":0,\"broken\":[0,0,0,0],\"other\":[0,0,0,0],\"hand\":[0,0,0,0],\"players\":[],\"floor\":9999,\"left\":0}}"); frame++;
+			}
+			Shut();
+		}
+
+		sealed class Scene
+		{
+			public string Name; public Phase Phase = Phase.Hover; public int Kind, Stage = 1, Crowd = 1, W = 1600, H = 900, Ticks = 300, Seed = 7; public float Life = 0.45f, Up = 300f, Apart = 150f, ViewX, ViewY = -300f; public Vector2 Him = new(270f, -180f); public Action<NPC, int> Each; public bool Dodge = true, Two; public int Probes, Step = Every;
+		}
+
+		static readonly Scene[] list = {
+			new() { Name = "words", Phase = Phase.Sentence, Ticks = 285, Up = 330f, ViewY = -330f, Each = (n, t) => { int row = (t - L.SentenceLead) / 60; Turn(row switch { 0 => TypedSentence.FromAbove, 1 => TypedSentence.FromBelow, 2 => TypedSentence.FromRight, _ => TypedSentence.FromAbove }, row switch { 0 => 0, 1 => 2, 2 => 0, _ => 3 }, P); } },
+			new() { Name = "net", Phase = Phase.Net, Crowd = 3, W = 1920, H = 940, Apart = 430f, Up = 330f, ViewY = -340f, Ticks = 262 },
+			new() { Name = "follow", Phase = Phase.Beam, Kind = 0, Ticks = 205, Up = 330f, ViewY = -330f },
+			new() { Name = "spin", Phase = Phase.Beam, Kind = 1, Stage = 3, Life = 0.2f, Ticks = 256, Up = 330f, ViewY = -330f },
+			new() { Name = "snipe", Phase = Phase.Beam, Kind = 2, Ticks = 300, Crowd = 2, Apart = 300f, Up = 340f, ViewY = -340f },
+			new() { Name = "grab", Phase = Phase.Grab, Crowd = 3, W = 1000, H = 700, Apart = 240f, Up = 230f, ViewY = -330f, Ticks = 246, Dodge = false, Him = new(250f, -200f) },
+			// 0.89.2: somebody alone: all eight at them; they get away once, and then they don't
+			new() { Name = "graball", Phase = Phase.Grab, Crowd = 1, W = 1100, H = 760, Up = 270f, ViewX = 40f, ViewY = -330f, Ticks = 330, Him = new(270f, -200f), Each = (n, t) => { if (t > 118) MindTest.Fly[0] = P.Center; } },
+			new() { Name = "invert", Phase = Phase.Invert, Crowd = 4, W = 1600, H = 1000, Apart = 250f, Up = 330f, ViewX = -330f, ViewY = -330f, Ticks = 520 },
+			new() { Name = "dark", Phase = Phase.Blackout, Crowd = 3, Apart = 330f, Up = 330f, ViewY = -330f, Ticks = 420 },
+			new() { Name = "swap", Phase = Phase.Sentence, Crowd = 2, Apart = 520f, Up = 260f, ViewY = -330f, Ticks = 200, Each = (n, t) => { int row = (t - L.SentenceLead) / 60; Turn(row == 0 ? TypedSentence.FromAbove : row == 1 ? TypedSentence.FromBelow : TypedSentence.FromAbove, row, P); if (t == 50) MindTest.Play(n, Trick.Swap); } },
+			new() { Name = "blink", Phase = Phase.Sentence, Stage = 0, Life = 0.9f, Up = 330f, ViewY = -330f, Ticks = 216, Each = (n, t) => { if ((t - L.SentenceLead) % 72 == 0) Turn(TypedSentence.FromAbove, t / 72, P); if (t is 40 or 120) MindTest.Play(n, Trick.Blink); } },
+			new() { Name = "hand", Stage = 0, Life = 0.9f, W = 800, H = 450, Up = 21f, ViewY = -175f, Him = new(300f, -190f), Ticks = 176, Dodge = false, Each = (n, t) => { n.ai[1] = 1; if (t is 6 or 92) MindTest.Play(n, Trick.Hand); L m = (L)n.ModNPC; if (since0 < 9999) since0++; if (m.TrickNow == Trick.Hand && m.TrickTimer == m.HandTell - 1) { Shuffle(); MindCanvas.Enter(); try { MindScreen.HandShuffled(P); } finally { MindCanvas.Leave(); } } } },
+			new() { Name = "split", Phase = Phase.Tear, Stage = 0, Life = 0.49f, Crowd = 1, Up = 200f, ViewY = -300f, Ticks = 290, W = 1400, H = 800, Dodge = false },
+			new() { Name = "two", Crowd = 2, Two = true, Apart = 620f, Up = 330f, ViewY = -340f, W = 1920, H = 940, Ticks = 420 },
+			new() { Name = "trade", Crowd = 1, Two = true, Up = 280f, ViewY = -300f, W = 1400, H = 800, Ticks = 250, Each = (n, t) => { if (t is 20 or 95 or 165) MindTest.Play(n, Trick.Trade); } },
+			new() { Name = "copyend", Crowd = 1, Two = true, Up = 300f, ViewY = -330f, W = 1200, H = 760, Ticks = 110, Dodge = false, Each = (n, t) => { n.ai[1] = 1; NPC c = Copy(); if (t == 20 && c != null) { c.life = 1; c.dontTakeDamage = false; c.StrikeInstantKill(); } } },
+			new() { Name = "intro", Phase = Phase.Intro, Stage = 0, Life = 1f, Up = 21f, ViewY = -200f, W = 800, H = 480, Him = new(96f, -LethalLearningMechanism.IntroHeight), Ticks = 291, Dodge = false },
+			// 0.89.0: his probes, two more for every tenth of his life; the two of him at work together; both of them in the dark
+			new() { Name = "probes", Stage = 0, Life = 1f, Up = 210f, ViewY = -290f, W = 1200, H = 720, Him = new(330f, -150f), Ticks = 330, Probes = 2, Each = (n, t) => { n.ai[1] = 1; float life = t < 70 ? 1f : t < 165 ? 0.895f : 0.795f; n.life = (int)(n.lifeMax * life); if (t is 70 or 165) for (int k = 0; k < 24; k++) MindSparks.Burst(n.Center + Main.rand.NextVector2Circular(80f, 70f), 2, 4f, Color.Orange); } },
+			new() { Name = "together", Crowd = 2, Two = true, Apart = 560f, Up = 330f, ViewY = -340f, W = 1920, H = 940, Ticks = 620, Probes = 3, Seed = 5 },
+			new() { Name = "hunt", Phase = Phase.Blackout, Crowd = 2, Two = true, Apart = 460f, Up = 330f, ViewY = -330f, Ticks = 498 },
+			new() { Name = "death", Stage = 3, Life = 0.01f, Up = 21f, ViewY = -210f, W = 800, H = 500, Him = new(230f, -190f), Ticks = 268, Dodge = false, Each = (n, t) => { if (t == 0) { n.life = 1; n.dontTakeDamage = false; n.StrikeInstantKill(); } } },
+		};
+
+		public static IEnumerator Scenes(Action<string> say) {
+			string only = Environment.GetEnvironmentVariable("COGTEST_PART") ?? ""; bool Wanted(string s) => only == "" || only.Split(',').Contains(s);
+			Driver.Move = false; Driver.Night(); Main.hardMode = true; Driver.ClearAll(); Recorder.Field(); MindCanvas.Client = true; MindTest.Crowd(0); MindTest.Flies[0] = true;
+			for (int k = 0; k < 20; k++) yield return null;
+			Vector2 ground = Recorder.At(130);
+			foreach (Scene s in list) {
+				if (!Wanted(s.Name)) continue; step = s.Step; Main.rand = new Terraria.Utilities.UnifiedRandom(s.Seed); Driver.ClearAll(); Driver.Night(); typeof(MindSparks).GetMethod("Clear", Hid).Invoke(null, null); MindTest.Crowd(s.Crowd); for (int k = 0; k < 8; k++) MindTest.Flies[k] = k < s.Crowd; yield return null;
+				Vector2[] home = new Vector2[s.Crowd]; for (int k = 0; k < s.Crowd; k++) { home[k] = ground + new Vector2((k - (s.Crowd - 1) * 0.5f) * s.Apart, -s.Up - k % 2 * (s.Crowd > 1 ? 60f : 0f)); Player p = Main.player[k]; p.Center = MindTest.Fly[k] = home[k]; p.velocity = Vector2.Zero; p.direction = 1; } ModContent.GetInstance<MindScreen>().ClearWorld();
+				NPC n = MindTest.Come(); n.target = 0; n.ai[0] = (int)Phase.Hover; n.ai[1] = 0; n.ai[3] = s.Stage; n.life = (int)(n.lifeMax * s.Life); n.dontTakeDamage = false; Call(n.ModNPC, "ForgetChoices"); Set(n.ModNPC, "untilTrick", 100000); Set(n.ModNPC, "untilTrade", 100000); Set(n.ModNPC, "rest", 100000); Set(n.ModNPC, "probesOut", L.ProbesDue(s.Life) - s.Probes);
+				if (s.Two) { typeof(MindSystem).GetMethod("CallCopy", Hid).Invoke(null, new object[] { n.ModNPC }); NPC c = Copy(); Call(c.ModNPC, "EndAttack"); Set(c.ModNPC, "untilTrick", 100000); if (s.Name is not ("two" or "together")) Set(c.ModNPC, "rest", 100000); c.Center = P.Center + new Vector2(-s.Him.X, s.Him.Y); }
+				for (int k = 0; k < 50; k++) { n.ai[1] = 1; NPC c = Copy(); if (c != null) c.ai[1] = 1; yield return null; n.Center = P.Center + s.Him; n.velocity = Vector2.Zero; MindCanvas.Tick(n); MindCanvas.Tick(c); }
+				Open(s.Name, ground + new Vector2(s.ViewX, s.ViewY), s.W, s.H); if (s.Name is "two" or "together") { Set(n.ModNPC, "rest", 20); Set(Copy().ModNPC, "rest", 4); } else if (s.Phase is Phase.Tear or Phase.Intro) { if (s.Phase == Phase.Intro) Set(n.ModNPC, "probesOut", 0); MindTest.Begin(n, s.Phase); } else if (s.Phase != Phase.Hover) MindTest.Start(n, s.Phase, s.Kind); Set(n.ModNPC, "untilTrade", 100000);
+				if (s.Name == "hand") Pack(); bool ended = false; bool[] caught = new bool[s.Crowd];
+				for (int t = 0; t < s.Ticks; t++) {
+					for (int k = 0; k < s.Crowd; k++) {
+						if (MindSystem.TryGetHolder(k, out _)) { int who = k; ParryTest.On(NetmodeID.Server, k, () => typeof(MindVictim).GetMethod("Carry", Hid).Invoke(Main.player[who].GetModPlayer<MindVictim>(), null)); home[k] = Main.player[k].Center; caught[k] = true; continue; }
+						if (caught[k]) { caught[k] = false; home[k] += new Vector2(home[k].X < n.Center.X ? -200f : 200f, -120f); }
+						Vector2 sway = new(MathF.Sin(t * 0.05f + k * 2f) * 16f, MathF.Cos(t * 0.04f + k) * 9f); if (s.Name == "hand") sway = Vector2.Zero;
+						if (s.Phase == Phase.Invert && t == L.InvertAt + 1) home[k] = P.Center + new Vector2((k - 1.5f) * 26f, 0f);
+						MindTest.Fly[k] = s.Dodge && !ended && k == 0 ? MindTest.Look(n, home[0]) : s.Dodge && s.Phase == Phase.Invert && t > L.InvertAt ? P.Center + new Vector2((k - 1.5f) * 34f, k % 2 * 14f) : Main.player[k].Center + (home[k] + sway - Main.player[k].Center) * 0.2f;
+					}
+					s.Each?.Invoke(n, t);
+					if (s.Phase == Phase.Grab) for (int k = 1; k < s.Crowd; k++) foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is WireGrab g && g.Grips(Main.player[k].Hitbox, g.StrikeClock)) Call(n.ModNPC, "TryHold", k, (int)q.ai[1] % 8);
+					yield return null; Keep(n, t, s.Crowd); ended |= (Phase)(int)n.ai[0] == Phase.Hover; if (s.Name == "together") { Set(n.ModNPC, "sinceSpecial", 0); Set(n.ModNPC, "untilTrick", 100000); } if (ended && s.Name is not ("two" or "together")) { Set(n.ModNPC, "rest", 100000); }
+				}
+				Shut(); packed = false; since0 = 9999; say($"{s.Name}: {frame} pictures"); step = Every;
+			}
+			if (Wanted("eye")) { Eye(); say($"eye: {frame} pictures"); }
+			MindCanvas.Client = false; MindTest.Crowd(0); for (int k = 0; k < 8; k++) MindTest.Flies[k] = false; Driver.ClearAll(); say("recorded");
+		}
+	}
+}

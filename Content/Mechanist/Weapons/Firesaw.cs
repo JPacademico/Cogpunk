@@ -5,6 +5,7 @@ using Cogpunk.Content.OldBrassTown.Items;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -16,7 +17,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>Firesaw, a Mechanist chainsaw greatsword with a petrol engine.</summary>
-	public class Firesaw : MechanistWeapon
+	public class Firesaw : MechanistWeapon, IElementAtTimes
 	{
 		public const int Damage = 42;
 		public const int UseTime = 26;
@@ -52,6 +53,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
 			ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
+			CogpunkSets.FireBlade[Type] = true;                       // while its fire runs (0.90.0)
 		}
 
 		public override void SetDefaults() {
@@ -112,6 +114,8 @@ namespace Cogpunk.Content.Mechanist.Weapons
 
 		/// <summary>True if the current swing started as a fire attack.</summary>
 		public static bool Burning(Player player) => player.GetModPlayer<FiresawPlayer>().Burning;
+
+		public bool HasElementNow(Player wielder) => Burning(wielder);
 
 		/// <summary>The owner aims and poses their attack before vanilla checks melee hits.</summary>
 		public override void UseStyle(Player player, Rectangle heldItemFrame) {

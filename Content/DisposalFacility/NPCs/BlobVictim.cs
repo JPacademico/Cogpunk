@@ -3,6 +3,7 @@ using Cogpunk.Content.Bosses.Bezorro;
 using Cogpunk.Content.DisposalFacility.Sludge;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -95,6 +96,7 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 				return;
 			}
 			Held = true;
+			GrabAttack.Hold(Player);                                  // in it, nothing but it reaches them
 			if (Player.mount.Active) {
 				Player.mount.Dismount(Player);
 			}
@@ -162,9 +164,6 @@ namespace Cogpunk.Content.DisposalFacility.NPCs
 				Player.KillMe(PlayerDeathReason.ByCustomReason(NetworkText.FromKey("Mods.Cogpunk.DisposalFacility.DeathBlob", Player.name)), 10.0, 0);
 			}
 		}
-
-		/// <summary>In it, nothing but it reaches them.</summary>
-		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) => Held;
 
 		public override void DrawEffects(PlayerDrawSet drawInfo, ref float r, ref float g, ref float b, ref float a, ref bool fullBright) {
 			if (Held && drawInfo.shadow == 0f && Main.rand.NextBool(7) && CogpunkClientConfig.RollEffect()) {

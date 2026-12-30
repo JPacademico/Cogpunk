@@ -144,6 +144,15 @@ BAGS = {
         "...VvVvV...",
         "...vVvVv...",
     ), colours={"G": RAMP["fel"][6], "g": RAMP["fel"][4], "V": RAMP["fel"][6], "v": RAMP["fel"][2]}),
+    # Lethal Learning Mechanism (0.87.0): its pink skin, a collar of dark steel; the visor of its eye with the V of its brow
+    "LethalLearningMechanism": dict(body="cortex", top="cortex", tie="emperor", knot=RAMP["gilt"][7], emblem=(
+        ".sSSSSSSSs.",
+        "sRSSSSSSSRs",
+        "sRRRSSSRRRs",
+        "sRRHkkkRRRs",
+        ".sRRRkRRRs.",
+        "..sssssss..",
+    ), colours={"S": RAMP["emperor"][7], "s": RAMP["emperor"][4], "R": (216, 30, 62), "H": (255, 214, 214), "k": RAMP["steel"][0]}),
     # Salamancer: its own black hide, sludge at the neck of it, the keepers' stripe for a tie; the sign they put on everything
     "Salamancer": dict(body="emperor", top="fellfire", tie="gilt", knot=RAMP["gilt"][7], emblem=(
         "....GGG....",
@@ -234,6 +243,7 @@ OUT = {
     "Mechactus": "Content/Bosses/Mechactus/Items/MechactusBag.png",
     "Horacio": "Content/Bosses/Horacio/Items/HoracioBag.png",
     "Salamancer": "Content/DisposalFacility/Items/SalamancerBag.png",
+    "LethalLearningMechanism": "Content/Bosses/LethalLearningMechanism/Items/LethalLearningMechanismBag.png",
 }
 
 

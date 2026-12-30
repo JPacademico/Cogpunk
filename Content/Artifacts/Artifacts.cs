@@ -24,7 +24,7 @@ namespace Cogpunk.Content.Artifacts
 	{
 		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one; a new one goes at the end).</summary>
 		public static readonly string[] Names = { "JadeCursedGlaives", "StarOfHonor", "JadeCoin", "MechactusCore", "AncientGhedalarGoldBar", "AmberHammer",
-			"MudaDoUmbuzeiro", "ElderWand", "TheShitgun", "RhinoHelmet", "EternalFruit", "IrradiatedScales", "Orbullom" };
+			"MudaDoUmbuzeiro", "ElderWand", "TheShitgun", "RhinoHelmet", "EternalFruit", "IrradiatedScales", "Orbullom", "TheReassemblers" };
 
 		private static int[] flags = Array.Empty<int>();
 		private static int[] types = Array.Empty<int>();
@@ -89,6 +89,7 @@ namespace Cogpunk.Content.Artifacts
 			ownerIds = Array.Empty<ulong>();
 			taskKeys = Array.Empty<string>();
 			seenThisSweep = Array.Empty<bool>();
+			Array.Clear(stowed);
 			dollItemsField = hatRackItemsField = null;
 		}
 
@@ -320,6 +321,10 @@ namespace Cogpunk.Content.Artifacts
 			ScanItemArray(plr.inventory, notifyPlayer, includeCursorAndBanks ? CursorMirrorSlot : -1);
 			ScanItemArray(plr.armor, notifyPlayer);
 			ScanItemArray(plr.miscEquips, notifyPlayer);
+			int more = StowedItems.Of(plr, stowed);                     // 0.89.0: the other loadouts and the modded accessory slots, the artifacts' own among them
+			for (int k = 0; k < more; k++) {
+				ScanItemArray(stowed[k], notifyPlayer);
+			}
 			CheckAndPurgeWorldSlot(plr.trashItem, notifyPlayer);
 			if (includeCursorAndBanks) {
 				CheckAndPurgeWorldSlot(Main.mouseItem, notifyPlayer);
@@ -329,6 +334,9 @@ namespace Cogpunk.Content.Artifacts
 				ScanItemArray(plr.bank4?.item, notifyPlayer);
 			}
 		}
+
+		/// <summary>Main thread only: what <see cref="StowedItems.Of"/> filled in last.</summary>
+		internal static readonly Item[][] stowed = new Item[StowedItems.Most][];
 
 		/// <summary>The inventory slot vanilla mirrors the local player's cursor item into (decompiled <c>Player.Update</c>).</summary>
 		public const int CursorMirrorSlot = 58;
@@ -399,6 +407,12 @@ namespace Cogpunk.Content.Artifacts
 					|| (plr.trashItem != null && !plr.trashItem.IsAir && plr.trashItem.type == targetType)) {
 					return true;
 				}
+				int more = StowedItems.Of(plr, stowed);
+				for (int k = 0; k < more; k++) {
+					if (ArrayHasType(stowed[k], targetType)) {
+						return true;
+					}
+				}
 			}
 			return false;
 		}
@@ -438,6 +452,10 @@ namespace Cogpunk.Content.Artifacts
 			PurgeArr(localPlayer.inventory);
 			PurgeArr(localPlayer.armor);
 			PurgeArr(localPlayer.miscEquips);
+			int more = StowedItems.Of(localPlayer, stowed);
+			for (int k = 0; k < more; k++) {
+				PurgeArr(stowed[k]);
+			}
 			if (localPlayer.trashItem != null && !localPlayer.trashItem.IsAir && localPlayer.trashItem.type == targetType) {
 				localPlayer.trashItem.TurnToAir();
 				removedAny = true;
@@ -603,6 +621,10 @@ namespace Cogpunk.Content.Artifacts
 			ScanArrLocal(Player.inventory, firstSeenIds, ArtifactSystem.CursorMirrorSlot);   // the cursor is scanned below
 			ScanArrLocal(Player.armor, firstSeenIds);
 			ScanArrLocal(Player.miscEquips, firstSeenIds);
+			int more = StowedItems.Of(Player, ArtifactSystem.stowed);
+			for (int k = 0; k < more; k++) {
+				ScanArrLocal(ArtifactSystem.stowed[k], firstSeenIds);
+			}
 			ScanSlotLocal(Player.trashItem, firstSeenIds);
 			ScanSlotLocal(Main.mouseItem, firstSeenIds);
 			ScanArrLocal(Player.bank?.item, firstSeenIds);

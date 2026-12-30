@@ -18,7 +18,10 @@ effect.fxc  Technique  out.png  width  height  r  g  b  [name=value ...]
 
 - `name=1`, `name=1,2`, up to four numbers: one of the effect's parameters. A table (`float3 uColors[8]`) takes all its rows' numbers, one after another.
 - `@0=picture.png` is what is drawn (a white pixel if left out: the shader only needs its coordinates); `@1=picture.png`, `@2=...` are the effect's other textures, wrapped.
-- `blend=add` (as light, on black; the default) or `blend=alpha`; `bg=r,g,b`, or `bg=0,0,0,0` for a see-through ground.
+- `blend=add` (as light, on black; the default) or `blend=alpha` (its colours come out multiplied by their alpha already, as the game's `AlphaBlend` wants them: over a picture that is `colour + behind * (1 - alpha)`); `bg=r,g,b`, or `bg=0,0,0,0` for a see-through ground.
+
+`fxbench.exe replay film.txt` puts pictures together out of recorded sprites (0.87.0: what a boss's own drawing code laid down on the test server, `tools/server-test/Mind.cs.txt`), one command a line, tab separated: `T id file` a sheet;
+`F width height ground.png` a new picture; `D id x y sx sy sw sh r g b a kx ky` a sprite as `SpriteBatch.Draw` had it; `P file` a picture over it; `A name effect.fxc`, `N noise.png` and `Q name Technique add|alpha x y w h name=value ...` a box on it that a shader fills (0.88.0: his lightning and his beam, `MindFx`); `X effect.fxc Technique name=value ...` a screen effect over everything so far; `K cover` the dark, 0 to 1; `E out.png` done.
 
 A screen filter is tried by giving it a finished picture as `@0` with `blend=alpha`, `uViewTopLeft=0,0` and `uViewSize=<the picture's size>`.
 The source ends in `.txt` so that the mod's own project never compiles it.

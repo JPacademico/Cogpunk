@@ -1,0 +1,109 @@
+// 0.84.0: the Naga Scale armor's tail (with --only naga: whatever happens to its wearer; recorded, a run, jumps, a fall and turns for tools/sim/update_0_84_0_sim.py, painted by
+// the mod's own code), and the Driller before and in Hardmode (--only driller: its numbers, its loot, how it hunts).
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Research;
+using Cogpunk.Content.Secrets.Nagas.Armor;
+using Cogpunk.Content.Underground.NPCs;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.GameContent.ItemDropRules;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	public static class TailTest
+	{
+		const BindingFlags Hid = BindingFlags.NonPublic | BindingFlags.Instance;
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static Player P => Main.player[0];
+		static Vector2[] Of(NagaTail t) => (Vector2[])typeof(NagaTail).GetField("at", Hid).GetValue(t);
+		static Vector2 Hip(Player p) => p.position + new Vector2((p.width - 40) / 2, p.height - 52 + p.gfxOffY) + NagaTailLayer.Hip(p, p.direction == -1, p.gravDir == -1f);      // NagaArmorPlayer.Drag
+		static readonly Color[] ink = new Color[NagaTail.PictureSize * NagaTail.PictureSize];
+
+		public static IEnumerator Run(Action<string> say) {
+			say("-- the tail, 200,000 ticks of the worst: thrown about, turned, upside down, through rock, out of the world");
+			NagaTail tail = new(); Terraria.Utilities.UnifiedRandom r = new(5); Vector2 root = P.Center; int dir = 1, grav = 1, wild = 0, big = 0; float far = 0f, longest = 0f; long mem = 0;
+			for (int k = 0; k < 200000; k++) {
+				int what = r.Next(400); Vector2 go = new(r.NextFloat(-12f, 12f), r.NextFloat(-12f, 12f));
+				if (what == 0) root = new Vector2(r.NextFloat(-3000f, Main.maxTilesX * 16f + 3000f), r.NextFloat(-3000f, Main.maxTilesY * 16f + 3000f)); else if (what == 1) go *= 9f; else if (what < 6) dir = -dir; else if (what < 8) grav = -grav; else if (what == 9) { tail.Step(new Vector2(float.NaN, 5f), dir, grav); }
+				else if (what == 10) root = new Vector2(1e9f, -1e9f); else if (what == 11) root = P.Center;
+				root += k / 300 % 3 == 0 ? Vector2.Zero : go; long m = GC.GetAllocatedBytesForCurrentThread(); tail.Step(root, dir, grav); Rectangle box = tail.Paint(ink); mem += GC.GetAllocatedBytesForCurrentThread() - m;
+				Vector2[] at = Of(tail); foreach (Vector2 q in at) if (!float.IsFinite(q.X) || !float.IsFinite(q.Y)) wild++; for (int i = 1; i < at.Length; i++) { longest = Math.Max(longest, Vector2.Distance(at[i], at[i - 1])); far = Math.Max(far, Vector2.Distance(at[i], at[0])); }
+				if (box.Width > NagaTail.PictureSize || box.Height > NagaTail.PictureSize || box.Width <= 0) big++;
+				if (k % 20000 == 0) yield return null;
+			}
+			say($"   joints that aren't a place {wild}; pictures too big or empty {big}; from its root at most {far:0} px, a link at most {longest:0.0} px (written {NagaTail.Long}); memory made {mem} bytes");
+			// its price, and lying on the ground
+			Recorder.Field(); Recorder.Place(60); yield return null; root = Hip(P); tail.Forget(); for (int k = 0; k < 200; k++) tail.Step(root, 1, 1);
+			Stopwatch s = Stopwatch.StartNew(); for (int k = 0; k < 20000; k++) tail.Step(root + new Vector2(k % 7, 0f), 1, 1); double step = s.Elapsed.TotalMilliseconds / 20000; s.Restart(); for (int k = 0; k < 20000; k++) tail.Paint(ink); double paint = s.Elapsed.TotalMilliseconds / 20000;
+			say($"   a tick of it {step * 1000:0.0} millionths of a second, a picture {paint * 1000:0.0}");
+			tail.Forget(); for (int k = 0; k < 240; k++) tail.Step(root, 1, 1); float low = Of(tail).Max(q => q.Y), up = Of(tail).Min(q => q.Y); say($"   standing: its lowest joint {P.Bottom.Y - low:0.0} px over the ground, its highest {P.Bottom.Y - up:0.0}; its tip {Of(tail)[^1].X - root.X:0} px behind them");
+			Recorder.Place(100); root = Hip(P); tail.Forget(); for (int k = 0; k < 60; k++) tail.Step(root += new Vector2(6f, 0f), 1, 1); say($"   after a second of running: its tip {root.X - Of(tail)[^1].X:0} px behind, {root.Y - Of(tail)[^1].Y:0} over the hip"); 
+			root.Y -= 600f; tail.Forget(); for (int k = 0; k < 40; k++) tail.Step(root += new Vector2(0f, 10f), 1, 1); say($"   falling at 10 px a tick: its tip {root.Y - Of(tail)[^1].Y:0} px over the hip"); tail.Forget(); for (int k = 0; k < 30; k++) tail.Step(root += new Vector2(0f, -7f), 1, 1); say($"   thrown up at 7: its tip {Of(tail)[^1].Y - root.Y:0} px under it");
+		}
+
+		static string F(float v) => v.ToString("0.##", C);
+
+		/// <summary>The real player's own legs over the recorder's field: waits, runs over a hill, a jump, a high one, turns, stops.</summary>
+		public static IEnumerator Scenes(Action<string> say) {
+			Driver.Move = false; Driver.ClearAll(); Main.dayTime = true; Main.time = 27000; Recorder.Field(); Recorder.Place(58); Recorder.On = true; Item[] worn = P.armor.Select(i => i.Clone()).ToArray(); P.armor[3] = new Item(ItemID.LightningBoots); NagaTail tail = new(); for (int k = 0; k < 90; k++) { yield return null; tail.Step(Hip(P), P.direction, 1); }
+			var letters = new Dictionary<Color, char>(); void Name(Color[] cs, char from) { foreach (Color c in cs) letters.TryAdd(c, from++); } Name(new[] { NagaTailData.Edge }, '0'); Name(NagaTailData.Scales, '1'); Name(NagaTailData.Belly, '5'); Name(NagaTailData.Gold, 'a');
+			void Line(StreamWriter w, int k) {
+				tail.Step(Hip(P), P.direction, 1); Rectangle b = tail.Paint(ink); Vector2 hip = Hip(P);
+				StringBuilder s = new($"{{\"t\":{k},\"p\":[{F(P.Center.X)},{F(P.Bottom.Y + P.gfxOffY)},{P.direction},{P.bodyFrame.Y / 56},{P.legFrame.Y / 56},{F(P.velocity.X)},{F(P.velocity.Y)}],\"hip\":[{F(hip.X)},{F(hip.Y)}],\"tail\":[{b.X},{b.Y}],\"px\":[");
+				for (int y = 0; y < b.Height; y += 2) { s.Append(y > 0 ? ",\"" : "\""); for (int x = 0; x < b.Width; x += 2) { Color c = ink[y * b.Width + x]; s.Append(c.A == 0 ? '.' : letters.TryGetValue(c, out char ch) ? ch : '?'); } s.Append('"'); }
+				w.WriteLine(s.Append("]}"));
+			}
+			for (int k = 0; k < 210; k++) { yield return null; tail.Step(Hip(P), P.direction, 1); }
+			using (StreamWriter w = new(Path.Combine(Main.SavePath, "trace_tail_idle.jsonl"))) for (int k = 0; k < 150; k++) { yield return null; Line(w, k); }      // a whole sway: it loops
+			using (StreamWriter w = new(Path.Combine(Main.SavePath, "trace_tail.jsonl"))) for (int k = 0; k < 560; k++) {
+				Recorder.Want = k < 50 ? 0 : k < 225 ? 1 : k < 310 ? -1 : k < 365 ? 1 : k < 440 ? 0 : k < 470 ? -1 : 0; Recorder.Jump = k is >= 100 and < 116; if (k == 160) { P.velocity.Y = -15.5f; }
+				yield return null; Line(w, k);
+			}
+			P.armor = worn; Recorder.On = false; say("recorded");
+		}
+	}
+
+	public static class DrillerTest
+	{
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static Player P => Main.player[0];
+		static int Type => ModContent.NPCType<Driller>();
+		static NPC Sample() { NPC n = new(); n.SetDefaults(Type); return n; }
+		static NPC At(Vector2 foot) { NPC n = Main.npc[NPC.NewNPC(null, (int)foot.X, (int)foot.Y, Type)]; return n; }
+
+		public static IEnumerator Run(Action<string> say) {
+			bool was = Main.hardMode, plant = NPC.downedPlantBoss; Driver.Move = false; Driver.ClearAll(); Recorder.Field(); Recorder.Place(130); yield return null;
+			foreach ((bool hard, bool plantera) in new[] { (false, false), (true, false), (true, true) }) { Main.hardMode = hard; NPC.downedPlantBoss = plantera; NPC n = Sample(); say($"-- {(hard ? plantera ? "after Plantera" : "Hardmode" : "before Hardmode")}, {(Main.masterMode ? "Master" : Main.expertMode ? "Expert" : "Classic")}: life {n.lifeMax}, contact {n.damage}, defense {n.defense}, knockback x{n.knockBackResist}, worth {n.value / 100f:0.#} silver"); }
+			NPC.downedPlantBoss = plant; ResearchPlayer mind = P.GetModPlayer<ResearchPlayer>(); FieldInfo known = typeof(ResearchPlayer).GetField("unlockedBits", BindingFlags.NonPublic | BindingFlags.Instance); object old = known.GetValue(mind); bool[] bits = new bool[ResearchNodes.Get(ResearchNodes.DrillerPlus).Index + 1]; known.SetValue(mind, bits);
+			foreach (bool hard in new[] { false, true }) foreach (bool plus in new[] { false, true }) {
+				Main.hardMode = hard; bits[^1] = plus; NPC n = Sample(); n.position = P.position; var got = new SortedDictionary<string, (int times, int pieces)>(); const int Kills = 400;
+				for (int k = 0; k < Kills; k++) {
+					foreach (Item i in Main.item) i.active = false; Main.ItemDropSolver.TryDropping(new DropAttemptInfo { player = P, npc = n, IsExpertMode = Main.expertMode, IsMasterMode = Main.masterMode, IsInSimulation = false, rng = Main.rand });
+					foreach (Item i in Main.item) if (i.active) { string what = ItemID.Search.TryGetName(i.type, out string nm) ? nm : i.Name; got.TryGetValue(what, out var g); got[what] = (g.times + 1, g.pieces + i.stack); }
+					if (k % 50 == 0) yield return null;
+				}
+				say($"   {(hard ? "Hardmode" : "before")}{(plus ? ", Driller+" : "")}: {string.Join(", ", got.Select(g => $"{g.Key} {g.Value.times * 100f / Kills:0.#}% ({(float)g.Value.pieces / g.Value.times:0.0})"))}");
+			}
+			known.SetValue(mind, old); foreach (Item i in Main.item) i.active = false;
+			// how it hunts: somebody on a tower, then under the ground
+			foreach (bool hard in new[] { false, true }) {
+				Main.hardMode = hard; Driver.ClearAll(); Recorder.Field(); Tower(150, 12); P.Bottom = Recorder.At(150) - new Vector2(0f, 12 * 16f); P.velocity = Vector2.Zero; NPC n = At(Recorder.At(118)); n.lifeMax = n.life = 100000; int first = 0, sunk = 0, up = 0, rolled = 0; float fast = 0f, roll = 0f; var phases = new int[3]; int touches = 0; float last = 0f;
+				for (int k = 0; k < 3600; k++) { P.Bottom = k < 1800 ? Recorder.At(150) - new Vector2(0f, 12 * 16f) : Recorder.At(150) + new Vector2(-400f, 18 * 16f); P.velocity = Vector2.Zero; yield return null; if (!n.active) break; int s = (int)n.ai[0]; if (s is >= 0 and < 3) phases[s]++; if (s == 2) { fast = Math.Max(fast, n.velocity.Length()); if (Collision.SolidCollision(n.position, n.width, n.height)) sunk++; } else roll = Math.Max(roll, Math.Abs(n.velocity.X)); if (first == 0 && n.Hitbox.Intersects(P.Hitbox)) first = k; if (n.Hitbox.Intersects(P.Hitbox)) touches++; if (s == 0 && last == 2) up++; last = s; }
+				say($"-- {(hard ? "Hardmode" : "before")}: a minute after somebody on a tower and in the rock: rolls {phases[0]}, bores {phases[1]}, drills {phases[2]} ticks ({sunk} of them in blocks), came up {up} times; rolls up to {roll:0.0}, drills up to {fast:0.0} px a tick; reached them after {first / 60f:0.0} s; still there {n.active}, ai {string.Join("/", n.ai.Select(v => v.ToString("0.#", C)))}");
+			}
+			Main.hardMode = was; Driver.ClearAll(); Recorder.Field();
+		}
+
+		static void Tower(int column, int high) { Vector2 at = Recorder.At(column); int x0 = (int)(at.X / 16f), y0 = (int)(at.Y / 16f); for (int x = x0 - 3; x <= x0 + 3; x++) for (int y = y0 - high; y < y0 + 1; y++) { Tile t = Main.tile[x, y]; t.HasTile = true; t.TileType = TileID.Stone; } }
+	}
+}

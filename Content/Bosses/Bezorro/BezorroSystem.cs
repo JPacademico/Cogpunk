@@ -97,7 +97,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		/// <summary>Client: the ruins' stone (top-left <paramref name="left"/>, <paramref name="top"/>) was touched while sealed. True
 		/// when it woke him (or he is already awake): the stone then says nothing else.</summary>
 		public static bool RequestFromStone(Player player, int left, int top) {
-			if (player == null || BezorroSystem.Downed || !FundamentalRuinsWards.AnyMechanicalBossDefeated) {
+			if (player == null || BezorroSystem.Downed || !FundamentalRuinsWards.Opened) {
 				return false;
 			}
 			if (NPC.AnyNPCs(ModContent.NPCType<Bezorro>())) {
@@ -142,7 +142,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 				}
 			}
 			else {
-				if (BezorroSystem.Downed || !FundamentalRuinsWards.AnyMechanicalBossDefeated || !IsRuinsStone(left, top)) {
+				if (BezorroSystem.Downed || !FundamentalRuinsWards.Opened || !IsRuinsStone(left, top)) {
 					return false;
 				}
 				Vector2 stone = new(left * 16 + FundamentalStoneTile.Width * 8, top * 16 + FundamentalStoneTile.Height * 8);

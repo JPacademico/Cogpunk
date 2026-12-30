@@ -1,13 +1,11 @@
-"""D5 proofs for Cogpunk 0.80.0: the bosses' slam waves, the Orbullom, the Rhino Helmet's bounce; and, run again with it, the Salamancer's last charge with her new movement.
+"""D5 proofs for Cogpunk 0.80.0: the bosses' slam waves, the Orbullom; and, run again with it, the Salamancer's last charge with her new movement.
 Run from the repo root:
 
-    python -P tools/sim/update_0_80_0_sim.py --bench EXE --vanilla DIR [--trace DIR] [--old DIR] [--only waves,orb,star,bounce,motion,charge,beam] [--out DIR] [--contacts DIR]
+    python -P tools/sim/update_0_80_0_sim.py --bench EXE --vanilla DIR [--trace DIR] [--old DIR] [--only waves,orb,star,motion,charge,beam] [--out DIR] [--contacts DIR]
 
 Writes docs/media/2026-12-26_*:
     boss-slam-waves.gif             Trash-Tr0m's, Horacio's, the Salamancer's and the Scrapmancer's, over steps
-    artifact-orbullom.gif           worn: its sky turning, its stars counting the casts, the fifth that gives the mana back
     artifact-orbullom-star.gif      one star in a hundred
-    artifact-rhino-bounce.gif       a shot that comes back
     boss-salamancer-charge-movement.gif    her alone, the whole charge in one take, beside 0.79.0's (--trace, --old)
     boss-salamancer-last-charge.gif, boss-salamancer-omega-beam.gif, boss-salamancer-dive.gif, boss-salamancer-frames.png    (--only charge,beam,dive,boss-frames: the older
                                     scripts' drawing of a new recording: --trace: tools/server-test --only facility --record, COGTEST_PART=attacks)
@@ -154,29 +152,29 @@ def scene_waves(args):
 O = consts(ORB + "Orbullom.cs", ORB + "OrbullomStar.cs")
 
 
-def globe(img, x, y, t, lit, flash, face=1, worn=True):
-    """OrbullomLayer.Draw: `x`, `y`: the globe's middle."""
-    if worn:
-        beat = 0.85 + 0.15 * math.sin(t / 60 * 1.7)
-        size = int(62 + 54 * flash) // 2 * 2
-        add(img, halo(size, size, (30, 170, 120)), (x - size / 2, y - size / 2), min(1.0, 0.42 * beat + 0.55 * flash))
-        add(img, halo(96, 96, (90, 40, 170)), (x - 48, y - 48), 0.24 * beat)
-        stars(img, x, y, t, lit, flash, face, False)
+def globe(img, man, x, feet, t, lit, flash, face=1):
+    """OrbullomLayer with its wearer: `man(crown)` puts them together, the globe between their head and their near arm (0.83.0: it lay over the finished wearer here, which hid
+    that in the game the arm cut through its collar). `x`: their middle, `feet`: the ground under them."""
+    y = feet + 2 - 56 + 14
+    beat = 0.85 + 0.15 * math.sin(t / 60 * 1.7)
+    size = int(62 + 54 * flash) // 2 * 2
     pic = sheet(ORB + "Orbullom")
     cell = pic.height // int(O["Frames"])
     k = int(t / O["FrameTicks"]) % int(O["Frames"])
     im = pic.crop((0, k * cell, pic.width, k * cell + cell - 2))
-    im = ImageOps.mirror(im) if face < 0 else im
-    blit(img, im, x - 14, y - 14)
     if flash > 0:
-        mask = Image.composite(im.convert("RGB"), Image.new("RGB", im.size), im.getchannel("A"))
-        add(img, ImageChops.multiply(mask, Image.new("RGB", im.size, (150, 255, 210))), (x - 14, y - 14), flash)
-    if worn:
-        stars(img, x, y, t, lit, flash, face, True)
+        light = Image.new("RGB", im.size, (int(150 * flash), int(255 * flash), int(210 * flash)))
+        im = Image.merge("RGBA", ImageChops.add(im.convert("RGB"), light).split() + (im.getchannel("A"),))
+    add(img, halo(size, size, (30, 170, 120)), (x - size / 2, y - size / 2), min(1.0, 0.42 * beat + 0.55 * flash))
+    add(img, halo(96, 96, (90, 40, 170)), (x - 48, y - 48), 0.24 * beat)
+    stars(img, x, y, t, lit, flash, face, False)
+    body = man([(im, int(O["FrameX"]), 0)])
+    blit(img, ImageOps.mirror(body) if face < 0 else body, x - 20, feet + 2 - 58)
+    stars(img, x, y, t, lit, flash, face, True)
 
 
 def stars(img, x, y, t, lit, flash, face, front):
-    motes, wide, lean = sheet(ORB + "OrbullomMote"), 25 * (1 - math.sin(min(1, flash) * math.pi) * 0.75), -0.30 * face
+    motes, wide, lean = sheet(ORB + "OrbullomMotes"), 25 * (1 - math.sin(min(1, flash) * math.pi) * 0.75), -0.30 * face
     for k in range(int(O["Every"]) - 1):
         a = t / 60 * 1.35 + k * math.pi / 2
         if (math.sin(a) > 0) != front:
@@ -191,60 +189,7 @@ def stars(img, x, y, t, lit, flash, face, front):
 
 @scene
 def scene_orb(args):
-    """Worn over a mage's robe: twelve casts of a spell of 10 mana."""
-    Z, W, H = 3, 250, 128
-    body, legs = os.path.join(args.vanilla, "Armor_Body_%d.png"), os.path.join(args.vanilla, "Armor_Legs_%d.png")
-    parts = [ap.load_frames(p, 1)[0] for p in (ORB + "Orbullom_Head.png", body % 58, legs % 14)]
-    back = sky(W, H, (16, 14, 38), (40, 34, 74))
-    rng = random.Random(4)
-    d = ImageDraw.Draw(back)
-    for _ in range(46):
-        x, y = rng.randrange(W) // 2 * 2, rng.randrange(H - 40) // 2 * 2
-        d.rectangle((x, y, x + 1, y + 1), fill=rng.choice(((120, 118, 170, 255), (170, 170, 210, 255), (90, 84, 140, 255))))
-    land = Land([6] * (W // 16 + 1), 8, Image.open(os.path.join(args.vanilla, "Tiles_2.png")).convert("RGBA"), Image.open(os.path.join(args.vanilla, "Tiles_0.png")).convert("RGBA"), 0.5)
-    mana, lit, flash, pops, bolts, shots = 140, 0, 0, [], [], []
-    px, floor = 78, 96
-    for t in range(330):
-        cast = t % 26
-        if cast == 12 and t < 320:
-            if lit >= O["Every"] - 1:
-                mana, lit, flash = min(200, mana + 10), 0, int(O["FlashTicks"])
-                pops.append([px, floor - 62, 0, "+10", (120, 190, 255)])
-            else:
-                mana, lit = mana - 10, lit + 1
-                pops.append([px, floor - 62, 0, "-10", (90, 110, 210)])
-            bolts.append([px + 26, floor - 27, 0])
-        flash = max(0, flash - 1)
-        for p in pops:
-            p[1] -= 0.45
-            p[2] += 1
-        for b in bolts:
-            b[0] += 4.6
-            b[2] += 1
-        pops, bolts = [p for p in pops if p[2] < 40], [b for b in bolts if b[0] < W + 20]
-        if t % TPF:
-            continue
-        im = back.copy()
-        im.alpha_composite(land.img.crop((0, 0, W, H)), (0, 0))
-        frame = 3 if cast >= 8 and cast < 22 else 0
-        man = ap.compose(*parts, frame, [0] * 20, skin=True, face=False)
-        blit(im, man, px - 20, floor + 2 - 58)
-        if frame:
-            book = sheet_vanilla(args, "Item_165")
-            blit(im, book.resize((21, 24), Image.NEAREST), px + 8, floor - 40)
-        globe(im, px, floor + 2 - 56 + 14, t, lit, flash / O["FlashTicks"])
-        for x, y, age in bolts:
-            for n in range(6, -1, -1):
-                s = 18 - n * 2
-                add(im, halo(s, s, (40, 90, 230)), (x - n * 5 - s / 2, y + math.sin((age - n) * 0.5) * 3 - s / 2), 0.9 - n * 0.12)
-        big = im.convert("RGB").resize((W * Z, H * Z), Image.NEAREST).convert("RGBA")
-        for x, y, age, s, c in pops:
-            words(big, x * Z, y * Z, s, c, 22)
-        words(big, 14, 10, "Mana %d" % mana, (120, 160, 255), 20, centre=False)
-        words(big, W * Z - 14 - 300, 10, "" if lit < 4 else "four lit: the next one gives it back", (150, 240, 200), 16, centre=False)
-        shots.append(big.convert("RGB"))
-    g.SLACK["artifact-orbullom"] = 6
-    g.save(shots, "artifact-orbullom", args, (60, 40, 520, 340))
+    raise SystemExit("the Orbullom as it is since 0.83.0 (a ring, no collar): tools/sim/update_0_83_0_sim.py --only orb")
 
 
 def sheet_vanilla(args, name):
@@ -324,9 +269,10 @@ def scene_star(args):
             foot = land.h[max(0, min(land.cols - 1, int(man // 16)))] * 16
             moving = took is None
             fr = 6 + int(man * 1.3 / 8) % 14 if moving else 0
-            blit(im, ap.compose(*(jaeger if took is None else worn), fr, [0] * 20), int(man) - 20, foot + 2 - 58)
-            if took is not None:
-                globe(im, int(man), foot + 2 - 56 + 14, t, 0, max(0.0, 1 - (t - took) / 40))
+            if took is None:
+                blit(im, ap.compose(*jaeger, fr, [0] * 20), int(man) - 20, foot + 2 - 58)
+            else:
+                globe(im, lambda crown, fr=fr: ap.compose(*worn, fr, [0] * 20, face=False, crown=crown), int(man), foot, t, 0, max(0.0, 1 - (t - took) / 40))
         for mx, my2, _, _, life, violet in motes:
             s = 4 if life > 14 else 2
             c = (190, 120, 255) if violet else (110, 240, 180)
@@ -340,101 +286,6 @@ def scene_star(args):
         shots.append(out)
     g.SLACK["artifact-orbullom-star"] = 8
     g.save(shots, "artifact-orbullom-star", args, (300, 100, 620, 400))
-
-
-# ================================================================================================
-# the Rhino Helmet's bounce (RhinoHelmetPlayer, BouncedShot)
-# ================================================================================================
-@scene
-def scene_bounce(args):
-    R = consts("Content/Bosses/Bezorro/Items/BouncedShot.cs", "Content/Bosses/Bezorro/Items/RhinoHelmet.cs")
-    Z, W, H, floor = 2, 360, 150, 112
-    V = lambda n: sheet_vanilla(args, n)      # noqa: E731
-    land = Land([7] * (W // 16 + 1), 10, V("Tiles_1"), None, 0.6)
-    back = sky(W, H, (24, 20, 30), (52, 42, 54))
-    RH = "Content/Bosses/Bezorro/Items/RhinoHelmet"
-    parts = [ap.load_frames(p, 1)[0] for p in (RH + "_Head.png", os.path.join(args.vanilla, "Armor_Body_24.png"), os.path.join(args.vanilla, "Armor_Legs_2.png"))]
-    horns, star, probe, laser = sheet(RH + "_Horns"), sheet("Content/Mechanist/Parry/ParryStar"), V("NPC_139"), V("Projectile_100")
-    px, ex, ey = 84, 296, floor - 62
-    shots, flying, backs, pops, sparks, clang, life, foe = [], [], [], [], [], None, 500, 400
-    rng = random.Random(2)
-    for t in range(228):
-        ey = floor - 62 + math.sin(t * 0.05) * 7
-        if t % 44 == 20 and t < 200:
-            n = t // 44
-            dx, dy = px + 6 - ex, floor - 30 - ey
-            ln = math.hypot(dx, dy)
-            flying.append([ex - 14, ey + 4, dx / ln * 9, dy / ln * 9, n in (1, 3)])
-        for q in list(flying):
-            q[0] += q[2]
-            q[1] += q[3]
-            if q[0] <= px + 14:
-                flying.remove(q)
-                life -= 30 if q[4] else 60
-                pops.append([px - 6, floor - 60, 0, "30" if q[4] else "60", (255, 110, 100)])
-                if q[4]:
-                    dx, dy = ex - px, ey - (floor - 27)
-                    ln = math.hypot(dx, dy)
-                    v = min(R["MostSpeed"], max(R["LeastSpeed"], 9 * 1.15))
-                    backs.append([px + 14, floor - 27 + 2, dx / ln * v, dy / ln * v, []])
-                    clang = [px + 16, floor - 30, 0]
-                    for _ in range(14):
-                        a, s = math.atan2(dy, dx) + rng.uniform(-1.1, 1.1), rng.uniform(2, 6)
-                        sparks.append([px + 14, floor - 28, math.cos(a) * s, math.sin(a) * s, 22])
-        for b in list(backs):
-            b[4] = ([(b[0], b[1])] + b[4])[:int(R["TrailLength"])]
-            b[0] += b[2]
-            b[1] += b[3]
-            if b[0] >= ex - 10:
-                backs.remove(b)
-                foe -= 30                                                # 40 of the shot's 80, before its 20 armor
-                pops.append([ex, ey - 22, 0, "30", (255, 200, 90)])
-                for _ in range(10):
-                    sparks.append([b[0], b[1], rng.uniform(-4, 4), rng.uniform(-4, 4), 18])
-        for s in sparks:
-            s[0] += s[2]
-            s[1] += s[3]
-            s[2] *= 0.92
-            s[3] = s[3] * 0.92 + 0.05
-            s[4] -= 1
-        sparks = [s for s in sparks if s[4] > 0]
-        for p in pops:
-            p[1] -= 0.5
-            p[2] += 1
-        pops = [p for p in pops if p[2] < 40]
-        if clang:
-            clang[2] += 1
-            clang = clang if clang[2] < R["ClangTicks"] else None
-        if t % TPF:
-            continue
-        im = back.copy()
-        im.alpha_composite(land.img.crop((0, 0, W, H)), (0, 0))
-        blit(im, ap.compose(*parts, 0, [0] * 20), px - 20, floor + 2 - 58)
-        blit(im, horns, px - 20 - 16, floor + 2 - 56 - 34)
-        blit(im, probe.rotate(-math.degrees(math.atan2(floor - 30 - ey, px - ex)) + 180, Image.NEAREST), ex - 16, int(ey) - 16)
-        for x, y, vx, vy, _ in flying:
-            f.turned(im, laser, (1, 10), (x, y), math.atan2(vy, vx) + math.pi / 2)
-            add(im, halo(24, 24, (230, 40, 60)), (x - 12, y - 12), 0.8)
-        for x, y, vx, vy, was in backs:
-            for n in range(len(was) - 1, -1, -1):
-                p = 1 - (n + 1) / (len(was) + 1)
-                s = int(14 + 26 * p) // 2 * 2
-                add(im, halo(s, s, (255, 190, 70)), (was[n][0] - s / 2, was[n][1] - s / 2), 0.42 * p)
-            add(im, halo(58, 58, (255, 190, 70)), (x - 29, y - 29), 0.75)
-            f.turned(im, laser, (1, 10), (x, y), math.atan2(vy, vx) + math.pi / 2)
-        if clang:
-            k = int(clang[2] * R["StarFrames"] / R["ClangTicks"])
-            blit(im, star.crop((k * 82, 0, k * 82 + 80, 80)), clang[0] - 40, clang[1] - 40)
-        for x, y, _, _, left in sparks:
-            s = 4 if left > 12 else 2
-            add(im, Image.new("RGB", (s, s), (255, 200, 90)), (int(x) // 2 * 2, int(y) // 2 * 2), min(1.0, left / 12))
-        big = im.convert("RGB").resize((W * Z, H * Z), Image.NEAREST).convert("RGBA")
-        for x, y, age, s, c in pops:
-            words(big, x * Z, y * Z, s, c, 20)
-        words(big, 12, 10, "Life %d" % life, (255, 130, 120), 16, centre=False)
-        shots.append(big.convert("RGB"))
-    g.SLACK["artifact-rhino-bounce"] = 6
-    g.save(shots, "artifact-rhino-bounce", args, (60, 60, 660, 280))
 
 
 # ================================================================================================
@@ -516,7 +367,7 @@ def main():
     FRAMES = load_frames("art/templates/terrain_exposure.json")
     f.base.DATE = DATE
     f.base.ARGS = f.last.now.night.ARGS = args
-    for name in (args.only.split(",") if args.only else ("waves", "orb", "star", "bounce")):
+    for name in (args.only.split(",") if args.only else ("waves", "orb", "star")):
         (SCENES.get(name) or h.SCENES.get(name) or g.SCENES.get(name) or f.SCENES[name])(args)      # the older scenes too, with today's sheets
 
 

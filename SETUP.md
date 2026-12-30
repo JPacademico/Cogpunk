@@ -224,6 +224,10 @@ Cogpunk: a steampunk overhaul of brass, steam and clockwork.
 New Mechanist class, weapons, armor, biomes, enemies and bosses. Built for co-op.
 ```
 
+**`description_workshop.txt`**: the Steam page, in Steam's BBCode (8,000 bytes with what tModLoader adds). Without it the page gets `description.txt`.
+
+**`changelog.txt`**: the note Steam shows for the next update, in BBCode; tModLoader reads it from this folder as the mod is published (without it: "Version x has been published to ..."). A simple list for the players; the history for whoever works on the mod is `CHANGELOG.md`. Check all three with `python -P tools/check_update_note.py`.
+
 **`global.json`** pins builds to the .NET 8 SDK even if 9 or 10 is installed:
 ```json
 {

@@ -30,7 +30,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 	{
 		private enum Phase { Walk, Windup, Leap, Recover }
 
-		public const int Life = 1480, ContactDamage = 160, Defense = 40;  // Expert (anchor: Reaper, 1400 life / 160 contact / 22 defense)
+		public const int Life = 1900, ContactDamage = 184, Defense = 44;  // Expert (0.94.0, anchors: NagaMage.Life's; 1480 / 160 / 40 until then)
 		public const float KnockbackResist = 0.35f;
 		public const float RunSpeed = 2.9f, RunAccel = 0.16f, JumpSpeed = 8.5f;
 		public const float LungeMin = 3f * 16f, LungeMax = 15f * 16f, LungeRise = 5f * 16f;
@@ -52,7 +52,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 
 		public override void SetDefaults() {
 			BaseDefaults(Life, ContactDamage, Defense, KnockbackResist);
-			NPC.value = 1100f;
+			NPC.value = 1600f;
 		}
 
 		protected override void UpdateState() {

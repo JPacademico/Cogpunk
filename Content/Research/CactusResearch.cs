@@ -45,7 +45,7 @@ namespace Cogpunk.Content.Research
 	{
 		public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) => lateInstantiation
 			&& entity.friendly && !entity.hostile
-			&& entity.ModProjectile is CaktiSpike or MechactusCoreSpike or MechactusCoreRail or MechactusCoreNuke;
+			&& entity.ModProjectile is CaktiSpike or MechactusCoreSpike or MechactusCoreRail or MechactusCoreNuke or WhipNeedle;
 
 		public override void OnSpawn(Projectile projectile, IEntitySource source) {
 			if (projectile.owner == Main.myPlayer && projectile.penetrate > 0 && projectile.penetrate < int.MaxValue
@@ -69,7 +69,7 @@ namespace Cogpunk.Content.Research
 
 		public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone) {
 			if (projectile.owner != Main.myPlayer || damageDone <= 0
-				|| projectile.ModProjectile is not (CaktiSpike or MechactusCoreSpike or MechactusCoreRail)) {
+				|| projectile.ModProjectile is not (CaktiSpike or MechactusCoreSpike or MechactusCoreRail or WhipNeedle)) {
 				return;
 			}
 			ResearchPlayer research = CactusResearch.OwnerResearch(projectile);

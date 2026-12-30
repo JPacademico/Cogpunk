@@ -47,6 +47,9 @@ and cheap (the Fungimancer v1: edge density 0.36, patches of 8 px). Work from st
   darker than what is around them.
 - **Shapes.** Build round shapes from round parts; repeated parts (fingers, petals, spines) vary a little in size and angle and
   read as separate (a gap or a dark crease); thin parts keep one width and taper only at the tip; joined parts touch.
+- **Ropes, whips, tails, tendrils.** One textured strip laid along the curve (`Core/Visuals/LashRibbon`): a body with ribs, plates or a twist
+  of its own that tapers to its tip. Never the same bead repeated on a line (user, 2026-12-30: "so everything dont just look like a
+  buch of conected balls").
 - **Silhouette.** No 1 px bumps, 2 px nubs, 1 px holes or 1 px strips. Thin pixels (one-pixel limbs) at most 3%.
 - **Faces and small features.** Eyes, mouths, gems, rivets: placed by hand at the target size after `finish()` (which would
   erase lone pixels), big enough to read: an eye of a boss is 3+ px with a pupil and a glint.
@@ -57,6 +60,16 @@ and cheap (the Fungimancer v1: edge density 0.36, patches of 8 px). Work from st
   parts that overlap cast a one-pixel shadow on what is behind them.
 
 **Round things that spin, open or lean** (mushrooms, missiles, orbs): `art/templates/toadstool3d.py` renders them as lit solids and pixelates them (worked example: `art/bosses/fungimancer/make_mushrooms_art.py`, 2026-12-26).
+
+**Cogs that turn** (0.83.0): `art/templates/gear2d.py` draws one at any angle, the light staying top-left. Under 20 px it takes eight broad teeth (`tooth` 0.54+) and a wide open middle, or it reads as a star.
+
+**Something long that winds round somebody** (0.83.0): a spine in space with a round body, scales and plates on it, the nearest sample taking each pixel; what is in front of the wearer goes on one sheet, what is behind on another
+(`art/secrets/naga/make_naga_spirit_art.py`).
+
+**Leave room round a picture whose parts move** (0.84.0): the cog in the launcher's reload was cut off by its cell. Have the script refuse a picture that touches the cell's edge, or fit the cell to all of them.
+
+**A small animal goes by its outline first**: fill the shape with one colour, put it beside vanilla's nearest animal at the same size, and only then paint it. Planted feet stay where they are
+on the ground while the body goes on: check the walk against its speed.
 
 ### Complex creatures: model, then pixelate (codixel's method)
 

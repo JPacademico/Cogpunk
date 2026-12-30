@@ -1,0 +1,111 @@
+// 0.96.0 (--only batch96): the Junkyard's chest and its key (chest), the facility's residue and the recipes of the weapons made with the mechanical bosses' souls (small). COGTEST_PART runs one of them. What the whip, the
+// lance and the Rhino Helmet do is batch97's since 0.97.0; it borrows the stand-in's upkeep from here.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Bosses.Bezorro.Items;
+using Cogpunk.Content.Bosses.TrashTr0m.Buffs;
+using Cogpunk.Content.CogCultists.Weapons;
+using Cogpunk.Content.Desert.Weapons;
+using Cogpunk.Content.DisposalFacility.Items;
+using Cogpunk.Content.DisposalFacility.NPCs;
+using Cogpunk.Content.Dungeon.Weapons;
+using Cogpunk.Content.Gems;
+using Cogpunk.Content.Junkyard;
+using Cogpunk.Content.Junkyard.Generation;
+using Cogpunk.Content.Junkyard.Items;
+using Cogpunk.Content.Junkyard.Tar;
+using Cogpunk.Content.Junkyard.Tiles;
+using Cogpunk.Content.Junkyard.Weapons;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.Mechanist.Buffs;
+using Cogpunk.Content.Mechanist.Weapons;
+using Cogpunk.Content.Research;
+using Cogpunk.Content.SoulWeapons;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.GameContent.ItemDropRules;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace CogTest
+{
+	public static class Batch96Test
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		internal static Player P => Main.player[0];
+		internal static SteamPlayer Steam => P.GetModPlayer<SteamPlayer>();
+		internal static int failed;
+		static Item helmOwn;
+		internal static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		internal static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+		internal static object Call(object o, string f, params object[] a) { MethodInfo x = null; for (Type t = o as Type ?? o.GetType(); t != null && x == null; t = t.BaseType) x = t.GetMethods(Any).FirstOrDefault(m => m.Name == f && m.GetParameters().Length == a.Length); return x.Invoke(o is Type ? null : o, a); }
+		internal static void Set(object o, string f, object v) { for (Type t = o.GetType(); t != null; t = t.BaseType) if (t.GetField(f, Any) is FieldInfo i) { i.SetValue(o, v); return; } throw new MissingFieldException(f); }
+		internal static void Know(params string[] nodes) { ResearchPlayer mind = P.GetModPlayer<ResearchPlayer>(); mind.Initialize(); mind.LoadData(new TagCompound { ["Unlocked"] = nodes.ToList() }); }
+		internal static IEnumerable<Projectile> All<X>() where X : ModProjectile => Main.projectile.Where(q => q.active && q.owner == 0 && q.ModProjectile is X);
+		static int Buff(string name) => typeof(RhinoHelmet).Assembly.GetTypes().Where(t => t.Name == name && t.IsSubclassOf(typeof(ModBuff))).Select(t => (int)typeof(ModContent).GetMethod("BuffType").MakeGenericMethod(t).Invoke(null, null)).First();
+		internal static int Lost(NPC n) => n.lifeMax - n.life;
+
+		internal static void Ready(int weapon, int head = 0) {
+			Driver.ClearAll(); Driver.Move = false; Main.dayTime = true; Main.time = 1000; Main.hardMode = true; Recorder.Field(); Recorder.Place(100); P.armor[0] = head == ModContent.ItemType<RhinoHelmet>() ? helmOwn ??= new Item(head) : head > 0 ? new Item(head) : new Item();      // the same one: a second would be taken for a copy of the artifact
+			P.inventory[0] = weapon > 0 ? new Item(weapon) : new Item(); P.selectedItem = 0; P.itemAnimation = P.itemTime = P.reuseDelay = 0; P.altFunctionUse = 0; P.channel = false; P.mount.Dismount(P);
+			for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } OwnHands.On = true; OwnHands.Alt = OwnHands.Use = false; P.dead = false; P.statLife = P.statLifeMax2; P.velocity = Vector2.Zero; P.immune = false; P.immuneTime = 0;
+		}
+
+		/// <summary>A tick of the stand-in's own: a full tank, life, and its buffs run down (a server never does that for a player).</summary>
+		internal static void Hold(bool still = true) {
+			P.statManaMax2 = 400; P.statMana = 400; Steam.Steam = Steam.SteamMax = 500; P.statLife = P.statLifeMax2; for (int k = Player.MaxBuffs - 1; k >= 0; k--) if (P.buffType[k] > 0 && --P.buffTime[k] <= 0) P.DelBuff(k);
+			if (still) { P.Bottom = Recorder.At(100); P.velocity = Vector2.Zero; P.fallStart = (int)(P.position.Y / 16f); }
+		}
+
+		internal static NPC Foe(float dx, float dy = 0f, int defense = 0, int type = NPCID.Zombie) => RunesTest.Foe(Recorder.At(100) + new Vector2(dx, dy), defense, type);
+
+		// ---- the chest, the key -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		/// <summary>The world's chest: how many there are, and where.</summary>
+		public static Point Chest_(out int count, out Chest chest) {
+			int tile = ModContent.TileType<JunkyardChestTile>(); count = 0; chest = null; Point at = default;
+			foreach (Chest c in Main.chest) if (c != null && Main.tile[c.x, c.y].HasTile && Main.tile[c.x, c.y].TileType == tile) { count++; chest = c; at = new Point(c.x, c.y); }
+			return at;
+		}
+
+		static IEnumerator Vault(Action<string> say) {
+			yield return null; Point at = Chest_(out int count, out Chest chest); Rectangle pool = JunkyardSystem.PoolArea; if (chest == null) {
+				say($"-- no chest; the pool {pool}, exists {JunkyardSystem.Exists}, flagged {JunkyardVault.Placed} WRONG"); failed++; int mid = pool.Center.X; for (int y = pool.Bottom - 9; y < pool.Bottom + 4; y++) say("      " + y + " " + string.Join(" ", Enumerable.Range(mid - 9, 20).Select(x => !Main.tile[x, y].HasTile ? Main.tile[x, y].LiquidAmount > 0 ? "~" : "." : Main.tile[x, y].TileType == TileID.Sand ? "s" : Main.tile[x, y].TileType == TileID.Stone ? "#" : Main.tile[x, y].TileType.ToString())));
+				int fits = 0; for (int x = pool.X; x < pool.Right; x++) { object[] a = { x, pool, 0 }; if ((bool)typeof(JunkyardVault).GetMethod("Fits", Any).Invoke(null, a)) fits++; } say($"      {fits} columns where it fits"); yield break; }
+			int floor = at.Y + 2, up = 0; while (up < 8 && !Main.tile[at.X, at.Y - 1 - up].HasTile) up++; bool wet = Main.tile[at.X, at.Y - 2].LiquidAmount > 200, heap = Main.tile[at.X, floor].HasTile && Main.tile[at.X + 1, floor].HasTile;
+			say($"-- this older world got {count} chest at {at}, {F((at.Y - pool.Top) / (float)pool.Height * 100f)}% down its tar pool {pool}, on scrap {heap}, tar over it {wet}, {up} free over it, locked {Chest.IsLocked(at.X, at.Y)}; flagged {JunkyardVault.Placed} {Ok(count == 1 && wet && heap && Chest.IsLocked(at.X, at.Y) && JunkyardVault.Placed && at.Y > pool.Bottom - 8)}");
+			say($"   in it: {string.Join(", ", chest.item.Where(i => i != null && !i.IsAir).Select(i => i.stack + " " + i.Name))} {Ok(!chest.item[0].IsAir)}");
+			bool again = (bool)Call(typeof(JunkyardVault), "Place", pool, (Func<int, int>)Main.rand.Next); Point second = Chest_(out int two, out _); say($"   a second would find room beside it {again} (never asked: the flag), now {two}"); if (two == 2) { foreach (Chest c in Main.chest.ToArray()) if (c != null && c != chest && Main.tile[c.x, c.y].TileType == ModContent.TileType<JunkyardChestTile>()) { for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) Main.tile[c.x + i, c.y + j].ClearTile(); Main.chest[Array.IndexOf(Main.chest, c)] = null; } }
+			bool was = NPC.downedPlantBoss; NPC.downedPlantBoss = false; bool early = Chest.Unlock(at.X, at.Y), stays = Chest.IsLocked(at.X, at.Y); NPC.downedPlantBoss = true; bool open = Chest.Unlock(at.X, at.Y), now = Chest.IsLocked(at.X, at.Y); NPC.downedPlantBoss = was;
+			say($"   the key before Plantera {early}, still locked {stays}; after her {open}, locked {now} {Ok(!early && stays && open && !now)}"); for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) Main.tile[at.X + i, at.Y + j].TileFrameX += 36;
+			ItemDropWithConditionRule rule = Main.ItemDropsDB.GetRulesForNPCID(NPCID.Zombie, true).OfType<ItemDropWithConditionRule>().FirstOrDefault(r => r.itemId == ModContent.ItemType<JunkyardKey>()); NPC z = Foe(40f); z.value = 100f; Vector2 home = P.position; string text = "";
+			foreach ((string where, bool yard, bool hard, float value) in new[] { ("elsewhere", false, true, 100f), ("there before Hardmode", true, false, 100f), ("there", true, true, 100f), ("there, worthless", true, true, 0f) }) { P.Center = yard ? JunkyardSystem.SurfaceArea.Center.ToVector2() * 16f : home; Main.hardMode = hard; z.value = value; DropAttemptInfo info = new() { player = P, npc = z, IsExpertMode = true, rng = Main.rand }; text += $"{where} {rule?.condition.CanDrop(info)}, "; }
+			P.position = home; Main.hardMode = true; say($"   the key drops 1 in {rule?.chanceDenominator}: {text.TrimEnd(' ', ',')} {Ok(rule != null && rule.chanceDenominator == 2500 && text == "elsewhere False, there before Hardmode False, there True, there, worthless False, ")}"); Driver.ClearAll();
+		}
+
+		// ---- the small things -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Small(Action<string> say) {
+			yield return null; string Of(int npc) => string.Join(", ", Main.ItemDropsDB.GetRulesForNPCID(npc, false).OfType<CommonDrop>().Where(r => r.itemId == ModContent.ItemType<GlowingResidue>()).Select(r => $"{r.amountDroppedMinimum}-{r.amountDroppedMaximum} 1 in {r.chanceDenominator}"));
+			string zombie = Of(ModContent.NPCType<IrradiatedZombie>()), brisa = Of(ModContent.NPCType<RoubaBrisa>()), blob = Of(ModContent.NPCType<Blob>()); say($"-- residue: zombies {zombie}; rouba-brisas {brisa}; the Blob {blob} {Ok(zombie != "" && brisa != "" && blob != "")}");
+			foreach (int type in new[] { ModContent.ItemType<RunecogLauncher>(), ModContent.ItemType<ChimeraWhip>(), ModContent.ItemType<Lockjaw>() }) { Recipe r = Main.recipe.FirstOrDefault(q => q != null && q.createItem.type == type && !q.Disabled); say($"   {new Item(type).Name}: {(r == null ? "NO RECIPE WRONG" : string.Join(" + ", r.requiredItem.Select(i => i.stack + " " + i.Name)) + " at " + string.Join(",", r.requiredTile.Select(x => TileID.Search.GetName(x))))}"); if (r == null) failed++; }
+			bool bag = Main.recipe.Any(q => q != null && q.createItem.type == ModContent.ItemType<RunecogLauncher>() && q.HasIngredient(ModContent.ItemType<BagOfCogs>())); say($"   the Runecog Launcher takes a Bag of Cogs {bag} {Ok(bag)}");
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; Main.hardMode = true; Item head = P.armor[0]; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("small", Small), ("chest", Vault) }) {
+				if (part != "" && !part.Split(',').Contains(name)) continue; IEnumerator g = what(say); while (g.MoveNext()) yield return null; NoLuck.On = false;
+			}
+			if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why} WRONG"); OwnHands.On = OwnHands.Use = OwnHands.Alt = false; P.armor[0] = head; P.inventory[0] = new Item(); Know(); for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } Driver.ClearAll(); say(failed == 0 ? "-- all as promised" : $"-- {failed} WRONG");
+		}
+	}
+}

@@ -1,0 +1,245 @@
+// 0.95.0 (--only batch95): the Orbullom's chain as the user gave it, rule by rule, with real spells out of the stand-in's own hands: the shooting stars, how many, at whom, how hard (stars); the star that floats and
+// the fifth attacks it gives (wish); the ten elements, how often each comes and what it does (elements); the fifth attack's 20% and the marks (marks); the black hole, what it draws in, what it swallows, how it bursts
+// (hole); the big star (sun); the revelation (reveal); the nodes, their texts, a save of 0.94.0 (nodes); what the head piece is worth to a mage at every step (worth). COGTEST_PART runs some of the parts; COGTEST_FORK
+// and COGTEST_STEPS some of worth's. film writes trace_orb_<Fork>.jsonl for tools/sim/update_0_95_0_sim.py.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Artifacts.Orbullom;
+using Cogpunk.Content.Research;
+using Cogpunk.Core.Combat;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace CogTest
+{
+	/// <summary>The orb's own tick, worked out as on its wearer's client.</summary>
+	public sealed class OrbHere : ModSystem
+	{
+		public override void Load() => MonoModHooks.Add(typeof(OrbullomPlayer).GetMethod("PostUpdate"), static (Action<OrbullomPlayer> orig, OrbullomPlayer self) => { if (OwnHands.On && Main.myPlayer != 0) ParryTest.AsOwner(() => orig(self)); else orig(self); });
+	}
+
+	public static class Batch95Test
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static OrbullomPlayer O => P.GetModPlayer<OrbullomPlayer>();
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+		static readonly Assembly mod = typeof(OrbullomPlayer).Assembly;
+		static Type T(string name) => mod.GetType("Cogpunk.Content.Artifacts.Orbullom." + name);
+		static object Call(object o, string f, params object[] a) { MethodInfo x = null; for (Type t = o as Type ?? o.GetType(); t != null && x == null; t = t.BaseType) x = t.GetMethods(Any).FirstOrDefault(m => m.Name == f && m.GetParameters().Length == a.Length); return x.Invoke(o is Type ? null : o, a); }
+		static T Get<T>(object o, string f) { for (Type t = o as Type ?? o.GetType(); t != null; t = t.BaseType) { if (t.GetField(f, Any) is FieldInfo i) return (T)i.GetValue(o is Type ? null : o); if (t.GetProperty(f, Any) is PropertyInfo q) return (T)q.GetValue(o is Type ? null : o); } throw new MissingFieldException(f); }
+		static void Set(object o, string f, object v) { if (o.GetType().GetField(f, Any) is FieldInfo i) i.SetValue(o, v); else o.GetType().GetProperty(f, Any).SetValue(o, v); }
+		static int C(string name) => Get<int>(T("OrbullomChain"), name);
+		static ResearchPlayer Mind => P.GetModPlayer<ResearchPlayer>();
+		static void Know(params string[] nodes) { Mind.Initialize(); Mind.LoadData(new TagCompound { ["Unlocked"] = nodes.ToList() }); }
+		static readonly string[] line4 = { ResearchNodes.ShootingStar, ResearchNodes.WishingStar, ResearchNodes.Alignment, ResearchNodes.Constellation };
+		static string[] Steps(int n, string fork) => line4.Concat(new[] { fork, ResearchNodes.CosmicRevelation }).Take(n).ToArray();
+		static Item orb;
+		static IEnumerable<Projectile> All<X>() where X : ModProjectile => Main.projectile.Where(q => q.active && q.ModProjectile is X);
+		static int Out<X>() where X : ModProjectile => All<X>().Count();
+		static int Buff(string name) => mod.GetTypes().Where(t => t.Name == name && t.IsSubclassOf(typeof(ModBuff))).Select(t => (int)typeof(ModContent).GetMethod("BuffType").MakeGenericMethod(t).Invoke(null, null)).First();
+		static bool Seen(int buff) => P.HasBuff(buff);
+
+		/// <summary>With the orb on and a weapon in hand, nothing begun.</summary>
+		static void Ready(int weapon, bool worn = true) {
+			Driver.ClearAll(); Recorder.Place(100); orb ??= new Item(ModContent.ItemType<Orbullom>()); P.armor[0] = worn ? orb : new Item(); P.inventory[0] = new Item(weapon); P.selectedItem = 0; P.itemAnimation = P.itemTime = P.reuseDelay = 0; P.altFunctionUse = 0; P.statManaMax2 = 400; P.statMana = 400; Call(O, "Forget");
+			for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } OwnHands.On = true; OwnHands.Alt = false; OwnHands.Use = false; P.dead = false; P.statLife = P.statLifeMax2; P.velocity = Vector2.Zero; Dealt.By.Clear(); Made.By.Clear();
+		}
+
+		/// <summary>A tick of the stand-in's own: mana, life, and its buffs run down (a server never does that for a player).</summary>
+		static void Hold() { P.statManaMax2 = Math.Max(P.statManaMax2, 400); P.statMana = Math.Max(P.statMana, 200); P.statLife = Math.Max(P.statLife, 1); for (int k = Player.MaxBuffs - 1; k >= 0; k--) if (P.buffType[k] > 0 && --P.buffTime[k] <= 0) P.DelBuff(k); }
+
+		/// <summary><paramref name="shots"/> casts at <paramref name="aim"/>, then a while; <paramref name="each"/> every tick, <paramref name="cast"/> at each cast (from 1).</summary>
+		static IEnumerator Cast(int shots, Func<Vector2> aim, Action each = null, int after = 90, Action<int> cast = null) { int done = 0, last = 0; for (int t = 0; t < 6000 && after > 0; t++) { OwnHands.Aim = aim(); OwnHands.Use = done < shots; Hold(); yield return null; if (P.itemAnimation > last) { done++; cast?.Invoke(done); } last = P.itemAnimation; each?.Invoke(); if (done >= shots) after--; } OwnHands.Use = false; }
+
+		static bool Press(Vector2 aim) { bool r = false; ParryTest.AsOwner(() => { Main.screenPosition = P.Center - new Vector2(960f, 540f); Main.mouseX = (int)(aim.X - Main.screenPosition.X); Main.mouseY = (int)(aim.Y - Main.screenPosition.Y); r = (bool)Call(typeof(OrbullomSkill), "TryUse", P, O); }); return r; }
+
+		// ---- the stars --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Stars(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; const int Weapon = ItemID.UnholyTrident; int star = ModContent.ProjectileType<OrbStar>();
+			foreach ((int step, int foes, int stars) in new[] { (0, 3, 0), (1, 1, 1), (1, 3, 1), (2, 3, 2), (3, 3, 3), (4, 1, 4), (4, 3, 4), (4, 6, 4) }) {
+				Ready(Weapon); Know(Steps(step, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; List<NPC> n = new(); for (int k = 0; k < foes; k++) n.Add(RunesTest.Foe(Recorder.At(100) + new Vector2(240f + 80f * k, -30f * (k % 2)), 20)); float dmg = P.GetWeaponDamage(P.HeldItem); HashSet<int> elements = new(); bool twice = false;
+				IEnumerator c = Cast(5, () => n[0].Center + new Vector2(0f, -4f), () => { var e = All<OrbStar>().Select(p => (int)p.ai[2]).ToList(); foreach (int q in e) elements.Add(q); twice |= e.Any(q => q > 0 && e.Count(x => x == q) > 1); }, 70); while (c.MoveNext()) yield return null;
+				string got = string.Join(" ", n.Select(q => F(Dealt.By.GetValueOrDefault((star, q.whoAmI)) / dmg))); float all = n.Sum(q => Dealt.By.GetValueOrDefault((star, q.whoAmI))) / dmg; int struck = n.Count(q => Dealt.By.GetValueOrDefault((star, q.whoAmI)) > 0); float each = step == 1 ? 0.25f - 10f / dmg : (step >= 3 ? 1f / 3f / step : 0.25f);
+				bool fine = Made.Of<OrbStar>() == stars && Math.Abs(all - stars * each) < 0.03f * Math.Max(1, stars) && struck == Math.Min(foes, stars) && (foes <= stars || stars == 0 || Dealt.By.GetValueOrDefault((star, n[0].whoAmI)) == 0) && (step >= 3 ? elements.All(q => q > 0) && !twice : elements.All(q => q == 0));
+				say($"   step {step}, {foes} enemies behind 20 defense, shooting at the first: {Made.Of<OrbStar>()} stars, {got} x the weapon's {dmg:0} ({F(each)} each due); elements {string.Join(",", elements.OrderBy(q => q))} {Ok(fine)}");
+			}
+			// nobody near the cursor: the nearest to it first; and the Target Dummy
+			Ready(Weapon); Know(Steps(4, ResearchNodes.BlackHole)); yield return null; yield return null; NPC dummy = Main.npc[NPC.NewNPC(null, (int)Recorder.At(100).X + 240, (int)Recorder.At(100).Y, NPCID.TargetDummy)]; dummy.aiStyle = -1; IEnumerator d = Cast(5, () => dummy.Center, null, 70); while (d.MoveNext()) yield return null; say($"   at a Target Dummy: {Made.Of<OrbStar>()} stars, {Dealt.By.GetValueOrDefault((star, dummy.whoAmI))} damage {Ok(Made.Of<OrbStar>() == 4 && Dealt.By.GetValueOrDefault((star, dummy.whoAmI)) > 0)}"); dummy.active = false;
+		}
+
+		// ---- the star that floats ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Wish(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; const int Weapon = ItemID.UnholyTrident; Ready(Weapon); Know(Steps(2, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; NPC n = RunesTest.Foe(Recorder.At(100) + new Vector2(300f, 0f)); Projectile star = null;
+			ParryTest.AsOwner(() => star = Main.projectile[Projectile.NewProjectile(P.GetSource_FromThis(), P.Center, Vector2.Zero, ModContent.ProjectileType<OrbStar>(), 1, 0f, 0, n.whoAmI)]); n.dontTakeDamage = true; int fell = 0; const int tries = 8000; for (int k = 0; k < tries; k++) { if (k % 60 == 0) yield return null; ParryTest.AsOwner(() => Call(O, "StarStruck", star, n, 1, C("WishChance"))); foreach (Projectile p in All<OrbWish>()) { fell++; p.active = false; } P.ownedProjectileCounts[ModContent.ProjectileType<OrbWish>()] = 0; }
+			Know(Steps(1, ResearchNodes.BlackHole)); int none = 0; for (int k = 0; k < 500; k++) { ParryTest.AsOwner(() => Call(O, "StarStruck", star, n, 1, C("WishChance"))); none += Out<OrbWish>(); } star.active = false; say($"-- a star that hits leaves one that floats {fell * 100f / tries:0.0}% of the time; without the node {none} of 500 {Ok(Math.Abs(fell * 100f / tries - 10f) < 1.2f && none == 0)}");
+			Know(Steps(2, ResearchNodes.BlackHole)); foreach ((string what, float far, float speed) in new[] { ("left alone", 400f, 0f), ("fetched", 400f, 4f), ("two steps from its wearer", 70f, 0f) }) {
+				Ready(Weapon); for (int k = 0; k < 3; k++) yield return null; ParryTest.AsOwner(() => Call(T("OrbWish"), "Drop", P, P.GetSource_FromThis(), P.Center + new Vector2(far, -30f))); Projectile w = All<OrbWish>().First(); int t = 0; float start = Vector2.Distance(w.Center, P.Center), nearest = 9999f; while (w.active && t < 400) { Hold(); if (speed > 0f && t > 30) { P.position.X += Math.Clamp(w.Center.X - P.Center.X, -speed, speed); if (Math.Abs(w.Center.X - P.Center.X) < 20f) P.velocity.Y = Math.Clamp((w.Center.Y - P.Center.Y) * 0.2f, -6f, 0f); } yield return null; t++; if (w.active) nearest = Math.Min(nearest, Vector2.Distance(w.Center, P.Center)); }
+				say($"   {what}, {F(start / 16f)} tiles off: gone after {t} ticks, {F(nearest / 16f)} tiles from them at the nearest, caught {O.Wishes} {Ok(what == "left alone" ? t is >= 299 and <= 302 && O.Wishes == 0 : O.Wishes == 1 && t < 299)}");
+			}
+			// what it gives: fifth attacks between the others, one each, and the count goes on
+			Ready(Weapon); for (int k = 0; k < 3; k++) yield return null; NPC foe = RunesTest.Foe(Recorder.At(100) + new Vector2(260f, 0f)); string gifts = ""; int before = 0; Set(O, "Wishes", 0); int given = 0; IEnumerator c = Cast(14, () => foe.Center, () => { foreach (Projectile p in All<OrbWish>()) p.active = false; }, 30, k => { int now = Made.Of<OrbStar>(); gifts += now > before ? "V" : "-"; if (now > before) given++; before = now; if (k == 2) ParryTest.AsOwner(() => { Call(O, "Wished"); Call(O, "Wished"); Call(O, "Wished"); }); });
+			while (c.MoveNext()) yield return null; say($"   three caught after the second of fourteen attacks: {gifts} (V: a volley), {O.Wishes} left {Ok(gifts == "--VVV--V----V-" && O.Wishes == 0)}");
+		}
+
+		// ---- the ten elements -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Elements_(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; Ready(ItemID.UnholyTrident); Know(Steps(4, ResearchNodes.SecondSun)); for (int k = 0; k < 3; k++) yield return null; string[] names = Enum.GetNames(T("OrbElement")); int[] n = new int[names.Length]; NPC foe = RunesTest.Foe(Recorder.At(100) + new Vector2(300f, 0f)); int volleys = 0, stars = 0; bool same = false;
+			for (int k = 0; k < 5000; k++) { if (k % 20 == 0) yield return null; ParryTest.AsOwner(() => { Main.screenPosition = P.Center - new Vector2(960f, 540f); Main.mouseX = (int)(foe.Center.X - Main.screenPosition.X); Main.mouseY = (int)(foe.Center.Y - Main.screenPosition.Y); P.ownedProjectileCounts[ModContent.ProjectileType<OrbStar>()] = 0; Call(T("OrbullomChain"), "Gift", P, P.HeldItem, O); }); HashSet<int> v = new(); foreach (Projectile p in All<OrbStar>()) { n[(int)p.ai[2]]++; stars++; same |= !v.Add((int)p.ai[2]); p.active = false; } volleys++; }
+			say($"-- {volleys} volleys of four, {stars} stars: {string.Join(", ", Enumerable.Range(1, names.Length - 1).Select(e => $"{names[e]} {n[e] * 100f / stars:0.0}%"))}; two alike in one {same}; each rarer than the one before it {Ok(!same && stars == volleys * 4 && n[0] == 0 && Enumerable.Range(1, names.Length - 2).All(e => n[e] > n[e + 1]))}");
+			foreach (int e in Enumerable.Range(1, names.Length - 1)) {
+				Driver.ClearAll(); yield return null; NPC q = RunesTest.Foe(Recorder.At(100) + new Vector2(300f, 0f), 30, NPCID.Werewolf); yield return null; int life = q.life, defense = q.defense; object kind = Enum.ToObject(T("OrbElement"), e); ParryTest.AsOwner(() => Call(T("OrbElements"), "Infuse", q, kind, 40, 1)); int ticks = 0, soft = 99; string buffs = ""; while (ticks < 700) { yield return null; ticks++; if (ticks == 2) buffs = string.Join("+", q.buffType.Where(b => b > 0).Select(b => BuffID.Search.GetName(b).Replace("Cogpunk/", ""))); soft = Math.Min(soft, q.defense); if (!q.buffType.Any(b => b > 0)) break; }
+				for (int k = 0; k < 20; k++) yield return null; say($"   {names[e]}: {buffs} for {ticks / 60f:0.0} s, {life - q.life} life in all ({(life - q.life) * 60f / Math.Max(1, ticks):0} a second){(soft < defense ? $", defense {defense} -> {soft}" : "")} {Ok(buffs != "" && ticks < 700)}");
+			}
+			string lasts = ""; bool right = true; foreach (int e in Enumerable.Range(1, names.Length - 1)) { if (names[e] is "Shocked" or "JadeCurse") continue; Driver.ClearAll(); yield return null; NPC q = RunesTest.Foe(Recorder.At(100) + new Vector2(300f, 0f), 30, NPCID.Werewolf); object kind = Enum.ToObject(T("OrbElement"), e); ParryTest.AsOwner(() => Call(T("OrbElements"), "Infuse", q, kind, 40, 1)); int most = Enumerable.Range(0, q.buffType.Length).Where(b => q.buffType[b] > 0).Select(b => q.buffTime[b]).DefaultIfEmpty(0).Max(); lasts += " " + most; right &= most == 90; }
+			say($"   ticks each lasts:{lasts} (90 due) {Ok(right)}");
+			// as many on an enemy as strike it, whatever is on it already (0.98.0: the user's word)
+			{ Driver.ClearAll(); yield return null; NPC q = RunesTest.Foe(Recorder.At(100) + new Vector2(300f, 0f), 30, NPCID.Werewolf); foreach (string what in new[] { "AcidVenom", "Shadowflame", "Frostburn", "Hellfire" }) ParryTest.AsOwner(() => Call(T("OrbElements"), "Infuse", q, Enum.Parse(T("OrbElement"), what), 40, 1)); bool four = q.HasBuff(BuffID.Venom) && q.HasBuff(BuffID.ShadowFlame) && q.HasBuff(BuffID.Frostburn) && q.HasBuff(BuffID.OnFire3);
+				say($"   four stars, the strongest first: all four debuffs are on it {four} {Ok(four)}"); }
+		}
+
+		// ---- the fifth attack's 20% and the marks -----------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Marks(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; const int Weapon = ItemID.LaserRifle;
+			foreach (int step in new[] { 3, 4 }) {
+				Ready(Weapon); Know(Steps(step, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; NPC n = RunesTest.Foe(Recorder.At(100) + new Vector2(200f, 0f), 0, NPCID.Werewolf); int most = 0, dmg = P.GetWeaponDamage(P.HeldItem); List<int> hits = new(); int laser = P.HeldItem.shoot; long last = 0; int shotMost = 0;
+				IEnumerator c = Cast(15, () => n.Center, () => { foreach (Projectile p in All<OrbWish>()) p.active = false; long now = Dealt.By.GetValueOrDefault((laser, n.whoAmI)); if (now > last) { hits.Add((int)(now - last)); last = now; } most = Math.Max(most, (int)Call(typeof(OrbFoe), "Of", n)); foreach (Projectile p in Main.projectile) if (p.active && p.type == laser) shotMost = Math.Max(shotMost, p.damage); }, 80); while (c.MoveNext()) yield return null;
+				var kinds = hits.GroupBy(h => h).OrderBy(g => g.Key).Select(g => $"{g.Key} x{g.Count()}"); int four = (int)MathF.Round(dmg * 1.2f); say($"   step {step}: fifteen lasers of {dmg}: {string.Join(", ", kinds)}; the hardest shot {shotMost}; at most {most} marks, {(int)Call(typeof(OrbFoe), "Of", n)} left {Ok(step == 3 ? hits.All(h => h == dmg) && most == 0 : shotMost == four && most is >= 3 and <= 4 && hits.Count(h => h == dmg) >= 8 && hits.Max() is int m && m >= (int)(dmg * 1.15f) && m <= (int)(dmg * 1.2f * 1.2f) + 1)}");
+			}
+			// a mark is worth 5%, stacks, and goes with the next hit; stars and minions leave it
+			Ready(Weapon); Know(Steps(4, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; NPC q = RunesTest.Foe(Recorder.At(100) + new Vector2(200f, 0f), 0, NPCID.Werewolf); string line = ""; int d = P.GetWeaponDamage(P.HeldItem); bool fine = true;
+			foreach (int marks in new[] { 1, 4, 9 }) { Call(typeof(OrbFoe), "Mark", q, marks); int life = q.life; int shot = 0; ParryTest.AsOwner(() => shot = Projectile.NewProjectile(P.GetSource_ItemUse(P.HeldItem), q.Center - new Vector2(40f, 0f), new Vector2(12f, 0f), P.HeldItem.shoot, d, 0f, 0)); for (int k = 0; k < 20; k++) yield return null; int left = (int)Call(typeof(OrbFoe), "Of", q), took = life - q.life; line += $"{marks} marks {took} ({F(took / (float)d)}), {left} left; "; fine &= Math.Abs(took - d * (1f + 0.05f * marks)) <= 1.01f && left == 0; }
+			say($"   {line.TrimEnd(' ', ';')} {Ok(fine)}");
+		}
+
+		// ---- the black hole --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static Projectile Shot(int type, Vector2 at, Vector2 speed, int damage, int owner) { int k = 0; void Go() => k = Projectile.NewProjectile(owner == 0 ? P.GetSource_FromThis() : null, at, speed, type, damage, 0f, owner); if (owner == 0) ParryTest.AsOwner(Go); else Go(); return Main.projectile[k]; }
+
+		static IEnumerator Hole(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; const int Weapon = ItemID.UnholyTrident; int rest = Buff("SkyMending"), hole = ModContent.ProjectileType<OrbHole>();
+			Ready(Weapon); Know(Steps(4, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; Vector2 there = P.Center + new Vector2(380f, -120f); bool early = Press(there); Know(Steps(5, ResearchNodes.BlackHole)); P.inventory[0] = new Item(ItemID.CopperShortsword); yield return null; bool sword = Press(there); P.inventory[0] = new Item(Weapon); P.armor[0] = new Item(); yield return null; yield return null; bool off = Press(there); say($"-- its key: before the node {early}, with a sword {sword}, without the orb {off} {Ok(!early && !sword && !off && !Seen(rest))}");
+			foreach (int shots in new[] { 0, 12, 60 }) {
+				Ready(Weapon); Know(Steps(5, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; int dmg = P.GetWeaponDamage(P.HeldItem); there = P.Center + new Vector2(380f, -160f); NPC boss = RunesTest.Foe(there + new Vector2(120f, 100f), 0, NPCID.Werewolf), loose = RunesTest.Foe(there + new Vector2(-250f, 30f), 0, NPCID.Werewolf), far = RunesTest.Foe(there + new Vector2(420f, 0f), 0, NPCID.Werewolf); boss.boss = true; loose.knockBackResist = 0.6f; far.knockBackResist = 0.6f; Vector2 bossAt = boss.Center, farAt = far.Center, looseAt = loose.Center; bool pressed = Press(there), again = Press(there);
+				List<Projectile> theirs = new(), mine = new(); Projectile outside = Shot(ProjectileID.DeathLaser, there + new Vector2(0f, -420f), new Vector2(0.01f, -2f), 20, 255); int fed = 0, first = 0; float nearest = 9999f; int[] life = { boss.life, loose.life, far.life }, early_ = null; Projectile h = All<OrbHole>().First(); int t = 0, burst = -1; bool hostile = true, moved = false; float outAt = 0f; int most = 0;
+				while (h.active && t < 260) {
+					Hold(); if (t >= 10 && t < 130 && t % 2 == 0 && fed < shots) { float a = -0.25f - (fed * 0.77f) % 2.6f; Vector2 at = there + a.ToRotationVector2() * (200f + fed % 5 * 26f); if (fed % 2 == 0) mine.Add(Shot(ProjectileID.PurpleLaser, at, new Vector2(3f, -3f), 1, 0)); else theirs.Add(Shot(ProjectileID.DeathLaser, at, new Vector2(-3f, 2f), 20, 255)); fed++; }
+					yield return null; t++; if (t <= 164) nearest = Math.Min(nearest, Vector2.Distance(loose.Center, there)); hostile &= theirs.All(p => !p.active || p.type != ProjectileID.DeathLaser || p.hostile && p.damage > 0); if (t == 160) { early_ = new[] { boss.life, loose.life, far.life }; outAt = Vector2.Distance(outside.Center, there); most = Get<int>(h.ModProjectile, "swallowed"); } if (burst < 0 && Dealt.Of<OrbHole>(boss) > 0) burst = t;
+				}
+				int spent = life[0] - early_[0] + life[1] - early_[1], swallowed = most, left = mine.Concat(theirs).Count(p => p.active && (p.type == ProjectileID.PurpleLaser || p.type == ProjectileID.DeathLaser) && p != outside && Vector2.Distance(p.Center, there) < 350f), due = (int)MathF.Round(dmg * (C("HolePercent") + C("HoleMorePercent") * Math.Min(swallowed, C("HoleMostShots"))) / 100f); long toBoss = Dealt.Of<OrbHole>(boss), toLoose = Dealt.Of<OrbHole>(loose), toFar = Dealt.Of<OrbHole>(far); moved = Vector2.Distance(boss.Center, bossAt) > 2f;
+				say($"   {shots} shots of both sides round it: {swallowed} swallowed, {spent} spent on enemies on their way, {left} left; it itself has done {Dealt.Of<OrbHole>(boss) + Dealt.Of<OrbHole>(loose) - toBoss - toLoose} before it bursts; it bursts after {burst} ticks for {toBoss} on a boss 10 tiles off (moved {moved}), {toLoose} on one it drew in from 16 tiles to {F(nearest / 16f)}, {toFar} on one 26 tiles off; {due} due ({F(due / (float)dmg)} x the weapon's {dmg}) {Ok(pressed && !again && Seen(rest) && swallowed + spent >= shots - 2 && swallowed + spent <= shots && swallowed >= shots * 0.7f && left == 0 && Math.Abs(toBoss - due) <= 2 && Math.Abs(toLoose - due) <= 2 && toFar == 0 && !moved && nearest < 40f && burst is >= 164 and <= 168 && hostile)}");
+				say($"      a shot 26 tiles off goes on its way ({F(outAt / 16f)} tiles off by the end), theirs stay theirs all the way {hostile} {Ok(outAt > 420f)}"); outside.active = false;
+			}
+			// on their way they hurt whoever is in it
+			Ready(Weapon); Know(Steps(5, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; there = P.Center + new Vector2(380f, -160f); NPC inWay = RunesTest.Foe(there + new Vector2(160f, 20f), 0, NPCID.Werewolf); inWay.boss = true; Press(there); for (int k = 0; k < 20; k++) { Hold(); yield return null; } for (int k = 0; k < 6; k++) Shot(ProjectileID.PurpleLaser, there + new Vector2(300f, -10f + 6f * k), new Vector2(0f, 0.5f), 30, 0); int was = inWay.life; for (int k = 0; k < 60; k++) { Hold(); yield return null; } say($"   six of the player's shots drawn past an enemy on their way in: it lost {was - inWay.life} {Ok(was - inWay.life >= 30)}");
+			// an enemy's bomb goes off in it; what is held in hand, minions and hooks stay
+			Ready(Weapon); Know(Steps(5, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; there = P.Center + new Vector2(300f, -160f); Press(there); for (int k = 0; k < 20; k++) { Hold(); yield return null; } Projectile bomb = Shot(ProjectileID.BombSkeletronPrime, there + new Vector2(120f, -40f), new Vector2(0f, 2f), 40, 255), minion = Shot(ProjectileID.Retanimini, there + new Vector2(-60f, -60f), Vector2.Zero, 10, 0), hook = Shot(ProjectileID.Hook, there + new Vector2(-120f, -60f), new Vector2(2f, 0f), 0, 0); bool hookIn = false; for (int k = 0; k < 70; k++) { Hold(); hookIn |= hook.active && hook.type == ProjectileID.Hook && Vector2.Distance(hook.Center, there) < 20f; yield return null; } say($"   a bomb of Prime's {(bomb.active && bomb.type == ProjectileID.BombSkeletronPrime ? "is still about" : "is gone")}, counted {Get<int>(All<OrbHole>().First().ModProjectile, "swallowed")}; a minion still there {minion.active && minion.type == ProjectileID.Retanimini}, a hook drawn in {hookIn} {Ok(!(bomb.active && bomb.type == ProjectileID.BombSkeletronPrime) && minion.active && !hookIn && Get<int>(All<OrbHole>().First().ModProjectile, "swallowed") == 1)}"); Driver.ClearAll();
+			// who comes: whoever can be moved, slower who is immune to knockback but walks; not what stands rooted, nor bosses
+			Ready(Weapon); Know(Steps(5, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; there = P.Center + new Vector2(380f, -140f); NPC Foe(float x, float kb, Vector2 v) { NPC q = RunesTest.Foe(there + new Vector2(x, 60f), 0, NPCID.Werewolf); q.knockBackResist = kb; q.velocity = v; return q; } NPC light = Foe(-260f, 0.8f, Vector2.Zero), heavy = Foe(260f, 0f, new Vector2(1f, 0f)), rooted = Foe(180f, 0f, Vector2.Zero); float[] from = { Vector2.Distance(light.Center, there), Vector2.Distance(heavy.Center, there), Vector2.Distance(rooted.Center, there) }; Press(there); float[] least = { 999f, 999f, 999f }; for (int k = 0; k < 150; k++) { Hold(); yield return null; int j = 0; foreach (NPC q in new[] { light, heavy, rooted }) least[j] = Math.Min(least[j++], Vector2.Distance(q.Center, there)); }
+			say($"   who comes: one that knockback moves from {F(from[0] / 16f)} to {F(least[0] / 16f)} tiles, one it doesn't, walking, from {F(from[1] / 16f)} to {F(least[1] / 16f)}, one that stands rooted from {F(from[2] / 16f)} to {F(least[2] / 16f)} {Ok(least[0] < 40f && least[1] < 90f && Math.Abs(least[2] - from[2]) < 1f)}"); Driver.ClearAll();
+			// three minutes
+			int at_ = P.FindBuffIndex(rest); say($"   the next one in {(at_ < 0 ? 0 : P.buffTime[at_] / 60f + 90 / 60f):0} s {Ok(at_ >= 0 && P.buffTime[at_] is > 10600 and <= 10800)}");
+		}
+
+		// ---- the second sun, the revelation -----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Sun(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; const int Weapon = ItemID.UnholyTrident; Ready(Weapon); Know(Steps(5, ResearchNodes.SecondSun)); for (int k = 0; k < 3; k++) yield return null; NPC goal = RunesTest.Foe(Recorder.At(100) + new Vector2(260f, 0f), 40, NPCID.Werewolf), beside = RunesTest.Foe(Recorder.At(100) + new Vector2(360f, 0f), 40, NPCID.Werewolf), far = RunesTest.Foe(Recorder.At(100) + new Vector2(260f + 200f, 0f), 40, NPCID.Werewolf); goal.boss = beside.boss = far.boss = true; int dmg = P.GetWeaponDamage(P.HeldItem);
+			bool pressed = Press(goal.Center); string forms = "", volleys = ""; int bursts = 0, marks = 0; HashSet<string> buffs = new(); int least = 99, wishes = 0; long perHit = 0; HashSet<int> burstIds = new(); int[] hits = new int[3];
+			IEnumerator c = Cast(25, () => goal.Center, () => { string f = O.Form.ToString(); if (!forms.EndsWith(f)) forms += (forms == "" ? "" : " > ") + f; foreach (Projectile p in All<OrbSun>()) if (p.ai[2] > 0f && p.localAI[1] == 8f) { bursts++; int n = beside.buffType.Count(b => b > 0); least = Math.Min(least, n); marks = Math.Max(marks, (int)Call(typeof(OrbFoe), "Of", beside)); } }, 120, k => { volleys += Made.Of<OrbSun>() + "/" + Made.Of<OrbStar>() + " "; }); while (c.MoveNext()) yield return null;
+			float each = Dealt.Of<OrbSun>(goal) / 3f / dmg; say($"-- pressed {pressed}; 25 attacks: {Made.Of<OrbSun>()} big stars, then {Made.Of<OrbStar>()} small ones; each takes {F(each)} x the weapon's {dmg} from its goal through 40 defense, {F(Dealt.Of<OrbSun>(beside) / 3f / dmg)} from one 6 tiles beside it, {Dealt.Of<OrbSun>(far)} from one 12 tiles off; at least {least} debuffs on the one beside it, {marks} marks; the globe: {forms} {Ok(pressed && Made.Of<OrbSun>() == 3 && Made.Of<OrbStar>() == 8 && Math.Abs(each - 1.56f) < 0.03f && Math.Abs(Dealt.Of<OrbSun>(beside) / 3f / dmg - 1.56f) < 0.03f && Dealt.Of<OrbSun>(far) == 0 && least >= 4 && marks >= 4 && forms is "Sky > Radiant > Sky" or "Radiant > Sky")}");
+			int drops = 0; const int tries = 400; for (int k = 0; k < tries; k++) { Driver.ClearAll(); NPC n = RunesTest.Foe(P.Center + new Vector2(200f, 0f), 0, NPCID.Werewolf); ParryTest.AsOwner(() => { Call(T("OrbSun"), "Send", P, P.GetSource_FromThis(), n.Center, n.whoAmI, 10); }); Projectile s = All<OrbSun>().First(); s.ai[2] = 1f; for (int j = 0; j < 3; j++) yield return null; drops += Out<OrbWish>(); } say($"   it leaves a floating star {drops * 100f / tries:0}% of the time {Ok(Math.Abs(drops * 100f / tries - C("SunWishChance")) < 8f)}"); Driver.ClearAll();
+		}
+
+		static IEnumerator Reveal(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; const int Weapon = ItemID.LaserRifle; int buff = Buff("CosmicRevelation");
+			foreach (string fork in new[] { ResearchNodes.BlackHole, ResearchNodes.SecondSun }) foreach (int stars in new[] { 0, 2, 7 }) {
+				Ready(Weapon); Know(Steps(6, fork)); for (int k = 0; k < 3; k++) yield return null; NPC n = RunesTest.Foe(Recorder.At(100) + new Vector2(260f, 0f), 0, NPCID.Werewolf); n.boss = true; bool pressed = Press(P.Center + new Vector2(200f, -300f)); int lasts = 0, attacks = 0, gifts = 0, last = 0, before = 0, caught = 0, most = 0; string forms = ""; Set(O, "Lit", 1);
+				for (int t = 0; t < 1100; t++) { OwnHands.Aim = n.Center; OwnHands.Use = Seen(buff); Hold(); if (t % 40 == 30 && caught < stars) { caught++; ParryTest.AsOwner(() => Call(O, "Wished")); } foreach (Projectile p in All<OrbWish>()) p.active = false; yield return null; bool on = Seen(buff); if (on) lasts++; string f = O.Form.ToString(); if (!forms.EndsWith(f)) forms += (forms == "" ? "" : " > ") + f; if (P.itemAnimation > last && on) { attacks++; int now = Made.Of<OrbStar>() + Made.Of<OrbSun>(); if (now > before) gifts++; before = now; } last = P.itemAnimation; most = Math.Max(most, Main.projectile.Count(p => p.active && p.owner == 0 && p.ModProjectile?.Mod.Name == "Cogpunk")); }
+				int due = Math.Min(360 + 180 * stars, C("RevealMost")), over = Math.Max(0, stars - (C("RevealMost") - 360) / 180); say($"   {fork}, {stars} stars caught in it: {lasts / 60f:0.0} s ({due / 60f:0} due), {gifts} of {attacks} attacks were the fifth, {O.Wishes} left for later, {Made.Of<OrbSun>()} of the volleys one big star, the count stands at {O.Lit}; at most {most} of its own at once; the globe: {forms} {Ok(Made.Of<OrbSun>() == (fork == ResearchNodes.SecondSun ? 3 + stars : 0) && pressed && Math.Abs(lasts - due) <= 3 && gifts == attacks && attacks > 20 && O.Wishes == over && O.Lit == 1 && forms == $"{(fork == ResearchNodes.BlackHole ? "Hollow" : "Radiant")} > Sky" || forms == $"Sky > {(fork == ResearchNodes.BlackHole ? "Hollow" : "Radiant")} > Sky" && pressed && Math.Abs(lasts - due) <= 3 && gifts == attacks && O.Wishes == over && O.Lit == 1)}");
+			}
+			Ready(Weapon); Know(Steps(5, ResearchNodes.BlackHole)); for (int k = 0; k < 3; k++) yield return null; Press(P.Center + new Vector2(200f, -300f)); yield return null; string g = ""; for (int t = 0; t < 300; t++) { Hold(); yield return null; string f = O.Form.ToString(); if (!g.EndsWith(f)) g += (g == "" ? "" : " > ") + f; } say($"   without the last node: a revelation {Seen(buff)}; the globe: {g} {Ok(!Seen(buff) && g == "Hollow > Sky")}"); Driver.ClearAll();
+		}
+
+		static IEnumerator Nodes(Action<string> say) {
+			Know(); bool texts = true; foreach (string name in line4.Concat(new[] { ResearchNodes.BlackHole, ResearchNodes.SecondSun, ResearchNodes.CosmicRevelation })) { ResearchNode n = ResearchNodes.Get(name); string cost = string.Join(", ", n.Items.Select(i => Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.Research.Costs." + i.LabelKey, i.Count))); texts &= !n.Description.Value.Contains("Mods.") && !n.Description.Value.Contains("{") && !cost.Contains("Mods.") && !cost.Contains("{0}"); say($"   {n.DisplayName.Value} ({n.Cost} points; {cost}): {n.Description.Value}"); }
+			bool Open(string name, params string[] has) { Know(has); ResearchNode n = ResearchNodes.Get(name); return (n.Requires == null || n.Requires.All(r => Mind.Has(r) || r.StartsWith("Artifact"))) && (n.Condition == null || n.Condition(P)); }
+			bool row = Enumerable.Range(1, 3).All(k => Open(line4[k], line4.Take(k).ToArray()) && !Open(line4[k], line4.Take(k - 1).ToArray())), both = Open(ResearchNodes.BlackHole, line4) && Open(ResearchNodes.SecondSun, line4), seals = !Open(ResearchNodes.SecondSun, Steps(5, ResearchNodes.BlackHole)) && !Open(ResearchNodes.BlackHole, Steps(5, ResearchNodes.SecondSun)), end = Open(ResearchNodes.CosmicRevelation, Steps(5, ResearchNodes.BlackHole)) && Open(ResearchNodes.CosmicRevelation, Steps(5, ResearchNodes.SecondSun)) && !Open(ResearchNodes.CosmicRevelation, line4);
+			say($"   one after another {row}, the fork open to both {both}, one seals the other {seals}, the last after either {end}; {ResearchNodes.All.Count} nodes in all; the texts whole {texts} {Ok(row && both && seals && end && texts && ResearchNodes.All.Count <= ResearchNodes.MaxNodes)}");
+			foreach (int step in new[] { 1, 2, 4, 6, 7 }) { Know(Steps(Math.Min(step, 6), step == 7 ? ResearchNodes.SecondSun : ResearchNodes.BlackHole)); orb ??= new Item(ModContent.ItemType<Orbullom>()); string tips = ""; int lines_ = 0; ParryTest.AsOwner(() => { ConstructorInfo make = typeof(TooltipLine).GetConstructor(Any, null, new[] { typeof(string), typeof(string), typeof(string) }, null); List<TooltipLine> lines = new() { (TooltipLine)make.Invoke(new object[] { "Terraria", "ItemName", "Orbullom" }), (TooltipLine)make.Invoke(new object[] { "Terraria", "Tooltip0", "-" }) }; orb.ModItem.ModifyTooltips(lines); lines_ = lines.Count - 2; tips = string.Join(" | ", lines.Select(l => l.Text)); }); int due = step == 7 ? 6 : Math.Min(step, 6); say($"   its tooltip at step {Math.Min(step, 6)}: {tips} {Ok(!tips.Contains("Mods.") && !tips.Contains("{") && lines_ == due && tips.StartsWith("Orbullom |"))}"); }
+			// a save of 0.94.0: the same names in another order, and Skyfall
+			string[] old = { "ShootingStar", "Constellation", "WishingStar", "Alignment", "BlackHole", "Skyfall" }; string line = ""; bool kept = true; for (int k = 0; k <= 6; k++) { Know(old.Take(k).ToArray()); string[] due = Steps(k, ResearchNodes.BlackHole); bool same = line4.Concat(new[] { ResearchNodes.BlackHole, ResearchNodes.CosmicRevelation }).All(n => Mind.Has(n) == due.Contains(n)); kept &= same; line += same ? "" : k + " "; } say($"   a save of 0.94.0 with the first none to six of its nodes has as many of today's {Ok(kept)}{line}"); Know(); yield return null;
+		}
+
+		// ---- what the head piece is worth -------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static float dps; static string of = "";
+		static void Alone(NPC n) { foreach (NPC q in Main.npc) if (q.active && q.whoAmI != n.whoAmI) q.active = false; }
+		/// <summary>Damage a second at one enemy without armor over <paramref name="ticks"/>, the skill whenever it can be. <paramref name="catches"/>: it goes for the stars that float, 6 px a tick. The enemy is a werewolf (neither
+		/// undead nor quick to burn) and counts as a boss.</summary>
+		static IEnumerator Mage(int ticks, bool catches, bool skill) {
+			NPC n = RunesTest.Foe(Recorder.At(100) + new Vector2(230f, 0f), 0, NPCID.Werewolf); n.boss = true; n.lifeMax = 1000000000; n.life = 500000000; float home = P.Center.X; Dealt.By.Clear(); Made.By.Clear(); long start = 0; int used = 0;
+			for (int t = -100; t < ticks; t++) {
+				if (t == 0) { start = n.life; Dealt.By.Clear(); Made.By.Clear(); } if (catches) { Projectile w = All<OrbWish>().OrderBy(p => Math.Abs(p.Center.X - P.Center.X)).FirstOrDefault(); float off = (w != null ? w.Center.X : home) - P.Center.X; if (Math.Abs(off) > 3f) P.position.X += Math.Clamp(off, -6f, 6f); P.position.Y = Math.Min(P.position.Y, w != null && Math.Abs(off) < 40f ? w.Center.Y - 20f : P.position.Y); } if (skill && t >= 0 && !Seen(Buff("SkyMending")) && Press(n.Center + new Vector2(-10f, -60f))) used++;
+				OwnHands.Aim = n.Center; OwnHands.Use = true; Hold(); Alone(n); yield return null;      // nobody else comes by and takes a star
+			}
+			dps = (start - n.life) / (ticks / 60f); of = $"{Made.Of<OrbStar>()} stars {Dealt.Of<OrbStar>(n)}, {Made.Of<OrbSun>()} suns {Dealt.Of<OrbSun>(n)}, {used} skills, hole {Dealt.Of<OrbHole>(n)}, {Made.Of<OrbWish>()} floated"; OwnHands.Use = false; Driver.ClearAll();
+		}
+
+		static IEnumerator Worth(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Recorder.Field(); NoLuck.On = true; string only = Environment.GetEnvironmentVariable("COGTEST_STEPS") ?? ""; IEnumerator m; Dictionary<int, float> bare = new();
+			(string stage, int weapon, string name, float theirs, string who)[] at = { ("T0", ItemID.UnholyTrident, "Unholy Trident", 0.09f, "Meteor Helmet"), ("T2", ItemID.UnholyTrident, "Unholy Trident", 0.09f, "Meteor Helmet"), ("T5", ItemID.LaserRifle, "Laser Rifle", 0.195f, "Cobalt Hat"), ("T6", ItemID.UnholyTrident, "Unholy Trident", 0.249f, "Hallowed Headgear"), ("T6 (all four)", ItemID.UnholyTrident, "Unholy Trident", 0.249f, "Hallowed Headgear"), ("T7", ItemID.LeafBlower, "Leaf Blower", 0.249f, "Hallowed Headgear"), ("T9", ItemID.NebulaBlaze, "Nebula Blaze", 0.249f, "Hallowed Headgear") };
+			foreach (string fork in (Environment.GetEnvironmentVariable("COGTEST_FORK") ?? "BlackHole,SecondSun").Split(',')) for (int k = fork == "BlackHole" ? 0 : 5; k <= 6; k++) {
+				if (only != "" && !only.Split(',').Contains(k.ToString())) continue; int more = int.TryParse(Environment.GetEnvironmentVariable("COGTEST_SPAN"), out int s_) ? Math.Clamp(s_, 1, 10) : 1, span = (k >= 5 ? 10800 : k >= 3 ? 7200 : 3600) * more, w = at[k].weapon; if (!bare.TryGetValue(w, out float b)) { Ready(w, false); Know(); for (int j = 0; j < 4; j++) yield return null; m = Mage((k >= 6 ? 21600 : k >= 5 ? 7200 : 3600) * more, false, false); while (m.MoveNext()) yield return null; bare[w] = b = dps; }
+				string text = $"   {(k == 0 ? "bare" : k + " " + Steps(k, fork)[k - 1])}{(k > 5 ? $" ({fork})" : "")}, {at[k].stage}, {at[k].name} {F(b)} a second alone, {at[k].who} +{at[k].theirs * 100f:0}%:";
+				foreach (bool goes in k >= 2 ? new[] { false, true } : new[] { false }) { Ready(w); Know(Steps(k, fork)); for (int j = 0; j < 4; j++) yield return null; m = Mage(span, goes, k >= 5); while (m.MoveNext()) yield return null; float gain = dps / b - 1f; text += $" {(goes ? "catching" : "standing")} {F(dps)} (+{gain * 100f:0.0}%, {(gain / at[k].theirs - 1f) * 100f:+0;-0}%; {of})"; } say(text);
+			}
+			Know(); P.armor[0] = new Item(); P.inventory[0] = new Item();
+		}
+
+		// ---- for the previews -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Film(Action<string> say) {
+			foreach (string fork in new[] { "BlackHole", "SecondSun" }) {
+				bool hole = fork == "BlackHole"; string path = Path.Combine(Main.SavePath, "trace_orb_" + fork + ".jsonl"); using StreamWriter o = new(path); Driver.Move = false; Main.dayTime = false; Main.time = 1000; Recorder.Field(); Ready(ItemID.LaserRifle); Recorder.Place(96); Know(Steps(hole ? 5 : 4, fork)); for (int k = 0; k < 6; k++) yield return null; NoLuck.On = true; float x0 = Recorder.At(96).X, home = P.Center.X; List<NPC> foes = new();
+				foreach ((float dx, float dy, int life) in new[] { (300f, 0f, 90000), (400f, -84f, 60000), (480f, 0f, 70000), (590f, -70f, 80000) }) { NPC n = RunesTest.Foe(new Vector2(x0 + dx, Recorder.At(96).Y + dy), 0, dy < 0f ? NPCID.Pixie : NPCID.PossessedArmor); n.lifeMax = n.life = life; n.knockBackResist = 0.6f; foes.Add(n); }
+				NPC eye = hole ? RunesTest.Foe(new Vector2(x0 + 520f, Recorder.At(96).Y - 210f), 0, NPCID.Retinazer) : null; if (eye != null) { eye.boss = true; eye.lifeMax = eye.life = 900000; eye.width = eye.height = 90; eye.Center = new Vector2(x0 + 560f, Recorder.At(96).Y - 210f); foes.Add(eye); }
+				Dictionary<int, int> before = foes.ToDictionary(n => n.whoAmI, n => n.life); int pressed = -1, press = hole ? 40 : 250; Vector2[] stand = foes.Select(n => n.Center).ToArray(); List<int> lasers = new();
+				for (int t = 0; t < 600; t++) {
+					if (t == press - 6) Know(Steps(6, fork)); if (t == press && Press(hole ? new Vector2(x0 + 390f, Recorder.At(96).Y - 110f) : foes[0].Center)) pressed = t;
+					if (hole && t % 5 == 0 && t is > 10 and < 330) { Vector2 way = (P.Center - eye.Center).SafeNormalize(Vector2.UnitY).RotatedBy(((t / 5 * 7) % 5 - 2) * 0.16f); Shot(ProjectileID.DeathLaser, eye.Center + way * 40f, way * 6f, 20, 255); }
+					Projectile w = All<OrbWish>().Where(p => p.localAI[0] > 24f).OrderBy(p => Vector2.Distance(p.Center, P.Center)).FirstOrDefault(); float walk = 0f, off = (w != null ? w.Center.X : home) - P.Center.X; if (Math.Abs(off) > 3f) walk = Math.Clamp(off, -3.4f, 3.4f); P.position.X += walk; if (w != null && Math.Abs(off) < 60f && w.Center.Y < P.position.Y - 8f && P.velocity.Y == 0f) P.velocity.Y = -7.6f;
+					NPC goal = foes[(t / 70) % Math.Min(3, foes.Count)]; OwnHands.Aim = goal.Center; OwnHands.Use = t > 8; P.direction = goal.Center.X < P.Center.X ? -1 : 1; Hold(); for (int k = 0; k < foes.Count; k++) foes[k].velocity = Out<OrbHole>() == 0 || foes[k] == eye ? (stand[k] + (foes[k] == eye ? new Vector2(0f, 14f * MathF.Sin(t * 0.05f)) : Vector2.Zero) - foes[k].Center) * 0.06f : foes[k].velocity * 0.95f;
+					yield return null; int at_ = P.FindBuffIndex(Buff("CosmicRevelation")); StringBuilder b = new(); b.Append("{\"t\":").Append(t).Append(",\"p\":[").Append(F(P.position.X)).Append(',').Append(F(P.position.Y)).Append(',').Append(P.direction).Append(',').Append(F(walk)).Append(',').Append(P.itemAnimation).Append(',').Append(P.itemRotation.ToString("0.###", CultureInfo.InvariantCulture)).Append("],\"o\":[").Append(O.Lit).Append(',').Append(O.Suns > 0 ? O.Suns : O.Wishes).Append(',').Append(O.Flash).Append(',').Append(at_ < 0 ? 0 : P.buffTime[at_]).Append(',').Append((int)O.Form).Append("],\"n\":[");
+					b.Append(string.Join(",", foes.Select(n => { int lost = before[n.whoAmI] - n.life; before[n.whoAmI] = n.life; return $"[{n.whoAmI},{n.type},{F(n.position.X)},{F(n.position.Y)},{n.width},{n.height},{lost},{(int)Call(typeof(OrbFoe), "Of", n)}]"; }))).Append("],\"q\":["); b.Append(string.Join(",", Main.projectile.Where(q => q.active && (q.owner == 0 || q.hostile)).Select(q => $"[\"{q.ModProjectile?.Name ?? "v" + q.type}\",{F(q.Center.X)},{F(q.Center.Y)},{F(q.ai[0])},{F(q.ai[1])},{F(q.ai[2])},{F(q.localAI[0])},{F(q.localAI[1])},{F(q.velocity.X)},{F(q.velocity.Y)},{q.identity},{q.timeLeft},{(q.ModProjectile is OrbHole ? Get<int>(q.ModProjectile, "swallowed") : 0)}]"))).Append("]}"); o.WriteLine(b.ToString());
+				}
+				say($"-- {fork}: written, the skill at {pressed} {Ok(pressed > 0)}"); Know(); NoLuck.On = false;
+			}
+			P.armor[0] = new Item(); P.inventory[0] = new Item(); OwnHands.Use = false; Driver.ClearAll();
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; Main.hardMode = true; Item head = P.armor[0]; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("stars", Stars), ("wish", Wish), ("elements", Elements_), ("marks", Marks), ("hole", Hole), ("sun", Sun), ("reveal", Reveal), ("nodes", Nodes), ("film", Film), ("worth", Worth) }) {
+				if (part != "" ? !part.Split(',').Contains(name) : name is "film" or "worth") continue; IEnumerator g = what(say); while (g.MoveNext()) yield return null; NoLuck.On = false;
+			}
+			if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why} WRONG"); OwnHands.On = OwnHands.Use = false; P.armor[0] = head; P.inventory[0] = new Item(); Know(); for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } Driver.ClearAll(); say(failed == 0 ? "-- all as promised" : $"-- {failed} WRONG");
+		}
+	}
+}

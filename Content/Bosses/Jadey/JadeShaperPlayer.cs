@@ -150,9 +150,9 @@ namespace Cogpunk.Content.Bosses.Jadey
 			}
 		}
 
-		/// <summary>Every client: the statue is drawn jade green.</summary>
+		/// <summary>Every client: the statue is drawn as the jade curse's are (<see cref="JadeStoneLayer"/>, since 0.93.0); without the shader jade green.</summary>
 		public override void DrawEffects(PlayerDrawSet drawInfo, ref float r, ref float g, ref float b, ref float a, ref bool fullBright) {
-			if (drawInfo.shadow != 0f || !Statue) {
+			if (drawInfo.shadow != 0f || !Statue || JadeStoneArt.Ready) {
 				return;
 			}
 			r *= JadeCurseNPC.Jade.R / 255f;

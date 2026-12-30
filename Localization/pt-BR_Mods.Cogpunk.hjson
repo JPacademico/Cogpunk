@@ -84,6 +84,43 @@ Items: {
 		Tooltip: Uma escama dos guerreiros serpentinos dos tempos antigos
 	}
 
+	NagaScaleHood: {
+		DisplayName: Capuz de Escamas de Naga
+		Tooltip:
+			'''
+			{0}% de dano mágico aumentado
+			{1}% de chance de acerto crítico mágico aumentada
+			Aumenta a mana máxima em {2}
+			'''
+		SetBonus:
+			'''
+			Uma serpente nas suas escamas devora a próxima penalidade que lhe for causada
+			Ela restaura {0} de vida e mana
+			Por {3} segundos você conjura {1}% mais rápido, gasta {2}% menos mana e fica imune a essa penalidade
+			Recarga de {4} minutos: as barras no peito acendem conforme ela se recupera
+			Ela deixa em paz as penalidades que vêm de um lugar ou dos seus próprios itens
+			'''
+	}
+
+	NagaScaleVestments: {
+		DisplayName: Vestes de Escamas de Naga
+		Tooltip:
+			'''
+			{0}% de dano mágico aumentado
+			Aumenta a mana máxima em {1}
+			{2}% a menos de uso de mana
+			'''
+	}
+
+	NagaScaleGreaves: {
+		DisplayName: Grevas de Escamas de Naga
+		Tooltip:
+			'''
+			{0}% de chance de acerto crítico mágico aumentada
+			{1}% de velocidade de movimento aumentada
+			'''
+	}
+
 	CompactedHouse: {
 		DisplayName: Casa Compactada
 		Tooltip:
@@ -337,8 +374,8 @@ Items: {
 		DisplayName: Lança-Engrenagens
 		Tooltip:
 			'''
-			Dispara uma engrenagem giratória que atravessa inimigos e ricocheteia em paredes
-			Causa dano extra ao acertar na volta
+			Dispara uma engrenagem giratória que ricocheteia em paredes e em inimigos
+			Causa dano extra a inimigos que já atingiu
 			'Um mosquete que aprendeu a dividir'
 			'''
 	}
@@ -642,7 +679,8 @@ Items: {
 			'''
 			{0} de dano de marcação para invocações
 			Suas invocações vão focar nos inimigos atingidos
-			Os inimigos atingidos soltam {1} espinhos de cacto através de si
+			Deixa {1} espinhos de cacto cravados em cada inimigo atingido
+			Com {2} espinhos eles explodem: o inimigo sofre {3}% do dano do chicote e eles voam para todos os lados
 			'Pescado do oásis, com espinhos e tudo'
 			'''
 	}
@@ -1005,6 +1043,64 @@ Items: {
 			'''
 	}
 
+	Cogwrench: {
+		DisplayName: Chave-Engrenagem
+		Tooltip:
+			'''
+			{0}% a mais de dano contra inimigos mecânicos
+			Cada golpe lança sua roda por {1}% do dano
+			No chão ela sai serrando à frente, no ar voa até o cursor
+			Causa Tétano
+			'Conserta o que nunca quebrou'
+			'''
+	}
+
+	RunespringBow: {
+		DisplayName: Arco de Mola Rúnica
+		Tooltip:
+			'''
+			Dispara uma rajada de {0} flechas-engrenagem gastando uma flecha de qualquer tipo
+			Elas mantêm o dano e os efeitos dessa flecha
+			Cada inimigo atingido lança uma engrenagem em outro, ou de volta em si mesmo se estiver sozinho, com {1}% do dano
+			Causa Tétano
+			'A corda vibra antes do toque'
+			'''
+	}
+
+	Cogmancer: {
+		DisplayName: Engrenomante
+		Tooltip:
+			'''
+			Abre uma grande engrenagem no ar, onde está o cursor
+			Tritura todos os inimigos presos nela
+			Causa Tétano
+			'Cada página gira a próxima'
+			'''
+	}
+
+	RunespringWhip: {
+		DisplayName: Chicote de Mola Rúnica
+		Tooltip:
+			'''
+			{0} de dano de marcação para invocações
+			Suas invocações vão focar os inimigos atingidos
+			Quando uma invocação acerta um inimigo marcado, uma engrenagem salta dele em outro
+			Suas engrenagens causam Tétano
+			'''
+	}
+
+	RunecogLauncher: {
+		DisplayName: Lança-Engrenagens Rúnico
+		Tooltip:
+			'''
+			Dispara uma engrenagem encantada que ricocheteia {0} vezes em paredes e inimigos
+			Cada ricochete a manda contra o inimigo mais próximo
+			Toque na sua própria engrenagem para recuperar metade do vapor gasto
+			Causa Tétano
+			'Ela sempre acha o caminho de casa'
+			'''
+	}
+
 	BrassGreaves: {
 		DisplayName: Grevas de Latão
 		Tooltip: "{0}% de velocidade de ataque mecanista aumentada"
@@ -1170,7 +1266,7 @@ Items: {
 		DemonTooltip: Acertos roubam {0} de vida, e cada outro inimigo amaldiçoado a até uma tela recebe {1}% do dano; o arremesso atravessa o terreno
 		FellflameTooltip: Acertos causam Inferno Amaldiçoado, e as infusões duram {0} segundos a mais
 		BeamLine: Imbuída, clique direito para disparar um raio de jade de até {0} blocos que atravessa um inimigo e causa {1}x de dano a inimigos transformados em jade
-		OmenLine: Maldição do Presságio Vil: as infusões queimam você e depois curam {0}% do dano que você causou
+		OmenLine: Maldição do Presságio Vil: as infusões queimam você e depois curam {0}% do dano que você causou; tudo o que as glaives causam atinge de novo um instante depois, com {1}%
 	}
 
 	FireworkCannon: {
@@ -1567,6 +1663,17 @@ Items: {
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
+	TheReassemblers: {
+		DisplayName: Os Remontadores
+		Tooltip:
+			'''
+			Dois braços mecânicos que constroem e lutam ao lado dos seus
+			Aumenta o alcance de colocar blocos, minerar e usar ferramentas em {0} blocos
+			Eles perfuram inimigos dentro desse alcance causando {1} de dano. Os bônus de dano de todas as classes contam, mas eles nunca acertam golpes críticos
+			'Ela gostaria que ficassem com você. Ela disse isso, longamente'
+			'''
+	}
+
 	Orbullom: {
 		DisplayName: Orbullom
 		Tooltip:
@@ -1575,6 +1682,59 @@ Items: {
 			A cada cinco ataques mágicos, um dá a você o custo de mana em vez de cobrá-lo
 			'Tem um céu aí dentro, e não é o nosso'
 			'''
+		Lines: {
+			ShootingStar: "Esse ataque também manda uma estrela cadente em outro inimigo, se houver, com {0}% do dano da sua arma"
+			Stars: "Esse ataque também manda {0} estrelas cadentes, cada uma em outro inimigo, se houver, com {1}% do dano da sua arma cada"
+			Piercing: " (ignora defesa)"
+			WishingStar: "Estrelas cadentes têm {0}% de chance de deixar uma estrela flutuando por {1} segundos: toque nela e seu próximo ataque conta como o quinto (acumula)"
+			Alignment: "Cada estrela cadente carrega um elemento aleatório e deixa o efeito dele"
+			Constellation: "O quinto ataque causa {0}% mais dano, e cada estrela que acerta um inimigo soma {1}% ao seu próximo ataque nele (acumula)"
+			BlackHole: "Buraco Negro ({0}): um buraco no seu cursor arrasta projéteis e inimigos por {1} segundos e depois implode com {2}% de dano, mais {3}% por projétil"
+			SecondSun: "Segundo Sol ({0}): suas próximas {1} salvas viram uma estrela grande cada: {2}% de dano sagrado em {3} blocos e {4} dos efeitos"
+			CosmicRevelation: "Ao usar a habilidade, todo ataque conta como o quinto por {0} segundos; cada estrela flutuante soma {1} segundos, até {2} no total"
+			AndSun: ", e faz da sua próxima salva mais uma estrela grande"
+			NoKey: "sem tecla definida"
+		}
+	}
+
+	ChimeraWhip: {
+		DisplayName: Chicote Quimera
+		Tooltip:
+			'''
+			{0} de dano de marcação para invocações
+			Suas invocações vão focar nos inimigos atingidos
+			Abre-se em três pontas: cada golpe deixa envenenamento por piche, maldição de jade e {4} espinhos de cacto cravados no inimigo, que explodem com {5}
+			Cada chicotada no mesmo inimigo ensina às suas invocações {1} de dano a mais contra ele, até {2}
+			{3}% mais dano em inimigos transformados em jade
+			'Três temperamentos, um cabo só'
+			'''
+	}
+
+	Lockjaw: {
+		DisplayName: Trismo
+		Tooltip:
+			'''
+			Alcança o dobro do Tétano, e acerta na ida e na volta
+			O ferrão na ponta causa {0}% mais dano. Os golpes deixam peçonha e Tétano ({2}% mais dano sofrido)
+			Segure o clique direito para carregar uma estocada: até {1}% mais dano
+			Uma estocada completa fecha as mandíbulas: quem ela prende não se move por um segundo
+			'Abra a boca e diga aaah'
+			'''
+	}
+
+	JunkyardKey: {
+		DisplayName: Chave do Ferro-Velho
+		Tooltip: Abre o Baú do Ferro-Velho no fundo da piscina de piche
+	}
+
+	JunkyardChest: {
+		DisplayName: Baú do Ferro-Velho
+		Tooltip: ""
+	}
+
+	GlowingResidue: {
+		DisplayName: Resíduo Brilhante
+		Tooltip: "'Parou de se mexer. Provavelmente'"
 	}
 
 	RhinoHelmet: {
@@ -1584,10 +1744,20 @@ Items: {
 			{0}% de dano corpo a corpo aumentado
 			{1}% de chance de acerto crítico corpo a corpo aumentada
 			{2}% de velocidade corpo a corpo aumentada
-			{3}% de chance de rebater um projétil inimigo de volta neles:
-			ele fere você com metade do dano, e a eles com a outra metade
+			{3}% de chance de rebater um projétil inimigo de volta neles, com {4}% do dano dele
+			Nunca dois ataques seguidos, e feixes contínuos não podem ser rebatidos
 			'Nunca se curvou a ninguém antes de você'
 			'''
+		Lines: {
+			ThickSkinned: "Ataques rebatidos ferem você pela metade, e inimigos que trombam em você também podem ser rebatidos"
+			Rhinoplasty: "O que você rebate causa todo o dano, e projéteis rebatidos perseguem inimigos"
+			HeadFirst: "Troco: seu próximo golpe corpo a corpo depois de rebater causa {0}% mais dano, acumulando até {1} vezes. A chance de rebater é de {2}%"
+			Beetlemania: "Cada rebatida dá {0} de defesa e {1}% de velocidade corpo a corpo por {2} segundos, até {3} vezes"
+			Kabuto: "Kabuto ({0}): por {1} segundos todo ataque que acerta você é rebatido (recarga de 2 minutos)"
+			Juggernaut: "Rolo Compressor ({0}): atropele tudo com {1}% do dano da sua arma, rebatendo todo ataque no caminho (recarga de 2 minutos)"
+			Stampede: "Cada rebatida manda um besouro-rinoceronte espectral através dos inimigos, com {0}% do dano da sua arma"
+			NoKey: "sem tecla definida"
+		}
 	}
 
 	RiftSigil: {
@@ -1597,6 +1767,25 @@ Items: {
 			Use dentro da arena das Ruínas Fundamentais para rasgar a fenda e chamar Bezorro
 			'As Nagas sempre passam primeiro'
 			'''
+	}
+
+	SoulOfInsight: {
+		DisplayName: Alma do Discernimento
+		Tooltip: "'A essência de uma mente que nunca dorme'"
+	}
+
+	MechanicalBrain: {
+		DisplayName: Cérebro Mecânico
+		Tooltip:
+			'''
+			Invoca a {$Mods.Cogpunk.NPCs.LethalLearningMechanism.DisplayName} à noite
+			'Ela já esperava por você'
+			'''
+	}
+
+	LethalLearningMechanismBag: {
+		DisplayName: Bolsa do Tesouro ({$Mods.Cogpunk.NPCs.LethalLearningMechanism.DisplayName})
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
 	HoracioBag: {
@@ -1652,6 +1841,18 @@ Items: {
 			Segure para carregar a pancada: até {0}% de dano e o dobro de repulsão
 			Clique direito para arremessar o âmbar: ele acerta com {1}% e volta
 			'''
+		Lines: {
+			QuickSet: "Cada {0}ª pancada já começa totalmente carregada"
+			CaughtInAmber: "Pancadas lançam espinhos pelo chão com {0}% de dano cada, até {1}% e bem mais longe quando carregadas; o que você arremessa se estilhaça com {2}% de dano em volta"
+			FullCircle: "Pegue o crânio antes que ele caia e a próxima pancada começa totalmente carregada"
+			ExtinctionEvent: "Pancadas totalmente carregadas chamam um meteoro em chamas sobre um inimigo distante com {0}% de dano"
+			Jadefied: "Tudo o que ele faz lança a maldição de jade; ataques totalmente carregados causam {0}% mais dano a inimigos petrificados"
+			AmberReliquary: "Espinhos, estilhaços e meteoros causam dano sagrado"
+			Preserved: "Preservado ({0}): um segundo dentro do âmbar. Um golpe o quebra, e por 10 segundos todo ataque conta como totalmente carregado"
+			NoKey: "sem tecla definida"
+		}
+		JadeName: Martelo Jadificado
+		ReliquaryName: Relicário de Âmbar
 	}
 
 	AncientAmberMarker: {
@@ -1681,6 +1882,17 @@ Items: {
 			Nunca acaba: cresce de volta em {1} minutos
 			'A única refeição que o caracol nunca conseguiu terminar'
 			'''
+		Researched: {
+			Satisfied: Melhorias médias em todos os atributos por {0} minutos
+			Stuffed: Grandes melhorias em todos os atributos por {0} minutos
+			Glazed: Regeneração de mel e {0}% a mais de velocidade de movimento pelo mesmo tempo
+			LifeChanging: Comê-la restaura {0} de vida e toda a mana e o vapor
+			LifeChangingFull: Comê-la restaura toda a vida, a mana e o vapor
+			PalateCleanser: Comê-la tira todos os debuffs de você
+			FruitOfLife: Curas dão {0}% a mais pelo mesmo tempo; por {1} segundos depois da mordida nada pode ferir você, e você corre mais rápido
+			FruitOfDeath: Pelo mesmo tempo, você recebe {0}% a menos de dano, acertos críticos causam {1}% a mais de dano, inimigos deixam {2}% mais moedas, e cada abate restaura {3} de vida e soma {4} segundos
+			FlavourExplosion: Comê-la causa uma explosão com {0} de dano sagrado em todos os inimigos em até {1} blocos
+		}
 	}
 
 	ElderWand: {
@@ -1803,9 +2015,83 @@ Buffs: {
 		Description: O piche fervente está corroendo você. Saia daí!
 	}
 
+	AmberEncased: {
+		DisplayName: Preservado
+		Description: "Você não pode se mover nem atacar. O próximo golpe quebra o âmbar e não faz nada com você"
+	}
+
+	AmberWrath: {
+		DisplayName: Despertado
+		Description: "Todo ataque do Martelo de Âmbar conta como totalmente carregado"
+	}
+
+	CosmicRevelation: {
+		DisplayName: Revelação Cósmica
+		Description: "Todo ataque mágico conta como o quinto"
+	}
+
+	SecondSunRisen: {
+		DisplayName: Segundo Sol
+		Description: "Suas próximas salvas de estrelas cadentes viram uma estrela grande cada"
+	}
+
+	SkyMending: {
+		DisplayName: Céu se Fechando
+		Description: "A habilidade do Orbullom não pode ser usada até o céu do globo se fechar de novo"
+	}
+
+	ChimeraMark: {
+		DisplayName: Marca da Quimera
+		Description: As invocações sabem onde bater
+	}
+
+	BeetleAnger: {
+		DisplayName: Besouromania
+		Description: Ficando com raiva
+		Now: "{0} de defesa e {1}% de velocidade corpo a corpo aumentada"
+	}
+
+	KabutoGuard: {
+		DisplayName: Kabuto
+		Description: Todo ataque que acerta você é rebatido
+	}
+
+	HornPayback: {
+		DisplayName: Troco
+		Description: Seu próximo golpe corpo a corpo causa mais dano
+		Now: "Seu próximo golpe corpo a corpo causa {0}% mais dano"
+	}
+
+	HornsWinded: {
+		DisplayName: Sem Fôlego
+		Description: A habilidade do Elmo do Rinoceronte ainda não está pronta
+	}
+
+	StarCells: {
+		DisplayName: "{$BuffName.StardustMinionBleed}"
+		Description: "Perdendo vida"
+	}
+
+	AmberRest: {
+		DisplayName: Resina Secando
+		Description: "Preservado não pode ser usado até o âmbar endurecer de novo"
+	}
+
 	IrradiatedScalesBuff: {
 		DisplayName: Escamas Ardentes
 		Description: "{0}% a mais de dano, chance de acerto crítico, velocidade de movimento e resistência a dano"
+	}
+
+	EternalFlavour: {
+		DisplayName: Sabor Eterno
+		Description: "{0}% a mais de velocidade de movimento"
+		Life: Curas dão {0}% a mais para você
+		Death: "{0}% a menos de dano recebido, acertos críticos causam {1}% a mais de dano, inimigos deixam {2}% mais moedas. Cada abate restaura {3} de vida e soma {4} segundos"
+	}
+
+	FruitRush: {
+		DisplayName: Cheio de Vida
+		Description: Nada pode ferir você, e você corre {0}% mais rápido
 	}
 
 	EternalFruitCooldown: {
@@ -2029,6 +2315,37 @@ Buffs: {
 	Electrocuted: {
 		DisplayName: Eletrocutado
 		Description: A corrente pegou você, e não dá para fazer nada até ela soltar
+	}
+
+	Shocked: {
+		DisplayName: Em Choque!
+		Description: A eletricidade causa 5% a mais de dano em você. O terceiro choque atordoa e causa {0}% de dano bônus
+	}
+
+	ShockedTwice: {
+		DisplayName: Em Choque! (2)
+		Description: A eletricidade causa 10% a mais de dano em você. O próximo choque atordoa e causa {0}% de dano bônus
+	}
+
+	ShockDischarge: {
+		DisplayName: Descarga
+		Description: A carga se soltou
+	}
+
+	RunespringMark: {
+		DisplayName: Marca Rúnica
+		Description: As invocações batem mais forte nele e arrancam engrenagens dele
+	}
+
+	SerpentsHaste: {
+		DisplayName: Pressa da Serpente
+		Description: Você conjura {0}% mais rápido e gasta {1}% menos mana
+		Immune: Imune a {0}
+	}
+
+	ShedSkin: {
+		DisplayName: Pele Trocada
+		Description: A serpente nas suas escamas está criando uma pele nova
 	}
 }
 
@@ -2355,6 +2672,17 @@ NPCs: {
 		Bestiary: Um colosso de guerra corcunda, de blindagem branca e luzes de flor de cacto, que cai dos céus sempre que o ferro meteórico ressoa contra o solitário cacto metálico do deserto. Suas metralhadoras Cak-ti gêmeas giram até as nervuras brilharem, uma bomba nuclear em forma de saguaro viaja no suporte das costas, e seu braço longo rastreia um alvo antes de disparar um espinho pressurizado letal. Quando acuado, decola em foguetes nos pés atrás de um escudo hexagonal até o gerador sobrecarregar.
 	}
 
+	LethalLearningMechanism: {
+		DisplayName: Lógica Letal Mecanizada
+		Epithet: Ela aprendeu cada passo seu
+		Bestiary: Alguém refez em aço os olhos, o verme e o crânio, e parou no cérebro. O cérebro terminou a si mesmo. Usa uma pele porque leu que as mentes têm uma, guarda um único olho porque um basta, e já estudou, palavra por palavra, todos os que vieram destruí-lo. O que ele faz com o seu lugar, as suas mãos e a sua tela não é maldade. Ele procura a única coisa que você faz e que ele não teria previsto.
+	}
+
+	MindProbe: {
+		DisplayName: Sonda Mental
+		Bestiary: Ela tem uma única pergunta, e é sobre você. O mecanismo as envia aos pares, mais um par para cada pedaço seu que se quebra, e o que elas veem de você ele fica sabendo. Nunca encostam em ninguém. Só olham, e quando já olharam o bastante, atiram.
+	}
+
 	Horacio: {
 		DisplayName: Horacio, Co'ghuun Prelate
 		TitleName: Horacio
@@ -2431,9 +2759,24 @@ Projectiles: {
 	CultistArrow.DisplayName: Flecha Cultista
 	BezorroSlash.DisplayName: Corte de Bezorro
 	BezorroCut.DisplayName: Talho de Bezorro
+	TypedSentence.DisplayName: Frase Datilografada
+	WireSpear.DisplayName: Lança de Fio
+	SynapseNet.DisplayName: Rede de Sinapses
+	AttentionBeam.DisplayName: Atenção Total
+	WireGate.DisplayName: Fio Energizado
 	HoracioShockwave.DisplayName: Tremor da Alma
 	BouncedShot.DisplayName: Tiro Rebatido
 	OrbullomStar.DisplayName: Orbullom
+	ChimeraWhipLash.DisplayName: Chicote Quimera
+	LockjawProjectile.DisplayName: Trismo
+	HornGore.DisplayName: Chifres do Rinoceronte
+	HornClash.DisplayName: Choque
+	StampedeBeetle.DisplayName: Besouro-Rinoceronte Espectral
+	OrbStar.DisplayName: Estrela Cadente
+	OrbWish.DisplayName: Estrela Flutuante
+	OrbSun.DisplayName: Segundo Sol
+	OrbHole.DisplayName: Buraco Negro
+	ReassemblerSpear.DisplayName: Os Remontadores
 	HoracioGhostCog.DisplayName: Engrenagem Fantasma
 	CogCultistGhostCog.DisplayName: Engrenagem Fantasma
 	HoracioFelOrb.DisplayName: Orbe Vil
@@ -2495,7 +2838,7 @@ Projectiles: {
 	StingwhipProjectile.DisplayName: Chicote-Ferrão
 	StingspearProjectile.DisplayName: Lança-Ferrão
 	CactiWhipProjectile.DisplayName: Chicote de Cacto
-	CactiWhipSpike.DisplayName: Espinho de Cacto
+	WhipNeedle.DisplayName: Espinho de Cacto
 	CogwhipProjectile.DisplayName: Chicote de Engrenagem
 	SplasherWater.DisplayName: Água
 	SpringPunch.DisplayName: Soco de Mola
@@ -2525,6 +2868,7 @@ Projectiles: {
 	JadeShaperWhipProjectile.DisplayName: Chicote da Molda-Jade
 	JadeGlaiveSlash.DisplayName: Glaive de Jade
 	JadeFellSlash.DisplayName: Corte de Jade Vil
+	FellOmenCut.DisplayName: Presságio Vil
 	JadeFellThrowAura.DisplayName: Aura de Jade Vil
 	JadeFellBeam.DisplayName: Raio de Jade Vil
 	JadeGlaiveThrown.DisplayName: Glaive de Jade
@@ -2574,6 +2918,9 @@ Projectiles: {
 	ElderBolt.DisplayName: Feitiço da Varinha das Varinhas
 	NagaLightningOrb.DisplayName: Orbe de Relâmpagos
 	NagaLightning.DisplayName: Relâmpago Naga
+	AmberSpike.DisplayName: Espinho de Âmbar
+	AmberShatter.DisplayName: Âmbar Estilhaçado
+	AmberMeteor.DisplayName: Evento de Extinção
 	AmberHammerAmber.DisplayName: Âmbar
 	FallingStalactite.DisplayName: Estalactite Caindo
 	SludgeGlob.DisplayName: Lodo Tóxico
@@ -2587,6 +2934,12 @@ Projectiles: {
 	CeilingChunk.DisplayName: Concreto em Queda
 	CorrosiveSpit.DisplayName: Cuspe Corrosivo
 	CatwalkShock.DisplayName: Passarela Eletrificada
+	CogwrenchCog.DisplayName: Engrenagem Rúnica
+	RunespringCog.DisplayName: Engrenagem Rúnica
+	CogmancerGear.DisplayName: Grande Engrenagem
+	RunespringWhipLash.DisplayName: Chicote de Mola Rúnica
+	RunespringTagCog.DisplayName: Engrenagem Rúnica
+	RunecogLauncherCog.DisplayName: Engrenagem Rúnica
 }
 
 Tiles: {
@@ -2604,6 +2957,11 @@ Tiles: {
 	TarnishedBrassOreTile.MapEntry: Minério de Latão Manchado
 	WeatheredPlankTile.MapEntry: Tábuas Desgastadas
 	TarnishedBrassPlatingTile.MapEntry: Chapa de Latão Manchado
+
+	JunkyardChestTile: {
+		MapEntry0: Baú do Ferro-Velho
+		MapEntry1: Baú do Ferro-Velho Trancado
+	}
 
 	BrassStrongboxTile: {
 		MapEntry0: Cofre de Latão
@@ -2677,6 +3035,33 @@ Tiles: {
 	FacilityConsoleTile.MapEntry: Console
 	WarningSignTile.MapEntry: Placa de Aviso
 	WasteCaskTile.MapEntry: Casco de Armazenamento
+	InfernalPlatingTile.MapEntry: Chapa Infernal
+	CultBrassTile.MapEntry: Latão do Culto
+	HellGrateTile.MapEntry: Grade Infernal
+	FelConduitTile.MapEntry: Conduíte Vil
+	HellCatwalkTile.MapEntry: Passarela de Ferro Negro
+	ServerRackTile.MapEntry: Gabinete de Servidores
+	TapeMainframeTile.MapEntry: Máquina de Fita
+	CultConsoleTile.MapEntry: Console do Culto
+	LogTerminalTile.MapEntry: Registro
+	HeatPumpTile.MapEntry: Bomba de Calor
+	PowerPylonTile.MapEntry: Mastro Vil
+	GreatFanTile.MapEntry: Ventilador Gigante
+	PartsConveyorTile.MapEntry: Esteira de Peças
+	AscensionPodTile.MapEntry: Cápsula de Ascensão
+	OperatingRigTile.MapEntry: Mesa de Operação
+	MindShelfTile.MapEntry: Prateleira de Mentes
+	AscendedIdolTile.MapEntry: Ídolo do Ascendido
+	SteamOrganTile.MapEntry: Órgão a Vapor
+	CultBannerTile.MapEntry: Estandarte do Culto
+	CandleStandTile.MapEntry: Velas de Fogo Vil
+	CultPewTile.MapEntry: Banco do Coro
+	HangingCageTile.MapEntry: Gaiola Suspensa
+	HellCrateTile.MapEntry: Caixote
+	HellSignTile.MapEntry: Placa do Culto
+	FelLanternTile.MapEntry: Lanterna Vil
+	EmberLampTile.MapEntry: Lampião de Brasa
+	HellStrandTile.MapEntry: Corrente
 	CageLampTile.MapEntry: Lâmpada Engradada
 	OvergrowthTile.MapEntry: Vegetação Invasora
 	ContainmentLeverTile.MapEntry: Alavanca de Contenção
@@ -2701,6 +3086,7 @@ WorldGen: {
 	Umbuzeiro: Plantando um umbuzeiro sagrado na borda do mal
 	GrottoGarden: Regando uma gruta-jardim debaixo da selva
 	DisposalFacility: Enterrando o que devia ter ficado enterrado
+	HellDataCenter: Ensinando o inferno a contar
 }
 
 UI.BossDefeated: Derrotado
@@ -2745,6 +3131,11 @@ Biomes: {
 		DisplayName: Antiga Instalação de Descarte
 		TownNPCDialogueName: a Antiga Instalação de Descarte
 	}
+
+	HellCenterBiome: {
+		DisplayName: Data Center Infernal
+		TownNPCDialogueName: o Data Center Infernal
+	}
 }
 
 Conditions: {
@@ -2754,16 +3145,20 @@ Conditions: {
 	DownedJadey: Depois que Jadey for derrotada
 	DownedFungimancer: Depois que o Fungimante for derrotado
 	DownedBezorro: Depois que Bezorro for derrotado
+	DownedLethalLearningMechanism: Depois que a {$Mods.Cogpunk.NPCs.LethalLearningMechanism.DisplayName} for derrotada
 	DownedHoracio: Depois que {$Mods.Cogpunk.NPCs.Horacio.DisplayName} for derrotado
 }
 
 DropConditions: {
+	JunkyardKey: No Ferro-Velho, no Modo Difícil
 	TrashTr0mFirstKill: Apenas na primeira derrota em cada mundo
 	CombinatorFirstKill: Só na primeira derrota num mundo
 	ManualFirstKill: Uma vez por mundo, na primeira derrota: um para cada jogador na luta
 	LizardGem: A gema que cresceu em seus cristais
 	Twinkling: Com Cintilante pesquisado
 	DrillerPlus: Com Perfurador+ pesquisado
+	DrillerHard: No Modo Difícil
+	DrillerHardPlus: No Modo Difícil, com Perfurador+ pesquisado
 }
 
 Events: {
@@ -2815,6 +3210,9 @@ Keybinds: {
 	MechactusRail.DisplayName: Espinho Pressurizado do Mechactus
 	MechactusSelfDestruct.DisplayName: Autodestruição do Mechactus
 	JadeNova.DisplayName: Nova de Jade
+	Preserved.DisplayName: Preservado
+	HornCharge.DisplayName: Habilidade do Elmo do Rinoceronte
+	OrbullomSkill.DisplayName: Habilidade do Orbullom
 }
 
 Parry: {
@@ -2835,7 +3233,7 @@ Secrets: {
 	StonesAsleep: As Pedras Fundamentais voltam a adormecer...
 	StonesAligned: As cinco Pedras Fundamentais estão despertas.
 	RuinsWardsFall: As barreiras sobre as Ruínas Fundamentais caíram...
-	RuinsWardSay: Selado até que um chefe mecânico seja derrotado
+	RuinsWardSay: Selado até que os quatro chefes mecânicos sejam derrotados
 	ArenaSealed: A arena está selada enquanto Bezorro estiver de pé!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Escrita ghedalari. O Último Ghedalari às vezes explica suas palavras aos outros moradores.
@@ -2992,6 +3390,25 @@ DisposalFacility: {
 	DeathBlob: "{0} foi digerido pelo Blob."
 }
 
+HellDataCenter: {
+	Sign1: Triagem. Deixe aqui: armas, parentes, seu nome.
+	Sign2: A carne é a sala de espera.
+	Sign3: Silêncio. O coro está trabalhando.
+	Sign4: Debaixo deste piso o Submundo começa de novo.
+	SealHolds: Selado até o Golem ser derrotado
+	SealBreaks: O selo do Data Center Infernal se parte, e o fogo dele se apaga.
+	NoRoom: "Este mundo não tem o Data Center Infernal: há algo construído nos últimos 325 blocos da ponta direita do Submundo, onde ele ficaria. Retire e carregue o mundo de novo."
+	ReadLog: Ler o registro
+	LogTitle: Registro {0} de {1}
+	Log1: "Candidato 417. Deixado na porta: um nome, dois rins, todas as dúvidas.\nPeso na entrada, 71 kg. Na saída, 212 kg de latão."
+	Log2: "Primeiro um braço, para irem se acostumando. O coração fica por último: o fogo vil mantém o resto aquecido até as engrenagens pegarem.\nA cápsula 4 acordou cedo demais. Ainda não achamos tudo."
+	Log3: "As prateleiras 1 a 40.960 estão cheias. A ideia era devolvê-las um dia.\nNenhuma delas pediu. Paramos de perguntar no segundo ano."
+	Log4: "Cada mente que copiamos roda em nove gabinetes. Os oito primeiros sonham.\nO nono grita, então esse nós resfriamos."
+	Log5: "A lava devia resfriar o núcleo.\nDesde a primavera é o núcleo que esquenta a lava."
+	Log6: "Onze anos cantamos para a pedra, uma nota só, dia e noite.\nNa última noite ela cantou de volta, e tudo que tinha engrenagem se ajoelhou."
+	Log7: "Ela não nos dá força. Pega o que temos de mais macio e queima, e o que sobra não consegue mais morrer.\nAscender é só isso. Não contem aos novatos."
+}
+
 Prefixes: {
 	SteamCostLine: "{0}% de custo de vapor"
 	Overclocked.DisplayName: (Sobrecarregado)
@@ -3080,6 +3497,12 @@ Research: {
 	Cost: Custa {0} ponto(s) de conhecimento (você tem {1})
 	Requires: Pesquise {0} antes
 	RequiresEither: Pesquise {0} ou {1} antes
+	PreservedKey: "Tecla do Preservado: {0}"
+	PreservedUnbound: "Tecla do Preservado: não definida. Defina 'Preservado' em Configurações > Controles"
+	RhinoKey: "Tecla da Habilidade do Elmo do Rinoceronte: {0}"
+	RhinoUnbound: "Tecla da Habilidade do Elmo do Rinoceronte: não definida. Defina 'Habilidade do Elmo do Rinoceronte' em Configurações > Controles"
+	OrbSkillKey: "Tecla da habilidade do Orbullom: {0}"
+	OrbSkillUnbound: "Tecla da habilidade do Orbullom: não definida. Defina 'Habilidade do Orbullom' em Configurações > Controles"
 	RequiresAnyOf3: Pesquise {0}, {1} ou {2} antes
 	ForkWarning: Pesquisar isto sela o caminho de {0}
 	ForkWarning2: Pesquisar isto sela os caminhos de {0} e {1}
@@ -3135,12 +3558,15 @@ Research: {
 		SoulsOfNight: "{0} {$ItemName.SoulofNight}"
 		SoulsOfMight: "{0} {$ItemName.SoulofMight}"
 		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
+		SoulsOfFright: "{0} {$ItemName.SoulofFright}"
+		SoulsOfInsight: "{0} {$Mods.Cogpunk.Items.SoulOfInsight.DisplayName}"
 		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
 		TarnishedBrassBars: "{0} Barras de Latão Manchado"
 		EarlyHardmodeBars: "{0} barras de Cobalto ou Paládio, em qualquer combinação"
 		VortexFragments: "{0} {$ItemName.FragmentVortex}"
 		StardustFragments: "{0} {$ItemName.FragmentStardust}"
 		SolarFragments: "{0} {$ItemName.FragmentSolar}"
+		NebulaFragments: "{0} {$ItemName.FragmentNebula}"
 		Torches: "{0} tochas"
 		Campfire: "{0} {$ItemName.Campfire}"
 		HeartLantern: "{0} {$ItemName.HeartLantern}"
@@ -3153,6 +3579,20 @@ Research: {
 		HellstoneBars: "{0} {$ItemName.HellstoneBar}"
 		EnchantedCogs: "{0} Engrenagens Encantadas"
 		SolarTabletFragments: "{0} {$ItemName.LunarTabletFragment}"
+		AnyFood: "{0} comida de qualquer tipo"
+		BottledHoney: "{0} {$ItemName.BottledHoney}"
+		Moonglow: "{0} {$ItemName.Moonglow}"
+		ManaCrystal: "{0} {$ItemName.ManaCrystal}"
+		SoulsOfLight: "{0} {$ItemName.SoulofLight}"
+		SturdyFossils: "{0} {$ItemName.FossilOre}"
+		ForbiddenFragment: "{0} {$ItemName.AncientBattleArmorMaterial}"
+		HallowedBars: "{0} {$ItemName.HallowedBar}"
+		NagaScales: "{0} {$Mods.Cogpunk.Items.NagaScale.DisplayName}"
+		TurtleShell: "{0} {$ItemName.TurtleShell}"
+		BeetleHusks: "{0} {$ItemName.BeetleHusk}"
+		ChlorophyteBars: "{0} {$ItemName.ChlorophyteBar}"
+		LightShard: "{0} {$ItemName.LightShard}"
+		DarkShard: "{0} {$ItemName.DarkShard}"
 	}
 
 	Nodes: {
@@ -3293,7 +3733,7 @@ Research: {
 
 		CurseOfTheFellOmen: {
 			DisplayName: Maldição do Presságio Vil
-			Description: Enquanto as glaives estão imbuídas, chamas amaldiçoadas queimam você, ignorando qualquer imunidade. Quando a infusão termina, você cura 5% de todo o dano que causou durante ela.
+			Description: Enquanto as glaives estão imbuídas, chamas amaldiçoadas queimam você, ignorando qualquer imunidade. Quando a infusão termina, você cura 5% de todo o dano que causou durante ela. E o presságio se cumpre: um instante depois, tudo o que as glaives causam atinge o mesmo inimigo de novo, com metade a mais de força.
 		}
 
 		BlindSpot: {
@@ -3378,7 +3818,7 @@ Research: {
 
 		Parry: {
 			DisplayName: Aparar
-			Description: Aumenta levemente o vapor máximo e ensina você a aparar. Aperte a tecla de Aparar para erguer a guarda por 0,33 segundo: o primeiro golpe não causa dano, o tempo desacelera por um instante e nada pode ferir você por 0,5 segundo. Você não pode atacar com a guarda erguida. Recarrega em 30 segundos
+			Description: Aumenta levemente o vapor máximo e ensina você a aparar. Aperte a tecla de Aparar para erguer a guarda por 0,33 segundo: o primeiro golpe, até o de uma queda, não causa dano, o tempo desacelera por um instante e nada pode ferir você por 0,5 segundo. Você não pode atacar com a guarda erguida. Recarrega em 30 segundos
 		}
 
 		StopRightThere: {
@@ -3648,7 +4088,7 @@ Research: {
 
 		JadeMenagerie2: {
 			DisplayName: Menagerie de Jade
-			Description: Cada uso da Moeda de Jade invoca a próxima forma ao lado das que você já tem, em vez de evoluí-las, para todas as formas de jade lutarem juntas
+			Description: Cada uso da Moeda de Jade invoca a próxima forma ao lado das que você já tem, em vez de evoluí-las, para todas as formas de jade lutarem juntas. Elas lutam em bando: cada forma diferente em campo faz todas causarem 75% a mais de dano
 		}
 
 		WhoIsHe: {
@@ -3697,7 +4137,7 @@ Research: {
 
 		DrillerPlus: {
 			DisplayName: Perfurador+
-			Description: Perfuradores deixam cair minérios melhores e têm chance de soltar gemas
+			Description: Perfuradores deixam cair minérios melhores, no Modo Difícil até Adamantita e Titânio, e têm chance de soltar gemas
 		}
 
 		PreHardmodeDrill: {
@@ -3723,6 +4163,16 @@ Research: {
 		InducedCombustion: {
 			DisplayName: Combustão Induzida
 			Description: Inimigos derrotados explodem em faíscas que podem encadear em novos abates
+		}
+
+		Pyromania: {
+			DisplayName: Piromania
+			Description: Queimaduras de fogo duram 1,5 segundo a mais em seus inimigos
+		}
+
+		VeryCogVeryPunk: {
+			DisplayName: Muito Cog, Muito Punk
+			Description: Abre o Espaço de Artefato Cogpunk: mais um espaço de acessório, só para acessórios artefato
 		}
 
 		Consumerism: {
@@ -3803,6 +4253,146 @@ Research: {
 		MechactusSpiked: {
 			DisplayName: Espinhoso
 			Description: 6 espinhos do mecha fazem um inimigo estourar, em vez de 7. Os estouros causam 20% a mais de dano, e cada um tira 1 segundo da recarga dos outros ataques do mecha. Os espinhos dele causam 1 de dano a mais
+		}
+
+		Yummers: {
+			DisplayName: Nham-Nham
+			Description: "A Fruta Eterna enche melhor a barriga: dá {$BuffName.WellFed2} em vez de {$BuffName.WellFed}"
+		}
+
+		Glazed: {
+			DisplayName: Caramelada
+			Description: A Fruta Eterna também dá a regeneração do mel e 10% a mais de velocidade de movimento enquanto dura
+		}
+
+		LifeChanging: {
+			DisplayName: De Mudar a Vida
+			Description: Comer a Fruta Eterna restaura 150 de vida e toda a sua mana e o seu vapor
+		}
+
+		PalateCleanser: {
+			DisplayName: Limpa-Paladar
+			Description: "A Fruta Eterna dá {$BuffName.WellFed3}, dura 5 minutos a mais e tira todos os debuffs de você na hora de comer"
+		}
+
+		FruitOfLife: {
+			DisplayName: Fruta da Vida
+			Description: Enquanto dura, curas dão 20% a mais para você. Comê-la restaura toda a sua vida, e por 2 segundos nada pode ferir você e você corre muito mais rápido
+		}
+
+		FruitOfDeath: {
+			DisplayName: Fruta da Morte
+			Description: Dura 10 minutos a menos, mas enquanto isso você recebe 5% a menos de dano, acertos críticos causam 10% a mais de dano e inimigos deixam 20% mais moedas. Cada abate restaura 10 de vida e soma 10 segundos
+		}
+
+		FlavourExplosion: {
+			DisplayName: Explosão de Sabor
+			Description: Comer a Fruta Eterna causa uma explosão ao seu redor, com 500 de dano sagrado em até 20 blocos. Bônus de dano de todas as classes aumentam esse valor
+		}
+
+		QuickSet: {
+			DisplayName: Cura Rápida
+			Description: "A cada quatro pancadas do Martelo de Âmbar, a quarta já começa totalmente carregada. Se a Volta Completa carregar a mesma pancada, ela é desperdiçada. +5 de dano base"
+		}
+
+		CaughtInAmber: {
+			DisplayName: Preso no Âmbar
+			Description: "As pancadas lançam espinhos de âmbar pelo chão, e uma pancada carregada os lança mais longe e com o dobro da força. O âmbar arremessado se estilhaça onde acerta e fere tudo em até 6 blocos, e o crânio volta voando para você. Espinhos e estilhaços ficam mais fortes a cada nó depois deste. +4 de dano base"
+		}
+
+		FullCircle: {
+			DisplayName: Volta Completa
+			Description: "O crânio do âmbar estilhaçado agora salta e cai de volta na sua direção. Pegue-o antes que caia no chão, e a próxima pancada em até 3 segundos já começa totalmente carregada. +20 de dano base"
+		}
+
+		ExtinctionEvent: {
+			DisplayName: Evento de Extinção
+			Description: "Já acabou com uma era. Todo ataque totalmente carregado chama um meteoro de âmbar em chamas sobre um inimigo distante, ou sobre quem você acertou se não houver mais ninguém. Ele causa metade do dano de uma pancada carregada em até 8 blocos"
+		}
+
+		Jadefied: {
+			DisplayName: Jadificado
+			Description: "O âmbar vira jade. Todo ataque do martelo lança a maldição de jade, inclusive espinhos, estilhaços e meteoros, e ataques totalmente carregados causam 50% mais dano a inimigos transformados em jade. +50 de dano base"
+		}
+
+		AmberReliquary: {
+			DisplayName: Relicário de Âmbar
+			Description: "A fera no âmbar foi o santo de alguém. Espinhos, estilhaços e meteoros causam dano sagrado, que ignora defesa, e os bônus corpo a corpo continuam valendo. +50 de dano base"
+		}
+
+		ShootingStar: {
+			DisplayName: Estrela Cadente
+			Description: "A cada cinco ataques mágicos, o que devolve a mana também manda uma estrela cadente. Ela vai em outro inimigo que não o que você mira, se houver, e causa 25% do dano da sua arma"
+		}
+
+		WishingStar: {
+			DisplayName: Estrela dos Desejos
+			Description: "Uma segunda estrela cadente, e agora elas ignoram defesa. Cada uma que acerta tem 10% de chance de deixar uma estrela flutuando por 5 segundos. Toque nela e seu próximo ataque conta como o quinto. Várias se acumulam"
+		}
+
+		Alignment: {
+			DisplayName: Alinhamento
+			Description: "Uma terceira estrela cadente; daqui em diante uma salva divide um terço do dano de um ataque entre suas estrelas. Cada uma agora carrega um elemento aleatório, mostrado pela cor, e deixa o efeito dele por 1,5 segundo: {$BuffName.Frostburn}, {$BuffName.OnFire3}, Choque, {$BuffName.ShadowFlame}, {$BuffName.CursedInferno}, {$BuffName.Ichor}, {$BuffName.Venom}, {$Mods.Cogpunk.Buffs.JadeCurse.DisplayName}, {$BuffName.StardustMinionBleed} ou {$BuffName.Daybreak}. Quanto mais forte, mais raro"
+		}
+
+		Constellation: {
+			DisplayName: Constelação
+			Description: "A quarta e última estrela cadente. O próprio quinto ataque causa 20% mais dano, e cada estrela que acerta um inimigo faz seu próximo ataque nele causar 5% a mais. Isso acumula"
+		}
+
+		BlackHole: {
+			DisplayName: Buraco Negro
+			Description: "Uma habilidade com tecla própria: um buraco negro se abre no seu cursor. Por 2,5 segundos ele arrasta todos os projéteis, os seus e os deles, e todos os inimigos em 22 blocos. Depois ele implode com 1000% do dano da sua arma, e 50% a mais por projétil engolido, até 40. Ele não move chefes. Recarga de 3 minutos"
+		}
+
+		SecondSun: {
+			DisplayName: Segundo Sol
+			Description: "Uma habilidade com tecla própria: suas próximas 3 salvas de estrelas cadentes viram uma estrela grande cada. Ela causa 130% do dano do quinto ataque como dano sagrado em 8 blocos, deixa 4 efeitos aleatórios e tem 40% de chance de deixar uma estrela flutuando. Recarga de 3 minutos"
+		}
+
+		ThickSkinned: {
+			DisplayName: Casca Grossa
+			Description: "Ataques que você rebate com os chifres ferem você só pela metade, e agora inimigos que trombam em você também podem ser rebatidos: com um choque de aço eles levam o próprio golpe de volta e são jogados para trás"
+		}
+
+		Rhinoplasty: {
+			DisplayName: Rinoplastia
+			Description: "Um chifre novo. O que você rebate causa todo o dano em vez de metade, e projéteis rebatidos perseguem inimigos"
+		}
+
+		HeadFirst: {
+			DisplayName: Troco
+			Description: "Seu próximo golpe com uma arma corpo a corpo depois de rebater causa 50% mais dano. Acumula a cada rebatida, até 5 vezes. A chance de rebater sobe para 20%"
+		}
+
+		Beetlemania: {
+			DisplayName: Besouromania
+			Description: "Rebater um ataque deixa você com raiva: 3 de defesa e 2% de velocidade corpo a corpo por 8 segundos, até 5 vezes"
+		}
+
+		Kabuto: {
+			DisplayName: Kabuto
+			Description: "Uma habilidade com tecla própria: uma carapaça de besouro feita de luz se fecha em volta de você, e por 5 segundos todo ataque que acerta você é rebatido. Recarga de 2 minutos"
+		}
+
+		Juggernaut: {
+			DisplayName: Rolo Compressor
+			Description: "Uma habilidade com tecla própria: atropele tudo à sua frente, chifres baixos. Causa 1000% do dano da sua arma, joga os inimigos para cima e rebate todo ataque no caminho, tanto toque quanto projéteis. Recarga de 2 minutos"
+		}
+
+		Stampede: {
+			DisplayName: Estouro da Manada
+			Description: "Cada ataque que você rebate manda um besouro-rinoceronte espectral em investida através dos inimigos, com 300% do dano da sua arma"
+		}
+
+		CosmicRevelation: {
+			DisplayName: Revelação Cósmica
+			Description: "Depois de usar a habilidade do Orbullom, todo ataque mágico conta como o quinto por 6 segundos. Cada estrela flutuante que você pegar nesse tempo soma 3 segundos em vez disso, até 15 no total. Com o Segundo Sol ela também faz da sua próxima salva mais uma estrela grande"
+		}
+
+		Preserved: {
+			DisplayName: Preservado
+			Description: "Uma habilidade com tecla própria: o âmbar se fecha ao seu redor por 1 segundo. Você não pode se mover nem atacar, mas mantém a velocidade e desliza pelo chão. Se um inimigo acertar você, o âmbar se quebra, o golpe não faz nada e por 10 segundos todo ataque conta como totalmente carregado. Recarga de 3 minutos. +100 de dano base"
 		}
 
 		MechactusSelfDestruction: {
@@ -3912,6 +4502,11 @@ Research: {
 }
 
 Combat.EnemyCriticalHit: Acerto crítico!
+Elements.Electric: Elétrico: máquinas e inimigos molhados recebem {0}% a mais de dano, e quem é atingido fica em choque (+{1}% de dano elétrico recebido, até 3 vezes; o terceiro atordoa e causa {2}% de dano bônus)
+Elements.Holy: Sagrado: mortos-vivos recebem {0}% a mais de dano
+Elements.HalfHoly: Sagrado: metade do dano ignora a defesa, e mortos-vivos recebem {0}% a mais dessa metade
+Elements.Water: Água: deixa os inimigos molhados por {0} segundos, quando recebem {1}% a mais de dano elétrico e {1}% a menos de dano de fogo
+Elements.Fire: Fogo: inimigos molhados recebem {0}% a menos de dano; plantas, insetos e slimes queimam {1}% mais
 
 PortablePylon: {
 	MapLabel: Pilar Portátil ({0})
@@ -3986,6 +4581,11 @@ Artifacts: {
 			Caiu como cai uma estrela, mas o céu de onde saiu não era este. O céu de onde saiu ainda está lá dentro.
 			Quem o veste descobre que as estrelas dali andam contando os seus feitiços.
 			'''
+		ArtifactTheReassemblers:
+			'''
+			A cópia era perfeita, a não ser por dois braços. Estes não são os dois que faltavam: são os dois que ela estendeu, no fim, quando entendeu qual das duas teria permissão para ficar.
+			Eles desmontam as coisas para ver como funcionam. De vez em quando, montam uma de volta.
+			'''
 	}
 }
 
@@ -4019,11 +4619,20 @@ Banners: {
 }
 
 Equipment: {
-	SlotName: Espaço Cogpunk
+	SlotName:
+		'''
+		Espaço de Artefato Cogpunk
+		Só aceita acessórios artefato
+		'''
 	SlotLocked:
 		'''
-		Espaço Cogpunk (trancado)
-		Uma forma de destrancá-lo virá numa atualização futura
+		Espaço de Artefato Cogpunk (trancado)
+		Quatro máquinas guardam o segredo de como abri-lo
+		'''
+	SlotResearch:
+		'''
+		Espaço de Artefato Cogpunk (trancado)
+		Pesquise "{0}" ({1} pontos de conhecimento) para abri-lo
 		'''
 }
 
@@ -4038,6 +4647,14 @@ Construction: {
 SharedChests: {
 	Waiting: Reservando espaços do baú…
 	Ready: Pronto. Clique novamente para mover os itens
+}
+
+Bosses: {
+	LethalLearningMechanism: {
+		Omen: Você sente algo lendo seus pensamentos...
+		StillThinks: A selva se agita, mas uma máquina ainda está pensando...
+		GuideHelp: Três monstros mecânicos a menos, e a selva continua prendendo a respiração. Dizem que existe um quarto: um cérebro. Um {0} o chamaria à noite.
+	}
 }
 
 BossChecklistIntegration: {
@@ -4055,6 +4672,7 @@ BossChecklistIntegration: {
 	Jadey.SpawnInfo: Tente abrir o baú selado do Cofre de Jade em Coghaven ou use Incenso de Jade dentro do cofre.
 	CursedConductor.SpawnInfo: Encontre o Apito Amaldiçoado no Cofre de Latão trancado do banco de Westworld. Use-o em Westworld.
 	Mechromancer.SpawnInfo: Procure o Mecromante na superfície durante uma Lua de Sangue no Modo Difícil.
+	LethalLearningMechanism.SpawnInfo: Use um Cérebro Mecânico à noite. Depois que um Altar Demoníaco ou Carmesim for destruído, ela também pode vir sozinha ao anoitecer.
 	Horacio.SpawnInfo: Os Cultistas das Engrenagens raramente deixam cair um Panfleto Cultista no Modo Difícil. Use-o à noite para invocar Horacio.
 	Salamancer.SpawnInfo: Depois de derrotar a Plantera, puxe a alavanca no salão de contenção da Antiga Instalação de Descarte, no gelo subterrâneo.
 }

@@ -1,0 +1,639 @@
+// 0.87.0 (--only mind): the Lethal Learning Mechanism: his numbers, the recipes his souls went into, what waits for him, the nights he comes by himself, the hand he shuffles (every item there is, every
+// artifact, combined weapons), who changes places with whom, his attacks and whom they hit, whole fights to the end. 0.88.0: his tricks in the middle of any attack, his tentacles and whom they hold, what he picks next, his
+// duplicate, the five gates, the five comings in the dark. COGTEST_PART=gate,hand,swap,grab,choices,copy,attacks,fight,screen,through,probes,together runs some of them (COGTEST_PHASE=Blackout,Net: only those attacks).
+// His drawing runs here, too (MindCanvas): the game's SpriteBatch is caught, so every line he and his shots draw with is played on a server, and recorded (--record) it is what the proofs are made of.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text;
+using Cogpunk.Content.Artifacts;
+using Cogpunk.Content.Bosses.LethalLearningMechanism;
+using Cogpunk.Content.Bosses.LethalLearningMechanism.Items;
+using Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles;
+using Cogpunk.Content.Combinator.Combination;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Terraria;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+using Terraria.Utilities;
+using Phase = Cogpunk.Content.Bosses.LethalLearningMechanism.LethalLearningMechanism.Phase;
+using Trick = Cogpunk.Content.Bosses.LethalLearningMechanism.LethalLearningMechanism.Trick;
+
+namespace CogTest
+{
+	/// <summary>Catches what is drawn. While <see cref="Client"/> he and his shots are updated as on a player's own machine (their looks, their sounds, their errands).</summary>
+	public sealed class MindCanvas : ModSystem
+	{
+		public static bool On, Client;
+		public static readonly StringBuilder Lines = new();
+		public static int Count, Bad;
+		static readonly Dictionary<Texture2D, int> names = new(ReferenceEqualityComparer.Instance);
+		public static SpriteBatch Batch;
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+
+		delegate void A4(SpriteBatch self, Texture2D t, Vector2 p, Rectangle? s, Color c);
+		delegate void A9(SpriteBatch self, Texture2D t, Vector2 p, Rectangle? s, Color c, float r, Vector2 o, Vector2 k, SpriteEffects e, float d);
+
+		public override void Load() {
+			if (!Main.dedServ) return;
+			Type b = typeof(SpriteBatch); Type[] four = { typeof(Texture2D), typeof(Vector2), typeof(Rectangle?), typeof(Color) };
+			MonoModHooks.Add(b.GetMethod("Draw", four), (Action<A4, SpriteBatch, Texture2D, Vector2, Rectangle?, Color>)((orig, self, t, p, s, c) => { if (On) Note(t, p, s, c, 0f, Vector2.Zero, Vector2.One); else orig(self, t, p, s, c); }));
+			MonoModHooks.Add(b.GetMethod("Draw", four.Concat(new[] { typeof(float), typeof(Vector2), typeof(Vector2), typeof(SpriteEffects), typeof(float) }).ToArray()),
+				(Action<A9, SpriteBatch, Texture2D, Vector2, Rectangle?, Color, float, Vector2, Vector2, SpriteEffects, float>)((orig, self, t, p, s, c, r, o, k, e, d) => { if (On) Note(t, p, s, c, r, o, k); else orig(self, t, p, s, c, r, o, k, e, d); }));
+			Batch = (SpriteBatch)RuntimeHelpers.GetUninitializedObject(typeof(SpriteBatch));
+			Texture2D Fake(int id) { Texture2D t = (Texture2D)RuntimeHelpers.GetUninitializedObject(typeof(Texture2D)); GC.SuppressFinalize(t); names[t] = id; return t; }
+			MindArt.Give(n => Fake(Array.IndexOf(MindArt.Names, n)), Fake(MindArt.Names.Length));
+			GC.SuppressFinalize(Batch);
+			if (Main.GameViewMatrix == null) { Main.GameViewMatrix = (Terraria.Graphics.SpriteViewMatrix)RuntimeHelpers.GetUninitializedObject(typeof(Terraria.Graphics.SpriteViewMatrix)); Main.GameViewMatrix.Zoom = Vector2.One; }
+		}
+
+		static void Note(Texture2D t, Vector2 p, Rectangle? s, Color c, float r, Vector2 o, Vector2 k) {
+			Count++;
+			if (!float.IsFinite(p.X) || !float.IsFinite(p.Y) || Math.Abs(p.X) > 9000f || Math.Abs(p.Y) > 9000f || !names.TryGetValue(t, out int id)) { Bad++; return; }
+			Rectangle q = s ?? default;
+			Lines.Append("D\t").Append(id).Append('\t').Append(p.X.ToString("0.##", C)).Append('\t').Append(p.Y.ToString("0.##", C)).Append('\t').Append(q.X).Append('\t').Append(q.Y).Append('\t').Append(q.Width).Append('\t').Append(q.Height)
+				.Append('\t').Append(c.R).Append('\t').Append(c.G).Append('\t').Append(c.B).Append('\t').Append(c.A).Append('\t').Append(k.X.ToString("0.###", C)).Append('\t').Append(k.Y.ToString("0.###", C)).Append('\n');
+		}
+
+		static bool ded; static int me;
+		public static void Enter() { ded = Main.dedServ; me = Main.myPlayer; Main.dedServ = false; Main.myPlayer = 0; }
+		public static void Leave() { Main.dedServ = ded; Main.myPlayer = me; }
+
+		static Action<LethalLearningMechanism> looks;
+		/// <summary>His looks a tick on, as on the machine of the player in slot 0.</summary>
+		public static void Tick(NPC npc) {
+			looks ??= (Action<LethalLearningMechanism>)typeof(LethalLearningMechanism).GetMethod("UpdateVisuals", BindingFlags.NonPublic | BindingFlags.Instance).CreateDelegate(typeof(Action<LethalLearningMechanism>));
+			if (npc is { active: true, ModNPC: LethalLearningMechanism mind }) { Enter(); try { looks(mind); } finally { Leave(); } }
+		}
+
+		/// <summary>Everything of his as the player in slot 0 would see it, the screen's corner at <paramref name="corner"/>.</summary>
+		public static void Frame(NPC npc, Vector2 corner, int width, int height) {
+			Vector2 was = Main.screenPosition; int w = Main.screenWidth, h = Main.screenHeight; SpriteBatch batch = Main.spriteBatch;
+			Enter(); On = true; MindFx.Tape = Lines;
+			try {
+				Main.screenPosition = corner; Main.screenWidth = width; Main.screenHeight = height; Main.spriteBatch = Batch;
+				for (int k = Main.maxNPCs - 1; k >= 0; k--) if (Main.npc[k].active && Main.npc[k].ModNPC is LethalLearningMechanism m) m.PreDraw(Batch, corner, new Color(150, 150, 170));
+				for (int k = Main.maxNPCs - 1; k >= 0; k--) if (Main.npc[k].active && Main.npc[k].ModNPC is MindProbe probe) probe.Draw(Batch, corner, new Color(150, 150, 170));
+				foreach (Projectile q in Main.ActiveProjectiles) if (q.ModProjectile is IMindShot) { Color c = Color.White; q.ModProjectile.PreDraw(ref c); }
+				MindSparks.Draw(Batch, corner);
+			}
+			finally { On = false; MindFx.Tape = null; Leave(); Main.screenPosition = was; Main.screenWidth = w; Main.screenHeight = h; Main.spriteBatch = batch; }
+		}
+
+		/// <summary>Whatever else is drawn with his own code (his eye close up).</summary>
+		public static void Catch(Action<SpriteBatch> draw) { Enter(); On = true; try { draw(Batch); } finally { On = false; Leave(); } }
+
+		public static void Dark(LethalLearningMechanism mind, Vector2 corner, int width, int height) {
+			Vector2 was = Main.screenPosition; int w = Main.screenWidth, h = Main.screenHeight; Enter(); On = true;
+			try { Main.screenPosition = corner; Main.screenWidth = width; Main.screenHeight = height; MindDark.DrawPlayers(Batch, 1f); if (MindSystem.TryGetCopy(out LethalLearningMechanismCopy copy) && copy.CurrentPhase == Phase.Blackout) copy.DrawEyeInTheDark(Batch, 1f); mind.DrawEyeInTheDark(Batch, 1f); } finally { On = false; Leave(); Main.screenPosition = was; Main.screenWidth = w; Main.screenHeight = h; }
+		}
+	}
+
+	public sealed class MindShotsAsClient : GlobalProjectile
+	{
+		public override bool AppliesToEntity(Projectile e, bool late) => late && e.ModProjectile is IMindShot;
+		public override bool PreAI(Projectile q) { if (MindCanvas.Client) MindCanvas.Enter(); return true; }
+		public override void PostAI(Projectile q) { if (MindCanvas.Client) MindCanvas.Leave(); }
+	}
+
+	public sealed class MindProbesAsClient : GlobalNPC
+	{
+		public override bool AppliesToEntity(NPC e, bool late) => late && e.ModNPC is MindProbe;
+		public override bool PreAI(NPC n) { if (MindCanvas.Client) MindCanvas.Enter(); return true; }
+		public override void PostAI(NPC n) { if (MindCanvas.Client) MindCanvas.Leave(); }
+	}
+
+	public static class MindTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+		static Player P => Main.player[0];
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static FieldInfo Field(object o, string f) { FieldInfo x = null; for (Type t = o as Type ?? o.GetType(); t != null && x == null; t = t.BaseType) x = t.GetField(f, Any); return x; }          // (the duplicate has them from him)
+		static T Get<T>(object o, string f) => (T)Field(o, f).GetValue(o is Type ? null : o);
+		/// <summary>A number of his: a constant, or a property (0.89.0: some depend on whether there are two of him).</summary>
+		static int Num(LethalLearningMechanism m, string f) => (int)(typeof(LethalLearningMechanism).GetField(f, Any)?.GetRawConstantValue() ?? typeof(LethalLearningMechanism).GetProperty(f, Any).GetValue(m));
+		static void Set(object o, string f, object v) => Field(o, f).SetValue(o is Type ? null : o, v);
+		static object Call(object o, string f, params object[] a) { MethodInfo x = null; for (Type t = o as Type ?? o.GetType(); t != null && x == null; t = t.BaseType) x = t.GetMethod(f, Any); return x.Invoke(o is Type ? null : o, a); }
+		static int Kind => ModContent.NPCType<LethalLearningMechanism>();
+		static LethalLearningMechanism Mind(NPC n) => (LethalLearningMechanism)n.ModNPC;
+		static Phase Now(NPC n) => (Phase)(int)n.ai[0];
+
+		public static NPC Come() { if (P.dead || P.statLife < P.statLifeMax2) { P.dead = false; P.statLife = P.statLifeMax2; } Main.dayTime = false; Main.time = 1000; MindSystem.Call(0); return Main.npc.First(n => n.active && n.type == Kind); }
+		public static void Begin(NPC n, Phase p) => Call(Mind(n), "Begin", p);
+		static void Flags(NPC n, int f) => n.ai[3] = f;
+
+		// ---- the stand-ins ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+		public static readonly Vector2[] Fly = new Vector2[8]; public static readonly bool[] Flies = new bool[8];
+		public static void Crowd(int n) { Driver.Crowd = n; }
+
+		// ---- 1: numbers, recipes, the gate, the nights ---------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Gate(Action<string> say) {
+			// recipes
+			int insight = ModContent.ItemType<SoulOfInsight>(), all = 0, with = 0; List<string> lines = new(), own = new();
+			for (int k = 0; k < Recipe.numRecipes; k++) {
+				Recipe r = Main.recipe[k]; int Has(int t) => r.requiredItem.Where(i => i.type == t).Sum(i => i.stack);
+				bool three = Has(ItemID.SoulofMight) > 0 && Has(ItemID.SoulofSight) > 0 && Has(ItemID.SoulofFright) > 0; if (three) all++; if (Has(insight) > 0) { if (three) with++; else own.Add(r.createItem.Name); }
+				if (three) lines.Add($"{r.createItem.Name} {Has(ItemID.SoulofMight)}/{Has(ItemID.SoulofSight)}/{Has(ItemID.SoulofFright)} + {Has(insight)}");
+			}
+			say($"-- recipes with the three old souls: {all}, with a Soul of Insight {with} {Ok(all == with && all >= 7)}: {string.Join("; ", lines.Distinct())}; his alone in {string.Join(", ", own.Distinct())}");
+			// his numbers
+			Main.hardMode = true; Driver.Night(); Driver.ClearAll(); NPC n = Come();
+			say($"-- numbers (Expert {Main.expertMode}): life {n.lifeMax} {Ok(n.lifeMax == LethalLearningMechanism.ExpertLife)}, defense {n.defense}, his rush {n.damage} {Ok(n.damage == LethalLearningMechanism.RushDamage)}; groups {CogpunkSets.GroupsOf(n.type)}; a boss {n.boss}; starts {(n.Center - P.Center) / 16f} tiles from the player");
+			n.active = false;
+			// Plantera's bulbs: vanilla's own planting, on jungle grass laid out for it, by who is down
+			bool a = NPC.downedMechBoss1, b = NPC.downedMechBoss2, c = NPC.downedMechBoss3, any = NPC.downedMechBossAny, pl = NPC.downedPlantBoss; int x0 = Main.spawnTileX - 60, y0 = Main.spawnTileY - 60;
+			void Bed() { for (int x = x0 - 6; x < x0 + 46; x++) for (int y = y0 - 8; y < y0 + 4; y++) { Tile t = Main.tile[x, y]; t.ClearEverything(); if (y >= y0) { t.HasTile = true; t.TileType = TileID.JungleGrass; } } }
+			int Bulbs() { int m = 0; for (int x = x0 - 6; x < x0 + 46; x++) for (int y = y0 - 8; y < y0 + 4; y++) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType == TileID.PlanteraBulb) m++; return m; }
+			int Plant() { Bed(); for (int k = 0; k < 10; k++) WorldGen.PlaceJunglePlant(x0 + k * 4, y0 - 1, TileID.PlanteraBulb, 0, 0); return Bulbs() / 4; }
+			foreach ((string when, bool three, bool him, bool plantera, bool may) in new[] { ("three down, not him", true, false, false, false), ("all four", true, true, false, true), ("three down, not him, but Plantera beaten before", true, false, true, true) }) {
+				NPC.downedMechBoss1 = NPC.downedMechBoss2 = NPC.downedMechBoss3 = three; MindSystem.DownedFlag = him; NPC.downedPlantBoss = plantera; int planted = Plant();
+				bool blocked = false, breaks = TileLoader.CanKillTile(x0, y0 - 1, TileID.PlanteraBulb, ref blocked), blows = TileLoader.CanExplode(x0, y0 - 1); Bed(); Tile bulb = Main.tile[x0, y0 - 1]; bulb.HasTile = true; bulb.TileType = TileID.PlanteraBulb; blows = TileLoader.CanExplode(x0, y0 - 1); bulb.HasTile = false;
+				string heard = null; var orig = (Action<NetworkText, Color, int>)((t, _, _) => heard = t.ToString()); MethodInfo words = typeof(MechProgression).GetMethod("NotRestlessYetServer", Any);
+				words.Invoke(null, new object[] { Delegate.CreateDelegate(words.GetParameters()[0].ParameterType, orig.Target, orig.Method), NetworkText.FromKey(Lang.misc[32].Key), Color.White, -1 });
+				Main.helpText = 1149; typeof(Main).GetMethod("HelpText", Any).Invoke(null, null); bool drops = new Terraria.GameContent.ItemDropRules.Conditions.DownedAllMechBosses().CanDrop(default); string guide = Main.npcChatText, bulbs = Language.GetTextValue("GuideHelpTextSpecific.Help_1150"); Main.npcChatText = "";
+				say($"-- {when}: {planted} of 10 bulbs planted, an old bulb breaks {breaks}, blows up {blows}, words \"{heard}\", the Guide \"{guide}\", the Death Sickle drops {drops} {Ok(drops == may && (planted > 0) == may && breaks == may && blows == may && (heard == Lang.misc[32].Value) == may && (guide == bulbs) == (may && !plantera) && guide.Contains("fourth") == !may)}");
+			}
+			// his defeat as the last of the four, and again
+			NPC.downedMechBoss1 = NPC.downedMechBoss2 = NPC.downedMechBoss3 = true; NPC.downedMechBossAny = false; MindSystem.DownedFlag = false; NPC.downedPlantBoss = false; Bed();
+			Call(typeof(MechProgression), "Defeated"); say($"-- beaten last: his flag {MindSystem.Downed}, \"any mech\" {NPC.downedMechBossAny}, the way open {MechProgression.Open} {Ok(MindSystem.Downed && NPC.downedMechBossAny && MechProgression.Open)}");
+			// the nights he comes by himself
+			Driver.Night(); for (int k = 0; k < 3; k++) yield return null;
+			bool Roll() => (bool)Call(typeof(MindSystem), "RollNight", true); int altars = WorldGen.altarCount; WorldGen.altarCount = 1; WorldGen.spawnHardBoss = 0; WorldGen.spawnEye = false; Driver.Night(); Driver.ClearAll();
+			bool down = Roll(); MindSystem.DownedFlag = false; bool free = Roll(); WorldGen.altarCount = 0; bool noAltar = Roll(); WorldGen.altarCount = 1; Main.hardMode = false; bool early = Roll(); Main.hardMode = true; WorldGen.spawnHardBoss = 2; bool other = Roll(); WorldGen.spawnHardBoss = 0; Main.bloodMoon = true; bool blood = Roll(); Main.bloodMoon = false;
+			say($"-- may he come tonight? beaten {down}, not beaten {free}, no altar broken {noAltar}, before Hardmode {early}, another mech announced {other}, a blood moon {blood} {Ok(free && !down && !noAltar && !early && !other && !blood)}");
+			P.position = new Vector2(Main.spawnTileX, Main.spawnTileY - 6) * 16f; Roll(); say($"   (announced {MindSystem.Tonight}, may be called {MindSystem.CanCall(P)}, bosses {string.Join(", ", Main.npc.Where(q => q.active && q.boss).Select(q => q.TypeName))})"); Main.time = MindSystem.ComesAt - 30; int waited = 0; while (waited < 200 && !NPC.AnyNPCs(Kind)) { waited++; yield return null; } say($"   announced, he is there {waited} ticks after a moment 30 ticks early {Ok(waited is > 5 and < 60)}"); Driver.ClearAll();
+			Main.dayTime = true; Main.time = 53990; int nights = 0, hits = 0; for (int k = 0; k < 40; k++) { Main.dayTime = true; Main.time = 100; yield return null; Main.dayTime = false; Main.time = 200; yield return null; nights++; if (MindSystem.Tonight) hits++; }
+			say($"   {nights} nightfalls: announced {hits} times (1 in {MindSystem.NightOdds})");
+			WorldGen.altarCount = altars; Driver.Night(); (NPC.downedMechBoss1, NPC.downedMechBoss2, NPC.downedMechBoss3, NPC.downedMechBossAny, NPC.downedPlantBoss) = (a, b, c, any, pl); MindSystem.DownedFlag = false; Bed(); Driver.ClearAll();
+		}
+
+		// ---- 2: the hand --------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Hand(Action<string> say) {
+			UnifiedRandom dice = new(5); int[] kinds = Enumerable.Range(1, ItemLoader.ItemCount - 1).Where(t => { Item i = new(); try { i.SetDefaults(t); } catch { return false; } return !i.IsAir; }).ToArray(); IReadOnlyList<int> artifacts = ArtifactSystem.Types;
+			Item[] bag = P.inventory, before = new Item[bag.Length], sent = new Item[bag.Length]; long lost = 0, twice = 0, moved = 0, same = 0, unsent = 0, outside = 0, gone = 0, marks = 0; int[] landed = new int[50], from = new int[50]; int rounds = 0, empty = 0;
+			Stopwatch watch = Stopwatch.StartNew();
+			for (int world = 0; world < 700; world++) {
+				for (int k = 0; k < bag.Length; k++) { bag[k] = new Item(); if (dice.NextFloat() < (world % 4) * 0.33f + 0.02f) { bag[k].SetDefaults(dice.Next(kinds)); bag[k].stack = Math.Min(bag[k].maxStack, dice.Next(1, 40)); if (dice.NextBool(4)) bag[k].favorited = true; if (dice.NextBool(6)) bag[k].Prefix(-1); } }
+				if (world % 3 == 0) for (int k = 0; k < artifacts.Count; k++) if (artifacts[k] > 0) { int at = dice.Next(50); if (bag[at].IsAir || !ArtifactSystem.IsArtifact(bag[at])) { bag[at] = new Item(); bag[at].SetDefaults(artifacts[k]); } }
+				foreach (Item art in bag.Where(i => ArtifactSystem.IsArtifact(i)).GroupBy(i => i.type).SelectMany(g => g.Skip(1)).ToArray()) art.TurnToAir();
+				Array.Clear(Get<ulong[]>(typeof(ArtifactSystem), "ownerIds")); Call(typeof(ArtifactSystem), "AuditWorldAndPlayers", -1); int arts = bag.Count(i => ArtifactSystem.IsArtifact(i));
+				for (int k = 0; k < bag.Length; k++) sent[k] = bag[k].Clone();
+				for (int round = 0; round < 30; round++) {
+					int hand = dice.Next(10); Array.Copy(bag, before, bag.Length); bool did = HandShuffle.TryShuffle(bag, hand, dice, out int f, out int t); rounds++;
+					if (!did) { empty++; if (before.Take(50).Where((i, k) => k != hand && !i.IsAir).Any()) lost++; for (int k = 0; k < bag.Length; k++) if (!ReferenceEquals(bag[k], before[k])) lost++; continue; }
+					moved++; landed[t]++; from[f]++;
+					HashSet<Item> now = new(bag, ReferenceEqualityComparer.Instance); if (now.Count != bag.Length) twice++; foreach (Item i in before) if (!now.Contains(i)) lost++;
+					if (ReferenceEquals(bag[hand], before[hand]) || bag[hand].IsAir) same++; if (!ReferenceEquals(bag[t], before[hand])) same++;
+					for (int k = 50; k < bag.Length; k++) if (!ReferenceEquals(bag[k], before[k])) outside++;
+					for (int k = 0; k < bag.Length; k++) if (!ReferenceEquals(bag[k], before[k]) && !(bag[k].IsAir && before[k].IsAir) && !bag[k].IsNetStateDifferent(sent[k])) unsent++;
+					for (int k = 0; k < bag.Length; k++) if (!ReferenceEquals(bag[k], before[k])) sent[k] = bag[k].Clone();
+				}
+				Call(typeof(ArtifactSystem), "AuditWorldAndPlayers", -1); if (bag.Count(i => ArtifactSystem.IsArtifact(i)) != arts) gone++;
+			}
+			say($"-- {rounds} shuffles of 700 bags out of {kinds.Length} kinds of item ({artifacts.Count(t => t > 0)} artifacts), {watch.ElapsedMilliseconds} ms: {moved} moved, {empty} had nothing else. Lost {lost}, twice {twice}, hand not changed {same}, coins, ammo or cursor touched {outside}, a changed slot vanilla would not send {unsent}, bags with an artifact fewer after the audit {gone} {Ok(lost + twice + same + outside + unsent + gone == 0)}");
+			say($"   where the held item lands: {landed.Min()} to {landed.Max()} times a slot, in all 50 {Ok(landed.All(q => q > 0))}; where the new one comes from: {from.Min()} to {from.Max()}");
+			// two of a kind that differ in what only a mod knows
+			for (int k = 0; k < bag.Length; k++) bag[k] = new Item(); for (int k = 0; k < 2; k++) { bag[k].SetDefaults(ItemID.TerraBlade); sent[k] = bag[k].Clone(); } HandShuffle.Exchange(bag, 0, 1, 1); say($"   two alike change places: both are sent {bag[0].IsNetStateDifferent(sent[0]) && bag[1].IsNetStateDifferent(sent[1])} {Ok(bag[0].IsNetStateDifferent(sent[0]) && bag[1].IsNetStateDifferent(sent[1]))}");
+			// on their own client, while they fight on
+			MindPlayer m = P.GetModPlayer<MindPlayer>(); byte cast = 1;
+			foreach ((string what, int item, int swing, bool channel) in new[] { ("a sword half way through a swing", ItemID.TerraBlade, 22, false), ("a channelled weapon", ItemID.LastPrism, 2, true), ("a free hand", ItemID.Megashark, 0, false) }) {
+				for (int k = 0; k < bag.Length; k++) bag[k] = new Item(); bag[0].SetDefaults(item); for (int k = 10; k < 30; k++) bag[k].SetDefaults(ItemID.LesserHealingPotion + k); P.selectedItem = 0; P.itemAnimation = P.itemTime = swing; P.itemAnimationMax = Math.Max(1, swing); P.channel = channel;
+				int wait = -1, held = 0; bool pressed = true, during = false; ParryTest.AsOwner(() => m.Inject(cast)); byte used = cast++;
+				for (int t = 0; t < 120; t++) {
+					ParryTest.AsOwner(() => { P.controlUseItem = pressed; m.SetControls(); if (!P.controlUseItem) P.channel = false; if (P.itemAnimation > 0) P.itemAnimation--; if (P.itemTime > 0) P.itemTime--; bool busy = P.itemAnimation > 0 || P.itemTime > 0 || P.channel; int type = bag[0].type; m.PostUpdate(); if (bag[0].type != type) { wait = t; during |= busy; } else if (wait >= 0 && P.controlUseItem) held++; });
+				}
+				bool stillShut = held == 0; pressed = false; ParryTest.AsOwner(() => { P.controlUseItem = false; m.SetControls(); P.controlUseItem = true; m.SetControls(); }); bool again = P.controlUseItem; P.controlUseItem = false; int count = bag.Count(i => i.type == item); int type2 = bag[0].type; ParryTest.AsOwner(() => m.Inject(used)); for (int t = 0; t < 90; t++) ParryTest.AsOwner(() => { m.SetControls(); m.PostUpdate(); });
+				say($"   {what}: something else in the hand after {wait} ticks, never in the middle of a use {Ok(!during && wait >= 0)}; the button still down uses nothing {Ok(stillShut)}, pressed anew it does {Ok(again)}; the {bag.First(i => i.type == item).Name} is still there once {Ok(count == 1)}; the same cast doesn't do it twice {Ok(bag[0].type == type2)}");
+			}
+			// a stand-in the Combinator has lent for a right click is never moved
+			CombinedAltPlayer alt = P.GetModPlayer<CombinedAltPlayer>(); for (int k = 0; k < bag.Length; k++) bag[k] = new Item(); bag[0].SetDefaults(ItemID.TerraBlade); bag[5].SetDefaults(ItemID.Megashark); P.itemAnimation = P.itemTime = 0; P.channel = false; bool open = HandShuffle.Idle(P); Set(alt, "standIn", bag[0]); bool lent = HandShuffle.Idle(P); Set(alt, "standIn", null); P.selectedItem = 58; bool cursor = HandShuffle.Idle(P); P.selectedItem = 0;
+			say($"   free {open}, with a stand-in in the hand {lent}, with the cursor's item in it {cursor} {Ok(open && !lent && !cursor)}"); for (int k = 0; k < bag.Length; k++) bag[k] = new Item(); yield return null;
+		}
+
+		// ---- 3: changing places, in the middle of anything --------------------------------------------------------------------------------------------------------------------
+
+		public static void Play(NPC n, Trick t) => Call(Mind(n), "Play", t);
+		static void Quiet(NPC n) => Set(Mind(n), "untilTrick", 100000);          // no idle trick of its own accord
+		static NPC Ready(int stage, float life = -1f) { NPC n = Come(); n.ai[0] = (int)Phase.Hover; n.ai[1] = 0; Flags(n, stage); n.life = Math.Max(1, (int)(n.lifeMax * (life > 0f ? life : stage == 0 ? 0.9f : stage == 1 ? 0.45f : 0.2f))); n.dontTakeDamage = false; Call(Mind(n), "ForgetChoices"); Quiet(n); return n; }
+
+		static IEnumerator Swap(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field();
+			foreach (int crowd in new[] { 1, 2, 3, 4 }) {
+				Driver.ClearAll(); Crowd(crowd); yield return null; for (int k = 0; k < crowd; k++) { Flies[k] = true; Fly[k] = Recorder.At(90 + k * 22) - new Vector2(0f, 120f + k * 60f); } for (int k = 0; k < 40; k++) yield return null;
+				int trades = 0, wrong = 0, odd = 0, stuck = 0, slowed = 0, spears = 0; HashSet<string> seen = new(), during = new();
+				foreach (Phase phase in new[] { Phase.Hover, Phase.Sentence, Phase.Grab, Phase.Net, Phase.Beam, Phase.Invert, Phase.Blackout }) for (int round = 0; round < 2; round++) {
+					Driver.ClearAll(); NPC n = Ready(1); n.Center = Recorder.At(125) - new Vector2(0f, 420f); yield return null; if (phase != Phase.Hover) Begin(n, phase); Set(Mind(n), "rest", 100000); for (int k = 0; k < 70 + round * 40; k++) { n.life = n.lifeMax / 2; if (phase == Phase.Hover) n.ai[1] = 1; yield return null; } if (Now(n) != phase) continue;
+					if (crowd == 1 && phase is Phase.Grab or Phase.Beam or Phase.Blackout && crowd == 1) { if ((bool)Call(Mind(n), "MaySwap")) odd++; continue; }          // alone it would be with him, and he is busy
+					Play(n, Trick.Swap); byte[] pair = (byte[])Get<byte[]>(Mind(n), "pair").Clone(); int guard = 0; bool done = false; int shots = 0;
+					while (Mind(n).TrickNow == Trick.Swap && guard++ < 300) {
+						bool now = Mind(n).TrickTimer == Mind(n).SwapTell - 1; Vector2[] was = Enumerable.Range(0, crowd).Select(k => Main.player[k].Center).ToArray(), speed = new Vector2[crowd]; Vector2 him = n.Center, his = n.velocity;
+						if (now) { for (int k = 0; k < crowd; k++) { Flies[k] = false; Main.player[k].velocity = speed[k] = new Vector2(3f + k, -2f - k); } shots = Main.projectile.Count(q => q.active && q.ModProjectile is WireGrab); }
+						yield return null; if (!now) continue; done = true; during.Add(phase.ToString()); spears += Math.Max(0, Main.projectile.Count(q => q.active && q.ModProjectile is WireGrab) - shots);
+						for (int k = 0; k < crowd; k++) { if (Vector2.Distance(was[k], Main.player[k].Center) > 60f) { if (Collision.SolidCollision(Main.player[k].position, Main.player[k].width, Main.player[k].height)) stuck++; if (Vector2.Distance(Main.player[k].velocity, speed[k]) > 1.2f) slowed++; } Fly[k] = Main.player[k].Center; Flies[k] = true; }
+						for (int k = 0; k + 1 < 4; k += 2) { if (pair[k] >= crowd) continue; int p = pair[k], q = pair[k + 1]; seen.Add(p < q ? p + "-" + q : q + "-" + p); trades++; Vector2 there = q == LethalLearningMechanism.Himself ? him : was[q]; if (Vector2.Distance(Main.player[p].Center, there) > 60f) wrong++; Vector2 other = q == LethalLearningMechanism.Himself ? n.Center : Main.player[q].Center; if (Vector2.Distance(other, was[p]) > 60f) wrong++; }
+						int pairs = 0, strays = 0; for (int k = 0; k + 1 < 4; k += 2) if (pair[k] < crowd) pairs++; for (int k = 0; k < crowd; k++) if (Array.IndexOf(pair, (byte)k) < 0 && Vector2.Distance(was[k], Main.player[k].Center) > 60f) strays++;
+						if (strays > 0 || pairs != Math.Max(1, crowd / 2)) odd++;
+					}
+					if (!done) odd++; n.active = false;
+				}
+				say($"-- {crowd} fighting: {trades} trades ({string.Join(", ", seen.OrderBy(s => s))}; 254: himself), during {string.Join(", ", during)}; somebody not where the other was {wrong}, in a wall {stuck}, the wrong number moved {odd}, somebody slowed down {slowed}, spears waiting {spears} {Ok(wrong + stuck + odd + slowed + spears == 0 && trades >= 8)}");
+			}
+			// no room: walled in on every side for five tiles
+			Driver.ClearAll(); Crowd(2); yield return null; Flies[0] = Flies[1] = false; Vector2 cell = Recorder.At(150) - new Vector2(0f, 400f); int cx = (int)(cell.X / 16), cy = (int)(cell.Y / 16);
+			for (int x = cx - 12; x <= cx + 12; x++) for (int y = cy - 12; y <= cy + 12; y++) { Tile t = Main.tile[x, y]; t.HasTile = !(x >= cx - 1 && x <= cx + 0 && y >= cy - 1 && y <= cy + 1); t.TileType = TileID.Stone; }
+			Player small = Main.player[1], big = P; small.position = new Vector2(cx - 1, cy - 1) * 16f + new Vector2(6f, 4f); big.width = 20; int tall = big.height; big.height = 96; bool fits = LethalLearningMechanism.Fit(big, small.Bottom, out _), smallFits = LethalLearningMechanism.Fit(small, small.Bottom, out _); big.height = tall;
+			say($"-- a cell two tiles wide: who stands in it fits {smallFits}, somebody on a tall mount {fits}, so then neither moves {Ok(smallFits && !fits)}"); Recorder.Field(); Crowd(0); Flies[0] = Flies[1] = false; Driver.ClearAll();
+			// a blink: where to, how far, on whom
+			Flies[0] = true; Fly[0] = Recorder.At(130) - new Vector2(0f, 300f); P.Center = Fly[0]; NPC b = Ready(1); b.Center = P.Center + new Vector2(270f, -170f); Set(Mind(b), "rest", 100000); int behind = 0, blinks = 60, onTop = 0, shut = 0; float near = 9999f, farthest = 0f, least = 9999f;
+			for (int k = 0; k < blinks; k++) { Vector2 was = b.Center; Play(b, Trick.Blink); int guard = 0; while (Mind(b).TrickNow == Trick.Blink && guard++ < 60) { b.ai[1] = 1; b.life = b.lifeMax / 2; yield return null; if (b.dontTakeDamage) shut++; if (Mind(b).TrickTimer == LethalLearningMechanism.BlinkOut) { float far = Vector2.Distance(b.Center, P.Center); near = Math.Min(near, far); farthest = Math.Max(farthest, far); least = Math.Min(least, Vector2.Distance(b.Center, was)); if (Math.Sign(b.Center.X - P.Center.X) != Math.Sign(was.X - P.Center.X)) behind++; if (b.Hitbox.Intersects(P.Hitbox)) onTop++; } } for (int q = 0; q < 6; q++) { b.ai[1] = 1; yield return null; } }
+			say($"-- {blinks} blinks: to the other side of his player {behind}, {near:0} to {farthest:0} px from them (never on them: {onTop}), at least {least:0} px from where he was; untouchable {shut / (float)blinks:0.0} ticks each {Ok(behind > blinks / 2 && onTop == 0 && least > 200f && shut <= blinks * 6)}"); b.active = false; Driver.ClearAll(); Flies[0] = false;
+		}
+
+		// ---- 4: his attacks, and whom they hit -----------------------------------------------------------------------------------------------------------------------------------
+
+		/// <summary>How somebody without a thought in their head fares: what each way of not looking costs, in hits a cast (40 ticks between two hits, as vanilla's; being caught counts as one).</summary>
+		static IEnumerator Attacks(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Crowd(0); Flies[0] = true;
+			string[] ways = { "stands", "runs", "circles", "looks" }; string onlyPhase = Environment.GetEnvironmentVariable("COGTEST_PHASE") ?? ""; (Phase phase, int kind, string name)[] list = { (Phase.Sentence, 0, "Sentence"), (Phase.Grab, 0, "Grab"), (Phase.Net, 0, "Net"), (Phase.Beam, 0, "Beam after"), (Phase.Beam, 1, "Beam round"), (Phase.Beam, 2, "Beam shots"), (Phase.Invert, 0, "Invert"), (Phase.Blackout, 0, "Blackout") };
+			foreach (int stage in new[] { 0, 1, 3 }) {
+				say($"-- {(stage == 0 ? "first half" : stage == 1 ? "second half" : "last quarter")}: hits a cast (ticks; most shots at once): {string.Join(" / ", ways)}");
+				foreach ((Phase phase, int kind, string name) in list) {
+					if (onlyPhase != "" && !onlyPhase.Split(',').Contains(phase.ToString())) continue; List<string> cells = new(); int length = 0, most = 0;
+					foreach (string way in ways) {
+						int hits = 0, casts = phase == Phase.Sentence ? 8 : 6;
+						for (int cast = 0; cast < casts; cast++) {
+							Driver.ClearAll(); Driver.Night(); P.position = Recorder.At(130) - new Vector2(10f, 360f); P.velocity = Vector2.Zero; Fly[0] = P.Center; NPC n = Ready(stage); n.Center = P.Center + new Vector2(cast % 2 == 0 ? 272f : -272f, -176f); yield return null; Start(n, phase, kind); int t = 0, safe = 0; Vector2 home = P.Center;
+							while (Now(n) == phase && t++ < 1200) {
+								Vector2 goal = way switch { "stands" => P.Center, "runs" => P.Center + new Vector2(t / 90 % 2 == cast % 2 ? 300f : -300f, 0f), "circles" => home + new Vector2(MathF.Cos(t * 0.03f + cast), MathF.Sin(t * 0.03f + cast)) * 190f, _ => Look(n, home) }; Fly[0] = goal; if (way == "stands") Fly[0] = P.Center;
+								yield return null; if (safe > 0) { safe--; continue; } most = Math.Max(most, Main.projectile.Count(q => q.active && q.ModProjectile is IMindShot));
+								bool hit = ShotHits();
+								int slot = 0; if (n.ModNPC.CanHitPlayer(P, ref slot)) { MultipliableFloat by = MultipliableFloat.One; Rectangle box = n.Hitbox; n.ModNPC.ModifyCollisionData(P.Hitbox, ref slot, ref by, ref box); hit |= box.Intersects(P.Hitbox); }
+								if (hit) { hits++; safe = 40; }
+							}
+							length = t; n.active = false;
+						}
+						cells.Add((hits / (float)casts).ToString("0.0", CultureInfo.InvariantCulture));
+					}
+					say($"   {name,-10} {length,4} ticks, {most} shots: {string.Join(" / ", cells)}");
+				}
+			}
+			Driver.ClearAll(); Flies[0] = false;
+		}
+
+		/// <summary>An attack from its first tick, a certain way of the beam if there is one.</summary>
+		public static void Start(NPC n, Phase phase, int kind) {
+			Begin(n, phase); if (phase == Phase.Beam) { byte[] last = Get<byte[]>(Mind(n), "lastKind"); int guard = 0; do { last[(int)phase] = 9; Call(Mind(n), "PrepareBeam", true); } while (Mind(n).Kind != kind && guard++ < 200); if (kind == 2) Call(Mind(n), "StopTrick"); Quiet(n); } else if (phase == Phase.Grab) { Call(Mind(n), "PrepareGrab"); } else if (phase is Phase.Invert or Phase.Blackout) Call(Mind(n), "Prepare", phase, true);
+		}
+
+		static bool ShotHits() { foreach (Projectile q in Main.ActiveProjectiles) if (q.ModProjectile is IMindShot && (q.ModProjectile is WireGrab g ? g.Grips(P.Hitbox, g.StrikeClock) : q.ModProjectile.Colliding(q.Hitbox, P.Hitbox) == true)) return true; return false; }
+
+		static readonly Vector2[] steps = Enumerable.Range(0, 17).Select(k => k == 0 ? Vector2.Zero : new Vector2(MathF.Cos(k * MathHelper.TwoPi / 16), MathF.Sin(k * MathHelper.TwoPi / 16))).ToArray();
+		/// <summary>A player who looks: of seventeen ways to go, the one whose next half second is hit latest, then the one that stays nearest to home.</summary>
+		public static Vector2 Look(NPC n, Vector2 home) {
+			Vector2 best = P.Center; float score = -1e9f;
+			foreach (Vector2 d in steps) {
+				int clear = 0; for (int t = 1; t <= 34; t += Now(n) == Phase.Blackout ? 1 : 2) { Vector2 at = P.Center + d * 7f * t; Rectangle box = Utils.CenteredRectangle(at, new Vector2(26f, 48f)); bool hit = Now(n) == Phase.Invert && Collision.SolidCollision(at - new Vector2(10f, 21f), 20, 42); foreach (Projectile q in Main.ActiveProjectiles) if (q.ModProjectile is IMindShot && HitsAhead(q, box, t, at)) { hit = true; break; } if (!hit && RushAhead(n, box, t)) hit = true; if (hit) break; clear = t; }
+				float s = clear * 40f - Vector2.Distance(P.Center + d * 100f, home) * 0.05f; if (Now(n) == Phase.Invert) s = clear * 40f - Math.Abs(P.Center.Y + d.Y * 100f - Opening()) * 0.6f; if (s > score) { score = s; best = P.Center + d * 60f; }
+			}
+			return best;
+		}
+		/// <summary>How high the next gate's opening is: a player sees it coming.</summary>
+		static float Opening() { Projectile next = Main.projectile.Where(q => q.active && q.ModProjectile is WireGate && (P.Center.X - q.Center.X) * q.velocity.X > -30f).OrderBy(q => Math.Abs(q.Center.X - P.Center.X)).FirstOrDefault(); return next != null ? ((WireGate)next.ModProjectile).Middle : P.Center.Y; }
+		static bool HitsAhead(Projectile q, Rectangle box, int t, Vector2 me) {
+			int left = q.timeLeft; float a0 = q.ai[0], l0 = q.localAI[0]; Vector2 p = q.position; try { q.timeLeft = Math.Max(1, left - t); if (q.ModProjectile is SynapseNet or AttentionBeam) q.localAI[0] = l0 + t; if (q.ModProjectile is WireGate) q.position += q.velocity * t; if (q.ModProjectile is AttentionBeam) { if (q.ai[2] < 1f) { Vector2 to = me - q.Center; float turn = MathHelper.WrapAngle(MathF.Atan2(to.Y, to.X) - a0); q.ai[0] = a0 + Math.Clamp(turn, -q.ai[2] * t, q.ai[2] * t); } else if (q.ai[2] < 3f) q.ai[0] = a0 + (q.ai[2] - 2f) * t; } if (q.ModProjectile is WireGrab g) return g.Grips(box, g.StrikeClock); return q.ModProjectile.Colliding(q.Hitbox, box) == true; } finally { q.timeLeft = left; q.ai[0] = a0; q.localAI[0] = l0; q.position = p; }
+		}
+		static bool RushAhead(NPC n, Rectangle box, int t) {
+			LethalLearningMechanism m = Mind(n); Vector2 dash = Get<Vector2>(m, "dash");
+			if (Now(n) == Phase.Beam && m.Kind == 2) { int u2 = Num(m, "SnipeClock") % Num(m, "SnipeTicks"); if (u2 < LethalLearningMechanism.SnipeLock || dash == Vector2.Zero || u2 + t < Num(m, "SnipeFire") || u2 + t > Num(m, "SnipeTicks") - 4) return false; return Cogpunk.Core.Combat.SwingPose.CapsuleHitsRect(n.Center, n.Center + dash * 2000f, 13f, box); }
+			if (Now(n) != Phase.Blackout) return false; int u = Num(m, "RamClock") % Num(m, "RamTicks"); if (dash == Vector2.Zero || u < Num(m, "RamLock")) return false; int run = Math.Clamp(u + t - Num(m, "RamAim"), 0, LethalLearningMechanism.RamRush) - Math.Clamp(u - Num(m, "RamAim"), 0, LethalLearningMechanism.RamRush); return u + t >= Num(m, "RamAim") && u + t < Num(m, "RamAim") + LethalLearningMechanism.RamRush && Utils.CenteredRectangle(n.Center + dash * LethalLearningMechanism.RamSpeed * run, new Vector2(226f, 200f)).Intersects(box);
+		}
+
+		// ---- 5: the tentacles -----------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static void Cure(Player p) { for (int k = 0; k < Player.MaxBuffs; k++) { p.buffType[k] = 0; p.buffTime[k] = 0; } }
+		/// <summary>A blow from somewhere else, as on that player's own client: what it takes.</summary>
+		static int Blow(int who, int damage) { Player p = Main.player[who]; int lost = 0; ParryTest.On(NetmodeID.Server, who, () => { p.immune = false; p.hurtCooldowns[0] = p.hurtCooldowns[1] = 0; int was = p.statLife; p.Hurt(Terraria.DataStructures.PlayerDeathReason.ByOther(3), damage, 0); lost = was - p.statLife; p.statLife = was; }); return lost; }
+
+		/// <summary>The sharpest turn anywhere along a tentacle as it is drawn: degrees within 28 px of cable. (A straight cable 0, a loop of a tile and a half's radius 67, one that folds back 180.)</summary>
+		static float Sharpest(object wires, int i) {
+			const int Nodes = 14, Fine = 6; Vector2[] node = (Vector2[])Field(wires, "node").GetValue(wires); List<Vector2> way = new(); int first = i * Nodes;
+			for (int k = 0; k < Nodes - 1; k++) for (int q = 0; q < Fine; q++) way.Add(Vector2.CatmullRom(node[first + Math.Max(0, k - 1)], node[first + k], node[first + k + 1], node[first + Math.Min(Nodes - 1, k + 2)], q / (float)Fine)); way.Add(node[first + Nodes - 1]);
+			List<Vector2> even = new() { way[0] }; float over = 0f; for (int k = 1; k < way.Count; k++) { float far = Vector2.Distance(way[k], way[k - 1]); while (over + far >= 2f && far > 0.01f) { Vector2 at = Vector2.Lerp(way[k - 1], way[k], (2f - over) / far); even.Add(at); way[k - 1] = at; far = Vector2.Distance(way[k], at); over = 0f; } over += far; }
+			float most = 0f; for (int k = 7; k + 7 < even.Count; k++) { Vector2 a = even[k] - even[k - 7], b = even[k + 7] - even[k]; most = Math.Max(most, Math.Abs(MathHelper.WrapAngle(MathF.Atan2(b.Y, b.X) - MathF.Atan2(a.Y, a.X)))); } return MathHelper.ToDegrees(most);
+		}
+
+		/// <summary>All eight tentacles at somebody in every direction, near and far: raised, drawn back, out and back, raised again: do they ever fold?</summary>
+		static void Bends(Action<string> say) {
+			Dictionary<string, List<float>> all = new(); Dictionary<string, string> where = new(); Vector2 eye = new(5000f, 5000f);
+			for (int deg = 0; deg < 360; deg += 15) foreach (float far in new[] { 190f, 280f, 400f, 600f }) {
+				Vector2 to = new Vector2(MathF.Cos(MathHelper.ToRadians(deg)), MathF.Sin(MathHelper.ToRadians(deg))) * far; MindWires w = new(); Vector2[] from = new Vector2[8]; for (int i = 0; i < 8; i++) { from[i] = MindWires.Drawn(i, to); Vector2 d = to - from[i]; w.Headings[i] = MathF.Atan2(d.Y, d.X); }
+				void Run(string name, int ticks, MindWires.Way way, Func<int, int, Vector2> goal) { for (int t = 1; t <= ticks; t++) { for (int i = 0; i < 8; i++) { w.Ways[i] = way; w.Goals[i] = eye + goal(i, t); } w.Tick(eye); for (int i = 0; i < 8; i++) { float bend = Sharpest(w, i); if (!all.TryGetValue(name, out var l)) all[name] = l = new(); if (l.Count == 0 || bend > l.Max()) where[name] = $"tentacle {i}, {deg} degrees, {far:0} px, tick {t}"; l.Add(bend); } } }
+				Vector2 Out(int i, int t) { float u = Math.Min(1f, t / 14f), gone = t <= 18 ? 1f - (1f - u) * (1f - u) : 1f - (t - 18) / 14f; return from[i] + new Vector2(MathF.Cos(w.Headings[i]), MathF.Sin(w.Headings[i])) * WireGrab.Reach * gone; }
+				Run("raised", 30, MindWires.Way.Cock, (_, _) => to); Run("drawn back", 34, MindWires.Way.Coil, (i, _) => from[i]); Run("striking", 32, MindWires.Way.Strike, Out); Run("raised again", 24, MindWires.Way.Cock, (_, _) => to);
+			}
+			float Part(List<float> l, float p) { l.Sort(); return l[(int)((l.Count - 1) * p)]; }
+			say($"-- eight tentacles, 24 directions, 190 to 600 px: the sharpest turn along each (degrees in 28 px of cable), as a rule / 1 in 20 / at worst: {string.Join("; ", all.Select(q => $"{q.Key} {Part(q.Value, 0.5f):0} / {Part(q.Value, 0.95f):0} / {q.Value.Max():0}"))} {Ok(all["striking"].Max() < 60f && Part(all["drawn back"], 0.95f) < 70f)}"); foreach (var q in where) say($"   ({q.Key}: worst at {q.Value})");
+		}
+
+		/// <summary>How many tentacles go for whom (user, 0.89.2: "make it so the grab spear tentacle is one for each player instead of 2 so it does not seem like overkill. if singleplayer them all tentacles target
+		/// the same"): alone all eight, with others one each and four at the most; the duplicate the same; and alone, how many of the eight there is room for, for somebody who stands, runs or circles, in the air and on the ground.</summary>
+		static IEnumerator ClawsEach(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); static List<WireGrab> Out() => Main.projectile.Where(q => q.active && q.ModProjectile is WireGrab).Select(q => (WireGrab)q.ModProjectile).ToList();
+			bool At(WireGrab g, int k) { Vector2 to = Main.player[k].Center - g.Projectile.Center; return Vector2.Dot(to, g.Heading) > -40f && Math.Abs(to.X * g.Heading.Y - to.Y * g.Heading.X) < 22f; }
+			// each at somebody of its own? (Two players may stand on one line, so it is a question of who can be whose.)
+			bool Apart(List<WireGrab> claws, int k, int crowd, int taken, int but) { if (k == claws.Count) return true; for (int q = 0; q < crowd; q++) if (q != but && (taken & (1 << q)) == 0 && At(claws[k], q) && Apart(claws, k + 1, crowd, taken | 1 << q, but)) return true; return false; }
+			foreach (int crowd in new[] { 2, 3, 4, 6 }) foreach (bool two in new[] { false, true }) {
+				Driver.ClearAll(); Crowd(crowd); yield return null; for (int k = 0; k < crowd; k++) { Flies[k] = true; Fly[k] = Main.player[k].Center = Recorder.At(130) + new Vector2((k - (crowd - 1) * 0.5f) * 170f, -260f - k % 2 * 70f); }
+				NPC n = Ready(1); Set(Mind(n), "probesOut", 100); n.Center = Recorder.At(130) + new Vector2(0f, -520f); NPC it = n; if (two) { Call(typeof(MindSystem), "CallCopy", Mind(n)); it = Main.npc.First(q => q.active && q.ModNPC is LethalLearningMechanismCopy); Call(it.ModNPC, "EndAttack"); Set(it.ModNPC, "rest", 100000); it.Center = n.Center; Set(Mind(n), "rest", 100000); } for (int k = 0; k < 6; k++) yield return null;
+				int casts = 0, most = 0, twice = 0; List<int> each = new();
+				for (int cast = 0; cast < 8; cast++) {
+					n.target = 0; Begin(it, Phase.Grab); if (it == n) Call(Mind(n), "PrepareGrab"); int t = 0; bool had = false;
+					while (Now(it) == Phase.Grab && t++ < 420) {
+						Main.time = 1000; n.life = n.lifeMax / 2; if (two) it.life = it.lifeMax / 2; Quiet(n); Quiet(it); if (two) { n.ai[0] = (int)Phase.Hover; n.ai[1] = 1; n.target = 0; it.target = 1; it.ai[2] += 0f; } it.Center = Recorder.At(130) + new Vector2(0f, -520f); yield return null; List<WireGrab> now = Out();
+						if (now.Count > 0 && !had) { casts++; most = Math.Max(most, now.Count); if (!Apart(now, 0, crowd, 0, two ? 0 : -1)) twice++; each.Add(now.Count); } had = now.Count > 0; foreach (WireGrab g in now) if (g.StrikeClock > 0) g.Projectile.active = false;          // nobody is to be caught here
+					}
+				}
+				int due = Math.Min(4, two ? crowd - 1 : crowd); say($"-- {crowd} fighting, {(two ? "the duplicate" : "he")}: {casts} throws, {string.Join(" ", each.Distinct().OrderBy(q => q))} tentacles each ({due} players he may have), not one for each{(two ? " (or at the one he is after)" : "")} {twice} times {Ok(casts >= 8 && twice == 0 && most == due)}");
+				n.active = false; if (two) it.active = false;
+			}
+			// alone: all of them, and is there room for all of them?
+			foreach (bool ground in new[] { false, true }) foreach (string way in new[] { "stands", "runs", "circles" }) {
+				Driver.ClearAll(); Crowd(1); yield return null; Flies[0] = true; Vector2 home = ground ? Recorder.At(130) - new Vector2(0f, 22f) : Recorder.At(130) - new Vector2(0f, 360f); P.Center = Fly[0] = home; NPC n = Ready(1); Set(Mind(n), "probesOut", 100); List<int> many = new(); HashSet<int> aims = new(); int waited = 0, casts = 0;
+				for (int cast = 0; cast < 10; cast++) {
+					n.Center = P.Center + new Vector2(cast % 2 == 0 ? 272f : -272f, -176f); n.target = 0; Begin(n, Phase.Grab); int t = 0; bool had = false; casts++;
+					while (Now(n) == Phase.Grab && t++ < 420) {
+						Main.time = 1000; n.life = n.lifeMax / 2; Quiet(n); Fly[0] = way switch { "stands" => home, "runs" => P.Center + new Vector2((t + cast * 40) / 90 % 2 == 0 ? 300f : -300f, 0f), _ => home + new Vector2(MathF.Cos(t * 0.03f + cast) * 190f, ground ? 0f : MathF.Sin(t * 0.03f + cast) * 190f) }; yield return null; List<WireGrab> now = Out();
+						if (now.Count > 0 && !had) { many.Add(now.Count); foreach (WireGrab g in now) aims.Add((int)g.Projectile.ai[1] % 8); } had = now.Count > 0; foreach (WireGrab g in now) if (g.StrikeClock > 0) g.Projectile.active = false; waited = Math.Max(waited, (int)Get<short>(Mind(n), "wait"));
+					}
+				}
+				say($"-- alone, {way} {(ground ? "on the ground" : "in the air")}: {many.Count} throws in {casts} attacks, tentacles in each: {string.Join(" ", many)} (as a rule {many.OrderBy(q => q).ElementAt(many.Count / 2)}), held back for at most {waited} ticks {Ok(many.Count >= 15 && many.Max() == 8 && many.OrderBy(q => q).ElementAt(many.Count / 2) >= 6)}"); n.active = false;
+			}
+			Crowd(0); for (int k = 0; k < 8; k++) Flies[k] = false; Driver.ClearAll();
+		}
+
+		static IEnumerator BendsOnly(Action<string> say) { yield return null; Bends(say); }
+
+		static IEnumerator Grab(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Driver.Mortal = true;
+			foreach (int crowd in new[] { 1, 2, 4, 6 }) {
+				Driver.ClearAll(); Crowd(crowd); yield return null; for (int k = 0; k < crowd; k++) { Flies[k] = true; Main.player[k].Center = Fly[k] = Recorder.At(130) + new Vector2((k - (crowd - 1) * 0.5f) * 150f, -300f - k % 2 * 90f); Main.player[k].statDefense += 0; Cure(Main.player[k]); Main.player[k].statLife = 500; }
+				if (crowd == 6) { Fly[5] = Main.player[5].Center = Recorder.At(130) + new Vector2(1500f, -300f); }        // one of them far out of reach
+				NPC n = Ready(crowd == 1 ? 0 : 1); n.Center = Recorder.At(130) + new Vector2(60f, -470f); n.target = 0; yield return null; Begin(n, Phase.Grab); Call(Mind(n), "PrepareGrab"); LethalLearningMechanism m = Mind(n); MindCanvas.Client = true; Dictionary<string, (float most, double all, int n)> bends = new(); int t = 0, most = 0, volleys = 0, jolts = 0, outside = 0, shut = 0, open = 0, held = 0, acts = 0, wrongSeat = 0, stunned = 0; HashSet<int> caught = new(); int[] lost = new int[8]; float[] near = Enumerable.Repeat(9999f, 8).ToArray(); int hits0 = 0;
+				while (Now(n) == Phase.Grab && t++ < 900) {
+					yield return null; MindCanvas.Tick(n); if (Field(m, "wires").GetValue(m) is MindWires wires) for (int k = 0; k < 8; k++) { string way = wires.Ways[k].ToString(); if (way is not ("Cock" or "Coil" or "Strike" or "Hold") || m.Lacks(k)) continue; float bend = Sharpest(wires, k); var b = bends.GetValueOrDefault(way); bends[way] = (Math.Max(b.most, bend), b.all + bend, b.n + 1); }
+					int volley = (int)n.ai[2] + 1; if (n.ai[0] == (int)Phase.Grab && m.Kind == 0) volleys = Math.Max(volleys, volley);
+					// the others' own clients: the claw meets them there
+					for (int k = 1; k < crowd; k++) foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is WireGrab g && g.Grips(Main.player[k].Hitbox, g.StrikeClock)) Call(m, "TryHold", k, (int)q.ai[1] % 8);
+					int now = 0; for (int k = 0; k < crowd; k++) {
+						MindVictim v = Main.player[k].GetModPlayer<MindVictim>(); if (!m.TryGetHold(k, out Vector2 at, out _, out int ticks)) { continue; } now++; caught.Add(k); held++; if (k == 0) { }
+						ParryTest.On(NetmodeID.Server, k, () => { Player p = Main.player[k]; p.controlUseItem = p.controlJump = p.controlRight = p.controlQuickHeal = true; v.SetControls(); if (p.controlUseItem || p.controlJump || p.controlRight || p.controlQuickHeal) acts++; int was = p.statLife; Call(v, "Carry"); if (p.statLife < was) { jolts++; lost[k] += was - p.statLife; if (was - p.statLife > 60) say($"   (player {k} at tick {ticks}: {was - p.statLife} at once)"); } });
+						if (Vector2.Distance(Main.player[k].Center, at) > 6f) wrongSeat++; near[k] = Math.Min(near[k], Vector2.Distance(at, n.Center)); if (ticks >= 0 && ticks < LethalLearningMechanism.JoltAt && t % 7 == 0) { outside += Blow(k, 300); hits0++; Main.player[k].lifeRegen = -400; ParryTest.On(NetmodeID.Server, k, () => Main.player[k].GetModPlayer<Cogpunk.Core.Templates.GrabGuard>().UpdateLifeRegen()); if (Main.player[k].lifeRegen < 0) outside++; }
+						if (Main.player[k].HasBuff<Cogpunk.Content.Electric.Electrocuted>()) stunned++;
+					}
+					most = Math.Max(most, now); if (now > 0) { if (n.dontTakeDamage) shut++; else open++; }
+				}
+				MindCanvas.Client = false; int def = P.statDefense; string took = string.Join("/", lost.Take(crowd)); bool farFree = crowd < 6 || !caught.Contains(5);
+				say($"-- {crowd} near him ({t} ticks): caught {caught.Count} (at most {most} at once{(crowd == 6 ? $", the far one not {farFree}" : "")}), in volley {volleys}; {jolts} jolts, life lost {took} (defense {def}; {LethalLearningMechanism.CurrentDamage} written); brought within {near.Take(crowd).Min():0} px of him; could do something in {acts} ticks, not where he had them {wrongSeat}, hurt from outside {outside} ({hits0} blows), electrocuted {stunned} ticks; he could be hit in {open} of {open + shut} ticks {Ok(caught.Count >= Math.Min(4, crowd) - (crowd == 6 ? 1 : 0) && acts <= caught.Count && open <= 1 && wrongSeat + outside == 0 && jolts == caught.Count * 3 && farFree)}"); n.active = false;
+				say($"   the sharpest turn along a tentacle (degrees in 28 px of it), at worst and as a rule: {string.Join(", ", bends.Select(q => $"{q.Key} {q.Value.most:0} / {q.Value.all / q.Value.n:0}"))} {Ok(bends.TryGetValue("Strike", out var out_) && out_.most < 95f && bends.All(q => q.Value.all / q.Value.n < 60))}");      // somebody right beside him: 25 to 51 as a rule, 79 at worst, over nine fights (0.90.0)
+				Player p0 = P; int free = 0; for (int k = 0; k < 6; k++) { yield return null; if (!Cogpunk.Core.Templates.GrabAttack.Holds(p0)) free++; } p0.statLife = p0.statLifeMax2; int after = Blow(0, 100); p0.statLife = p0.statLifeMax2; say($"   let go: nothing holds them {free} of 6 ticks later, a blow of 100 takes {after} again {Ok(free >= 3 && after > 0)}");
+			}
+			Driver.Mortal = false; Crowd(0); for (int k = 0; k < 8; k++) Flies[k] = false; Driver.ClearAll();
+		}
+
+		// ---- 6: what comes next ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Choices(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Driver.ClearAll(); Crowd(2); yield return null; Flies[0] = Flies[1] = true; Fly[0] = Recorder.At(125) - new Vector2(0f, 300f); Fly[1] = Recorder.At(140) - new Vector2(0f, 300f); for (int k = 0; k < 30; k++) yield return null;
+			foreach (int stage in new[] { 0, 1, 3 }) {
+				NPC n = Ready(stage); n.Center = P.Center + new Vector2(250f, -170f); LethalLearningMechanism m = Mind(n); const int N = 60000; Dictionary<Phase, int> seen = new(); Dictionary<string, int> after = new(), two = new(); Phase a = Phase.Hover, b = Phase.Hover; int twice = 0, abab = 0, longest = 0, run = 0, gap = 0, longestGap = 0, closest = 99; List<Phase> all = new(); int[] kinds = new int[3]; int sameKind = 0, lastKind = -1;
+				for (int k = 0; k < N; k++) { Call(m, "StartNext"); Phase now = Now(n); all.Add(now); seen[now] = seen.GetValueOrDefault(now) + 1; if (now == b) twice++; string key = b + ">" + now; after[key] = after.GetValueOrDefault(key) + 1; if (now is Phase.Invert or Phase.Blackout) { longestGap = Math.Max(longestGap, gap); if (k > 10) closest = Math.Min(closest, gap); gap = 0; } else gap++; if (now == Phase.Beam) { kinds[m.Kind]++; if (m.Kind == lastKind) sameKind++; lastKind = m.Kind; } a = b; b = now; }
+				for (int k = 3; k < N; k++) if (all[k] == all[k - 2] && all[k - 1] == all[k - 3]) { run++; longest = Math.Max(longest, run); abab++; } else run = 0;
+				// how much the last two tell about the next: 1 bit is a coin
+				Dictionary<(Phase, Phase), Dictionary<Phase, int>> known = new(); for (int k = 2; k < N; k++) { var h = (all[k - 2], all[k - 1]); if (!known.ContainsKey(h)) known[h] = new(); known[h][all[k]] = known[h].GetValueOrDefault(all[k]) + 1; } double bits = 0; foreach (var h in known.Values) { double s = h.Values.Sum(); foreach (int c in h.Values) bits -= c / (double)N * Math.Log2(c / s); }
+				double special = (seen.GetValueOrDefault(Phase.Invert) + seen.GetValueOrDefault(Phase.Blackout)) / (double)N;
+				say($"-- {(stage == 0 ? "first half" : stage == 1 ? "second half" : "last quarter")}, {N} choices: {string.Join(", ", seen.OrderByDescending(q => q.Value).Select(q => $"{q.Key} {100.0 * q.Value / N:0}%"))}; the same twice running {twice}; two in turns {100.0 * abab / N:0.0}% (at most {longest} on end); trick attacks {100 * special:0}%, {closest} to {longestGap} others between; the three beams {string.Join("/", kinds)}, the same twice {sameKind}; knowing the last two leaves {bits:0.00} bits of doubt {Ok(twice == 0 && special is > 0.10 and < 0.30 && bits > 1.2 && closest >= 2 && sameKind == 0 && seen.Count == 6)}");
+				n.active = false; yield return null;
+			}
+			// his idle tricks over ten minutes, and what he was doing when they came
+			Driver.ClearAll(); NPC w = Ready(1, 0.45f); w.Center = P.Center + new Vector2(250f, -170f); Set(Mind(w), "untilTrick", 100); Dictionary<string, int> tricks = new(), when = new(); Trick last = Trick.None; int ticks = 18000; List<int> gaps = new(); int since = 0; for (int t = 0; t < ticks; t++) { w.life = (int)(w.lifeMax * 0.45f); Main.time = 1000; P.Center = Fly[0]; yield return null; Trick now = Mind(w).TrickNow; since++; if (now != Trick.None && last == Trick.None) { tricks[now.ToString()] = tricks.GetValueOrDefault(now.ToString()) + 1; string p = Now(w).ToString(); when[p] = when.GetValueOrDefault(p) + 1; gaps.Add(since); since = 0; } last = now; }
+			say($"-- five minutes of idle tricks with two players: {string.Join(", ", tricks.OrderByDescending(q => q.Value).Select(q => q.Key + " " + q.Value))}; every {gaps.Min() / 60f:0.0} to {gaps.Max() / 60f:0.0} s; during {string.Join(", ", when.OrderByDescending(q => q.Value).Select(q => q.Key + " " + q.Value))} {Ok(tricks.Count >= 3 && when.Count >= 5)}"); Driver.ClearAll(); Crowd(0); Flies[0] = Flies[1] = false;
+		}
+
+		// ---- 7: two of him ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static float Shoot(NPC b, int damage) { float all = 0f; for (int k = 0; k < 40; k++) all += OneShot(b, damage); return all / 40f; }
+		static int OneShot(NPC b, int damage) { int before = b.life; b.immune[0] = 0; int lost = 0; ParryTest.AsOwner(() => { int k = Projectile.NewProjectile(null, b.Center, Vector2.UnitX * 0.1f, ProjectileID.Bullet, damage, 0f, 0); Projectile q = Main.projectile[k]; q.friendly = true; q.hostile = false; q.CritChance = 0; q.Center = b.Center; try { q.Damage(); } catch (NullReferenceException) { } lost = before - b.life; q.active = false; }); b.life = before; return lost; }
+
+		static IEnumerator Copy(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); int kindC = ModContent.NPCType<LethalLearningMechanismCopy>();
+			foreach (int crowd in new[] { 1, 2, 3 }) {
+				Driver.ClearAll(); Crowd(crowd); yield return null; for (int k = 0; k < crowd; k++) { Flies[k] = true; Fly[k] = Recorder.At(115 + k * (crowd == 2 ? 40 : 16)) - new Vector2(0f, 300f + k * 20f); Main.player[k].Center = Fly[k]; }
+				NPC n = Ready(0, 0.51f); n.Center = P.Center + new Vector2(260f, -170f); n.target = 0; Set(Mind(n), "rest", 100000); for (int k = 0; k < 30; k++) yield return null; bool before = NPC.AnyNPCs(kindC); n.life = (int)(n.lifeMax * 0.499f); Set(Mind(n), "rest", 0); int t = 0; while (Now(n) != Phase.Split && t++ < 900) { n.life = (int)(n.lifeMax * 0.499f); yield return null; } yield return null; NPC c = Main.npc.FirstOrDefault(q => q.active && q.type == kindC);
+				if (c == null) { say($"-- {crowd}: no duplicate WRONG"); failed++; continue; } LethalLearningMechanismCopy copy = (LethalLearningMechanismCopy)c.ModNPC; int its = c.life, his = n.life, moves = 0, met = 0; Vector2 a0 = n.Center, b0 = c.Center; bool wasSplit = true;
+				while (Now(n) == Phase.Split) { yield return null; if (Now(n) != Phase.Split) break; if (Vector2.Distance(n.Center, a0) > 60f || Vector2.Distance(c.Center, b0) > 60f) moves++; if (Mind(n).NPC.ai[1] > 30 && Vector2.Distance(n.Center, c.Center) < 120f) met++; a0 = n.Center; b0 = c.Center; wasSplit &= n.dontTakeDamage && c.dontTakeDamage; }
+				for (int k = 0; k < 3; k++) { n.ai[1] = 0; yield return null; } float alone = Shoot(n, 1000), it = Shoot(c, 1000); float scale = 1f; Vector2 pos = c.Center; bool bar = n.ModNPC.DrawHealthBar(0, ref scale, ref pos) == false && c.ModNPC.DrawHealthBar(0, ref scale, ref pos) == false; Rectangle hover = n.Hitbox, hover2 = c.Hitbox; n.ModNPC.ModifyHoverBoundingBox(ref hover); c.ModNPC.ModifyHoverBoundingBox(ref hover2); int headA = 1, headB = 1; Main.dedServ = true; int wiresGone = Enumerable.Range(0, 8).Count(copy.Lacks);
+				say($"-- {crowd} fighting: a duplicate at half his life, not before {!before}: life {its} (his {his}), {8 - wiresGone} tentacles, the same name {c.TypeName == n.TypeName}, a boss {c.boss}; {moves} leaps while they were shuffled, met {met}, untouchable then {wasSplit}; a shot of 1000 takes {alone:0} from him, {it:0} from it ({100f * it / alone:0}%); no life bar on either {bar}, nothing under the cursor {hover.IsEmpty && hover2.IsEmpty} {Ok(!before && Math.Abs(its - his) <= 1 && wiresGone == 2 && c.TypeName == n.TypeName && !c.boss && moves >= 5 && met == 0 && wasSplit && Math.Abs(it / alone - 0.75f) < 0.04f && bar && hover.IsEmpty && hover2.IsEmpty)}");
+				// whom each is after, and what it does, for a minute and a half
+				Set(Mind(n), "untilTrick", 60); int same = 0, both = 0, ticks = 3600, idle = 0, sameAttack = 0, special = 0, specialBusy = 0, touches = 0; Dictionary<Phase, int> seen = new(); Phase was = Phase.Hover; int trades = 0, apart = 0, bothFill = 0, atWork = 0; Trick lastTrick = Trick.None; float left = 0f, between = 0f; int stacked = 0; PropertyInfo fills = typeof(LethalLearningMechanism).GetProperty("Fills", Any); for (t = 0; t < ticks && c.active && n.active; t++) {
+					Main.time = 1000; n.life = (int)(n.lifeMax * 0.45f); c.life = Math.Max(c.life, 5000); for (int k = 0; k < crowd; k++) Fly[k] = Recorder.At(115 + k * (crowd == 2 ? 40 : 16)) - new Vector2(MathF.Sin(t * 0.02f + k) * 160f, 300f + MathF.Cos(t * 0.03f + k) * 90f); Vector2 hn = n.Center, hc = c.Center; Trick now = Mind(n).TrickNow; bool trade = now == Trick.Trade && Mind(n).TrickTimer == LethalLearningMechanism.TradeOut - 1; yield return null; if (trade) { trades++; if (Vector2.Distance(n.Center, hc) > 40f || Vector2.Distance(c.Center, hn) > 40f) apart++; }
+					if (n.target == c.target) same++; both++; float room = Vector2.Distance(n.Center, c.Center); between += room; if (room < 320f) stacked++; Phase p = (Phase)(int)c.ai[0]; if (p != was) { was = p; seen[p] = seen.GetValueOrDefault(p) + 1; if (p == Now(n) && p is not (Phase.Hover or Phase.Blackout) && !(p == Phase.Beam && Mind(n).Kind != copy.Kind)) sameAttack++; } if ((bool)fills.GetValue(Mind(n)) && (bool)fills.GetValue(copy)) bothFill++; if (p != Phase.Hover && Now(n) != Phase.Hover) atWork++; if (p == Phase.Hover) idle++; if (Now(n) is Phase.Invert) { special++; if (p != Phase.Hover) specialBusy++; } int slot = 0; if (p != Phase.Blackout && c.ModNPC.CanHitPlayer(P, ref slot) || Now(n) != Phase.Blackout && n.ModNPC.CanHitPlayer(P, ref slot)) touches++; left += copy.Alone && Math.Sign(c.Center.X - P.Center.X) == Math.Sign(n.Center.X - P.Center.X) && Mind(n).TrickNow == Trick.None && Now(n) == Phase.Hover ? 1 : 0;
+				}
+				say($"   a minute: the same player as he {same} of {both} ticks; its attacks {(seen.Count(q => q.Key != Phase.Hover) == 0 ? "none" : string.Join(", ", seen.Where(q => q.Key != Phase.Hover).Select(q => q.Key + " " + q.Value)))}, begun while he did the same {sameAttack}; both filling the screen at once {bothFill} ticks, both at work {atWork}; busy while everybody hangs upside down {specialBusy} of {special} ticks; {trades} trades of places ({apart} missed); {between / Math.Max(1, both):0} px between them on average, close together {100f * stacked / Math.Max(1, both):0}% of the time; touching hurts outside of the dark {touches}; alone {copy.Alone} {Ok((crowd == 1 ? seen.All(q => q.Key == Phase.Hover) : same <= 8 && seen.Count >= 4 && !seen.ContainsKey(Phase.Invert)) && bothFill == 0 && sameAttack == 0 && specialBusy <= 4 && trades > 1 && apart == 0 && touches == 0 && copy.Alone == (crowd == 1))}");
+				// its end, and his
+				if (crowd == 2) { c.life = 1; c.dontTakeDamage = false; int guard = 0; while (Mind(n).Grabbing || copy.Grabbing || Now(n) is Phase.Invert or Phase.Blackout) { if (guard++ > 900) break; yield return null; } c.StrikeInstantKill(); t = 0; while (c.active && c.type == kindC && t++ < 400) yield return null; int items = Main.item.Count(i => i.active && i.type == ModContent.ItemType<LethalLearningMechanismBag>()); int worth = (int)typeof(Cogpunk.Content.Research.ResearchWorld).GetMethods(Any).First(q => q.ReturnType == typeof(int) && q.GetParameters().Length == 1 && q.GetParameters()[0].ParameterType == typeof(NPC)).Invoke(null, new object[] { c }); say($"   its life gone: it is gone after {t} ticks, he fights on {n.active && !Mind(n).IsDying}, bags {items}, beaten {MindSystem.Downed}, worth a knowledge point {worth != 0} {Ok(t < 90 && n.active && items == 0 && !MindSystem.Downed && worth == 0)}"); for (int k = 0; k < 400; k++) { n.life = (int)(n.lifeMax * 0.45f); yield return null; } say($"   no second one later {Ok(!NPC.AnyNPCs(kindC))}"); }
+				else { int guard = 0; while (n.dontTakeDamage && guard++ < 900) yield return null; n.life = 1; n.StrikeInstantKill(); t = 0; while (c.active && c.type == kindC && t++ < 400) yield return null; say($"   he dies first: it is gone after {t} ticks {Ok(t < 90 && !NPC.AnyNPCs(kindC))}"); }
+			}
+			Crowd(0); for (int k = 0; k < 8; k++) Flies[k] = false; Driver.ClearAll();
+		}
+
+		// ---- 8: whole fights ----------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Fight(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field();
+			foreach (int crowd in new[] { 1, 3 }) {
+				Driver.ClearAll(); Crowd(crowd); yield return null; for (int k = 0; k < crowd; k++) Flies[k] = true; MindSystem.DownedFlag = false; NPC n = Come(); int life = n.lifeMax, t = 0, most = 0; Dictionary<Phase, int> seen = new(), longest = new(); List<string> order = new(); Phase last = Phase.Hover; int tear = -1, dying = -1, lastPart = -1; float farthest = 0f; MindCanvas.Client = true; Stopwatch own = new(); long drawn = 0; int mostDrawn = 0, frames = 0, caught = 0; MindCanvas.Bad = 0;
+				float hurt = life / (150f * 60f);                                         // somebody who needs two and a half minutes
+				while (n.active && ReferenceEquals(Main.npc[n.whoAmI], n) && t++ < 24000) {
+					Main.time = 1000; for (int k = 0; k < crowd; k++) Fly[k] = Recorder.At(130 + k * 14) - new Vector2(MathF.Sin(t * 0.017f + k) * -260f, 330f + MathF.Cos(t * 0.023f + k) * 110f);
+					Phase p = Now(n); if (p != last) { last = p; order.Add(p.ToString()); seen[p] = seen.GetValueOrDefault(p) + 1; if (p == Phase.Tear) tear = t; if (p == Phase.Dying) dying = t; } if (Mind(n).Last && lastPart < 0) lastPart = t; if (Mind(n).Grabbing) caught++;
+					if (!n.dontTakeDamage && t % 10 == 0) { n.lastInteraction = 0; n.playerInteraction[0] = true; n.SimpleStrikeNPC((int)(hurt * 10f * (1f + 0.35f * (crowd - 1))) + n.defense / 2, 1, noPlayerInteraction: true); }
+					NPC c = Main.npc.FirstOrDefault(q => q.active && q.ModNPC is LethalLearningMechanismCopy); if (c != null && !c.dontTakeDamage && t % 10 == 5) c.SimpleStrikeNPC((int)(hurt * 5f) + c.defense / 2, 1, noPlayerInteraction: true);
+					yield return null; if (!n.active) break; MindCanvas.Tick(n); if (c != null) MindCanvas.Tick(c); longest[p] = Math.Max(longest.GetValueOrDefault(p), (int)n.ai[1]); most = Math.Max(most, Main.projectile.Count(q => q.active && q.ModProjectile is IMindShot)); farthest = Math.Max(farthest, Vector2.Distance(n.Center, P.Center));
+					if (t % 3 == 0) { MindCanvas.Lines.Clear(); MindCanvas.Count = 0; own.Start(); MindCanvas.Frame(n, P.Center - new Vector2(960f, 540f), 1920, 1080); if (Mind(n).Darkness > 0f) MindCanvas.Dark(Mind(n), P.Center - new Vector2(960f, 540f), 1920, 1080); own.Stop(); drawn += MindCanvas.Count; mostDrawn = Math.Max(mostDrawn, MindCanvas.Count); frames++; }
+				}
+				MindCanvas.Client = false; int souls = Main.item.Where(i => i.active && i.type == ModContent.ItemType<SoulOfInsight>()).Sum(i => i.stack), bags = Main.item.Count(i => i.active && i.type == ModContent.ItemType<LethalLearningMechanismBag>()), bars = Main.item.Where(i => i.active && i.type == ItemID.HallowedBar).Sum(i => i.stack);
+				say($"-- {crowd} fighting, {life} life: over after {t / 60f:0} s; skin off at {tear / 60f:0} s, the last quarter from {lastPart / 60f:0} s, his end {(t - dying)} ticks; most shots at once {most}, farthest from the first player {farthest / 16f:0} tiles; he had somebody for {caught} ticks; beaten {MindSystem.Downed}, bags {bags}, loose souls {souls}, bars {bars} {Ok(MindSystem.Downed && tear > 0 && dying > 0)}");
+				say($"   times (longest, ticks): {string.Join(", ", seen.OrderByDescending(k => k.Value).Select(k => k.Key + " " + k.Value + " (" + longest.GetValueOrDefault(k.Key) + ")"))}"); say($"   {string.Join(" ", order.Where(o => o != "Hover"))}");
+				say($"   drawn as on a 1920 x 1080 screen: {drawn / Math.Max(1, frames)} sprites a frame, at most {mostDrawn}, {own.Elapsed.TotalMilliseconds / Math.Max(1, frames):0.00} ms a frame to put together (with the catching); numbers that were none {MindCanvas.Bad} {Ok(MindCanvas.Bad == 0)}");
+			}
+			// what is in the bag, and Classic's own
+			Crowd(0); Flies[0] = Flies[1] = Flies[2] = false; Driver.ClearAll(); yield return null; int s0 = 9999, s1 = 0, b0 = 9999, b1 = 0; for (int k = 0; k < 60; k++) { foreach (Item i in Main.item) i.active = false; ParryTest.AsOwner(() => { }); Terraria.GameContent.ItemDropRules.DropAttemptInfo info = new() { player = P, item = ModContent.ItemType<LethalLearningMechanismBag>(), IsExpertMode = Main.expertMode, IsMasterMode = false, IsInSimulation = false, rng = Main.rand }; Main.ItemDropSolver.TryDropping(info); int s = Main.item.Where(i => i.active && i.type == ModContent.ItemType<SoulOfInsight>()).Sum(i => i.stack), q = Main.item.Where(i => i.active && i.type == ItemID.HallowedBar).Sum(i => i.stack); s0 = Math.Min(s0, s); s1 = Math.Max(s1, s); b0 = Math.Min(b0, q); b1 = Math.Max(b1, q); }
+			say($"-- sixty bags: {s0} to {s1} souls, {b0} to {b1} Hallowed Bars {Ok(s0 >= 25 && s1 <= 40 && b0 >= 20 && b1 <= 35)}"); Driver.ClearAll();
+			// dawn, and everybody dead
+			foreach (string why in new[] { "dawn", "everybody dead" }) { Driver.Night(); NPC n = Come(); for (int k = 0; k < 220; k++) yield return null; if (why == "dawn") { Main.dayTime = true; Main.time = 100; } else Driver.Dead = true; int t = 0; while (n.active && t++ < 3000) yield return null; Driver.Dead = false; Driver.Night(); say($"-- {why}: gone after {t} ticks {Ok(t < 3000 && !MindSystem.TryGet(out _))}"); Driver.ClearAll(); yield return null; }
+		}
+
+		// ---- 9: the screen, the dark, the gates --------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Through(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Driver.ClearAll(); NPC n = Ready(1); yield return null;
+			Crowd(0); for (int k = 1; k < 8; k++) Flies[k] = false; Flies[0] = true; P.Center = Fly[0] = Recorder.At(130) - new Vector2(0f, 300f); P.velocity = Vector2.Zero; Driver.Mortal = true; Cure(P); P.statLife = 500; int most = 0, least = 99; float pushed = 0f; List<int> blows = new(); On_CombatText.hook_NewText_Rectangle_Color_int_bool_bool mute = (_, _, _, _, _, _) => 100; On_CombatText.NewText_Rectangle_Color_int_bool_bool += mute; try { ParryTest.On(NetmodeID.SinglePlayer, 0, () => { for (int gate = 0; gate < 60; gate++) { Cure(P);          // a gate leaves a charge behind, and the next one would hurt more
+				int k = Projectile.NewProjectile(null, P.Center - new Vector2(60f, 0f), new Vector2(10.5f, 0f), ModContent.ProjectileType<WireGate>(), Cogpunk.Core.Templates.ExpertStats.HostileProjectile(n, LethalLearningMechanism.GateDamage), 0f, 255), hits = 0; Projectile q = Main.projectile[k]; q.ai[0] = 400f;          // vanilla hands ai0 on only to the owner's own shots
+				for (int t = 0; t < 20; t++) { P.immune = false; P.statLife = 500; P.hurtCooldowns[0] = P.hurtCooldowns[1] = 0; Vector2 v = P.velocity; q.position += q.velocity; q.Damage(); if (P.statLife < 500) { hits++; blows.Add(500 - P.statLife); } pushed = Math.Max(pushed, Vector2.Distance(v, P.velocity)); } most = Math.Max(most, hits); least = Math.Min(least, hits); q.active = false; } }); } finally { On_CombatText.NewText_Rectangle_Color_int_bool_bool -= mute; } Driver.Mortal = false; int lands = LethalLearningMechanism.GateDamage * 2, crits = blows.Count(b => b > lands * 1.4f); List<int> plain = blows.Where(b => b <= lands * 1.4f).DefaultIfEmpty().ToList();
+			say($"-- 60 gates ({Cogpunk.Core.Templates.ExpertStats.HostileProjectile(n, LethalLearningMechanism.GateDamage)} as a shot) go through somebody: each hits {least} to {most} times, for {plain.Min()} to {plain.Max()}, {plain.Average():0} on average (defense {P.statDefense}, {LethalLearningMechanism.GateDamage} written, which lands as {lands} in Expert), {crits} of them the mod's critical hits by enemies; pushed {pushed:0.0} px a tick {Ok(least == 1 && most == 1 && pushed == 0f && Math.Abs(plain.Average() - lands) < 8 && lands >= LethalLearningMechanism.BeamDamage * 2 && LethalLearningMechanism.CurrentDamage >= LethalLearningMechanism.BeamDamage * 3 && crits < 15)}");
+			n.active = false; Flies[0] = false; Driver.ClearAll();
+		}
+
+		static IEnumerator Screen(Action<string> say) {
+			Type s = typeof(MindScreen); int h = Main.screenHeight, y = Main.mouseY, ly = Main.lastMouseY; bool menu = Main.gameMenu; Main.gameMenu = false; Main.screenHeight = 1080;
+			Delegate As(MethodInfo to, Action what) => Delegate.CreateDelegate(to.GetParameters()[0].ParameterType, what.Target, what.Method); MethodInfo mirror = s.GetMethod("MirrorCursor", Any);
+			int Mouse(bool flipped, bool pretending) { Main.mouseY = 300; Main.lastMouseY = 310; Set(s, "flipped", flipped); Set(s, "pretending", pretending); mirror.Invoke(null, new object[] { As(mirror, () => { }) }); Set(s, "flipped", false); Set(s, "pretending", false); return Main.mouseY; }
+			int plain = Mouse(false, false), over = Mouse(true, false), during = Mouse(true, true); say($"-- the cursor at 300 of 1080: the right way up {plain}, upside down {over}, while the interface is drawn {during} {Ok(plain == 300 && over == 780 && during == 300)}");
+			// the gravity the interface sees, and the one that is played with
+			string line = ""; bool right = true; foreach (float g in new[] { 1f, -1f }) { float seen = 0f, after = 0f, twice = 0f; ParryTest.AsOwner(() => { P.gravDir = g; Call(s, "Pretend"); Call(s, "Pretend"); seen = P.gravDir; Call(s, "Stop"); after = P.gravDir; Call(s, "Stop"); twice = P.gravDir; }); line += $" {g}: {seen} for the interface, {after} afterwards;"; right &= seen == -g && after == g && twice == g; } P.gravDir = 1f; say($"   gravity{line} {Ok(right)}");
+			// what he asks of a screen, tick by tick; and that it comes back when he is gone
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Driver.ClearAll(); Flies[0] = true; Fly[0] = Recorder.At(130) - new Vector2(0f, 300f); P.Center = Fly[0]; NPC n = Ready(1); n.Center = P.Center + new Vector2(250f, -170f); yield return null;
+			foreach ((Phase phase, string what) in new[] { (Phase.Invert, "upside down"), (Phase.Blackout, "black") }) { Begin(n, phase); int ticks = 0, first = -1, t = 0; float most = 0f; while (Now(n) == phase && t++ < 1200) { yield return null; bool on = phase == Phase.Invert ? Mind(n).Upside : Mind(n).Darkness > 0f; most = Math.Max(most, Mind(n).Darkness); if (on) { ticks++; if (first < 0) first = t; } } n.ai[1] = 0; say($"   {what} for {ticks / 60f:0.0} s, {first / 60f:0.0} s after he begins {Ok(phase == Phase.Invert ? ticks is > 420 and < 660 : most >= 1f && ticks is > 300 and < 420 && ticks / 60.0 < MindScreen.LongestBlack)}"); }
+			void Tick() => ParryTest.AsOwner(() => { bool d = Main.dedServ; Main.dedServ = false; try { ModContent.GetInstance<MindScreen>().PostUpdateEverything(); } finally { Main.dedServ = d; } });
+			ParryTest.AsOwner(() => { bool d = Main.dedServ; Main.dedServ = false; MindScreen.Ask(true, 1f, 1f, new Vector4(0f, 0f, 200f, 1f)); Main.dedServ = d; }); Tick(); float dark = MindScreen.Black; int until = 0; for (int k = 0; k < 200; k++) { yield return null; Tick(); if (MindScreen.Black > 0f || Get<float>(s, "glitch") > 0f) until = k + 1; }
+			say($"   when nobody asks any more: black {dark} is gone after {until} ticks {Ok(dark == 1f && until < 20)}"); Main.screenHeight = h; Main.mouseY = y; Main.lastMouseY = ly; Main.gameMenu = menu; n.active = false; Driver.ClearAll();
+			// the five gates: everybody in one place, the openings, what a gate does to whoever it meets
+			foreach ((string where, float up) in new[] { ("in the air", 300f), ("on the ground", 21f) }) {
+				Crowd(4); yield return null; for (int k = 0; k < 4; k++) { Flies[k] = up > 100f; Fly[k] = Recorder.At(100 + k * 20) - new Vector2(0f, up); Main.player[k].Center = Fly[k]; Main.player[k].velocity = Vector2.Zero; } n = Ready(1); n.target = 0; n.Center = P.Center + new Vector2(250f, -200f); yield return null; int casts = 12, gates = 0, blind = 0, same = 0, wide = 0, apartMost = 0; HashSet<int> heights = new(); float lowest = -9999f, highest = 9999f; List<int> each = new();
+				for (int cast = 0; cast < casts; cast++) {
+					for (int k = 0; k < 4; k++) { Fly[k] = Recorder.At(100 + k * 20) - new Vector2(0f, up); Main.player[k].Center = Fly[k]; } foreach (Projectile q in Main.projectile) q.active = false; Begin(n, Phase.Invert); int t = 0, mine = 0; float lastGap = 0f; HashSet<int> known = new(); Vector2 home = Vector2.Zero;
+					while (Now(n) == Phase.Invert && t++ < 1200) { yield return null; if ((int)n.ai[1] == LethalLearningMechanism.InvertAt) { home = P.Center; float far = Enumerable.Range(0, 4).Max(k => Vector2.Distance(Main.player[k].Center, P.Center)); apartMost = Math.Max(apartMost, (int)far); for (int k = 0; k < 4; k++) Fly[k] = Main.player[k].Center; } foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is WireGate g && q.timeLeft >= WireGate.Life - 2 && known.Add(t / 8)) { mine++; gates++; float gap = g.Middle - home.Y; heights.Add((int)(gap / 32f)); lowest = Math.Max(lowest, gap); highest = Math.Min(highest, gap); if (Math.Abs(gap - lastGap) < 40f) same++; if (Math.Abs(gap - lastGap) > LethalLearningMechanism.GateReach + 40f) wide++; lastGap = gap; if (Collision.SolidCollision(new Vector2(home.X - 20f, g.Middle - 70f), 40, 140)) blind++; } } each.Add(mine); n.ai[1] = 0; n.life = n.lifeMax / 2;
+				}
+				say($"-- {casts} times upside down, {where}: {each.Min()} to {each.Max()} gates each; everybody within {apartMost} px of each other; openings {highest:0} to {lowest:0} px from them, {heights.Count} different heights, nearly where the last was {same}, too far from it {wide}, in the ground {blind} {Ok(each.All(q => q == 5) && apartMost < 90 && heights.Count > 8 && same == 0 && wide == 0 && blind == 0)}"); n.active = false; Driver.ClearAll(); yield return null;
+			}
+			// the dark: five comings, somebody else each time, all of his brain, half the damage
+			Crowd(3); yield return null; for (int k = 0; k < 3; k++) { Flies[k] = true; Fly[k] = Recorder.At(115 + k * 18) - new Vector2(0f, 300f); Main.player[k].Center = Fly[k]; } n = Ready(1); n.target = 0; n.Center = P.Center + new Vector2(250f, -200f); yield return null; float open = Shoot(n, 1000); Begin(n, Phase.Blackout); List<int> whom = new(); int rushes = 0, tt = 0; float inDark = 0f; bool rushing = false; float wideHit = 0f; while (Now(n) == Phase.Blackout && tt++ < 900) { yield return null; if (Mind(n).Rushing && !rushing) { rushes++; whom.Add(n.target); int slot = 0; MultipliableFloat by = MultipliableFloat.One; for (float x = 0f; x < 200f; x += 2f) { Rectangle box = n.Hitbox, at = Utils.CenteredRectangle(n.Center + new Vector2(x, 0f), new Vector2(2f, 2f)); n.ModNPC.ModifyCollisionData(at, ref slot, ref by, ref box); if (box.Intersects(at)) wideHit = x; } } rushing = Mind(n).Rushing; if (tt == 120) inDark = Shoot(n, 1000); }
+			say($"-- the dark: he comes {rushes} times, at {string.Join(", ", whom)}; his body reaches {wideHit:0} px from his eye (his outline: {MindRigData.Right}); a shot of 1000 takes {inDark:0} in it, {open:0} outside ({100f * inDark / open:0}%) {Ok(rushes == 5 && whom.Zip(whom.Skip(1)).All(q => q.First != q.Second) && whom.Distinct().Count() == 3 && Math.Abs(wideHit - MindRigData.Right) < 8 && Math.Abs(inDark / open - 0.5f) < 0.04f)}"); n.active = false; Crowd(0); for (int k = 0; k < 8; k++) Flies[k] = false; Driver.ClearAll();
+		}
+
+		// ---- 9: his probes (0.89.0) -----------------------------------------------------------------------------------------------------------------------------------------------
+
+		static List<NPC> Out => Main.npc.Where(q => q.active && q.ModNPC is MindProbe).ToList();
+		/// <summary>What one of its shots takes, as it lands on somebody's own client (twenty of them, on average; no armor).</summary>
+		static double Laser(NPC n) { List<int> blows = new(); On_CombatText.hook_NewText_Rectangle_Color_int_bool_bool mute = (_, _, _, _, _, _) => 100; On_CombatText.NewText_Rectangle_Color_int_bool_bool += mute; Driver.Mortal = true; try { ParryTest.On(NetmodeID.SinglePlayer, 0, () => { for (int k = 0; k < 20; k++) { Cure(P); P.immune = false; P.statLife = 500; P.hurtCooldowns[0] = P.hurtCooldowns[1] = 0; Projectile q = Main.projectile[Projectile.NewProjectile(null, P.Center, new Vector2(0.1f, 0f), ModContent.ProjectileType<MindProbeShot>(), Cogpunk.Core.Templates.ExpertStats.HostileProjectile(n, MindProbe.ShotDamage), 0f, 255)]; q.Damage(); if (P.statLife < 500) blows.Add(500 - P.statLife); q.active = false; } }); } finally { On_CombatText.NewText_Rectangle_Color_int_bool_bool -= mute; Driver.Mortal = false; P.statLife = 500; } List<int> plain = blows.Where(b => b < 124).ToList(); return blows.Count < 20 || plain.Count == 0 ? 0 : plain.Average(); }
+
+		static IEnumerator Probes(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); int shot = ModContent.ProjectileType<MindProbeShot>(); int kindC = ModContent.NPCType<LethalLearningMechanismCopy>();
+			// at the start, and with every tenth of his life
+			foreach (int crowd in new[] { 1, 3 }) {
+				Driver.ClearAll(); Crowd(crowd); yield return null; for (int k = 0; k < crowd; k++) { Flies[k] = true; Fly[k] = Recorder.At(118 + k * 14) - new Vector2(0f, 300f + k * 20f); Main.player[k].Center = Fly[k]; }
+				NPC n = Come(); int before = 0, first = -1, t = 0; while (Now(n) == Phase.Intro && t++ < 400) { yield return null; int c = Out.Count; if (c > 0 && first < 0) first = (int)n.ai[1]; if (Now(n) == Phase.Intro && n.ai[1] < LethalLearningMechanism.IntroRoar) before = Math.Max(before, c); } int start = Out.Count; bool harmless = Out.All(q => q.damage == 0 && q.lifeMax == MindProbe.ExpertLife && q.defense == MindProbe.Armor); List<string> steps = new(), trouble = new(); bool right = start == 2 && before == 0; int hurry = 0; string groups = CogpunkSets.GroupsOf(Out[0].type).ToString();
+				Set(Mind(n), "sinceSpecial", -10000); for (int step = 0; step <= 100; step += 5) {
+					float life = 1f - step / 100f; if (life <= 0f) life = 0.01f; int due = LethalLearningMechanism.ProbesDue(life); int guard = 0; while (guard++ < 1500) { n.life = Math.Max(1, (int)Math.Round(n.lifeMax * life)); foreach (NPC q in Out) q.life = q.lifeMax; NPC c = Main.npc.FirstOrDefault(q => q.active && q.type == kindC); if (c != null) c.life = c.lifeMax; Quiet(n); Main.time = 1000; foreach (Projectile q in Main.projectile) if (q.active && q.type == ProjectileID.FallingStar) q.active = false; List<NPC> was = Out; string[] how = was.Select(q => $"slot {q.whoAmI} {((MindProbe)q.ModNPC).Now} {q.ai[1]:0} at {(q.Center - P.Center).X:0},{(q.Center - P.Center).Y:0} after {q.target}").ToArray(); yield return null; for (int k = 0; k < was.Count; k++) if (!was[k].active || was[k].ModNPC is not MindProbe) trouble.Add($"{how[k]}: gone, life {was[k].life}, he {Now(n)}"); if (Out.Count >= due && guard > 40) break; } int now = Out.Count; hurry = Math.Max(hurry, guard); if (now != due) say($"   (at {step}%: {now} of {due}, called {Get<int>(Mind(n), "probesOut")}; {string.Join("; ", trouble)})"); if (step % 10 == 0) steps.Add(step + "%: " + now); right &= now == due && now == 2 + 2 * Math.Min(9, step / 10);
+				}
+				int[] each = Enumerable.Range(0, crowd).Select(k => Out.Count(q => q.target == k)).ToArray(); say($"-- {crowd} fighting: {start} probes as he roars (from tick {first} of his coming), none before; life lost and how many have come in all: {string.Join(", ", steps)} {Ok(right)}; each has {Out[0].lifeMax} life, {Out[0].defense} defense and hurts nobody by touching {Ok(harmless)} ({groups}); shared out {string.Join("/", each)} {Ok(each.Max() - each.Min() <= 1)}");
+				// how often they shoot, twenty of them, ten, two
+				foreach (int many in new[] { 20, 10, 2 * crowd }) {
+					while (Out.Count > many) { Out[0].active = false; } n.life = (int)(n.lifeMax * 0.05f); n.ai[0] = (int)Phase.Hover; int shots = 0, two = 0, most = 0; Dictionary<int, bool> seen = new(); int close = 0; List<int> when = new(); foreach (Projectile q in Main.projectile) q.active = false; const int minute = 1800;
+					for (t = 0; t < minute; t++) { n.life = (int)(n.lifeMax * 0.05f); n.ai[1] = 0; Set(Mind(n), "rest", 100000); NPC c = Main.npc.FirstOrDefault(q => q.active && q.type == kindC); if (c != null) { c.ai[0] = (int)Phase.Hover; c.ai[1] = 0; c.life = c.lifeMax; } foreach (NPC q in Out) q.life = q.lifeMax; Quiet(n); Main.time = 1000; HashSet<int> old = new(Main.projectile.Where(q => q.active && q.type == shot).Select(q => q.whoAmI)); for (int k = 0; k < crowd; k++) Fly[k] = Recorder.At(118 + k * 14) - new Vector2(MathF.Sin(t * 0.02f + k) * 200f, 300f + k * 20f); yield return null; int fresh = Main.projectile.Count(q => q.active && q.type == shot && !old.Contains(q.whoAmI)); shots += fresh; if (fresh > 0) when.Add(t); if (fresh > crowd) two++; most = Math.Max(most, Out.Count(q => ((MindProbe)q.ModNPC).Now == MindProbe.Doing.Aims)); foreach (NPC q in Out) if (q.Hitbox.Intersects(P.Hitbox)) close++; }
+					say($"   {Out.Count} of them: {shots * 2 / (float)crowd:0} shots a minute at each player, {most} taking aim at once at most, on top of somebody {close} ticks {Ok(shots > 0 && shots * 2 / (float)crowd < 90 && two == 0 && close < 40)}");
+				}
+				if (crowd == 1) { double lands = Laser(n); say($"   one shot takes {lands:0} from somebody with {P.statDefense} defense; the Destroyer's Probe's lands at 88 {Ok(Math.Abs(lands - 88) < 6)}"); }
+				// upside down and in the dark they hold still; none comes then
+				foreach (Phase dark in new[] { Phase.Invert, Phase.Blackout }) { while (Out.Count > 6) Out[0].active = false; Set(Mind(n), "probesOut", 6); foreach (Projectile q in Main.projectile) q.active = false; n.life = (int)(n.lifeMax * 0.05f); Begin(n, dark); int fired = 0, came = 0, aims = 0; int had = Out.Count; t = 0; while (Now(n) == dark && t++ < 1200) { n.life = (int)(n.lifeMax * 0.05f); foreach (NPC q in Out) q.life = q.lifeMax; Main.time = 1000; Quiet(n); yield return null; if (Now(n) != dark) break; if (n.ai[1] > 8) { fired += Main.projectile.Count(q => q.active && q.type == shot && q.timeLeft == 109); aims += Out.Count(q => ((MindProbe)q.ModNPC).Now == MindProbe.Doing.Aims); } came += Math.Max(0, Out.Count - had); had = Out.Count; } say($"   {dark}: {t} ticks, shots {fired}, aiming {aims}, new ones {came} {Ok(fired + aims + came == 0)}"); for (int k = 0; k < 60; k++) yield return null; Set(Mind(n), "probesOut", 20); }
+				// without him
+				if (crowd == 1) { n.life = 1; n.dontTakeDamage = false; n.StrikeInstantKill(); t = 0; while (Out.Count > 0 && t++ < 600) yield return null; say($"   he dies: they are gone {t} ticks later {Ok(t < 120)}"); } else { n.ai[0] = (int)Phase.Leaving; n.ai[1] = 0; t = 0; while (Out.Count > 0 && t++ < 600) yield return null; say($"   he leaves: they are gone {t} ticks later {Ok(t < 120)}"); }
+			}
+			// killed: a heart every other time
+			Driver.ClearAll(); Crowd(1); yield return null; foreach (Item i in Main.item) i.active = false; int dead = 0, hearts = 0; for (int k = 0; k < 200; k++) { NPC q = Main.npc[NPC.NewNPC(null, (int)P.Center.X, (int)P.Center.Y - 300, ModContent.NPCType<MindProbe>(), 0, 1f, 40f, 0f, 0f, 0)]; q.playerInteraction[0] = true; q.lastInteraction = 0; q.StrikeInstantKill(); if (!q.active) dead++; hearts += Main.item.Count(i => i.active && i.type is ItemID.Heart or ItemID.CandyApple or ItemID.CandyCane);          // (at Christmas hearts are candy canes)
+				 foreach (Item i in Main.item) i.active = false; } say($"-- {dead} killed: {hearts} hearts {Ok(dead == 200 && hearts is > 70 and < 130)}");
+			Crowd(0); for (int k = 0; k < 8; k++) Flies[k] = false; Driver.ClearAll();
+		}
+
+		// ---- 10: the two of him in the dark, and only he upside down (0.89.0) ----------------------------------------------------------------------------------------------------
+
+		/// <summary>Somebody stands in the middle of him (then of the duplicate) through whole blackouts: when does he hurt them, and what does his eye show then? (user, 0.89.1: "make so the bran only deals damage on
+		/// this attack during the dash and not while its eye is white (pre-targeting)")</summary>
+		static IEnumerator White(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); FieldInfo eyeAt = Field(typeof(LethalLearningMechanism), "eye"), wipe = Field(typeof(MindEye), "wipe"); int slot = 0;
+			foreach ((string name, int crowd, bool copyToo) in new[] { ("he alone", 1, false), ("he, two hunting", 3, false), ("the duplicate, two hunting", 3, true) }) {
+				Driver.ClearAll(); Crowd(crowd); yield return null; for (int k = 0; k < crowd; k++) { Flies[k] = true; Fly[k] = Recorder.At(118 + k * 22) - new Vector2(0f, 320f + k % 2 * 60f); Main.player[k].Center = Fly[k]; } NPC n = Ready(1); Set(Mind(n), "probesOut", 100); n.Center = P.Center + new Vector2(270f, -170f); NPC c = null;
+				if (crowd > 1) { Call(typeof(MindSystem), "CallCopy", Mind(n)); c = Main.npc.First(q => q.active && q.ModNPC is LethalLearningMechanismCopy); Call(c.ModNPC, "EndAttack"); Set(c.ModNPC, "rest", 60); } for (int k = 0; k < 6; k++) yield return null; NPC it = copyToo ? c : n; LethalLearningMechanism m = Mind(it);
+				int hurts = 0, white = 0, slow = 0, rounds = 0, dashes = 0, twoTone = 0, red = 0, blinked = 0, near = 9999, nearOther = 9999, looks = 0; bool was = false; HashSet<int> seen = new();
+				for (int round = 0; round < 6; round++) {
+					Set(Mind(n), "rest", 100000); if (c != null) Set(c.ModNPC, "rest", 100000); for (int k = 0; k < 20; k++) { n.ai[1] = 1; Quiet(n); if (c != null) Quiet(c); yield return null; } Start(n, Phase.Blackout, 0); int t = 0; rounds++;
+					while (Now(n) == Phase.Blackout && t++ < 900) {
+						n.life = n.lifeMax / 2; if (c != null) c.life = c.lifeMax / 2; Main.time = 1000; Quiet(n); if (c != null) Quiet(c); yield return null; if (Now(n) != Phase.Blackout) break; MindCanvas.Tick(n); if (c != null) MindCanvas.Tick(c);
+						if (Now(it) != Phase.Blackout) continue; int clockNow = Num(m, "RamClock"), u = clockNow < 0 ? -1 : clockNow % Num(m, "RamTicks"); MindEye eye = (MindEye)eyeAt.GetValue(m); int going = (int)wipe.GetValue(eye); bool open = eye.Openness > 0.12f, isRed = eye.Colour == MindRigData.ColourRed;
+						// somebody in the very middle of him: would his touch reach them now?
+						Rectangle victim = Utils.CenteredRectangle(it.Center, new Vector2(20f, 42f)), body = it.Hitbox; MultipliableFloat by = MultipliableFloat.One; m.ModifyCollisionData(victim, ref slot, ref by, ref body); bool hits = m.CanHitPlayer(P, ref slot) && body.Intersects(victim);
+						if (hits) { hurts++; if (!isRed || going < 16) white++; if (it.velocity.Length() < 25f) slow++; if (!was) dashes++; } was = hits;
+						if (clockNow >= 0 && clockNow < 5 * Num(m, "RamTicks")) {
+							if (open && going < 16) twoTone++; Vector2 dash = Get<Vector2>(m, "dash"); if (dash != Vector2.Zero && u >= Num(m, "RamLock") + 6 && u < Num(m, "RamAim") + 18) { red++; if (!open) blinked++; }
+							if (u == 1) { looks++; for (int k = 0; k < crowd; k++) if (k != it.target) near = Math.Min(near, (int)Vector2.Distance(Main.player[k].Center, it.Center)); NPC o = it == n ? c : n; if (o != null && Now(o) == Phase.Blackout) nearOther = Math.Min(nearOther, (int)Vector2.Distance(o.Center, it.Center)); }
+						}
+					}
+				}
+				say($"-- somebody in the middle of him, {rounds} blackouts, {name}: {dashes} dashes hurt for {hurts} ticks; hurts while his eye is white or still turning {white}, while he isn't at full speed {slow}; two colours in an open eye {twoTone / (float)Math.Max(1, looks):0.0} ticks a dash; hidden while red {blinked} of {red} ticks; he turns up {(crowd > 1 ? near + " px from anybody else at least" : "alone")}{(crowd > 1 ? $", {nearOther} px from the other of him" : "")} {Ok(dashes >= (copyToo ? 9 : 30) && hurts <= dashes * 20 && white + slow + blinked == 0 && twoTone <= looks * 5 && near > 180 && nearOther > 150)}");
+				n.active = false; if (c != null) c.active = false;
+			}
+			Crowd(0); for (int k = 0; k < 8; k++) Flies[k] = false; Driver.ClearAll();
+		}
+
+		static IEnumerator Together(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); FieldInfo dash = Field(typeof(LethalLearningMechanism), "dash");
+			foreach (int crowd in new[] { 1, 2, 3 }) {
+				Driver.ClearAll(); Crowd(crowd); yield return null; for (int k = 0; k < crowd; k++) { Flies[k] = true; Fly[k] = Recorder.At(118 + k * 18) - new Vector2(0f, 320f); Main.player[k].Center = Fly[k]; }
+				NPC n = Ready(1); Set(Mind(n), "probesOut", 100); n.Center = P.Center + new Vector2(270f, -170f); Call(typeof(MindSystem), "CallCopy", Mind(n)); NPC c = Main.npc.First(q => q.active && q.ModNPC is LethalLearningMechanismCopy); LethalLearningMechanismCopy copy = (LethalLearningMechanismCopy)c.ModNPC; Call(copy, "EndAttack"); Set(copy, "rest", 60); for (int k = 0; k < 6; k++) yield return null;
+				int his = 0, its = 0, sameOne = 0, atOnce = 0, held = 0, hurtsOther = 0, longest = 0, early = 0; float takesHim = 0f, takesIt = 0f; List<string> pairs = new(); int slot = 0; HashSet<int> hisWho = new(), itsWho = new();
+				for (int round = 0; round < 4; round++) {
+					Set(Mind(n), "rest", 100000); Set(copy, "rest", 60); for (int k = 0; k < 150; k++) { n.ai[1] = 1; Quiet(n); Quiet(c); n.life = n.lifeMax / 2; c.life = c.lifeMax / 2; Main.time = 1000; yield return null; }          // it has begun something of its own
+					Start(n, Phase.Blackout, 0); bool wasHim = false, wasIt = false; int t = 0; while (Now(n) == Phase.Blackout && t++ < 900) {
+						n.life = n.lifeMax / 2; c.life = c.lifeMax / 2; Main.time = 1000; Quiet(n); Quiet(c); for (int k = 0; k < crowd; k++) Fly[k] = Recorder.At(118 + k * 18) - new Vector2(MathF.Sin(t * 0.03f + k) * 160f, 320f); yield return null; if (Now(n) != Phase.Blackout) break;
+						bool h = Mind(n).Rushing, i = copy.Rushing; if (h && !wasHim) { his++; hisWho.Add(n.target); } if (i && !wasIt) { its++; itsWho.Add(c.target); } wasHim = h; wasIt = i; if (h && i) atOnce++; int lockAt = Num(copy, "RamLock"), u = Num(copy, "RamClock"); if (crowd > 1 && Now(c) == Phase.Blackout && u >= 0 && u % Num(copy, "RamTicks") == lockAt) { if (c.target == n.target) sameOne++; pairs.Add(n.target + "/" + c.target); if ((Vector2)dash.GetValue(copy) == Vector2.Zero) held++; }
+						if (c.ModNPC.CanHitPlayer(P, ref slot) && !i) hurtsOther++; if (t == 60 && round == 0) { takesHim = Shoot(n, 1000); takesIt = Shoot(c, 1000); } if (t > 50 && Now(c) != (crowd > 1 ? Phase.Blackout : Phase.Hover)) early++;
+					}
+					longest = Math.Max(longest, t); for (int k = 0; k < 20; k++) yield return null;
+				}
+				say($"-- {crowd} fighting, four times dark ({longest} ticks): he comes {his} times at {string.Join(",", hisWho.OrderBy(q => q))}, the duplicate {its} at {string.Join(",", itsWho.OrderBy(q => q))} ({held} times it only looks), whom each is after as it fixes on somebody {string.Join(" ", pairs.Take(10))}: the same one {sameOne} times; both on their way at once {atOnce} ticks, its touch hurts otherwise {hurtsOther} ticks; not where it should be {early}; of a shot of 1000 he takes {takesHim:0}, it {takesIt:0} {Ok(his == 20 && (crowd == 1 ? its == 0 : its + held == 20 && its >= 12) && sameOne == 0 && atOnce == 0 && hurtsOther == 0 && early == 0 && longest < 600 && (crowd == 1 || Math.Abs(takesIt / takesHim - 0.75f) < 0.05f && Math.Abs(takesHim - 490f) < 25f))}");
+				// upside down: nothing but his gates from the moment the world turns until the last of them is gone, and a moment after it
+				int others = 0, its2 = 0, gates = 0, after = 0, ticks = 0; for (int round = 0; round < 3; round++) {
+					Set(Mind(n), "rest", 100000); Set(copy, "rest", 60); for (int k = 0; k < 170; k++) { n.ai[1] = 1; Quiet(n); Quiet(c); n.life = n.lifeMax / 2; c.life = c.lifeMax / 2; Main.time = 1000; yield return null; }
+					bool busy = Now(c) != Phase.Hover; Start(n, Phase.Invert, 0); int t = 0; HashSet<int> seen = new(); while (Now(n) == Phase.Invert && t++ < 900) { n.life = n.lifeMax / 2; c.life = c.lifeMax / 2; Main.time = 1000; Quiet(n); Quiet(c); yield return null; if (Now(n) != Phase.Invert) break; ticks++; if (Now(c) != Phase.Hover) its2++; if (n.ai[1] > LethalLearningMechanism.InvertAt) foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is IMindShot) { if (q.ModProjectile is WireGate) seen.Add(q.whoAmI * 1000 + q.timeLeft + (int)n.ai[1]); else others++; } }
+					gates += seen.Count; int free = 0; while (Now(c) == Phase.Hover && free++ < 200) { n.ai[1] = 1; Quiet(n); Quiet(c); Main.time = 1000; yield return null; } if (crowd > 1) after = after == 0 ? free : Math.Min(after, free);
+				}
+				say($"   upside down three times ({ticks} ticks): {gates} gates; the duplicate at work {its2} ticks, anything else of theirs in the air {others}; it begins again {after} ticks after it at the earliest {Ok(gates == 15 && its2 == 0 && others == 0 && (crowd == 1 || after >= 40))}");
+				// what goes over the wire comes back as it was
+				LethalLearningMechanism a = Mind(n), b = copy; Set(a, "wait", (short)432); Set(a, "ease", (byte)1); Set(a, "kind", (byte)2); Set(a, "seed", 77); using MemoryStream m = new(); using BinaryWriter w = new(m); a.SendExtraAI(w); w.Flush(); m.Position = 0; int life = b.NPC.lifeMax, now2 = b.NPC.life; b.ReceiveExtraAI(new BinaryReader(m)); bool same = m.Position == m.Length && Get<short>(b, "wait") == 432 && Get<byte>(b, "ease") == 1 && b.Kind == 2 && Get<int>(b, "seed") == 77; if (crowd == 1) say($"   {m.Length} bytes to a client, all of them read and the same there {Ok(same)}"); n.active = c.active = false;
+			}
+			Crowd(0); for (int k = 0; k < 8; k++) Flies[k] = false; Driver.ClearAll();
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? ""; Main.hardMode = true;
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("gate", Gate), ("hand", Hand), ("swap", Swap), ("bends", BendsOnly), ("claws", ClawsEach), ("grab", Grab), ("choices", Choices), ("copy", Copy), ("attacks", Attacks), ("fight", Fight), ("screen", Screen), ("through", Through), ("probes", Probes), ("white", White), ("together", Together) }) {
+				if (part != "" && !part.Split(',').Contains(name)) continue; IEnumerator m = what(say); while (m.MoveNext()) yield return null;
+			}
+			say($"mind: {(failed == 0 ? "all as promised" : failed + " WRONG")}");
+		}
+	}
+
+	/// <summary>The stand-ins of a crowd fly where they are told, at a winged player's pace.</summary>
+	public sealed class MindCrowd : ModSystem
+	{
+		public override void PreUpdatePlayers() {
+			for (int k = 0; k < 8; k++) {
+				if (!MindTest.Flies[k] || !Main.player[k].active || Recorder.On || MindSystem.TryGetHolder(k, out _)) continue;
+				Player p = Main.player[k]; Vector2 d = MindTest.Fly[k] - p.Center; float far = d.Length(); Vector2 v = far > 1f ? d / far * Math.Min(7f, far * 0.25f) : Vector2.Zero; p.position += v; p.oldPosition = p.position; p.velocity = v * 0.001f; p.fallStart = (int)(p.position.Y / 16f); p.gravity = 0f; if (Math.Abs(v.X) > 0.5f) p.direction = Math.Sign(v.X);
+			}
+		}
+	}
+}

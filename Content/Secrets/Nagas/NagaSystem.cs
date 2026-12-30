@@ -1,8 +1,8 @@
-using System.Collections.Generic;
 using Cogpunk.Content.Bosses.TrashTr0m.Buffs;
 using Cogpunk.Content.Junkyard.Tar;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -21,18 +21,10 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// </summary>
 	public sealed class NagaSystem : ModSystem
 	{
-		private static readonly List<int> types = new();
-		private static bool[] isNaga = System.Array.Empty<bool>();
 		internal static Asset<Effect> Storm { get; private set; }
 
-		internal static void Register(int type) {
-			if (!types.Contains(type)) {
-				types.Add(type);
-			}
-		}
-
 		/// <summary>A Naga (the ruins' own enemies, kept in the ruins' spawn pool).</summary>
-		public static bool IsNaga(int type) => type >= 0 && type < isNaga.Length && isNaga[type];
+		public static bool IsNaga(int type) => type > NPCID.None && type < CogpunkSets.Naga.Length && CogpunkSets.Naga[type];
 
 		public override void Load() {
 			if (!Main.dedServ && ModContent.HasAsset("Cogpunk/Assets/Effects/NagaStorm")) {
@@ -41,17 +33,13 @@ namespace Cogpunk.Content.Secrets.Nagas
 		}
 
 		public override void Unload() {
-			types.Clear();
-			isNaga = System.Array.Empty<bool>();
 			Storm = null;
 		}
 
 		public override void PostSetupContent() {
-			isNaga = new bool[NPCLoader.NPCCount];
 			int tar = ModContent.BuffType<TarPlague>(), tetanus = ModContent.BuffType<TetanusDebuff>();
-			foreach (int type in types) {
-				isNaga[type] = true;
-				for (int k = 1; k < BuffLoader.BuffCount; k++) {
+			for (int type = 1; type < NPCLoader.NPCCount; type++) {
+				for (int k = 1; CogpunkSets.Naga[type] && k < BuffLoader.BuffCount; k++) {
 					if (Main.debuff[k] && !BuffID.Sets.IsATagBuff[k] && k != tar && k != tetanus) {
 						NPCID.Sets.SpecificDebuffImmunity[type][k] = true;
 					}

@@ -11,12 +11,15 @@ namespace Cogpunk.Core.Systems
 	/// <para>Cogpunk NPCs add themselves in <c>SetStaticDefaults</c>: <c>CogpunkSets.Mechanical[Type] = true;</c></para>
 	/// </summary>
 	[ReinitializeDuringResizeArrays]
-	public static class CogpunkSets
+	public static partial class CogpunkSets
 	{
 		/// <summary>
 		/// Robots, machines and mechanical constructs, for effects that hurt machines more (the Metal Wrench). Vanilla
-		/// members: the three mechanical bosses with every part and their Probes, the Martian Madness machines and the
-		/// Elf Copter. Multi-part bosses are listed part by part, so no <c>realLife</c> lookup is needed.
+		/// members: the three mechanical bosses with every part and their Probes, the Martian Madness machines, the
+		/// Elf Copter and Santa-NK1. Multi-part bosses are listed part by part, so no <c>realLife</c> lookup is needed.
+		/// <para>Since 0.85.0 (user: "mech enemies should be imune to tetanus ... Mech enemies should take 20% more lightning/electric damage") they are also immune to Tetanus
+		/// (<c>Content/EnemyImmunities</c>) and weak to electricity (<see cref="Combat.Elements"/>). The Cog Cultists are not among them any more ("Cog cultists should not be considered mechs, but
+		/// horacio ... and other cultist bosses should"): a boss of the cult is.</para>
 		/// </summary>
 		public static bool[] Mechanical = NPCID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Mechanical))
 			.Description("Robots, machines and mechanical constructs: effects that hurt machines more treat these NPCs as mechanical.")
@@ -26,22 +29,28 @@ namespace Cogpunk.Core.Systems
 				NPCID.SkeletronPrime, NPCID.PrimeCannon, NPCID.PrimeSaw, NPCID.PrimeVice, NPCID.PrimeLaser,
 				NPCID.MartianProbe, NPCID.MartianDrone, NPCID.MartianTurret, NPCID.MartianWalker,
 				NPCID.MartianSaucer, NPCID.MartianSaucerCannon, NPCID.MartianSaucerTurret, NPCID.MartianSaucerCore,
-				NPCID.ElfCopter, NPCID.DeadlySphere);
+				NPCID.ElfCopter, NPCID.SantaNK1, NPCID.DeadlySphere);
 
-		/// <summary>Undead outside vanilla's zombie and skeleton families. Mods can register their own undead here.</summary>
+		/// <summary>Undead outside vanilla's own zombie and skeleton sets, which miss many (the Dungeon's Armored Bones, the mummies, the ghouls: added in 0.85.0). Mods can register their own
+		/// undead here. They take more from holy attacks (<see cref="Combat.Elements"/>).</summary>
 		public static bool[] Undead = NPCID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Undead))
 			.Description("Undead enemies outside vanilla's Zombies and Skeletons sets.")
 			.RegisterBoolSet(false,
 				NPCID.AngryBones, NPCID.AngryBonesBig, NPCID.AngryBonesBigMuscle, NPCID.AngryBonesBigHelmet, NPCID.DarkCaster,
 				NPCID.SkeletronHead, NPCID.SkeletronHand, NPCID.BoneLee, NPCID.RaggedCaster, NPCID.RaggedCasterOpenCoat,
 				NPCID.Necromancer, NPCID.NecromancerArmored, NPCID.DiabolistRed, NPCID.DiabolistWhite,
-				NPCID.Ghost, NPCID.Wraith, NPCID.DungeonSpirit, NPCID.Reaper, NPCID.Poltergeist);
+				NPCID.Ghost, NPCID.Wraith, NPCID.DungeonSpirit, NPCID.Reaper, NPCID.Poltergeist, NPCID.PirateGhost, NPCID.ShadowFlameApparition,
+				NPCID.CursedSkull, NPCID.GiantCursedSkull, NPCID.DungeonGuardian, NPCID.Tim, NPCID.RuneWizard, NPCID.BoneSerpentHead, NPCID.BoneSerpentBody, NPCID.BoneSerpentTail,
+				NPCID.RustyArmoredBonesAxe, NPCID.RustyArmoredBonesFlail, NPCID.RustyArmoredBonesSword, NPCID.RustyArmoredBonesSwordNoArmor,
+				NPCID.BlueArmoredBones, NPCID.BlueArmoredBonesMace, NPCID.BlueArmoredBonesNoPants, NPCID.BlueArmoredBonesSword,
+				NPCID.HellArmoredBones, NPCID.HellArmoredBonesSpikeShield, NPCID.HellArmoredBonesMace, NPCID.HellArmoredBonesSword, NPCID.Paladin,
+				NPCID.Mummy, NPCID.DarkMummy, NPCID.LightMummy, NPCID.BloodMummy, NPCID.DesertGhoul, NPCID.DesertGhoulCorruption, NPCID.DesertGhoulCrimson, NPCID.DesertGhoulHallow,
+				NPCID.Vampire, NPCID.VampireBat, NPCID.Frankenstein, NPCID.Eyezor, NPCID.HeadlessHorseman, NPCID.PossessedArmor, NPCID.ZombieElf, NPCID.ZombieElfBeard, NPCID.ZombieElfGirl,
+				NPCID.MaggotZombie, NPCID.ArmedTorchZombie, NPCID.DD2SkeletonT1, NPCID.DD2SkeletonT3);
 
-		public static bool IsUndead(NPC npc) {
-			int type = npc.type;
-			return !npc.friendly && type > NPCID.None && type < Undead.Length
-				&& (Undead[type] || IsZombie(type) || NPCID.Sets.Skeletons[type]);
-		}
+		public static bool IsUndead(NPC npc) => !npc.friendly && IsUndeadType(npc.type);
+
+		public static bool IsUndeadType(int type) => type > NPCID.None && type < Undead.Length && (Undead[type] || IsZombie(type) || NPCID.Sets.Skeletons[type]);
 
 		public static bool IsZombie(int type) => type > NPCID.None && type < NPCID.Sets.Zombies.Length
 			&& (NPCID.Sets.Zombies[type] || type is NPCID.BloodZombie or NPCID.ZombieMerman);
@@ -81,6 +90,17 @@ namespace Cogpunk.Core.Systems
 		public static bool[] Cleansed = BuffID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Cleansed))
 			.Description("Debuffs the Nurse can't remove that a full cleanse still takes off (real harm, not cooldowns).")
 			.RegisterBoolSet(false, BuffID.PotionSickness);
+
+		/// <summary>
+		/// Debuffs that are nobody's attack: only a place, an event, a drink or the player's own item gives them (0.83.0; <see cref="Combat.DebuffOrigin"/>), so what guards
+		/// against "the next debuff" leaves them alone. Set in the buff's <c>SetStaticDefaults</c>: <c>CogpunkSets.NoAttack[Type] = true;</c>
+		/// </summary>
+		public static bool[] NoAttack = BuffID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(NoAttack))
+			.Description("Debuffs that come from a place, an event or the player's own doing, never from an attack.")
+			.RegisterBoolSet(false,
+				BuffID.Tipsy, BuffID.PotionSickness, BuffID.ManaSickness, BuffID.ChaosState, BuffID.BrainOfConfusionBuff,                       // their own
+				BuffID.Horrified, BuffID.TheTongue, BuffID.WindPushed, BuffID.Burning, BuffID.Suffocation, BuffID.Shimmer,       // the place's, the fight's
+				BuffID.Wet, BuffID.Slimed, BuffID.GelBalloonBuff, BuffID.Lovestruck, BuffID.Stinky);                       // no harm at all
 
 		/// <summary>
 		/// NPCs whose own AI applies <see cref="NPCHaste.FactorOf"/>, so <see cref="NPCHaste"/> skips its generic extra
@@ -137,11 +157,11 @@ namespace Cogpunk.Core.Systems
 		/// <summary>
 		/// Projectiles that are rusted cogs (0.17.0, user: "make so every rusted cog projectile should aply tetanus"): their
 		/// hits give Tetanus, to enemies from a player's cog and to players from an enemy's (the Tetanus rules in
-		/// <c>Content/Bosses/TrashTr0m/Buffs</c>). Set in the projectile's <c>SetStaticDefaults</c>:
-		/// <c>CogpunkSets.RustedCog[Type] = true;</c>
+		/// <c>Content/Bosses/TrashTr0m/Buffs</c>). Since 0.85.0 also the Enchanted Cog's weapons' cogs, which aren't rusted. Set in the
+		/// projectile's <c>SetStaticDefaults</c>: <c>CogpunkSets.RustedCog[Type] = true;</c>
 		/// </summary>
 		public static bool[] RustedCog = ProjectileID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(RustedCog))
-			.Description("Projectiles that are rusted cogs: their hits give Tetanus.")
+			.Description("Projectiles that are cogs: their hits give Tetanus.")
 			.RegisterBoolSet(false);
 
 		/// <summary>
@@ -162,6 +182,17 @@ namespace Cogpunk.Core.Systems
 		public static bool[] Poison = BuffID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Poison))
 			.Description("Poisons: debuffs whose damage over time a target's poison factor multiplies (The Dose Makes the Poison).")
 			.RegisterBoolSet(false, BuffID.Poisoned, BuffID.Venom);
+
+		/// <summary>
+		/// Fire burns (0.86.0): debuffs of flame that take life over time. Plants, insects and slimes lose more to them (<see cref="Combat.Burns"/>), and Pyromania makes them last longer. Vanilla's
+		/// are listed; a Cogpunk burn adds itself in its <c>SetStaticDefaults</c>, <c>CogpunkSets.Burn[Type] = true;</c>, and multiplies its own damage by <c>Burns.Factor</c>. Frostburn is cold.
+		/// </summary>
+		public static bool[] Burn = BuffID.Sets.Factory.CreateNamedSet("Cogpunk", nameof(Burn))
+			.Description("Fire burns: debuffs of flame whose damage over time plants, insects and slimes take more of, and which Pyromania makes last longer.")
+			.RegisterBoolSet(false, BuffID.OnFire, BuffID.OnFire3, BuffID.CursedInferno, BuffID.ShadowFlame, BuffID.Daybreak);
+
+		/// <summary>Bounds-checked lookup of <see cref="Burn"/>.</summary>
+		public static bool IsBurn(int type) => type > 0 && type < Burn.Length && Burn[type];
 
 		/// <summary>Bounds-checked lookup of <see cref="Poison"/>.</summary>
 		public static bool IsPoison(int type) => type > 0 && type < Poison.Length && Poison[type];

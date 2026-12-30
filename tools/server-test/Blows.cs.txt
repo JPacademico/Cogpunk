@@ -1,0 +1,150 @@
+// 0.91.0 (--only blows): water that wets whoever it hits, and the tooltips that say so (wet, tips); the Paladin's Hammer, half iron and half holy (hammer); the bosses after Skeletron, 5% more of everything (bosses); and where the thin
+// arcs of electricity are on bodies of every size (arcs). The third shock, half of its blow, is in --only shock (jolt). And the Jade Behemoth's beam, which hurt nobody for a while (beam). COGTEST_PART=wet,tips,hammer,bosses,arcs,beam runs some of them.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Bosses;
+using Cogpunk.Content.Bosses.Bezorro;
+using Cogpunk.Content.Bosses.CursedConductor;
+using Cogpunk.Content.Bosses.Fungimancer;
+using Cogpunk.Content.Bosses.Horacio;
+using Cogpunk.Content.Bosses.Jadey;
+using Cogpunk.Content.Bosses.LethalLearningMechanism;
+using Cogpunk.Content.Bosses.Mechactus;
+using Cogpunk.Content.Bosses.TarTyrant;
+using Cogpunk.Content.Bosses.TrashTr0m;
+using Cogpunk.Content.DisposalFacility.Boss;
+using Cogpunk.Content.Electric;
+using Cogpunk.Content.Mechanist.Weapons;
+using Cogpunk.Content.Research;
+using Cogpunk.Content.Secrets.Nagas;
+using Cogpunk.Content.Secrets.RatFever.Boss;
+using Cogpunk.Core.Combat;
+using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	public static class BlowsTest
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static string N(float v) => v.ToString("0.00", CultureInfo.InvariantCulture);
+		static void Cure(NPC n) { for (int k = 0; k < NPC.maxBuffs; k++) { n.buffType[k] = 0; n.buffTime[k] = 0; } }
+		static string Name(int projectile) => projectile < ProjectileID.Count ? ProjectileID.Search.GetName(projectile) : ProjectileLoader.GetProjectile(projectile).Name;
+		static int WetLeft(NPC n) { int k = n.FindBuffIndex(BuffID.Wet); return k < 0 ? 0 : n.buffTime[k]; }
+
+		/// <summary>A shot of the player's in the middle of an enemy, worked out as on the player's own client: the life it takes.</summary>
+		static int Hit(NPC b, int type, int damage = 1000, int crit = 0) {
+			int before = b.life; b.immune[0] = 0; int lost = 0;
+			ParryTest.AsOwner(() => { int k = Projectile.NewProjectile(null, b.Center, Vector2.UnitX * 0.1f, type, damage, 0f, 0); Projectile q = Main.projectile[k]; q.friendly = true; q.hostile = false; q.CritChance = crit; q.usesLocalNPCImmunity = q.usesIDStaticNPCImmunity = false; q.width = q.height = 10; q.Center = b.Center; q.velocity = Vector2.UnitX * 0.1f; q.alpha = 0; q.timeLeft = Math.Min(q.timeLeft, 2); try { q.Damage(); } catch (NullReferenceException) { } lost = before - b.life; q.active = false; });
+			b.life = b.lifeMax; return lost;
+		}
+		static float Mean(NPC n, int type) { float all = 0f; int hits = 0; for (int k = 0; k < 500; k++) { for (int q = 0; q < NPC.maxBuffs; q++) if (n.buffType[q] != BuffID.Wet) { n.buffType[q] = 0; n.buffTime[q] = 0; } int one = Hit(n, type); if (one > 0) { all += one; hits++; } } return hits > 0 ? all / hits : 0f; }
+
+		static IEnumerator Wet(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Main.hardMode = true; Recorder.Place(100); for (int k = 0; k < 10; k++) yield return null;
+			List<string> dry = new(), wet = new(); foreach (int type in Enumerable.Range(1, ProjectileLoader.ProjectileCount - 1).Where(t => CogpunkSets.WaterShot[t])) {
+				Driver.ClearAll(); NPC n = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), 0, NPCID.Zombie); bool was = Elements.Wet(n); int lost = Hit(n, type); (!was && lost > 0 && WetLeft(n) == Elements.WetTicks && Elements.Wet(n) ? wet : dry).Add($"{Name(type)} ({lost})"); n.active = false;
+			}
+			say($"-- wet for {Elements.WetTicks} ticks after one hit: {string.Join(", ", wet)}"); string sheds = "WaterGun RainCloudMoving RainCloudRaining Tempest"; say($"   of the {CogpunkSets.WaterShot.Count(w => w)} in the set (four of them hurt nobody in the game: {sheds}) dry: {(dry.Count == 0 ? "none" : string.Join(", ", dry))} {Ok(wet.Count == 21 && dry.Count == 0)}");
+			foreach ((string who, int type, bool due) in new[] { ("a slime", NPCID.BlueSlime, true), ("a Probe", NPCID.Probe, true), ("the Destroyer", NPCID.TheDestroyer, true), ("a Martian Saucer's core", NPCID.MartianSaucerCore, true), ("Retinazer", NPCID.Retinazer, true), ("the Lunatic Cultist", NPCID.CultistBoss, true), ("a naga", ModContent.NPCType<NagaRaider>(), true), ("a naga's barrier", ModContent.NPCType<NagaBarrier>(), false) }) {
+				Driver.ClearAll(); NPC n = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), 0, type); n.dontTakeDamage = false; float bolt = Mean(n, ProjectileID.ThunderStaffShot), flame = Mean(n, ProjectileID.CursedFlameFriendly); Cure(n); Hit(n, ProjectileID.WaterBolt); bool is_ = n.HasBuff(BuffID.Wet); float bolt2 = Mean(n, ProjectileID.ThunderStaffShot), flame2 = Mean(n, ProjectileID.CursedFlameFriendly); float dry_ = CogpunkSets.IsMechanical(n) ? 1.1f : 1f;
+				say($"   {who}: wet by a Water Bolt {is_}; then electricity x{N(bolt2 / bolt)}, fire x{N(flame2 / flame)} {Ok(is_ == due && Math.Abs(bolt2 / bolt - (due ? (dry_ + 0.1f) / dry_ : 1f)) < 0.02f && Math.Abs(flame2 / flame - (due ? 0.9f : 1f)) < 0.02f)}"); n.active = false;
+			}
+			// a worm: what was hit drips, the whole is wet
+			Driver.ClearAll(); NPC head = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), 0, NPCID.TheDestroyer), one = RunesTest.Foe(Recorder.At(124) - new Vector2(0f, 200f), 0, NPCID.TheDestroyerBody), two = RunesTest.Foe(Recorder.At(128) - new Vector2(0f, 200f), 0, NPCID.TheDestroyerBody); head.realLife = one.realLife = two.realLife = head.whoAmI; Hit(one, ProjectileID.WaterStream); say($"   the Destroyer struck in one part: it drips {one.HasBuff(BuffID.Wet)}, the head too {head.HasBuff(BuffID.Wet)}, another part doesn't {!two.HasBuff(BuffID.Wet)} but counts as wet {Elements.Wet(two)} {Ok(one.HasBuff(BuffID.Wet) && head.HasBuff(BuffID.Wet) && !two.HasBuff(BuffID.Wet) && Elements.Wet(two))}");
+			// how long, and how many messages a stream of hits sends
+			Driver.ClearAll(); NPC z = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), 0, NPCID.Zombie); int given = 0; for (int t = 0; t < 300; t++) { int left = WetLeft(z); if (t % 4 == 0) Hit(z, ProjectileID.Bubble, 10); if (WetLeft(z) > left) given++; yield return null; } int dries = 0; while (Elements.Wet(z) && dries < 900) { dries++; yield return null; } say($"   75 bubbles in five seconds: the effect is sent {given} times; dry {dries} ticks after the last one {Ok(given is >= 4 and <= 6 && dries is >= 535 and <= 601)}");
+			NPC none = RunesTest.Foe(Recorder.At(130) - new Vector2(0f, 200f), 0, NPCID.Zombie); Hit(none, ProjectileID.Bullet); Hit(none, ProjectileID.WoodenArrowFriendly); say($"   a bullet and an arrow wet nobody {Ok(!none.HasBuff(BuffID.Wet))}"); Driver.ClearAll();
+		}
+
+		static string[] Lines(int type) { Item i = new(type); List<TooltipLine> tip = new() { new TooltipLine(ModLoader.GetMod("Cogpunk"), "none", "") }; if (i.TryGetGlobalItem(out ElementTooltip line)) line.ModifyTooltips(i, tip); if (i.TryGetGlobalItem(out Cogpunk.Content.Dungeon.Weapons.PaladinsHammerTooltip hammer)) hammer.ModifyTooltips(i, tip); return tip.Where(l => l.Name != "none").Select(l => l.Text).ToArray(); }
+		static IEnumerator Tips(Action<string> say) {
+			List<string> vanilla = new(), mine = new(); for (int t = 1; t < ItemLoader.ItemCount; t++) { Item i = new(); try { i.SetDefaults(t); } catch { continue; } if (!i.IsAir && Elements.Drenches(i)) (t < ItemID.Count ? vanilla : mine).Add(i.Name); }
+			say($"-- watery items, vanilla's {vanilla.Count}: {string.Join(", ", vanilla)}; the mod's {mine.Count}: {string.Join(", ", mine)} {Ok(vanilla.Count >= 13 && vanilla.Contains("Water Bolt") && vanilla.Contains("Nimbus Rod") && vanilla.Contains("Tempest Staff") && vanilla.Contains("Wet Rocket") && !vanilla.Contains("Tsunami") && mine.SequenceEqual(new[] { "Barrel Gun" }))}");
+			foreach ((string name, int type, string has, int lines) in new[] { ("Water Bolt", ItemID.WaterBolt, "10 seconds", 1), ("Water Gun", ItemID.WaterGun, "25 seconds", 1), ("Holy Water", ItemID.HolyWater, "Holy:", 2), ("Wet Rocket", ItemID.WetRocket, "Water:", 1), ("Barrel Gun", ModContent.ItemType<BarrelGun>(), "Water:", 1), ("Thunder Zapper", ItemID.ThunderStaff, "50% bonus damage", 1), ("Paladin's Hammer", ItemID.PaladinsHammer, "half of its damage", 1), ("Titanium Sword", ItemID.TitaniumSword, "", 0) }) { string[] l = Lines(type); say($"   {name}: {string.Join(" / ", l)} {Ok(l.Length == lines && (lines == 0 || l.Any(q => q.Contains(has))) && !l.Any(q => q.Contains("{")))}"); }
+			yield return null;
+		}
+
+		static IEnumerator Hammer(Action<string> say) {
+			Driver.Move = false; Driver.Night(); Recorder.Field(); Main.hardMode = true; Recorder.Place(100); for (int k = 0; k < 10; k++) yield return null; int type = ProjectileID.PaladinsHammerFriendly;
+			foreach ((string who, int foe, int defense, float taken, int crit, float iron, float holy) in new[] { ("a slime", (int)NPCID.BlueSlime, 0, 1f, 0, 45f, 45f), ("a slime with 60 defense", NPCID.BlueSlime, 60, 1f, 0, 15f, 45f), ("a slime with 1000 defense", NPCID.BlueSlime, 1000, 1f, 0, 1f, 45f), ("a zombie", NPCID.Zombie, 0, 1f, 0, 45f, 50f), ("somebody who takes half damage", NPCID.BlueSlime, 0, 0.5f, 0, 22.5f, 45f), ("a slime, critically", NPCID.BlueSlime, 0, 1f, 100, 90f, 90f), ("a zombie, critically", NPCID.Zombie, 40, 1f, 100, 50f, 99f) }) {
+				Driver.ClearAll(); NPC n = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), defense, foe); n.takenDamageMultiplier = taken; float all = 0; int least = int.MaxValue, most = 0; for (int k = 0; k < 600; k++) { int one = Hit(n, type, 90, crit); all += one; least = Math.Min(least, one); most = Math.Max(most, one); }
+				say($"   the hammer's 90 on {who}: {N(all / 600f)} ({least} to {most}); iron {iron} and holy {holy} due {Ok(Math.Abs(all / 600f - iron - holy) < 1.5f)}"); n.active = false;
+			}
+			// melee damage raises both halves; the holy one lands once, sets nothing off and shows on a dummy
+			Item item = new(ItemID.PaladinsHammer); int plain = P.GetWeaponDamage(item); P.GetDamage(DamageClass.Melee) += 0.5f; int raised = P.GetWeaponDamage(item); P.GetDamage(DamageClass.Melee) -= 0.5f; Driver.ClearAll(); NPC s = RunesTest.Foe(Recorder.At(120) - new Vector2(0f, 200f), 1000, NPCID.BlueSlime); float up = 0; for (int k = 0; k < 400; k++) up += Hit(s, type, raised); say($"   its damage {plain}, with +50% melee damage {raised}; the holy half then {N(up / 400f - 1f)} {Ok(Math.Abs(raised - plain * 1.5f) <= 1f && Math.Abs(up / 400f - 1f - raised / 2f) < 1.2f)}");
+			Driver.ClearAll(); NPC weak = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)Recorder.At(120).X, (int)Recorder.At(120).Y, NPCID.Zombie)]; weak.life = 60; FruitPurse.Values.Clear(); ParryTest.AsOwner(() => { Projectile q = Main.projectile[Projectile.NewProjectile(null, weak.Center, Vector2.UnitX * 0.1f, type, 90, 0f, 0)]; q.CritChance = 0; q.usesLocalNPCImmunity = q.usesIDStaticNPCImmunity = false; q.Center = weak.Center; try { q.Damage(); } catch (NullReferenceException) { } q.active = false; }); say($"   a zombie with 60 life left dies of both {!weak.active || weak.life <= 0}, once {FruitPurse.Values.Count} {Ok((!weak.active || weak.life <= 0) && FruitPurse.Values.Count == 1)}"); foreach (Item i in Main.item) i.active = false;
+			say($"   it is no holy shot any more, so nothing counts twice: {Elements.OfShot(type)} {Ok(Elements.OfShot(type) == HitElement.None)}"); Driver.ClearAll();
+		}
+
+		static IEnumerator Bosses(Action<string> say) {
+			// vanilla's, against its own numbers (decompiled NPC.SetDefaults), in Classic, where nothing else scales them
+			(string name, int type, int life, int damage, float lifeDue, float damageDue)[] theirs = {
+				("King Slime", NPCID.KingSlime, 2000, 40, 1.2096f, 1.12f), ("the Eye", NPCID.EyeofCthulhu, 2800, 15, 1.2096f, 1.12f), ("the Eater", NPCID.EaterofWorldsHead, 150, 22, 1.12f, 1.12f), ("the Brain", NPCID.BrainofCthulhu, 1250, 30, 1.2096f, 1.12f), ("Queen Bee", NPCID.QueenBee, 3400, 30, 1.2096f, 1.12f), ("Skeletron", NPCID.SkeletronHead, 4400, 32, 1.2096f, 1.12f),
+				("Deerclops", NPCID.Deerclops, 7000, 20, 1.27008f, 1.176f), ("the Wall of Flesh", NPCID.WallofFlesh, 8000, 50, 1.27008f, 1.176f), ("Queen Slime", NPCID.QueenSlimeBoss, 18000, 60, 1.27008f, 1.176f), ("Retinazer", NPCID.Retinazer, 20000, 45, 1.27008f, 1.176f), ("Spazmatism", NPCID.Spazmatism, 23000, 50, 1.27008f, 1.176f), ("the Destroyer", NPCID.TheDestroyer, 80000, 70, 1.176f, 1.176f), ("Skeletron Prime", NPCID.SkeletronPrime, 28000, 47, 1.27008f, 1.176f),
+				("Plantera", NPCID.Plantera, 30000, 50, 1.27008f, 1.176f), ("the Golem", NPCID.Golem, 15000, 72, 1.27008f, 1.176f), ("its head", NPCID.GolemHead, 25000, 64, 1.27008f, 1.176f), ("Duke Fishron", NPCID.DukeFishron, 60000, 100, 1.27008f, 1.176f), ("the Empress", NPCID.HallowBoss, 70000, 80, 1.27008f, 1.176f), ("the Cultist", NPCID.CultistBoss, 32000, 50, 1.27008f, 1.176f), ("Moon Lord", NPCID.MoonLordCore, 50000, 0, 1.176f, 1.176f), ("his head", NPCID.MoonLordHead, 45000, 0, 1.176f, 1.176f),
+				("a Probe", NPCID.Probe, 200, 50, 1f, 1f), ("a Servant", NPCID.ServantofCthulhu, 8, 12, 1f, 1f) };
+			List<string> right = new(), wrong = new(); foreach (var b in theirs) { NPC n = new(); n.SetDefaults(b.type, new NPCSpawnParams { gameModeData = GameModeData.NormalMode, playerCountForMultiplayerDifficultyOverride = 1 }); bool ok = Math.Abs(n.lifeMax - b.life * b.lifeDue) <= 1.01f && Math.Abs(n.damage - b.damage * b.damageDue) <= 0.51f; (ok ? right : wrong).Add($"{b.name} {n.lifeMax} ({b.life}), {n.damage} ({b.damage})"); }
+			say($"-- vanilla's, Classic: {string.Join("; ", right)}{(wrong.Count > 0 ? "; NOT " + string.Join("; ", wrong) : "")} {Ok(wrong.Count == 0)}");
+			// what they shoot
+			string shots = ""; bool all = true; foreach ((string who, int type, int due) in new[] { ("King Slime", (int)NPCID.KingSlime, 112), ("Retinazer", NPCID.Retinazer, 118), ("the Destroyer", NPCID.TheDestroyer, 118), ("a Probe", NPCID.Probe, 100) }) { Driver.ClearAll(); NPC n = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), 3000, 3000, type)]; n.aiStyle = -1; Projectile q = Main.projectile[Projectile.NewProjectile(n.GetSource_FromAI(), n.Center, Vector2.Zero, ProjectileID.DeathLaser, 100, 0f, Main.myPlayer)]; shots += $"{who} {q.damage}, "; all &= q.damage == due; q.active = false; }
+			say($"   a shot of 100: {shots.TrimEnd(' ', ',')} {Ok(all)}"); Driver.ClearAll();
+			// Cogpunk's: life and touch in this Expert world, and every number against what it was (Bezorro's since 0.94.0: against Plantera's stage without the 5%)
+			(string name, int type, int life, int touch, int was)[] ours = { ("Trash-Tr0m", ModContent.NPCType<TrashTr0m>(), TrashTr0m.ExpertLife, -1, 0), ("the Tar Tyrant", ModContent.NPCType<TarTyrant>(), TarTyrant.ExpertLife, TarTyrant.ExpertContactDamage, 16988), ("the Conductor", ModContent.NPCType<CursedConductor>(), CursedConductor.ExpertLife, 0, 12468), ("Jadey", ModContent.NPCType<Jadey>(), Jadey.ExpertLife, 0, 16500), ("Mechactus", ModContent.NPCType<Mechactus>(), Mechactus.ExpertLife, Mechactus.ExpertContactDamage, 9600), ("Bezorro", ModContent.NPCType<Bezorro>(), Bezorro.ExpertLife, Bezorro.ContactDamage, 46200), ("Horacio", ModContent.NPCType<Horacio>(), Horacio.ExpertLife, Horacio.ContactDamage, 32000),
+				("the Rat King", ModContent.NPCType<RatKing>(), RatKing.ExpertLife, RatKing.ContactDamage, 46500), ("the Fungimancer", ModContent.NPCType<Fungimancer>(), Fungimancer.ExpertLife, 0, 113724), ("the Mechanism", ModContent.NPCType<LethalLearningMechanism>(), LethalLearningMechanism.ExpertLife, LethalLearningMechanism.RushDamage, 84000), ("the Salamancer", ModContent.NPCType<Salamancer>(), Salamancer.ExpertLife, Salamancer.ContactDamage, 66000) };
+			List<string> half = new(); for (int t = NPCID.Count; t < NPCLoader.NPCCount; t++) { if (NPCLoader.GetNPC(t) is not CogpunkNPC own || own.Mod.Name != "Cogpunk") continue; NPC n = new(); n.SetDefaults(t, new NPCSpawnParams { gameModeData = GameModeData.ExpertMode, playerCountForMultiplayerDifficultyOverride = 1 }); NPC c = new(); c.SetDefaults(t, new NPCSpawnParams { gameModeData = GameModeData.NormalMode, playerCountForMultiplayerDifficultyOverride = 1 }); if (n.lifeMax > 5 && !n.friendly && !n.townNPC && n.lifeMax < c.lifeMax * 1.5f) half.Add($"{own.Name} {n.lifeMax} (Classic {c.lifeMax}, touch {n.damage})"); }
+			say($"   Cogpunk's enemies whose life Expert doesn't raise (vanilla skips who has no touch damage, and some mean it): {string.Join("; ", half)}"); Driver.ClearAll();
+			// Three bosses are among them: nobody's touch hurts there, and so they have had half the life written for them ever since they were made. Found in 0.91.0; whether they get it is the user's to say.
+			foreach (var b in ours) { NPC n = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), 3000, 3000, b.type)]; int life = n.lifeMax, touch = n.damage; n.active = false; bool halved = b.touch == 0 && !NPCID.Sets.NeedsExpertScaling[b.type]; int due = halved ? ExpertStats.Base(b.life) : b.life; float more = b.was > 0 ? life / (halved ? b.was / 2f : b.was) : 1f; say($"   {b.name}, sent out in this Expert world: {life} life{(b.was > 0 ? $" (x{more.ToString("0.0000", CultureInfo.InvariantCulture)})" : " (as it was)")}{(halved ? ", HALF of the " + b.life + " written" : "")}, touch {touch} {Ok(life == due && (b.was == 0 || Math.Abs(more - 1.05f) < 0.0002f) && (b.touch < 0 || touch == b.touch))}"); }
+			(string who, int now, int was)[] hits = { ("glob", TarTyrant.GlobDamage, 50), ("bones", TarTyrant.SpikeDamage, 56), ("skull", TarTyrant.SkullDamage, 52), ("claw", TarTyrant.ClawDamage, 126), ("train", CursedConductor.TrainDamage, 150), ("flame", CursedConductor.BoltDamage, 48), ("dart", Jadey.DartDamage, 100), ("jade laser", Jadey.LaserDamage, 32), ("ram", Mechactus.DashContactDamage, 100), ("nuke", Mechactus.MissileBlastDamage, 104), ("spike", Mechactus.SpikeDamage, 32), ("cactus", Mechactus.RollingCactusDamage, 52), ("sniper", Mechactus.PressurizedSpikeBaseDamage, 134),
+				("dash", Bezorro.DashDamage, 164), ("slash", Bezorro.SlashDamage, 110), ("counter", Bezorro.CounterDamage, 175), ("Z", Bezorro.ZDamage, 175), ("final", Bezorro.FinalDamage, 268), ("mark", Bezorro.MarkDamage, 187), ("ghost cog", Horacio.GhostCogDamage, 100), ("quake", Horacio.ShockwaveDamage, 96), ("orb", Horacio.FelOrbDamage, 130), ("punch", Horacio.DashPunchDamage, 150), ("grab", Horacio.GrabSlamDamage, 225), ("burst", Horacio.BurstCogDamage, 80), ("flurry", Horacio.FlurryCogDamage, 64), ("fists", Horacio.FlurryFistDamage, 110),
+				("dropping", RatKing.ShotDamage, 76), ("eruption", RatKing.EruptDamage, 130), ("clod", RatKing.ClodDamage, 60), ("wedge", RatKing.WedgeDamage, 68), ("wheel", RatKing.WheelDamage, 108), ("rain", Fungimancer.RainDamage, 50), ("cloud", Fungimancer.CloudDamage, 40), ("ring", Fungimancer.OrbitDamage, 90), ("laser", Fungimancer.LaserDamage, 110), ("burp", Fungimancer.BurpDamage, 70), ("spore", Fungimancer.SporeDamage, 140), ("fan", Fungimancer.FanDamage, 120), ("missile", Fungimancer.MissileDamage, 180), ("blast", Fungimancer.BlastDamage, 360), ("prism", Fungimancer.PrismDamage, 110),
+				("rush", LethalLearningMechanism.RushDamage, 180), ("letter", LethalLearningMechanism.LetterDamage, 58), ("net", LethalLearningMechanism.SynapseDamage, 66), ("beam", LethalLearningMechanism.BeamDamage, 88), ("gate", LethalLearningMechanism.GateDamage, 90), ("current", LethalLearningMechanism.CurrentDamage, 270), ("tail", Salamancer.TailDamage, 130), ("slam", Salamancer.SlamDamage, 150), ("bite", Salamancer.BiteDamage, 225), ("breath", Salamancer.BreathDamage, 400), ("catwalk", Salamancer.ShockDamage, 200), ("glob", Salamancer.GlobDamage, 84), ("wave", Salamancer.WaveDamage, 100), ("chunk", Salamancer.ChunkDamage, 90), ("orb", Salamancer.OrbDamage, 84), ("shard", Salamancer.ShardDamage, 90), ("fallout", Salamancer.FalloutDamage, 70) };
+			float mean = hits.Average(h => h.now / (float)h.was); var far = hits.Where(h => Math.Abs(h.now - h.was * 1.05f) > 1.05f).Select(h => $"{h.who} {h.was} -> {h.now}").ToArray(); say($"   their {hits.Length} hits: x{N(mean)} on average, {N(hits.Min(h => h.now / (float)h.was))} to {N(hits.Max(h => h.now / (float)h.was))}; further than a point from +5%: {(far.Length == 0 ? "none" : string.Join(", ", far))} {Ok(Math.Abs(mean - 1.05f) < 0.006f && far.Length == 0)}"); yield return null;
+		}
+
+		static readonly FieldInfo clock = typeof(Main).GetField("_gameUpdateCount", Any);
+		static void Tick() => clock.SetValue(null, Main.GameUpdateCount + 1);
+
+		/// <summary>The arcs' places: on the outline whatever its size, never more than there is room for, the same whenever they are asked, and gone when they should be.</summary>
+		static IEnumerator Arcs(Action<string> say) {
+			ShockArc[] room = new ShockArc[ShockArcs.Most], again = new ShockArc[ShockArcs.Most];
+			foreach ((int w, int h) in new[] { (1, 1), (18, 40), (20, 42), (38, 38), (100, 110), (300, 200), (900, 700) }) {
+				Vector2 half = ShockArcs.Outline(w, h); int one = 0, two = 0, most = 0, off = 0, unlike = 0, held = 0; const int T = 2200;
+				for (int t = 0; t < T; t++) {
+					for (int runners = 1; runners <= 2; runners++) { int n = ShockArcs.Crawl(room, half, w + h, runners, ShockArcs.Period), m = ShockArcs.Crawl(again, half, w + h, runners, ShockArcs.Period); if (n != m) unlike++; for (int k = 0; k < n; k++) { Vector2 at = room[k].At; float on = at.X * at.X / (half.X * half.X) + at.Y * at.Y / (half.Y * half.Y); if (!(Math.Abs(on - 1f) < 0.01f) || !(Math.Abs(room[k].Out.Length() - 1f) < 0.01f) || room[k].Shape is < 0 or > 3 || at != again[k].At) off++; } most = Math.Max(most, n); if (n > 0) { if (runners == 1) one++; else two++; } }
+					if (ShockArcs.Crawl(room, half, w + h, 2, ShockArcs.HeldPeriod) > 0) held++;
+					Tick();
+				}
+				int round = 0, seen = 0; for (int since = 0; since < ShockArcs.RoundTicks + 10; since++) { int n = ShockArcs.Round(room, half, 7, since); round = Math.Max(round, n); if (n > 0) seen++; for (int k = 0; k < n; k++) { Vector2 at = room[k].At; if (!(Math.Abs(at.X * at.X / (half.X * half.X) + at.Y * at.Y / (half.Y * half.Y) - 1f) < 0.01f)) off++; } Tick(); }
+				say($"   a body {w} x {h}: one stack shows {one * 100 / T}% of the time, two {two * 100 / T}%, the stun {held * 100 / T}%, {most} arcs at the most; the discharge {round} at once, over after {seen} ticks {Ok(off == 0 && unlike == 0 && most <= 5 && one * 100 / T is >= 22 and <= 32 && two * 100 / T is >= 45 and <= 60 && round <= ShockArcs.Most && seen is >= 12 and <= ShockArcs.RoundTicks)}");
+			}
+			yield return null;
+		}
+
+		/// <summary>The Jade Behemoth's beam (it hurt nobody from 0.34.0 to 0.91.0: a minion without contact damage has to say outright that it does damage), and the Jade Loong's bite beside it.</summary>
+		static IEnumerator Beam(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Main.hardMode = true; Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); for (int k = 0; k < 20; k++) yield return null; string[] first = { ResearchNodes.Jademancy1, ResearchNodes.GreenTarget, ResearchNodes.Jademancy2, ResearchNodes.HealingProperties }; float[] took = new float[2];
+			for (int k = 0; k < 2; k++) { IEnumerator f = AnchorsTest.One("JadeCoin", 160f, 4, first.Append(k == 0 ? ResearchNodes.JadeLoong : ResearchNodes.JadeBehemoth).ToArray()); while (f.MoveNext()) yield return null; took[k] = AnchorsTest.Last; }
+			say($"-- the Jade Coin's fourth form, four slots, one boss without armor: the loong {took[0]:0} a second, the behemoth {took[1]:0} {Ok(took[0] > 100f && took[1] > 150f)}");
+		}
+
+		public static IEnumerator Run(Action<string> say) {
+			failed = 0; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> what) in new (string, Func<Action<string>, IEnumerator>)[] { ("wet", Wet), ("tips", Tips), ("hammer", Hammer), ("bosses", Bosses), ("arcs", Arcs), ("beam", Beam) }) { if (part != "" && !part.Split(',').Contains(name)) continue; IEnumerator m = what(say); while (m.MoveNext()) yield return null; }
+			say($"blows: {(failed == 0 ? "all as promised" : failed + " WRONG")}");
+		}
+	}
+}

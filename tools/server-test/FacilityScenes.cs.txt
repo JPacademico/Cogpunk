@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Text;
 using Cogpunk.Content.DisposalFacility;
 using Cogpunk.Content.DisposalFacility.Boss;
+using Cogpunk.Content.Electric;
 using Cogpunk.Content.DisposalFacility.Boss.Projectiles;
 using Cogpunk.Content.DisposalFacility.NPCs;
 using Cogpunk.Content.DisposalFacility.Sludge;

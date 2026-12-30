@@ -13,7 +13,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Buffs
 	/// cref="DamageTakenPercent"/>% more damage from every source while it lasts. Applied with <c>AddBuff</c> on the
 	/// side that lands the hit; vanilla syncs both kinds of buff (ExampleMod 1.4.4 <c>ExampleDefenseDebuff</c>). The
 	/// multiplier: <see cref="TetanusGlobalNPC"/> and <see cref="TetanusPlayer"/>; rust flakes drip off whoever has
-	/// it (clients only). The <see cref="Items.TetanusShot"/> makes a player immune.
+	/// it (clients only). The <see cref="Items.TetanusShot"/> makes a player immune. No machine can have it (0.85.0, user: "mech enemies
+	/// should be imune to tetanus"; <see cref="EnemyImmunities"/>).
 	/// </summary>
 	public class TetanusDebuff : CogpunkBuff
 	{
@@ -111,7 +112,7 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Buffs
 		}
 
 		public override void OnHitPlayer(NPC npc, Player target, Player.HurtInfo hurtInfo) {
-			if (target.whoAmI == Main.myPlayer) {
+			if (target.whoAmI == Main.myPlayer && Core.Combat.Elements.Striking == Core.Combat.HitElement.None) {      // a current (a grab's) is no rusty touch
 				target.AddBuff(ModContent.BuffType<TetanusDebuff>(), TouchTicks);
 			}
 		}
@@ -119,7 +120,8 @@ namespace Cogpunk.Content.Bosses.TrashTr0m.Buffs
 
 	/// <summary>
 	/// Every rusted cog gives Tetanus (0.17.0, user: "make so every rusted cog projectile should aply tetanus"): a player's
-	/// cog (the Scrap armor's, the Cog-launcher's, the Bag of Cogs') to the enemy it hits for <see cref="EnemyTicks"/> ticks
+	/// cog (the Scrap armor's, the Cog-launcher's, the Bag of Cogs', and since 0.85.0 every cog of the Enchanted Cog's weapons, which
+	/// are not rusted: user, "all of the cogs shoot by them should aply tetanus") to the enemy it hits for <see cref="EnemyTicks"/> ticks
 	/// (the owner's client, where vanilla works out the hit; <c>NPC.AddBuff</c> sends it), an enemy's cog (Trash-Tr0m's, the
 	/// elites' bouncing cogs) to the player it hits for <see cref="TetanusContactNPC.TouchTicks"/> (that player's own
 	/// client). Which projectiles are cogs: <see cref="CogpunkSets.RustedCog"/>.

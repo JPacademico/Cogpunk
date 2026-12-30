@@ -62,15 +62,16 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		// Expert durability before armor is about 79% of the Conductor's, including the hover shield.
-		public const int ExpertLife = 9600;
+		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life and every hit; a shot's is the even number it lands on (ExpertStats)
+		public const int ExpertLife = 10080;
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 10;
-		public const int ExpertContactDamage = 50;
-		public const int DashContactDamage = 100;
-		public const int MissileBlastDamage = 104;
-		public const int SpikeDamage = 32;
-		public const int RollingCactusDamage = 52;
-		public const int PressurizedSpikeBaseDamage = 134;
+		public const int ExpertContactDamage = 53;
+		public const int DashContactDamage = 105;
+		public const int MissileBlastDamage = 110;
+		public const int SpikeDamage = 34;
+		public const int RollingCactusDamage = 54;
+		public const int PressurizedSpikeBaseDamage = 140;
 
 		// --- Sizing & Pacing (0.24.0: the rig is 60% of v1's) ---
 		public const int HitboxWidth = R.BodyRight - R.BodyLeft;
@@ -196,6 +197,7 @@ namespace Cogpunk.Content.Bosses.Mechactus
 		}
 
 		public override void SetStaticDefaults() {
+			CogpunkSets.Plant[Type] = true;
 			Main.npcFrameCount[Type] = 1;
 			NPCID.Sets.MPAllowedEnemies[Type] = true;
 			NPCID.Sets.BossBestiaryPriority.Add(Type);

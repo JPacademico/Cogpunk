@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework.Graphics;
 // Renders the mod's compiled effects through the game's own FNA, without the game. See README.md.
 //   fxbench quads <jobs.txt>                        one tab-separated job a line
 //   fxbench xnb <Content folder> <asset> <out.png>  any vanilla texture, as a PNG
+//   fxbench replay <file>                           pictures put together again from recorded sprites, with effects laid over them
 internal sealed class Bench : Game
 {
     private readonly string[] args;
@@ -107,6 +108,76 @@ internal sealed class Bench : Game
         target.Dispose();
     }
 
+    /// <summary>
+    /// A film of recorded SpriteBatch.Draw calls (tools/server-test, MindCanvas), one command a line, tab separated:
+    ///   T id sheet.png                               a sheet
+    ///   F width height ground.png                    a new picture on a finished ground
+    ///   D id x y sx sy sw sh r g b a scaleX scaleY   a sprite, in the game's premultiplied blend
+    ///   P picture.png                                a picture over all of it (what the game draws after its projectiles)
+    ///   X effect.fxc technique name=value ...        an effect over the finished picture
+    ///   A name effect.fxc                            what Q calls this effect
+    ///   N noise.png                                  the texture its shaders read beside (slot 1, wrapped)
+    ///   Q name technique add|alpha x y w h name=value ...   a box that a shader fills (0.88.0: MindFx), in its place among the sprites
+    ///   K cover                                      black over all of it, 0..1
+    ///   E out.png                                    done
+    /// </summary>
+    private void Replay(SpriteBatch sb, string file) {
+        Dictionary<string, Texture2D> sheets = new();
+        Dictionary<string, string> named = new();
+        Texture2D beside = null;
+        RenderTarget2D now = null, other = null;
+        bool open = false;
+        void Begin() { if (!open) { sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, RasterizerState.CullNone); open = true; } }
+        void Flush() { if (open) { sb.End(); open = false; } }
+        foreach (string line in File.ReadLines(file)) {
+            string[] v = line.Split('\t');
+            switch (v[0]) {
+                case "T": sheets[v[1]] = Picture(v[2]); break;
+                case "F": {
+                    int w = int.Parse(v[1]), h = int.Parse(v[2]);
+                    if (now == null || now.Width != w || now.Height != h) { now?.Dispose(); other?.Dispose(); now = new RenderTarget2D(GraphicsDevice, w, h); other = new RenderTarget2D(GraphicsDevice, w, h); }
+                    GraphicsDevice.SetRenderTarget(now); GraphicsDevice.Clear(Color.Black); Begin(); sb.Draw(Picture(v[3]), Vector2.Zero, Color.White); break;
+                }
+                case "D": Begin(); sb.Draw(sheets[v[1]], new Vector2(F(v[2]), F(v[3])), new Rectangle(int.Parse(v[4]), int.Parse(v[5]), int.Parse(v[6]), int.Parse(v[7])), new Color(int.Parse(v[8]), int.Parse(v[9]), int.Parse(v[10]), int.Parse(v[11])), 0f, Vector2.Zero, new Vector2(F(v[12]), F(v[13])), SpriteEffects.None, 0f); break;
+                case "P": { Begin(); using FileStream f = File.OpenRead(v[1]); Texture2D t = Texture2D.FromStream(GraphicsDevice, f); sb.Draw(t, Vector2.Zero, Color.White); Flush(); t.Dispose(); break; }
+                case "A": named[v[1]] = v[2]; break;
+                case "N": beside = Picture(v[1]); break;
+                case "Q": {
+                    Flush(); Effect fx = Fx(named[v[1]]); fx.CurrentTechnique = fx.Techniques[v[2]]; Set(fx, v, 8);
+                    GraphicsDevice.Textures[1] = beside; GraphicsDevice.SamplerStates[1] = SamplerState.LinearWrap;
+                    sb.Begin(SpriteSortMode.Immediate, v[3] == "alpha" ? BlendState.AlphaBlend : BlendState.Additive, SamplerState.PointClamp, null, RasterizerState.CullNone, fx);
+                    sb.Draw(white, new Rectangle(int.Parse(v[4]), int.Parse(v[5]), int.Parse(v[6]), int.Parse(v[7])), Color.White); sb.End(); break;
+                }
+                case "K": Begin(); sb.Draw(white, new Rectangle(0, 0, now.Width, now.Height), Color.Black * F(v[1])); break;
+                case "X": {
+                    Flush(); Effect fx = Fx(v[1]); fx.CurrentTechnique = fx.Techniques[v[2]];
+                    Set(fx, v, 3);
+                    GraphicsDevice.SetRenderTarget(other); GraphicsDevice.Clear(Color.Black);
+                    sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, null, RasterizerState.CullNone, fx); sb.Draw(now, Vector2.Zero, Color.White); sb.End(); (now, other) = (other, now); GraphicsDevice.SetRenderTarget(now); break;
+                }
+                case "E": { Flush(); GraphicsDevice.SetRenderTarget(null); using FileStream f = File.Create(v[1]); now.SaveAsPng(f, now.Width, now.Height); break; }
+            }
+        }
+        Flush();
+    }
+
+    private static void Set(Effect fx, string[] v, int from) {
+        for (int k = from; k < v.Length; k++) {
+            int eq = v[k].IndexOf('=');
+            string[] q = v[k][(eq + 1)..].Split(',');
+            EffectParameter p = fx.Parameters[v[k][..eq]];
+            if (p == null) {
+                continue;
+            }
+            switch (q.Length) {
+                case 4: p.SetValue(new Vector4(F(q[0]), F(q[1]), F(q[2]), F(q[3]))); break;
+                case 3: p.SetValue(new Vector3(F(q[0]), F(q[1]), F(q[2]))); break;
+                case 2: p.SetValue(new Vector2(F(q[0]), F(q[1]))); break;
+                default: p.SetValue(F(q[0])); break;
+            }
+        }
+    }
+
     protected override void Draw(GameTime gameTime) {
         if (args[0] == "xnb") {
             Texture2D t = new Microsoft.Xna.Framework.Content.ContentManager(Services, args[1]).Load<Texture2D>(args[2]);
@@ -117,6 +188,11 @@ internal sealed class Bench : Game
             white = new Texture2D(GraphicsDevice, 1, 1);
             white.SetData(new[] { Color.White });
             SpriteBatch sb = new(GraphicsDevice);
+            if (args[0] == "replay") {
+                Replay(sb, args[1]);
+                Exit();
+                return;
+            }
             foreach (string line in File.ReadAllLines(args[1])) {
                 string[] job = line.Split('\t');
                 if (job.Length >= 8) {

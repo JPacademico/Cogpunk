@@ -17,6 +17,7 @@ using Cogpunk.Content.Scrap.Weapons;
 using Cogpunk.Content.Secrets.WellPreserved;
 using Cogpunk.Content.Secrets.RatFever.Weapons;
 using Cogpunk.Content.Secrets.Witch;
+using Cogpunk.Content.SoulWeapons;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Safety;
 using Terraria;
@@ -115,7 +116,7 @@ namespace Cogpunk.Content.Combinator.Combination
 			Register(ModContent.ItemType<DiamondCutter>(),
 				new CombinatorTrait(TraitKind.ArmorPierce, DiamondCutterBeam.ArmorIgnore),
 				new CombinatorTrait(TraitKind.Pierce, d: DiamondCutterBeam.MaxTargets - 1));
-			Register(ModContent.ItemType<CogLauncher>(), new CombinatorTrait(TraitKind.Pierce, d: CogLauncherCog.Pierce));
+			Register(ModContent.ItemType<CogLauncher>(), Debuff(ModContent.BuffType<TetanusDebuff>(), RustedCogTetanus.EnemyTicks, 1f));   // its rusted cog (it pierces nobody since 0.85.0)
 			Register(ModContent.ItemType<Firesaw>(), Debuff(BuffID.OnFire, 180, 0.25f));                                  // its burning blade
 			Register(ModContent.ItemType<CogspringSword>(), new CombinatorTrait(TraitKind.FirstStrike, 1.5f));
 			Register(ModContent.ItemType<SmokerBook>(), new CombinatorTrait(TraitKind.Pierce, d: 3));
@@ -126,6 +127,8 @@ namespace Cogpunk.Content.Combinator.Combination
 				new CombinatorTrait(TraitKind.JadeCurse));
 			Register(ModContent.ItemType<Cakti>(), Saver(Cakti.AmmoSaveChance));
 			Register(ModContent.ItemType<Stingspear>(), Debuff(BuffID.Poisoned, Stingspear.PoisonTicks, 1f));                 // its sting's poison
+			// 0.96.0: the souls' weapons and the Junkyard Chest's
+			Register(ModContent.ItemType<Lockjaw>(), Debuff(ModContent.BuffType<TetanusDebuff>(), Lockjaw.TetanusTicks, 1f), Debuff(BuffID.Venom, Lockjaw.VenomTicks, 1f));
 			Register(ModContent.ItemType<FireworkCannon>(), new CombinatorTrait(TraitKind.AreaBurst, FireworkRocket.BurstRadius, 0.5f),
 				new CombinatorTrait(TraitKind.Stun, 1f / FireworkRocket.StunOneIn, d: FireworkRocket.StunTicks));          // its fireworks burst and stun
 			Register(ModContent.ItemType<Sparkler>(), Debuff(BuffID.OnFire, 120, 0.5f));

@@ -11,9 +11,8 @@ namespace Cogpunk.Content.Desert.Weapons
 	/// (the chance is lower when one has already been fished). it should be as strong as tar whip and shoot cactus spikes when
 	/// hitting an enemy"): a braided cactus stem, spines and all, a flower for its tip. The Tar Whip's numbers (<see
 	/// cref="Junkyard.Weapons.TarWhip"/>: <see cref="Damage"/>, its knockback, speed and range, a <see
-	/// cref="CactiWhipDebuff.TagDamage"/> tag, -10% a further enemy); each of the first <see cref="CactiWhipProjectile.SpikeHits"/>
-	/// enemies a lash strikes throws <see cref="CactiWhipProjectile.SpikeCount"/> cactus spikes on through it (<see
-	/// cref="CactiWhipSpike"/>, <see cref="CactiWhipProjectile.SpikeDamagePercent"/>% of the lash's damage each). Fished in the
+	/// cref="CactiWhipDebuff.TagDamage"/> tag, -10% a further enemy); every enemy a lash strikes keeps
+	/// <see cref="CactiWhipProjectile.Spikes"/> of its spikes, which burst as the Cak-ti's do (<see cref="WhipNeedle"/>, 0.97.0; it threw them on through the enemy until then). Fished in the
 	/// Desert's surface water (<see cref="CactiWhipFishing"/>); no recipe.
 	/// </summary>
 	public class CactiWhip : CogpunkItem
@@ -22,7 +21,7 @@ namespace Cogpunk.Content.Desert.Weapons
 		public const float Knockback = Junkyard.Weapons.TarWhip.Knockback;
 		public const float ShootSpeed = Junkyard.Weapons.TarWhip.ShootSpeed;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(CactiWhipDebuff.TagDamage, CactiWhipProjectile.SpikeCount);
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(CactiWhipDebuff.TagDamage, CactiWhipProjectile.Spikes, WhipNeedle.BurstCount, WhipNeedle.BurstDamageMultiplier * WhipNeedle.Percent);
 
 		public override void SetStaticDefaults() {
 			Item.ResearchUnlockCount = 1;

@@ -5,10 +5,14 @@ for now"). Run from the repo root:
 
 Vanilla's slot back is 52 x 52 (26 x 26 art): ours is a riveted brass frame (lit from the top-left, an inner bevel) round a
 dark steel field with a cog's outline sunk in it; the vanity slot's frame is copper and the dye slot's steel (vanilla tells
-the three apart by colour too). The icons (16 x 16 art): a padlock (a steel body, a brass shackle, a keyhole) while locked,
-and a cog while unlocked and empty.
+the three apart by colour too). The icons (16 x 16 art, the emblem 15 x 15): a padlock (a steel body, a brass shackle, a keyhole) while locked,
+and while it is open and empty the emblem of what opens it (0.89.0: the slot is for artifacts; its dye place keeps the plain cog).
 
-Outputs (Content/Equipment/): CogpunkSlot_Back.png, _BackVanity.png, _BackDye.png, _Lock.png, _Cog.png.
+The emblem, "very cog, very punk" (user, 2026-12-29): a brass cog whose teeth are steel spikes, as on a punk's jacket, round a
+heart of jade, the artifacts' colours. Also the icon of the research node.
+
+Outputs (Content/Equipment/): CogpunkSlot_Back.png, _BackVanity.png, _BackDye.png, _Lock.png, _Cog.png, _Artifact.png; and
+Content/Research/UI/VeryCogVeryPunk.png.
 """
 import argparse
 import math
@@ -22,7 +26,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "bosses", "trashtr0m"))
 from rig import RAMP  # noqa: E402
 from make_trashtr0m_art import export  # noqa: E402
 
-G, CU, ST = RAMP["gilt"], RAMP["copper"], RAMP["steel"]
+G, CU, ST, JA = RAMP["gilt"], RAMP["copper"], RAMP["steel"], RAMP["emerald"]
 OUT = "Content/Equipment/"
 
 
@@ -106,6 +110,42 @@ def cog():
     return out
 
 
+def emblem():
+    """15 x 15 (an odd size, so that the spikes have points): a brass ring with a jade set in it, eight steel spikes for teeth, the four straight ones longer. Lit from the top-left."""
+    px, c = {}, 7
+    for y in range(15):
+        for x in range(15):
+            dx, dy = x - c, y - c
+            d, lit = math.hypot(dx, dy), -(dx * 0.6 + dy * 0.8)
+            if d <= 1.6:
+                px[(x, y)] = JA[6] if (dx, dy) == (-1, -1) else JA[5] if (dx, dy) in ((0, -1), (-1, 0)) else JA[2] if (dx, dy) in ((1, 1), (0, 1)) else JA[3]
+            elif d <= 2.5:
+                px[(x, y)] = G[0]
+            elif d <= 4.6:
+                k = lit / 4.6
+                px[(x, y)] = G[8] if k > 0.80 else G[7] if k > 0.38 else G[6] if k > -0.05 else G[5] if k > -0.50 else G[3]
+    for ax, ay in ((0, -1), (-1, 0), (0, 1), (1, 0)):                          # out along (ax, ay): two rows of three, then the point
+        lit = ax + ay < 0
+        for out_ in (5, 6):
+            for side in (-1, 0, 1):
+                x, y = c + ax * out_ + ay * side, c + ay * out_ + ax * side
+                toward = side * (ay * 0.6 + ax * 0.8)                         # the flank the light is on
+                px[(x, y)] = ST[8] if toward < 0 else ST[6] if side == 0 and lit else ST[5] if side == 0 else ST[3]
+        px[(c + ax * 7, c + ay * 7)] = ST[8] if lit else ST[6]
+    for ax in (-1, 1):
+        for ay in (-1, 1):
+            shade = ST[8] if ax + ay < 0 else ST[5] if ax + ay == 0 else ST[4]
+            px[(c + ax * 4, c + ay * 4)] = px[(c + ax * 5, c + ay * 5)] = shade
+            px[(c + ax * 4, c + ay * 3)] = px[(c + ax * 3, c + ay * 4)] = G[3]
+    out = dict(px)
+    for (x, y), q in px.items():
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            at = (x + i, y + j)
+            if at not in px and 0 <= at[0] < 15 and 0 <= at[1] < 15:
+                out[at] = G[0] if q in G else ST[0]
+    return out
+
+
 def img(px, w, h):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     for (x, y), c in px.items():
@@ -119,9 +159,10 @@ def main():
     ap.add_argument("--preview")
     a = ap.parse_args()
     ims = {"CogpunkSlot_Back": img(back(G), 26, 26), "CogpunkSlot_BackVanity": img(back(CU), 26, 26),
-           "CogpunkSlot_BackDye": img(back(ST), 26, 26), "CogpunkSlot_Lock": img(lock(), 16, 16), "CogpunkSlot_Cog": img(cog(), 16, 16)}
+           "CogpunkSlot_BackDye": img(back(ST), 26, 26), "CogpunkSlot_Lock": img(lock(), 16, 16), "CogpunkSlot_Cog": img(cog(), 16, 16), "CogpunkSlot_Artifact": img(emblem(), 15, 15)}
     for name, im in ims.items():
         export(im, OUT + name + ".png")
+    export(ims["CogpunkSlot_Artifact"], "Content/Research/UI/VeryCogVeryPunk.png")
     if a.preview:
         sc = 4
         out = Image.new("RGBA", (3 * (52 * sc // 2 + 8) + 2 * (32 * sc // 2 + 8) + 8, 52 * sc // 2 + 16), (24, 26, 40, 255))

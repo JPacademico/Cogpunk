@@ -1,3 +1,4 @@
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -33,6 +34,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 			if (!held) {
 				return;
 			}
+			GrabAttack.Hold(Player);                                        // nothing but the slam hurts them (0.88.0: until then his own shockwaves and fel fire did)
 			Player.controlLeft = Player.controlRight = Player.controlUp = Player.controlDown = false;
 			Player.controlJump = Player.controlUseItem = Player.controlUseTile = Player.controlHook = false;
 			Player.controlMount = Player.controlThrow = Player.controlSmart = false;
@@ -50,6 +52,7 @@ namespace Cogpunk.Content.Bosses.Horacio
 				return;
 			}
 			held = true;
+			GrabAttack.Hold(Player);
 			if (Player.mount.Active) {
 				Player.mount.Dismount(Player);
 			}

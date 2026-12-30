@@ -1,6 +1,7 @@
 using System;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
@@ -25,7 +26,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 	/// user's design modelled and posed; far, middle and near planes, a glow). Magic hits deal <see cref="MagicResist"/> less
 	/// (<see cref="ModifyIncomingHit"/>: every class that counts as magic, judged where the hit is worked out). Every debuff
 	/// but the Tar Plague and Tetanus is refused (<see cref="NagaSystem"/>, after every mod's buffs exist); whip tags still land.
-	/// They come only in Hardmode and only in the ruins (<see cref="FundamentalRuinsSpawnRules"/> keeps them in the pool), on a
+	/// They come only once the ruins are open (all four mechanical bosses, 0.94.0) and only in them (<see cref="FundamentalRuinsSpawnRules"/> keeps them in the pool), on a
 	/// floor with room for their height (<see cref="SpawnNPC"/>), shimmering in through the stones' distortion.</para>
 	/// </summary>
 	public abstract class NagaBase : GridWalkerNPC
@@ -101,7 +102,7 @@ namespace Cogpunk.Content.Secrets.Nagas
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
-			NagaSystem.Register(Type);
+			CogpunkSets.Naga[Type] = true;
 		}
 
 		protected void BaseDefaults(int life, int contact, int defense, float knockbackResist) {
@@ -123,8 +124,9 @@ namespace Cogpunk.Content.Secrets.Nagas
 			}
 		}
 
+		/// <summary>Not before the ruins open: a Mage's lightning goes through walls, at whoever digs past them too.</summary>
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) =>
-			Main.hardMode ? FundamentalRuinsSpawnRules.SpawnWeight(spawnInfo, SpawnWeight) : 0f;
+			Main.hardMode && FundamentalRuinsWards.Opened ? FundamentalRuinsSpawnRules.SpawnWeight(spawnInfo, SpawnWeight) : 0f;
 
 		/// <summary>Server: a floor with room for its height near the chosen tile (the Jaeger's search), still in the ruins; none, no
 		/// spawn (vanilla reads <see cref="Main.maxNPCs"/> as "nothing spawned").</summary>

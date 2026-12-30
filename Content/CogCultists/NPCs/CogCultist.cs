@@ -86,8 +86,7 @@ namespace Cogpunk.Content.CogCultists.NPCs
 
 		public override void SetStaticDefaults() {
 			base.SetStaticDefaults();
-			CogpunkSets.Mechanical[Type] = true;
-			NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
+			CogpunkSets.CogCultist[Type] = true;                             // a person, no machine since 0.85.0 (user: "Cog cultists should not be considered mechs"): poison works on one
 			// ContactDamage is 0 (no attacks yet); opt into Expert/Master life scaling (250 / 500 / 750).
 			NPCID.Sets.NeedsExpertScaling[Type] = true;
 		}
@@ -98,8 +97,8 @@ namespace Cogpunk.Content.CogCultists.NPCs
 			NPC.height = Height;
 			SetExpertStats(Life, ContactDamage, Defense);
 			NPC.knockBackResist = KnockbackResist;
-			NPC.HitSound = SoundID.NPCHit4;
-			NPC.DeathSound = SoundID.NPCDeath14;
+			NPC.HitSound = SoundID.NPCHit1;                                  // vanilla's cultists' (decompiled NPC.SetDefaults, type 438); a machine's until 0.85.0
+			NPC.DeathSound = SoundID.NPCDeath1;
 			NPC.value = 1000f;                              // Blue Cultist Archer's value (decompiled NPC.SetDefaults, type 379)
 			NPC.lavaImmune = true;                          // matches vanilla Moon Cultists (types 379 and 438)
 			NPC.aiStyle = -1;
@@ -109,8 +108,10 @@ namespace Cogpunk.Content.CogCultists.NPCs
 
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) => 0f;                   // no natural spawn location yet
 
-		public override void ModifyNPCLoot(NPCLoot npcLoot) =>
+		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<CultistFlyer>(), CultistFlyer.DropDenominator));
+			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Scrap.Items.RustedCog>(), 1, 1, 3));            // the machines' (MechanicalEnemyLoot), kept: what they pray with
+		}
 
 		/// <summary>
 		/// Allocation-free transitive cluster of nearby worshipping Cog Cultists so 2+ cultists bowing near each other
@@ -284,7 +285,7 @@ namespace Cogpunk.Content.CogCultists.NPCs
 			}
 			int count = NPC.life > 0 ? 4 : 16;
 			for (int i = 0; i < count; i++) {
-				int dustType = i % 3 == 0 ? DustID.Torch : (i % 2 == 0 ? DustID.Gold : DustID.Iron);
+				int dustType = i % 4 == 0 ? DustID.Gold : DustID.Blood;                 // a person under the gilt (0.85.0)
 				SafeSpawn.TryNewDust(NPC.position, NPC.width, NPC.height, dustType, out _, hit.HitDirection * 1.4f, -1.2f);
 			}
 			if (NPC.life <= 0) {

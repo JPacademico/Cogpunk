@@ -21,6 +21,8 @@ namespace Cogpunk.Content.Underground.NPCs
 {
 	/// <summary>
 	/// The Driller.
+	/// <para>In Hardmode it carries Hardmode's ores (0.84.0, user: "drillers should start to drop hardmode ores on hardmode"); for the rest it is the same bot (0.84.1, user: "keep the
+	/// old driller just change the loot to hardmode ores, i liked better the pre hardmode design").</para>
 	/// <para>The server decides when it bores in and surfaces (state in <c>ai[0]</c>, the switches synced); while
 	/// drilling it syncs its position and velocity every <see cref="DrillSyncTicks"/> ticks (worms do it often too);
 	/// every side steers the same way between syncs.</para>
@@ -104,41 +106,57 @@ namespace Cogpunk.Content.Underground.NPCs
 		}
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
-			LeadingConditionRule basicOres = new(new WithoutDrillerPlusCondition());
+			LeadingConditionRule basicOres = new(new Finds(plus: false, hard: false));
 			basicOres.OnSuccess(new OneFromRulesRule(1, ItemDropRule.Common(ItemID.CopperOre, 1, 3, 6), ItemDropRule.Common(ItemID.TinOre, 1, 3, 6),
 				ItemDropRule.Common(ItemID.IronOre, 1, 3, 6), ItemDropRule.Common(ItemID.LeadOre, 1, 3, 6)));
 			npcLoot.Add(basicOres);
 
-			LeadingConditionRule upgraded = new(new DrillerPlusCondition());
+			LeadingConditionRule upgraded = new(new Finds(plus: true, hard: false));
 			upgraded.OnSuccess(new OneFromRulesRule(1, ItemDropRule.Common(ItemID.SilverOre, 1, 4, 7), ItemDropRule.Common(ItemID.TungstenOre, 1, 4, 7),
 				ItemDropRule.Common(ItemID.GoldOre, 1, 4, 7), ItemDropRule.Common(ItemID.PlatinumOre, 1, 4, 7)));
-			upgraded.OnSuccess(new OneFromRulesRule(2,
+			npcLoot.Add(upgraded);
+
+			LeadingConditionRule hardOres = new(new Finds(plus: false, hard: true));
+			hardOres.OnSuccess(new OneFromRulesRule(1, ItemDropRule.Common(ItemID.CobaltOre, 1, 3, 6), ItemDropRule.Common(ItemID.PalladiumOre, 1, 3, 6),
+				ItemDropRule.Common(ItemID.MythrilOre, 1, 3, 6), ItemDropRule.Common(ItemID.OrichalcumOre, 1, 3, 6)));
+			npcLoot.Add(hardOres);
+
+			LeadingConditionRule hardUpgraded = new(new Finds(plus: true, hard: true));
+			hardUpgraded.OnSuccess(new OneFromRulesRule(1, ItemDropRule.Common(ItemID.MythrilOre, 1, 4, 7), ItemDropRule.Common(ItemID.OrichalcumOre, 1, 4, 7),
+				ItemDropRule.Common(ItemID.AdamantiteOre, 1, 4, 7), ItemDropRule.Common(ItemID.TitaniumOre, 1, 4, 7)));
+			npcLoot.Add(hardUpgraded);
+
+			LeadingConditionRule gems = new(new Finds(plus: true, hard: null));
+			gems.OnSuccess(new OneFromRulesRule(2,
 				ItemDropRule.Common(ItemID.Amethyst, 1, 1, 2), ItemDropRule.Common(ItemID.Topaz, 1, 1, 2),
 				ItemDropRule.Common(ItemID.Sapphire, 1, 1, 2), ItemDropRule.Common(ItemID.Emerald, 1, 1, 2),
 				ItemDropRule.Common(ItemID.Ruby, 1, 1, 2), ItemDropRule.Common(ItemID.Diamond, 1, 1, 2),
 				ItemDropRule.Common(ItemID.Amber, 1, 1, 2), ItemDropRule.Common(ModContent.ItemType<Gems.Items.Jade>(), 1, 1, 2)));
-			npcLoot.Add(upgraded);
-
+			npcLoot.Add(gems);
 		}
 
-		private sealed class DrillerPlusCondition : IItemDropRuleCondition
+		/// <summary>What it carries goes by who beat it (Driller+ researched or not) and by the world (Hardmode or not; null: either).</summary>
+		private sealed class Finds : IItemDropRuleCondition
 		{
-			public bool CanDrop(DropAttemptInfo info) => info.player != null && info.player.active
-				&& info.player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.DrillerPlus);
+			private readonly bool plus;
+			private readonly bool? hard;
+
+			public Finds(bool plus, bool? hard) {
+				this.plus = plus;
+				this.hard = hard;
+			}
+
+			public bool CanDrop(DropAttemptInfo info) {
+				bool researched = info.player != null && info.player.active && info.player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.DrillerPlus);
+				return researched == plus && (hard == null || hard == Main.hardMode);
+			}
 
 			public bool CanShowItemDropInUI() => true;
 
-			public string GetConditionDescription() => Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.DropConditions.DrillerPlus");
-		}
-
-		private sealed class WithoutDrillerPlusCondition : IItemDropRuleCondition
-		{
-			public bool CanDrop(DropAttemptInfo info) => info.player == null || !info.player.active
-				|| !info.player.GetModPlayer<ResearchPlayer>().Has(ResearchNodes.DrillerPlus);
-
-			public bool CanShowItemDropInUI() => true;
-
-			public string GetConditionDescription() => null;
+			public string GetConditionDescription() {
+				string key = hard == true ? plus ? "DrillerHardPlus" : "DrillerHard" : plus ? "DrillerPlus" : null;
+				return key == null ? null : Terraria.Localization.Language.GetTextValue("Mods.Cogpunk.DropConditions." + key);
+			}
 		}
 
 		protected override void UpdateState() {

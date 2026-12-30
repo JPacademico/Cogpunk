@@ -48,12 +48,13 @@ namespace Cogpunk.Content.Bosses.CursedConductor
 
 		// 0.10.1 (user, 2026-12-02: "nerf cursed conductor as it should have a bit less health than wall of flesh (1000 less
 		// health)"): the Wall of Flesh's Expert life with Cogpunk's boost (11200 x VanillaBossScaling.Boost = 12544) less 1000
-		public const int ExpertLife = 12468;                       // 0.28.0: +8% (user: "increase all bosses health by 8%"), was 11544
+		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life, trains and flames
+		public const int ExpertLife = 13091;                       // 12468 since 0.28.0 (user: "increase all bosses health by 8%"), 11544 before
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 14;
 		// 0.10.1 (user, 2026-12-02: "reduce a bit the damage from the projectiles and ghost as the train has to be the main
-		// threat"): the ghost flame 60 -> 48; the train unchanged
-		public const int TrainDamage = 150, BoltDamage = 48;        // the train head on; a wagon GhostTrain.CarDamageScale
+		// threat"): the ghost flame 60 -> 48; the train unchanged (0.91.0: 150 and 48 to these)
+		public const int TrainDamage = 158, BoltDamage = 50;        // the train head on; a wagon GhostTrain.CarDamageScale
 		public const float EnrageLifeFraction = 0.5f;
 		public const float FuryDamage = 1.5f;
 		public const float Whistle1 = 0.7f, Whistle2 = 0.4f, Whistle3 = 0.1f;

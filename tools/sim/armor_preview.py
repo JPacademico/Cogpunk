@@ -107,7 +107,16 @@ def skin_cell(col, row):
     return skin_from_mask(mask) if mask else Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
 
 
-def compose(head, body, legs, frame, bob, back=None, skin=False, female=False, face=True):
+def placed(im, x, y):
+    out = Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
+    out.paste(im, (x, y))
+    return out
+
+
+def compose(head, body, legs, frame, bob, back=None, skin=False, female=False, face=True, crown=(), overlay=(), split=False):
+    """`crown`: [(image, x, y)] of a layer of our own right after the head (0.83.0: the Orbullom's globe). It lies under the front arm and shoulder, as in the game: its proof
+    used to lay it over the finished player, which hid that the arm cut through its collar. `overlay`: the same right after the torso. `split` (0.84.0): two pictures, what is under
+    a held item and the near arm that goes over it (vanilla's ArmOverItem comes after HeldItem)."""
     img = Image.new("RGBA", (FW, FH + 4), (0, 0, 0, 0))
     base = 2                                       # canvas margin so a lifted part never leaves the image
     lift = HEADGEAR_OFFSET[frame] - 2              # composite parts: 0, or -2 px in frames 7-9 / 14-16
@@ -126,19 +135,27 @@ def compose(head, body, legs, frame, bob, back=None, skin=False, female=False, f
     if skin:
         layers.append((skin_cell(*torso), lift))
     layers.append((cell(body, *torso), lift))
+    layers += [(placed(im, x, y), lift) for im, x, y in overlay]
     if frame != 5:
         layers.append((cell(body, 1, 1 + g), lift))             # back shoulder
     if face:
         layers.append((stand_in_head(bob[frame]), 0))
     layers.append((strip_frame(head, frame), 0))
+    layers += [(placed(im, x, y), lift) for im, x, y in crown]
     front_arm = [(cell(body, fa_col, fa_row), lift)]
     if skin:
         front_arm.insert(0, (skin_cell(fa_col, fa_row), lift))
     front_shoulder = [(cell(body, 0, 1 + g), lift)] if frame != 5 else []
-    layers += (front_arm + front_shoulder) if shoulder_over else (front_shoulder + front_arm)
+    near = (front_arm + front_shoulder) if shoulder_over else (front_shoulder + front_arm)
+    if split:
+        over = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        for layer, dy in near:
+            over.alpha_composite(layer, (0, base + dy))
+    else:
+        layers += near
     for layer, dy in layers:
         img.alpha_composite(layer, (0, base + dy))
-    return img
+    return (img, over) if split else img
 
 
 def main():

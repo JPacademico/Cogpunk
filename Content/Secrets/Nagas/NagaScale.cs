@@ -9,8 +9,8 @@ namespace Cogpunk.Content.Secrets.Nagas
 		public override void SetStaticDefaults() => Item.ResearchUnlockCount = 25;
 
 		public override void SetDefaults() {
-			Item.width = 20;
-			Item.height = 22;
+			Item.width = 22;
+			Item.height = 28;
 			Item.maxStack = Item.CommonMaxStack;
 			Item.material = true;
 			Item.rare = ItemRarityID.Green;

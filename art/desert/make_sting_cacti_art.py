@@ -15,13 +15,11 @@ the right).
 Outputs (Content/Desert/):
     Items/Deathsting.png               the accessory: a jade sting bulb on its bronze segment, its steel needle, a venom drop
     Weapons/Stingwhip.png              item: the tail coiled once, a brass knob and lacquer-wrapped grip, the sting at the top right
-    Weapons/StingwhipProjectile.png    14x94 the lash: grip, three bronze tail plates, the jade bulb and sting
     Weapons/StingwhipDebuff.png        the tag's icon: the sting, a drop of venom
     Weapons/Stingspear.png             84x84 item: the lance, point to the top right
     Weapons/StingspearProjectile.png   112x18 the held lance, point to the right (turned to the aim in code)
     Weapons/StingspearProjectile_Glow.png 112x120 6 frames: venom glinting up the jade bulb, a green spark at the point
     Weapons/CactiWhip.png              item: a braided cactus stem coiled once, an oak grip, a pink flower at the tip
-    Weapons/CactiWhipProjectile.png    14x94 the lash: oak grip, three spiny cactus knots, the flower
     Weapons/CactiWhipDebuff.png        the tag's icon: an areole of spines
     ../Research/LethalDose.png         the Dose's mark on an enemy (never shown in the game's UI): a venom drop under a sting
 """
@@ -397,13 +395,12 @@ def main():
     outputs = {
         OUT + "Items/Deathsting.png": deathsting(),
         OUT + "Weapons/Stingwhip.png": stingwhip_item(),
-        OUT + "Weapons/StingwhipProjectile.png": sheet([sting_handle()] + [sting_segment(k) for k in range(3)] + [sting_tip()]),
+        # StingwhipProjectile.png and CactiWhipProjectile.png: since 0.97.0 art/whips/make_lashes_art.py's; what this drew is kept in art/whips/previous, where its grip and tip come from
         OUT + "Weapons/StingwhipDebuff.png": sting_tag_icon(),
         OUT + "Weapons/Stingspear.png": spear_item(),
         OUT + "Weapons/StingspearProjectile.png": spear_projectile(),
         OUT + "Weapons/StingspearProjectile_Glow.png": tw.vertical(spear_glow_frames()),
         OUT + "Weapons/CactiWhip.png": cacti_item(),
-        OUT + "Weapons/CactiWhipProjectile.png": sheet([cacti_handle()] + [cacti_segment(k) for k in range(3)] + [cacti_tip()]),
         OUT + "Weapons/CactiWhipDebuff.png": cacti_tag_icon(),
         "Content/Research/LethalDose.png": lethal_dose_icon(),
     }

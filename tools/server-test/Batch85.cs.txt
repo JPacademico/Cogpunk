@@ -1,0 +1,351 @@
+// 0.85.0: the Enchanted Cog's weapons beside what they are made of and what they are measured by, adamantite's and titanium's (--only blades: melee, bows and launchers; --only spells: magic, and
+// whips with four spiders out), what each of them does (--only runes), and the enemies' groups with their weaknesses and immunities (--only groups).
+// Recorded (--record --only runes): the weapons on a field, for tools/sim/update_0_85_0_sim.py.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Cogpunk.Content.Bosses.Jadey.Weapons;
+using Cogpunk.Content.Bosses.TrashTr0m.Buffs;
+using Cogpunk.Content.Bosses.TrashTr0m.Weapons;
+using Cogpunk.Content.CogCultists.Weapons;
+using Cogpunk.Content.Junkyard.Weapons;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.Mechanist.Weapons;
+using Cogpunk.Content.Scrap.Weapons;
+using Cogpunk.Content.Secrets.Nagas;
+using Cogpunk.Core.Combat;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	public static class RunesTest
+	{
+		static readonly CultureInfo C = CultureInfo.InvariantCulture;
+		static Player P => Main.player[0];
+		static SteamPlayer Steam => P.GetModPlayer<SteamPlayer>();
+
+		/// <summary>Somebody who stands where he is put and can't be killed.</summary>
+		public static NPC Foe(Vector2 feet, int defense = 0, int type = NPCID.Zombie) {
+			NPC n = Main.npc[NPC.NewNPC(new Cogpunk.Content.Elites.EliteEscortSource(null), (int)feet.X, (int)feet.Y, type)];
+			n.aiStyle = -1; n.damage = 0; n.defense = n.defDefense = defense; n.lifeMax = n.life = 10000000; n.knockBackResist = 0f; n.noGravity = true; n.velocity = Vector2.Zero; n.Bottom = feet;
+			return n;
+		}
+
+		static int Lost(NPC n) => n.lifeMax - n.life;
+
+		public static void Hold(int type, int arrow = ItemID.WoodenArrow) {
+			P.inventory[0] = new Item(type); P.selectedItem = 0; P.itemAnimation = P.itemTime = P.reuseDelay = 0;
+			P.inventory[54] = new Item(arrow) { stack = 9999 }; P.inventory[55] = new Item(ItemID.MusketBall) { stack = 9999 };
+		}
+
+		static bool Ours(Projectile q) => q.active && q.owner == 0;
+		static IEnumerable<Projectile> All<T>() where T : ModProjectile => Main.projectile.Where(q => Ours(q) && q.ModProjectile is T);
+
+		static Projectile Shot(int type, Vector2 at, Vector2 speed, int damage, float ai0 = 0f, float ai1 = 0f, float ai2 = 0f) {
+			Projectile q = null;
+			ParryTest.AsOwner(() => q = Main.projectile[Projectile.NewProjectile(P.GetSource_FromThis(), at, speed, type, damage, 2f, 0, ai0, ai1, ai2)]);
+			return q;
+		}
+		static Projectile Shot<T>(Vector2 at, Vector2 speed, int damage, float ai0 = 0f, float ai1 = 0f, float ai2 = 0f) where T : ModProjectile => Shot(ModContent.ProjectileType<T>(), at, speed, damage, ai0, ai1, ai2);
+
+		/// <summary>Solid ground between two columns, so many blocks up (or, with a roof, a corridor that high).</summary>
+		static void Ground(int from, int to, int up, int roof = 0) {
+			for (int x = Recorder.At(from).ToTileCoordinates().X; x < Recorder.At(to).ToTileCoordinates().X; x++) for (int k = -24; k < 26; k++) {
+				Tile t = Main.tile[x, Main.spawnTileY + k]; t.ClearEverything(); t.HasTile = roof > 0 ? k >= 0 || k < -roof && k >= -roof - 4 : k >= -up; if (t.HasTile) t.TileType = TileID.Dirt;
+			}
+		}
+
+		static void Still(Vector2 feet) { P.Bottom = feet; P.velocity = Vector2.Zero; P.fallStart = (int)(P.position.Y / 16f); }
+
+		static IEnumerator Start(bool hands) {
+			Driver.Move = false; OwnHands.On = hands; Main.dayTime = true; Main.time = 1000; Main.hardMode = true; Driver.ClearAll(); Recorder.Field(); Recorder.Place(100);
+			for (int k = 0; k < 20; k++) yield return null;
+		}
+
+		// ---- how much they do -----------------------------------------------------------------------------------------------------------------------------------------------
+
+		public static IEnumerator Measure(Action<string> say, bool blades) {
+			IEnumerator s = Start(true); while (s.MoveNext()) yield return null;
+			say("-- damage a second, the mouse held down for 20 s: one enemy without armor / with 20 defense / three abreast; and what it costs");
+			(string, int, float)[] list = blades
+				? new[] { ("Adamantite Sword", ItemID.AdamantiteSword, 34f), ("Titanium Sword", ItemID.TitaniumSword, 34f), ("COGWRENCH", ModContent.ItemType<Cogwrench>(), 82f),
+					("Adamantite Repeater", ItemID.AdamantiteRepeater, 260f), ("Titanium Repeater", ItemID.TitaniumRepeater, 260f), ("Cogspring Bow", ModContent.ItemType<CogspringBow>(), 260f),
+					("RUNESPRING BOW", ModContent.ItemType<RunespringBow>(), 260f) }
+				: new[] { ("Crystal Storm", ItemID.CrystalStorm, 260f), ("Cursed Flames", ItemID.CursedFlames, 260f), ("Sky Fracture", ItemID.SkyFracture, 260f), ("COGMANCER", ModContent.ItemType<Cogmancer>(), 260f),
+					("four spiders alone", 0, 120f), ("+ Firecracker", ItemID.FireWhip, 120f), ("+ Cool Whip", ItemID.CoolWhip, 120f), ("+ RUNESPRING WHIP", ModContent.ItemType<RunespringWhip>(), 120f) };
+			bool spiders = false;
+			foreach ((string what, int type, float far) in list) {
+				if (far == 120f && !spiders) {                                           // four spiders, called by their own staff
+					spiders = true; Driver.ClearAll(); P.armor[0] = new Item(ItemID.SpiderMask); P.armor[1] = new Item(ItemID.SpiderBreastplate); P.armor[2] = new Item(ItemID.SpiderGreaves);
+					Hold(ItemID.SpiderStaff); OwnHands.Use = true;
+					for (int k = 0; k < 260; k++) { P.statMana = P.statManaMax2 = 400; Still(Recorder.At(100)); OwnHands.Aim = P.Center + new Vector2(40f, 0f); yield return null; }
+					OwnHands.Use = false; for (int k = 0; k < 60; k++) yield return null;
+					say($"   (out: {Main.projectile.Count(q => Ours(q) && q.minion)} spiders of {P.maxMinions}, summon damage x{P.GetTotalDamage(DamageClass.Summon).ApplyTo(100f):0}%)");
+				}
+				string line = "";
+				foreach ((int foes, int defense) in new[] { (1, 0), (1, 20), (3, 0) }) {
+					if (!spiders) Driver.ClearAll(); else foreach (NPC n in Main.npc) if (n.active && !n.townNPC) n.active = false;
+					Recorder.Place(100); Hold(type); List<NPC> them = new();
+					for (int k = 0; k < foes; k++) them.Add(Foe(Recorder.At(100) + new Vector2(far + k * 34f, 0f), defense));
+					OwnHands.Use = type != 0; const int T = 1200; int lead = spiders ? 150 : 8;
+					long start = 0;
+					for (int k = -lead; k < T; k++) {
+						if (k == 0) start = them.Sum(n => (long)n.life);
+						OwnHands.Aim = them[0].Center;
+						P.statMana = P.statManaMax2 = 400; Steam.Steam = Steam.SteamMax = 500; P.direction = 1; foreach (NPC n in them) n.velocity = Vector2.Zero; Still(Recorder.At(100));
+						if (far == 34f) P.itemLocation = P.Center + new Vector2(4f, 8f);              // a server never puts a vanilla sword in the hand
+						yield return null;
+					}
+					OwnHands.Use = false; line += $"{(start - them.Sum(n => (long)n.life)) / (T / 60f),7:0.0} / "; for (int k = 0; k < 70; k++) yield return null;
+				}
+				Item cost = new(type); say($"   {what,-20} {line.TrimEnd(' ', '/')}{(type != 0 && cost.mana > 0 ? $"   {cost.mana * 60f / (cost.useAnimation + cost.reuseDelay):0} mana a second" : "")}");
+			}
+			if (blades) { IEnumerator g = Guns(say); while (g.MoveNext()) yield return null; }
+			if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why}");
+			OwnHands.On = false; Driver.ClearAll(); for (int k = 0; k < 3; k++) P.armor[k] = new Item(); P.inventory[0] = new Item();
+		}
+
+		/// <summary>The launchers, whose cogs come back off whatever there is: on flat ground, at somebody in the open air, and in a cave (60 x 16 tiles) with one, two and four in it. What they do a
+		/// second, and the steam it costs once what is caught again is counted.</summary>
+		static IEnumerator Guns(Action<string> say) {
+			P.armor[1] = new Item(ModContent.ItemType<Cogpunk.Content.CogCultists.Armor.CogCultistRobes>());             // a tank for what comes back; it adds no damage
+			say("-- the launchers, damage a second (and steam a second, what comes back counted): flat ground / in the open air / a cave with one, with two, with four in it; all with no armor; then the cave with one of 20 defense");
+			foreach ((string what, int type) in new[] { ("Adamantite Repeater", (int)ItemID.AdamantiteRepeater), ("Cog-launcher", ModContent.ItemType<CogLauncher>()), ("RUNECOG LAUNCHER", ModContent.ItemType<RunecogLauncher>()) }) {
+				string line = "";
+				foreach ((string where, int foes, int defense) in new[] { ("flat", 1, 0), ("air", 1, 0), ("cave", 1, 0), ("cave", 2, 0), ("cave", 4, 0), ("cave", 1, 20) }) {
+					Driver.ClearAll(); Recorder.Field(); Vector2 feet = Recorder.At(60); int ox = feet.ToTileCoordinates().X, fy = Main.spawnTileY;
+					for (int x = ox - 60; x < ox + 100; x++) for (int y = fy - 60; y < fy + 24; y++) { Tile z = Main.tile[x, y]; z.ClearEverything(); z.HasTile = y >= fy || where == "cave" && (x < ox - 20 || x >= ox + 40 || y < fy - 16); if (z.HasTile) z.TileType = TileID.Dirt; }
+					feet = new Vector2(ox * 16 + 8, fy * 16); Hold(type); List<NPC> them = new();
+					for (int k = 0; k < foes; k++) them.Add(Foe(feet + new Vector2(260f + k * 70f, where == "air" ? -170f : k % 2 * -80f), defense));
+					OwnHands.Use = true; const int T = 1500; long start = 0; decimal steam = 0m;
+					for (int k = -8; k < T; k++) {
+						if (k == 0) start = them.Sum(n => (long)n.life);
+						OwnHands.Aim = them[0].Center; Steam.Steam = 35m; P.direction = 1; foreach (NPC n in them) n.velocity = Vector2.Zero; Still(feet); yield return null; if (k >= 0) steam += 35m - Steam.Steam;
+					}
+					OwnHands.Use = false; line += $"{(start - them.Sum(n => (long)n.life)) / (T / 60f):0} ({(double)steam / (T / 60f):0.0}) / "; for (int k = 0; k < 40; k++) yield return null;
+				}
+				say($"   {what,-20} {line.TrimEnd(' ', '/')}");
+			}
+			P.armor[1] = new Item(); Recorder.Field();
+		}
+
+		// ---- what they do ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+		public static IEnumerator Run(Action<string> say) {
+			IEnumerator s = Start(true); while (s.MoveNext()) yield return null;
+			foreach (Func<Action<string>, IEnumerator> part in new Func<Action<string>, IEnumerator>[] { Wrench, Bow, Tome, Whip, Launchers }) { IEnumerator g = part(say); while (g.MoveNext()) yield return null; Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); }
+			if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why}");
+			OwnHands.On = false; P.inventory[0] = new Item();
+		}
+
+		static IEnumerator Wrench(Action<string> say) {
+			int wheel = ModContent.ProjectileType<CogwrenchCog>();
+			// a wheel a swing: on the ground, held in the air, falling, with faster arms
+			foreach ((string where, float up, int glove) in new[] { ("on the ground", 0f, 0), ("in the air", 200f, 0), ("on the ground, Mechanical Glove", 0f, (int)ItemID.MechanicalGlove), ("in the air, Mechanical Glove", 200f, ItemID.MechanicalGlove) }) {
+				Driver.ClearAll(); Recorder.Place(100); Hold(ModContent.ItemType<Cogwrench>()); P.armor[3] = new Item(glove); for (int k = 0; k < 5; k++) yield return null;
+				int swings = 0, last = 0, longest = 0; Made.By.Clear(); OwnHands.Use = true;
+				for (int k = 0; k < 600; k++) { OwnHands.Aim = P.Center + new Vector2(300f, 0f); Still(Recorder.At(100) - new Vector2(0f, up)); if (P.itemAnimation > last) swings++; last = P.itemAnimation; longest = Math.Max(longest, P.itemAnimationMax); yield return null; }
+				OwnHands.Use = false; for (int k = 0; k < 60; k++) yield return null; say($"-- Cogwrench {where}: {swings} swings of {longest} ticks in 10 s, {Made.Of<CogwrenchCog>()} wheels");
+			}
+			P.armor[3] = new Item();
+			// where it goes in the air
+			string ways = ""; foreach ((string aim, Vector2 off) in new[] { ("ahead", new Vector2(300f, 0f)), ("up", new Vector2(120f, -300f)), ("down", new Vector2(200f, 260f)), ("behind", new Vector2(-300f, -100f)) }) {
+				Driver.ClearAll(); Recorder.Place(100); Hold(ModContent.ItemType<Cogwrench>()); OwnHands.Use = true; Projectile q = null; Vector2 from = default, way = default, home = Recorder.At(100) - new Vector2(0f, 260f);
+				for (int k = 0; k < 40 && q == null; k++) { Still(home); OwnHands.Aim = P.Center + off; yield return null; q = All<CogwrenchCog>().FirstOrDefault(); if (q != null) { from = q.Center - P.Center; way = q.velocity; } }
+				OwnHands.Use = false; if (q == null) { ways += aim + ": NONE; "; continue; }
+				int t = 0, rolls = 0; float far = 0f; while (q.active && t < 400) { t++; far = Math.Max(far, Math.Abs(q.Center.X - P.Center.X)); if (q.ai[2] <= 0f && q.localAI[1] > 0f) rolls++; Still(home); yield return null; }
+				ways += $"{aim}: from {from.X:0},{from.Y:0} at {way.X:0.0},{way.Y:0.0}, {far / 16f:0} tiles, on the ground for {rolls} of {t} ticks; ";
+			}
+			say("   thrown in the air, " + ways);
+			// on the blocks
+			string roll = ""; foreach ((int wall, int roof) in new[] { (0, 0), (1, 0), (2, 0), (4, 0), (8, 0), (12, 0), (20, 0), (0, 3) }) {
+				Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); if (roof > 0) Ground(112, 150, 0, roof); else if (wall > 0) Ground(120, 134, wall);
+				Projectile q = Shot<CogwrenchCog>(Recorder.At(102) - new Vector2(0f, 30f), new Vector2(CogwrenchCog.Speed, -1.5f), 20, 1f); float far = q.Center.X, high = q.Center.Y; int t = 0; bool rock = false;
+				while (q.active && t < 400) { t++; far = Math.Max(far, q.Center.X); high = Math.Min(high, q.Center.Y); rock |= Collision.SolidCollision(q.position + new Vector2(4), q.width - 8, q.height - 8); yield return null; }
+				roll += $"{(roof > 0 ? "corridor 3 high" : wall == 0 ? "flat" : wall + " up")}: {(far - Recorder.At(102).X) / 16f:0} tiles on, {(Recorder.At(102).Y - high) / 16f:0} up, {t} ticks{(rock ? " IN ROCK" : "")}; ";
+			}
+			say("   rolling, " + roll); Recorder.Field();
+			// the blow and the wheel on somebody, a machine too
+			foreach (int type in new[] { (int)NPCID.Zombie, NPCID.Probe }) {
+				Driver.ClearAll(); Recorder.Place(100); Hold(ModContent.ItemType<Cogwrench>()); NPC n = Foe(Recorder.At(105), 0, type); List<int> hits = new(); int life = n.life; OwnHands.Use = true;
+				for (int k = 0; k < 600; k++) { OwnHands.Aim = n.Center; Still(Recorder.At(100)); n.velocity = Vector2.Zero; yield return null; if (n.life < life) hits.Add(life - n.life); life = n.life; }
+				OwnHands.Use = false; hits.Sort(); say($"   on a {NPCID.Search.GetName(type)}: {hits.Count} hits in 10 s, the smallest {hits.FirstOrDefault()}, the middle one {hits.ElementAtOrDefault(hits.Count / 2)}, the largest {hits.LastOrDefault()}; Tetanus {n.HasBuff<TetanusDebuff>()} (immune {n.buffImmune[ModContent.BuffType<TetanusDebuff>()]})");
+			}
+			// through a row, each once
+			Driver.ClearAll(); List<NPC> row = new(); for (int k = 0; k < 5; k++) row.Add(Foe(Recorder.At(110 + k * 7))); Projectile r = Shot<CogwrenchCog>(Recorder.At(102) - new Vector2(0f, 30f), new Vector2(CogwrenchCog.Speed, -1.5f), 100, 1f);
+			for (int k = 0; k < 220 && r.active; k++) yield return null; say($"   through five enemies: {string.Join(", ", row.Select(n => Lost(n) + (n.HasBuff<TetanusDebuff>() ? "t" : "")))} (100 each, once; t: Tetanus)");
+		}
+
+		static IEnumerator Bow(Action<string> say) {
+			// a burst of every arrow there is, at three in a line and at one alone
+			say("-- Runespring Bow, a burst of each arrow: what flies, its damage; at three in a line how many it strikes and how many cogs leap; on one alone, the cogs that come back to it");
+			List<int> arrows = new(); for (int k = 1; k < ItemLoader.ItemCount; k++) { Item i = new(k); if (i.ammo == AmmoID.Arrow && i.shoot > 0) arrows.Add(k); }
+			foreach (int arrow in arrows) {
+				string line = ""; foreach (int many in new[] { 3, 1 }) {
+					Driver.ClearAll(); Recorder.Place(100); Hold(ModContent.ItemType<RunespringBow>(), arrow); List<NPC> row = new(); for (int k = 0; k < many; k++) row.Add(Foe(Recorder.At(112 + k * 5)));
+					Made.By.Clear(); int type = new Item(arrow).shoot, damage = 0, struck = 0, made = 0, cogs = 0; HashSet<int> seen = new(); OwnHands.Use = true; string debuffs = "";
+					for (int k = 0; k < 170; k++) {
+						OwnHands.Aim = row[0].Center; Still(Recorder.At(100)); if (k == 12) OwnHands.Use = false; foreach (NPC n in row) n.velocity = Vector2.Zero; yield return null;
+						foreach (Projectile q in Main.projectile) if (Ours(q) && CogheadArrow.Is(q) && seen.Add(q.identity)) { damage = q.damage; made++; type = q.type; }
+						cogs = Made.Of<RunespringCog>();
+					}
+					struck = row.Count(n => Lost(n) > 0); foreach (NPC n in row) for (int k = 0; k < NPC.maxBuffs; k++) if (n.buffTime[k] > 0 && n.buffType[k] < BuffID.Count) { string b = BuffID.Search.GetName(n.buffType[k]); if (!debuffs.Contains(b)) debuffs += " " + b; }
+					line += many == 3 ? $"{made} {(type < ProjectileID.Count ? ProjectileID.Search.GetName(type) : ProjectileLoader.GetProjectile(type).Name)} of {damage}, {struck} struck, {cogs} cogs,{(debuffs == "" ? " no debuff of its own" : debuffs)}" : $"; alone {cogs} cogs, {Lost(row[0])} damage, Tetanus {row[0].HasBuff<TetanusDebuff>()}";
+				}
+				say($"   {(arrow < ItemID.Count ? ItemID.Search.GetName(arrow) : ItemLoader.GetItem(arrow).Name),-22} {line}; spent {9999 - P.inventory[54].stack}");
+			}
+			// one leap at a time: the share, and that it goes at somebody else
+			Driver.ClearAll(); NPC a = Foe(Recorder.At(112)), b2 = Foe(Recorder.At(118) - new Vector2(0f, 90f)); int hitA = 0, hitB = 0, times = 0;
+			for (int k = 0; k < 40; k++) { int la = a.life, lb = b2.life; ParryTest.AsOwner(() => LeapingRuneCog.Leap(P.GetSource_FromThis(), a, ModContent.ProjectileType<RunespringCog>(), 100, 1f, 0)); int t = 0; while (All<RunespringCog>().Any() && t < 200) { t++; yield return null; } times += t; hitA += la - a.life; hitB += lb - b2.life; }
+			say($"   forty leaps with two about: the one it came out of lost {hitA / 40}, the other {hitB / 40} (100 written, a tenth more with Tetanus), {times / 40} ticks a leap");
+			Driver.ClearAll(); a = Foe(Recorder.At(112)); hitA = times = 0; for (int k = 0; k < 40; k++) { int la = a.life; ParryTest.AsOwner(() => LeapingRuneCog.Leap(P.GetSource_FromThis(), a, ModContent.ProjectileType<RunespringCog>(), 100, 1f, 0)); int t = 0; while (All<RunespringCog>().Any() && t < 200) { t++; yield return null; } times += t; hitA += la - a.life; }
+			bool none = false; a.active = false; ParryTest.AsOwner(() => none = LeapingRuneCog.Leap(P.GetSource_FromThis(), a, ModContent.ProjectileType<RunespringCog>(), 100, 1f, 0)); say($"   and alone: {hitA / 40} back on itself, {times / 40} ticks; with nobody left there is none: {!none}");
+		}
+
+		static IEnumerator Tome(Action<string> say) {
+			Vector2 mid = Recorder.At(120) - new Vector2(0f, 60f); List<NPC> row = new(); foreach (float x in new[] { 0f, 60f, 80f, -80f, 150f }) row.Add(Foe(mid + new Vector2(x, 24f)));
+			Projectile g = Shot<CogmancerGear>(mid, Vector2.Zero, 100, 1f); List<int> bites = new(); int life = row[0].life, tick = 0; while (g.active && tick < 200) { tick++; yield return null; if (row[0].life < life) { bites.Add(tick); life = row[0].life; } }
+			say($"-- Cogmancer: {tick} ticks, bites at {string.Join(", ", bites)}; in its middle {Lost(row[0])}, at its rim {Lost(row[1])}, just past it {Lost(row[2])} and {Lost(row[3])}, out of reach {Lost(row[4])} (100 a bite, Tetanus {row[0].HasBuff<TetanusDebuff>()})");
+			Driver.ClearAll(); Hold(ModContent.ItemType<Cogmancer>()); int most = 0; float farthest = 0f; OwnHands.Use = true;
+			for (int k = 0; k < 400; k++) { P.statMana = P.statManaMax2 = 400; OwnHands.Aim = P.Center + new Vector2(900f, -300f); Still(Recorder.At(100)); most = Math.Max(most, All<CogmancerGear>().Count()); foreach (Projectile q in All<CogmancerGear>()) farthest = Math.Max(farthest, Vector2.Distance(q.Center, P.Center)); yield return null; }
+			OwnHands.Use = false; say($"   the cursor 949 px off: it stands {farthest:0} px off (reach {Cogmancer.Reach:0}); at most {most} at once");
+		}
+
+		static IEnumerator Whip(Action<string> say) {
+			P.armor[0] = new Item(ItemID.SpiderMask); P.armor[1] = new Item(ItemID.SpiderBreastplate); P.armor[2] = new Item(ItemID.SpiderGreaves); Hold(ItemID.SpiderStaff); OwnHands.Use = true;
+			for (int k = 0; k < 260; k++) { P.statMana = P.statManaMax2 = 400; Still(Recorder.At(100)); OwnHands.Aim = P.Center + new Vector2(40f, 0f); yield return null; } OwnHands.Use = false; for (int k = 0; k < 60; k++) yield return null;
+			foreach (int many in new[] { 2, 1 }) {
+				foreach (NPC n in Main.npc) if (n.active && !n.townNPC) n.active = false;
+				NPC a = Foe(Recorder.At(107)), b = many > 1 ? Foe(Recorder.At(116)) : null; Hold(0); Made.By.Clear(); int still = 0; for (int k = 0; k < 240; k++) { Still(Recorder.At(100)); yield return null; still = Made.Of<RunespringTagCog>(); }
+				Hold(ModContent.ItemType<RunespringWhip>()); OwnHands.Use = true; for (int k = 0; k < 34; k++) { OwnHands.Aim = a.Center; Still(Recorder.At(100)); if (k == 4) OwnHands.Use = false; yield return null; } bool marked = a.HasBuff<RunespringMark>(); Hold(0); int lb = b?.life ?? 0, before = Made.Of<RunespringTagCog>();
+				List<int> when = new(); int count = before; for (int k = 0; k < 420; k++) { Still(Recorder.At(100)); yield return null; if (Made.Of<RunespringTagCog>() > count) { count = Made.Of<RunespringTagCog>(); when.Add(k); } }
+				say($"-- Runespring Whip, {many} about: unmarked {still} cogs in 4 s; one lash marks it {marked}; then {count - before} cogs, at {string.Join(", ", when.Take(16))}; the other lost {(b == null ? 0 : lb - b.life)}, Tetanus {(b ?? a).HasBuff<TetanusDebuff>()} (at most one every {RunespringMarkNPC.CogEvery} ticks, the mark lasts {RunespringMark.TagTicks})");
+			}
+			for (int k = 0; k < 3; k++) P.armor[k] = new Item();
+		}
+
+		static IEnumerator Launchers(Action<string> say) {
+			static string V(Vector2 v) => $"{v.X:0},{v.Y:0}";
+			Rectangle box = new(100, 100, 40, 40); say($"-- a cog off a body, as off a wall: from the left {V(BouncingCog.Off(new Rectangle(84, 110, 18, 18), box, new Vector2(10f, 2f)))}, from above {V(BouncingCog.Off(new Rectangle(110, 86, 18, 18), box, new Vector2(3f, 10f)))}, from the right {V(BouncingCog.Off(new Rectangle(136, 110, 18, 18), box, new Vector2(-10f, 1f)))}, from below {V(BouncingCog.Off(new Rectangle(112, 137, 18, 18), box, new Vector2(1f, -10f)))}");
+			foreach (int type in new[] { ModContent.ProjectileType<CogLauncherCog>(), ModContent.ProjectileType<RunecogLauncherCog>() }) {
+				string name = ProjectileLoader.GetProjectile(type).Name;
+				Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); NPC a = Foe(Recorder.At(112)), b = Foe(Recorder.At(115)); Projectile q = Shot(type, a.Center - new Vector2(90f, 0f), new Vector2(13f, 0f), 100); int t = 0; while (q.active && Lost(a) == 0 && t < 60) { t++; yield return null; } Vector2 off = q.velocity; int behind = Lost(b); say($"   {name}: at two, one behind the other: it strikes the first for {Lost(a)}, turns to {V(off)}, the one behind had lost {behind}");
+				foreach (int pierce in new[] { 1, 4 }) {                                   // shut in a room: how often it turns
+					Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); Ground(120, 122, 14); Ground(132, 134, 14); for (int x = Recorder.At(120).ToTileCoordinates().X; x < Recorder.At(134).ToTileCoordinates().X; x++) for (int k = 0; k < 2; k++) { Tile z = Main.tile[x, Main.spawnTileY - 12 - k]; z.HasTile = true; z.TileType = TileID.Dirt; }
+					q = Shot(type, Recorder.At(126) - new Vector2(0f, 80f), new Vector2(9f, 9f), 100); q.penetrate = q.maxPenetrate = pierce; Vector2 was = q.velocity; int turns = 0; t = 0; while (q.active && t < 400) { t++; yield return null; if (q.active && Vector2.Distance(q.velocity, was) > 1f) turns++; was = q.velocity; } say($"      in an empty room, {pierce - 1} pierce added: {turns} turns and gone after {t} ticks");
+				}
+			}
+			// the runecog's own: at each bounce at somebody else, and back to who shot it, to nobody else
+			Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); Ground(128, 134, 14); NPC up = Foe(Recorder.At(112) - new Vector2(0f, 150f)); Projectile c = Shot<RunecogLauncherCog>(P.Center + new Vector2(30f, 0f), new Vector2(RunecogLauncher.ShotSpeed, 0f), 100); List<string> hits = new(); int life = up.life, fly = 0; while (c.active && fly < 500) { fly++; Still(Recorder.At(100)); yield return null; if (up.life < life) { hits.Add($"{life - up.life} at {fly}"); life = up.life; } } say($"   Runecog, off a wall at somebody above: {string.Join(", ", hits)}; {fly} ticks");
+			Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); List<NPC> ring = new(); for (int k = 0; k < 4; k++) ring.Add(Foe(Recorder.At(115 + k * 5) - new Vector2(0f, k % 2 * 80f))); c = Shot<RunecogLauncherCog>(P.Center + new Vector2(30f, 0f), new Vector2(RunecogLauncher.ShotSpeed, 0f), 100); fly = 0; hits.Clear(); int[] lives = ring.Select(n => n.life).ToArray(); while (c.active && fly < 500) { fly++; Still(Recorder.At(100)); yield return null; for (int k = 0; k < 4; k++) if (ring[k].life < lives[k]) { hits.Add($"{k + 1}:{lives[k] - ring[k].life}"); lives[k] = ring[k].life; } } say($"   among four: {string.Join(", ", hits)}; {fly} ticks");
+			P.armor[1] = new Item(ModContent.ItemType<Cogpunk.Content.CogCultists.Armor.CogCultistRobes>()); for (int k = 0; k < 4; k++) yield return null; Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); Ground(118, 122, 14); Hold(ModContent.ItemType<RunecogLauncher>()); Steam.Steam = Steam.SteamMax; decimal full = Steam.Steam, least = full; OwnHands.Use = true; int shots = 0, caughtAt = 0; Made.By.Clear();
+			for (int k = 0; k < 90; k++) { OwnHands.Aim = P.Center + new Vector2(400f, 0f); Still(Recorder.At(100)); if (Made.Of<RunecogLauncherCog>() > 0) OwnHands.Use = false; decimal was = Steam.Steam; yield return null; shots = Made.Of<RunecogLauncherCog>(); least = Math.Min(least, Steam.Steam); if (caughtAt == 0 && Steam.Steam == was + 3m) caughtAt = k; } say($"   shot at a wall 18 tiles off and touched again: {shots} shot, the tank {full} -> {least}, caught after {caughtAt} ticks, then {Steam.Steam} ({All<RunecogLauncherCog>().Count()} left in the air)");
+			Player other = Main.player[1]; bool there = other.active; other.active = true; other.dead = false; other.statLife = other.statLifeMax2 = 400; Driver.ClearAll(); c = Shot<RunecogLauncherCog>(Recorder.At(110) - new Vector2(0f, 24f), new Vector2(3f, 0f), 100, 0f, 0f, 3f); bool touched = false; for (int k = 0; k < 60 && c.active; k++) { other.Center = c.Center; other.velocity = Vector2.Zero; Still(Recorder.At(100)); touched |= k > 20 && other.Hitbox.Intersects(c.Hitbox); yield return null; } say($"   another player standing in its way: touched {touched}, the cog flies on {c.active}"); other.active = there; P.armor[1] = new Item();
+		}
+
+		// ---- for the pictures ------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static StreamWriter w; static int t;
+		static string F(float v) => v.ToString("0.##", C);
+		static void Open(string name) { w?.Dispose(); w = new StreamWriter(Path.Combine(Main.SavePath, "trace_" + name + ".jsonl")); t = 0; }
+
+		static void Write() {
+			StringBuilder s = new($"{{\"t\":{t++},\"p\":[{F(P.Bottom.X)},{F(P.Bottom.Y)},{P.direction},{P.itemAnimation},{P.itemAnimationMax},{P.itemRotation.ToString("0.###", C)}],\"steam\":{Steam.Steam.ToString(C)},\"q\":["); bool any = false;
+			foreach (Projectile q in Main.projectile.Where(Ours)) {
+				if (any) s.Append(','); any = true;
+				s.Append($"[\"{(q.ModProjectile?.Name ?? ProjectileID.Search.GetName(q.type))}\",{F(q.Center.X)},{F(q.Center.Y + q.gfxOffY)},{F(q.velocity.X)},{F(q.velocity.Y)},{q.rotation.ToString("0.###", C)},{F(q.ai[0])},{F(q.ai[1])},{F(q.localAI[0])},{F(q.localAI[1])},{q.timeLeft},{q.identity},{F(q.ai[2])}");
+				if (q.type == ModContent.ProjectileType<RunespringWhipLash>()) { List<Vector2> pts = new(); Projectile.FillWhipControlPoints(q, pts); s.Append(",[" + string.Join(",", pts.Select(v => F(v.X) + "," + F(v.Y))) + "]"); }
+				s.Append(']');
+			}
+			s.Append("],\"n\":["); any = false;
+			foreach (NPC n in Main.npc) { if (!n.active || n.townNPC) continue; if (any) s.Append(','); any = true; s.Append($"[\"{(n.ModNPC?.Name ?? NPCID.Search.GetName(n.type))}\",{F(n.Bottom.X)},{F(n.Bottom.Y + n.gfxOffY)},{n.spriteDirection},{Lost(n)},{(Main.npcFrameCount[n.type] > 1 && n.frame.Height > 0 ? n.frame.Y / n.frame.Height : 0)},{F(n.ai[0])},{F(n.ai[1])},{n.whoAmI}]"); }
+			w.WriteLine(s.Append("]}"));
+		}
+
+		public static IEnumerator Scenes(Action<string> say) {
+			IEnumerator z = Start(true); while (z.MoveNext()) yield return null; Main.time = 20000;
+			foreach ((string name, int type, int arrow, int[] cols, int ticks) in new[] {
+				("wrench", ModContent.ItemType<Cogwrench>(), 0, new[] { 107, 115, 121 }, 200), ("wrench_air", ModContent.ItemType<Cogwrench>(), 0, new[] { 112, 120 }, 190),
+				("bow", ModContent.ItemType<RunespringBow>(), (int)ItemID.WoodenArrow, new[] { 113, 118, 123 }, 250), ("bow_fire", ModContent.ItemType<RunespringBow>(), ItemID.FlamingArrow, new[] { 114 }, 250),
+				("bow_unholy", ModContent.ItemType<RunespringBow>(), ItemID.UnholyArrow, new[] { 111, 116, 121 }, 250),
+				("tome", ModContent.ItemType<Cogmancer>(), 0, new[] { 113, 116, 119 }, 200), ("whip", ModContent.ItemType<RunespringWhip>(), 0, new[] { 107, 112, 117 }, 300),
+				("coglauncher", ModContent.ItemType<CogLauncher>(), 0, new[] { 112, 117 }, 300), ("launcher", ModContent.ItemType<RunecogLauncher>(), 0, new[] { 112, 117 }, 300) }) {
+				if (name != "whip") Driver.ClearAll(); Recorder.Field(); Recorder.Place(100);
+				if (name == "wrench") Ground(126, 142, 5);
+				if (name is "launcher" or "coglauncher") {                                             // a corner of a cave: a wall ahead, a roof
+					Ground(122, 126, 11); for (int x = Recorder.At(104).ToTileCoordinates().X; x < Recorder.At(126).ToTileCoordinates().X; x++) for (int k = 0; k < 3; k++) { Tile z2 = Main.tile[x, Main.spawnTileY - 12 - k]; z2.ClearEverything(); z2.HasTile = true; z2.TileType = TileID.Dirt; }
+					P.armor[1] = new Item(ModContent.ItemType<Cogpunk.Content.CogCultists.Armor.CogCultistRobes>());
+				}
+				if (name == "whip") {
+					foreach (NPC n in Main.npc) if (n.active && !n.townNPC) n.active = false;
+					P.armor[0] = new Item(ItemID.SpiderMask); P.armor[1] = new Item(ItemID.SpiderBreastplate); P.armor[2] = new Item(ItemID.SpiderGreaves); Hold(ItemID.SpiderStaff); OwnHands.Use = true;
+					for (int k = 0; k < 150; k++) { P.statMana = P.statManaMax2 = 400; Still(Recorder.At(100)); OwnHands.Aim = P.Center + new Vector2(40f, 0f); yield return null; } OwnHands.Use = false; for (int k = 0; k < 60; k++) yield return null;
+				}
+				Hold(type, arrow == 0 ? ItemID.WoodenArrow : arrow); List<NPC> them = new();
+				for (int k = 0; k < cols.Length; k++) them.Add(Foe(Recorder.At(cols[k]) - new Vector2(0f, name == "wrench_air" ? 150f + k * 40f : name.EndsWith("launcher") ? k * 80f : name == "bow" && k == 1 ? 74f : 0f)));
+				for (int k = 0; k < 10; k++) yield return null;
+				Open("rune_" + name); int wait = name.StartsWith("bow") ? 30 : 0; float up = 0f, rise = 0f;
+				for (int k = 0; k < ticks; k++) {
+					OwnHands.Use = k >= wait && (name.EndsWith("launcher") ? k % 100 < 6 && k < 206 : name == "whip" ? k is < 30 or (> 150 and < 180) : k < ticks - 80);
+					OwnHands.Aim = name == "tome" ? them[1].Center + new Vector2(0f, -20f) : name.EndsWith("launcher") ? P.Center + (k is >= 100 and < 200 ? new Vector2(300f, -210f) : new Vector2(300f, 0f)) : name == "wrench_air" ? them[k / 34 % 2].Center : them[0].Center;
+					P.statMana = P.statManaMax2 = 400; if (!name.EndsWith("launcher")) Steam.Steam = Steam.SteamMax = 500; else if (k == 0) Steam.Steam = 40m;
+					if (k == 196 && name.EndsWith("launcher")) them[1].active = false;                             // the last shot has nobody else to go at: it comes back
+					if (name == "wrench_air") { if (up <= 0f && k < ticks - 60) rise = 9.6f; up = Math.Max(0f, up + rise); rise -= 0.24f; }          // it keeps jumping
+					Still(Recorder.At(100) - new Vector2(0f, up)); P.direction = 1; foreach (NPC n in them) n.velocity = Vector2.Zero; yield return null; Write();
+				}
+				OwnHands.Use = false; w.Dispose(); w = null; for (int k = 0; k < 60; k++) yield return null;
+			}
+			for (int k = 0; k < 3; k++) P.armor[k] = new Item(); OwnHands.On = false; say("recorded");
+		}
+	}
+
+	/// <summary>Who is what, who shrugs off what, and who takes more from what.</summary>
+	public static class GroupsTest
+	{
+		static Player P => Main.player[0];
+		static string Name(int type) => type < NPCID.Count ? NPCID.Search.GetName(type) : NPCLoader.GetNPC(type).Name;
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Main.dayTime = true; Main.time = 1000; Main.hardMode = true; Driver.ClearAll(); Recorder.Field(); Recorder.Place(100); for (int k = 0; k < 20; k++) yield return null;
+			int tetanus = ModContent.BuffType<TetanusDebuff>(), infused = ModContent.BuffType<InfusedPoison>();
+			// the roster
+			foreach (EnemyGroup g in Enum.GetValues<EnemyGroup>()) if (g != EnemyGroup.None) { List<string> own = new(); int vanilla = 0; for (int k = 1; k < NPCLoader.NPCCount; k++) if ((CogpunkSets.GroupsOf(k) & g) != 0) { if (k < NPCID.Count) vanilla++; else own.Add(Name(k)); } say($"   {g}: {vanilla} of the game's, {own.Count} of ours: {string.Join(", ", own)}"); }
+			List<string> nobody = new(); for (int k = NPCID.Count; k < NPCLoader.NPCCount; k++) if (CogpunkSets.GroupsOf(k) == EnemyGroup.None) nobody.Add(Name(k)); say($"   in no group: {string.Join(", ", nobody)}");
+			List<string> plain = new(); for (int k = 1; k < NPCID.Count; k++) { NPC n = new(); n.SetDefaults(k); if (!n.friendly && !n.townNPC && n.lifeMax > 5 && n.damage > 0 && CogpunkSets.GroupsOf(k) == EnemyGroup.None) plain.Add(Name(k)); } say($"   the game's in none ({plain.Count}): {string.Join(", ", plain)}");
+			// immunities, as each enemy comes into the world
+			List<string> soft = new(), wrong = new(), safe = new(); for (int k = 1; k < NPCLoader.NPCCount; k++) { NPC n = new(); n.SetDefaults(k); if (CogpunkSets.Mechanical[k] && !n.buffImmune[tetanus]) soft.Add(Name(k)); if (CogpunkSets.Naga[k] && !n.buffImmune[infused]) wrong.Add(Name(k)); if (!CogpunkSets.Naga[k] && n.buffImmune[infused]) safe.Add(Name(k)); }
+			say($"-- machines Tetanus works on: {(soft.Count == 0 ? "none" : string.Join(", ", soft))}; Nagas Infused Poison works on: {(wrong.Count == 0 ? "none" : string.Join(", ", wrong))}; others it does nothing to ({safe.Count}): {string.Join(", ", safe)}");
+			List<string> cult = new(); for (int k = NPCID.Count; k < NPCLoader.NPCCount; k++) if (CogpunkSets.CogCultist[k]) { NPC n = new(); n.SetDefaults(k); cult.Add($"{Name(k)} {(CogpunkSets.Mechanical[k] ? "a machine" : "a person")}, Tetanus {(n.buffImmune[tetanus] ? "no" : "yes")}, poison {(n.buffImmune[BuffID.Poisoned] ? "no" : "yes")}, bleeds {KillSplatter.KindOf(n)}"); } say($"   the cult: {string.Join("; ", cult)}");
+			// weaknesses: the same shot at a machine, a dead man and a slime
+			(string, int)[] shots = { ("Wooden Arrow", ProjectileID.WoodenArrowFriendly), ("Thunder Zapper", ProjectileID.ThunderStaffShot), ("Magnet Sphere's bolt", ProjectileID.MagnetSphereBolt), ("Holy Arrow", ProjectileID.HolyArrow), ("Light Disc", ProjectileID.LightDisc), ("the censer", ModContent.ProjectileType<IncenseMaceHead>()) };
+			foreach ((string what, int type) in shots) {
+				string line = ""; foreach (int foe in new[] { (int)NPCID.BlueSlime, NPCID.Probe, NPCID.Zombie, NPCID.BlueArmoredBones }) {
+					Driver.ClearAll(); NPC n = RunesTest.Foe(Recorder.At(115), 0, foe); long lost = 0; const int N = 300; Projectile q = new(); q.SetDefaults(type); q.damage = 100; q.owner = 0; q.CritChance = 0;
+					ParryTest.AsOwner(() => { for (int k = 0; k < N; k++) { NPC.HitModifiers m = n.GetIncomingStrikeModifiers(q.DamageType, 1); CombinedHooks.ModifyHitNPCWithProj(q, n, ref m); lost += m.ToHitInfo(100, false, 0f, false, 0f).Damage; } });
+					line += $"{Name(foe)} {lost / (float)N:0.0}, ";
+				}
+				say($"   {what,-22} (100): {line.TrimEnd(' ', ',')}");
+			}
+			foreach ((string what, int type) in new[] { ("Titanium Sword", (int)ItemID.TitaniumSword), ("Influx Waver's blade", ItemID.InfluxWaver), ("Pwnhammer", ItemID.Pwnhammer) }) {
+				string line = ""; Item i = new(type); foreach (int foe in new[] { (int)NPCID.BlueSlime, NPCID.Probe, NPCID.Zombie }) { Driver.ClearAll(); NPC n = RunesTest.Foe(Recorder.At(115), 0, foe); int dealt = 0; ParryTest.AsOwner(() => { NPC.HitModifiers m = n.GetIncomingStrikeModifiers(i.DamageType, 1); CombinedHooks.ModifyPlayerHitNPCWithItem(P, i, n, ref m); dealt = m.ToHitInfo(100, false, 0f, false, 0f).Damage; }); line += $"{Name(foe)} {dealt}, "; }
+				say($"   {what,-22} (100): {line.TrimEnd(' ', ',')}");
+			}
+			foreach (int foe in new[] { (int)NPCID.BlueSlime, NPCID.Zombie, NPCID.Ghost }) { Driver.ClearAll(); NPC n = RunesTest.Foe(Recorder.At(115), 500, foe); int life = n.life; ParryTest.AsOwner(() => typeof(HolyDamageClass).GetMethod("Strike", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { n, 100, 1 })); say($"   the holy class's own strike of 100 on a {Name(foe)} with 500 defense: {life - n.life}"); }
+			List<string> lit = new(), blessed = new(); for (int k = 1; k < ItemLoader.ItemCount; k++) { Item i = new(k); HitElement e = Elements.Of(i); string name = k < ItemID.Count ? ItemID.Search.GetName(k) : ItemLoader.GetItem(k).Name; if (e == HitElement.Electric) lit.Add(name); if (e == HitElement.Holy) blessed.Add(name); }
+			say($"   electric items ({lit.Count}): {string.Join(", ", lit)}"); say($"   holy items ({blessed.Count}): {string.Join(", ", blessed)}");
+			// and that their tooltips say so (a modded item's element is known only once its projectile's sets are)
+			string lines = ""; foreach (int type in new[] { (int)ItemID.ThunderStaff, ItemID.HolyArrow, ItemID.Excalibur, ModContent.ItemType<IncenseMace>(), ItemID.TitaniumSword }) {
+				Item i = new(type); List<TooltipLine> tip = new() { new TooltipLine(ModLoader.GetMod("Cogpunk"), "none", "") }; bool on = i.TryGetGlobalItem(out ElementTooltip line); if (on) line.ModifyTooltips(i, tip); lines += $"{(type < ItemID.Count ? ItemID.Search.GetName(type) : ItemLoader.GetItem(type).Name)}: {(on ? string.Join("", tip.Select(l => l.Text)) : "no line")}; ";
+			}
+			say($"   tooltips: {lines}"); Driver.ClearAll();
+		}
+	}
+}

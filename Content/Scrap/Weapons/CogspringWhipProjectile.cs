@@ -15,11 +15,13 @@ namespace Cogpunk.Content.Scrap.Weapons
 		public const float CogDamageShare = 0.30f, CogSpeed = 7f, CogLift = 1.2f;
 		public const float CogSpawnGap = 22f;
 
-		protected override float LashRange => Reach;
+		protected override float Range => Reach;
 		protected override float LashFalloff => DamageRetention;
 		// Share and refresh the Spinal Tap's tag when switching between them.
 		protected override int TagBuff => BuffID.BoneWhipNPCDebuff;
-		protected override Color LashColor => new(149, 153, 155);
+		protected override Color Sheen => new(190, 208, 232);
+		protected override float TipLong => 18f;
+		protected override int SparkDust => DustID.Iron;
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
 			if (!Main.dedServ && Projectile.owner == Main.myPlayer && damageDone > 0 && !target.friendly) {

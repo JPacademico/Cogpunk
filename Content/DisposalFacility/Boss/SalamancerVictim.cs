@@ -29,7 +29,7 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 	/// </summary>
 	public sealed class SalamancerVictim : ModPlayer
 	{
-		private bool had, biting, struck, dropped;
+		private bool had, struck, dropped;
 		private int consumed;
 
 		/// <summary>She has them, or has just thrown them.</summary>
@@ -94,6 +94,7 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 				return;                                              // over the sludge already
 			}
 			had = true;
+			GrabAttack.Hold(Player);                                 // held or in the air, nothing reaches them but her teeth
 			InJaws = fly <= 0f;
 			if (Player.mount.Active) {
 				Player.mount.Dismount(Player);
@@ -119,13 +120,7 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 				Player.direction = -boss.NPC.direction;                // they look back at her
 				if (Player.whoAmI == Main.myPlayer && !struck && boss.Bites(Player.whoAmI)) {
 					struck = true;
-					biting = true;
-					try {
-						GrabAttack.Strike(boss.NPC, Player.whoAmI, Salamancer.BiteDamage, Salamancer.ContactDamage, boss.NPC.direction, 0f);
-					}
-					finally {
-						biting = false;
-					}
+					GrabAttack.Strike(boss.NPC, Player.whoAmI, Salamancer.BiteDamage, Salamancer.ContactDamage, boss.NPC.direction, 0f);
 				}
 			}
 		}
@@ -143,9 +138,6 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 			Player.immune = true;                                      // a breath's time to find out which way is up; the sludge itself asks nobody's leave
 			Player.immuneTime = Math.Max(Player.immuneTime, 40);
 		}
-
-		/// <summary>Held or in the air, nothing reaches them but her teeth.</summary>
-		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) => had && !biting;
 
 		/// <summary>The owner's client: her last light is on them. Again every few ticks as long as it burns, should something have kept them alive.</summary>
 		private void MeetTheLight() {

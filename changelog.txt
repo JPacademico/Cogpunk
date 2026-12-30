@@ -1,0 +1,43 @@
+[b]Cogpunk {ModVersion}[/b]
+
+[b]New[/b]
+[list]
+[*]Cogpunk is in Beta now, with a new logo in the main menu.
+[*]New area: the Hellish Data Center, at the right end of the Underworld. It opens after the Golem. Its enemies and boss come later.
+[*]New boss: the Lethal Learning Mechanism, a fourth mechanical boss. Plantera now waits for all four.
+[*]7 new Hardmode weapons: Cogwrench, Runespring Bow, Cogmancer, Runespring Whip, Runecog Launcher, Chimera Whip and Lockjaw.
+[*]The Junkyard has its own biome chest and key, at the bottom of the tar pool.
+[*]New mage armor: Naga Scale. New material from the Disposal Facility: Glowing Residue (no use yet).
+[*]New animations for every whip, and a new look for the Tar Whip.
+[*]New research: Pyromania (longer burns), and a slot for an artifact accessory, a secret after the four mechanical bosses.
+[*]New upgrades to research for the Eternal Fruit, Amber Hammer, Orbullom and Rhino Helmet: 7 each, with a choice of two paths.
+[*]New artifact accessory: The Reassemblers, two mechanical arms that reach further and spear enemies.
+[*]New debuff: Shocked! Electric hits build up, and the third one stuns and deals 50% bonus damage.
+[*]New looks for the Jade Behemoth, the Jade Loong, the jade curse, the Fungimancer's attacks, the Cog-launcher, the Metal Wrench and slams.
+[/list]
+
+[b]Balance[/b]
+[list]
+[*]Weak spots (+10% damage): machines to electricity, undead to holy weapons, plants, insects and slimes to fire. Machines can't get Tetanus.
+[*]Wet enemies take 10% more electric damage and 10% less fire damage. Water weapons make enemies wet.
+[*]Overhead slams hit every enemy under them: Metal Wrench, both Macuahuitls, Cogwrench and Amber Hammer.
+[*]Bosses after Skeletron have 5% more life and damage. The Rat King's projectiles are faster.
+[*]The Fundamental Ruins open after all four mechanical bosses. Bezorro and the enemies there are stronger to match.
+[*]The Cursed Conductor, Jadey and the Fungimancer have their full life in Expert and Master: twice what they had.
+[*]The last upgrades of the Jade Cursed Glaives and the Jade Coin are much stronger.
+[*]The Cursed Lantern deals more damage, half of the Paladin's Hammer's is holy, and drillers drop Hardmode ores in Hardmode.
+[*]The Cog-launcher's cog bounces off enemies instead of piercing them. The Cacti Whip leaves spikes in enemies, and they burst.
+[*]The Shield of Cthulhu's and Solar Flare armor's dashes no longer protect you from the enemy you ram.
+[*]Rhino Helmet: 10% attack speed, and what you bounce hurts you fully. Its new upgrades change that. Beams can't be bounced.
+[*]Nothing else can hurt you while a boss has grabbed you.
+[/list]
+
+[b]Fixes[/b]
+[list]
+[*]Multiplayer: other players now see cactus spikes burst off an enemy, as you do.
+[*]The Fungimancer's mushrooms no longer spawn as elites, and the Orbullom no longer covers your chest piece.
+[*]Dying no longer regrows the Eternal Fruit, and the Seasoning research no longer eats it.
+[*]The Salamancer's rings of light can be seen now, and no new world lacks its Hidden Grotto any more.
+[*]The Jade Behemoth's beam now hurts enemies, and all four of its feet stand on the ground.
+[*]The Amber Hammer's thrown amber no longer bounces off the floor right away.
+[/list]

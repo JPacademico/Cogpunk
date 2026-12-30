@@ -3,6 +3,7 @@ using Cogpunk.Content.OldBrassTown.Accessories;
 using Cogpunk.Content.Mechanist.Buffs;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -38,6 +39,9 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		private int Kind => Math.Clamp((int)Projectile.ai[1], 0, Kinds - 1);
 		private ref float Age => ref Projectile.localAI[0];
 		private ref float TargetSlot => ref Projectile.localAI[1];     // the homing's target + 1 (0: none)
+
+		/// <summary>Out of a barrel of water, and bursting in it: it leaves whoever it hits wet (0.91.0).</summary>
+		public override void SetStaticDefaults() => CogpunkSets.WaterShot[Type] = true;
 
 		public override void SetDefaults() {
 			Projectile.width = 16;

@@ -17,6 +17,7 @@ namespace Cogpunk.Content.Bosses.Jadey.Buffs
 			Main.buffNoSave[Type] = true;
 			BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
 			CogpunkSets.Cleansed[Type] = true;
+			CogpunkSets.NoAttack[Type] = true;                // the wearer's own pendant
 		}
 	}
 }

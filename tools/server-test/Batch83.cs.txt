@@ -1,0 +1,120 @@
+// 0.83.0: the Naga Scale armor's serpent (--only naga), and the stand-in's own hands, which fire and swing real items (OwnHands). The Enchanted Cog's weapons are in Batch85.cs.txt.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Artifacts.Orbullom;
+using Cogpunk.Content.Bosses.TrashTr0m.Weapons;
+using Cogpunk.Content.CogCultists.Items;
+using Cogpunk.Content.CogCultists.NPCs;
+using Cogpunk.Content.CogCultists.Weapons;
+using Cogpunk.Content.DisposalFacility;
+using Cogpunk.Content.DisposalFacility.Sludge;
+using Cogpunk.Content.Elites;
+using Cogpunk.Content.Junkyard.Weapons;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.Mechanist.Weapons;
+using Cogpunk.Content.Scrap.Weapons;
+using Cogpunk.Content.Secrets.Nagas.Armor;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	/// <summary>How many of each shot were made.</summary>
+	public sealed class Made : GlobalProjectile
+	{
+		public static readonly Dictionary<int, int> By = new();
+		public static int Of<T>() where T : ModProjectile => By.GetValueOrDefault(ModContent.ProjectileType<T>());
+		public override void OnSpawn(Projectile projectile, Terraria.DataStructures.IEntitySource source) => By[projectile.type] = By.GetValueOrDefault(projectile.type) + 1;
+	}
+
+	/// <summary>The stand-in's own shots and its use of an item, worked out as on its client: they hit, and they fire.</summary>
+	public sealed class OwnHands : ModSystem
+	{
+		public static bool On; public static Vector2 Aim; public static bool Use, Alt; public static int Failed; public static string Why = "";
+		public override void Load() {
+			On_Projectile.Update += static (orig, self, i) => { if (On && self.owner == 0 && Main.myPlayer != 0) ParryTest.AsOwner(() => orig(self, i)); else orig(self, i); };
+			On_Player.ItemCheck_PlayInstruments += static (orig, self, item) => { };      // it asks the sound of a client
+			On_Player.ItemCheck += static (orig, self) => {
+				if (!On || self.whoAmI != 0 || Main.myPlayer == 0) { orig(self); return; }
+				self.controlUseItem = Use; self.releaseUseItem = true; if (Alt) { self.controlUseItem = true; self.altFunctionUse = 1; }      // what vanilla makes of a right click with something to use
+				Main.screenPosition = self.Center - new Vector2(960f, 540f); Main.mouseX = (int)(Aim.X - Main.screenPosition.X); Main.mouseY = (int)(Aim.Y - Main.screenPosition.Y);
+				ParryTest.AsOwner(() => { try { orig(self); } catch (Exception e) { if (Failed++ == 0) Why = e.ToString(); } });
+			};
+		}
+	}
+
+	public static class NagaArmorTest
+	{
+		static Player P => Main.player[0];
+		static NagaArmorPlayer N => P.GetModPlayer<NagaArmorPlayer>();
+		static void Look() => ParryTest.AsOwner(() => N.PreUpdateBuffs());
+		static void Give(int type, int ticks) => ParryTest.AsOwner(() => P.AddBuff(type, ticks));
+		static void Wear(int head, int body, int legs) { P.armor[0] = new Item(head); P.armor[1] = new Item(body); P.armor[2] = new Item(legs); }
+		static void Bare() { for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } }
+		static string Name(int type) => type < BuffID.Count ? BuffID.Search.GetName(type) : BuffLoader.GetBuff(type).Name;
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Driver.ClearAll(); Recorder.Field(); Recorder.Place(130); Main.dayTime = true; Main.time = 1000; Bare(); Item[] old = P.armor.Take(3).Select(i => i.Clone()).ToArray();
+			IEnumerator Wait(int n) { for (int k = 0; k < n; k++) yield return null; }
+			int hood = ModContent.ItemType<NagaScaleHood>(), vest = ModContent.ItemType<NagaScaleVestments>(), greaves = ModContent.ItemType<NagaScaleGreaves>(), haste = ModContent.BuffType<SerpentsHaste>(), shed = ModContent.BuffType<ShedSkin>();
+			// the set beside the others' of the same bars, all measured the same way
+			Wear(0, 0, 0); IEnumerator w = Wait(4); while (w.MoveNext()) yield return null; int d0 = P.statDefense, m0 = P.statManaMax2; float a0 = P.GetTotalDamage(DamageClass.Magic).Additive, c0 = P.GetTotalCritChance(DamageClass.Magic), u0 = P.manaCost, s0 = P.moveSpeed;
+			foreach ((string name, int h, int b, int l) in new[] { ("Cobalt", (int)ItemID.CobaltHat, (int)ItemID.CobaltBreastplate, (int)ItemID.CobaltLeggings), ("Palladium", ItemID.PalladiumHeadgear, ItemID.PalladiumBreastplate, ItemID.PalladiumLeggings), ("Mythril", ItemID.MythrilHood, ItemID.MythrilChainmail, ItemID.MythrilGreaves),
+				("Orichalcum", ItemID.OrichalcumHeadgear, ItemID.OrichalcumBreastplate, ItemID.OrichalcumLeggings), ("Naga Scale", hood, vest, greaves), ("Adamantite", ItemID.AdamantiteHeadgear, ItemID.AdamantiteBreastplate, ItemID.AdamantiteLeggings), ("Titanium", ItemID.TitaniumHeadgear, ItemID.TitaniumBreastplate, ItemID.TitaniumLeggings), ("Hallowed", ItemID.HallowedHeadgear, ItemID.HallowedPlateMail, ItemID.HallowedGreaves), ("Chlorophyte", ItemID.ChlorophyteHeadgear, ItemID.ChlorophytePlateMail, ItemID.ChlorophyteGreaves) }) {
+				Wear(h, b, l); w = Wait(4); while (w.MoveNext()) yield return null; float a = P.GetTotalDamage(DamageClass.Magic).Additive - a0, c = P.GetTotalCritChance(DamageClass.Magic) - c0;
+				say($"   {name,-11} defense {P.statDefense - d0,3}, magic damage +{a * 100f:0}%, critical +{c:0}%, mana +{P.statManaMax2 - m0}, mana cost {(P.manaCost - u0) * 100f:0}%, speed +{(P.moveSpeed - s0) * 100f:0}%: x{(1f + a) * (1f + (c0 + c) / 100f) / (1f + c0 / 100f):0.000} a cast; set bonus {(string.IsNullOrEmpty(P.setBonus) ? "none" : "yes")}");
+			}
+			// every debuff there is, for ten seconds, laid on somebody whose serpent is awake
+			Wear(hood, vest, greaves); w = Wait(4); while (w.MoveNext()) yield return null; say($"-- the serpent: awake {N.Ready}; the set's words: {P.setBonus?.Replace("\n", " | ")}");
+			List<string> eaten = new(), left = new(), refused = new(); Vector2 home = P.position;
+			for (int type = 1; type < BuffLoader.BuffCount; type++) {
+				if (!Main.debuff[type]) continue;
+				Bare(); yield return null; yield return null; P.position = home; P.velocity = Vector2.Zero; Look(); bool immune = P.buffImmune[type]; P.buffImmune[type] = false; Give(type, 600); if (!P.HasBuff(type)) { refused.Add(Name(type)); continue; }
+				Look(); (P.HasBuff(type) ? left : eaten).Add(Name(type)); P.buffImmune[type] = immune; Bare();
+			}
+			say($"   eats {eaten.Count}: {string.Join(", ", eaten)}"); say($"   leaves {left.Count}: {string.Join(", ", left)}"); if (refused.Count > 0) say($"   couldn't be given: {string.Join(", ", refused)}");
+			// the same debuff from a place
+			IEnumerator Fresh() { Bare(); for (int k = 0; k < 3; k++) yield return null; Look(); }
+			string Ate(int type, int ticks) { Give(type, ticks); Look(); string s = P.HasBuff(type) ? "left" : "eaten"; Bare(); return s; }
+			w = Fresh(); while (w.MoveNext()) yield return null; string shortOne = Ate(ModContent.BuffType<Cogpunk.Content.Junkyard.Tar.TarPlague>(), 40); w = Fresh(); while (w.MoveNext()) yield return null; P.lavaWet = true; string lava = Ate(BuffID.OnFire, 420); P.lavaWet = false; w = Fresh(); while (w.MoveNext()) yield return null; string fire = Ate(BuffID.OnFire, 420);
+			w = Fresh(); while (w.MoveNext()) yield return null; bool snow = P.ZoneSnow, wet = P.wet; P.ZoneSnow = true; P.wet = true; string cold = Ate(BuffID.Chilled, 150); P.wet = false; string chill; w = Fresh(); while (w.MoveNext()) yield return null; P.ZoneSnow = true; P.wet = false; chill = Ate(BuffID.Chilled, 150); P.ZoneSnow = snow; P.wet = wet;
+			say($"   the tar's plague as long as the tar gives it (40 ticks) {shortOne}; On Fire! in lava {lava}, from a blow {fire}; Chilled in the snow's water {cold}, on land there {chill}");
+			Vector2 inside = Vector2.Zero; for (int x = 60; x < Main.maxTilesX - 60 && inside == Vector2.Zero; x += 6) for (int y = 200; y < Main.maxTilesY - 200; y += 6) if (FacilitySystem.Contains(new Vector2(x * 16, y * 16))) { inside = new Vector2(x * 16, y * 16); break; }
+			if (inside != Vector2.Zero) { int stain = ModContent.BuffType<CorrosiveStain>(); w = Fresh(); while (w.MoveNext()) yield return null; P.Center = inside; P.wet = true; string sludge = Ate(stain, 300); P.wet = false; P.position = home; w = Fresh(); while (w.MoveNext()) yield return null; say($"   the Corrosive Stain in the facility's sludge {sludge}, from a zombie {Ate(stain, 300)}"); }
+			// what it is worth
+			Driver.Mortal = true; w = Fresh(); while (w.MoveNext()) yield return null; Item bolt = new(ItemID.WaterBolt); float slow = CombinedHooks.TotalUseTimeMultiplier(P, bolt); P.statLife = 200; P.statMana = 50; Give(BuffID.Venom, 600); Look(); int l0 = P.statLife, mm = P.statMana; int longest = 0, hasteFor = P.buffTime[P.FindBuffIndex(haste)], shedFor = P.buffTime[P.FindBuffIndex(shed)];
+			while (longest < 5) { longest++; yield return null; } say($"   200 life and 50 mana, Venom: after {longest} ticks {P.statLife} and {P.statMana} (with what comes back by itself), venom {P.HasBuff(BuffID.Venom)}; haste for {hasteFor / 60f:0.#} s, a new skin in {shedFor / 60f:0.#} s; casting x{P.GetTotalAttackSpeed(DamageClass.Magic):0.00}, melee x{P.GetTotalAttackSpeed(DamageClass.Melee):0.00}, a Water Bolt's use time x{CombinedHooks.TotalUseTimeMultiplier(P, bolt) / slow:0.00}");
+			int cheap = P.GetManaCost(bolt); Give(BuffID.Venom, 600); bool safe = !P.HasBuff(BuffID.Venom); string words = "", nm = ""; int rare = 0; ParryTest.AsOwner(() => { string tip = Lang.GetBuffDescription(haste); BuffLoader.ModifyBuffText(haste, ref nm, ref tip, ref rare); words = tip; });
+			P.DelBuff(P.FindBuffIndex(haste)); yield return null; yield return null; int dear = P.GetManaCost(bolt); Give(BuffID.Venom, 600); bool open = P.HasBuff(BuffID.Venom); P.DelBuff(P.FindBuffIndex(BuffID.Venom)); say($"   while it lasts a Water Bolt costs {cheap} mana, after it {dear}; Venom can't be laid on them again {safe}, afterwards it can {open}; the buff says: {words.Replace("\n", " | ")}");
+			Look(); Give(BuffID.Poisoned, 9000); Look(); bool stays = P.HasBuff(BuffID.Poisoned); P.armor[0] = new Item(); yield return null; yield return null; P.armor[0] = new Item(hood); yield return null; yield return null; yield return null; bool still = !N.Ready;
+			say($"   the next one meanwhile stays {stays}; off with the hood and on again: it still sleeps {still}");
+			P.DelBuff(P.FindBuffIndex(shed)); for (int k = 0; k < 12; k++) { yield return null; Look(); } bool kept = P.HasBuff(BuffID.Poisoned), awake = N.Ready; Give(BuffID.Poisoned, 12000); Look(); bool again = P.HasBuff(BuffID.Poisoned); Give(BuffID.Cursed, 600); Look();
+			say($"   awake again {awake}: the poison from before stays {kept}, also when it is given anew {again}; a new curse is eaten {!P.HasBuff(BuffID.Cursed)}");
+			// two at once; dead; from full life
+			w = Fresh(); while (w.MoveNext()) yield return null; P.statLife = P.statLifeMax2 - 10; P.statMana = P.statManaMax2; Give(BuffID.Ichor, 600); Give(BuffID.Weak, 600); Look(); bool one = P.HasBuff(BuffID.Ichor), two = P.HasBuff(BuffID.Weak); for (int k = 0; k < 4; k++) yield return null; say($"   two in one blow: Ichor stays {one}, Weak stays {two}; at nearly full: {P.statLife} of {P.statLifeMax2}, {P.statMana} of {P.statManaMax2}"); Driver.Mortal = false;
+			// the healing block of the plague: eaten, and the life still comes
+			// the artifact in the hood's place
+			Wear(ModContent.ItemType<Orbullom>(), vest, greaves); w = Fresh(); while (w.MoveNext()) yield return null; bool orb = N.Ready; Wear(hood, vest, ItemID.MythrilGreaves); w = Fresh(); while (w.MoveNext()) yield return null; say($"   with the Orbullom for a hood it is awake {orb}; with Mythril Greaves {N.Ready}"); Wear(hood, vest, greaves); w = Fresh(); while (w.MoveNext()) yield return null;
+			// its price, a tick
+			for (int k = 0; k < 20; k++) Give(new int[] { BuffID.Ironskin, BuffID.Regeneration, BuffID.Swiftness, BuffID.MagicPower, BuffID.ManaRegeneration, BuffID.WellFed, BuffID.Endurance, BuffID.Wrath, BuffID.Rage, BuffID.Lifeforce, BuffID.Shine, BuffID.NightOwl, BuffID.Hunter, BuffID.Dangersense, BuffID.Mining, BuffID.Builder, BuffID.Calm, BuffID.Heartreach, BuffID.Warmth, BuffID.Gills }[k], 9000);
+			Look(); double Time(int n) { Stopwatch t = Stopwatch.StartNew(); ParryTest.AsOwner(() => { NagaArmorPlayer naga = N; for (int k = 0; k < n; k++) naga.PreUpdateBuffs(); }); return t.Elapsed.TotalMilliseconds * 1e6 / n; }
+			Time(200000); long before = GC.GetAllocatedBytesForCurrentThread(); double ready = Time(2000000); long made = GC.GetAllocatedBytesForCurrentThread() - before; Give(shed, 600); yield return null; yield return null; double asleep = Time(2000000); P.armor[0] = new Item(); yield return null; yield return null; double off = Time(2000000);
+			say($"   a tick costs {ready:0} ns awake (20 buffs on), {asleep:0.0} ns asleep, {off:0.0} ns without the set; memory made in 2,000,000 of them: {made} bytes (one tick of the game is 16,666,667 ns)");
+			// the others hear of it
+			FieldInfo strike = typeof(NagaArmorPlayer).GetField("Strike", BindingFlags.NonPublic | BindingFlags.Instance);
+			P.armor[0] = new Item(hood); Bare(); byte[] Word(byte who, ushort buff) { using MemoryStream m = new(); using BinaryWriter b = new(m); b.Write(who); b.Write(buff); return m.ToArray(); }
+			bool Hear(byte who, ushort buff, int mode, int me, int from) { strike.SetValue(N, 0); using MemoryStream m = new(Word(who, buff)); using BinaryReader r = new(m); ParryTest.On(mode, me, () => ModContent.GetInstance<NagaDevourPacket>().Receive(r, from)); return (int)strike.GetValue(N) > 0 && m.Position == m.Length; }
+			say($"   its packet: a client hears {Hear(0, BuffID.Venom, NetmodeID.MultiplayerClient, 1, 256)}; a buff that doesn't exist {Hear(0, 60000, NetmodeID.MultiplayerClient, 1, 256)}; nobody's {Hear(255, BuffID.Venom, NetmodeID.MultiplayerClient, 1, 256)}; to the server in another's name {Hear(0, BuffID.Venom, NetmodeID.Server, 255, 3)}");
+			for (int k = 0; k < 3; k++) P.armor[k] = old[k]; Bare(); Driver.ClearAll();
+		}
+	}
+}

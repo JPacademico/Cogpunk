@@ -1,6 +1,7 @@
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
@@ -63,7 +64,7 @@ namespace Cogpunk.Content.Junkyard.Tar
 				Player.lifeRegen = 0;
 			}
 			Player.lifeRegenTime = 0;
-			if (++tickTimer < TickInterval) {
+			if (GrabAttack.Holds(Player) || ++tickTimer < TickInterval) {      // a grab has them: it waits (0.88.0)
 				return;
 			}
 			tickTimer = 0;

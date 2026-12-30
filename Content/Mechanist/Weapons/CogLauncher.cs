@@ -13,13 +13,12 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Mechanist.Weapons
 {
 	/// <summary>
-	/// The Cog-launcher. Redrawn -05b. It fires that Rusted Cog (<see cref="CogLauncherCog"/>, spinning like the
-	/// Scrap armor's) straight ahead, which passes through <see cref="CogLauncherCog.Pierce"/> enemies, rebounds off
-	/// <see cref="CogLauncherCog.MaxBounces"/> walls, and hits an enemy it already hit for <see
+	/// The Cog-launcher (rebuilt in 0.84.0: a drum of cogs, rails and a pair of claws). It fires that Rusted Cog (<see cref="CogLauncherCog"/>, spinning like the
+	/// Scrap armor's) straight ahead, which rebounds off walls and enemies alike (0.85.0; it went through two of them before),
+	/// <see cref="CogLauncherCog.MaxBounces"/> times in all, and hits an enemy it already hit for <see
 	/// cref="CogLauncherCog.RepeatBonus"/>x.
-	/// <para>While it fires the game draws <see cref="CogLauncherLayer"/>'s frames instead of the item sprite
-	/// (<c>noUseGraphic</c>): the ram punched forward through the empty cup, back with the next cog dropping in,
-	/// loaded.</para>
+	/// <para>While it fires the game draws <see cref="CogLauncherLayer"/>'s pictures instead of the item sprite
+	/// (<c>noUseGraphic</c>): the cog thrown, the slide coming back, the next one rolling out into the claws.</para>
 	/// <para>0.44.0 (user: "add bone to the recipe of cog launcher and make it a bit stronger"): <see cref="Bones"/> Bones join
 	/// its recipe (the Dungeon's after Skeletron, or the Tar Tyrant's: a T3 gun now) and it hits for 35 (was 31).</para>
 	/// </summary>
@@ -28,15 +27,12 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public const int Cost = 4, Damage = 35, UseTime = 24;
 		public const int BrassBars = 8, PolishedMetals = 4, RustedCogs = 28, Bones = 15;
 		public const float ShotSpeed = 13f;
-		public const float MuzzleDistance = 34f;                   // the hand to the cog's hub in the cup
-
-		/// <summary>The hand holds the grip 12 px in from the gun's back, its middle 2 px below the arm (vanilla's
-		/// <c>HoldoutOffset</c>, read by <see cref="CogLauncherLayer"/> too).</summary>
-		public static readonly Vector2 Holdout = new(-12f, 2f);
+		/// <summary>From the hand to where the cog starts: a tick of flight short of the claws, where it is first drawn (and what stands right before them is hit).</summary>
+		public const float MuzzleDistance = 34f;
 
 		public override decimal SteamCost => Cost;
 
-		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(CogLauncherCog.Pierce, CogLauncherCog.MaxBounces,
+		public override LocalizedText Tooltip => base.Tooltip.WithFormatArgs(CogLauncherCog.MaxBounces,
 			(int)System.Math.Round((CogLauncherCog.RepeatBonus - 1f) * 100f));
 
 		public override void SetDefaults() {
@@ -48,17 +44,15 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			Item.useAnimation = UseTime;
 			Item.autoReuse = true;
 			Item.noMelee = true;
-			Item.noUseGraphic = true;                              // CogLauncherLayer draws the piston's frames
+			Item.noUseGraphic = true;                              // CogLauncherLayer draws it
 			Item.UseSound = SoundID.Item61 with { Pitch = 0.25f, Volume = 0.8f };
 			Item.shoot = ModContent.ProjectileType<CogLauncherCog>();
 			Item.shootSpeed = ShotSpeed;
 			Item.width = 60;
-			Item.height = 32;
+			Item.height = CogLauncherData.ItemHeight;
 			Item.value = Item.sellPrice(gold: 1, silver: 50);
 			Item.rare = ItemRarityID.Orange;
 		}
-
-		public override Vector2? HoldoutOffset() => Holdout;
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback) {
 			Vector2 muzzle = velocity.SafeNormalize(Vector2.UnitX * player.direction) * MuzzleDistance;

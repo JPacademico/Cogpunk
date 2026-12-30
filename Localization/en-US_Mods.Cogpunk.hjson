@@ -84,6 +84,43 @@ Items: {
 		Tooltip: A scale shed by the serpentine warriors of ancient times
 	}
 
+	NagaScaleHood: {
+		DisplayName: Naga Scale Hood
+		Tooltip:
+			'''
+			{0}% increased magic damage
+			{1}% increased magic critical strike chance
+			Increases maximum mana by {2}
+			'''
+		SetBonus:
+			'''
+			A serpent in your scales devours the next debuff inflicted on you
+			It restores {0} life and mana
+			For {3} seconds you cast {1}% faster, use {2}% less mana and are immune to that debuff
+			{4} minute recharge: the bars on your chest light up as it recovers
+			It leaves debuffs that come from a place or from your own items
+			'''
+	}
+
+	NagaScaleVestments: {
+		DisplayName: Naga Scale Vestments
+		Tooltip:
+			'''
+			{0}% increased magic damage
+			Increases maximum mana by {1}
+			{2}% reduced mana usage
+			'''
+	}
+
+	NagaScaleGreaves: {
+		DisplayName: Naga Scale Greaves
+		Tooltip:
+			'''
+			{0}% increased magic critical strike chance
+			{1}% increased movement speed
+			'''
+	}
+
 	CompactedHouse: {
 		DisplayName: Compacted House
 		Tooltip:
@@ -337,8 +374,8 @@ Items: {
 		DisplayName: Cog-launcher
 		Tooltip:
 			'''
-			Fires a spinning cog that pierces enemies and rebounds off walls
-			Deals extra damage on return hits
+			Fires a spinning cog that rebounds off walls and enemies
+			Deals extra damage to enemies it has already struck
 			'A musket that learned to share'
 			'''
 	}
@@ -642,7 +679,8 @@ Items: {
 			'''
 			{0} summon tag damage
 			Your summons will focus struck enemies
-			Struck enemies shed {1} cactus spikes through themselves
+			Leaves {1} cactus spikes stuck in every enemy it hits
+			At {2} spikes they burst: the enemy takes {3}% of the whip's damage and they fly off in every direction
 			'Fished from the oasis, spines and all'
 			'''
 	}
@@ -1005,6 +1043,64 @@ Items: {
 			'''
 	}
 
+	Cogwrench: {
+		DisplayName: Cogwrench
+		Tooltip:
+			'''
+			{0}% more damage to mechanical enemies
+			Every swing launches its wheel for {1}% of the damage
+			On the ground it saws ahead, in the air it flies at the cursor
+			Inflicts Tetanus
+			'It fixes things that were never broken'
+			'''
+	}
+
+	RunespringBow: {
+		DisplayName: Runespring Bow
+		Tooltip:
+			'''
+			Fires a burst of {0} coghead arrows for one arrow of any kind
+			They keep that arrow's damage and effects
+			Each struck enemy throws a cog at another, or back at itself if alone, for {1}% of the damage
+			Inflicts Tetanus
+			'The string hums before you touch it'
+			'''
+	}
+
+	Cogmancer: {
+		DisplayName: Cogmancer
+		Tooltip:
+			'''
+			Sets a great gear in the air at the cursor
+			Grinds every enemy caught in it
+			Inflicts Tetanus
+			'Every page turns the next'
+			'''
+	}
+
+	RunespringWhip: {
+		DisplayName: Runespring Whip
+		Tooltip:
+			'''
+			{0} summon tag damage
+			Your summons will focus struck enemies
+			When a summon strikes a marked enemy, a cog springs out of it at another
+			Its cogs inflict Tetanus
+			'''
+	}
+
+	RunecogLauncher: {
+		DisplayName: Runecog Launcher
+		Tooltip:
+			'''
+			Fires an enchanted cog that rebounds off walls and enemies {0} times
+			Each rebound sends it at the nearest enemy
+			Touch your own cog to regain half of the steam it cost
+			Inflicts Tetanus
+			'It always finds its way home'
+			'''
+	}
+
 	BrassGreaves: {
 		DisplayName: Brass Greaves
 		Tooltip: "{0}% increased mechanist attack speed"
@@ -1170,7 +1266,7 @@ Items: {
 		DemonTooltip: Hits steal {0} life, and every other cursed enemy within a screen takes {1}% of the damage; the throw passes through terrain
 		FellflameTooltip: Hits inflict Cursed Inferno, and infusions last {0} seconds longer
 		BeamLine: While infused, right click to fire a jade beam up to {0} tiles that pierces one enemy and deals {1}x damage to enemies turned to jade
-		OmenLine: Curse of the Fell Omen: infusions burn you, then heal you for {0}% of the damage you dealt
+		OmenLine: Curse of the Fell Omen: infusions burn you, then heal you for {0}% of the damage you dealt; everything the glaives deal strikes again a moment later at {1}%
 	}
 
 	FireworkCannon: {
@@ -1567,6 +1663,17 @@ Items: {
 		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
+	TheReassemblers: {
+		DisplayName: The Reassemblers
+		Tooltip:
+			'''
+			Two mechanical arms that build and fight beside your own
+			Increases block placement, mining and tool reach by {0} tiles
+			They spear enemies within that reach for {1} damage. The damage bonuses of every class count, but they never land critical hits
+			'It would have wanted you to have them. It said so, at length'
+			'''
+	}
+
 	Orbullom: {
 		DisplayName: Orbullom
 		Tooltip:
@@ -1575,6 +1682,59 @@ Items: {
 			Every fifth magic attack gives you its mana cost instead of taking it
 			'There is a sky in there, and it is not ours'
 			'''
+		Lines: {
+			ShootingStar: "That attack also sends a shooting star at another enemy if it can, for {0}% of your weapon's damage"
+			Stars: "That attack also sends {0} shooting stars, each at another enemy if it can, for {1}% of your weapon's damage each"
+			Piercing: " (ignores defense)"
+			WishingStar: "Shooting stars have a {0}% chance to leave a floating star for {1} seconds: touch it and your next attack counts as the fifth (stacks)"
+			Alignment: "Each shooting star carries a random element and leaves its debuff"
+			Constellation: "The fifth attack deals {0}% more damage, and each star that hits an enemy adds {1}% to your next attack on it (stacks)"
+			BlackHole: "Black Hole ({0}): a hole at your cursor drags in projectiles and enemies for {1} seconds, then implodes for {2}% damage, plus {3}% for each projectile"
+			SecondSun: "Second Sun ({0}): your next {1} volleys become one big star each: {2}% holy damage within {3} tiles and {4} of the debuffs"
+			CosmicRevelation: "Using it makes every attack count as the fifth for {0} seconds; floating stars add {1} seconds each, up to {2} in all"
+			AndSun: ", and make your next volley one more big star"
+			NoKey: "no key set"
+		}
+	}
+
+	ChimeraWhip: {
+		DisplayName: Chimera Whip
+		Tooltip:
+			'''
+			{0} summon tag damage
+			Your summons will focus struck enemies
+			It parts into three tails: every hit leaves tar poisoning, jade curse and {4} cactus spikes stuck in the enemy, which burst at {5}
+			Every lash at the same enemy teaches your summons {1} more damage against it, up to {2}
+			{3}% more damage to enemies turned to jade
+			'Three tempers, one handle'
+			'''
+	}
+
+	Lockjaw: {
+		DisplayName: Lockjaw
+		Tooltip:
+			'''
+			Reaches twice as far as the Tetanus, and hits going out and coming back
+			The sting at its tip deals {0}% more damage. Hits leave venom and Tetanus ({2}% more damage taken)
+			Hold right click to charge a lunge: up to {1}% more damage
+			A full lunge shuts its jaws: whoever it holds can't move for a second
+			'Say aaah'
+			'''
+	}
+
+	JunkyardKey: {
+		DisplayName: Junkyard Key
+		Tooltip: Unlocks the Junkyard Chest at the bottom of the tar pool
+	}
+
+	JunkyardChest: {
+		DisplayName: Junkyard Chest
+		Tooltip: ""
+	}
+
+	GlowingResidue: {
+		DisplayName: Glowing Residue
+		Tooltip: "'It has stopped moving. Probably'"
 	}
 
 	RhinoHelmet: {
@@ -1584,10 +1744,20 @@ Items: {
 			{0}% increased melee damage
 			{1}% increased melee critical strike chance
 			{2}% increased melee speed
-			{3}% chance to bounce an enemy projectile back at them:
-			it hurts you half as much, and hurts them for the other half
+			{3}% chance to bounce an enemy projectile back at them, for {4}% of its damage
+			Never two attacks in a row, and continuous beams can't be bounced
 			'It never bowed to anyone before you'
 			'''
+		Lines: {
+			ThickSkinned: "Bounced attacks hurt you half as much, and enemies that run into you can bounce, too"
+			Rhinoplasty: "What you bounce deals all of its damage, and bounced projectiles seek enemies"
+			HeadFirst: "Payback: your next melee hit after a bounce deals {0}% more damage, up to {1} bounces' worth. The chance to bounce is {2}%"
+			Beetlemania: "Each bounce gives {0} defense and {1}% melee speed for {2} seconds, up to {3} times"
+			Kabuto: "Kabuto ({0}): for {1} seconds every attack that hits you bounces (2 minute cooldown)"
+			Juggernaut: "Juggernaut ({0}): ram through everything for {1}% of your weapon's damage, bouncing every attack on the way (2 minute cooldown)"
+			Stampede: "Every bounce sends a spectral rhino beetle through your enemies, for {0}% of your weapon's damage"
+			NoKey: "no key set"
+		}
 	}
 
 	RiftSigil: {
@@ -1597,6 +1767,25 @@ Items: {
 			Use it inside the Fundamental Ruins' arena to tear the rift open and call Bezorro
 			'The Nagas always come through first'
 			'''
+	}
+
+	SoulOfInsight: {
+		DisplayName: Soul of Insight
+		Tooltip: "'The essence of a mind that never sleeps'"
+	}
+
+	MechanicalBrain: {
+		DisplayName: Mechanical Brain
+		Tooltip:
+			'''
+			Summons the {$Mods.Cogpunk.NPCs.LethalLearningMechanism.DisplayName} at night
+			'It has been expecting you'
+			'''
+	}
+
+	LethalLearningMechanismBag: {
+		DisplayName: Treasure Bag ({$Mods.Cogpunk.NPCs.LethalLearningMechanism.DisplayName})
+		Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 	}
 
 	HoracioBag: {
@@ -1652,6 +1841,18 @@ Items: {
 			Hold to charge the slam: up to {0}% damage and twice the knockback
 			Right click to throw its amber: it strikes for {1}% and flies back
 			'''
+		Lines: {
+			QuickSet: "Every {0}th slam is fully charged from the start"
+			CaughtInAmber: "Slams send spikes along the ground for {0}% damage each, up to {1}% and much further when charged; what you throw shatters for {2}% damage around it"
+			FullCircle: "Catch the skull before it lands and your next slam is fully charged"
+			ExtinctionEvent: "Fully charged slams call a burning meteor down on a distant enemy for {0}% damage"
+			Jadefied: "Everything it does lays the jade curse; fully charged attacks deal {0}% more damage to petrified enemies"
+			AmberReliquary: "Spikes, shatters and meteors deal holy damage"
+			Preserved: "Preserved ({0}): a second in amber. A blow breaks it, and for 10 seconds every attack counts as fully charged"
+			NoKey: "no key set"
+		}
+		JadeName: Jadefied Hammer
+		ReliquaryName: Amber Reliquary
 	}
 
 	AncientAmberMarker: {
@@ -1681,6 +1882,17 @@ Items: {
 			Never runs out: it grows back in {1} minutes
 			'The one meal the snail could never finish'
 			'''
+		Researched: {
+			Satisfied: Medium improvements to all stats for {0} minutes
+			Stuffed: Major improvements to all stats for {0} minutes
+			Glazed: Honey's regeneration and {0}% increased movement speed for as long
+			LifeChanging: Eating it restores {0} health and all mana and steam
+			LifeChangingFull: Eating it restores all health, mana and steam
+			PalateCleanser: Eating it takes every debuff off you
+			FruitOfLife: Healing gives {0}% more for as long; for {1} seconds after a bite nothing can hurt you, and you run faster
+			FruitOfDeath: For as long, you take {0}% less damage, critical hits deal {1}% more damage, enemies drop {2}% more coins, and each kill restores {3} health and adds {4} seconds
+			FlavourExplosion: Eating it sets off an explosion that deals {0} holy damage to every enemy within {1} tiles
+		}
 	}
 
 	ElderWand: {
@@ -1803,9 +2015,83 @@ Buffs: {
 		Description: Steaming tar is eating through you. Get out!
 	}
 
+	AmberEncased: {
+		DisplayName: Preserved
+		Description: "You can't move or attack. The next hit breaks the amber and does you no harm"
+	}
+
+	AmberWrath: {
+		DisplayName: Awakened
+		Description: "Every attack of the Amber Hammer counts as fully charged"
+	}
+
+	CosmicRevelation: {
+		DisplayName: Cosmic Revelation
+		Description: "Every magic attack counts as the fifth"
+	}
+
+	SecondSunRisen: {
+		DisplayName: Second Sun
+		Description: "Your next volleys of shooting stars become one big star each"
+	}
+
+	SkyMending: {
+		DisplayName: Mending Sky
+		Description: "The Orbullom's skill can't be used until the sky in the globe has closed again"
+	}
+
+	ChimeraMark: {
+		DisplayName: Chimera Mark
+		Description: Summons know where to strike
+	}
+
+	BeetleAnger: {
+		DisplayName: Beetlemania
+		Description: Getting angry
+		Now: "{0} defense and {1}% increased melee speed"
+	}
+
+	KabutoGuard: {
+		DisplayName: Kabuto
+		Description: Every attack that hits you bounces
+	}
+
+	HornPayback: {
+		DisplayName: Payback
+		Description: Your next melee hit deals more damage
+		Now: "Your next melee hit deals {0}% more damage"
+	}
+
+	HornsWinded: {
+		DisplayName: Winded
+		Description: The Rhino Helmet's skill isn't ready yet
+	}
+
+	StarCells: {
+		DisplayName: "{$BuffName.StardustMinionBleed}"
+		Description: "Losing life"
+	}
+
+	AmberRest: {
+		DisplayName: Resin Setting
+		Description: "Preserved can't be used until the amber has set again"
+	}
+
 	IrradiatedScalesBuff: {
 		DisplayName: Burning Scales
 		Description: "{0}% increased damage, critical strike chance, movement speed and damage resistance"
+	}
+
+	EternalFlavour: {
+		DisplayName: Eternal Flavour
+		Description: "{0}% increased movement speed"
+		Life: Healing gives you {0}% more
+		Death: "{0}% less damage taken, critical hits deal {1}% more damage, enemies drop {2}% more coins. Each kill restores {3} health and adds {4} seconds"
+	}
+
+	FruitRush: {
+		DisplayName: Full of Life
+		Description: Nothing can hurt you, and you run {0}% faster
 	}
 
 	EternalFruitCooldown: {
@@ -2029,6 +2315,37 @@ Buffs: {
 	Electrocuted: {
 		DisplayName: Electrocuted
 		Description: The current has you, and you can do nothing until it lets go
+	}
+
+	Shocked: {
+		DisplayName: Shocked!
+		Description: Electricity hurts you 5% more. A third shock stuns you and deals {0}% bonus damage
+	}
+
+	ShockedTwice: {
+		DisplayName: Shocked! (2)
+		Description: Electricity hurts you 10% more. The next shock stuns you and deals {0}% bonus damage
+	}
+
+	ShockDischarge: {
+		DisplayName: Discharge
+		Description: The charge has let go
+	}
+
+	RunespringMark: {
+		DisplayName: Rune Mark
+		Description: Summons strike it harder and knock cogs out of it
+	}
+
+	SerpentsHaste: {
+		DisplayName: Serpent's Haste
+		Description: You cast spells {0}% faster and use {1}% less mana
+		Immune: Immune to {0}
+	}
+
+	ShedSkin: {
+		DisplayName: Shed Skin
+		Description: The serpent in your scales is growing a new skin
 	}
 }
 
@@ -2355,6 +2672,17 @@ NPCs: {
 		Bestiary: A hunched war-walker of white plating and cactus-flower lights that falls from the heavens whenever meteoric iron rings against the desert's lone metal cactus. Its twin Cak-ti miniguns spin up until their ribs glow, a saguaro-shaped nuke rides the rack on its back, and its long arm tracks a target before firing a lethal pressurized spike. Cornered, it lifts off on foot rockets behind a hexagonal shield until the generator overloads.
 	}
 
+	LethalLearningMechanism: {
+		DisplayName: Lethal Learning Mechanism
+		Epithet: It Has Learned Your Every Move
+		Bestiary: Somebody rebuilt the eyes, the worm and the skull in steel, and stopped at the brain. The brain finished itself. It wears a skin because it read that minds have one, keeps a single eye because one is enough, and has gone through everybody who ever came to destroy it, word by word. What it does to your place, your hands and your screen is not malice. It is looking for the one thing you do that it could not have predicted.
+	}
+
+	MindProbe: {
+		DisplayName: Mind Probe
+		Bestiary: It has a single question, and it is about you. The mechanism sends them out in pairs, another pair for every piece of it that breaks, and whatever they see of you it knows. They never touch anybody. They only look, and when they have looked long enough they shoot.
+	}
+
 	Horacio: {
 		DisplayName: Horacio, Co'ghuun Prelate
 		TitleName: Horacio
@@ -2431,9 +2759,24 @@ Projectiles: {
 	CultistArrow.DisplayName: Cultist Arrow
 	BezorroSlash.DisplayName: Bezorro's Slash
 	BezorroCut.DisplayName: Bezorro's Cut
+	TypedSentence.DisplayName: Typed Sentence
+	WireSpear.DisplayName: Wire Spear
+	SynapseNet.DisplayName: Synapse Net
+	AttentionBeam.DisplayName: Undivided Attention
+	WireGate.DisplayName: Live Wire
 	HoracioShockwave.DisplayName: Soul Quake
 	BouncedShot.DisplayName: Bounced Shot
 	OrbullomStar.DisplayName: Orbullom
+	ChimeraWhipLash.DisplayName: Chimera Whip
+	LockjawProjectile.DisplayName: Lockjaw
+	HornGore.DisplayName: Rhino Horns
+	HornClash.DisplayName: Clash
+	StampedeBeetle.DisplayName: Spectral Rhino Beetle
+	OrbStar.DisplayName: Shooting Star
+	OrbWish.DisplayName: Floating Star
+	OrbSun.DisplayName: Second Sun
+	OrbHole.DisplayName: Black Hole
+	ReassemblerSpear.DisplayName: The Reassemblers
 	HoracioGhostCog.DisplayName: Ghost Cog
 	CogCultistGhostCog.DisplayName: Ghost Cog
 	HoracioFelOrb.DisplayName: Fel Orb
@@ -2495,7 +2838,7 @@ Projectiles: {
 	StingwhipProjectile.DisplayName: Stingwhip
 	StingspearProjectile.DisplayName: Stingspear
 	CactiWhipProjectile.DisplayName: Cacti Whip
-	CactiWhipSpike.DisplayName: Cactus Spike
+	WhipNeedle.DisplayName: Cactus Spike
 	CogwhipProjectile.DisplayName: Cogwhip
 	SplasherWater.DisplayName: Water
 	SpringPunch.DisplayName: Spring Punch
@@ -2525,6 +2868,7 @@ Projectiles: {
 	JadeShaperWhipProjectile.DisplayName: Jade-shaper Whip
 	JadeGlaiveSlash.DisplayName: Jade Glaive
 	JadeFellSlash.DisplayName: Fell Jade Slash
+	FellOmenCut.DisplayName: Fell Omen
 	JadeFellThrowAura.DisplayName: Fell Jade Aura
 	JadeFellBeam.DisplayName: Fell Jade Beam
 	JadeGlaiveThrown.DisplayName: Jade Glaive
@@ -2574,6 +2918,9 @@ Projectiles: {
 	ElderBolt.DisplayName: Elder Wand's Spell
 	NagaLightningOrb.DisplayName: Lightning Orb
 	NagaLightning.DisplayName: Naga Lightning
+	AmberSpike.DisplayName: Amber Spike
+	AmberShatter.DisplayName: Shattered Amber
+	AmberMeteor.DisplayName: Extinction Event
 	AmberHammerAmber.DisplayName: Amber
 	FallingStalactite.DisplayName: Falling Stalactite
 	SludgeGlob.DisplayName: Toxic Sludge
@@ -2587,6 +2934,12 @@ Projectiles: {
 	CeilingChunk.DisplayName: Falling Concrete
 	CorrosiveSpit.DisplayName: Corrosive Spit
 	CatwalkShock.DisplayName: Live Catwalk
+	CogwrenchCog.DisplayName: Rune Cog
+	RunespringCog.DisplayName: Rune Cog
+	CogmancerGear.DisplayName: Great Gear
+	RunespringWhipLash.DisplayName: Runespring Whip
+	RunespringTagCog.DisplayName: Rune Cog
+	RunecogLauncherCog.DisplayName: Rune Cog
 }
 
 Tiles: {
@@ -2604,6 +2957,11 @@ Tiles: {
 	TarnishedBrassOreTile.MapEntry: Tarnished Brass Ore
 	WeatheredPlankTile.MapEntry: Weathered Planks
 	TarnishedBrassPlatingTile.MapEntry: Tarnished Brass Plating
+
+	JunkyardChestTile: {
+		MapEntry0: Junkyard Chest
+		MapEntry1: Locked Junkyard Chest
+	}
 
 	BrassStrongboxTile: {
 		MapEntry0: Brass Strongbox
@@ -2677,6 +3035,33 @@ Tiles: {
 	FacilityConsoleTile.MapEntry: Console
 	WarningSignTile.MapEntry: Warning Sign
 	WasteCaskTile.MapEntry: Storage Cask
+	InfernalPlatingTile.MapEntry: Infernal Plating
+	CultBrassTile.MapEntry: Cult Brass
+	HellGrateTile.MapEntry: Hell Grate
+	FelConduitTile.MapEntry: Fel Conduit
+	HellCatwalkTile.MapEntry: Black Iron Catwalk
+	ServerRackTile.MapEntry: Server Rack
+	TapeMainframeTile.MapEntry: Tape Machine
+	CultConsoleTile.MapEntry: Cult Console
+	LogTerminalTile.MapEntry: Log
+	HeatPumpTile.MapEntry: Heat Pump
+	PowerPylonTile.MapEntry: Fel Mast
+	GreatFanTile.MapEntry: Great Fan
+	PartsConveyorTile.MapEntry: Parts Conveyor
+	AscensionPodTile.MapEntry: Ascension Pod
+	OperatingRigTile.MapEntry: Operating Rig
+	MindShelfTile.MapEntry: Shelf of Minds
+	AscendedIdolTile.MapEntry: Idol of the Ascended
+	SteamOrganTile.MapEntry: Steam Organ
+	CultBannerTile.MapEntry: Cult Banner
+	CandleStandTile.MapEntry: Fel Candles
+	CultPewTile.MapEntry: Pew
+	HangingCageTile.MapEntry: Hanging Cage
+	HellCrateTile.MapEntry: Crate
+	HellSignTile.MapEntry: Cult Sign
+	FelLanternTile.MapEntry: Fel Lantern
+	EmberLampTile.MapEntry: Ember Lamp
+	HellStrandTile.MapEntry: Chain
 	CageLampTile.MapEntry: Cage Lamp
 	OvergrowthTile.MapEntry: Overgrowth
 	ContainmentLeverTile.MapEntry: Containment Lever
@@ -2701,6 +3086,7 @@ WorldGen: {
 	Umbuzeiro: Planting a sacred umbuzeiro at the edge of the evil
 	GrottoGarden: Watering a grotto-garden under the jungle
 	DisposalFacility: Burying what should have stayed buried
+	HellDataCenter: Teaching hell to count
 }
 
 UI.BossDefeated: Defeated
@@ -2745,6 +3131,11 @@ Biomes: {
 		DisplayName: Ancient Disposal Facility
 		TownNPCDialogueName: the Ancient Disposal Facility
 	}
+
+	HellCenterBiome: {
+		DisplayName: Hellish Data Center
+		TownNPCDialogueName: the Hellish Data Center
+	}
 }
 
 Conditions: {
@@ -2754,16 +3145,20 @@ Conditions: {
 	DownedJadey: After Jadey has been defeated
 	DownedFungimancer: After the Fungimancer has been defeated
 	DownedBezorro: After Bezorro has been defeated
+	DownedLethalLearningMechanism: After the {$Mods.Cogpunk.NPCs.LethalLearningMechanism.DisplayName} has been defeated
 	DownedHoracio: After {$Mods.Cogpunk.NPCs.Horacio.DisplayName} has been defeated
 }
 
 DropConditions: {
+	JunkyardKey: In the Junkyard, in Hardmode
 	TrashTr0mFirstKill: Only from the first defeat in a world
 	CombinatorFirstKill: Only from the first defeat in a world
 	ManualFirstKill: Once per world, on the first defeat: one for every player in the fight
 	LizardGem: The gem its crystals grew
 	Twinkling: With Twinkling researched
 	DrillerPlus: With Driller+ researched
+	DrillerHard: In Hardmode
+	DrillerHardPlus: In Hardmode, with Driller+ researched
 }
 
 Events: {
@@ -2815,6 +3210,9 @@ Keybinds: {
 	MechactusRail.DisplayName: Mechactus Pressurized Spike
 	MechactusSelfDestruct.DisplayName: Mechactus Self Destruction
 	JadeNova.DisplayName: Jade Nova
+	Preserved.DisplayName: Preserved
+	HornCharge.DisplayName: Rhino Helmet Skill
+	OrbullomSkill.DisplayName: Orbullom Skill
 }
 
 Parry: {
@@ -2835,7 +3233,7 @@ Secrets: {
 	StonesAsleep: The Fundamental Stones fall back asleep...
 	StonesAligned: All five Fundamental Stones are awake.
 	RuinsWardsFall: The wards over the Fundamental Ruins have fallen...
-	RuinsWardSay: Sealed until a mechanical boss is defeated
+	RuinsWardSay: Sealed until all four mechanical bosses are defeated
 	ArenaSealed: The arena is sealed while Bezorro stands!
 	GhedalariKnown: Ghedalari: {0}
 	GhedalariUnknown: Ghedalari script. The Last Ghedalari sometimes explains his words to the other townsfolk.
@@ -2992,6 +3390,25 @@ DisposalFacility: {
 	DeathBlob: "{0} was digested by the Blob."
 }
 
+HellDataCenter: {
+	Sign1: Intake. Leave here: weapons, relatives, your name.
+	Sign2: Flesh is the waiting room.
+	Sign3: Silence. The choir is at work.
+	Sign4: Under this floor the Underworld begins again.
+	SealHolds: Sealed until the Golem is defeated
+	SealBreaks: The seal on the Hellish Data Center cracks, and its fire goes out.
+	NoRoom: "This world has no Hellish Data Center: something is built in the last 325 tiles at the right end of the Underworld, where it would stand. Clear it and load the world again."
+	ReadLog: Read the log
+	LogTitle: Log {0} of {1}
+	Log1: "Candidate 417. Left at the door: a name, two kidneys, every doubt.\nWeight on the way in, 71 kg. On the way out, 212 kg of brass."
+	Log2: "An arm first, so they get used to it. The heart goes last: the fel keeps the rest warm until the cogs catch.\nPod 4 woke too early. We have not found all of it."
+	Log3: "Shelves 1 to 40,960 are full. We meant to put them back one day.\nNone of them has asked. We stopped asking them in the second year."
+	Log4: "Each mind we copy runs on nine racks. The first eight dream.\nThe ninth screams, so we cool that one."
+	Log5: "The lava was meant to cool the core.\nSince the spring it is the core that heats the lava."
+	Log6: "Eleven years we sang to the stone, one note, day and night.\nOn the last night it sang back, and everything with a gear in it knelt."
+	Log7: "It does not give us strength. It takes the softest part of us and burns it, and what is left can no longer die.\nThat is all ascending is. Do not tell the new ones."
+}
+
 Prefixes: {
 	SteamCostLine: "{0}% steam cost"
 	Overclocked.DisplayName: Overclocked
@@ -3080,6 +3497,12 @@ Research: {
 	Cost: Costs {0} knowledge point(s) (you have {1})
 	Requires: Research {0} first
 	RequiresEither: Research either {0} or {1} first
+	PreservedKey: "Preserved key: {0}"
+	PreservedUnbound: "Preserved key: not bound. Set 'Preserved' in Settings > Controls"
+	RhinoKey: "Rhino Helmet Skill key: {0}"
+	RhinoUnbound: "Rhino Helmet Skill key: not bound. Set 'Rhino Helmet Skill' in Settings > Controls"
+	OrbSkillKey: "Orbullom skill key: {0}"
+	OrbSkillUnbound: "Orbullom skill key: not bound. Set 'Orbullom Skill' in Settings > Controls"
 	RequiresAnyOf3: Research {0}, {1} or {2} first
 	ForkWarning: Researching this seals the {0} path
 	ForkWarning2: Researching this seals the {0} and {1} paths
@@ -3135,12 +3558,15 @@ Research: {
 		SoulsOfNight: "{0} {$ItemName.SoulofNight}"
 		SoulsOfMight: "{0} {$ItemName.SoulofMight}"
 		SoulsOfSight: "{0} {$ItemName.SoulofSight}"
+		SoulsOfFright: "{0} {$ItemName.SoulofFright}"
+		SoulsOfInsight: "{0} {$Mods.Cogpunk.Items.SoulOfInsight.DisplayName}"
 		Ectoplasm: "{0} {$ItemName.Ectoplasm}"
 		TarnishedBrassBars: "{0} Tarnished Brass Bars"
 		EarlyHardmodeBars: "{0} Cobalt or Palladium Bars, in any combination"
 		VortexFragments: "{0} {$ItemName.FragmentVortex}"
 		StardustFragments: "{0} {$ItemName.FragmentStardust}"
 		SolarFragments: "{0} {$ItemName.FragmentSolar}"
+		NebulaFragments: "{0} {$ItemName.FragmentNebula}"
 		Torches: "{0} torches"
 		Campfire: "{0} {$ItemName.Campfire}"
 		HeartLantern: "{0} {$ItemName.HeartLantern}"
@@ -3153,6 +3579,20 @@ Research: {
 		HellstoneBars: "{0} {$ItemName.HellstoneBar}"
 		EnchantedCogs: "{0} Enchanted Cogs"
 		SolarTabletFragments: "{0} {$ItemName.LunarTabletFragment}"
+		AnyFood: "{0} food item of any kind"
+		BottledHoney: "{0} {$ItemName.BottledHoney}"
+		Moonglow: "{0} {$ItemName.Moonglow}"
+		ManaCrystal: "{0} {$ItemName.ManaCrystal}"
+		SoulsOfLight: "{0} {$ItemName.SoulofLight}"
+		SturdyFossils: "{0} {$ItemName.FossilOre}"
+		ForbiddenFragment: "{0} {$ItemName.AncientBattleArmorMaterial}"
+		HallowedBars: "{0} {$ItemName.HallowedBar}"
+		NagaScales: "{0} {$Mods.Cogpunk.Items.NagaScale.DisplayName}"
+		TurtleShell: "{0} {$ItemName.TurtleShell}"
+		BeetleHusks: "{0} {$ItemName.BeetleHusk}"
+		ChlorophyteBars: "{0} {$ItemName.ChlorophyteBar}"
+		LightShard: "{0} {$ItemName.LightShard}"
+		DarkShard: "{0} {$ItemName.DarkShard}"
 	}
 
 	Nodes: {
@@ -3293,7 +3733,7 @@ Research: {
 
 		CurseOfTheFellOmen: {
 			DisplayName: Curse of the Fell Omen
-			Description: While the glaives are infused, cursed flames burn you, past any immunity. When the infusion ends, you heal 5% of all the damage you dealt during it.
+			Description: While the glaives are infused, cursed flames burn you, past any immunity. When the infusion ends, you heal 5% of all the damage you dealt during it. And the omen comes true: a moment later, everything the glaives deal strikes the same enemy again, half as hard once more.
 		}
 
 		BlindSpot: {
@@ -3378,7 +3818,7 @@ Research: {
 
 		Parry: {
 			DisplayName: Parry
-			Description: Slightly increases maximum steam and teaches you to parry. Press the Parry key to raise your guard for 0.33 seconds: the first hit deals no damage, time slows for a moment and nothing can hurt you for 0.5 seconds. You can't attack while your guard is up. Recharges in 30 seconds
+			Description: Slightly increases maximum steam and teaches you to parry. Press the Parry key to raise your guard for 0.33 seconds: the first hit, even from a fall, deals no damage, time slows for a moment and nothing can hurt you for 0.5 seconds. You can't attack while your guard is up. Recharges in 30 seconds
 		}
 
 		StopRightThere: {
@@ -3648,7 +4088,7 @@ Research: {
 
 		JadeMenagerie2: {
 			DisplayName: Jade Menagerie
-			Description: Each use of the Jade Coin summons the next form beside the ones you have instead of evolving them, so every jade form can fight at once
+			Description: Each use of the Jade Coin summons the next form beside the ones you have instead of evolving them, so every jade form can fight at once. They fight as a pack: each different form out makes all of them deal 75% more damage
 		}
 
 		WhoIsHe: {
@@ -3697,7 +4137,7 @@ Research: {
 
 		DrillerPlus: {
 			DisplayName: Driller+
-			Description: Drillers drop higher-tier ores and have a chance to drop gems
+			Description: Drillers drop higher-tier ores, in Hardmode up to Adamantite and Titanium, and have a chance to drop gems
 		}
 
 		PreHardmodeDrill: {
@@ -3723,6 +4163,16 @@ Research: {
 		InducedCombustion: {
 			DisplayName: Induced Combustion
 			Description: Defeated enemies burst into damaging sparks that can chain on further kills
+		}
+
+		Pyromania: {
+			DisplayName: Pyromania
+			Description: Fire burns last 1.5 seconds longer on your enemies
+		}
+
+		VeryCogVeryPunk: {
+			DisplayName: Very Cog, Very Punk
+			Description: Opens the Cogpunk Artifact Slot: one more accessory slot, for artifact accessories only
 		}
 
 		Consumerism: {
@@ -3803,6 +4253,146 @@ Research: {
 		MechactusSpiked: {
 			DisplayName: Spiked
 			Description: 6 of the mech's spikes make an enemy burst instead of 7. Bursts deal 20% more damage, and each one takes 1 second off the cooldown of the mech's other attacks. Its spikes deal 1 more damage
+		}
+
+		Yummers: {
+			DisplayName: Yummers
+			Description: "The Eternal Fruit fills you better: it gives {$BuffName.WellFed2} instead of {$BuffName.WellFed}"
+		}
+
+		Glazed: {
+			DisplayName: Glazed
+			Description: The Eternal Fruit also gives you honey's regeneration and 10% more movement speed for as long as it lasts
+		}
+
+		LifeChanging: {
+			DisplayName: Life Changing
+			Description: Eating the Eternal Fruit restores 150 health and all of your mana and steam
+		}
+
+		PalateCleanser: {
+			DisplayName: Palate Cleanser
+			Description: "The Eternal Fruit gives {$BuffName.WellFed3}, lasts 5 minutes longer, and takes every debuff off you as you eat it"
+		}
+
+		FruitOfLife: {
+			DisplayName: Fruit of Life
+			Description: While it lasts, healing gives you 20% more. Eating it restores all of your health, and for 2 seconds after nothing can hurt you and you run much faster
+		}
+
+		FruitOfDeath: {
+			DisplayName: Fruit of Death
+			Description: It lasts 10 minutes less, but while it does you take 5% less damage, critical hits deal 10% more damage and enemies drop 20% more coins. Each kill restores 10 health and adds 10 seconds
+		}
+
+		FlavourExplosion: {
+			DisplayName: Flavour Explosion
+			Description: Eating the Eternal Fruit sets off an explosion around you that deals 500 holy damage within 20 tiles. Damage bonuses of every class raise it
+		}
+
+		QuickSet: {
+			DisplayName: Quick Set
+			Description: "Every fourth slam of the Amber Hammer is fully charged from the start. If Full Circle charges that one too, it is wasted. +5 base damage"
+		}
+
+		CaughtInAmber: {
+			DisplayName: Caught in Amber
+			Description: "Slams send spikes of amber along the ground, and a charged slam sends them further and makes them twice as strong. The amber you throw shatters where it hits and hurts everything within 6 tiles, then its skull flies back to you. Spikes and shatters grow stronger with every node after this one. +4 base damage"
+		}
+
+		FullCircle: {
+			DisplayName: Full Circle
+			Description: "The skull of the shattered amber now bounces up and drops back towards you. Catch it before it lands, and the next slam within 3 seconds is fully charged from the start. +20 base damage"
+		}
+
+		ExtinctionEvent: {
+			DisplayName: Extinction Event
+			Description: "It ended an age once. Every fully charged attack calls down a burning meteor of amber on a distant enemy, or on the one you hit if nobody else is around. It deals half the damage of a charged slam within 8 tiles"
+		}
+
+		Jadefied: {
+			DisplayName: Jadefied
+			Description: "The amber turns to jade. Every attack of the hammer lays the jade curse, spikes, shatters and meteors included, and fully charged attacks deal 50% more damage to enemies turned to jade. +50 base damage"
+		}
+
+		AmberReliquary: {
+			DisplayName: Amber Reliquary
+			Description: "The beast in the amber was somebody's saint. Spikes, shatters and meteors deal holy damage, which ignores defense, and melee bonuses still raise it. +50 base damage"
+		}
+
+		ShootingStar: {
+			DisplayName: Shooting Star
+			Description: "Every fifth magic attack, the one that gives its mana back, also sends a shooting star. It goes for another enemy than the one you aim at if it can, and deals 25% of your weapon's damage"
+		}
+
+		WishingStar: {
+			DisplayName: Wishing Star
+			Description: "A second shooting star, and they ignore defense now. Each one that hits has a 10% chance to leave a floating star for 5 seconds. Touch it and your next attack counts as the fifth. Several stack"
+		}
+
+		Alignment: {
+			DisplayName: Alignment
+			Description: "A third shooting star; from now on a volley shares a third of an attack's damage among its stars. Each one now carries a random element, shown by its color, and leaves its debuff for 1.5 seconds: {$BuffName.Frostburn}, {$BuffName.OnFire3}, Shocked, {$BuffName.ShadowFlame}, {$BuffName.CursedInferno}, {$BuffName.Ichor}, {$BuffName.Venom}, {$Mods.Cogpunk.Buffs.JadeCurse.DisplayName}, {$BuffName.StardustMinionBleed} or {$BuffName.Daybreak}. The stronger, the rarer"
+		}
+
+		Constellation: {
+			DisplayName: Constellation
+			Description: "The fourth and last shooting star. The fifth attack itself deals 20% more damage, and every star that hits an enemy makes your next attack on it deal 5% more. This stacks"
+		}
+
+		BlackHole: {
+			DisplayName: Black Hole
+			Description: "A skill with its own key: a black hole opens at your cursor. For 2.5 seconds it drags in every projectile, yours and theirs, and every enemy within 22 tiles. Then it implodes for 1000% of your weapon's damage, and 50% more for each projectile it swallowed, up to 40. It can't move bosses. 3 minute cooldown"
+		}
+
+		SecondSun: {
+			DisplayName: Second Sun
+			Description: "A skill with its own key: your next 3 volleys of shooting stars become one big star each. It deals 130% of the fifth attack's damage as holy damage within 8 tiles, leaves 4 random debuffs and has a 40% chance to leave a floating star. 3 minute cooldown"
+		}
+
+		ThickSkinned: {
+			DisplayName: Thick Skinned
+			Description: "Attacks that bounce off your horns hurt you only half as much, and now enemies that run into you can bounce, too: with a clash of steel they get their blow back and are thrown off"
+		}
+
+		Rhinoplasty: {
+			DisplayName: Rhinoplasty
+			Description: "A new horn. Whatever you bounce deals all of its damage instead of half, and bounced projectiles seek enemies"
+		}
+
+		HeadFirst: {
+			DisplayName: Payback
+			Description: "Your next hit with a melee weapon after a bounce deals 50% more damage. It stacks with every bounce, up to 5 times. The chance to bounce rises to 20%"
+		}
+
+		Beetlemania: {
+			DisplayName: Beetlemania
+			Description: "Bouncing an attack makes you angry: 3 defense and 2% melee speed for 8 seconds, up to 5 times"
+		}
+
+		Kabuto: {
+			DisplayName: Kabuto
+			Description: "A skill with its own key: a beetle's shell of light closes around you, and for 5 seconds every attack that hits you bounces. 2 minute cooldown"
+		}
+
+		Juggernaut: {
+			DisplayName: Juggernaut
+			Description: "A skill with its own key: ram through everything in front of you, horns down. It deals 1000% of your weapon's damage, throws enemies up and bounces every attack on the way, touch and projectiles alike. 2 minute cooldown"
+		}
+
+		Stampede: {
+			DisplayName: Stampede
+			Description: "Every attack you bounce sends a spectral rhino beetle charging through your enemies, for 300% of your weapon's damage"
+		}
+
+		CosmicRevelation: {
+			DisplayName: Cosmic Revelation
+			Description: "After you use the Orbullom's skill, every magic attack counts as the fifth for 6 seconds. Each floating star you catch meanwhile adds 3 seconds instead, up to 15 in all. With Second Sun it also makes your next volley one more big star"
+		}
+
+		Preserved: {
+			DisplayName: Preserved
+			Description: "A skill with its own key: amber closes around you for 1 second. You can't move or attack, but you keep your speed and slide along the ground. If an enemy hits you the amber breaks, the hit does nothing, and for 10 seconds every attack counts as fully charged. 3 minute cooldown. +100 base damage"
 		}
 
 		MechactusSelfDestruction: {
@@ -3912,6 +4502,11 @@ Research: {
 }
 
 Combat.EnemyCriticalHit: Critical Hit!
+Elements.Electric: Electric: machines and wet enemies take {0}% more damage, and it shocks what it hits (+{1}% electric damage taken, up to 3 times; the third stuns and deals {2}% bonus damage)
+Elements.Holy: Holy: the undead take {0}% more damage
+Elements.HalfHoly: Holy: half of its damage ignores defense, and the undead take {0}% more of it
+Elements.Water: Water: leaves enemies wet for {0} seconds, when they take {1}% more electric damage and {1}% less fire damage
+Elements.Fire: Fire: wet enemies take {0}% less damage; plants, insects and slimes burn {1}% harder
 
 PortablePylon: {
 	MapLabel: Portable Pylon ({0})
@@ -3986,6 +4581,11 @@ Artifacts: {
 			It fell the way a star falls, but the sky it left was not this one. The sky it left is still in it.
 			Whoever puts it on finds that the stars in there have been counting their spells.
 			'''
+		ArtifactTheReassemblers:
+			'''
+			The copy was perfect but for two arms. These are not the two it lacked: they are the two it reached out with, at the end, when it had understood which of them would be allowed to stay.
+			They take things apart to see how they work. Now and then they put one back together.
+			'''
 	}
 }
 
@@ -4019,11 +4619,20 @@ Banners: {
 }
 
 Equipment: {
-	SlotName: Cogpunk Slot
+	SlotName:
+		'''
+		Cogpunk Artifact Slot
+		Only takes artifact accessories
+		'''
 	SlotLocked:
 		'''
-		Cogpunk Slot (locked)
-		A way to unlock it is coming in a future update
+		Cogpunk Artifact Slot (locked)
+		Four machines keep the secret of how it opens
+		'''
+	SlotResearch:
+		'''
+		Cogpunk Artifact Slot (locked)
+		Research "{0}" ({1} knowledge points) to open it
 		'''
 }
 
@@ -4038,6 +4647,14 @@ Construction: {
 SharedChests: {
 	Waiting: Reserving chest space…
 	Ready: Ready. Click again to move items
+}
+
+Bosses: {
+	LethalLearningMechanism: {
+		Omen: You feel something reading your thoughts...
+		StillThinks: The jungle stirs, but one machine is still thinking...
+		GuideHelp: Three mechanical monsters down, and the jungle is still holding its breath. They say there is a fourth: a brain. A {0} would call it out at night.
+	}
 }
 
 BossChecklistIntegration: {
@@ -4055,6 +4672,7 @@ BossChecklistIntegration: {
 	Jadey.SpawnInfo: Try opening the sealed Jade Vault chest in Coghaven, or use Jade Incense inside the vault.
 	CursedConductor.SpawnInfo: Find the Cursed Whistle in the locked Brass Strongbox in Westworld's bank vault. Use it in Westworld.
 	Mechromancer.SpawnInfo: Look for the Mechromancer on the surface during a Hardmode Blood Moon.
+	LethalLearningMechanism.SpawnInfo: Use a Mechanical Brain at night. Once a Demon or Crimson Altar has been destroyed, it may also come by itself after nightfall.
 	Horacio.SpawnInfo: Hardmode Cog Cultists rarely drop a Cultist Flyer. Use it at night to summon Horacio.
 	Salamancer.SpawnInfo: After Plantera's defeat, pull the lever in the containment hall under the Ancient Disposal Facility, in the underground ice.
 }

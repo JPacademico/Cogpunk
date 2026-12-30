@@ -56,6 +56,10 @@ namespace CogTest
 				int reach = Reach(new Point(GrottoGardenSystem.Stand.X + 5, GrottoGardenSystem.Stand.Y - 1), g, 700); say($"   garden: {here} glowing vine tiles{(by > 0 ? $" and {by} in its way in (an older garden: not noted)" : "")}, {away} anywhere else, {reach} cells to walk to outside it, way in {way.Width - 4}x{way.Height - 4}"); if (away > 0) wrong.Add("A SECOND GARDEN?"); if (reach < 100) { wrong.Add("GARDEN SHUT IN"); Rectangle see = Rectangle.Union(GrottoGardenSystem.Inside, GrottoGardenSystem.Way); see.Inflate(30, 24); Picture(see, "shut"); } if (here == 0) wrong.Add("NO VINES");
 			}
 			wrong.AddRange(Facility(say));
+			wrong.AddRange(Batch98Test.Center(say)); wrong.AddRange(Batch98Test.Settling(say));
+			// the Junkyard's biome chest (0.96.0): one, locked, on scrap on the tar pool's floor, tar over it
+			if (Cogpunk.Content.Junkyard.JunkyardSystem.Exists) { Point c = Batch96Test.Chest_(out int chests, out Chest chest); Rectangle pool = Cogpunk.Content.Junkyard.JunkyardSystem.PoolArea; bool right = chests == 1 && pool.Contains(c) && Chest.IsLocked(c.X, c.Y) && Main.tile[c.X, c.Y - 2].LiquidAmount > 200 && Main.tile[c.X, c.Y + 2].HasTile && !chest.item[0].IsAir;
+				say($"   Junkyard: the pool {pool.X},{pool.Y} {pool.Width}x{pool.Height}, {chests} chest at {c.X},{c.Y}{(chest == null ? "" : $", {pool.Bottom - c.Y} over the floor, locked {Chest.IsLocked(c.X, c.Y)}, in it {chest.item[0].Name}")}"); if (!right) wrong.Add("THE JUNKYARD'S CHEST"); } else say("   no Junkyard");
 			// the snow under the ground, for the facility
 			int l = int.MaxValue, rr = 0, t = int.MaxValue, b = 0, n = 0; for (int x = 60; x < Main.maxTilesX - 60; x += 3) for (int y = (int)Main.worldSurface; y < Main.UnderworldLayer; y += 3) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType is TileID.IceBlock or TileID.SnowBlock or TileID.CorruptIce or TileID.FleshIce) { n++; l = Math.Min(l, x); rr = Math.Max(rr, x); t = Math.Min(t, y); b = Math.Max(b, y); }
 			string rows = ""; for (int y = (int)Main.worldSurface + 20; y < b; y += 60) { int a0 = -1, a1 = -1; for (int x = 60; x < Main.maxTilesX - 60; x += 2) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType is TileID.IceBlock or TileID.SnowBlock) { if (a0 < 0) a0 = x; a1 = x; } rows += $" {y}:{a0}-{a1}"; } say($"   snow {l}-{rr} ({rr - l}), rows {t}-{b} ({b - t}):{rows}");
@@ -78,10 +82,14 @@ namespace CogTest
 			}
 			for (int k = 0; k < Main.maxChests; k++) if (Main.chest[k] is Chest q && a.Contains(q.x, q.y)) { lockers++; if (q.item.All(i => i == null || i.IsAir)) Bad("empty locker"); }
 			// from the tunnel's far end: with the vines as a wall nothing inside can be reached, without them everything
-			Point from = new(FacilitySystem.Flip ? way.Right - 1 : way.Left, 0); for (int y = way.Bottom - 1; y > way.Top; y--) if (!Solid(from.X, y) && !Solid(from.X, y - 1) && !Solid(from.X, y - 2)) { from.Y = y; break; }
+			Point from = new(FacilitySystem.Flip ? way.Right - 1 : way.Left, 0);
 			int In(bool shut, out int outside) { var seen = new HashSet<Point> { from }; var todo = new Queue<Point>(seen); int inside = 0; outside = 0; while (todo.Count > 0 && seen.Count < 90000) { Point q = todo.Dequeue(); if (a.Contains(q)) { if (!gate.Contains(q) && !Blocky(FacilitySystem.Cell(q.X, q.Y)) && FacilitySystem.Within(new Vector2(q.X * 16 + 8, q.Y * 16 + 8))) inside++; } else outside++; for (int d = 0; d < 4; d++) { Point m = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (WorldGen.InWorld(m.X, m.Y, 20) && !(outside > 3000 && !a.Contains(m)) && !Solid(m.X, m.Y) && !(shut && gate.Contains(m)) && seen.Add(m)) todo.Enqueue(m); } } return inside; }
+			for (int y = way.Bottom - 1; y > way.Top; y--) if (!Solid(from.X, y) && !Solid(from.X, y - 1) && !Solid(from.X, y - 2)) { from.Y = y; if (In(false, out _) > 0) break; }      // a pocket of a cave under the tunnel is not its end
 			int behind = In(true, out int caves), all = In(false, out _); if (behind > 0) wrong.Add($"A WAY ROUND THE VINES: {behind} cells"); if (all < open - 100) wrong.Add($"ROOMS SHUT OFF: {all} of {open}"); if (lockers != 6) wrong.Add($"{lockers} LOCKERS"); if (caves < 300) wrong.Add($"FACILITY SHUT IN: {caves} cells outside");
 			say($"   facility {a.X},{a.Y}{(FacilitySystem.Flip ? " mirrored" : "")}: {open} open cells, {all} reached from the caves, {behind} with the vines up; {caves}+ cave cells outside, way in {way.Width}x{way.Height}; {sludge / 255} of sludge, {lockers} lockers; {(bad.Count == 0 ? "every cell as drawn" : string.Join(", ", bad.Select(b => $"{b.Key} x{b.Value}")))}");
+			if (all < open - 100 || caves < 300) {      // the way in as it is now: # solid, . open, ~ wet, + the facility's own, @ where the walk began
+				Rectangle v = way; v.Inflate(14, 10); say($"      its way in {way}, gate {gate}; the walk began at {from}"); for (int y = Math.Max(20, v.Top); y < v.Bottom; y++) say($"      {y} " + new string(Enumerable.Range(v.Left, Math.Min(150, v.Width)).Select(x => !WorldGen.InWorld(x, y, 20) ? ' ' : from.X == x && from.Y == y ? '@' : a.Contains(x, y) ? '+' : Solid(x, y) ? '#' : Main.tile[x, y].LiquidAmount > 0 ? '~' : '.').ToArray()));
+			}
 			if (bad.Count > 0) wrong.Add("CELLS NOT AS DRAWN"); return wrong;
 		}
 

@@ -171,7 +171,7 @@ def main():
                     if 0 <= X < W and 0 <= Y < H:
                         r, g, b, _ = fp[X, Y]
                         fp[X, Y] = (min(255, r + int(c[0] * 255)), min(255, g + int(c[1] * 255)), min(255, b + int(c[2] * 255)), 255)
-        caption = "Ward up: thrown back out" if up else "A Hardmode boss fell: it shatters"
+        caption = "Ward up: thrown back out" if up else "All four beaten: it shatters"
         gif.text(frame, (6, 4), caption)
         gif.push(frame, 2.0)
     gif.save(a.out)
