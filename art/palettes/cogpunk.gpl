@@ -412,3 +412,18 @@ Columns: 6
 212 147 172	Cortex 5 #d493ac
 242 178 200	Cortex 6 #f2b2c8
 255 214 226	Cortex 7 #ffd6e2
+# Hallow (2026-12-31, 0.101.0): the Mechanist's Hallowed Goggles sit beside vanilla's own Hallowed pieces (user: "inspect the other hallowed bar armors for the design as it should not diferentiate much from them"), on vanilla's
+# Plate Mail and Greaves: their lemon gold (Gilt is browner), the lilac silver of their plates and the wine red of their gem.
+ 62  51   0	HallowGold 0
+107  91   8	HallowGold 1
+155 131  11	HallowGold 2
+236 200  19	HallowGold 3
+250 232 136	HallowGold 4
+ 41  41  57	HallowSilver 0
+ 84  84 105	HallowSilver 1
+136 136 160	HallowSilver 2
+180 180 204	HallowSilver 3
+210 210 244	HallowSilver 4
+ 70   9  35	HallowRed 0
+161  30  54	HallowRed 1
+234  77  73	HallowRed 2

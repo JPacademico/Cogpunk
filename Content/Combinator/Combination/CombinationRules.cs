@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.Ascension;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Safety;
 using Terraria;
@@ -189,6 +190,9 @@ namespace Cogpunk.Content.Combinator.Combination
 			if (!product.TryGetGlobalItem(out CombinedWeapon data)) {
 				return null;
 			}
+			if (AscendedItem.TryGet(product, out AscendedItem work)) {
+				work.Wipe(product);                              // as its reforge: what was done to the parts waits inside them, whole
+			}
 			data.SetParts(baseItem.Clone(), augment.Clone(), "");
 			data.Recompute(product);
 			product.NetStateChanged();                        // a new item even where the slot held one of its type
@@ -198,19 +202,26 @@ namespace Cogpunk.Content.Combinator.Combination
 		/// <summary>
 		/// Takes a product apart: the base exactly as it went in; the augment with its own prefix back and with whatever its
 		/// modded data gathered while it was the product (rebuilt from the product, <see cref="Rebuild"/>), or exactly as it
-		/// went in when that fails. The product's own reforge goes with it.
+		/// went in when that fails. The product's own reforge goes with it. What the Ascension Table has done to a part is in it again; a product that was itself worked on there stays whole until it is cleansed (<see
+		/// cref="MaySeparate"/>), or all of that would be lost.
 		/// </summary>
 		public static bool Separate(Item product, out Item baseItem, out Item augment) {
 			baseItem = augment = null;
-			if (!CombinedWeapon.TryGet(product, out CombinedWeapon data) || !data.IsProduct) {
+			if (!CombinedWeapon.TryGet(product, out CombinedWeapon data) || !data.IsProduct || !MaySeparate(product)) {
 				return false;
 			}
 			baseItem = data.Base.Clone();
 			augment = (product.type == data.Augment.type ? Rebuild(product, data.Augment.prefix) : null) ?? data.Augment.Clone();
+			if (AscendedItem.TryGet(augment, out AscendedItem work) && AscendedItem.TryGet(data.Augment, out AscendedItem was)) {
+				work.TakeFrom(augment, was);
+			}
 			baseItem.NetStateChanged();
 			augment.NetStateChanged();
 			return !baseItem.IsAir && !augment.IsAir;
 		}
+
+		/// <summary>Nothing has been done to the combination itself at the Ascension Table.</summary>
+		public static bool MaySeparate(Item product) => AscendedItem.IsBlank(product);
 
 		/// <summary>
 		/// A fresh copy of <paramref name="item"/> as plain weapon with <paramref name="prefix"/>: saved and loaded back the way

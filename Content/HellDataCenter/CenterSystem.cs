@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Cogpunk.Content.HellDataCenter.Generation;
+using Cogpunk.Content.HellDataCenter.Tiles;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.WorldGeneration;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -22,7 +24,8 @@ namespace Cogpunk.Content.HellDataCenter
 	/// cref="CenterPass"/>); a world without one tries as it is loaded, but only where nobody has built anything (<see cref="Blocked"/>, and whoever comes in reads why). Saved by name with defaults, sent with the
 	/// world data.
 	/// <para><b>Locked until the Golem falls</b> (<see cref="Unlocked"/>): the fire in its gate (<see cref="Gate.FelGate"/>) is the only way in: nothing breaks, replaces, hammers or blows up what it is made of
-	/// (<see cref="Guards"/>), before or after, and no teleport lands in it while the seal holds. As a world is loaded whatever is missing of it is put back (<see cref="CenterBuilder.Mend"/>).</para>
+	/// (<see cref="Guards"/>), before or after, and no teleport lands in it while the seal holds. As a world is loaded whatever is missing of it is put back (<see cref="CenterBuilder.Mend"/>); not once somebody has dug in it with a Drill Containment Unit (<see cref="NoteDug"/>), which
+	/// alone can (0.100.0): what they took out, and what they built there, stays.</para>
 	/// </summary>
 	public sealed class CenterSystem : ModSystem
 	{
@@ -70,6 +73,20 @@ namespace Cogpunk.Content.HellDataCenter
 			return InBuilding(t.X, t.Y);
 		}
 
+		/// <summary>One of the Tesla coils it was built with, by its upper left tile.</summary>
+		public static bool OwnCoil(int left, int top) {
+			int x = left - Area.X, y = top - Area.Y + PowerPylonTile.Tall - 1;
+			if (!Exists) {
+				return false;
+			}
+			foreach (Point at in L.Coils) {
+				if (at.X == x && at.Y == y) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		/// <summary>In one of its rooms, past the gate.</summary>
 		public static bool Within(Vector2 world) {
 			Point t = world.ToTileCoordinates();
@@ -78,6 +95,15 @@ namespace Cogpunk.Content.HellDataCenter
 
 		/// <summary>Its own blocks, walls and things can't be broken, blown up, replaced or hammered where it stands (anywhere else they are ordinary).</summary>
 		public static bool Guards(int i, int j) => !CenterBuilder.Working && ContainsTile(i, j);
+
+		private static int coilFlag = -1, dugFlag = -1;
+
+		/// <summary>The server or a single player: a Drill Containment Unit has been at it, and from now on nothing of it is put back.</summary>
+		internal static void NoteDug() {
+			if (Main.netMode != NetmodeID.MultiplayerClient) {
+				WorldFlagSystem.Flag(dugFlag) = true;
+			}
+		}
 
 		// ---- making it -----------------------------------------------------------------------------------------------------------------------------
 
@@ -95,10 +121,17 @@ namespace Cogpunk.Content.HellDataCenter
 			Area = place;
 			Blocked = false;
 			CenterBuilder.Build(place, sea, retrofit);
+			WorldFlagSystem.Flag(coilFlag) = true;                  // its highest locker was filled with a Tesla coil in it
 			return true;
 		}
 
-		public override void Load() => StructureRegistry.Add(StructureName, static () => Exists ? Area : default);
+		public override void Load() {
+			StructureRegistry.Add(StructureName, static () => Exists ? Area : default);
+			coilFlag = WorldFlagSystem.Register("DataCenterCoil");
+			dugFlag = WorldFlagSystem.Register("DataCenterDug");
+		}
+
+		public override void Unload() => coilFlag = dugFlag = -1;
 
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) => GenPassUtils.InsertAfter(tasks, "Final Cleanup", new CenterPass(), ref totalWeight);
 
@@ -117,8 +150,16 @@ namespace Cogpunk.Content.HellDataCenter
 					Build(retrofit: true);
 				}
 				else {
-					CenterBuilder.Mend();
+					CenterBuilder.Mend(whole: !WorldFlagSystem.Get(dugFlag));
 				}
+				if (Exists) {
+					CenterBuilder.WakeCoils();
+					Vault.CoilVault.Settle();
+					if (!WorldFlagSystem.Get(coilFlag) && CenterLoot.GiveCoil(Area)) {
+						WorldFlagSystem.Flag(coilFlag) = true;      // 0.98.0's worlds, once
+					}
+				}
+				Coils.TeslaCoilEntity.WakeAll();
 			}
 			catch (Exception e) {
 				SafeLog.Warn("DataCenter.Load", "Hellish Data Center: building or mending it on load failed ({0}); the world is unchanged past that point.", e.Message);

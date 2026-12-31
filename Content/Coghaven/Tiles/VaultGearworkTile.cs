@@ -11,11 +11,10 @@ namespace Cogpunk.Content.Coghaven.Tiles
 	/// shade darker, its gear rack inlaid with jade teeth, so the hardened shell reads apart from the breakable core
 	/// round it.
 	/// <para>Unbreakable, as the Fundamental Ruins' arena (<see
-	/// cref="Secrets.Ruins.Tiles.FundamentalArenaBrickTile"/>): no pickaxe, no explosion, no actuator (<c>ActuatorGuard</c>), no slope or hammer, nothing
-	/// placed over it, and world generation can't clear it; it drops nothing (no item). It merges with Bronze
+	/// cref="Secrets.Ruins.Tiles.FundamentalArenaBrickTile"/>), but for the Drill Containment Unit (<see cref="GuardedTile"/>); world generation can't clear it either; it drops nothing (no item). It merges with Bronze
 	/// Gearwork both ways so the core and the shell meet as one clump.</para>
 	/// </summary>
-	public class VaultGearworkTile : CogpunkTile
+	public class VaultGearworkTile : GuardedTile
 	{
 		public override void SetStaticDefaults() {
 			TileID.Sets.GeneralPlacementTiles[Type] = false;
@@ -30,15 +29,6 @@ namespace Cogpunk.Content.Coghaven.Tiles
 			AddMapEntry(new Color(114, 74, 27), CreateMapEntryName());
 		}
 
-		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
-			blockDamaged = false;
-			return false;
-		}
-
-		public override bool CanExplode(int i, int j) => false;
-
-		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
-
-		public override bool Slope(int i, int j) => false;
+		protected override bool Guarded(int i, int j) => true;
 	}
 }

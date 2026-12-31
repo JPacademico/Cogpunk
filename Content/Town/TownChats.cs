@@ -125,8 +125,37 @@ namespace Cogpunk.Content.Town
 			}
 		}
 
+		/// <summary>The Banned Cultist talks to <paramref name="other"/>.</summary>
+		public static void CultistSays(List<int> list, WorldUIAnchor other) {
+			if (other?.entity is not NPC npc) {
+				return;
+			}
+			switch (npc.type) {
+				case NPCID.GoblinTinkerer:
+					Add(list, EmoteID.EmotionLove, 2);               // shop talk
+					Add(list, EmoteID.ItemGoldpile, 1);
+					break;
+				case NPCID.Clothier:
+					Add(list, EmoteID.EmoteWink, 2);                 // they both got away
+					Add(list, EmoteID.BossSkeletron, 1);
+					break;
+				case NPCID.Cyborg:
+				case NPCID.WitchDoctor:
+					Add(list, EmoteID.EmoteScowl, 3);
+					break;
+				default:
+					Add(list, EmoteID.BossCultist, 1);               // do not listen to them
+					Add(list, EmoteID.EmoteNote, 1);
+					break;
+			}
+		}
+
 		/// <summary>A vanilla (or another mod's) townsperson <paramref name="npc"/> talks to one of ours.</summary>
 		public static void OthersSay(NPC npc, List<int> list, NPC ours) {
+			if (ours.type == ModContent.NPCType<BannedCultist>()) {
+				Add(list, npc.type is NPCID.GoblinTinkerer or NPCID.Clothier ? EmoteID.EmotionLove : EmoteID.EmoteConfused, 1);      // isn't he one of them?
+				return;
+			}
 			if (ours.type == ModContent.NPCType<Broker>()) {
 				if (FullMoonNight) {
 					Add(list, EmoteID.EmoteFear, 3);                 // a werewolf, under a full moon
@@ -183,10 +212,10 @@ namespace Cogpunk.Content.Town
 		public override bool AppliesToEntity(NPC entity, bool lateInstantiation) => lateInstantiation && entity.townNPC;
 
 		public override int? PickEmote(NPC npc, Player closestPlayer, List<int> emoteList, WorldUIAnchor otherAnchor) {
-			if (npc.ModNPC is Broker || npc.ModNPC is Friendobo || otherAnchor?.entity is not NPC other || !other.active) {
+			if (npc.ModNPC is Broker or Friendobo or BannedCultist || otherAnchor?.entity is not NPC other || !other.active) {
 				return null;
 			}
-			if (other.type == ModContent.NPCType<Broker>() || other.type == ModContent.NPCType<Friendobo>()) {
+			if (other.ModNPC is Broker or Friendobo or BannedCultist) {
 				TownChats.OthersSay(npc, emoteList, other);
 			}
 			return null;                                         // vanilla picks one from the list

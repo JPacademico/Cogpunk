@@ -1,0 +1,261 @@
+// 0.99.0 (--only batch99, COGTEST_PART runs one of them): the Tesla coils (coil), the Fundamental Stone by the spawn point and all five touched in their order (spawn), Coghaven's biome chest and its key (chest), the
+// Dragonete Miudo's end of hell and what it drops (dragon), the Rusted Hook beside vanilla's and who drops it (hook), the Fel
+// Firesaw's recipe, reach, steam and fire (saw) and its damage a second beside its tier's (dps, dps2). The Irradiated Scales' chain is batch100's since 0.100.0.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Coghaven;
+using Cogpunk.Content.Coghaven.Items;
+using Cogpunk.Content.Coghaven.Tiles;
+using Cogpunk.Content.Electric;
+using Cogpunk.Content.HellDataCenter;
+using Cogpunk.Content.HellDataCenter.Coils;
+using Cogpunk.Content.HellDataCenter.Generation;
+using Cogpunk.Content.HellDataCenter.Tiles;
+using Cogpunk.Content.MechArmy;
+using Cogpunk.Content.MechArmy.Items;
+using Cogpunk.Content.MechArmy.NPCs;
+using Cogpunk.Content.Mechanist;
+using Cogpunk.Content.Mechanist.Weapons;
+using Cogpunk.Content.Secrets;
+using Cogpunk.Content.Secrets.Ruins.Tiles;
+using Cogpunk.Content.Underworld.NPCs;
+using Cogpunk.Core.Systems;
+using Cogpunk.Core.WorldGeneration;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.GameContent.ItemDropRules;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ObjectData;
+using L = Cogpunk.Content.HellDataCenter.Generation.CenterLayout;
+
+namespace CogTest
+{
+	public static class Batch99Test
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+		static void Set(object o, string f, object v) { for (Type t = o.GetType(); t != null; t = t.BaseType) if (t.GetField(f, Any) is FieldInfo i) { i.SetValue(o, v); return; } throw new MissingFieldException(f); }
+		static object Get(object o, string f) { for (Type t = o.GetType(); t != null; t = t.BaseType) if (t.GetField(f, Any) is FieldInfo i) return i.GetValue(o); throw new MissingFieldException(f); }
+
+		public static IEnumerator Run(Action<string> say) {
+			// the stone first: the other parts level a field at the spawn point, and the stone with it
+			Driver.Move = false; Driver.ClearAll(); failed = 0; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> run) in new (string, Func<Action<string>, IEnumerator>)[] { ("spawn", Spawn), ("chest", Locked), ("coil", Coil), ("dragon", Dragon), ("hook", Hook), ("saw", Saw), ("dps", Dps), ("dps2", Dps2) }) {
+				if (part != "" && !part.Split(',').Contains(name)) continue; say($"-- {name}"); IEnumerator e = run(say); while (e.MoveNext()) yield return null; Driver.ClearAll(); yield return null;
+			}
+			say($"   {(failed == 0 ? "all of it holds" : failed + " WRONG")}");
+		}
+
+		/// <summary>A piece of the world for a preview: every tile (GardenTest's dump), and the pictures of the mod's own by their numbers.</summary>
+		static void Picture(Rectangle r, string name, string more = "\"at\":0") {
+			GardenTest.Dump(r, name); var tiles = new SortedDictionary<int, string>(); var walls = new SortedDictionary<int, string>(); for (int x = r.Left; x < r.Right; x++) for (int y = r.Top; y < r.Bottom; y++) { Tile t = Main.tile[x, y]; if (t.HasTile && t.TileType >= TileID.Count) tiles[t.TileType] = TileLoader.GetTile(t.TileType).Texture; if (t.WallType >= WallID.Count) walls[t.WallType] = WallLoader.GetWall(t.WallType).Texture; }
+			string Json(SortedDictionary<int, string> d) => "{" + string.Join(",", d.Select(p => $"\"{p.Key}\":\"{p.Value}\"")) + "}"; File.WriteAllText(Path.Combine(Main.SavePath, "names_" + name + ".json"), $"{{\"tiles\":{Json(tiles)},\"walls\":{Json(walls)},{more}}}");
+		}
+
+		// ---- the stone by the spawn point ----------------------------------------------------------------------------------------------------------------------------------------
+
+		static readonly string[] Names = { "fleur", "sun", "mountain", "cross", "wave" };
+
+		/// <summary>Every Fundamental Stone of the world, by its sigil: its upper left tile.</summary>
+		static SortedDictionary<int, Point> Stones() {
+			var found = new SortedDictionary<int, Point>(); int type = ModContent.TileType<FundamentalStoneTile>();
+			for (int x = 10; x < Main.maxTilesX - 10; x++) for (int y = 10; y < Main.maxTilesY - 10; y++) { Tile t = Main.tile[x, y]; if (t.HasTile && t.TileType == type && t.TileFrameY == 0 && t.TileFrameX % FundamentalStoneTile.StyleWidth == 0) found[t.TileFrameX / FundamentalStoneTile.StyleWidth] = new Point(x, y); }
+			return found;
+		}
+
+		static bool Hard(int x, int y) => Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType];
+
+		/// <summary>The stone by the spawn point, and that all five stand; what is wrong. (Used on every new world, too.)</summary>
+		public static List<string> SpawnStone(Action<string> say, string dump = null) {
+			var wrong = new List<string>(); var all = Stones(); if (all.Count != 5) wrong.Add("STONES MISSING: " + string.Join(", ", Enumerable.Range(0, 5).Where(k => !all.ContainsKey(k)).Select(k => Names[k])));
+			if (!SpawnStoneSystem.Exists) { wrong.Add("NO STONE AT SPAWN" + (SpawnStoneSystem.NoRoom ? " (no room)" : "")); return wrong; }
+			Point s = SpawnStoneSystem.Stone; int floor = s.Y + 6, whole = 0, over = 0, hollow = 0, bricks = 0; int brick = ModContent.TileType<FundamentalBrickTile>(), rune = ModContent.TileType<FundamentalRuneTile>(), type = ModContent.TileType<FundamentalStoneTile>();
+			for (int x = s.X - 1; x <= s.X + 4; x++) { for (int y = s.Y - 1; y < floor; y++) { Tile t = Main.tile[x, y]; bool of = x >= s.X && x < s.X + 4 && y >= s.Y; if (of && t.HasTile && t.TileType == type) whole++; else if (t.HasTile && !Main.tileCut[t.TileType]) over++; } if (Main.tile[x, floor].TileType == brick || Main.tile[x, floor].TileType == rune) bricks++; for (int y = floor + 1; y <= floor + 4; y++) if (!Hard(x, y)) hollow++; }
+			int off = Math.Abs(s.X + 2 - Main.spawnTileX), left = 0, right = 0; while (left < 20 && !Hard(s.X - 2, floor + left)) left++; while (left <= 0 && left > -20 && Hard(s.X - 2, floor + left - 1)) left--; while (right < 20 && !Hard(s.X + 5, floor + right)) right++; while (right <= 0 && right > -20 && Hard(s.X + 5, floor + right - 1)) right--;
+			bool Open(int row) { for (int x = Main.spawnTileX - 1; x <= Main.spawnTileX + 1; x++) for (int y = row - 3; y < row; y++) if (Hard(x, y) || Main.tile[x, y].LiquidAmount > 0) return false; return true; }
+			int up = 0; while (up < 30 && !Open(Main.spawnTileY - up)) up++; bool free = up < 4;      // as the game looks for a place (decompiled Player.Spawn_GetPositionAtWorldSpawn): a step in the ground beside it, and one appears that much higher
+			say($"   the stone at spawn: {off} tiles from the spawn point ({Main.spawnTileX}, {Main.spawnTileY}), {floor - Main.spawnTileY:+0;-0;0} rows; {whole} of 24 tiles, {bricks} of 6 bricks under it, {over} tiles in its way, {hollow} hollow under it, the ground beside it {left:+0;-0;0} and {right:+0;-0;0}; the spawn point free {(up == 0 ? "True" : up + " higher")}; the five: {string.Join(", ", all.Select(p => $"{Names[p.Key]} {p.Value.X},{p.Value.Y}"))}");
+			if (whole != 24 || bricks != 6 || over > 0 || hollow > 0) wrong.Add("THE STONE AT SPAWN STANDS BADLY"); if (off < 6 || off > 262) wrong.Add($"THE STONE AT SPAWN IS {off} TILES OFF"); if (Math.Abs(left) > 4 || Math.Abs(right) > 4) wrong.Add("A CLIFF BESIDE THE STONE AT SPAWN"); if (!free) wrong.Add("THE SPAWN POINT IS BLOCKED");
+			if (dump != null) Picture(Rectangle.Intersect(new Rectangle(Math.Min(s.X, Main.spawnTileX) - 24, Math.Min(floor, Main.spawnTileY) - 26, Math.Abs(s.X - Main.spawnTileX) + 52, 42), new Rectangle(12, 12, Main.maxTilesX - 24, Main.maxTilesY - 24)), dump, $"\"spawn\":[{Main.spawnTileX},{Main.spawnTileY}],\"stone\":[{s.X},{s.Y}]");
+			return wrong;
+		}
+
+		static IEnumerator Spawn(Action<string> say) {
+			foreach (string w in SpawnStone(say, "spawn")) { failed++; say("   ** " + w + " WRONG"); } if (!SpawnStoneSystem.Exists) yield break; Point s = SpawnStoneSystem.Stone;
+			// nothing takes it, or what it stands on
+			for (int x = s.X - 1; x <= s.X + 4; x++) for (int y = s.Y; y <= s.Y + 6; y++) { ParryTest.On(NetmodeID.Server, 0, () => P.PickTile(x, y, 5000)); if (x >= s.X && x < s.X + 4) WorldGen.KillTile(x, y); } int b = Projectile.NewProjectile(null, new Vector2(s.X * 16 + 32, s.Y * 16 + 60), Vector2.Zero, ProjectileID.Dynamite, 100, 0f, 0); Main.projectile[b].timeLeft = 2; for (int k = 0; k < 8; k++) yield return null; var after = new List<string>(); foreach (string w in SpawnStone(_ => { })) if (w.Contains("BADLY") && Enumerable.Range(0, 24).All(k => Main.tile[s.X + k % 4, s.Y + k / 4].HasTile) && Enumerable.Range(0, 6).All(k => Main.tile[s.X - 1 + k, s.Y + 6].HasTile)) continue; else after.Add(w); say($"   a pick of 5000, KillTile and dynamite: {(after.Count == 0 ? "it stands, on its bricks" : string.Join(", ", after))} {Ok(after.Count == 0)}");
+			// kept, sent, found again
+			var sys = ModContent.GetInstance<SpawnStoneSystem>(); var tag = new Terraria.ModLoader.IO.TagCompound(); sys.SaveWorldData(tag); var ms = new MemoryStream(); var bw = new BinaryWriter(ms); sys.NetSend(bw); bw.Flush(); sys.ClearWorld(); bool none = !SpawnStoneSystem.Exists; sys.LoadWorldData(tag); bool kept = SpawnStoneSystem.Stone == s; sys.ClearWorld(); ms.Position = 0; sys.NetReceive(new BinaryReader(ms)); say($"   cleared {none}, kept {kept}, sent {SpawnStoneSystem.Stone == s && ms.Position == ms.Length} {Ok(none && kept && SpawnStoneSystem.Stone == s && ms.Position == ms.Length)}");
+			sys.PostWorldLoad(); say($"   loaded again: still one, in its place {Ok(SpawnStoneSystem.Stone == s && Stones().Count(p => p.Key == FundamentalStones.Cross) == 1)}");
+			// its shield, and all five touched by a player, each where it stands, in the poem's order and in another
+			bool moon = NPC.downedMoonlord, fish = NPC.downedFishron; void Flag(string name, bool v) => WorldFlagSystem.Flag(WorldFlagSystem.Register(name)) = v; NPC.downedMoonlord = false; bool shut = FundamentalStones.Sealed(FundamentalStones.Cross); NPC.downedMoonlord = true; bool open = !FundamentalStones.Sealed(FundamentalStones.Cross); say($"   its shield: up while the Moon Lord lives {shut}, gone with him {open} {Ok(shut && open)}");
+			var at = Stones(); if (at.Count == 5) {
+				NPC.downedFishron = true; Flag("DownedCursedConductor", true); Flag("DownedBezorro", true); var stones = ModContent.GetInstance<FundamentalStoneAwakening>();
+				void Sleep() { for (int k = 1; k <= 5; k++) Flag("StoneAwake" + k, false); Flag("StonesAligned", false); typeof(FundamentalStoneAwakening).GetField("wokenCount", Any).SetValue(null, 0); typeof(FundamentalStoneAwakening).GetField("verdictIn", Any).SetValue(null, 0); }
+				void Touch(int k) { Point q = at[k]; P.Center = q.ToWorldCoordinates() + new Vector2(40f, 60f); P.dead = false; using var m = new MemoryStream(); using var w = new BinaryWriter(m); w.Write((byte)k); w.Write((short)q.X); w.Write((short)q.Y); m.Position = 0; ModContent.GetInstance<StoneTouchPacket>().Receive(new BinaryReader(m), 0); }
+				string Awake() => string.Concat(Enumerable.Range(0, 5).Select(k => FundamentalStoneAwakening.Awake(k) ? "*" : ".")) + (FundamentalStoneAwakening.Aligned ? " for good" : "");
+				Sleep(); foreach (int k in FundamentalStoneAwakening.Order) Touch(k); string now = Awake(); for (int k = 0; k < 150; k++) stones.PostUpdateWorld(); say($"   with the four bosses there are dead and each touched where it stands: {now} (the data center's own boss doesn't exist yet) {Ok(now == ".****" && Awake() == now)}");
+				everyGuardian = true; MonoModHooks.Add(typeof(FundamentalStones).GetMethod("GuardianDefeated"), (Func<Func<int, bool>, int, bool>)Beaten); Sleep(); foreach (int k in FundamentalStoneAwakening.Order) Touch(k); for (int k = 0; k < 150; k++) stones.PostUpdateWorld(); string right = Awake(); Sleep(); foreach (int k in FundamentalStoneAwakening.Order.Reverse()) Touch(k); string five = Awake(); for (int k = 0; k < 150; k++) stones.PostUpdateWorld(); string wrong = Awake(); Sleep(); everyGuardian = false; say($"   and with that one dead as well: in the poem's order {right}, backwards {five}, then {wrong} {Ok(right == "***** for good" && five == "*****" && wrong == ".....")}");
+			}
+			NPC.downedMoonlord = moon; NPC.downedFishron = fish; Flag("DownedCursedConductor", false); Flag("DownedBezorro", false);
+		}
+
+		static bool everyGuardian;
+		static bool Beaten(Func<int, bool> orig, int style) => everyGuardian || orig(style);
+
+		// ---- Coghaven's biome chest -------------------------------------------------------------------------------------------------------------------------------------------
+
+		static List<Chest> OfStyle(int style) => Main.chest.Where(c => c != null && Main.tile[c.x, c.y].HasTile && Main.tile[c.x, c.y].TileType == ModContent.TileType<CoghavenChestTile>() && Main.tile[c.x, c.y].TileFrameX / 36 == style).ToList();
+
+		/// <summary>What a rule gives, as the game asks for it.</summary>
+		static float Chance(int npc, int item, bool hard, Vector2 where, int rolls) {
+			bool was = Main.hardMode; Vector2 at = P.position; Main.hardMode = hard; P.Center = where; int got = 0; NPC n = new(); n.SetDefaults(npc); n.Center = where; n.value = 300f;
+			for (int k = 0; k < rolls; k++) foreach (var rule in Main.ItemDropsDB.GetRulesForNPCID(npc)) { int before = Main.item.Count(i => i.active && i.type == item); Main.ItemDropSolver.TryDropping(new DropAttemptInfo { npc = n, player = P, item = 0, IsExpertMode = Main.expertMode, IsMasterMode = Main.masterMode, IsInSimulation = false, rng = Main.rand }); int now = Main.item.Count(i => i.active && i.type == item); got += now > before ? 1 : 0; foreach (Item i in Main.item) i.active = false; break; }
+			Main.hardMode = was; P.position = at; return got / (float)rolls;
+		}
+
+		static IEnumerator Locked(Action<string> say) {
+			if (!CoghavenSystem.Exists) { say("   no Coghaven in this world"); yield break; }
+			var locked = OfStyle(CoghavenChestTile.LockedPagodaStyle); if (locked.Count != 1) { say($"   {locked.Count} locked chests WRONG"); failed++; yield break; } Chest c = locked[0]; string In(Chest q) => string.Join(", ", q.item.Where(i => i != null && !i.IsAir).Select(i => i.Name + " x" + i.stack));
+			say($"   the locked chest at {c.x - CoghavenSystem.Area.X},{c.y - CoghavenSystem.Area.Y} of the island: {In(c)} {Ok(c.item.Any(i => i.type == ItemID.SoulofFlight) && c.item.Any(i => i.type == ModContent.ItemType<Cogpunk.Content.Gems.Items.Jade>() && i.stack >= 20))}"); int full = c.item.Count(i => !i.IsAir); foreach (ModSystem s in ModContent.GetContent<ModSystem>().Where(s => s.GetType().Name == "PagodaTreasure")) s.PostWorldLoad(); say($"   the world loaded again: no more in it {Ok(c.item.Count(i => !i.IsAir) == full)}");
+			var item = new Item(ModContent.ItemType<PagodaKey>()); say($"   the key: rarity {item.rare}, cursed until Plantera falls {ItemID.Sets.UsesCursedByPlanteraTooltip[item.type]} {Ok(item.rare == ItemRarityID.Yellow && ItemID.Sets.UsesCursedByPlanteraTooltip[item.type])}");
+			// who drops it
+			var rule = Main.ItemDropsDB.GetRulesForNPCID(NPCID.Harpy).OfType<ItemDropWithConditionRule>().FirstOrDefault(r => r.itemId == item.type); Vector2 isle = CoghavenSystem.Area.Center.ToVector2() * 16f, far = new(Main.spawnTileX * 16f, Main.spawnTileY * 16f - 200f); NPC harpy = new(); harpy.SetDefaults(NPCID.Harpy); bool Can(bool hard, Vector2 where, float value) { bool was = Main.hardMode; Vector2 at = P.position; Main.hardMode = hard; P.Center = where; harpy.value = value; bool may = rule.condition.CanDrop(new DropAttemptInfo { npc = harpy, player = P, rng = Main.rand }); Main.hardMode = was; P.position = at; return may; }
+			say($"   a harpy leaves it 1 in {rule?.chanceDenominator}: on the island in Hardmode {Can(true, isle, 100)}, before Hardmode {Can(false, isle, 100)}, elsewhere {Can(true, far, 100)}, worth nothing {Can(true, isle, 0)}; \"{rule.condition.GetConditionDescription()}\" {Ok(rule.chanceDenominator == 2500 && Can(true, isle, 100) && !Can(false, isle, 100) && !Can(true, far, 100) && !Can(true, isle, 0))}");
+			// its lock
+			bool plant = NPC.downedPlantBoss; NPC.downedPlantBoss = false; bool early = Chest.Unlock(c.x, c.y); bool still = Chest.IsLocked(c.x, c.y); NPC.downedPlantBoss = true; bool then = Chest.Unlock(c.x, c.y); int style = Main.tile[c.x, c.y].TileFrameX / 36, corner = Main.tile[c.x + 1, c.y + 1].TileFrameX; bool open = !Chest.IsLocked(c.x, c.y); bool again = Chest.Lock(c.x, c.y); say($"   before Plantera: opened {early}, locked {still}; after: opened {then}, now style {style} (its right half {corner}), locked {!open}; locked again {again} {Ok(!early && still && then && style == 0 && corner == 18 && open && !again)}"); NPC.downedPlantBoss = plant;
+			for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) Main.tile[c.x + x, c.y + y].TileFrameX += 36;      // as it was
+			say($"   the vault {OfStyle(CoghavenChestTile.VaultStyle).Count}, plain ones {OfStyle(CoghavenChestTile.PagodaStyle).Count}"); yield return null;
+		}
+
+		// ---- the Dragonete Miudo ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Dragon(Action<string> say) {
+			int type = ModContent.NPCType<DragoneteMiudo>(); var it = (DragoneteMiudo)ContentSamples.NpcsByNetId[type].ModNPC; P.ZoneUnderworldHeight = true; float At(int x) => it.SpawnChance(new NPCSpawnInfo { Player = P, SpawnTileX = x, SpawnTileY = Main.maxTilesY - 100, PlayerInTown = false }); int mid = Main.maxTilesX / 2;
+			var where = new[] { 200, mid / 2, mid - 5, mid + 5, mid + mid / 2, Main.maxTilesX - 200 }.Select(x => (x, At(x))).ToArray(); say($"   how likely, from the world's left to its right: {string.Join(", ", where.Select(w => $"{w.x}: {F(w.Item2)}"))} {Ok(where.Take(3).All(w => w.Item2 == 0.12f) && where.Skip(3).All(w => w.Item2 == 0f))}"); P.ZoneUnderworldHeight = false; yield return null;
+			Vector2 hell = new(300 * 16f, (Main.maxTilesY - 120) * 16f); float hard = Chance(type, ItemID.SoulofLight, true, hell, 4000); yield return null; float soft = Chance(type, ItemID.SoulofLight, false, hell, 800); say($"   Souls of Light: {hard:P1} in Hardmode, {soft:P1} before {Ok(hard is > 0.17f and < 0.23f && soft == 0f)}"); yield return null;
+		}
+
+		// ---- the Rusted Hook ------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Hook(Action<string> say) {
+			Batch96Test.Ready(0); OwnHands.On = true; Point g = Recorder.At(100).ToTileCoordinates(); var told = new List<string>(); int mine = ModContent.ItemType<RustedHook>(), claw = ModContent.ProjectileType<RustedHookProjectile>();
+			foreach ((string name, int item) in new[] { ("Rusted Hook", mine), ("Diamond Hook", (int)ItemID.DiamondHook), ("Ivy Whip", ItemID.IvyWhip), ("Bat Hook", ItemID.BatHook) }) {
+				string line = name + ":"; foreach (int up in new[] { 15, 24, 26, 28, 30 }) {
+					for (int x = g.X - 2; x <= g.X + 2; x++) { Tile c = Main.tile[x, g.Y - up - 1]; c.HasTile = true; c.TileType = TileID.Stone; } foreach (Projectile q in Main.projectile) if (q.owner == 0) q.active = false; P.Bottom = Recorder.At(100); P.velocity = Vector2.Zero; P.miscEquips[4] = new Item(item); P.grappling[0] = -1; P.grapCount = 0; for (int k = 0; k < 4; k++) yield return null; P.Bottom = Recorder.At(100); float from = P.Center.Y;
+					Main.screenPosition = P.Center - new Vector2(960f, 540f); Main.mouseX = 960; Main.mouseY = 540 - 300; ParryTest.AsOwner(() => P.QuickGrapple()); int t = 0, latched = -1, there = -1; float fast = 0f; bool shut = false; for (; t < 200 && there < 0; t++) { yield return null; Projectile q = Main.projectile.FirstOrDefault(r => r.active && r.owner == 0 && r.aiStyle == 7); if (q == null) break; if (latched < 0 && q.ai[0] == 2f) latched = t; if (latched >= 0) { fast = Math.Max(fast, -P.velocity.Y); if (q.type == claw) shut |= q.frame == 1; if (P.position.Y < (g.Y - up) * 16 + 24) there = t; } }
+					line += latched < 0 ? $" {up} tiles: too far;" : $" {up} tiles: takes hold after {latched}, there after {there}, {fast:0.0} px a tick{(item == mine ? shut ? ", shut" : ", OPEN WRONG" : "")};"; if (item == mine && latched >= 0 != up <= 28) { failed++; line += " WRONG"; } for (int x = g.X - 2; x <= g.X + 2; x++) Main.tile[x, g.Y - up - 1].ClearTile();
+				}
+				say("   " + line); P.RemoveAllGrapplingHooks(); P.miscEquips[4] = new Item();
+			}
+			OwnHands.On = false; Recorder.Place(100);
+			// who has it, and when
+			var army = ModContent.GetInstance<MechArmyInvasion>(); var who = new List<string>(); int without = 0; foreach (int t in new[] { ModContent.NPCType<RogueMiceBot>(), ModContent.NPCType<Boombot>(), ModContent.NPCType<AnnoyOTron>(), ModContent.NPCType<Cogpunk.Content.Jungle.NPCs.Trapper>(), ModContent.NPCType<Cogpunk.Content.Underground.NPCs.Boombat>(), ModContent.NPCType<Jaeger>() }) { var r = Main.ItemDropsDB.GetRulesForNPCID(t, false).OfType<ItemDropWithConditionRule>().FirstOrDefault(q => q.itemId == mine); if (r == null) { without++; continue; } NPC n = new(); n.SetDefaults(t); who.Add($"{n.TypeName} 1 in {r.chanceDenominator}{(r.condition.CanDrop(new DropAttemptInfo { npc = n, player = P, rng = Main.rand }) ? " ALWAYS" : "")}"); }
+			say($"   who leaves it (nobody while the army isn't here): {string.Join(", ", who)} {Ok(without == 0 && who.Count == 6 && !who.Any(w => w.Contains("ALWAYS")))}"); var on = Main.ItemDropsDB.GetRulesForNPCID(ModContent.NPCType<Boombot>(), false).OfType<ItemDropWithConditionRule>().First(q => q.itemId == mine).condition; FieldInfo f = null; for (Type t = army.GetType(); t != null && f == null; t = t.BaseType) f = t.GetField("<Active>k__BackingField", Any); PropertyInfo a = army.GetType().GetProperty("Active"); say($"   \"{on.GetConditionDescription()}\"; the army here now: {a.GetValue(army)}");
+		}
+
+		// ---- the Fel Firesaw -------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Saw(Action<string> say) {
+			int fel = ModContent.ItemType<FelFiresaw>(), old = ModContent.ItemType<Firesaw>(); Recipe r = Main.recipe.Take(Recipe.numRecipes).FirstOrDefault(q => q.createItem.type == fel); Item it = new(fel);
+			string of = r == null ? "none" : string.Join(" + ", r.requiredItem.Select(i => $"{i.stack} {i.Name}")) + " at " + string.Join(", ", r.requiredTile.Select(t => t)) + ", groups " + string.Join(", ", r.acceptedGroups.Select(g => RecipeGroup.recipeGroups[g].GetText())); say($"   recipe: {of}; {it.damage} damage, {it.useTime} ticks, {it.crit + 4}% critical, rarity {it.rare} {Ok(r != null && r.HasIngredient(old) && r.HasIngredient(ItemID.CursedFlame) && r.HasTile(TileID.MythrilAnvil) && r.acceptedGroups.Count == 1 && it.rare == ItemRarityID.LightRed && it.crit == 4)}");
+			foreach ((string name, int item) in new[] { ("Firesaw", old), ("Fel Firesaw", fel) }) foreach (bool hot in new[] { false, true }) {
+				float reach = 0f; int burn = 0, burnTime = 0; float steam = 0f; int swings = 0; Batch96Test.Ready(item); SteamPlayer s = P.GetModPlayer<SteamPlayer>(); var shape = ((SawSword)P.inventory[0].ModItem).Shape;
+				foreach (float gap in new[] { 40f, 70f, 85f, 95f, 105f, 115f, 125f, 135f, 145f, 155f, 165f }) {
+					foreach (NPC n0 in Main.npc) if (n0.active && !n0.townNPC) n0.active = false; NPC n = Put(Recorder.At(100) + new Vector2(200f, 0f)); n.position.X = P.Center.X + gap; int life = n.life; OwnHands.Aim = P.Center + new Vector2(200f, 6f);
+					for (int t = 0; t < 70; t++) { Batch96Test.Hold(); s.SteamMax = 100; if (t == 0) s.Steam = 100; OwnHands.Use = !hot && t < 4; OwnHands.Alt = hot && t < 4; P.controlUseTile = OwnHands.Alt; Hold(n); yield return null; }
+					OwnHands.Use = OwnHands.Alt = P.controlUseTile = false; if (n.life < life) reach = gap; for (int b = 0; b < NPC.maxBuffs; b++) if (n.buffTime[b] > 0 && n.buffType[b] == shape.Burn) { burn = n.buffType[b]; burnTime = Math.Max(burnTime, n.buffTime[b]); } for (int t = 0; t < 30; t++) { Batch96Test.Hold(); yield return null; } swings++; }
+				// what one swing takes out of the tank
+				P.inventory[0] = new Item(item); P.selectedItem = 0; s.Steam = s.SteamMax = 100; var held = (SawSword)P.inventory[0].ModItem; P.altFunctionUse = hot ? 2 : 0; steam = (float)held.SteamCostFor(P); P.altFunctionUse = 0;
+				say($"   {name}, {(hot ? "right" : "left")} click: strikes to {reach:0} px from its wielder's middle ({reach / 16f:0.0} tiles), {steam:0.#} steam, leaves {(burn == 0 ? "nothing" : BuffID.Search.GetName(burn) + $" ({burnTime + 70} ticks or more)")} {Ok(hot ? burn == shape.Burn : burn == 0)}");
+			}
+			OwnHands.On = false; Recorder.Place(100);
+		}
+
+		static IEnumerator Table(Action<string> say, (string name, int item, float far, bool alt)[] all) {
+			Main.dayTime = true; Main.time = 1000; Main.hardMode = true; Recorder.Field(); Recorder.Place(100); for (int k = 0; k < 20; k++) yield return null; var told = new List<string>();
+			foreach (var w in all) { NoLuck.On = true; IEnumerator f = AnchorsTest.Fight(w.item, w.far, 0, w.alt ? k => { OwnHands.Use = false; OwnHands.Alt = true; P.controlUseTile = true; } : null); while (f.MoveNext()) yield return null; OwnHands.Alt = P.controlUseTile = false; Item i = ContentSamples.ItemsByType[w.item]; NoLuck.On = false; told.Add($"{w.name} {AnchorsTest.Last * (1f + (i.crit + 4) / 100f):0}"); }
+			say($"   damage a second at one boss without armor, criticals counted in: {string.Join(", ", told)}");
+		}
+
+		static IEnumerator Dps(Action<string> say) => Table(say, new[] { ("Fel Firesaw", ModContent.ItemType<FelFiresaw>(), 60f, false), ("Fel Firesaw, right click", ModContent.ItemType<FelFiresaw>(), 60f, true), ("Titanium Sword", (int)ItemID.TitaniumSword, 50f, false), ("Adamantite Sword", ItemID.AdamantiteSword, 50f, false), ("Breaker Blade", ItemID.BreakerBlade, 50f, false), ("Cutlass", ItemID.Cutlass, 50f, false) });
+		static IEnumerator Dps2(Action<string> say) => Table(say, new[] { ("Firesaw", ModContent.ItemType<Firesaw>(), 60f, false), ("Firesaw, right click", ModContent.ItemType<Firesaw>(), 60f, true), ("Adamantite Glaive", (int)ItemID.AdamantiteGlaive, 70f, false), ("Titanium Trident", ItemID.TitaniumTrident, 70f, false), ("Frostbrand", ItemID.Frostbrand, 50f, false), ("Bladetongue", ItemID.Bladetongue, 50f, false), ("Excalibur", ItemID.Excalibur, 50f, false) });
+
+		// ---- the Tesla coils -------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static TeslaCoilEntity CoilAt(int x, int y) => TileEntity.ByPosition.TryGetValue(new Point16(x, y), out TileEntity t) ? t as TeslaCoilEntity : null;
+		static NPC Put(Vector2 feet, int type = NPCID.Zombie) { NPC n = Main.npc[NPC.NewNPC(null, (int)feet.X, (int)feet.Y, type)]; n.aiStyle = -1; n.damage = 0; n.defense = 0; n.lifeMax = n.life = 60000; n.knockBackResist = 0f; n.velocity = Vector2.Zero; n.Bottom = feet; n.netUpdate = false; return n; }
+		static void Hold(params NPC[] all) { foreach (NPC n in all) if (n != null && n.active) n.velocity = Vector2.Zero; }
+
+		/// <summary>A coil set down by hand, its lower middle tile at (<paramref name="x"/>, <paramref name="y"/>), as an item's placement does it.</summary>
+		static TeslaCoilEntity SetDown(int x, int y, out bool may) {
+			int type = ModContent.TileType<PowerPylonTile>(); may = TileObject.CanPlace(x, y, type, 0, 1, out TileObject it); if (!may) return null; TileObject.Place(it);
+			ParryTest.On(NetmodeID.SinglePlayer, 0, () => TileObjectData.CallPostPlacementPlayerHook(x, y, type, 0, 1, it.alternate, it)); return CoilAt(x - 1, y - 8);
+		}
+
+		static IEnumerator Coil(Action<string> say) {
+			// ---- the building's own ----
+			if (CenterSystem.Exists) {
+				Rectangle a = CenterSystem.Area; int awake = 0, firm = 0; foreach (Point at in L.Coils) { int x = a.X + at.X, y = a.Y + at.Y - 8; if (CoilAt(x, y) != null) awake++; ParryTest.On(NetmodeID.Server, 0, () => P.PickTile(x + 1, y + 4, 5000)); WorldGen.KillTile(x + 1, y + 2); WorldGen.KillTile(x, y + 8); if (Enumerable.Range(0, 27).All(k => Main.tile[x + k % 3, y + k / 3].HasTile && Main.tile[x + k % 3, y + k / 3].TileType == ModContent.TileType<PowerPylonTile>())) firm++; }
+				Chest top = Main.chest.Where(c => c != null && a.Contains(c.x, c.y)).OrderBy(c => c.y).First(); int held = Main.chest.Where(c => c != null && a.Contains(c.x, c.y)).Sum(c => c.item.Count(i => i.type == ModContent.ItemType<TeslaCoil>()));
+				say($"   the data center's {L.Coils.Length}: {awake} at work, {firm} whole after a pick of 5000 and KillTile {Ok(awake == 6 && firm == 6)}; in its highest locker ({top.x - a.X}, {top.y - a.Y}): {string.Join(", ", top.item.Where(i => !i.IsAir).Select(i => i.Name + " x" + i.stack))}; coils in all six {held} {Ok(held == 1 && top.item.Any(i => i.type == ModContent.ItemType<TeslaCoil>()))}");
+				var phases = L.Coils.Select(at => CoilAt(a.X + at.X, a.Y + at.Y - 8)?.Elapsed ?? -1).ToArray(); say($"   how far each has come: {string.Join(", ", phases)} ticks {Ok(phases.Distinct().Count() > 3)}");
+			}
+			else say("   no data center in this world");
+			// ---- one set down by hand ----
+			Driver.ClearAll(); Recorder.Field(); Recorder.Place(160); Main.dayTime = true; Main.time = 1000; for (int k = 0; k < 5; k++) yield return null;
+			Point foot = Recorder.At(60).ToTileCoordinates(); TeslaCoilEntity coil = SetDown(foot.X, foot.Y - 1, out bool may); SetDown(foot.X, foot.Y - 40, out bool air); if (coil == null) { say($"   set down on the ground: allowed {may}, nothing at work WRONG"); failed++; yield break; }
+			say($"   set down on the ground {may}, in the air {air} {Ok(may && !air)}; new, it has struck nobody {Ok(!coil.Struck && coil.Elapsed < 5)}");
+			int t = 0; while (!coil.Full && t < 900) { yield return null; t++; } say($"   full after {t} ticks {Ok(Math.Abs(t - 600) <= 5)}"); int bolts = 0; for (int k = 0; k < 300; k++) { yield return null; bolts += Main.projectile.Count(q => q.active && q.ModProjectile is TeslaBolt); } say($"   nobody near for 5 s: {bolts} strokes {Ok(bolts == 0)}, still full {Ok(coil.Full)}");
+			// ---- how far, how soon, how hard ----
+			Rectangle body = coil.Body; Vector2 ground = new(body.Center.X, body.Bottom);
+			NPC Beside(float gap, int type = NPCID.Zombie) { NPC n = Put(ground, type); n.position.X = body.Right + gap; return n; }
+			void Fill() => Set(coil, "began", unchecked(Main.GameUpdateCount - 700u));
+			IEnumerator Until(int most, Func<bool> done, Action each = null) { for (int k = 0; k < most && !done(); k++) { each?.Invoke(); yield return null; t++; } }
+			foreach ((float gap, bool should) in new[] { (84f, false), (78f, true), (10f, true) }) {
+				Fill(); NPC n = Beside(gap); t = 0; IEnumerator w = Until(200, () => n.life < n.lifeMax, () => Hold(n)); while (w.MoveNext()) yield return null; bool hit = n.life < n.lifeMax; int took = n.lifeMax - n.life;
+				say($"   a zombie {F(gap / 16f)} tiles from it: {(hit ? $"struck after {t} ticks for {took}, shocked {n.HasBuff(ModContent.BuffType<Shocked>())}, charging again from {coil.Elapsed}" : "left alone")} {Ok(hit == should && (!hit || t is >= 28 and <= 36 && took is > 405 and < 590 && n.HasBuff(ModContent.BuffType<Shocked>()) && coil.Elapsed < 10 && coil.Struck))}"); for (int k = 0; k < 40; k++) { Hold(n); yield return null; } int more = n.lifeMax - n.life - took; if (hit) say($"   and nothing more for 40 ticks: {more} {Ok(more == 0)}"); n.active = false;
+			}
+			// ---- whoever steps back in time ----
+			Fill(); NPC quick = Beside(40f); for (int k = 0; k < 24; k++) { Hold(quick); yield return null; } quick.position.X = body.Right + 120f; for (int k = 0; k < 60; k++) { Hold(quick); yield return null; } say($"   gone after 24 ticks: struck {quick.life < quick.lifeMax}, it is still full {coil.Full} {Ok(quick.life == quick.lifeMax && coil.Full)}"); quick.active = false;
+			// ---- the nearest ----
+			Fill(); NPC near = Beside(20f), far = Beside(60f), left = Put(ground); left.position.X = body.Left - 50f - left.width; t = 0; IEnumerator u = Until(120, () => near.life + far.life + left.life < near.lifeMax * 3, () => Hold(near, far, left)); while (u.MoveNext()) yield return null; for (int k = 0; k < 10; k++) { Hold(near, far, left); yield return null; } say($"   of three (20, 60 and 50 px off) it struck {(near.life < near.lifeMax ? "the nearest" : "")}{(far.life < far.lifeMax ? "the furthest" : "")}{(left.life < left.lifeMax ? "the one behind" : "")} {Ok(near.life < near.lifeMax && far.life == far.lifeMax && left.life == left.lifeMax)}"); near.active = far.active = left.active = false;
+			// ---- whom it minds ----
+			Fill(); NPC guide = Beside(20f, NPCID.Guide), bunny = Beside(10f, NPCID.Bunny); guide.life = guide.lifeMax = 250; for (int k = 0; k < 90; k++) { Hold(guide, bunny); yield return null; } say($"   the Guide and a bunny beside it: struck {guide.life < guide.lifeMax} and {bunny.life < bunny.lifeMax} {Ok(guide.life == guide.lifeMax && bunny.life == bunny.lifeMax && coil.Full)}"); guide.active = bunny.active = false;
+			Fill(); NPC doll = Beside(20f, NPCID.TargetDummy); doll.life = doll.lifeMax = 250; bool felt = false; for (int k = 0; k < 60 && !felt; k++) { Hold(doll); felt = Main.projectile.Any(q => q.active && q.ModProjectile is TeslaBolt); yield return null; } say($"   a target dummy: struck {felt} {Ok(felt)}"); doll.active = false; for (int k = 0; k < 30; k++) yield return null;
+			// ---- a machine, somebody wet ----
+			Fill(); NPC probe = Beside(20f, NPCID.MartianWalker); probe.lifeMax = probe.life = 60000; probe.defense = 0; t = 0; u = Until(120, () => probe.life < probe.lifeMax, () => Hold(probe)); while (u.MoveNext()) yield return null; say($"   a machine loses {probe.lifeMax - probe.life} (a tenth more: {TeslaBolt.EnemyHit * 0.85f * 1.1f:0} to {TeslaBolt.EnemyHit * 1.15f * 1.1f:0}) {Ok(probe.lifeMax - probe.life is > 455 and < 645)}"); probe.active = false;
+			// ---- behind a wall ----
+			Fill(); int wx = body.Right / 16 + 1; for (int y = foot.Y - 1; y > foot.Y - 26; y--) { Tile w0 = Main.tile[wx, y]; w0.HasTile = true; w0.TileType = TileID.Stone; } NPC hid = Beside(40f); for (int k = 0; k < 90; k++) { Hold(hid); yield return null; } say($"   behind a wall: struck {hid.life < hid.lifeMax} {Ok(hid.life == hid.lifeMax)}"); hid.active = false; for (int y = foot.Y - 1; y > foot.Y - 26; y--) Main.tile[wx, y].ClearTile();
+			// ---- a player ----
+			int mode = Main.GameMode; var read = new List<string>(); foreach (int now in new[] { GameModeID.Normal, GameModeID.Expert, GameModeID.Master }) {
+				Main.GameMode = now; HitReader.Read.Clear(); int tries = 0; while (HitReader.Read.Count < 12 && tries++ < 20) { Fill(); P.Bottom = new Vector2(body.Right + 40f, ground.Y); P.velocity = Vector2.Zero; for (int k = 0; k < 40; k++) { P.Bottom = new Vector2(body.Right + 40f, ground.Y); P.velocity = Vector2.Zero; yield return null; foreach (Projectile q in Main.projectile) if (q.active && q.ModProjectile is TeslaBolt b && q.localAI[0] is > 0 and < 2) { P.immune = false; P.immuneTime = 0; for (int c = 0; c < P.hurtCooldowns.Length; c++) P.hurtCooldowns[c] = 0; HitReader.On = true; try { ParryTest.On(NetmodeID.SinglePlayer, 0, () => q.Damage()); } finally { HitReader.On = false; } q.localAI[0] = 6; } } }
+				int want = now == GameModeID.Normal ? 100 : now == GameModeID.Expert ? 200 : 300; float mean = HitReader.Read.Count == 0 ? 0 : (float)HitReader.Read.Average(); read.Add($"{(now == 0 ? "Classic" : now == 1 ? "Expert" : "Master")} {mean:0} ({HitReader.Read.Count} strokes) {Ok(Math.Abs(mean - want) < want * 0.09f)}");
+			}
+			Main.GameMode = mode; say($"   what it takes from a player, before armor: {string.Join(", ", read)}"); Recorder.Place(160); for (int k = 0; k < 30; k++) yield return null;
+			// ---- kept and sent ----
+			Set(coil, "began", unchecked(Main.GameUpdateCount - 333u)); var ms = new MemoryStream(); var bw = new BinaryWriter(ms); coil.NetSend(bw); bw.Flush(); ms.Position = 0; var twin = (TeslaCoilEntity)ModTileEntity.ConstructFromBase(coil); twin.NetReceive(new BinaryReader(ms)); say($"   sent to a client: {coil.Elapsed} ticks here, {twin.Elapsed} there, struck before {twin.Struck}, all read {ms.Position == ms.Length} {Ok(twin.Elapsed == coil.Elapsed && twin.Struck && ms.Position == ms.Length)}");
+			// ---- picked up again ----
+			int drops() => Main.item.Count(i => i.active && i.type == ModContent.ItemType<TeslaCoil>()); int left0 = coil.Position.X, top0 = coil.Position.Y; Driver.ClearAll(); WorldGen.KillTile(foot.X, foot.Y - 4); yield return null; bool gone = Enumerable.Range(0, 27).All(k => !Main.tile[left0 + k % 3, top0 + k / 3].HasTile); say($"   a pickaxe on the hand-set one: gone whole {gone}, {drops()} back, nothing left at work {CoilAt(left0, top0) == null} {Ok(gone && drops() == 1 && CoilAt(left0, top0) == null)}");
+			Driver.ClearAll(); coil = SetDown(foot.X, foot.Y - 1, out _); WorldGen.KillTile(foot.X, foot.Y); yield return null; yield return null; gone = Enumerable.Range(0, 27).All(k => !Main.tile[left0 + k % 3, top0 + k / 3].HasTile); say($"   its floor dug away: gone {gone}, {drops()} back {Ok(gone && drops() == 1)}"); Driver.ClearAll();
+			// ---- one of a player's inside the data center is theirs to take away ----
+			if (CenterSystem.Exists) {
+				Rectangle a = CenterSystem.Area; Point? spot = null; for (int x = a.X + 64; x < a.X + 110 && spot == null; x++) for (int y = a.Y + 74; y < a.Y + 84 && spot == null; y++) if (TileObject.CanPlace(x, y, ModContent.TileType<PowerPylonTile>(), 0, 1, out _)) spot = new Point(x, y);
+				if (spot is Point s) { TeslaCoilEntity mine = SetDown(s.X, s.Y, out _); WorldGen.KillTile(s.X, s.Y - 3); yield return null; say($"   one of a player's in the intake hall ({s.X - a.X}, {s.Y - a.Y}): taken away again {!Main.tile[s.X, s.Y].HasTile} {Ok(mine != null && !Main.tile[s.X, s.Y].HasTile)}"); } else say("   no room for one in the intake hall");
+				// 0.98.0's worlds: the coil is given once
+				Chest top = Main.chest.Where(c => c != null && a.Contains(c.x, c.y)).OrderBy(c => c.y).First(); Item was = top.item[0]; foreach (Item i in top.item) if (i.type == ModContent.ItemType<TeslaCoil>()) i.TurnToAir(); bool gave = (bool)typeof(CenterSystem).Assembly.GetType("Cogpunk.Content.HellDataCenter.Generation.CenterLoot").GetMethod("GiveCoil").Invoke(null, new object[] { a }); say($"   a world of 0.98.0: given {gave}, in the highest locker {top.item.Any(i => i.type == ModContent.ItemType<TeslaCoil>())} {Ok(gave && top.item.Any(i => i.type == ModContent.ItemType<TeslaCoil>()))}");
+			}
+			Driver.ClearAll();
+		}
+	}
+}

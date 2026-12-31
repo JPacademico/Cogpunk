@@ -7,7 +7,7 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Secrets.Ruins.Walls
 {
 	/// <summary>Fluted column drums: the ruins' pillars, two tiles wide, behind everything.</summary>
-	public class FundamentalColumnWallTile : CogpunkWall
+	public class FundamentalColumnWallTile : RuinWall
 	{
 		public override void SetStaticDefaults() {
 			Main.wallHouse[Type] = true;

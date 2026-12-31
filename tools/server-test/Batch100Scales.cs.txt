@@ -1,0 +1,256 @@
+// 0.100.0, the Irradiated Scales' chain as the user has it (--only batch100, COGTEST_PART=scales: every step's rule, an ally's side and the messages between them; worth: what they are worth beside a Destroyer Emblem and a Worm
+// Scarf; film: trace_100_<What>.jsonl for tools/sim/update_0_100_0_sim.py).
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using Cogpunk.Content.Bosses.Jadey;
+using Cogpunk.Content.Bosses.Jadey.Buffs;
+using Cogpunk.Content.DisposalFacility.Items;
+using Cogpunk.Content.DisposalFacility.Scales;
+using Cogpunk.Content.Research;
+using Cogpunk.Core.Networking;
+using Cogpunk.Core.Systems;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+using static CogTest.Batch96Test;
+
+namespace CogTest
+{
+	/// <summary>The scales' own hooks worked out as on their wearer's client; what somebody of the scales' time wears besides them, as plain numbers; the packets of ours, caught instead of sent.</summary>
+	public sealed class ScalesHere : ModSystem
+	{
+		public static bool On, Wire; public static float Damage; public static int Crit; public static readonly List<(byte[] bytes, int to, int but)> Sent = new(); delegate void Sending(ModPacket self, int to, int but);
+		public override void Load() {
+			MonoModHooks.Add(typeof(IrradiatedScalesPlayer).GetMethod("PostUpdateEquips"), static (Action<ModPlayer> orig, ModPlayer self) => { if (On && self.Player.whoAmI == 0 && Main.myPlayer != 0) ParryTest.AsOwner(() => orig(self)); else orig(self); });
+			MonoModHooks.Add(typeof(ModPacket).GetMethod("Send"), static (Sending orig, ModPacket self, int to, int but) => { if (!Wire) { orig(self, to, but); return; } self.Flush(); Sent.Add((((MemoryStream)self.BaseStream).ToArray(), to, but)); });
+		}
+		/// <summary>What was caught, read by the other side (its number: the packet's own, after the length, the message's and the mod's).</summary>
+		public static bool Deliver(byte[] bytes, int sender) {
+			using MemoryStream m = new(bytes); using BinaryReader r = new(m); m.Position = 4; int id = r.ReadByte(); Type t = typeof(CogpunkPacket).Assembly.GetType("Cogpunk.Core.Networking.PacketRegistry"); object all = t.GetFields(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).Select(f => f.GetValue(null)).First(v => v is IEnumerable<CogpunkPacket> c && c.Any());
+			CogpunkPacket p = ((IEnumerable<CogpunkPacket>)all).First(q => q.Id == id); p.Receive(r, sender); return m.Position == m.Length;
+		}
+	}
+
+	public sealed class GearOfItsTime : ModPlayer
+	{
+		public override void UpdateEquips() { if (ScalesHere.On && Player.whoAmI == 0) { Player.GetDamage(DamageClass.Generic) += ScalesHere.Damage; Player.GetCritChance(DamageClass.Generic) += ScalesHere.Crit; } }
+	}
+
+	/// <summary>The chain's own table (it is internal).</summary>
+	static class C
+	{
+		static readonly Type T = typeof(IrradiatedScales).Assembly.GetType("Cogpunk.Content.DisposalFacility.Scales.ScalesChain");
+		public static string[] Chain => (string[])T.GetField("Chain", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+		public static int BurnTicks(Player p) => (int)Call(T, "BurnTicks", p);
+		public static int Of(string name) => (int)T.GetField(name).GetValue(null);
+		public static void Tell(List<TooltipLine> lines, Mod mod, Player reader) => Call(T, "Tell", lines, mod, reader);
+	}
+
+	public static class ScalesTest
+	{
+		static readonly string[] Line = { ResearchNodes.GeigerCounter, ResearchNodes.Decontamination, ResearchNodes.ChainReaction, ResearchNodes.HotZone };
+		static string[] Steps(int k, string fork = ResearchNodes.CriticalMass) => Line.Take(Math.Min(k, 4)).Concat(k > 4 ? new[] { fork } : Array.Empty<string>()).Concat(k > 5 ? new[] { ResearchNodes.OmegaRay } : Array.Empty<string>()).ToArray();
+		static IrradiatedScalesPlayer S => P.GetModPlayer<IrradiatedScalesPlayer>();
+		static int Fire => ModContent.BuffType<IrradiatedScalesBuff>();
+		static int Cold => ModContent.BuffType<ColdScales>();
+		static int Green => ModContent.BuffType<IrradiatedFoe>();
+		static int Spent => ModContent.BuffType<OmegaSpent>();
+		static object Get(object o, string f) => o.GetType().GetField(f, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)?.GetValue(o);
+		static int Left(NPC n) { int k = n.FindBuffIndex(Green); return k < 0 ? 0 : n.buffTime[k]; }
+		static int LeftOf(int buff) { int k = P.FindBuffIndex(buff); return k < 0 ? 0 : P.buffTime[k]; }
+		static Item scales;
+
+		static void Wear(params string[] nodes) { Ready(0); Know(nodes); S.UpdateDead(); Set(S, "spentUntil", 0u); ScalesHere.On = true; for (int k = 3; k < 10; k++) P.armor[k] = new Item(); P.armor[3] = scales ??= new Item(ModContent.ItemType<IrradiatedScales>()); ModContent.GetInstance<IrradiatedBlasts>().ClearWorld(); ModContent.GetInstance<SlowMotion>().ClearWorld(); }
+		static void Off() { ScalesHere.On = ScalesHere.Wire = OwnHands.On = OwnHands.Use = false; P.armor[3] = new Item(); Know(); ScalesHere.Damage = 0f; ScalesHere.Crit = 0; for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } Driver.ClearAll(); }
+		static void Fight() => ParryTest.AsOwner(() => Call(S, "Fight"));
+		/// <summary>A blow of the wearer's, worked out as on their client, exactly this much.</summary>
+		static void Blow(NPC n, int damage, Player by = null) => ParryTest.On(NetmodeID.Server, (by ?? P).whoAmI, () => { by ??= P; NPC.HitModifiers m = n.GetIncomingStrikeModifiers(DamageClass.Melee, 1); by.GetModPlayer<IrradiatedScalesPlayer>().ModifyHitNPC(n, ref m); by.GetModPlayer<HotZonePlayer>().ModifyHitNPC(n, ref m); NPC.HitInfo h = new() { Damage = damage, SourceDamage = damage, DamageType = DamageClass.Melee, HitDirection = 1 }; n.PlayerInteraction(by.whoAmI); int done = n.StrikeNPC(h); PlayerLoader.OnHitNPC(by, n, in h, done); });      // as the server hears it: whose blow it is first
+		static IEnumerator Wait(int ticks, bool fight = false, bool full = true) { for (int k = 0; k < ticks; k++) { if (fight && k % 60 == 0) Fight(); int life = P.statLife; Hold(); if (!full) P.statLife = life; yield return null; } }
+		static IEnumerator Burn() { P.ClearBuff(Fire); ParryTest.AsOwner(() => P.AddBuff(Fire, C.BurnTicks(P))); for (int k = 0; k < 3; k++) { Hold(); yield return null; } }
+		static int Clouds => Main.projectile.Count(q => q.active && q.ModProjectile is FalloutBlast);
+		static NPC At(float dx, float dy = 0f, int type = NPCID.Zombie, int life = 10000000) { NPC n = Foe(dx, dy, 0, type); n.lifeMax = n.life = life; return n; }
+		static void Hurt(int damage) { P.immune = false; P.immuneTime = 0; for (int k = 0; k < P.hurtCooldowns.Length; k++) P.hurtCooldowns[k] = 0; ParryTest.AsOwner(() => P.Hurt(PlayerDeathReason.ByCustomReason(NetworkText.FromLiteral("x")), damage, 1)); }
+		static bool Die(bool kill = false) { P.statLife = 60; P.immune = false; P.immuneTime = 0; for (int k = 0; k < P.hurtCooldowns.Length; k++) P.hurtCooldowns[k] = 0; ParryTest.AsOwner(() => { if (kill) P.KillMe(PlayerDeathReason.ByCustomReason(NetworkText.FromLiteral("x")), 999, 0); else P.Hurt(PlayerDeathReason.ByCustomReason(NetworkText.FromLiteral("x")), 9000, 1); }); bool dead = P.dead; if (dead) { P.dead = false; P.respawnTimer = 0; P.statLife = 400; } return dead; }
+
+		public static IEnumerator Rules(Action<string> say) {
+			IEnumerator w; failed = 0;
+			// ---- the nodes, and a character of 0.99.0 ----
+			{
+				string all = string.Join(", ", C.Chain.Select(n => { ResearchNode r = ResearchNodes.Get(n); return $"{r.DisplayName.Value} ({r.Cost}: {string.Join(" + ", r.Items.Select(i => Language.GetTextValue("Mods.Cogpunk.Research.Costs." + i.LabelKey, i.Count)))})"; })); bool texts = C.Chain.All(n => { ResearchNode r = ResearchNodes.Get(n); return !r.DisplayName.Value.Contains("Mods.") && !r.Description.Value.Contains("Mods.") && !r.Description.Value.Contains('{'); });
+				say($"   {all} {Ok(texts)}"); Know(Steps(5)); bool sealed_ = ResearchNodes.Get(ResearchNodes.HalfLife).Condition(P); Know(Steps(5, ResearchNodes.HalfLife)); bool other = ResearchNodes.Get(ResearchNodes.CriticalMass).Condition(P), last = ResearchNodes.Get(ResearchNodes.OmegaRay).Condition(P); Know(Steps(4)); bool early = ResearchNodes.Get(ResearchNodes.OmegaRay).Condition(P); say($"   each side of the fork seals the other {!sealed_ && !other}, either opens the last {last}, none doesn't {!early} {Ok(!sealed_ && !other && last && !early)}");
+				var kept = new List<string>(); bool fine = true; ResearchPlayer mind = P.GetModPlayer<ResearchPlayer>(); foreach ((string[] had, int want) in new[] { (new[] { "GeigerCounter" }, 1), (new[] { "GeigerCounter", "Fallout" }, 2), (new[] { "GeigerCounter", "Fallout", "Decontamination" }, 3), (new[] { "GeigerCounter", "Fallout", "Decontamination", "ChainReaction", "HalfLife", "OmegaRay" }, 4) }) { Know(had); TagCompound now = new(); mind.SaveData(now); Know(now.GetList<string>("Unlocked").ToArray()); int first = Line.Count(n => mind.Has(n)); bool order = Line.Take(first).All(n => mind.Has(n)); kept.Add(first.ToString()); fine &= first == want && order && !now.GetList<string>("Unlocked").Contains("Fallout"); } say($"   0.99.0's one, two, three and four of the first steps are {string.Join(", ", kept)} of them now {Ok(fine)}");
+				foreach (string fork in new[] { ResearchNodes.CriticalMass, ResearchNodes.HalfLife }) { Know(Steps(6, fork)); var lines = new List<TooltipLine>(); for (int k = 0; k < 3; k++) lines.Add(new TooltipLine(ModLoader.GetMod("Cogpunk"), "x", "x")); C.Tell(lines, ModLoader.GetMod("Cogpunk"), P); say($"   told ({fork}):"); foreach (TooltipLine l in lines.Skip(3)) say($"      {l.Text.Length,3} {l.Text}"); say($"      {Ok(lines.Count == 3 + 9 && !lines.Any(l => l.Text.Contains("Mods.") || l.Text.Contains('{')) && lines.Select(l => l.Name).Distinct().Count() == 10)}"); }
+			}
+			// ---- ten and ten, and what changes that ----
+			{
+				var told = new List<string>(); bool fine = true; foreach ((string who, string[] nodes, int hits, int want) in new[] { ("bare", new string[0], 0, 600), ("bare, hit three times", new string[0], 3, 600), ("Geiger Counter", Steps(1), 0, 600), ("hit once", Steps(1), 1, 510), ("three times", Steps(1), 3, 330) }) {
+					Wear(nodes); w = Wait(3); while (w.MoveNext()) yield return null; int t = 0; while (!P.HasBuff(Fire) && t < 900) { if (t % 60 == 0) Fight(); if (t > 0 && t % 60 == 30 && t / 60 < hits) Hurt(20); Hold(); yield return null; t++; } told.Add($"{who} {t}"); fine &= Math.Abs(t - want) <= 4; } say($"   ticks to light all of them: {string.Join(", ", told)} {Ok(fine)}");
+				told.Clear(); fine = true; foreach ((string who, string[] nodes, int want) in new[] { ("bare", new string[0], 600), ("Decontamination", Steps(2), 900), ("Critical Mass", Steps(5), 300), ("Half-Life", Steps(5, ResearchNodes.HalfLife), 900) }) { Wear(nodes); int t = 0; ParryTest.AsOwner(() => Set(S, "charge", 0.9995f)); while (!P.HasBuff(Fire) && t++ < 60) { Fight(); Hold(); yield return null; } t = 0; while (P.HasBuff(Fire) && t < 1200) { Hold(); yield return null; t++; } told.Add($"{who} {t}"); fine &= Math.Abs(t - want) <= 3; } say($"   ticks they burn: {string.Join(", ", told)} {Ok(fine)}");
+				Wear(Steps(1)); w = Burn(); while (w.MoveNext()) yield return null; P.buffTime[P.FindBuffIndex(Fire)] = 2; w = Wait(5); while (w.MoveNext()) yield return null; int rest = (int)Get(S, "rest"); Hurt(20); int rest2 = (int)Get(S, "rest"); float c0 = S.Charge; Hurt(20); int rest3 = (int)Get(S, "rest"); float c1 = S.Charge; P.AddBuff(Cold, 600); w = Wait(3); while (w.MoveNext()) yield return null; Hurt(20); float c2 = S.Charge; say($"   hit while they rest: {rest} ticks of it, then {rest2}, then {rest3} and a charge of {F(c1)}; hit while cold: {F(c2)} {Ok(rest - rest2 == 90 && c0 == 0f && rest3 == 0 && Math.Abs(c1 - (90 - rest2) / 600f) < 0.01f && c2 == 0f)}");
+			}
+			// ---- Decontamination ----
+			{
+				int[] bad = { BuffID.Poisoned, BuffID.OnFire, BuffID.Ichor, BuffID.CursedInferno, BuffID.Bleeding }, stay = { BuffID.PotionSickness, ModContent.BuffType<JadeShaperRest>(), Spent, BuffID.Swiftness }; var tally = bad.ToDictionary(t => t, _ => 0); bool one = true, kept = true;
+				for (int round = 0; round < 40; round++) { Wear(Steps(2)); ParryTest.AsOwner(() => { foreach (int t in bad.Concat(stay)) P.AddBuff(t, 2000); }); w = Burn(); while (w.MoveNext()) yield return null; var gone = bad.Where(t => !P.HasBuff(t)).ToList(); one &= gone.Count == 1; if (gone.Count > 0) tally[gone[0]]++; kept &= stay.All(t => P.HasBuff(t)); }
+				Wear(Steps(1)); ParryTest.AsOwner(() => { foreach (int t in bad) P.AddBuff(t, 2000); }); w = Burn(); while (w.MoveNext()) yield return null; int all = bad.Count(t => P.HasBuff(t)); Wear(Steps(2)); ParryTest.AsOwner(() => P.AddBuff(BuffID.PotionSickness, 900)); w = Burn(); while (w.MoveNext()) yield return null; bool nothing = P.HasBuff(BuffID.PotionSickness);
+				say($"   forty times five debuffs: one gone each time {one}, which: {string.Join(", ", tally.Select(t => BuffID.Search.GetName(t.Key) + " " + t.Value))}; potion sickness, two recharges and Swiftness always stay {kept}; without the step {all} of 5 stay; with potion sickness alone it stays {nothing} {Ok(one && kept && all == 5 && nothing && tally.Values.All(v => v > 0))}");
+			}
+			// ---- Chain Reaction ----
+			{
+				Wear(Steps(3)); NPC a = At(200f); Blow(a, 10); int dark = Left(a); w = Burn(); while (w.MoveNext()) yield return null; NPC b = At(500f); Blow(b, 10); int first = Left(b), at = b.life; w = Wait(120); while (w.MoveNext()) yield return null; int burnt = at - b.life; w = Wait(60); while (w.MoveNext()) yield return null; int later = at - b.life; Blow(b, 10); w = Wait(30); while (w.MoveNext()) yield return null; int half = Left(b); Blow(b, 10); int soon = Left(b); w = Wait(30); while (w.MoveNext()) yield return null; Blow(b, 10); int anew = Left(b);
+				Wear(Steps(2)); w = Burn(); while (w.MoveNext()) yield return null; NPC c = At(200f); Blow(c, 10); int without = Left(c); say($"   a blow while they are dark: {dark} ticks; while they burn {first}, which take {burnt} life in two seconds and {later - burnt} after; struck again after 30 ticks {half} -> {soon}, after 60 {anew}; without the step {without} {Ok(dark == 0 && first == 120 && Math.Abs(burnt - 100) <= 10 && later - burnt <= 10 && anew == 120 && without == 0)}");
+				// killed by the very first blow; who stands near; who stands off
+				Wear(Steps(3)); w = Burn(); while (w.MoveNext()) yield return null; a = At(200f, 0f, NPCID.Zombie, 300); b = At(270f); c = At(290f, -40f); NPC d = At(420f); Blow(a, 5000); bool died = !a.active; w = Wait(3); while (w.MoveNext()) yield return null; int early = Lost(b); int clouds = 0; w = Wait(12); while (w.MoveNext()) { clouds = Math.Max(clouds, Clouds); yield return null; } int lb = Lost(b), lc = Lost(c), ld = Lost(d), gb = Left(b), gd = Left(d);
+				say($"   one of 300 dies of the first blow {died}: nothing yet {early}, then {lb} and {lc} to two within 6 tiles (their burn in it), {ld} to one 14 tiles off; irradiated {gb > 0}, {gd > 0}; {clouds} cloud {Ok(died && early == 0 && lb >= 75 && lb <= 90 && lc >= 75 && lc <= 90 && ld == 0 && gb > 90 && gd == 0 && clouds == 1)}");
+				// it burns to death; a statue's, a bunny; a worm
+				Wear(Steps(3)); w = Burn(); while (w.MoveNext()) yield return null; a = At(200f, 0f, NPCID.Zombie, 60); b = At(250f); Blow(a, 10); int t = 0; while (a.active && t < 200) { Hold(); yield return null; t++; } int by = a.lastInteraction; w = Wait(12); while (w.MoveNext()) yield return null; int boom = Lost(b); NPC statue = At(600f), bunny = At(660f, 0f, NPCID.Bunny, 500); statue.SpawnedFromStatue = true; Blow(statue, 5); Blow(bunny, 5); int ss = Left(statue), bb = Left(bunny);
+				NPC head = At(-300f); var parts = new List<NPC>(); for (int k = 0; k < 6; k++) { NPC s = At(-260f + 30 * k); s.realLife = head.whoAmI; parts.Add(s); } foreach (NPC s in parts) Blow(s, 1); int worm = parts.Count(s => Left(s) > 0), hh = Left(head), from = head.life; w = Wait(60); while (w.MoveNext()) yield return null; int lost = from - head.life;
+				say($"   one of 60, struck for 10, burns to death after {t} ticks ({by}'s kill) and goes off for {boom}; a statue's {ss}, a bunny {bb}; a worm of six struck in every part has it {(hh > 0 ? "once" : "NOT")} ({worm} of its parts), and loses {lost} a second {Ok(t > 40 && t < 75 && by == 0 && boom >= 150 && ss == 0 && bb == 0 && hh > 0 && worm == 0 && Math.Abs(lost - 50) <= 10)}");
+				// a row of weak ones: it runs down the row and ends
+				Wear(Steps(3)); w = Burn(); while (w.MoveNext()) yield return null; var row = new List<NPC>(); for (int k = 0; k < 12; k++) row.Add(At(150f + 84 * k, 0f, NPCID.Zombie, 130)); Blow(row[0], 500); t = 0; int last = 0; while (row.Any(n => n.active) && t < 300) { Hold(); yield return null; t++; if (row.Any(n => n.active)) last = t; } say($"   twelve of 130 life, 5 tiles apart, one struck: all gone after {last + 1} ticks {Ok(row.All(n => !n.active) && last < 140)}");
+				// the most there can be
+				Wear(Steps(3)); w = Burn(); while (w.MoveNext()) yield return null; var many = new List<NPC>(); for (int k = 0; k < 150; k++) many.Add(At(-900f + 12 * k, -(k % 7) * 40f, NPCID.Zombie, 900)); foreach (NPC n in many) if (n.active) Blow(n, 850); int most = 0, shots = 0; Blow(many[75], 500); t = 0; while (many.Any(n => n.active) && t < 400) { Hold(); yield return null; t++; most = Math.Max(most, Clouds); shots = Math.Max(shots, Main.projectile.Count(q => q.active)); } w = Wait(80); while (w.MoveNext()) yield return null; say($"   150 of them at 50 life, one dies: {many.Count(n => !n.active)} gone after {t} ticks, {most} clouds at once at most ({shots} projectiles), {Clouds} left after {Ok(many.All(n => !n.active) && most <= 14 && Clouds == 0)}");
+				// a friend and somebody who can't be hurt
+				Wear(Steps(3)); w = Burn(); while (w.MoveNext()) yield return null; a = At(200f, 0f, NPCID.Zombie, 100); NPC guide = At(240f, 0f, NPCID.Guide, 250), shut = At(170f); shut.dontTakeDamage = true; Blow(a, 500); w = Wait(15); while (w.MoveNext()) yield return null; say($"   a guide beside it loses {Lost(guide)}, one nothing can hurt {Lost(shut)} {Ok(Lost(guide) == 0 && Lost(shut) == 0)}"); guide.active = false;
+			}
+			// ---- Critical Mass ----
+			{
+				ScalesHere.Wire = true; Wear(Steps(5)); w = Burn(); while (w.MoveNext()) yield return null; int left = LeftOf(Fire); Hurt(20); int hit = LeftOf(Fire) - left; ScalesHere.Sent.Clear(); NPC a = At(200f, 0f, NPCID.Zombie, 100); Blow(a, 500); var told = ScalesHere.Sent.ToList(); left = LeftOf(Fire); bool read = told.Count == 1 && told[0].to == 0; if (read) ParryTest.On(NetmodeID.MultiplayerClient, 0, () => read &= ScalesHere.Deliver(told[0].bytes, 256)); int kill = LeftOf(Fire) - left; ScalesHere.Sent.Clear(); At(800f, 0f, NPCID.Zombie, 5).SpawnedFromStatue = true; Blow(Main.npc.Last(n => n.active && n.SpawnedFromStatue), 50); int statue = ScalesHere.Sent.Count;
+				w = Wait(2); while (w.MoveNext()) yield return null; int Back() { P.lifeRegen = 0; S.UpdateLifeRegen(); return P.lifeRegen; } int regen = Back(); for (int k = 0; k < 60; k++) ParryTest.AsOwner(() => Call(S, "Longer")); int top = LeftOf(Fire) + (int)Get(S, "clock"); int t = 0; while (P.HasBuff(Fire) && t < 5000) { ParryTest.AsOwner(() => Call(S, "Longer")); Hold(); yield return null; t++; } w = Wait(5); while (w.MoveNext()) yield return null; int calm = Back();
+				Wear(Steps(4)); w = Burn(); while (w.MoveNext()) yield return null; left = LeftOf(Fire); Hurt(20); int none = LeftOf(Fire) - left; ScalesHere.Wire = false;
+				say($"   a hit taken adds {hit} ticks, a kill {kill} (told to its wearer alone {read}), a statue's {statue}; {F(top / 60f)} seconds in all at most, burning for {t} more ticks whatever comes; life regeneration {regen} against {calm} once they are out; without the step a hit adds {none} {Ok(hit == 120 && kill == 120 && read && statue == 0 && Math.Abs(top - 3600) <= 2 && t <= 3602 && regen == 8 && calm == 0 && none == 0)}");
+			}
+			// ---- Half-Life ----
+			{
+				Driver.Mortal = true; Wear(Steps(5, ResearchNodes.HalfLife)); w = Wait(3); while (w.MoveNext()) yield return null; bool dark = Die(); w = Burn(); while (w.MoveNext()) yield return null; bool saved = !Die(); int life = P.statLife, safe = P.immuneTime, cold = LeftOf(Cold); bool outNow = !P.HasBuff(Fire); w = Wait(60, true, false); while (w.MoveNext()) yield return null; int shells = Main.projectile.Count(q => q.active && q.ModProjectile is HalfLifeShell), regen = P.lifeRegen; bool again = Die();
+				say($"   a blow that kills: while they are dark it does {dark}; while they burn it doesn't {saved}: {life} life, {safe} ticks of peace, out {outNow}, cold for {cold / 60f:0} s; life regeneration {regen}; the next blow kills {again} {Ok(dark && saved && life == 120 && safe >= 90 && outNow && Math.Abs(cold - 10800) <= 1 && again)}");
+				Wear(Steps(5, ResearchNodes.HalfLife)); ParryTest.AsOwner(() => P.AddBuff(Cold, 10800)); w = Wait(1200, true, false); while (w.MoveNext()) yield return null; float dim = S.Charge; P.buffTime[P.FindBuffIndex(Cold)] = 3; w = Wait(120, true, false); while (w.MoveNext()) yield return null; float lit = S.Charge; int on; { w = Burn(); while (w.MoveNext()) yield return null; on = P.lifeRegen; } P.ClearBuff(Fire); w = Wait(5); while (w.MoveNext()) yield return null; int off = P.lifeRegen; say($"   twenty seconds of fighting while cold: charge {F(dim)}; that over, two more: {F(lit)}; regeneration {off} while they don't burn, {on} while they do {Ok(dim == 0f && lit > 0.15f && off - on == 8)}");
+				w = Burn(); while (w.MoveNext()) yield return null; bool other = !Die(kill: true); for (int k = 0; k < Player.MaxBuffs; k++) { P.buffType[k] = 0; P.buffTime[k] = 0; } Wear(Steps(5, ResearchNodes.HalfLife)); P.armor[4] = new Item(ModContent.ItemType<Cogpunk.Content.Bosses.Jadey.Items.JadeShaperPendant>()); w = Burn(); while (w.MoveNext()) yield return null; bool alive = !Die(kill: true); bool pendant = P.HasBuff(ModContent.BuffType<JadeShaperRest>()), half = P.HasBuff(Cold); say($"   a death that asks nobody is refused as well {other}; beside the Jade Shaper's pendant alive {alive}, one of the two spent {pendant != half} {Ok(other && alive && pendant != half)}"); Driver.Mortal = false; P.armor[4] = new Item();
+			}
+			// ---- Hot Zone: player 0 stands beside player 1, who wears them ----
+			{
+				Driver.Two = true; Driver.Mortal = true; Wear(); P.armor[3] = new Item(); ScalesHere.On = false; for (int k = 0; k < 5; k++) { Hold(); yield return null; } Player o = Main.player[1]; IrradiatedScalesPlayer os = o.GetModPlayer<IrradiatedScalesPlayer>(); HotZonePlayer mine = P.GetModPlayer<HotZonePlayer>(); int zone = ModContent.BuffType<HotZone>();
+				void Theirs(string[] nodes, float dx, bool burning = true) { ResearchPlayer mind = o.GetModPlayer<ResearchPlayer>(); mind.Initialize(); mind.LoadData(new TagCompound { ["Unlocked"] = nodes.ToList() }); o.active = true; o.dead = false; o.Center = P.Center + new Vector2(dx, 0f); Set(os, "burning", burning); Set(os, "spentUntil", 0u); Set(os, "Worn", true); o.hostile = P.hostile = false; o.team = P.team = 0; P.ClearBuff(zone); }
+				bool Near() { P.ClearBuff(zone); ParryTest.On(NetmodeID.MultiplayerClient, 0, () => mine.PreUpdateBuffs()); return P.HasBuff(zone); }
+				Theirs(Steps(4), 300f); bool near = Near(); Theirs(Steps(4), 900f); bool far = Near(); Theirs(Steps(4), 300f, false); bool darkOnes = Near(); Theirs(Steps(3), 300f); bool less = Near(); Theirs(Steps(4), 300f); o.hostile = P.hostile = true; o.team = 1; P.team = 2; bool foe = Near(); o.team = P.team = 2; bool team = Near();
+				say($"   beside burning scales {near}, 56 tiles off {far}, while they are dark {darkOnes}, without the step {less}, an enemy's {foe}, one's own team's in PvP {team} {Ok(near && !far && !darkOnes && !less && !foe && team)}");
+				Theirs(Steps(4), 300f); Near(); P.ResetEffects(); float d0 = P.GetTotalDamage(DamageClass.Generic).Additive, c0 = P.GetTotalCritChance(DamageClass.Generic), e0 = P.endurance, s0 = P.moveSpeed; int slot = P.FindBuffIndex(zone); BuffLoader.Update(zone, P, ref slot); float d1 = P.GetTotalDamage(DamageClass.Generic).Additive - d0, c1 = P.GetTotalCritChance(DamageClass.Generic) - c0, e1 = P.endurance - e0, s1 = P.moveSpeed - s0; Set(S, "burning", true); P.ResetEffects(); slot = P.FindBuffIndex(zone); BuffLoader.Update(zone, P, ref slot); float twice = P.GetTotalDamage(DamageClass.Generic).Additive - d0; Set(S, "burning", false);
+				say($"   it gives +{d1 * 100:0}% damage, +{c1:0}% critical, +{e1 * 100:0}% resistance, +{s1 * 100:0}% speed; to somebody whose own burn nothing more ({twice * 100:0}%) {Ok(Math.Abs(d1 - 0.1f) < 0.001f && Math.Abs(c1 - 10) < 0.01f && Math.Abs(e1 - 0.1f) < 0.001f && Math.Abs(s1 - 0.1f) < 0.001f && twice == 0f)}");
+				Theirs(Steps(4), 300f); Near(); NPC a = At(200f, 0f, NPCID.Zombie, 100000); Blow(a, 10); int green = Left(a); Theirs(Steps(2).Append(ResearchNodes.HotZone).ToArray(), 300f); Near(); NPC b = At(260f, 0f, NPCID.Zombie, 100000); Blow(b, 10); int plain = Left(b);
+				int Regen(string[] nodes) { Theirs(nodes, 300f); Near(); P.lifeRegen = 0; mine.UpdateLifeRegen(); return P.lifeRegen; } int rc = Regen(Steps(5)), rh = Regen(Steps(5, ResearchNodes.HalfLife)), r4 = Regen(Steps(4));
+				ScalesHere.Wire = true; ScalesHere.Sent.Clear(); Theirs(Steps(5), 300f); Near(); left0 = LeftOf(Fire); NPC c = At(320f, 0f, NPCID.Zombie, 20); Blow(c, 50); int forOwn = ScalesHere.Sent.Count;
+				say($"   an ally's blow irradiates {green} ticks, {plain} where the wearer hasn't that step; their life comes back {rc} faster (Critical Mass), {rh} (Half-Life), {r4} (neither); their kill is told to nobody {forOwn} {Ok(green == 120 && plain == 0 && rc == 8 && rh == 0 && r4 == 0 && forOwn == 0)}");
+				// what comes as the scales catch
+				int Wash(string[] nodes, float dx) { Theirs(nodes, dx); ParryTest.AsOwner(() => { P.AddBuff(BuffID.Poisoned, 900); P.AddBuff(BuffID.Ichor, 900); }); ParryTest.On(NetmodeID.MultiplayerClient, 0, () => Call(typeof(HotZonePlayer), "Caught", o)); int n = (P.HasBuff(BuffID.Poisoned) ? 0 : 1) + (P.HasBuff(BuffID.Ichor) ? 0 : 1); P.ClearBuff(BuffID.Poisoned); P.ClearBuff(BuffID.Ichor); return n; } int w1 = Wash(Steps(4), 300f), w2 = Wash(Steps(4), 900f), w3 = Wash(Steps(3), 300f);
+				// a blow that would kill the ally
+				ScalesHere.Sent.Clear(); Theirs(Steps(5, ResearchNodes.HalfLife), 300f); Near(); P.statLife = 60; P.immune = false; P.immuneTime = 0; for (int k = 0; k < P.hurtCooldowns.Length; k++) P.hurtCooldowns[k] = 0; ParryTest.On(NetmodeID.MultiplayerClient, 0, () => P.KillMe(PlayerDeathReason.ByCustomReason(NetworkText.FromLiteral("x")), 999, 0)); bool lives = !P.dead; int have = P.statLife; bool gone = !Near(); byte[] word = ScalesHere.Sent.Select(q => q.bytes).FirstOrDefault(q => q.Length == 6); bool own = P.HasBuff(Cold); ScalesHere.Sent.Clear();
+				bool read = word != null && ScalesHere.Deliver(word, 0); var relay = ScalesHere.Sent.ToList(); ScalesHere.Sent.Clear(); o.AddBuff(Fire, 300); if (relay.Count == 1) ParryTest.On(NetmodeID.MultiplayerClient, 1, () => read &= ScalesHere.Deliver(relay[0].bytes, 256)); bool cold = o.HasBuff(Cold) && !o.HasBuff(Fire); bool sure = !P.dead; ParryTest.On(NetmodeID.MultiplayerClient, 0, () => P.KillMe(PlayerDeathReason.ByCustomReason(NetworkText.FromLiteral("x")), 999, 0)); bool next = P.dead; P.dead = false; P.respawnTimer = 0; P.statLife = 400;
+				o.ClearBuff(Cold); Set(os, "burning", true); int refused = 0; Theirs(Steps(4), 300f); ScalesHere.Sent.Clear(); ScalesHere.Deliver(word, 0); refused += ScalesHere.Sent.Count; Theirs(Steps(5, ResearchNodes.HalfLife), 5000f); ScalesHere.Deliver(word, 0); refused += ScalesHere.Sent.Count;
+				say($"   as they catch {w1} of an ally's two debuffs goes, {w2} of one's far off, {w3} without the step; a blow that would kill the ally: alive {lives} with {have} life, out of the light at once {gone}, not cold themselves {!own}; the wearer hears of it {relay.Count == 1 && relay[0].to == 1} and is cold {cold}; the next blow kills {next}; what can't be is passed on {refused} times {Ok(w1 == 1 && w2 == 0 && w3 == 0 && lives && have == 120 && gone && !own && read && relay.Count == 1 && relay[0].to == 1 && cold && next && refused == 0)}");
+				ScalesHere.Wire = false; o.hostile = P.hostile = false; o.team = P.team = 0; for (int k = 0; k < Player.MaxBuffs; k++) { o.buffType[k] = 0; o.buffTime[k] = 0; } o.GetModPlayer<ResearchPlayer>().Initialize(); os.UpdateDead(); Driver.Two = false; Driver.Mortal = false; for (int k = 0; k < 3; k++) yield return null;
+			}
+			// ---- Omega Ray ----
+			{
+				Wear(Steps(6)); w = Wait(3); while (w.MoveNext()) yield return null; bool Use() { bool r = false; OwnHands.Aim = aim; Main.screenPosition = P.Center - new Vector2(960f, 540f); Main.mouseX = (int)(aim.X - Main.screenPosition.X); Main.mouseY = (int)(aim.Y - Main.screenPosition.Y); ParryTest.AsOwner(() => r = (bool)Call(typeof(OmegaRay), "TryUse", P)); return r; } void Look(Vector2 at) { OwnHands.Aim = aim = at; Main.screenPosition = P.Center - new Vector2(960f, 540f); Main.mouseX = (int)(aim.X - Main.screenPosition.X); Main.mouseY = (int)(aim.Y - Main.screenPosition.Y); }
+				aim = P.Center + new Vector2(600f, 0f); bool dark = Use(); w = Burn(); while (w.MoveNext()) yield return null; Know(Steps(5)); bool less = Use(); Know(Steps(6)); NPC a = At(500f), b = At(900f), high = At(500f, -200f), behind = At(-300f); a.boss = b.boss = true; ScalesHere.Damage = 0.7f; w = Wait(2); while (w.MoveNext()) yield return null; float crit = P.GetTotalCritChance(DamageClass.Generic); int want = (int)P.GetTotalDamage(DamageClass.Generic).ApplyTo(C.Of("RayDamage")); bool used = Use(), twice = Use(); int rest = LeftOf(Spent);
+				int t = 0, begins = -1, strikes = 0, was = 0, wasB = 0, slow = 0, least = 999999, most = 0, lasts = 0; string where = ""; Item blade = new(ItemID.TerraBlade); bool refused = true, potion = false; a.defense = b.defense = 0; while (t < 260) { Look(P.Center + new Vector2(600f, 0f)); Hold(); int before = a.life, beforeB = b.life; yield return null; t++; Projectile r = Main.projectile.FirstOrDefault(q => q.active && q.ModProjectile is OmegaRay); if (r != null && t is 1 or 2 or 20 or 39 or 41 or 60) where += $" {t}:{MathHelper.ToDegrees(r?.velocity.ToRotation() ?? 0):0}({Main.MouseWorld.X - P.Center.X:0},{Main.MouseWorld.Y - P.Center.Y:0})"; if (r != null) { lasts = t; refused &= !CombinedHooks.CanUseItem(P, blade); potion |= CombinedHooks.CanUseItem(P, new Item(ItemID.GreaterHealingPotion)); } if (SlowMotion.AnyActive) slow++; int took = before - a.life; if (took > 60) { if (begins < 0) begins = t; strikes++; least = Math.Min(least, took); most = Math.Max(most, took); } if (beforeB - b.life > 60) wasB++; }
+				bool outAfter = !P.HasBuff(Fire); float charge = S.Charge; w = Burn(); while (w.MoveNext()) yield return null; bool soon = Use(); int sum = Lost(a);
+				say($"   dark {dark}, without the step {less}, then {used}, a second at once {twice}; time slows for {slow} ticks, it strikes from tick {begins} on, {strikes} times in {lasts} ticks, {least} to {most} each (its own {want}, critical {crit:0}%), {sum} in all; {wasB} times one behind the first; one 12 tiles higher {Lost(high)}, one behind {Lost(behind)}; pointing{where} {Ok(!dark && !less && used && !twice && slow >= 36 && slow <= 48 && begins >= 40 && begins <= 48 && strikes >= 24 && strikes <= 26 && wasB >= 23 && Lost(high) == 0 && Lost(behind) == 0 && lasts >= 198 && lasts <= 206)}");
+				say($"   no weapon meanwhile {refused}, a healing potion {potion}; after it the scales are out {outAfter} and start again ({F(charge)}); the next in {rest / 3600f:0.##} minutes, not before {!soon} {Ok(refused && potion && outAfter && charge < 0.1f && rest == 10800 && !soon)}");
+				// the wall, how fast it turns, what it does to its wearer
+				Wear(Steps(6)); w = Burn(); while (w.MoveNext()) yield return null; a = At(300f); b = At(700f); Point wall = (P.Center + new Vector2(500f, 0f)).ToTileCoordinates(); var old = new List<(Point, bool, ushort)>(); for (int y = -6; y <= 3; y++) { Tile q = Main.tile[wall.X, wall.Y + y]; old.Add((new Point(wall.X, wall.Y + y), q.HasTile, q.TileType)); q.HasTile = true; q.TileType = TileID.Stone; } aim = P.Center + new Vector2(600f, 0f); Use(); t = 0; float back = 0f, reach = 0f; Vector2 start = P.position; while (t < 205) { Look(P.Center + new Vector2(600f, 0f)); Hold(false); yield return null; t++; Projectile r = Main.projectile.FirstOrDefault(q => q.active && q.ModProjectile is OmegaRay); if (r != null && t > 80) reach = Math.Max(reach, (float)Get(r.ModProjectile, "head")); back = Math.Max(back, -P.velocity.X); } float moved = start.X - P.position.X; foreach ((Point q, bool has, ushort type) in old) { Tile q0 = Main.tile[q.X, q.Y]; q0.HasTile = has; q0.TileType = type; }
+				say($"   a wall 31 tiles off: {Lost(a) > 0} before it, {Lost(b)} behind it, its reach {reach:0} px; standing still its wearer is pushed back {moved / 16f:0.0} tiles, {back:0.0} px a tick at most {Ok(Lost(a) > 0 && Lost(b) == 0 && reach > 440 && reach < 540 + moved && moved > 100f && moved < 300f)}");
+				Wear(Steps(6)); w = Burn(); while (w.MoveNext()) yield return null; aim = P.Center + new Vector2(600f, 0f); Use(); t = 0; float turn = 0f, was2 = 0f, atEnd = 0f; bool seen = false; while (t < 200) { Look(P.Center + new Vector2(t < 45 ? 600f : -600f, t < 45 ? 0f : -4f)); Hold(); yield return null; t++; Projectile r = Main.projectile.FirstOrDefault(q => q.active && q.ModProjectile is OmegaRay); if (r == null) break; float now = r.velocity.ToRotation(); if (seen && t > 50) turn = Math.Max(turn, Math.Abs(MathHelper.WrapAngle(now - was2))); was2 = now; seen = true; if (t == 105) atEnd = Math.Abs(now); } say($"   the cursor jumps behind: it turns {turn:0.0000} a tick at most, {MathHelper.ToDegrees(atEnd):0} degrees in the first second {Ok(turn < 0.0185f && turn > 0.015f && atEnd > 0.9f && atEnd < 1.25f)}");
+				// it ends with its wearer; it holds the scales alight; an ally's hot zone goes on meanwhile
+				Wear(Steps(6)); w = Burn(); while (w.MoveNext()) yield return null; P.buffTime[P.FindBuffIndex(Fire)] = 20; aim = P.Center + new Vector2(600f, 0f); bool late = Use(); t = 0; int lit = 0; while (t < 230) { Look(P.Center + new Vector2(600f, 0f)); Hold(); yield return null; t++; if (P.HasBuff(Fire)) lit = t; } Wear(Steps(6)); w = Burn(); while (w.MoveNext()) yield return null; Use(); w = Wait(60); while (w.MoveNext()) yield return null; P.armor[3] = new Item(); w = Wait(4); while (w.MoveNext()) yield return null; bool off = !Main.projectile.Any(q => q.active && q.ModProjectile is OmegaRay); say($"   with a third of a second to burn {late}, they last as long as it does ({lit} ticks); taken off, it is gone {off} {Ok(late && lit >= 198 && lit <= 206 && off)}");
+			}
+			Off(); if (OwnHands.Failed > 0) say($"   ITEM USE FAILED {OwnHands.Failed} times: {OwnHands.Why} WRONG"); say(failed == 0 ? "   every step does what it says" : $"   {failed} OF THE SCALES' CHECKS WRONG");
+		}
+		static Vector2 aim; static int left0;
+
+		// ---- what they are worth -------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static float dps, burning; static string tally = ""; const int BlowEvery = 360;
+
+		/// <summary>Everybody's life lost in a tick, the critical strike chance counted in instead of rolled.</summary>
+		static double Taken(List<NPC> of, int[] had) { double sum = 0; for (int k = 0; k < of.Count; k++) { sum += Math.Max(0, had[k] - (of[k].active ? of[k].life : 0)); } return sum; }
+
+		/// <summary>
+		/// Somebody with this weapon, hit once in six seconds, for so many ticks: at one boss without armor (<paramref name="crowd"/> 0), or at a crowd of so many with 2500 life each, five tiles from the first to the last, whose places are filled again
+		/// half a second after one falls. What the weapon does is counted with its critical strikes on average; what the scales do by themselves (the burn, the blasts) as it is.
+		/// </summary>
+		static IEnumerator Fighter(int weapon, float far, int ticks, int crowd) {
+			for (int k = 0; k < 30; k++) { Hold(); yield return null; } var foes = new List<NPC>(); var back = new int[Math.Max(1, crowd)]; void Set1(int k) { NPC n = Foe(crowd == 0 ? far : 70f + 80f * k / Math.Max(1, crowd - 1)); n.life = n.lifeMax = crowd == 0 ? 50000000 : 2500; if (crowd == 0) { n.width = n.height = 60; n.Bottom = Recorder.At(100) + new Vector2(far, 0f); n.boss = true; } if (k < foes.Count) foes[k] = n; else foes.Add(n); }
+			for (int k = 0; k < Math.Max(1, crowd); k++) Set1(k); double blade = 0, own = 0; int lit = 0, kills = 0, n0 = 0; ExtraHere.Sum = 0;
+			for (int t = -60; t < ticks; t++) {
+				if (t % 60 == 0) Fight(); if (t > 0 && t % BlowEvery == BlowEvery / 2) Hurt(20); OwnHands.Aim = foes[Math.Min(1, foes.Count - 1)].Center; OwnHands.Use = true; P.direction = 1; foreach (NPC n in foes) { n.velocity = Vector2.Zero; if (n.active) n.PlayerInteraction(0); } Hold(); int[] had = foes.Select(n => n.active ? n.life : 0).ToArray(); double extra = ExtraHere.Sum; int green = foes.Count(n => n.active && Left(n) > 0); ScalesHere.Wire = true; ScalesHere.Sent.Clear(); yield return null; foreach ((byte[] bytes, int to, int _) in ScalesHere.Sent.ToArray()) if (to == 0 && bytes.Length == 5) ParryTest.On(NetmodeID.MultiplayerClient, 0, () => ScalesHere.Deliver(bytes, 256)); ScalesHere.Wire = false;
+				double lost = Taken(foes, had), blasts = ExtraHere.Sum - extra, burn = green * C.Of("FoeBurn") / 60.0; if (t >= 0) { n0++; if (P.HasBuff(Fire)) lit++; own += blasts + Math.Min(burn, Math.Max(0, lost - blasts)); blade += Math.Max(0, lost - blasts - burn) * (1 + (P.GetTotalCritChance(DamageClass.Generic) + 4) / 100.0); }
+				for (int k = 0; k < foes.Count; k++) if (!foes[k].active) { if (back[k] == 0) { back[k] = 30; if (t >= 0) kills++; } else if (--back[k] == 0) Set1(k); }
+			}
+			OwnHands.Use = false; dps = (float)((blade + own) / (n0 / 60.0)); burning = lit / (float)n0; tally = $"{own / Math.Max(1, blade + own) * 100:0.0}% of it the scales' own" + (crowd > 0 ? $", {kills} kills" : ""); for (int k = 0; k < 20; k++) { Hold(); yield return null; }
+		}
+
+		/// <summary>COGTEST_STEPS: which of them (0 to 6, c3, c5, c6 for the crowd); COGTEST_CROWD: how many of them (six); COGTEST_SECONDS: how long each.</summary>
+		public static IEnumerator Worth(Action<string> say) {
+			string[] only = (Environment.GetEnvironmentVariable("COGTEST_STEPS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries); int seconds = int.TryParse(Environment.GetEnvironmentVariable("COGTEST_SECONDS"), out int q) ? q : 60; NoLuck.On = true; IEnumerator m; var known = new Dictionary<(int, bool), (float none, float emblem)>(); const float Damage = 0.70f; const int Crit = 25;
+			void Dress(int accessory, string[] nodes, int weapon) { Wear(nodes); if (accessory != scales.type) P.armor[3] = accessory == 0 ? new Item() : new Item(accessory); P.inventory[0] = new Item(weapon); ScalesHere.Damage = Damage; ScalesHere.Crit = Crit; }
+			foreach (bool crowd in new[] { false, true }) for (int k = 0; k <= 6; k++) {
+				if (only.Length > 0 && !only.Contains((crowd ? "c" : "") + k) || crowd && k is 1 or 2 or 4) continue; int weapon = ItemID.TerraBlade; int many = crowd ? int.TryParse(Environment.GetEnvironmentVariable("COGTEST_CROWD"), out int c0) ? c0 : 6 : 0; string stage = k < 4 ? "T7" : k < 6 ? "T8" : "T9";
+				if (!known.ContainsKey((weapon, crowd))) { Dress(0, Array.Empty<string>(), weapon); m = Fighter(weapon, 90f, 1500, many); while (m.MoveNext()) yield return null; float none = dps; Dress(ItemID.DestroyerEmblem, Array.Empty<string>(), weapon); m = Fighter(weapon, 90f, 1500, many); while (m.MoveNext()) yield return null; known[(weapon, crowd)] = (none, dps); say($"   {(crowd ? many + " of 2500 life" : "one boss")}, {Lang.GetItemNameValue(weapon)}, +70% damage, +25% critical: {none:0} a second, with a Destroyer Emblem {dps:0} (+{(dps / none - 1) * 100:0.0}%)"); }
+				foreach (string fork in k >= 5 ? new[] { ResearchNodes.CriticalMass, ResearchNodes.HalfLife } : new[] { "" }) {
+					string[] nodes = Steps(k, fork == "" ? ResearchNodes.CriticalMass : fork); Dress(scales.type, nodes, weapon); ParryTest.AsOwner(() => P.AddBuff(Spent, 100000)); m = Fighter(weapon, 90f, seconds * 60, many); while (m.MoveNext()) yield return null; (float none, float emblem) = known[(weapon, crowd)]; float share = emblem / none - 1f, attack = (dps / none - 1f) / share, guard = burning * IrradiatedScales.Bonus / 17f, ray = 0f;
+					if (k == 6) { float strike = C.Of("RayDamage") * (1f + Damage) * (1f + (Crit + 4) / 100f); const float Late = 2000f; ray = (25f * strike - Late * 200f / 60f) / 180f / (Late * share); }      // beside a weapon of its own time (the Nebula Blaze: 2010 a second, too much luck in it to measure with)
+					say($"   {(k == 0 ? "bare" : k + " " + nodes[k - 1])}{(k > 5 ? $" ({fork})" : "")}, {stage}{(crowd ? $", {many} together" : "")}: burning {burning:P0} of the time, {dps:0} a second (+{(dps / none - 1f) * 100:0.0}%): {attack:0.00} of an Emblem, {guard:0.00} of a Worm Scarf{(k == 6 ? $", {ray:0.00} its ray" : "")}: {attack + guard + ray:0.00} of a slot; {tally}");
+				}
+			}
+			NoLuck.On = false; Off();
+		}
+
+		// ---- for the previews ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static string N(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+		/// <summary>One tick of a scene, px from where the stand-in's feet were at first: the wearer and their scales, everybody else with their life, the clouds, the ray, and what the script notes.</summary>
+		static string Shot(Vector2 o, List<NPC> foes, string note = "") {
+			var f = foes.Select(n => $"[{N(n.Center.X - o.X)},{N(n.Bottom.Y - o.Y)},{(n.active ? n.life : 0)},{(n.active ? Left(n) : 0)}]"); var c = Main.projectile.Where(q => q.active && q.ModProjectile is FalloutBlast).Select(q => $"[{q.whoAmI},{N(q.Center.X - o.X)},{N(q.Center.Y - o.Y)},{60 - q.timeLeft}]");
+			Projectile r = Main.projectile.FirstOrDefault(q => q.active && q.ModProjectile is OmegaRay); string ray = r == null ? "null" : $"[{N(r.Center.X - o.X)},{N(r.Center.Y - o.Y)},{r.velocity.ToRotation().ToString("0.####", CultureInfo.InvariantCulture)},{(int)r.localAI[0]},{N((float)Get(r.ModProjectile, "head"))},{N((float)Get(r.ModProjectile, "open"))},{((bool)Get(r.ModProjectile, "blocked") ? 1 : 0)}]";
+			return $"{{\"x\":{N(P.Center.X - o.X)},\"y\":{N(P.Bottom.Y - o.Y)},\"way\":{P.direction},\"charge\":{N(S.Charge)},\"fire\":{LeftOf(Fire)},\"cold\":{LeftOf(Cold)},\"life\":{P.statLife},\"speed\":{N(SlowMotion.SpeedAt(P.Center))},\"foes\":[{string.Join(",", f)}],\"clouds\":[{string.Join(",", c)}],\"ray\":{ray},\"note\":\"{note}\"}}";
+		}
+
+		static void Keep(string name, List<string> lines) => File.WriteAllLines(Path.Combine(Main.SavePath, "trace_100_" + name + ".jsonl"), lines);
+
+		public static IEnumerator Film(Action<string> say) {
+			IEnumerator w; var lines = new List<string>(); Vector2 o;
+			// ---- the round: hits bring them on, they catch, a debuff goes, everybody struck is irradiated, one dies and the rest after it ----
+			Wear(Steps(4)); w = Wait(3); while (w.MoveNext()) yield return null; o = Recorder.At(100); var foes = new List<NPC>(); foreach ((float x, int life) in new[] { (230f, 330), (292f, 264), (352f, 250), (430f, 262), (498f, 240), (640f, 5200) }) { NPC n = At(x, 0f, NPCID.Zombie, life); foes.Add(n); } foes[5].lifeMax = 12000; foes[5].life = 12000;
+			ParryTest.AsOwner(() => { P.AddBuff(BuffID.CursedInferno, 3000); Set(S, "charge", 0.34f); }); int lit = -1, shot = 0;
+			for (int t = 0; t < 420; t++) {
+				string note = ""; if (t % 60 == 0) Fight(); if (t is 40 or 110 or 180) { Hurt(30); note = "hit"; } bool was = P.HasBuff(Fire), had = P.HasBuff(BuffID.CursedInferno);
+				if (lit >= 0 && t > lit + 24 && t % 9 == 0) { NPC to = shot < 10 ? foes[shot % 5] : foes[0]; shot++; if (!to.active) to = foes[5]; Blow(to, 62); note = "at" + foes.IndexOf(to); }
+				Hold(); foreach (NPC n in foes) if (n.active) n.velocity = Vector2.Zero; lines.Add(Shot(o, foes, note)); yield return null; if (!was && P.HasBuff(Fire)) lit = t; if (had && !P.HasBuff(BuffID.CursedInferno)) lines[^1] = lines[^1].Replace("\"note\":\"", "\"note\":\"washed ");
+			}
+			Keep("chain", lines); say($"   chain: lit at {lit}, {foes.Count(n => !n.active)} of six gone");
+			// ---- the ray: a cursor that runs away from it, a wall it ends on ----
+			lines.Clear(); Wear(Steps(6)); w = Burn(); while (w.MoveNext()) yield return null; o = Recorder.At(100); foes = new List<NPC> { At(270f), At(340f), At(470f, -150f), At(560f, -205f) }; foreach (NPC n in foes) { n.lifeMax = n.life = 60000; n.noGravity = true; } Point wall = (o + new Vector2(640f, -8f)).ToTileCoordinates(); for (int x = 0; x < 6; x++) for (int y = -30; y <= 0; y++) { Tile q = Main.tile[wall.X + x, wall.Y + y]; q.HasTile = true; q.TileType = TileID.Stone; }
+			Vector2 Cursor(int t) => o + (t < 70 ? new Vector2(520f, -24f) : t < 150 ? new Vector2(470f, -230f) : new Vector2(540f, -40f)); OwnHands.Aim = Cursor(0); for (int t = 0; t < 270; t++) { OwnHands.Aim = Cursor(t); if (t == 12) ParryTest.AsOwner(() => Call(typeof(OmegaRay), "TryUse", P)); Hold(false); lines.Add(Shot(o, foes, $"{N(Cursor(t).X - o.X)} {N(Cursor(t).Y - o.Y)}")); yield return null; } Keep("ray", lines); say($"   ray: {string.Join(", ", foes.Select(Lost))}"); for (int x = 0; x < 6; x++) for (int y = -30; y <= 0; y++) { Tile q = Main.tile[wall.X + x, wall.Y + y]; q.HasTile = false; }
+			Off();
+		}
+	}
+
+	/// <summary>What the strikes of their own have taken.</summary>
+	public sealed class ExtraHere : ModSystem
+	{
+		public static double Sum; delegate int Deals(NPC target, int damage, int direction, DamageClass kind, bool byPlayer, float knockback);
+		public override void Load() => MonoModHooks.Add(typeof(IrradiatedScales).Assembly.GetType("Cogpunk.Core.Combat.ExtraStrike").GetMethod("Deal", BindingFlags.Public | BindingFlags.Static), static (Deals orig, NPC target, int damage, int direction, DamageClass kind, bool byPlayer, float knockback) => { int life = Math.Max(0, target.life); int done = orig(target, damage, direction, kind, byPlayer, knockback); Sum += life - (target.active ? Math.Max(0, target.life) : 0); return done; });
+	}
+}

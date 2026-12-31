@@ -34,5 +34,26 @@ namespace Cogpunk.Core.Combat
 			}
 			HealBlock.Lift(player);
 		}
+
+		/// <summary>Takes one of them off, whichever, but Potion Sickness: what cleanses this often mustn't be a second healing potion (0.100.0, the Irradiated Scales; user, 2026-12-30: "should cleanse a random debuff upon activation
+		/// (except potion sickness)"). The player's own client. Which one it was; 0: there was none.</summary>
+		public static int OneOf(Player player) {
+			if (player == null || player.whoAmI != Main.myPlayer) {
+				return 0;
+			}
+			int found = 0, slot = -1;
+			for (int k = 0; k < Player.MaxBuffs; k++) {
+				int type = player.buffType[k];
+				if (player.buffTime[k] > 0 && type != BuffID.PotionSickness && Takes(type) && Main.rand.NextBool(++found)) {
+					slot = k;                                          // each of those found so far is as likely as any other
+				}
+			}
+			if (slot < 0) {
+				return 0;
+			}
+			int gone = player.buffType[slot];
+			player.DelBuff(slot);
+			return gone;
+		}
 	}
 }

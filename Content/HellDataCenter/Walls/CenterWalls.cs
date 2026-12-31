@@ -15,10 +15,10 @@ namespace Cogpunk.Content.HellDataCenter.Walls
 {
 	/// <summary>
 	/// The Hellish Data Center's walls. Each sheet holds one picture <see cref="Wide"/> x 3 tiles large, and a wall shows the piece its place on the map has in it (<see cref="WallFrame"/>), so pipes, cabinets and ribs
-	/// run on over many tiles; what shines in it lies on a picture of its own (<c>_Glow</c>). Nobody can live between them. Where the data center stands they are guarded as its blocks are, and nothing teleports onto
+	/// run on over many tiles; what shines in it lies on a picture of its own (<c>_Glow</c>). Nobody can live between them. Where the data center stands they are guarded as its blocks are (<see cref="GuardedWall"/>), and nothing teleports onto
 	/// them while the seal holds. The great pictures (the core's ring, the sigil) are drawn over them (<see cref="CenterBackdrops"/>).
 	/// </summary>
-	public abstract class CenterWall : CogpunkWall
+	public abstract class CenterWall : GuardedWall
 	{
 		private Asset<Texture2D> glow;
 		private static Asset<Texture2D> sconce, sconceGlow;
@@ -62,12 +62,15 @@ namespace Cogpunk.Content.HellDataCenter.Walls
 			return true;
 		}
 
-		public override void KillWall(int i, int j, ref bool fail) => fail |= CenterSystem.Guards(i, j);
+		protected override bool Guarded(int i, int j) => CenterSystem.Guards(i, j);
 
-		public override bool CanExplode(int i, int j) => !CenterSystem.Guards(i, j);
+		protected override void Dug(int i, int j) => CenterSystem.NoteDug();
+
+		/// <summary>Round the vault the drill takes none of them either, for as long as it is shut.</summary>
+		protected override bool Fixed(int i, int j) => Vault.CoilVault.Keeps(i, j);
 
 		public override bool CanBeTeleportedTo(int i, int j, Player player, string context) =>
-			CenterSystem.Unlocked || !CenterSystem.InBuilding(i, j) || CenterSystem.Within(player.Center);
+			!Vault.CoilVault.Within(i, j) && (CenterSystem.Unlocked || !CenterSystem.InBuilding(i, j) || CenterSystem.Within(player.Center));
 
 		/// <summary>How bright what shines in it is at a tile now (0: not drawn).</summary>
 		protected virtual float Shine(int i, int j) => 1f;

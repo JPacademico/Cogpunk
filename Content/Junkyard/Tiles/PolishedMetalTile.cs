@@ -18,6 +18,7 @@ namespace Cogpunk.Content.Junkyard.Tiles
 			Main.tileSolid[Type] = true;
 			Main.tileBlockLight[Type] = true;
 			Main.tileBrick[Type] = true;
+			TileID.Sets.AvoidedByMeteorLanding[Type] = true;             // a meteor asks nobody else, and would open the tar pit
 
 			MinPick = PickaxePower;
 			MineResist = 2f;

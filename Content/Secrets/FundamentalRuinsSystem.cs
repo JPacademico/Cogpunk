@@ -77,6 +77,31 @@ namespace Cogpunk.Content.Secrets
 
 		public static bool ContainsTile(Point tile) => Exists && Area.Contains(tile);
 
+		/// <summary>Its blocks and walls can't be broken where world generation has laid them: in the ruins, in the Hidden Grotto and under the stone by the spawn point (<see cref="Ruins.Tiles.RuinBlock"/>); anywhere else they are ordinary.</summary>
+		public static bool Guards(int i, int j) => Exists && Area.Contains(i, j) || HiddenGrottoSystem.Keeps(i, j) || SpawnStoneSystem.Keeps(i, j);
+
+		/// <summary>Tiles from one side of a window bay to its other: there is no wall in one (<c>BiomeVisualRetrofitSystem.OpenRuinsWindowBays</c>).</summary>
+		private const int Bay = 5;
+
+		/// <summary>In one of its rooms: before a wall of its own, or in a window bay between two; not in the rock round them, though that lies in its box as well.</summary>
+		public static bool Within(Vector2 world) {
+			Point at = world.ToTileCoordinates();
+			return ContainsTile(at) && TileSafety.TryGetTile(at.X, at.Y, out Tile here) && !Shut(here) && (Own(here) || Beside(at, 1) || Beside(at, -1));
+		}
+
+		private static bool Own(Tile tile) => WallLoader.GetWall(tile.WallType) is Ruins.Walls.RuinWall;
+
+		private static bool Shut(Tile tile) => tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
+
+		private static bool Beside(Point at, int way) {
+			for (int k = 1; k <= Bay && TileSafety.TryGetTile(at.X + k * way, at.Y, out Tile tile) && !Shut(tile); k++) {
+				if (Own(tile)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		/// <summary>Its name among the mod's structures (<see cref="StructureRegistry"/>).</summary>
 		internal const string StructureName = "FundamentalRuins";
 

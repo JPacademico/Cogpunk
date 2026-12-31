@@ -1,3 +1,4 @@
+using Cogpunk.Content.Ascension;
 using Cogpunk.Core.Safety;
 using Terraria;
 using Terraria.DataStructures;
@@ -59,6 +60,9 @@ namespace Cogpunk.Content.Combinator.Combination
 			standInData.Recompute(proxy);
 			if (held.prefix > 0 && proxy.CanApplyPrefix(held.prefix)) {
 				proxy.Prefix(held.prefix);                    // the product's own reforge, where the base's type can take it
+			}
+			if (AscendedItem.TryGet(proxy, out AscendedItem work) && AscendedItem.TryGet(held, out AscendedItem done)) {
+				work.TakeFrom(proxy, done);                   // and what the Ascension Table has done to the product
 			}
 			proxy.favorited = true;
 			MarkReplaced(proxy, held);

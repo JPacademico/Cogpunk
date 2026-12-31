@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Networking;
+using Cogpunk.Core.Safety;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -29,7 +31,19 @@ namespace Cogpunk.Content.Mechanist.Weapons
 		public bool Upswing => (flags & UpFlag) != 0;
 		public bool Burning => (flags & FireFlag) != 0;
 		public bool Active => duration > 0 && (IsOwner ? Player.itemAnimation > 0 : Elapsed < (uint)duration)
-			&& Player.HeldItem.ModItem is Firesaw && !Player.dead && !Player.CCed && !Player.pulley;
+			&& Saw != null && !Player.dead && !Player.CCed && !Player.pulley;
+
+		/// <summary>The saw in their hand, or null.</summary>
+		public SawShape Saw => (Player.HeldItem.ModItem as SawSword)?.Shape;
+
+		// the burning slash a saw with a Burn sheet leaves in the air (each client counts its own, from the same swing)
+		public const int BurnTicks = 18;
+		internal int BurnAge { get; private set; } = BurnTicks;
+		internal SawShape BurnOf { get; private set; }
+		internal Vector2 BurnAt { get; private set; }
+		internal float BurnTurn { get; private set; }
+		internal float BurnScale { get; private set; }
+		internal bool BurnClockwise { get; private set; }
 
 		internal void BeginSwing() {
 			bool upswing = duration > 0 && Elapsed <= (uint)(duration + ResetGap) && !Upswing;
@@ -60,6 +74,7 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			if (Main.dedServ) {
 				return;
 			}
+			BurnAge = Math.Min(BurnTicks, BurnAge + 1);
 			if (!Active) {
 				if (IsOwner && Elapsed < (uint)duration) {
 					duration = 0;
@@ -72,9 +87,29 @@ namespace Cogpunk.Content.Mechanist.Weapons
 			if (!IsOwner) {
 				Player.ChangeDir((flags & LeftFlag) == 0 ? 1 : -1);
 				DirectionalSwing.Aim(Player);
-				SwingPose.Apply(Player, Firesaw.SwingAngle(Player));
+				SwingPose.Apply(Player, SawSword.SwingAngle(Player));
 			}
-			Firesaw.SwingEffects(Player);
+			SawShape saw = Saw;
+			SawSword.SwingEffects(Player, saw);
+			if (saw.BurnFrames > 0 && Burning && SawSword.Done(Player, 1) < SawSword.SlashEnd && SawSword.Done(Player) >= SawSword.SlashEnd) {
+				LeaveBurning(saw);
+			}
+		}
+
+		/// <summary>The slash is through: its fire stays where it was.</summary>
+		private void LeaveBurning(SawShape saw) {
+			float facing = SawSword.SwingAngle(Player);
+			Vector2 now = SwingPose.BladeDirection(Player, facing), before = SwingPose.BladeDirection(Player, SawSword.SwingAngle(Player, 2));
+			SwingPose.Compute(Player, facing, out Vector2 hand, out _);
+			if (!MathSafety.IsFinite(hand) || !MathSafety.IsFinite(now)) {
+				return;
+			}
+			BurnOf = saw;
+			BurnAt = hand - now * FiresawLayer.ArmReach;
+			BurnTurn = now.ToRotation();
+			BurnClockwise = before.X * now.Y - before.Y * now.X > 0f;
+			BurnScale = Player.GetAdjustedItemScale(Player.HeldItem);
+			BurnAge = 0;
 		}
 	}
 

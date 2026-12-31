@@ -684,6 +684,7 @@ namespace Cogpunk.Content.Coghaven.Generation
 					PlacePiece(piece);
 				}
 			}
+			PagodaTreasure.StockNew();                                  // the locked one is for whoever has beaten Plantera
 		}
 
 		private static int Stage(char kind) => kind switch {

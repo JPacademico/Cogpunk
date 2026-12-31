@@ -1,7 +1,7 @@
 [h1]Cogpunk (Beta)[/h1]
 A steampunk content mod of brass, steam and clockwork for tModLoader.
 
-[h1]+264 new items![/h1]
+[h1]+280 new items![/h1]
 
 [img]https://raw.githubusercontent.com/JPacademico/Cogpunk/main/docs/workshop/boss-trash-tr0m.png[/img]
 
@@ -13,7 +13,8 @@ A steampunk content mod of brass, steam and clockwork for tModLoader.
 [*][b]7 new areas[/b]: the Junkyard, Westworld, Coghaven, the Fundamental Ruins, the Grotto-Garden, the Ancient Disposal Facility and the Hellish Data Center, at the right end of the Underworld, which opens after the Golem.
 [*][b]2 invasions[/b]: the Mech Army and the Rat Fever.
 [*][b]Research[/b]: earn knowledge points as you explore and fight, and spend them on upgrades, recipes and secret quests.
-[*][b]Artifacts[/b]: 14 legendary items, only one of each per world. Most of them grow with you: a chain of upgrades to research, with a choice of two paths.
+[*][b]Artifacts[/b]: 15 legendary items, only one of each per world. Most of them grow with you: a chain of upgrades to research, with a choice of two paths.
+[*][b]The Ascension Table[/b]: turn spare equipment into orbs and improve, move, corrupt or cleanse the stats of its modifiers. A cultist who left his cult sells it.
 [*][b]New weapons for every class[/b], from scrap guns to runic bows, lances and whips with moves of their own.
 [*][b]Elements[/b]: electricity builds up until it stuns, water makes enemies wet, and machines, the undead, plants, insects and slimes each have a weak spot.
 [*][b]Upgraded progression[/b]: new gear between vanilla's milestones, from copper well into Hardmode, and a tougher economy, balanced for Expert and made for co-op.

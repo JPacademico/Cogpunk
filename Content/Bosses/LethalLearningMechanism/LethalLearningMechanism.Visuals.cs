@@ -862,7 +862,7 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism
 			bool shocks = t >= JoltAt;
 			float front = shocks ? 1f : (t - ReelTicks) / (float)(JoltAt - ReelTicks), power = shocks ? 1.25f + 0.35f * ((t - JoltAt) % JoltEvery < 6 ? 1f : 0f) : 0.75f + 0.35f * front;
 			MindArt.Halo(sb, at + new Vector2(0f, 88f), 170f + 60f * front, Volt, 0.55f * Current);
-			if (!MindFx.Open(sb)) {
+			if (!LightningFx.Open(sb)) {
 				return;
 			}
 			try {
@@ -880,12 +880,12 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism
 						float angle = MindArt.Hash(dice, 1) * MathHelper.TwoPi, far = 34f + 46f * MindArt.Hash(dice, 2);
 						ArcLook look = ArcLook.Of(Volt, 1.1f, dice % 97);
 						(look.Sway, look.Strands, look.Glow, look.Forks) = (9f, 1, 11f, 0.4f);
-						MindFx.Arc(sb, v, v + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * far, look);
+						LightningFx.Arc(sb, v, v + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * far, look);
 					}
 				}
 			}
 			finally {
-				MindFx.Shut(sb);
+				LightningFx.Shut(sb);
 			}
 		}
 

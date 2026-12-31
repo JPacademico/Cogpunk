@@ -51,11 +51,12 @@ namespace Cogpunk.Content.Bosses.Fungimancer
 
 		// stats (Expert)
 		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life and every hit; a shot's is the even number it lands on (ExpertStats)
-		public const int ExpertLife = 119410;                             // Duke Fishron's Expert 78000 + 35% = 105300; 113724 since 0.28.0 (user: "increase all bosses health by 8%")
+		// 0.102.0 (user, 2026-12-31: "increase health and damage for all bosses after horacio by 5%"): the same once more (119410; 53, 42, 95, 116, 74, 148, 126, 190 and 378 before)
+		public const int ExpertLife = 125381;                             // Duke Fishron's Expert 78000 + 35% = 105300; 113724 since 0.28.0 (user: "increase all bosses health by 8%")
 		public const float LifePerExtraPlayer = 0.35f;
 		public const int BaseDefense = 50;                                // Duke Fishron's
-		public const int RainDamage = 53, CloudDamage = 42, OrbitDamage = 95, LaserDamage = 116, BurpDamage = 74, SporeDamage = 148, FanDamage = 126,
-			MissileDamage = 190, BlastDamage = 378;
+		public const int RainDamage = 56, CloudDamage = 44, OrbitDamage = 100, LaserDamage = 122, BurpDamage = 78, SporeDamage = 156, FanDamage = 132,
+			MissileDamage = 200, BlastDamage = 396;
 
 		// the idle mechanics
 		public const int RainInterval = 60, MaxRain = 10, RainTries = 6;

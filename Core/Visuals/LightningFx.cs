@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
-using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -11,9 +10,9 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 
-namespace Cogpunk.Content.Bosses.LethalLearningMechanism
+namespace Cogpunk.Core.Visuals
 {
-	/// <summary>How a bolt of <see cref="MindFx.Arc"/> looks.</summary>
+	/// <summary>How a bolt of <see cref="LightningFx.Arc"/> looks.</summary>
 	public struct ArcLook
 	{
 		/// <summary>px it strays from its line, half its white heart, how far its light reaches.</summary>
@@ -29,13 +28,13 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism
 	}
 
 	/// <summary>
-	/// What a shader draws of the Lethal Learning Mechanism (0.88.0, clients): lightning from one place to another (<c>Assets/Effects/MindArc</c>: his net, his gates, the current in his tentacles) and his
+	/// Lightning from one place to another, drawn by a shader (0.88.0 for the Lethal Learning Mechanism: his net, his gates, the current in his tentacles; the engine's since 0.99.0, when the data center's Tesla coils got it too: <c>Assets/Effects/MindArc</c>), and his
 	/// beam (<c>Assets/Effects/MindBeam</c>, in any direction). Each is a box on the screen that holds the line; the shader works out every 2 px square in it, so nothing of it is ever turned.
 	/// <para>Bolts come many at a time: <see cref="Open"/>, one <see cref="Arc"/> after another, <see cref="Shut"/>: one change of the game's batch for all of them, which is put back as it was (decompiled
 	/// <c>Main.DoDraw</c>). Without the shaders (a missing file, an old machine) plain lines are drawn instead.</para>
 	/// <para>The test bed has no screen: it gives a <see cref="Tape"/> on which the same calls are written down, and tools/fx-bench lays them.</para>
 	/// </summary>
-	public sealed class MindFx : ModSystem
+	public sealed class LightningFx : ModSystem
 	{
 		private const string Folder = "Cogpunk/Assets/Effects/";
 		private static Asset<Effect> arc, beam;
@@ -93,7 +92,7 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism
 		/// <summary>Something is wrong with the shaders: the game's batch as it was, and plain lines from now on.</summary>
 		private static void GiveUp(SpriteBatch sb, Exception e) {
 			broken = true;
-			SafeLog.Error("MindFx", e);
+			SafeLog.Error("LightningFx", e);
 			Restore(sb);
 		}
 

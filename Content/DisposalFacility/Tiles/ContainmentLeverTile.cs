@@ -14,6 +14,9 @@ namespace Cogpunk.Content.DisposalFacility.Tiles
 		public override int RowsTall => 3;
 		protected override Color MapColor => new(236, 113, 40);
 
+		/// <summary>Without it nobody would ever see her again.</summary>
+		protected override bool Fixed(int i, int j) => true;
+
 		private static bool Thrown => NPC.AnyNPCs(ModContent.NPCType<Salamancer>());
 
 		public override bool HasSmartInteract(int i, int j, SmartInteractScanSettings settings) => true;

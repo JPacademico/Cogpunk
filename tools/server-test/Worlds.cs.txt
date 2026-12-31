@@ -56,7 +56,7 @@ namespace CogTest
 				int reach = Reach(new Point(GrottoGardenSystem.Stand.X + 5, GrottoGardenSystem.Stand.Y - 1), g, 700); say($"   garden: {here} glowing vine tiles{(by > 0 ? $" and {by} in its way in (an older garden: not noted)" : "")}, {away} anywhere else, {reach} cells to walk to outside it, way in {way.Width - 4}x{way.Height - 4}"); if (away > 0) wrong.Add("A SECOND GARDEN?"); if (reach < 100) { wrong.Add("GARDEN SHUT IN"); Rectangle see = Rectangle.Union(GrottoGardenSystem.Inside, GrottoGardenSystem.Way); see.Inflate(30, 24); Picture(see, "shut"); } if (here == 0) wrong.Add("NO VINES");
 			}
 			wrong.AddRange(Facility(say));
-			wrong.AddRange(Batch98Test.Center(say)); wrong.AddRange(Batch98Test.Settling(say));
+			wrong.AddRange(Batch98Test.Center(say)); wrong.AddRange(Batch102Test.Fresh(say)); wrong.AddRange(Batch98Test.Settling(say)); wrong.AddRange(Batch99Test.SpawnStone(say, "spawn_" + new string(what.Where(char.IsLetterOrDigit).Take(14).ToArray())));
 			// the Junkyard's biome chest (0.96.0): one, locked, on scrap on the tar pool's floor, tar over it
 			if (Cogpunk.Content.Junkyard.JunkyardSystem.Exists) { Point c = Batch96Test.Chest_(out int chests, out Chest chest); Rectangle pool = Cogpunk.Content.Junkyard.JunkyardSystem.PoolArea; bool right = chests == 1 && pool.Contains(c) && Chest.IsLocked(c.X, c.Y) && Main.tile[c.X, c.Y - 2].LiquidAmount > 200 && Main.tile[c.X, c.Y + 2].HasTile && !chest.item[0].IsAir;
 				say($"   Junkyard: the pool {pool.X},{pool.Y} {pool.Width}x{pool.Height}, {chests} chest at {c.X},{c.Y}{(chest == null ? "" : $", {pool.Bottom - c.Y} over the floor, locked {Chest.IsLocked(c.X, c.Y)}, in it {chest.item[0].Name}")}"); if (!right) wrong.Add("THE JUNKYARD'S CHEST"); } else say("   no Junkyard");

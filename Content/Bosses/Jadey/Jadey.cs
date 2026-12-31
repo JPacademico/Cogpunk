@@ -42,6 +42,8 @@ namespace Cogpunk.Content.Bosses.Jadey
 		// the cadence
 		public const int AttackInterval = 120;
 		public const int MinIdle = 16;
+		/// <summary>The same while she has more than half of her life (0.101.0, user, 2026-12-31: "increase down time for jadey a bit, while above half health"): two thirds of a second more rest after each attack.</summary>
+		public const int CalmInterval = 160, CalmMinIdle = 50;
 		public const int CoinInterval = 240;
 		public const int MaxMinions = 6;
 		public const int FlickTicks = 18;                                   // the far paw's flick (6 frames x 3)
@@ -91,6 +93,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 		private static LocalizedText epithet;
 
 		public Phase CurrentPhase => (Phase)State;
+		private bool Calm => NPC.life > NPC.lifeMax / 2;
 		private int HomeX => (int)NPC.ai[2];
 		private int HomeY => (int)NPC.ai[3];
 		public bool HasHome => HomeX > 0 && HomeY > 0;
@@ -300,7 +303,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 					FaceTarget();
 					if (IsAuthority && Timer >= IntroTicks) {
 						if (EnsureTarget()) {
-							attackClock = AttackInterval - 40;    // her first attack soon after the intro
+							attackClock = CalmInterval - 40;      // her first attack soon after the intro
 							ChangeState((int)Phase.Idle);
 						}
 						else {
@@ -313,7 +316,7 @@ namespace Cogpunk.Content.Bosses.Jadey
 					if (IsAuthority && StatueDue()) {
 						StartStatue();                            // between attacks: a 20% of her life has gone
 					}
-					else if (IsAuthority && attackClock >= AttackInterval && Timer >= MinIdle) {
+					else if (IsAuthority && attackClock >= (Calm ? CalmInterval : AttackInterval) && Timer >= (Calm ? CalmMinIdle : MinIdle)) {
 						StartAttack();
 					}
 					break;

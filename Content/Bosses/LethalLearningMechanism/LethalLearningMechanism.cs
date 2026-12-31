@@ -49,13 +49,14 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism
 		// --- numbers (docs/balance/bosses.csv): Expert values ---
 		// The Twins: 64,500 Expert life together (78,000 with Cogpunk's boost), lasers 76-92, 10 defense; Skeletron Prime: 42,000, 24 defense, 80 contact, 160 spinning.
 		// 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%"): life and every hit (84,000; 180, 58, 66, 88 and 90 before).
-		public const int ExpertLife = 88200;
+		// 0.102.0 (user, 2026-12-31: "increase health and damage for all bosses after horacio by 5%"): the same once more (88,200; 189, 60, 70, 92 and 94 before).
+		public const int ExpertLife = 92610;
 		public const int Defense = 22;
 		public const float LifePerExtraPlayer = 0.35f;
-		// His body lands as written; a shot lands at twice its number in Expert (ExpertStats: the game counts the mode once more), so before armor: a letter 120, a signal of the net 140, the beam 184, and
-		// the two "high damage" ones, a gate 188 and his body 189.
-		public const int RushDamage = 189;                             // his body, only while he comes out of the dark
-		public const int LetterDamage = 60, SynapseDamage = 70, BeamDamage = 92, GateDamage = 94;
+		// His body lands as written; a shot lands at twice its number in Expert (ExpertStats: the game counts the mode once more), so before armor: a letter 128, a signal of the net 148, the beam 192, and
+		// the two "high damage" ones, a gate 196 and his body 198.
+		public const int RushDamage = 198;                             // his body, only while he comes out of the dark
+		public const int LetterDamage = 64, SynapseDamage = 74, BeamDamage = 96, GateDamage = 98;
 		/// <summary>The current through his tentacles: a grab attack's hit (D3 rule 14), from the hardest of all his blows, in <see cref="Jolts"/> parts.</summary>
 		public static readonly int CurrentDamage = GrabAttack.Damage(RushDamage);
 		public const float SecondAt = 0.50f, LastAt = 0.25f;

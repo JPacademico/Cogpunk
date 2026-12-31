@@ -1,5 +1,5 @@
 // MindArc.fx - Cogpunk 0.88.0: lightning from one place to another, for the Lethal Learning Mechanism's net, gates, tentacles and everything of his that is live (user: "improve electrical grid effects (so it
-// looks cooler)", "sends a electric current that goes through the tentacles", "Improve effects"). Content/Bosses/LethalLearningMechanism/MindFx.cs draws it, added, over a quad that holds the line:
+// looks cooler)", "sends a electric current that goes through the tentacles", "Improve effects"). Core/Visuals/LightningFx.cs draws it, added, over a quad that holds the line:
 //   uQuad   px: the quad; uFrom, uTo  px in it: the two ends
 //   uTime   seconds; uSeed  another number, another bolt
 //   uSway   px: how far the strands stray from the line; uWide  px: half a strand's white heart; uGlow  px: how far its light reaches

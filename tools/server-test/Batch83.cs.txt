@@ -40,13 +40,14 @@ namespace CogTest
 	public sealed class OwnHands : ModSystem
 	{
 		public static bool On; public static Vector2 Aim; public static bool Use, Alt; public static int Failed; public static string Why = "";
+		static void Point(Player p) { Main.screenPosition = p.Center - new Vector2(960f, 540f); Main.mouseX = (int)(Aim.X - Main.screenPosition.X); Main.mouseY = (int)(Aim.Y - Main.screenPosition.Y); }
 		public override void Load() {
-			On_Projectile.Update += static (orig, self, i) => { if (On && self.owner == 0 && Main.myPlayer != 0) ParryTest.AsOwner(() => orig(self, i)); else orig(self, i); };
+			On_Projectile.Update += static (orig, self, i) => { if (On && self.owner == 0 && Main.myPlayer != 0) { Point(Main.player[0]); ParryTest.AsOwner(() => orig(self, i)); } else orig(self, i); };      // the mouse, too: a tick in which slow motion holds the player still has none
 			On_Player.ItemCheck_PlayInstruments += static (orig, self, item) => { };      // it asks the sound of a client
 			On_Player.ItemCheck += static (orig, self) => {
 				if (!On || self.whoAmI != 0 || Main.myPlayer == 0) { orig(self); return; }
 				self.controlUseItem = Use; self.releaseUseItem = true; if (Alt) { self.controlUseItem = true; self.altFunctionUse = 1; }      // what vanilla makes of a right click with something to use
-				Main.screenPosition = self.Center - new Vector2(960f, 540f); Main.mouseX = (int)(Aim.X - Main.screenPosition.X); Main.mouseY = (int)(Aim.Y - Main.screenPosition.Y);
+				Point(self);
 				ParryTest.AsOwner(() => { try { orig(self); } catch (Exception e) { if (Failed++ == 0) Why = e.ToString(); } });
 			};
 		}

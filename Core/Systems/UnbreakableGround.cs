@@ -29,6 +29,7 @@ namespace Cogpunk.Core.Systems
 			TileID.Sets.PreventsTileReplaceIfOnTopOfIt[type] = true;
 			TileID.Sets.PreventsTileHammeringIfOnTopOfIt[type] = true;
 			TileID.Sets.PreventsSandfall[type] = true;
+			TileID.Sets.AvoidedByMeteorLanding[type] = true;
 		}
 
 		/// <summary>Whether the tile at (<paramref name="i"/>, <paramref name="j"/>), of <paramref name="type"/>, lies right under an

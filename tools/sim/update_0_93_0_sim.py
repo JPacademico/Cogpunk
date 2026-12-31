@@ -772,7 +772,7 @@ def tree(args, named, steps, heads, icon, bare, file, sides=((93, 201, 140), (25
     fonts = {n: ImageFont.truetype("C:/Windows/Fonts/%s.ttf" % f, n) for n, f in ((20, "georgiab"), (17, "georgiab"), (14, "segoeui"), (13, "segoeui"))}
     quiet, plain, gold, held_, best_ = (176, 168, 196), (214, 206, 226), (255, 214, 130), (196, 128, 52), (255, 206, 96)
     d.text((40, 16), named, gold, fonts[20])
-    least, most = -0.10, marks[-1][0]
+    least, most = min([-0.10] + [q[4][0] / q[3] - 1 for q in steps if q[3] and q[4]]), marks[-1][0]
     share = lambda v: x0 + (x1 - x0) * (min(most, max(least, v)) - least) / (most - least)                                                      # noqa: E731
     # one scale for all of them: how much more it does than the vanilla thing of the stage its materials come from
     d.text((x0, 14), heads[0], plain, fonts[14])

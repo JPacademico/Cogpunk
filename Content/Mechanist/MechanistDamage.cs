@@ -18,6 +18,10 @@ namespace Cogpunk.Content.Mechanist
 
 		public override bool GetEffectInheritance(DamageClass damageClass) => false;
 
+		/// <summary>The modifiers every weapon can have, and with them its own set (<see cref="MechanistPrefix"/>). By default a class takes as few prefixes as it does effects: until 0.101.0 no Mechanist weapon could be reforged at
+		/// all, nor ever came with a modifier (found by the test server: <c>--only batch101</c>, part <c>table</c>).</summary>
+		public override bool GetPrefixInheritance(DamageClass damageClass) => damageClass == Generic;
+
 		public override bool UseStandardCritCalcs => true;
 	}
 }

@@ -106,7 +106,7 @@ namespace Cogpunk.Content.Combinator.UI
 			Status(sb, slots, new Vector2(o.X + Width / 2f, prodRect.Bottom + 10f));
 			NameBox(sb, slots, new Rectangle((int)o.X + 20, (int)o.Y + 222, Width - 40, 24));
 			bool canCombine = slots.ProductSlot.IsAir && refusal == CombinationRefusal.None && preview != null;
-			bool canSeparate = CombinedWeapon.IsCombined(slots.ProductSlot) && slots.BaseSlot.IsAir && slots.AugmentSlot.IsAir;
+			bool canSeparate = CombinedWeapon.IsCombined(slots.ProductSlot) && slots.BaseSlot.IsAir && slots.AugmentSlot.IsAir && CombinationRules.MaySeparate(slots.ProductSlot);
 			if (Button(sb, new Rectangle((int)o.X + 20, (int)o.Y + 254, 128, 24), Language.GetTextValue("Mods.Cogpunk.Combinator.Combine"), canCombine)) {
 				Combine(slots);
 			}
@@ -204,8 +204,9 @@ namespace Cogpunk.Content.Combinator.UI
 			string text;
 			Color colour = SteamDim;
 			if (CombinedWeapon.TryGet(slots.ProductSlot, out CombinedWeapon made) && made.IsProduct) {
-				text = Language.GetTextValue("Mods.Cogpunk.Combinator.StatusProduct");
-				colour = Jade;
+				bool whole = CombinationRules.MaySeparate(slots.ProductSlot);
+				text = Language.GetTextValue(whole ? "Mods.Cogpunk.Combinator.StatusProduct" : "Mods.Cogpunk.Combinator.StatusAscended");
+				colour = whole ? Jade : Error;
 			}
 			else if (!slots.ProductSlot.IsAir) {
 				text = "";

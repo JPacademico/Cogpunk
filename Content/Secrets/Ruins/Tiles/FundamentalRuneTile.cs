@@ -10,9 +10,9 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 	/// Rune Brick: deep blue stone carved with runes that still glow, lining the ruins' arena (<c>_Glow</c>: the
 	/// runes' light, breathing slowly).
 	/// <para>Merges with the ruins' other blocks. Not a general placement tile: later world generation keeps off the
-	/// ruins. </para>
+	/// ruins. What breaks it: <see cref="RuinBlock"/>.</para>
 	/// </summary>
-	public class FundamentalRuneTile : CogpunkTile
+	public class FundamentalRuneTile : RuinBlock
 	{
 		public override void SetStaticDefaults() {
 			TileID.Sets.GeneralPlacementTiles[Type] = false;
@@ -25,17 +25,6 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			AddMapEntry(new Color(46, 58, 100), CreateMapEntryName());
 			Main.tileLighted[Type] = true;
 		}
-
-		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
-			blockDamaged = false;
-			return false;
-		}
-
-		public override bool CanExplode(int i, int j) => false;
-
-		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
-
-		public override bool Slope(int i, int j) => false;
 
 		private static ReLogic.Content.Asset<Microsoft.Xna.Framework.Graphics.Texture2D> glow;
 

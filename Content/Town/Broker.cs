@@ -33,9 +33,9 @@ namespace Cogpunk.Content.Town
 	[AutoloadHead]
 	public class Broker : CogpunkNPC
 	{
-		/// <summary>The party hat sits on his crown: vanilla puts it at the hitbox's top plus this (down); his ears rise over his
+		/// <summary>The party hat sits on his crown, between his ears: vanilla puts it at the hitbox's top plus this (down); they rise over his
 		/// hitbox as the Ghedalari's crest does.</summary>
-		public const int PartyHatOffsetY = -8;
+		public const int PartyHatOffsetY = -4;
 		public const int DialogueLines = 6;
 		private static readonly string[] GoreNames = { "Broker_GoreHead", "Broker_GoreArm", "Broker_GoreLeg" };
 

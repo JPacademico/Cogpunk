@@ -2,6 +2,7 @@ using System;
 using Cogpunk.Content.Bosses.Jadey.Buffs;
 using Cogpunk.Content.Bosses.Jadey.Items;
 using Cogpunk.Content.Gems;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
@@ -79,11 +80,12 @@ namespace Cogpunk.Content.Bosses.Jadey
 				return true;                               // only the owner decides; remote copies follow its real death message
 			}
 			if (!Statue) {
-				if (!Pendant || Resting) {
+				if (!Pendant || Resting || DeathSave.Taken(Player)) {
 					return true;
 				}
 				Enshrine();
 			}
+			DeathSave.Take(Player);
 			Player.statLife = Math.Max(Player.statLife, 1);
 			if (Main.netMode == NetmodeID.MultiplayerClient) {
 				NetMessage.SendData(MessageID.PlayerLifeMana, -1, -1, null, Player.whoAmI);

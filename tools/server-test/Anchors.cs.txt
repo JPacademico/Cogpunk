@@ -37,7 +37,7 @@ namespace CogTest
 		static float dps;
 		static readonly Dictionary<int, Item> kept = new();                                                    // the world has one of each artifact: a second copy is taken away
 
-		static IEnumerator Fight(int type, float far, int slots, Action<int> each = null) {
+		internal static IEnumerator Fight(int type, float far, int slots, Action<int> each = null) {
 			const int T = 900; Driver.ClearAll(); Recorder.Place(100); MoreSlots.More = Math.Max(0, slots - 1);
 			if (!kept.TryGetValue(type, out Item mine)) kept[type] = mine = new Item(type); P.inventory[0] = mine; P.selectedItem = 0; P.itemAnimation = P.itemTime = P.reuseDelay = 0; P.inventory[54] = new Item(ItemID.WoodenArrow) { stack = 9999 }; P.inventory[55] = new Item(ItemID.MusketBall) { stack = 9999 }; P.inventory[56] = new Item(ItemID.StyngerBolt) { stack = 9999 };
 			NPC n = RunesTest.Foe(Recorder.At(100) + new Vector2(far, 0f)); n.boss = true; n.life = n.lifeMax / 2; int calls = slots > 0 ? 60 + 45 * slots + 120 : 30; long start = 0; Item held = P.inventory[0];

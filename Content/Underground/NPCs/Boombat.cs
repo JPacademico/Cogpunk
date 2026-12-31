@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.MechArmy.Items;
 using Cogpunk.Content.Elites;
 using Cogpunk.Content.MechArmy;
 using Cogpunk.Content.Scrap.Items;
@@ -135,6 +136,7 @@ namespace Cogpunk.Content.Underground.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedCog>(), CogOdds, 1, 2));
+			npcLoot.Add(RustedHook.Drop());
 		}
 
 		protected override void UpdateState() {

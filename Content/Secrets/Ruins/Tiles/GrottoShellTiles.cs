@@ -12,7 +12,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 	/// <para>It looks exactly like the natural ground it replaced (the grotto is hidden: a block that looks built would give it
 	/// away): vanilla's own Stone sheet, framed and merged as Stone is (its merge rows copied in <see cref="Copy"/>), Stone's map
 	/// colour (decompiled <c>MapHelper</c>: 128, 128, 128).</para>
-	/// <para>Unbreakable as the ruins' Ancient Brick: no pickaxe, no explosion, no hammer, no actuator (vanilla's actuators ask
+	/// <para>Unbreakable, and not even the Drill Containment Unit takes it, as it does the dungeons (the user's: "it can only be reached through the underwater tunel"): no pickaxe, no explosion, no hammer, no actuator (vanilla's actuators ask
 	/// <c>WorldGen.CanKillTile</c>), nothing replaces it, no slope; no conversion set, so no biome spread or Clentaminator turns it into
 	/// a breakable block; world generation can't clear it. It drops nothing.</para>
 	/// </summary>
@@ -32,6 +32,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 		internal static void Copy(int type, int vanilla) {
 			TileID.Sets.GeneralPlacementTiles[type] = false;
 			TileID.Sets.CanBeClearedDuringGeneration[type] = false;
+			TileID.Sets.AvoidedByMeteorLanding[type] = true;             // a meteor asks nobody else, and would open it
 			Main.tileSolid[type] = true;
 			Main.tileBlockLight[type] = true;
 			Main.tileMergeDirt[type] = Main.tileMergeDirt[vanilla];
@@ -59,6 +60,9 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
 
 		public override bool Slope(int i, int j) => false;
+
+		/// <summary>Nor what breaks tiles without asking first (<c>WorldGen.KillTile</c> itself asks nobody).</summary>
+		public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem) => fail = true;
 
 		public override bool CanDrop(int i, int j) => false;
 	}
@@ -89,6 +93,9 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
 
 		public override bool Slope(int i, int j) => false;
+
+		/// <summary>Nor what breaks tiles without asking first (<c>WorldGen.KillTile</c> itself asks nobody).</summary>
+		public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem) => fail = true;
 
 		public override bool CanDrop(int i, int j) => false;
 	}

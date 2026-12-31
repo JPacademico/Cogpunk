@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -270,7 +271,7 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism
 		}
 
 		/// <summary>
-		/// The current in a tentacle (between <see cref="MindFx.Open"/> and <see cref="MindFx.Shut"/>): lightning along it from the collar to its claw, as far as <paramref name="front"/> (0..1).
+		/// The current in a tentacle (between <see cref="LightningFx.Open"/> and <see cref="LightningFx.Shut"/>): lightning along it from the collar to its claw, as far as <paramref name="front"/> (0..1).
 		/// </summary>
 		public void DrawCurrent(SpriteBatch sb, int i, Vector2 eye, Vector2 at, float front, float power, Color hue) {
 			if (!set || (Missing & (1 << i)) != 0) {
@@ -286,7 +287,7 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism
 				}
 				ArcLook look = ArcLook.Of(hue, power, i * 17 + k * 5 + 1);
 				(look.Sway, look.Strands, look.Glow, look.Wide, look.Forks, look.Front) = (11f, 2, 13f, 1.5f, 0.35f, MathHelper.Clamp((front - a) / (b - a), 0f, 1f));
-				MindFx.Arc(sb, at + node[first + k] - eye, at + node[first + to] - eye, look);
+				LightningFx.Arc(sb, at + node[first + k] - eye, at + node[first + to] - eye, look);
 			}
 		}
 

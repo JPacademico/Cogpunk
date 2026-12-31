@@ -25,9 +25,10 @@ namespace Cogpunk.Content.Secrets
 	/// <para><b>Blocking</b>: the ruins' bricks can't be mined or blown up, so the entrances are the only ways in. A player
 	/// coming in through one is thrown back out (<see cref="TryRepel"/>: the owner's client, where vanilla moves players;
 	/// the bounce reaches the others with the position), hooks let go, with a ripple of light where they touched it (sent to
-	/// the others: <see cref="RuinsWardTouchPacket"/>). It is one-way: anyone inside (an older world, a teleport) walks out
-	/// freely. The Rod of Discord and the Rod of Harmony can't land inside while the wards stand (<see
-	/// cref="FundamentalRuinsWardRods"/>), as vanilla keeps them out of the Jungle Temple.</para>
+	/// the others: <see cref="RuinsWardTouchPacket"/>). Since 0.100.0 whoever is in one of the rooms all the same (they sank through the
+	/// roof in shimmer, dug in with a Drill Containment Unit, or were in there before the ruins had to wait for the fourth boss) is set down before the nearer entrance (<see cref="PutOut"/>), as the disposal facility and the
+	/// data center do it. No teleport lands in a room from outside while the wards stand (<see
+	/// cref="FundamentalRuinsWardPlayer.CanBeTeleportedTo"/>), as vanilla keeps the rods out of the Jungle Temple; until 0.100.0 somebody who stood in the rock between the rooms counted as inside.</para>
 	/// <para><b>Drawing</b> (clients): an additive shader quad over each entrance after the tiles (<c>Assets/Effects/RuinsWard</c>,
 	/// art/effects/RuinsWard.fx): a bright core on the ruins' boundary, banded glow, rune-hexes rising through it, sparks,
 	/// emitter nodes at its ends, the touch's rings, breaking into shards as it falls; banded bars when the shader is
@@ -158,6 +159,20 @@ namespace Cogpunk.Content.Secrets
 			player.fallStart = (int)(player.position.Y / 16f);   // the bounce never counts as a fall
 			at = new Vector2(edge, MathHelper.Clamp(player.Center.Y, top, bottom));
 			return true;
+		}
+
+		/// <summary>The owner's client: they are in there although the wards stand: set down before the nearer entrance. Which one.</summary>
+		internal static int PutOut(Player player) {
+			if (!Geometry()) {
+				return -1;
+			}
+			int k = Math.Abs(player.Center.X - wardX[0] * 16f) <= Math.Abs(player.Center.X - wardX[1] * 16f) ? 0 : 1, d = wardIn[k];
+			player.position = new Vector2(wardX[k] * 16f - d * EntranceLead * 16f - player.width * 0.5f, wardBottom[k] * 16f - player.height - 1f);
+			player.oldPosition = player.position;
+			player.velocity = new Vector2(-d * RepelSpeed * 0.6f, -RepelLift);
+			player.RemoveAllGrapplingHooks();
+			player.fallStart = (int)(player.position.Y / 16f);
+			return k;
 		}
 
 		/// <summary>Clients: ward <paramref name="k"/> was touched at <paramref name="at"/>: its rings, the zap and a spray of its
@@ -338,7 +353,7 @@ namespace Cogpunk.Content.Secrets
 		}
 	}
 
-	/// <summary>Throws a player coming in through a standing ward back out (the owner's client, after vanilla moved them).</summary>
+	/// <summary>Throws a player coming in through a standing ward back out, and whoever is in there all the same with them (the owner's client, after vanilla moved them).</summary>
 	public sealed class FundamentalRuinsWardPlayer : ModPlayer
 	{
 		private int touchCooldown;
@@ -347,7 +362,7 @@ namespace Cogpunk.Content.Secrets
 			if (touchCooldown > 0) {
 				touchCooldown--;
 			}
-			if (Player.whoAmI != Main.myPlayer || Player.dead || !FundamentalRuinsWards.Up) {
+			if (Player.whoAmI != Main.myPlayer || Player.dead || Player.ghost || !FundamentalRuinsWards.Up) {
 				return;
 			}
 			for (int k = 0; k < FundamentalRuinsWards.Count; k++) {
@@ -356,20 +371,50 @@ namespace Cogpunk.Content.Secrets
 					FundamentalRuinsWards.Touched(k, at, local: true);
 				}
 			}
+			if (FundamentalRuinsSystem.Within(Player.Center) && FundamentalRuinsWards.PutOut(Player) is int by && by >= 0 && touchCooldown <= 0) {
+				touchCooldown = FundamentalRuinsWards.TouchCooldownTicks;
+				FundamentalRuinsWards.Touched(by, Player.Center, local: true);
+			}
 		}
+
+		/// <summary>No rod, no potion lands in one of the rooms while the wards stand (vanilla's rods and its search for a good spot both ask).</summary>
+		public override bool CanBeTeleportedTo(Vector2 teleportPosition, string context) =>
+			!FundamentalRuinsWards.Up || !FundamentalRuinsSystem.Within(teleportPosition + Player.Size * 0.5f) || FundamentalRuinsSystem.Within(Player.Center);
 	}
 
-	/// <summary>The Rod of Discord and the Rod of Harmony can't land in the ruins while the wards stand (from outside them).</summary>
-	public sealed class FundamentalRuinsWardRods : GlobalItem
+	/// <summary>
+	/// What vanilla's own of the ruins' build is, the stone platforms and the spikes, stays where it is as their blocks do (<see cref="Core.Templates.GuardedTile"/>; 0.100.0), until somebody comes with a Drill Containment Unit:
+	/// where their map has one (<see cref="FundamentalRuinsLayout"/>, either way round), so that a player's own platform there is theirs to take up again. The arena's come and go with its fights.
+	/// </summary>
+	public sealed class RuinsKeep : GlobalTile
 	{
-		public override bool AppliesToEntity(Item entity, bool lateInstantiation) => entity.type is ItemID.RodofDiscord or ItemID.RodOfHarmony;
+		public override void Load() => Core.Systems.ActuatorGuard.Keep(static (i, j) => Kept(i, j, Main.tile[i, j].TileType));
 
-		public override bool CanUseItem(Item item, Player player) {
-			if (player.whoAmI != Main.myPlayer || !FundamentalRuinsWards.Up) {
-				return true;
+		private static bool Kept(int i, int j, int type) => type is TileID.Platforms or TileID.Spikes && FundamentalRuinsSystem.ContainsTile(new Point(i, j))
+			&& (type == TileID.Spikes ? Drawn(i, j, '^') : Main.tile[i, j].TileFrameY == FundamentalRuinsPass.StonePlatformStyle * 18 && Drawn(i, j, '='));
+
+		/// <summary>The map has this at the tile's cell, as it is drawn or mirrored (which of the two a world got isn't kept).</summary>
+		private static bool Drawn(int i, int j, char what) {
+			Rectangle area = FundamentalRuinsSystem.Area;
+			int row = (j - area.Y) / FundamentalRuinsLayout.Cell, column = (i - area.X) / FundamentalRuinsLayout.Cell;
+			if (row < 0 || row >= FundamentalRuinsLayout.Rows.Length || column < 0 || column >= FundamentalRuinsLayout.Width) {
+				return false;
 			}
-			return !FundamentalRuinsSystem.Contains(Main.MouseWorld) || FundamentalRuinsSystem.Contains(player.Center);
+			string line = FundamentalRuinsLayout.Rows[row];
+			return line[column] == what || line[FundamentalRuinsLayout.Width - 1 - column] == what;
 		}
+
+		private static bool Stays(int i, int j, int type) => Kept(i, j, type) && !Core.Systems.DungeonDrill.Digs(i, j);
+
+		public override bool CanKillTile(int i, int j, int type, ref bool blockDamaged) => !Stays(i, j, type);
+
+		public override bool CanExplode(int i, int j, int type) => !Kept(i, j, type);
+
+		public override bool CanReplace(int i, int j, int type, int tileTypeBeingPlaced) => !Kept(i, j, type);
+
+		public override bool Slope(int i, int j, int type) => !Kept(i, j, type);
+
+		public override void KillTile(int i, int j, int type, ref bool fail, ref bool effectOnly, ref bool noItem) => fail |= Stays(i, j, type);
 	}
 
 	/// <summary>A client was thrown back by ward k at height y (a byte and a float): the server passes it to the others, who show

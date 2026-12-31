@@ -4,8 +4,10 @@ using Cogpunk.Content.Coghaven.Items;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -19,24 +21,36 @@ using Terraria.ObjectData;
 namespace Cogpunk.Content.Coghaven.Tiles
 {
 	/// <summary>
-	/// Coghaven's chests. Three styles:
+	/// Coghaven's chests, drawn anew in 0.99.0 (user, 2026-12-30: "improve the design of pagoda and coghaven chests so they look cooler"). Three styles:
 	/// <list type="number">
-	/// <item><b>Pagoda Chest</b> (style 0): red lacquer under a little roof of jade tiles; the craftable one (<see
-	/// cref="PagodaChest"/>), and what the locked one becomes once opened.</item>
-	/// <item><b>Locked Pagoda Chest</b> (style 1): the pagoda's treasure: only the <see cref="PagodaKey"/> opens it,
-	/// which it uses up, and the chest becomes a plain Pagoda Chest with its loot (vanilla's <c>Chest.Unlock</c>
-	/// moves a modded chest one style back, and <c>MessageID.LockAndUnlock</c> syncs it, as the Lost Key does the
-	/// Junkyard Cache). Without the key it stays shut. Locked (<see cref="IsLockedChest"/>), so quick-stacking skips
-	/// it (decompiled <c>Chest.PutItemInNearbyChest</c>).</item>
-	/// <item><b>Jade Vault</b> (style 2): the chest in the middle of the Jade Vault: while Jadey has never been
-	/// defeated in this world (<see cref="JadeySystem.Downed"/>) it is sealed, its soul seal glowing, and a touch
-	/// wakes her (<see cref="JadeySummon.Request"/>; it says so if she is already awake); from then on it opens like
-	/// any chest. It can't be broken while sealed.</item>
+	/// <item><b>Pagoda Chest</b> (style 0): a little pagoda of red lacquer; its roof goes up when it is opened. The craftable one (<see cref="PagodaChest"/>), and what the locked one becomes once opened.</item>
+	/// <item><b>Locked Pagoda Chest</b> (style 1): Coghaven's biome chest (0.99.0), at the top of the pagoda: only the <see cref="PagodaKey"/> opens it, which it uses up, and only once Plantera has fallen, as vanilla's (decompiled
+	/// <c>Chest.Unlock</c>, styles 23 to 27). The chest then becomes a plain Pagoda Chest with its loot (vanilla's <c>Chest.Unlock</c> moves a modded chest one style back, and <c>MessageID.LockAndUnlock</c> syncs it). Locked (<see
+	/// cref="IsLockedChest"/>), so quick-stacking skips it (decompiled <c>Chest.PutItemInNearbyChest</c>).</item>
+	/// <item><b>Jade Vault</b> (style 2): the chest in the middle of the Jade Vault: while Jadey has never been defeated in this world (<see cref="JadeySystem.Downed"/>) it is sealed, her mask on it awake and her tails over it, and a
+	/// touch wakes her (<see cref="JadeySummon.Request"/>; it says so if she is already awake); from then on it opens like any chest. It can't be broken while sealed.</item>
 	/// </list>
+	/// <para>They reach over their 2 x 2 tiles: vanilla draws the box (lid, paint and highlight as with any chest), and once its last tile is drawn the rest is laid round it (<see cref="PostDraw"/>).</para>
 	/// </summary>
 	public class CoghavenChestTile : CogpunkTile
 	{
 		public const int PagodaStyle = 0, LockedPagodaStyle = 1, VaultStyle = 2;
+
+		// the sheets of what lies outside of the box (art/coghaven/make_coghaven_chests_art.py): a cell a style and a lid, the chest's own corner at (BoxX, BoxY) in it
+		private const int CellW = 44, CellH = 68, Gap = 2, BoxX = 6, BoxY = 34, TailsW = 88, TailsH = 60, TailFrames = 8, TailTicks = 8;
+
+		private static Asset<Texture2D> over, overHighlight, lights, tails;
+		private static int lid;                                  // of the tile being drawn: 0 shut, 1 opening, 2 open
+
+		public override void Load() {
+			const string Sheet = "Cogpunk/Content/Coghaven/Tiles/CoghavenChestTile";
+			over = DepthLayers.RequestOptional(Sheet + "_Over");
+			overHighlight = DepthLayers.RequestOptional(Sheet + "_OverHighlight");
+			lights = DepthLayers.RequestOptional(Sheet + "_Lights");
+			tails = DepthLayers.RequestOptional(Sheet + "_Tails");
+		}
+
+		public override void Unload() => over = overHighlight = lights = tails = null;
 
 		public override void SetStaticDefaults() {
 			Main.tileSpelunker[Type] = true;
@@ -94,16 +108,18 @@ namespace Cogpunk.Content.Coghaven.Tiles
 
 		public override bool IsLockedChest(int i, int j) => IsLocked(Main.tile[i, j]);
 
-		/// <summary>Only the locked pagoda chest is ever unlocked (the key is checked and used up in <see cref="RightClick"/>);
-		/// runs on the client that used it and on the server (<c>MessageID.LockAndUnlock</c>); the default adjustment turns
-		/// style 1 into style 0. The vault is never "unlocked": its seal is the world flag.</summary>
+		/// <summary>Only the locked pagoda chest is ever unlocked (the key is checked and used up in <see cref="RightClick"/>), and not before Plantera; runs on the client that used it and on the server
+		/// (<c>MessageID.LockAndUnlock</c>); the default adjustment turns style 1 into style 0. The vault is never "unlocked": its seal is the world flag.</summary>
 		public override bool UnlockChest(int i, int j, ref short frameXAdjustment, ref int dustType, ref bool manual) {
 			if (StyleOf(Main.tile[i, j]) != LockedPagodaStyle) {
 				return false;
 			}
 			dustType = DustType;
-			return true;
+			return NPC.downedPlantBoss;
 		}
+
+		/// <summary>Nothing locks it again: the only key is used up opening it.</summary>
+		public override bool LockChest(int i, int j, ref short frameXAdjustment, ref bool manual) => false;
 
 		/// <summary>The sealed vault can't be broken (its loot is Jadey's to guard); the others follow vanilla's chest rule.</summary>
 		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
@@ -120,19 +136,61 @@ namespace Cogpunk.Content.Coghaven.Tiles
 			Chest.DestroyChest(i, j);
 		}
 
-		/// <summary>Clients: the sealed vault's soul seal glows jade, a slow pulse.</summary>
+		/// <summary>Clients: the light of the locked one's lanterns, and of her eyes and tails over the sealed vault.</summary>
 		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
 			Tile tile = Main.tile[i, j];
-			if (StyleOf(tile) != VaultStyle || JadeySystem.Downed) {
+			int style = StyleOf(tile);
+			if (style == LockedPagodaStyle) {
+				float beat = 0.92f + 0.08f * MathF.Sin(Main.GameUpdateCount * 0.09f + i);
+				(r, g, b) = (Math.Max(r, 0.72f * beat), Math.Max(g, 0.40f * beat), Math.Max(b, 0.16f * beat));
+			}
+			else if (style == VaultStyle && !JadeySystem.Downed) {
+				float pulse = 0.40f + 0.16f * MathF.Sin(Main.GameUpdateCount * 0.05f);
+				(r, g, b) = (Math.Max(r, pulse * 0.45f), Math.Max(g, pulse * 1.1f), Math.Max(b, pulse * 0.8f));
+			}
+		}
+
+		// ---- drawing: what reaches over its tiles ------------------------------------------------------------------------------------------------------------------
+
+		private static bool Awake(int style) => style == LockedPagodaStyle || style == VaultStyle && !JadeySystem.Downed;
+
+		private static Vector2 OnScreen(int i, int j) => new Vector2(i * 16 - (int)Main.screenPosition.X, j * 16 - (int)Main.screenPosition.Y) + (Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange));
+
+		/// <summary>Before its first tile: her tails, behind the sealed vault, light only.</summary>
+		public override bool PreDraw(int i, int j, SpriteBatch spriteBatch) {
+			Tile tile = Main.tile[i, j];
+			if (tile.TileFrameX == VaultStyle * 36 && tile.TileFrameY == 0 && !JadeySystem.Downed && tails?.IsLoaded == true) {
+				int frame = (int)(Main.GameUpdateCount / TailTicks % TailFrames);
+				float k = 0.62f + 0.10f * MathF.Sin(Main.GameUpdateCount * 0.05f);
+				spriteBatch.Draw(tails.Value, OnScreen(i, j) + new Vector2(16f - TailsW / 2, 12f - TailsH), new Rectangle(0, frame * (TailsH + Gap), TailsW, TailsH), new Color(255, 255, 255, 70) * k);
+			}
+			return true;
+		}
+
+		/// <summary>After its last tile (vanilla draws them row by row): its roof, eaves and lanterns, and what shines on it.</summary>
+		public override void PostDraw(int i, int j, SpriteBatch spriteBatch) {
+			Tile tile = Main.tile[i, j];
+			if (tile.TileFrameX % 36 != 18 || tile.TileFrameY != 18 || over?.IsLoaded != true) {
 				return;
 			}
-			float pulse = 0.25f + 0.2f * MathF.Sin(Main.GameUpdateCount * 0.05f);
-			r = Math.Max(r, pulse * 0.25f);
-			g = Math.Max(g, pulse);
-			b = Math.Max(b, pulse * 0.6f);
+			int style = Math.Clamp(StyleOf(tile), 0, 2), left = i - 1, top = j - 1;
+			Vector2 at = OnScreen(left, top) - new Vector2(BoxX, BoxY);
+			Rectangle cell = new(style * (CellW + Gap), Math.Clamp(lid, 0, 2) * (CellH + Gap), CellW, CellH);
+			Color light = Lighting.GetColor(left, top);
+			spriteBatch.Draw(over.Value, at, cell, light);
+			if (overHighlight?.IsLoaded == true && Main.InSmartCursorHighlightArea(i, j, out bool selected)) {
+				int bright = (light.R + light.G + light.B) / 3;
+				if (bright > 10) {
+					spriteBatch.Draw(overHighlight.Value, at, cell, Colors.GetSelectionGlowColor(selected, bright));
+				}
+			}
+			if (lid == 0 && Awake(style) && lights?.IsLoaded == true) {
+				spriteBatch.Draw(lights.Value, at, cell, Color.White * (0.86f + 0.14f * MathF.Sin(Main.GameUpdateCount * 0.07f + left)));
+			}
 		}
 
 		public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData) {
+			lid = drawData.addFrY / 38;                              // vanilla's own reading of how far this chest is open (decompiled TileDrawing.GetTileDrawData)
 			Tile tile = Main.tile[i, j];
 			if (StyleOf(tile) != VaultStyle || JadeySystem.Downed || tile.TileFrameX % 36 != 0 || tile.TileFrameY != 0 || Main.gamePaused
 				|| !Main.rand.NextBool(30) || !CogpunkClientConfig.RollEffect()) {

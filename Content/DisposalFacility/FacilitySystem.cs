@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Cogpunk.Content.DisposalFacility.Generation;
 using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.WorldGeneration;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -23,7 +24,8 @@ namespace Cogpunk.Content.DisposalFacility
 	/// Saved by name with defaults, sent with the world data.
 	/// <para><b>Locked until Plantera</b> (<see cref="Unlocked"/>): the vines in its mouth (<see cref="Vines.VineBarrier"/>) are the only way in: nothing
 	/// breaks, replaces, hammers or blows up what it is made of (<see cref="Guards"/>, asked by its blocks, walls and things), before or after, and no
-	/// teleport lands in it. As a world is loaded whatever is missing of its shell, its catwalks and its sludge is put back (<see cref="FacilityBuilder.Mend"/>).</para>
+	/// teleport lands in it. As a world is loaded whatever is missing of its shell, its catwalks and its sludge is put back (<see cref="FacilityBuilder.Mend"/>);
+	/// not once somebody has dug in it with a Drill Containment Unit (<see cref="NoteDug"/>), which alone can (0.100.0): what they took out, and what they built there, stays.</para>
 	/// </summary>
 	public sealed class FacilitySystem : ModSystem
 	{
@@ -85,6 +87,15 @@ namespace Cogpunk.Content.DisposalFacility
 		/// <summary>Its own blocks, walls and things can't be broken, blown up, replaced or hammered where it stands (anywhere else they are ordinary).</summary>
 		public static bool Guards(int i, int j) => !FacilityBuilder.Working && ContainsTile(i, j);
 
+		private static int dugFlag = -1;
+
+		/// <summary>The server or a single player: a Drill Containment Unit has been at it, and from now on nothing of it is put back.</summary>
+		internal static void NoteDug() {
+			if (Main.netMode != NetmodeID.MultiplayerClient) {
+				WorldFlagSystem.Flag(dugFlag) = true;
+			}
+		}
+
 		// ---- making it -----------------------------------------------------------------------------------------------------------------------------
 
 		/// <summary>Builds the world's facility if it has none: the world pass, or the load of a world without one.</summary>
@@ -102,7 +113,10 @@ namespace Cogpunk.Content.DisposalFacility
 		public override void Load() {
 			StructureRegistry.Add(StructureName, static () => Exists ? Area : default);
 			StructureRegistry.Add(StructureName + ".Way", static () => Exists ? Way : default);
+			dugFlag = WorldFlagSystem.Register("FacilityDug");
 		}
+
+		public override void Unload() => dugFlag = -1;
 
 		public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight) {
 			FacilitySitePass.Reserved = default;
@@ -124,7 +138,7 @@ namespace Cogpunk.Content.DisposalFacility
 				if (!Exists) {
 					Build(retrofit: true);
 				}
-				else {
+				else if (!WorldFlagSystem.Get(dugFlag)) {
 					FacilityBuilder.Mend();
 				}
 			}

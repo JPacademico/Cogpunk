@@ -1,3 +1,4 @@
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Safety;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -81,7 +82,7 @@ namespace Cogpunk.Content.Research
 
 		/// <summary>The owner: one bee out of the player, its damage, crit and armor penetration from the strongest class.</summary>
 		private void Release() {
-			DamageClass best = Strongest(Player, ResearchNodes.UsurperBeeDamage, out int damage);
+			DamageClass best = BestClass.Of(Player, ResearchNodes.UsurperBeeDamage, out int damage);
 			Vector2 velocity = new(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-2.5f, -1f));
 			if (!SafeSpawn.TryNewProjectile(Player.GetSource_Misc(SourceContext), Player.Center, velocity, ProjectileID.Bee, damage, 0f,
 				out Projectile bee, Player.whoAmI)) {
@@ -90,26 +91,6 @@ namespace Cogpunk.Content.Research
 			bee.DamageType = DamageClass.Generic;          // standard crits; set on the owner, where its hits are worked out
 			bee.CritChance = (int)Player.GetTotalCritChance(best);
 			bee.ArmorPenetration = (int)Player.GetTotalArmorPenetration(best);
-		}
-
-		/// <summary>The damage class that makes the most of <paramref name="baseDamage"/> for <paramref name="player"/> (every loaded
-		/// class but the classless default; the generic class when none beats it), and what it makes of it.</summary>
-		public static DamageClass Strongest(Player player, int baseDamage, out int damage) {
-			DamageClass best = DamageClass.Generic;
-			float most = player.GetTotalDamage(DamageClass.Generic).ApplyTo(baseDamage);
-			for (int i = 0; i < DamageClassLoader.DamageClassCount; i++) {
-				DamageClass c = DamageClassLoader.GetDamageClass(i);
-				if (c == null || c == DamageClass.Default) {
-					continue;
-				}
-				float value = player.GetTotalDamage(c).ApplyTo(baseDamage);
-				if (float.IsFinite(value) && value > most) {
-					most = value;
-					best = c;
-				}
-			}
-			damage = float.IsFinite(most) ? System.Math.Max(1, (int)most) : baseDamage;
-			return best;
 		}
 	}
 

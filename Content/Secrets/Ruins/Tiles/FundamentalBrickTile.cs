@@ -9,9 +9,9 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 	/// <summary>
 	/// Fundamental Brick: the Fundamental Ruins' sea-worn teal ashlar, carved with wave scrolls.
 	/// <para>Merges with the ruins' other blocks. Not a general placement tile: later world generation keeps off the
-	/// ruins. </para>
+	/// ruins. What breaks it: <see cref="RuinBlock"/>.</para>
 	/// </summary>
-	public class FundamentalBrickTile : CogpunkTile
+	public class FundamentalBrickTile : RuinBlock
 	{
 		public override void SetStaticDefaults() {
 			TileID.Sets.GeneralPlacementTiles[Type] = false;
@@ -23,16 +23,5 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			HitSound = SoundID.Tink;
 			AddMapEntry(new Color(71, 145, 126), CreateMapEntryName());
 		}
-
-		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
-			blockDamaged = false;
-			return false;
-		}
-
-		public override bool CanExplode(int i, int j) => false;
-
-		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
-
-		public override bool Slope(int i, int j) => false;
 	}
 }

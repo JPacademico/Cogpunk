@@ -74,6 +74,42 @@ Configs: {
 }
 
 Items: {
+	RunicPieceNight: {
+		DisplayName: Pedaço da Noite
+		Tooltip:
+			'''
+			Um pedaço de um desenho rúnico
+			O lugar dele é no Altar Enigmático, nas Ruínas Fundamentais
+			'''
+	}
+
+	RunicPieceSleep: {
+		DisplayName: Pedaço do Sono
+		Tooltip:
+			'''
+			Um pedaço de um desenho rúnico
+			O lugar dele é no Altar Enigmático, nas Ruínas Fundamentais
+			'''
+	}
+
+	RunicPieceStone: {
+		DisplayName: Pedaço da Pedra
+		Tooltip:
+			'''
+			Um pedaço de um desenho rúnico
+			O lugar dele é no Altar Enigmático, nas Ruínas Fundamentais
+			'''
+	}
+
+	RunicPieceSong: {
+		DisplayName: Pedaço da Canção
+		Tooltip:
+			'''
+			Um pedaço de um desenho rúnico
+			O lugar dele é no Altar Enigmático, nas Ruínas Fundamentais
+			'''
+	}
+
 	PortablePylon: {
 		DisplayName: Pilar Portátil
 		Tooltip: Outros jogadores podem selecionar seu pilar no mapa-múndi para se teleportar até você pelas regras do Pilar Universal.
@@ -1115,12 +1151,22 @@ Items: {
 			'''
 	}
 
+	FelFiresaw: {
+		DisplayName: Serra de Fogo Vil
+		Tooltip:
+			'''
+			Golpeia em cortes alternados
+			Botão direito para um corte maior de fogo amaldiçoado ({0} de vapor)
+			'Nunca foi o motor que tinha fome'
+			'''
+	}
+
 	Firesaw: {
 		DisplayName: Serra de Fogo
 		Tooltip:
 			'''
 			Golpeia em cortes alternados
-			Botão direito para um corte maior em chamas
+			Botão direito para um corte maior em chamas ({0} de vapor)
 			'Puxe a corda, bombeie o combustível, cuidado com os dedos'
 			'''
 	}
@@ -1722,6 +1768,24 @@ Items: {
 			'''
 	}
 
+	TeslaCoil: {
+		DisplayName: Bobina de Tesla
+		Tooltip:
+			'''
+			Carrega por {0} segundos, depois atinge o jogador ou inimigo mais próximo a até {1} blocos
+			Não distingue você deles
+			'''
+	}
+
+	RustedHook: {
+		DisplayName: Gancho Enferrujado
+		Tooltip:
+			'''
+			Alcança {0} blocos e puxa você depressa
+			"Propriedade do exército. Devolva após o uso."
+			'''
+	}
+
 	JunkyardKey: {
 		DisplayName: Chave do Ferro-Velho
 		Tooltip: Abre o Baú do Ferro-Velho no fundo da piscina de piche
@@ -1960,6 +2024,101 @@ Items: {
 			Ficam frias por {3} segundos antes de voltar a acender
 			'Ela não vai mais precisar delas'
 			'''
+		Lines: {
+			GeigerCounter: "Cada golpe que você recebe as deixa {0} segundos mais perto de acender"
+			Decontamination: "Ardem {0} segundos a mais e lavam um dos seus debuffs ao pegar fogo"
+			Washed: "Lavam um dos seus debuffs ao pegar fogo"
+			ChainReaction: "Enquanto ardem, seus ataques irradiam os inimigos por {0} segundos ({1} de dano por segundo)\nInimigos irradiados explodem ao morrer: {2} de dano divididos entre todos a até {3} blocos, e a irradiação se espalha"
+			HotZone: "Aliados a até {0} blocos compartilham o poder delas enquanto ardem"
+			CriticalMass: "Ardem por apenas {0} segundos, mas cada abate e cada golpe recebido soma {1}, até um minuto\nEnquanto ardem, você regenera {2} de vida a mais por segundo"
+			HalfLife: "Um golpe que mataria você enquanto ardem as apaga por {1} minutos em vez disso e deixa você com {0} de vida\nEnquanto não ardem, você regenera {2} de vida a mais por segundo"
+			OmegaRay: "Raio Ômega ({0}): enquanto ardem, dispara o raio dela por {2} segundos: {1} de dano por segundo (recarga de {3} minutos)\nEle vira devagar, empurra você para trás e gasta as escamas"
+			NoKey: "sem tecla definida"
+		}
+		Scram: Desligar!
+	}
+
+	HallowedGoggles: {
+		DisplayName: Óculos Sagrados
+		Tooltip:
+			'''
+			{0}% de dano mecanista aumentado
+			{1}% de chance de acerto crítico mecanista aumentada
+			Aumenta o vapor máximo em {2}
+			'''
+	}
+
+	CogOrb: {
+		DisplayName: Orbe de Engrenagem
+		Tooltip:
+			'''
+			O que sobra de um item desencantado
+			Aprimora equipamentos na Mesa de Ascensão
+			'''
+	}
+
+	EnchantedCogOrb: {
+		DisplayName: Orbe de Engrenagem Encantado
+		Tooltip:
+			'''
+			Coloque-o junto dos Orbes de Engrenagem na Mesa de Ascensão: um atributo melhora de 20% a 40%
+			Só inimigos de elite carregam isto
+			'''
+	}
+
+	ExaltedCogOrb: {
+		DisplayName: Orbe de Engrenagem Exaltado
+		Tooltip:
+			'''
+			Coloque-o junto dos Orbes de Engrenagem na Mesa de Ascensão: um atributo melhora de 30% a 40%
+			Só inimigos de elite carregam isto
+			'''
+	}
+
+	FelOrb: {
+		DisplayName: Orbe Vil
+		Tooltip:
+			'''
+			Corrompe um item na Mesa de Ascensão: mais um atributo, bom ou ruim
+			Só inimigos de elite carregam isto
+			'''
+	}
+
+	HollowOrb: {
+		DisplayName: Orbe Oco
+		Tooltip:
+			'''
+			Tira um atributo aprimorado de um item na Mesa de Ascensão
+			O item é destruído
+			'''
+	}
+
+	FilledHollowOrb: {
+		DisplayName: Orbe Oco Preenchido
+		Tooltip: Coloque este atributo em outro item na Mesa de Ascensão
+	}
+
+	CleansingOrb: {
+		DisplayName: Orbe de Purificação
+		Tooltip:
+			'''
+			Tira tudo de um item na Mesa de Ascensão
+			O modificador, os aprimoramentos, a corrupção e as ascensões
+			'''
+	}
+
+	DivinationOrb: {
+		DisplayName: Orbe de Adivinhação
+		Tooltip: Ascende um item na Mesa de Ascensão quando todos os seus atributos estão aprimorados
+	}
+
+	AscensionTable: {
+		DisplayName: Mesa de Ascensão
+		Tooltip:
+			'''
+			Aprimora, corrompe, purifica e ascende equipamentos que têm um modificador
+			'Ela trabalha em coisas. Só em coisas.'
+			'''
 	}
 }
 
@@ -2065,6 +2224,26 @@ Buffs: {
 	HornsWinded: {
 		DisplayName: Sem Fôlego
 		Description: A habilidade do Elmo do Rinoceronte ainda não está pronta
+	}
+
+	ColdScales: {
+		DisplayName: Escamas Frias
+		Description: As Escamas Irradiadas acabaram de salvar uma vida. Elas ainda não podem acender
+	}
+
+	HotZone: {
+		DisplayName: Zona Quente
+		Description: "As escamas de um aliado também ardem por você: {0}% a mais de dano, chance de acerto crítico, velocidade de movimento e resistência a dano"
+	}
+
+	IrradiatedFoe: {
+		DisplayName: Irradiado
+		Description: Perde vida e explode ao morrer
+	}
+
+	OmegaSpent: {
+		DisplayName: Brilho Residual
+		Description: O Raio Ômega ainda não está pronto
 	}
 
 	StarCells: {
@@ -2487,6 +2666,41 @@ NPCs: {
 		}
 	}
 
+	BannedCultist: {
+		DisplayName: Cultista Banido
+		Bestiary: Ele entalhava as engrenagens dos altares do culto e perguntou tarde demais para que serviam. Àquela altura já tinham lhe dado um braço de latão. Quando se levantou contra ascender pessoas que não tinham pedido, quebraram sua máscara e o expulsaram. Agora ele trabalha em coisas, nunca em pessoas.
+
+		Dialogue: {
+			1: Eles chamam de ascender. Eu chamo de ser desmontado enquanto você assiste.
+			2: Eu entalhei as engrenagens. Ninguém me disse que eram para ir dentro das pessoas.
+			3: O braço? Não perguntaram. Esse era todo o problema deles. Nunca perguntavam.
+			4: Eu me levantei no coro e disse não. Uma palavra. Quebraram minha máscara por ela.
+			5: Um item não grita quando eu o desmonto. Essa é a diferença, e é toda a diferença.
+			6: Minha mesa trabalha em coisas. Só em coisas. Se você se deitar nela, leva uma martelada.
+			7: Mantenho fresca a tinta vermelha no símbolo deles. Ela me lembra de que lado eu estou.
+			8: Um bom modificador é um desperdício numa lâmina ruim. Traga aqui e eu tiro os orbes dela.
+			GoblinTinkerer: "{0} bate nas coisas até dar sorte. Eu gosto de saber o que estou fazendo."
+			DataCenter: O Golem caiu, então o portão debaixo do mundo está aberto. O que quer que você ache nas cápsulas, já foi alguém.
+		}
+
+		TownNPCMood: {
+			Content: Ninguém aqui entoa cânticos. Eu gosto disso.
+			NoHome: Eu queria uma porta. Uma que tranque por dentro.
+			FarFromHome: Minhas ferramentas estão em casa. O que estou fazendo aqui fora?
+			LoveSpace: Espaço para trabalhar, e ninguém cantando.
+			DislikeCrowded: Isto está começando a parecer uma congregação.
+			HateCrowded: Eu conto os capuzes em toda multidão. Esta é uma multidão grande.
+			LikeBiome: É seco e quieto em {BiomeName}. Bom para trabalho fino.
+			DislikeBiome: A luz em {BiomeName} nunca para. Ela me lembra o altar.
+			LoveNPC: Eu falaria de trabalho com {NPCName} o dia todo. Coisas, não pessoas!
+			LikeNPC: Já tiveram {NPCName} sob uma maldição. Nós dois escapamos.
+			DislikeNPC: O metal em {NPCName} foi posto ali com um sorriso. Não consigo olhar.
+			HateNPC: Agora {NPCName} também tem ritos. Já estou farto de ritos.
+			LikeNPC_Princess: Ela perguntou antes de me abraçar. Ninguém faz isso.
+			Princess_LovesNPC: O braço de {NPCName} faz tique, tique, tique! Como um relógio que gosta de você!
+		}
+	}
+
 	Cogtuna: {
 		DisplayName: Atum-Engrenagem
 		Bestiary: Um grande atum de ferro rebitado que nunca precisa subir à tona: uma caldeira respira por ele, e a fornalha na garganta brilha sempre que abre as mandíbulas. Suas placas desviam a maioria das lâminas, ele bate como uma âncora jogada ao mar, e não sai da água para te perseguir.
@@ -2588,7 +2802,7 @@ NPCs: {
 
 	DragoneteMiudo: {
 		DisplayName: Dragonete Miúdo
-		Bestiary: Um filhote de dragão do Submundo, ainda mais cabeça do que asas. Mantém distância e cospe três bolas de fogo por fôlego, e se todas erram ele perde a paciência e vem voando para morder. A mordida é pior que o rugido.
+		Bestiary: Um filhote de dragão do Submundo, ainda mais cabeça do que asas. Mantém distância e cospe três bolas de fogo por fôlego, e se todas erram ele perde a paciência e vem voando para morder. Só faz ninho na ponta esquerda do Submundo, em nenhum outro lugar.
 	}
 
 	Cogscorpion: {
@@ -2755,6 +2969,8 @@ DamageClasses: {
 }
 
 Projectiles: {
+	TeslaBolt.DisplayName: Bobina de Tesla
+	RustedHookProjectile.DisplayName: Gancho Enferrujado
 	SpiritCog.DisplayName: Engrenagem Espiritual
 	CultistArrow.DisplayName: Flecha Cultista
 	BezorroSlash.DisplayName: Corte de Bezorro
@@ -2772,6 +2988,10 @@ Projectiles: {
 	HornGore.DisplayName: Chifres do Rinoceronte
 	HornClash.DisplayName: Choque
 	StampedeBeetle.DisplayName: Besouro-Rinoceronte Espectral
+	FalloutBlast.DisplayName: Reação em Cadeia
+	OmegaRay.DisplayName: Raio Ômega
+	HalfLifeShell.DisplayName: Meia-Vida
+	RawCogOrb.DisplayName: Orbe de Engrenagem Bruto
 	OrbStar.DisplayName: Estrela Cadente
 	OrbWish.DisplayName: Estrela Flutuante
 	OrbSun.DisplayName: Segundo Sol
@@ -2943,6 +3163,8 @@ Projectiles: {
 }
 
 Tiles: {
+	VaultDoorTile.MapEntry: Porta do Cofre
+	PuzzlingAltarTile.MapEntry: Altar Enigmático
 	GhedalarGoldOreTile.MapEntry: Minério de Ouro de Ghedalar
 	RustedScrapTile.MapEntry: Sucata Enferrujada
 	PolishedMetalTile.MapEntry: Metal Polido
@@ -3008,12 +3230,13 @@ Tiles: {
 
 	SteamInjectorTile.MapEntry: Injetor de Vapor
 	CombinatorTile.MapEntry: O Combinador
+	AscensionTableTile.MapEntry: Mesa de Ascensão
 
 	CoghavenChestTile: {
 		MapEntry0: Baú do Pagode
 		MapEntry1: Baú do Pagode Trancado
 		MapEntry2: Cofre de Jade
-		PagodaLocked: O baú está trancado. Uma Chave do Pagode o abre.
+		PagodaLocked: O baú está trancado. Uma Chave do Pagode o abre, depois que a Plantera for derrotada.
 		VaultSealed: Selado
 	}
 
@@ -3045,7 +3268,7 @@ Tiles: {
 	CultConsoleTile.MapEntry: Console do Culto
 	LogTerminalTile.MapEntry: Registro
 	HeatPumpTile.MapEntry: Bomba de Calor
-	PowerPylonTile.MapEntry: Mastro Vil
+	PowerPylonTile.MapEntry: Bobina de Tesla
 	GreatFanTile.MapEntry: Ventilador Gigante
 	PartsConveyorTile.MapEntry: Esteira de Peças
 	AscensionPodTile.MapEntry: Cápsula de Ascensão
@@ -3087,6 +3310,7 @@ WorldGen: {
 	GrottoGarden: Regando uma gruta-jardim debaixo da selva
 	DisposalFacility: Enterrando o que devia ter ficado enterrado
 	HellDataCenter: Ensinando o inferno a contar
+	SpawnStone: Erguendo uma pedra onde você vai acordar
 }
 
 UI.BossDefeated: Derrotado
@@ -3151,6 +3375,9 @@ Conditions: {
 
 DropConditions: {
 	JunkyardKey: No Ferro-Velho, no Modo Difícil
+	PagodaKey: Em Coghaven, no Modo Difícil
+	Hardmode: No Modo Difícil
+	MechArmy: Durante a invasão do Exército Mecânico
 	TrashTr0mFirstKill: Apenas na primeira derrota em cada mundo
 	CombinatorFirstKill: Só na primeira derrota num mundo
 	ManualFirstKill: Uma vez por mundo, na primeira derrota: um para cada jogador na luta
@@ -3213,6 +3440,7 @@ Keybinds: {
 	Preserved.DisplayName: Preservado
 	HornCharge.DisplayName: Habilidade do Elmo do Rinoceronte
 	OrbullomSkill.DisplayName: Habilidade do Orbullom
+	OmegaRay.DisplayName: Raio Ômega (Escamas Irradiadas)
 }
 
 Parry: {
@@ -3231,6 +3459,7 @@ Secrets: {
 	RubbleClearedRight: Escombros distantes cedem a leste...
 	RubbleClearedLeft: Escombros distantes cedem a oeste...
 	StonesAsleep: As Pedras Fundamentais voltam a adormecer...
+	SpawnStoneNoRoom: "Este mundo não tem a Pedra Fundamental junto ao ponto de surgimento: não há terreno plano e intocado por perto. Libere um espaço de 6 blocos de largura e carregue o mundo de novo."
 	StonesAligned: As cinco Pedras Fundamentais estão despertas.
 	RuinsWardsFall: As barreiras sobre as Ruínas Fundamentais caíram...
 	RuinsWardSay: Selado até que os quatro chefes mecânicos sejam derrotados
@@ -3266,6 +3495,21 @@ Secrets: {
 		SameFruit: Outro encaixe já tem essa fruta.
 		CentreOnly: Só Pó Purificador cabe no coração.
 		FruitOnly: Só frutas cabem aqui.
+	}
+
+	PuzzlingAltar: {
+		Look: Examinar
+		Title: Altar Enigmático
+		Found: Um altar zumbe nas ruínas, com um desenho em pedaços sobre ele... Missão secreta desbloqueada: O Altar Enigmático!
+		Complete: O desenho está completo. O altar se desfaz em pó rúnico, e algo perdido no tempo pode ser aprendido de novo. Missão secreta concluída: O Altar Enigmático!
+		Help: Arraste um pedaço até a tábua. O botão direito gira.
+		Whole: O desenho está inteiro de novo.
+		Missing: "Pedaços que faltam: {0}"
+		Status: "Pedaços no altar: {0}/{1}"
+		Hint1: Um dos que vivem nas ruínas ainda o carrega.
+		Hint2: Ele dorme debaixo da água.
+		Hint3: Ele nunca dorme e nunca fica parado. Quatro salões o conhecem.
+		Hint4: Foi trancado junto com o tesouro.
 	}
 
 	GluttonousSnail: {
@@ -3371,6 +3615,7 @@ Secrets: {
 Emotes: {
 	FriendoboEmote.Command: ghedalari
 	BrokerEmote.Command: corretor
+	BannedCultistEmote.Command: cultistabanido
 	StonksEmote.Command: lucros
 	SilverBulletEmote.Command: balaprata
 	FullMoonEmote.Command: luacheia
@@ -3391,6 +3636,12 @@ DisposalFacility: {
 }
 
 HellDataCenter: {
+	Vault: {
+		Found: Seis bobinas de Tesla alimentam uma porta que ninguém abre há anos... Missão secreta desbloqueada: Assuntos Correntes!
+		Fed: Uma bobina de Tesla bebe até se fartar, e sua luz fica verde. ({0}/{1})
+		Opens: As seis bobinas zumbem em uníssono, e o cofre acima do elevador se abre rangendo. Missão secreta concluída: Assuntos Correntes!
+		Status: "Bobinas infundidas: {0}/{1}"
+	}
 	Sign1: Triagem. Deixe aqui: armas, parentes, seu nome.
 	Sign2: A carne é a sala de espera.
 	Sign3: Silêncio. O coro está trabalhando.
@@ -3425,6 +3676,108 @@ Prefixes: {
 	Rattling.DisplayName: (Chacoalhante)
 }
 
+Ascension: {
+	Title: Mesa de Ascensão
+	Tab: {
+		Improve: Aprimorar
+		Extract: Extrair
+		Imbue: Infundir
+		Corrupt: Corromper
+		Ascend: Ascender
+		Cleanse: Purificar
+	}
+	About: {
+		Improve: Deixa um atributo {0}% a {1}% melhor, ao acaso. Cada um só uma vez.
+		Extract: Passa o atributo aprimorado que você clicar para um Orbe Oco. O item é destruído.
+		Imbue: Coloca o atributo de um Orbe Oco preenchido neste item, no lugar do dele.
+		Corrupt: Adiciona um atributo ao acaso, bom ou ruim. Só uma vez, até o item ascender.
+		Ascend: Os atributos aprimorados ficam para sempre, e ele pode ser reforjado de novo. Até 10 vezes.
+		Cleanse: Tira o modificador, os aprimoramentos, a corrupção e as ascensões.
+	}
+	Do: {
+		Improve: Aprimorar
+		Extract: Extrair
+		Imbue: Infundir
+		Corrupt: Corromper
+		Ascend: Ascender
+		Cleanse: Purificar
+	}
+	Ready: {
+		Improve: "Atributos por aprimorar: {0}"
+		Extract: O atributo escolhido vai para o orbe.
+		Imbue: O orbe serve neste item.
+		Corrupt: Depois não pode ser reforjado nem vendido.
+		Ascend: Todos os atributos estão aprimorados.
+		Cleanse: Depois pode ser reforjado e vendido.
+	}
+	Refusal: {
+		Empty: Coloque um item com modificador no meio.
+		NotEquipment: Não há o que fazer com isto.
+		NoModifier: Não tem modificador. Reforje primeiro.
+		Unreadable: Não dá para trabalhar nos atributos deste modificador.
+		AllImproved: Todos os atributos já estão aprimorados.
+		NothingImproved: Não tem nenhum atributo aprimorado.
+		NotAllImproved: Aprimore antes todos os atributos do modificador.
+		AlreadyCorrupted: Já está corrompido.
+		Full: Já ascendeu 10 vezes. Não há mais além.
+		Clean: Não há nada para purificar.
+		Artifact: Um artefato não pode ser desmontado.
+		NoOrb: Coloque um Orbe Oco preenchido no encaixe de baixo.
+		DoesNotFit: Este item não pode ter esse atributo.
+	}
+	Done: {
+		Extract: O atributo está no orbe
+		Ascend: Ele ascendeu
+		Cleanse: Está simples de novo
+	}
+	Cost: Custa {0} (você tem {1})
+	Sure: Aperte de novo
+	More: e mais {0}
+	TakeOrb: Pegue o orbe, ou abra a aba Infundir.
+	SlotTip:
+		'''
+		Coloque uma arma, um acessório ou outro equipamento aqui
+		Ou use shift-clique no inventário
+		'''
+	OrbTip: Coloque um Orbe Oco preenchido aqui
+	FuelTip: "{0} (você tem {1})"
+	HelperTip:
+		'''
+		{0} (você tem {1})
+		Aprimora de {2}% a {3}%
+		'''
+	Help:
+		'''
+		O Cultista Banido transforma equipamentos que você não usa em Orbes de Engrenagem.
+		Com eles você aprimora os atributos de um modificador, um a um. Cada um custa mais que o anterior.
+		Um item aprimorado ou corrompido não pode ser reforjado nem vendido, mas ainda pode ser desencantado.
+		Orbe Oco: passa um atributo aprimorado para outro item e destrói o primeiro.
+		Orbes de Engrenagem Encantado e Exaltado: aprimoramentos melhores. Orbe Vil: mais um atributo ao acaso, bom ou ruim. Inimigos de elite deixam os três.
+		Orbe de Purificação: deixa o item simples de novo.
+		Orbes Ocos e de Purificação são feitos nesta mesa.
+		'''
+	ImprovedLine: "{0} (aprimorado em {1}%)"
+	CorruptedLine: "{0} (corrompido)"
+	AscendedLine: Ascendido {0}
+	LockedLine: Não pode ser reforjado nem vendido
+	UnsellableLine: Não pode ser vendido
+	Disenchant: {
+		Title: Desencantar
+		Button: Desencantar
+		SlotTip:
+			'''
+			Coloque um item com modificador aqui
+			Ou use shift-clique no inventário
+			'''
+		Gives: "Orbes de Engrenagem: {0}"
+		Fee: "O preço dele: {0}"
+		Destroys: O item é destruído
+		Poor: Você não tem dinheiro para isso
+		Empty: Coloque um item com modificador no cadinho. Quanto mais raro e melhor o modificador, mais orbes.
+		Gave: "Orbes de Engrenagem: +{0}"
+	}
+}
+
 Combinator: {
 	Title: O Combinador
 	Base: Base
@@ -3438,6 +3791,7 @@ Combinator: {
 	StatusEmpty: Coloque uma arma base e uma de aprimoramento
 	StatusReady: Fica com {0} de dano, {1} de tempo de uso
 	StatusProduct: Renomeie, ou desmonte
+	StatusAscended: Purifique na Mesa de Ascensão para desmontar
 	TooltipParts: Combinação de {0} (aprimoramento) e {1} (base)
 	TooltipAlt: Clique direito: o ataque de {0}
 
@@ -3591,6 +3945,10 @@ Research: {
 		TurtleShell: "{0} {$ItemName.TurtleShell}"
 		BeetleHusks: "{0} {$ItemName.BeetleHusk}"
 		ChlorophyteBars: "{0} {$ItemName.ChlorophyteBar}"
+		GlowingResidue: "{0} {$Mods.Cogpunk.Items.GlowingResidue.DisplayName}"
+		LifeFruit: "{0} {$ItemName.LifeFruit}"
+		PowerCells: "{0} {$ItemName.LihzahrdPowerCell}"
+		LunarFragments: "{0} fragmentos lunares de qualquer tipo"
 		LightShard: "{0} {$ItemName.LightShard}"
 		DarkShard: "{0} {$ItemName.DarkShard}"
 	}
@@ -3644,6 +4002,21 @@ Research: {
 		UmbuzeiroSagrado: {
 			DisplayName: Umbuzeiro Sagrado
 			Description: Um umbuzeiro segura o avanço do mal. Seu oco tem espaço para um pó purificador e quatro frutas diferentes.
+		}
+
+		PuzzlingAltar: {
+			DisplayName: O Altar Enigmático
+			Description: Uma mesa de pedra nas Ruínas Fundamentais com um pedaço de um desenho rúnico. Os outros quatro estão em algum lugar das ruínas.
+		}
+
+		CurrentAffairs: {
+			DisplayName: Assuntos Correntes
+			Description: Um cofre acima do elevador no Data Center Infernal fica fechado até que cada uma das seis bobinas de Tesla do prédio tenha matado um inimigo. A que já matou brilha em verde.
+		}
+
+		KnowledgeLostInTime: {
+			DisplayName: Conhecimento Perdido no Tempo
+			Description: "Itens raros caem 20% mais vezes dos inimigos que você mata: uma chance de 1% vira 1,2%. Itens com 10% de chance ou mais continuam como estão."
 		}
 
 		GluttonousSnail: {
@@ -4385,6 +4758,41 @@ Research: {
 			Description: "Cada ataque que você rebate manda um besouro-rinoceronte espectral em investida através dos inimigos, com 300% do dano da sua arma"
 		}
 
+		GeigerCounter: {
+			DisplayName: Contador Geiger
+			Description: "Cada golpe que você recebe deixa as escamas 1,5 segundo mais perto de acender"
+		}
+
+		Decontamination: {
+			DisplayName: Descontaminação
+			Description: "As escamas ardem 5 segundos a mais. Ao pegar fogo, elas lavam um dos seus debuffs, qualquer um, menos {$BuffName.PotionSickness}"
+		}
+
+		ChainReaction: {
+			DisplayName: Reação em Cadeia
+			Description: "Enquanto as escamas ardem, todos os seus ataques irradiam os inimigos por 2 segundos: eles perdem 50 de vida por segundo. Um inimigo que morre irradiado explode: todos a até 6 blocos dividem 150 de dano e também são irradiados"
+		}
+
+		HotZone: {
+			DisplayName: Zona Quente
+			Description: "Enquanto suas escamas ardem, aliados a até 50 blocos têm tudo o que elas fazem por você, menos o que as faz arder por mais tempo e o Raio Ômega"
+		}
+
+		CriticalMass: {
+			DisplayName: Massa Crítica
+			Description: "As escamas ardem por apenas 5 segundos, mas cada abate seu e cada golpe que você recebe nesse tempo soma mais 2, até um minuto no total. Enquanto ardem, você regenera 4 de vida a mais por segundo"
+		}
+
+		HalfLife: {
+			DisplayName: Meia-Vida
+			Description: "Um golpe que mataria você enquanto as escamas ardem as apaga em vez disso e deixa você com 120 de vida. Elas não podem acender de novo por 3 minutos. Enquanto não ardem, você regenera 4 de vida a mais por segundo"
+		}
+
+		OmegaRay: {
+			DisplayName: Raio Ômega
+			Description: "Uma habilidade para enquanto as escamas ardem; você define a tecla nos controles. O tempo desacelera por um instante e você dispara o raio dela por 2,5 segundos. Ele só segue o cursor devagar, e empurra você para trás. Isso gasta as escamas, e ele volta depois de 3 minutos"
+		}
+
 		CosmicRevelation: {
 			DisplayName: Revelação Cósmica
 			Description: "Depois de usar a habilidade do Orbullom, todo ataque mágico conta como o quinto por 6 segundos. Cada estrela flutuante que você pegar nesse tempo soma 3 segundos em vez disso, até 15 no total. Com o Segundo Sol ela também faz da sua próxima salva mais uma estrela grande"
@@ -4580,6 +4988,11 @@ Artifacts: {
 			'''
 			Caiu como cai uma estrela, mas o céu de onde saiu não era este. O céu de onde saiu ainda está lá dentro.
 			Quem o veste descobre que as estrelas dali andam contando os seus feitiços.
+			'''
+		ArtifactTeslaCoil:
+			'''
+			Foi a primeira que construíram, antes do coro e antes das cápsulas: um brinquedo para iluminar uma sala. Então uma mariposa voou para dentro dela, ela brilhou mais forte, e alguém anotou isso.
+			Trancaram-na quando perceberam que ela prestava atenção aos passos.
 			'''
 		ArtifactTheReassemblers:
 			'''

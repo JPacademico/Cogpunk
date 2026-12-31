@@ -117,7 +117,7 @@ internal sealed class Bench : Game
     ///   X effect.fxc technique name=value ...        an effect over the finished picture
     ///   A name effect.fxc                            what Q calls this effect
     ///   N noise.png                                  the texture its shaders read beside (slot 1, wrapped)
-    ///   Q name technique add|alpha x y w h name=value ...   a box that a shader fills (0.88.0: MindFx), in its place among the sprites
+    ///   Q name technique add|alpha x y w h name=value ...   a box that a shader fills (0.88.0: LightningFx), in its place among the sprites
     ///   K cover                                      black over all of it, 0..1
     ///   E out.png                                    done
     /// </summary>
@@ -184,6 +184,9 @@ internal sealed class Bench : Game
             using FileStream file = File.Create(args[3]);
             t.SaveAsPng(file, t.Width, t.Height);
         }
+        else if (args[0] == "font") {
+            Font(args[1], args[2], args[3]);
+        }
         else {
             white = new Texture2D(GraphicsDevice, 1, 1);
             white.SetData(new[] { Color.White });
@@ -201,6 +204,41 @@ internal sealed class Bench : Game
             }
         }
         Exit();
+    }
+
+    /// <summary>A font of the game's taken apart: its pages as pictures, and a table: "L line-height spacing", then a glyph a line: its character's number, page, x y w h there, its place (x y), what it moves on by before, for and after itself.</summary>
+    private void Font(string content, string name, string to) {
+        const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+        var font = new Microsoft.Xna.Framework.Content.ContentManager(Services, content).Load<ReLogic.Graphics.DynamicSpriteFont>(name);
+        System.Collections.IDictionary glyphs = null;
+        foreach (System.Reflection.FieldInfo f in font.GetType().GetFields(Any)) {
+            glyphs = f.GetValue(font) as System.Collections.IDictionary ?? glyphs;
+        }
+        var pages = new List<Texture2D>();
+        var lines = new List<string> { FormattableString.Invariant($"L {font.LineSpacing} {font.CharacterSpacing}") };
+        foreach (System.Collections.DictionaryEntry one in glyphs) {
+            T Of<T>(string field) => (T)one.Value.GetType().GetField(field, Any).GetValue(one.Value);
+            Texture2D page = Of<Texture2D>("Texture");
+            if (!pages.Contains(page)) {
+                pages.Add(page);
+            }
+            Rectangle g = Of<Rectangle>("Glyph"), at = Of<Rectangle>("Padding");
+            Vector3 k = Of<Vector3>("Kerning");
+            lines.Add(FormattableString.Invariant($"{(int)(char)one.Key} {pages.IndexOf(page)} {g.X} {g.Y} {g.Width} {g.Height} {at.X} {at.Y} {k.X} {k.Y} {k.Z}"));
+        }
+        for (int i = 0; i < pages.Count; i++) {                      // compressed as they are: drawn once, they can be saved
+            using RenderTarget2D plain = new(GraphicsDevice, pages[i].Width, pages[i].Height);
+            GraphicsDevice.SetRenderTarget(plain);
+            GraphicsDevice.Clear(Color.Transparent);
+            using SpriteBatch sb = new(GraphicsDevice);
+            sb.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, null);
+            sb.Draw(pages[i], Vector2.Zero, Color.White);
+            sb.End();
+            GraphicsDevice.SetRenderTarget(null);
+            using FileStream file = File.Create(to + "_" + i + ".png");
+            plain.SaveAsPng(file, plain.Width, plain.Height);
+        }
+        File.WriteAllLines(to + ".txt", lines);
     }
 }
 

@@ -18,6 +18,7 @@ using Cogpunk.Content.Bosses.LethalLearningMechanism.Items;
 using Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles;
 using Cogpunk.Content.Combinator.Combination;
 using Cogpunk.Core.Systems;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -78,7 +79,7 @@ namespace CogTest
 		/// <summary>Everything of his as the player in slot 0 would see it, the screen's corner at <paramref name="corner"/>.</summary>
 		public static void Frame(NPC npc, Vector2 corner, int width, int height) {
 			Vector2 was = Main.screenPosition; int w = Main.screenWidth, h = Main.screenHeight; SpriteBatch batch = Main.spriteBatch;
-			Enter(); On = true; MindFx.Tape = Lines;
+			Enter(); On = true; LightningFx.Tape = Lines;
 			try {
 				Main.screenPosition = corner; Main.screenWidth = width; Main.screenHeight = height; Main.spriteBatch = Batch;
 				for (int k = Main.maxNPCs - 1; k >= 0; k--) if (Main.npc[k].active && Main.npc[k].ModNPC is LethalLearningMechanism m) m.PreDraw(Batch, corner, new Color(150, 150, 170));
@@ -86,7 +87,7 @@ namespace CogTest
 				foreach (Projectile q in Main.ActiveProjectiles) if (q.ModProjectile is IMindShot) { Color c = Color.White; q.ModProjectile.PreDraw(ref c); }
 				MindSparks.Draw(Batch, corner);
 			}
-			finally { On = false; MindFx.Tape = null; Leave(); Main.screenPosition = was; Main.screenWidth = w; Main.screenHeight = h; Main.spriteBatch = batch; }
+			finally { On = false; LightningFx.Tape = null; Leave(); Main.screenPosition = was; Main.screenWidth = w; Main.screenHeight = h; Main.spriteBatch = batch; }
 		}
 
 		/// <summary>Whatever else is drawn with his own code (his eye close up).</summary>

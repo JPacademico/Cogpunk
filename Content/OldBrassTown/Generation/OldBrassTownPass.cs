@@ -68,6 +68,7 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 		public const int SurfaceClearance = 30;        // rows kept between the shell and the surface layer
 		public const int UnderworldClearance = 40;
 		public const int PlacementAttempts = 8;
+		public const int SearchStep = 14, SearchRings = 45;   // then outwards, up to 630 tiles from the desert's middle
 		public const int ShimmerRadius = 125;          // WorldGen.ShimmerMakeBiome works within +-genRand.Next(105, 125)
 
 		// the street
@@ -196,23 +197,48 @@ namespace Cogpunk.Content.OldBrassTown.Generation
 					x += WorldGen.genRand.Next(-hive.Width / 6, hive.Width / 6 + 1);
 					y += WorldGen.genRand.Next(-hive.Height / 8, hive.Height / 8 + 1);
 				}
-				y = Math.Clamp(y, minY, maxY);
-				Rectangle outer = OuterBounds(x, y);
-				if (outer.Left < WorldMargin || outer.Right > Main.maxTilesX - WorldMargin || outer.Top < WorldMargin || outer.Bottom > Main.maxTilesY - WorldMargin) {
-					continue;
+				if (Settle(x, Math.Clamp(y, minY, maxY))) {
+					return true;
 				}
-				if (JunkyardSystem.Exists && (JunkyardSystem.SurfaceArea.Intersects(outer) || JunkyardSystem.PoolArea.Intersects(outer))) {
-					continue;
+			}
+			return SearchOutwards(baseX, Math.Clamp(baseY, minY, maxY), minY, maxY);
+		}
+
+		/// <summary>The last resort (0.99.0: one new world in two dozen had no Westworld, so neither its boss nor its Fundamental Stone, since the Dungeon or the Shimmer lay in the middle of its desert): ring after ring round the
+		/// desert's middle, every <see cref="SearchStep"/> tiles, the nearest place nothing forbids, in the desert or, failing that, beside it.</summary>
+		private bool SearchOutwards(int baseX, int baseY, int minY, int maxY) {
+			for (int ring = 1; ring <= SearchRings; ring++) {
+				for (int side = 0; side < 8 * ring; side++) {
+					int along = side % (2 * ring) - ring, x, y;
+					switch (side / (2 * ring)) {
+						case 0: (x, y) = (along, -ring); break;
+						case 1: (x, y) = (ring, along); break;
+						case 2: (x, y) = (-along, ring); break;
+						default: (x, y) = (-ring, -along); break;
+					}
+					y = baseY + y * SearchStep;
+					if (y >= minY && y <= maxY && Settle(baseX + x * SearchStep, y)) {
+						SafeLog.Info("OldBrassTown.Moved", $"Old Brass Town: the middle of its desert ({baseX}, {baseY}) is taken; it stands at ({cx}, {cy}).");
+						return true;
+					}
 				}
-				if (NearShimmer(outer) || HasForbidden(outer)) {
-					continue;
-				}
-				cx = x;
-				cy = y;
-				floorY = cy + (int)Math.Round(ry * FloorLevel);
-				return true;
 			}
 			return false;
+		}
+
+		/// <summary>Takes (<paramref name="x"/>, <paramref name="y"/>) for its middle if the town fits there.</summary>
+		private bool Settle(int x, int y) {
+			Rectangle outer = OuterBounds(x, y);
+			if (outer.Left < WorldMargin || outer.Right > Main.maxTilesX - WorldMargin || outer.Top < WorldMargin || outer.Bottom > Main.maxTilesY - WorldMargin) {
+				return false;
+			}
+			if (JunkyardSystem.Exists && (JunkyardSystem.SurfaceArea.Intersects(outer) || JunkyardSystem.PoolArea.Intersects(outer)) || NearShimmer(outer) || HasForbidden(outer)) {
+				return false;
+			}
+			cx = x;
+			cy = y;
+			floorY = cy + (int)Math.Round(ry * FloorLevel);
+			return true;
 		}
 
 		private Rectangle OuterBounds(int x, int y) {

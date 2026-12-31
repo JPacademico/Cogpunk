@@ -12,11 +12,10 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 	/// <summary>
 	/// Ancient Brick: the Fundamental Ruins' arena, slate ashlar with verdigris in its joints, an older and harder
 	/// stone than the ruins' brick (it reads as different on purpose).
-	/// <para>Unbreakable: no pickaxe, no explosion, no hammer, no actuator (<c>ActuatorGuard</c>), nothing placed over it, and world generation
-	/// can't clear it; it drops nothing. Merges with the ruins' other blocks (<see
+	/// <para>Unbreakable, but for the Drill Containment Unit (<see cref="GuardedTile"/>); world generation can't clear it either; it drops nothing. Merges with the ruins' other blocks (<see
 	/// cref="RuinBlocks.Merge"/>).</para>
 	/// </summary>
-	public class FundamentalArenaBrickTile : CogpunkTile
+	public class FundamentalArenaBrickTile : GuardedTile
 	{
 		public override void SetStaticDefaults() {
 			TileID.Sets.GeneralPlacementTiles[Type] = false;
@@ -29,15 +28,6 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			AddMapEntry(new Color(61, 66, 78), CreateMapEntryName());
 		}
 
-		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
-			blockDamaged = false;
-			return false;
-		}
-
-		public override bool CanExplode(int i, int j) => false;
-
-		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
-
-		public override bool Slope(int i, int j) => false;
+		protected override bool Guarded(int i, int j) => true;
 	}
 }

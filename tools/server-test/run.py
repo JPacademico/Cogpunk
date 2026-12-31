@@ -73,13 +73,18 @@ def main():
 
 def play(a, repo, tml, run, save, mod, test, work):
     for d in ("Content", "Core", "Localization", "Assets"):
+        for here, _, files in os.walk(os.path.join(mod, d)):                    # what the repo has dropped since the last run goes from the copy, too, or a missing picture would never show
+            there = os.path.join(repo, os.path.relpath(here, mod))
+            for f in files:
+                if not os.path.exists(os.path.join(there, f)):
+                    os.remove(os.path.join(here, f))
         shutil.copytree(os.path.join(repo, d), os.path.join(mod, d), dirs_exist_ok=True)
     for f in ("CogpunkMod.cs", "build.txt", "description.txt", "icon.png", "icon_small.png"):
         if os.path.exists(os.path.join(repo, f)):
             shutil.copy2(os.path.join(repo, f), mod)
     dll = os.path.join(work, "Cogpunk.dll")
     shutil.copy2(a.dll, dll)
-    ours = ("CogTest.cs", "Recorder.cs", "Beetle.cs", "Parry.cs", "Hog.cs", "Mech.cs", "Grabs.cs", "Bull.cs", "Garden.cs", "Dragon.cs", "Worlds.cs", "Facility.cs", "FacilityScenes.cs", "SalamancerMoves.cs", "SalamancerLeap.cs", "Blob.cs", "Stones.cs", "Batch80.cs", "Conductor.cs", "Fungi.cs", "Batch83.cs", "Batch84.cs", "Batch85.cs", "Fire.cs", "Mind.cs", "MindScenes.cs", "Shock.cs", "Fair.cs", "Slot.cs", "Fruit.cs", "Batch93.cs", "Batch94.cs", "Batch95.cs", "Batch96.cs", "Batch97.cs", "Batch98.cs", "Mirror.cs", "Blows.cs", "Anchors.cs")
+    ours = ("CogTest.cs", "Recorder.cs", "Beetle.cs", "Parry.cs", "Hog.cs", "Mech.cs", "Grabs.cs", "Bull.cs", "Garden.cs", "Dragon.cs", "Worlds.cs", "Facility.cs", "FacilityScenes.cs", "SalamancerMoves.cs", "SalamancerLeap.cs", "Blob.cs", "Stones.cs", "Batch80.cs", "Conductor.cs", "Fungi.cs", "Batch83.cs", "Batch84.cs", "Batch85.cs", "Fire.cs", "Mind.cs", "MindScenes.cs", "Shock.cs", "Fair.cs", "Slot.cs", "Fruit.cs", "Batch93.cs", "Batch94.cs", "Batch95.cs", "Batch96.cs", "Batch97.cs", "Batch98.cs", "Batch99.cs", "Batch100.cs", "Batch100Scales.cs", "Batch101.cs", "Screen.cs", "Batch102.cs", "Mirror.cs", "Blows.cs", "Anchors.cs")
     for old in os.listdir(test):                                      # a test file that is no longer one
         if old.endswith(".cs") and old not in ours:
             os.remove(os.path.join(test, old))

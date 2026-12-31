@@ -6,14 +6,16 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.DisposalFacility.Tiles
 {
 	/// <summary>
-	/// The Ancient Disposal Facility's own blocks: where it stands nothing breaks, blows up, replaces, hammers or switches one off (<see cref="FacilitySystem.Guards"/>, <see cref="GuardedTile"/>), so the vines
-	/// are the only way in; anywhere else they are blocks like any other.
+	/// The Ancient Disposal Facility's own blocks: where it stands nothing but the Drill Containment Unit breaks, blows up, replaces, hammers or switches one off (<see cref="FacilitySystem.Guards"/>, <see cref="GuardedTile"/>), so
+	/// the vines are the only way in; anywhere else they are blocks like any other.
 	/// </summary>
 	public abstract class FacilityBlock : StructureBlock
 	{
 		protected override int[] Joins => new[] { ModContent.TileType<RepositoryConcreteTile>(), ModContent.TileType<LeadPlatingTile>(), ModContent.TileType<HazardStripeTile>() };
 
 		protected override bool Guarded(int i, int j) => FacilitySystem.Guards(i, j);
+
+		protected override void Dug(int i, int j) => FacilitySystem.NoteDug();
 	}
 
 	/// <summary>Repository Concrete: grey-green, cast long ago.</summary>
@@ -45,5 +47,7 @@ namespace Cogpunk.Content.DisposalFacility.Tiles
 		protected override Color MapColor => new(162, 116, 42);
 
 		protected override bool Guarded(int i, int j) => FacilitySystem.Guards(i, j);
+
+		protected override void Dug(int i, int j) => FacilitySystem.NoteDug();
 	}
 }

@@ -8,7 +8,7 @@ Things of whole tiles (18 px stride), each kind a column of its sheet, its frame
     CultConsoleTile    4x3 x2  screens over two rows of ivory keys. 4 frames
     LogTerminalTile    2x3     a lectern with a screen: the logs. 3 frames
     HeatPumpTile       6x7     a beam engine that lifts lava through two glasses. 8 frames
-    PowerPylonTile     3x9     insulators under a brass ball, fel light jumping off it. 6 frames
+    PowerPylonTile     3x9     its own generator since 0.99.0: make_tesla_coil_art.py
     GreatFanTile       8x8     blades in a bolted ring, the fire behind them. 8 frames
     PartsConveyorTile  7x4     brass heads on a belt. 8 frames
 """
@@ -311,47 +311,6 @@ def pump(frame):
     return a
 
 
-def pylon(frame):
-    a = Art(24, 72)
-    plate(a, 4, 67, 19, 71, NAGA, 3)
-    for y in range(26, 67):                                             # a lattice mast
-        w = 2.4 + (y - 26) * 0.085
-        l, r = math.floor(11.5 - w), math.ceil(11.5 + w)
-        for x in range(l, r + 1):
-            if x in (l, l + 1):
-                a.set(x, y, NAGA[5 if x == l else 3])
-            elif x in (r - 1, r):
-                a.set(x, y, NAGA[3 if x == r - 1 else 2])
-            else:
-                u = (x - l - 1) / max(1, r - l - 2)
-                v = (y % 10) / 10
-                if abs(u - v) < 0.16 or abs(1 - u - v) < 0.16:
-                    a.set(x, y, NAGA[4 if abs(u - v) < 0.16 else 2])
-        if y % 10 == 6:
-            for x in range(l, r + 1):
-                a.set(x, y, GILT[5 if x < 11 else 3])
-    post(a, 10, 10, 13, 27, STEEL, 1, 6)
-    for k, y in enumerate((12, 16, 20, 24)):                            # porcelain
-        w = 4 + (k % 2)
-        for x in range(12 - w, 12 + w):
-            a.set(x, y, IVORY[5 if x < 11 else 4 if x < 14 else 2]), a.set(x, y + 1, IVORY[3 if x < 12 else 1])
-    disc(a, 12, 6, 4.6, GILT, 2, 9)
-    arcs = (((8, 3), (5, 1), (3, 4), (1, 2)), ((16, 5), (19, 8), (20, 5), (23, 9)), ((9, 9), (6, 12), (7, 15), (3, 17)), ((14, 2), (17, 0), (19, 2), (22, 1)), ((15, 9), (18, 13), (17, 17), (21, 20)),
-            ((8, 6), (4, 7), (3, 11), (0, 12)))
-    for k in (frame, (frame + 3) % 6):
-        rope_lit(a, arcs[k])
-    a.set(11, 4, FELL[7], True), a.set(12, 4, FELL[6], True), a.set(11, 5, FELL[5], True)
-    a.outline(K, only=lambda x, y: True)
-    return a
-
-
-def rope_lit(a, points):
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        n = max(1, abs(x1 - x0), abs(y1 - y0))
-        for k in range(n + 1):
-            a.set(round(x0 + (x1 - x0) * k / n), round(y0 + (y1 - y0) * k / n), FELL[7 if k % 3 else 6], True)
-
-
 def fan(frame):
     a = Art(64, 64)
     c, turn = 32.0, frame * 72 / 8
@@ -441,7 +400,6 @@ THINGS = {
     "CultConsoleTile": (4, 3, [[console(k, f) for f in range(4)] for k in range(2)]),
     "LogTerminalTile": (2, 3, [[lectern(f) for f in range(3)]]),
     "HeatPumpTile": (6, 7, [[pump(f) for f in range(8)]]),
-    "PowerPylonTile": (3, 9, [[pylon(f) for f in range(6)]]),
     "GreatFanTile": (8, 8, [[fan(f) for f in range(8)]]),
     "PartsConveyorTile": (7, 4, [[conveyor(f) for f in range(8)]]),
 }

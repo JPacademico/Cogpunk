@@ -1,0 +1,183 @@
+// 0.100.0 (--only batch100, COGTEST_PART runs one of them): the dungeons (dig: every way to break one, what a Drill Containment Unit does and what it leaves, over the server's own message as well; ways: no way in while one is
+// shut, by digging, by a rod, by sinking through the roof), the Tesla coil's new number (coil), the Irradiated Scales' chain as the user has it now (scales; worth: what they are worth; film: the traces the previews are drawn
+// from; the last two only when asked for), all three in Batch100Scales.cs.txt.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Cogpunk.Content.Coghaven;
+using Cogpunk.Content.Coghaven.Tiles;
+using Cogpunk.Content.Coghaven.Walls;
+using Cogpunk.Content.DisposalFacility;
+using Cogpunk.Content.DisposalFacility.Generation;
+using Cogpunk.Content.DisposalFacility.Tiles;
+using Cogpunk.Content.HellDataCenter;
+using Cogpunk.Content.HellDataCenter.Coils;
+using Cogpunk.Content.HellDataCenter.Gate;
+using Cogpunk.Content.HellDataCenter.Generation;
+using Cogpunk.Content.HellDataCenter.Tiles;
+using Cogpunk.Content.Secrets;
+using Cogpunk.Content.Secrets.Ruins.Tiles;
+using Cogpunk.Content.Secrets.Ruins.Walls;
+using Cogpunk.Core.Systems;
+using Cogpunk.Core.Templates;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+using CL = Cogpunk.Content.HellDataCenter.Generation.CenterLayout;
+
+namespace CogTest
+{
+	public static class Batch100Test
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+		static Player P => Main.player[0];
+		static int failed;
+		static string Ok(bool fine) { if (!fine) failed++; return fine ? "ok" : "WRONG"; }
+		static void AsOwner(Action what) => ParryTest.AsOwner(what);
+		static bool Solid(int x, int y) => Main.tile[x, y].HasTile && Main.tileSolid[Main.tile[x, y].TileType] && !Main.tileSolidTop[Main.tile[x, y].TileType];
+		static string NameOf(int type) => type < TileID.Count ? TileID.Search.GetName(type) : TileLoader.GetTile(type).Name;
+		static string WallOf(int type) => type < WallID.Count ? WallID.Search.GetName(type) : WallLoader.GetWall(type).Name;
+
+		public static IEnumerator Run(Action<string> say) {
+			Driver.Move = false; Driver.ClearAll(); failed = 0; string part = Environment.GetEnvironmentVariable("COGTEST_PART") ?? "";
+			foreach ((string name, Func<Action<string>, IEnumerator> run) in new (string, Func<Action<string>, IEnumerator>)[] { ("ways", Ways), ("dig", Dig), ("coil", Coil), ("scales", ScalesTest.Rules), ("worth", ScalesTest.Worth), ("film", ScalesTest.Film), ("filmdig", FilmDig) }) {
+				if (part != "" ? !part.Split(',').Contains(name) : name is "worth" or "film" or "filmdig") continue; say($"-- {name}"); IEnumerator e = run(say); while (e.MoveNext()) yield return null; Driver.ClearAll(); yield return null;
+			}
+			say($"   {(failed == 0 ? "all of it holds" : failed + " WRONG")}");
+		}
+
+		// ---- the dungeons ------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		/// <summary>Every dungeon this world has: its box, and whether a tile or a wall there is its own.</summary>
+		static List<(string name, Rectangle box)> Dungeons() {
+			var all = new List<(string, Rectangle)>(); if (CenterSystem.Exists) all.Add(("data center", CenterSystem.Area)); if (FacilitySystem.Exists) all.Add(("disposal facility", FacilitySystem.Area)); if (FundamentalRuinsSystem.Exists) all.Add(("fundamental ruins", FundamentalRuinsSystem.Area));
+			int shell = ModContent.TileType<VaultGearworkTile>(), x0 = 9999, y0 = 9999, x1 = 0, y1 = 0; if (CoghavenSystem.Exists) { Rectangle c = CoghavenSystem.Area; for (int x = c.Left; x < c.Right; x++) for (int y = c.Top; y < c.Bottom; y++) if (WorldGen.InWorld(x, y, 10) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == shell) { x0 = Math.Min(x0, x); y0 = Math.Min(y0, y); x1 = Math.Max(x1, x); y1 = Math.Max(y1, y); } if (x1 > 0) all.Add(("jade vault", new Rectangle(x0, y0, x1 - x0 + 1, y1 - y0 + 1))); }
+			if (HiddenGrottoSystem.Exists) { Rectangle g = HiddenGrottoSystem.Chamber; g.Inflate(3, 3); all.Add(("hidden grotto", g)); } if (SpawnStoneSystem.Exists) all.Add(("stone at spawn", new Rectangle(SpawnStoneSystem.Stone.X - 1, SpawnStoneSystem.Stone.Y, 6, 7)));
+			return all;
+		}
+
+		static bool Own(int x, int y) { Tile t = Main.tile[x, y]; if (!t.HasTile) return false; return TileLoader.GetTile(t.TileType) is GuardedTile or FundamentalStoneTile or FundamentalGlyphTile or FundamentalSealTile or GrottoRockTile or GrottoSandTile || t.TileType is TileID.Spikes or TileID.Platforms && FundamentalRuinsSystem.Area.Contains(x, y) && (t.TileType == TileID.Spikes || t.TileFrameY == 43 * 18 && !FundamentalRuinsSystem.Arena.Contains(x, y)); }
+		static bool OwnWall(int x, int y) => WallLoader.GetWall(Main.tile[x, y].WallType) is GuardedWall;
+
+		readonly record struct Was(int X, int Y, bool Has, int Type, int Wall, short Fx, short Fy, bool Off, int Slope);
+		static Was See(int x, int y) { Tile t = Main.tile[x, y]; return new Was(x, y, t.HasTile, t.HasTile ? t.TileType : -1, t.WallType, t.TileFrameX, t.TileFrameY, t.IsActuated, (int)t.Slope + (t.IsHalfBlock ? 9 : 0)); }
+		static bool Harmed(Was w, bool wall) { Tile t = Main.tile[w.X, w.Y]; return wall ? t.WallType != w.Wall : t.HasTile != w.Has || w.Has && (t.TileType != w.Type || t.IsActuated != w.Off || (int)t.Slope + (t.IsHalfBlock ? 9 : 0) != w.Slope); }
+
+		static void Ride(Vector2 at) { P.dead = false; P.active = true; P.Center = at; P.velocity = Vector2.Zero; P.oldPosition = P.position; P.gravDir = 1f; if (!P.mount.Active || P.mount.Type != MountID.Drill) AsOwner(() => P.mount.SetMount(MountID.Drill, P)); P.mount._abilityActive = true; P.Center = at; }
+		static void Aim(Vector2 at) { Main.screenPosition = P.Center - new Vector2(960f, 540f); Main.mouseX = (int)(at.X - Main.screenPosition.X); Main.mouseY = (int)(at.Y - Main.screenPosition.Y); }
+
+		/// <summary>The drill for so many ticks at one place, its rider held where they are.</summary>
+		static void Drill(Vector2 from, Vector2 at, int ticks, bool walls = false) { for (int k = 0; k < ticks; k++) { Ride(from); Aim(at); P.controlUseItem = !walls; P.controlUseTile = walls; P.mount.UpdateDrill(P, false, false); AsOwner(() => P.mount.UseDrill(P)); } P.controlUseItem = P.controlUseTile = false; }
+
+		/// <summary>Vanilla's own message about a tile (17), read by the server as if player 0's client had sent it.</summary>
+		static void Message(byte action, int x, int y, short what = 0, int from = 0) {
+			MessageBuffer b = NetMessage.buffer[from]; RemoteClient c = Netplay.Clients[from]; int state = c.State; bool[,] seen = c.TileSections; c.State = 10; c.TileSections = new bool[Main.maxTilesX / 200 + 2, Main.maxTilesY / 150 + 2]; for (int i = 0; i < c.TileSections.GetLength(0); i++) for (int j = 0; j < c.TileSections.GetLength(1); j++) c.TileSections[i, j] = true;
+			try { byte[] bytes; using (var m = new MemoryStream()) using (var w = new BinaryWriter(m)) { w.Write((byte)17); w.Write(action); w.Write((short)x); w.Write((short)y); w.Write(what); w.Write((byte)0); bytes = m.ToArray(); } if (b.readBuffer == null) b.Reset(); Array.Copy(bytes, 0, b.readBuffer, 200, bytes.Length); b.ResetReader(); b.whoAmI = from; b.GetData(200, bytes.Length, out _); }
+			finally { c.State = state; c.TileSections = seen; ModContent.GetInstance<DungeonDrill>().PreUpdateEntities(); }
+		}
+
+		static IEnumerator Dig(Action<string> say) {
+			bool golem = NPC.downedGolemBoss, plant = NPC.downedPlantBoss; Vector2 home = P.position; if (P.mount.Active) P.mount.Dismount(P);
+			if (CenterSystem.Exists) { Rectangle c = CenterSystem.Area; CL.Thing rack = CL.Things.First(t => t.What == 'r'); int type = ModContent.TileType<ServerRackTile>(), x = c.X + rack.X, y = c.Y + rack.Y; ServerRackTile r = ModContent.GetInstance<ServerRackTile>(); int Of() { int n = 0; for (int i = 0; i < r.Columns; i++) for (int j = 0; j < r.RowsTall; j++) if (Main.tile[x + i, y - j].HasTile && Main.tile[x + i, y - j].TileType == type) n++; return n; } int had = Of(); Ride(new Vector2(x * 16, y * 16 - 40)); Message(0, x + 1, y - 1); int left = Of(); P.mount.Dismount(P); int near = 0; for (int i = -8; i <= 12; i++) for (int j = -8; j <= 8; j++) if (Main.tile[x + i, y + j].HasTile && Main.tile[x + i, y + j].TileType == type) near++; say($"   one tile of a server cabinet drilled: {had} tiles, then {left}; its neighbours stand ({near} tiles) {Ok(had == r.Columns * r.RowsTall && left == 0 && near > 0)}"); }
+			foreach ((string name, Rectangle box) in Dungeons()) {
+				// ---- what of it is its own, and what of the rest gives way ----
+				var tiles = new List<Was>(); var walls = new List<Was>(); var kinds = new SortedDictionary<string, int>(); var soft = new SortedDictionary<string, int>(); var softWalls = new SortedDictionary<string, int>();
+				for (int x = box.Left; x < box.Right; x++) for (int y = box.Top; y < box.Bottom; y++) { Tile t = Main.tile[x, y]; if (Own(x, y)) { tiles.Add(See(x, y)); string n = NameOf(t.TileType); kinds[n] = kinds.GetValueOrDefault(n) + 1; } else if (t.HasTile && WorldGen.CanKillTile(x, y)) { string n = NameOf(t.TileType); soft[n] = soft.GetValueOrDefault(n) + 1; } if (OwnWall(x, y)) walls.Add(See(x, y)); else if (t.WallType > 0) { string n = WallOf(t.WallType); softWalls[n] = softWalls.GetValueOrDefault(n) + 1; } }
+				say($"   {name} {box.Width}x{box.Height}: {tiles.Count} tiles and {walls.Count} walls of its own ({string.Join(", ", kinds.OrderByDescending(k => k.Value).Take(9).Select(k => k.Key + " " + k.Value))}); breakable in its box: {(soft.Count == 0 ? "nothing" : string.Join(", ", soft.OrderByDescending(k => k.Value).Take(12).Select(k => k.Key + " " + k.Value)))}; walls that aren't its own: {string.Join(", ", softWalls.OrderByDescending(k => k.Value).Take(6).Select(k => k.Key + " " + k.Value))}");
+				// ---- everything that breaks tiles ----
+				var told = new List<string>(); bool whole = true; int step = Math.Max(1, tiles.Count / 6000), wstep = Math.Max(1, walls.Count / 3000); List<Was> some = tiles.Where((_, k) => k % step == 0).ToList(), wsome = walls.Where((_, k) => k % wstep == 0).ToList();
+				foreach ((string how, bool wall, Action<Was> blow) in new (string, bool, Action<Was>)[] {
+					("a pick of 5000", false, w => AsOwner(() => { for (int k = 0; k < 3; k++) P.PickTile(w.X, w.Y, 5000); })), ("KillTile", false, w => WorldGen.KillTile(w.X, w.Y)), ("a hammer", false, w => { if (WorldGen.CanPoundTile(w.X, w.Y) && TileLoader.Slope(w.X, w.Y, Main.tile[w.X, w.Y].TileType)) WorldGen.SlopeTile(w.X, w.Y, 1); }),
+					("an actuator", false, w => Wiring.DeActive(w.X, w.Y)), ("a block swap", false, w => { if (WorldGen.IsTileReplacable(w.X, w.Y) && TileLoader.CanReplace(w.X, w.Y, Main.tile[w.X, w.Y].TileType, TileID.Stone)) WorldGen.ReplaceTile(w.X, w.Y, TileID.Stone, 0); }),
+					("the message of a cheat", false, w => Message(0, w.X, w.Y)), ("a wall hammer", true, w => AsOwner(() => { for (int k = 0; k < 3; k++) P.PickWall(w.X, w.Y, 5000); })), ("KillWall", true, w => WorldGen.KillWall(w.X, w.Y)), ("a wall swap", true, w => WorldGen.ReplaceWall(w.X, w.Y, WallID.Wood)), ("a cheat's wall message", true, w => { Message(2, w.X, w.Y); Message(22, w.X, w.Y, (short)WallID.Wood); }) }) {
+					List<Was> at = wall ? wsome : some; int k = 0; foreach (Was w in at) { blow(w); if (++k % 1500 == 0) yield return null; } int harm = at.Count(w => Harmed(w, wall)); told.Add($"{how} {harm} of {at.Count}"); whole &= harm == 0;
+				}
+				var fields = some.Where((_, k) => k % Math.Max(1, some.Count / 40) == 0).ToList(); foreach (Was w in fields) { int b = Projectile.NewProjectile(null, new Vector2(w.X * 16 + 8, w.Y * 16 + 8), Vector2.Zero, ProjectileID.Dynamite, 100, 0f, 0); if (b < Main.maxProjectiles) Main.projectile[b].timeLeft = 2; } for (int k = 0; k < 8; k++) yield return null; int blown = tiles.Count(w => Harmed(w, false)) + walls.Count(w => Harmed(w, true)); told.Add($"{fields.Count} dynamites {blown}"); whole &= blown == 0;
+				bool sky = tiles.Select(w => w.Type).Distinct().Where(t => t >= TileID.Count).All(t => TileID.Sets.AvoidedByMeteorLanding[t]); Was mid = tiles[tiles.Count / 2]; bool struck = WorldGen.meteor(mid.X, mid.Y, true); told.Add($"a meteor lands on it {struck}"); whole &= sky && !struck;
+				say($"      harmed by {string.Join(", ", told)} {Ok(whole)}"); Driver.ClearAll();
+				// ---- these two stay closed to the drill as well ----
+				if (name is "hidden grotto" or "stone at spawn") { int went = 0; foreach (Was w in some) { Ride(new Vector2(w.X * 16 + 8, w.Y * 16 - 30)); Message(0, w.X, w.Y); if (Harmed(w, false)) went++; } foreach (Was w in wsome) { Ride(new Vector2(w.X * 16 + 8, w.Y * 16 - 30)); Message(2, w.X, w.Y); if (Harmed(w, true)) went++; } P.mount.Dismount(P); say($"      the drill takes {went} of them {Ok(went == 0)}"); yield return null; continue; }
+				// ---- the drill, on its own ----
+				if (P.mount.Active) P.mount.Dismount(P); P.Center = new Vector2(mid.X * 16, mid.Y * 16); Was a = tiles.First(w => Solid(w.X, w.Y) && !Solid(w.X, w.Y - 1) && !Main.tile[w.X, w.Y - 1].HasTile && !Main.tile[w.X, w.Y - 2].HasTile && TileLoader.GetTile(w.Type) is StructureBlock or FundamentalArenaBrickTile or FundamentalBrickTile or VaultGearworkTile && Enumerable.Range(-3, 7).All(i => OwnWall(w.X + i, w.Y - 2) && !Solid(w.X + i, w.Y - 2) && Solid(w.X + i, w.Y))); Vector2 from = new(a.X * 16 + 8, a.Y * 16 - 60), block = new(a.X * 16 + 8, a.Y * 16 + 40);
+				Message(0, a.X, a.Y); bool walker = !Harmed(a, false); Ride(from); P.controlUseItem = false; Message(0, a.X, a.Y); bool rider = Harmed(a, false); WorldGen.PlaceTile(a.X, a.Y, a.Type, true, true); Ride(from + new Vector2(0f, -900f)); Was again = See(a.X, a.Y); Message(0, a.X, a.Y); bool distant = !Harmed(again, false);
+				Drill(from, block, 90); int dug = tiles.Count(w => Math.Abs(w.X - a.X) < 24 && Math.Abs(w.Y - a.Y) < 24 && !Main.tile[w.X, w.Y].HasTile); Was wa = walls.FirstOrDefault(w => !Solid(w.X, w.Y) && Math.Abs(w.X - a.X) < 10 && w.Y < a.Y && w.Y > a.Y - 12); int off = -1; if (wa.Wall > 0) { Drill(from, new Vector2(wa.X * 16 + 8, wa.Y * 16 + 8), 90, true); off = walls.Count(w => Math.Abs(w.X - a.X) < 30 && Math.Abs(w.Y - a.Y) < 30 && Main.tile[w.X, w.Y].WallType == 0); }
+				say($"      a block asked for by a walker's message: stays {walker}; by a rider's: goes {rider}; by a rider's from 60 tiles off: stays {distant}; the drill at the floor for a second and a half: {dug} blocks gone, at the wall: {off} walls gone {Ok(walker && rider && distant && dug >= 3 && (off > 5 || wa.Wall == 0))}");
+				bool Vault(Was w) => Cogpunk.Content.HellDataCenter.Vault.CoilVault.Keeps(w.X, w.Y);      // sealed since 0.102.0: the drill takes nothing of it before its six coils have fed
+				var stays = new List<string>(); foreach (var kind in tiles.Where(w => Main.tile[w.X, w.Y].HasTile && !Vault(w)).GroupBy(w => w.Type)) { int gone = 0, asked = 0; foreach (Was w in kind.Where((_, k) => k % Math.Max(1, kind.Count() / 6) == 0).Take(6)) { if (!Main.tile[w.X, w.Y].HasTile || Main.tile[w.X, w.Y].TileType != w.Type) continue; Ride(new Vector2(w.X * 16 + 8, w.Y * 16 - 30)); asked++; Message(0, w.X, w.Y); if (!Main.tile[w.X, w.Y].HasTile || Main.tile[w.X, w.Y - 1].HasTile && (Main.tileContainer[Main.tile[w.X, w.Y - 1].TileType] || CogpunkSets.IsUnbreakableObject(Main.tile[w.X, w.Y - 1].TileType) || TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Main.tile[w.X, w.Y - 1].TileType])) gone++; } if (gone < asked) stays.Add($"{NameOf(kind.Key)} {asked - gone} of {asked}"); } say($"      a rider's message at six of each kind; what stays: {(stays.Count == 0 ? "nothing" : string.Join(", ", stays))} {Ok(stays.All(q => q.StartsWith("ContainmentLever") || q.StartsWith("PowerPylon") || q.StartsWith("PuzzlingAltar") || q.StartsWith("Fundamental") && (q.Contains("Stone") || q.Contains("Glyph") || q.Contains("Seal"))))}");
+				if (tiles.Any(Vault)) { int all = 0, went = 0; var what = new HashSet<string>(); foreach (Was w in tiles.Where(w => Main.tile[w.X, w.Y].HasTile && Vault(w))) { Ride(new Vector2(w.X * 16 + 8, w.Y * 16 - 30)); all++; Message(0, w.X, w.Y); if (Harmed(w, false)) { went++; what.Add(NameOf(w.Type)); } } foreach (Was w in walls.Where(Vault)) { Ride(new Vector2(w.X * 16 + 8, w.Y * 16 - 30)); all++; Message(2, w.X, w.Y); if (Harmed(w, true)) { went++; what.Add("a wall"); } } say($"      a rider's message at all {all} blocks and walls of the vault: {went} taken {string.Join(", ", what)} {Ok(went == 0 && all > 200)}"); }
+				P.controlUseItem = P.controlUseTile = false; P.mount.Dismount(P); int after = 0; foreach (Was w in some.Take(1500)) if (Main.tile[w.X, w.Y].HasTile) { Was now = See(w.X, w.Y); AsOwner(() => P.PickTile(w.X, w.Y, 5000)); WorldGen.KillTile(w.X, w.Y); if (Harmed(now, false)) after++; } say($"      down from it again, a pick of 5000 breaks {after} {Ok(after == 0)}"); yield return null;
+			}
+			// ---- what the drill leaves, and what it takes whole ----
+			foreach ((string what, int type) in new[] { ("the containment lever", ModContent.TileType<ContainmentLeverTile>()), ("the data center's coils", ModContent.TileType<PowerPylonTile>()), ("the Fundamental Stones", ModContent.TileType<FundamentalStoneTile>()), ("the rune glyphs", ModContent.TileType<FundamentalGlyphTile>()), ("the sealed gate", ModContent.TileType<FundamentalSealTile>()) }) {
+				var at = new List<Was>(); var under = new List<Was>(); for (int x = 20; x < Main.maxTilesX - 20; x++) for (int y = 20; y < Main.maxTilesY - 20; y++) if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType == type) { at.Add(See(x, y)); if (Main.tile[x, y + 1].HasTile && Main.tile[x, y + 1].TileType != type) under.Add(See(x, y + 1)); }
+				foreach (Was w in at.Concat(under)) { Vector2 c = new(w.X * 16 + 8, w.Y * 16 + 8); Ride(c); P.mount._abilityActive = true; AsOwner(() => { Set(typeof(DungeonDrill), "rider", P); try { P.PickTile(w.X, w.Y, 210); WorldGen.KillTile(w.X, w.Y); } finally { Set(typeof(DungeonDrill), "rider", null); } }); Message(0, w.X, w.Y); }
+				int harm = at.Count(w => Harmed(w, false)), floor = under.Count(w => Harmed(w, false)); say($"   the drill at {what}: {harm} of {at.Count} tiles gone, {floor} of the {under.Count} under them {Ok(harm == 0 && floor == 0 && at.Count > 0)}"); yield return null;
+			}
+			P.mount.Dismount(P);
+			// ---- what was dug stays dug ----
+			{
+				int Holes(Rectangle b) { int n = 0; for (int x = b.Left; x < b.Right; x++) for (int y = b.Top; y < b.Bottom; y++) if (!Main.tile[x, y].HasTile) n++; return n; }
+				Rectangle c = CenterSystem.Area, f = FacilitySystem.Area; int hc = Holes(c), hf = Holes(f); bool dc = Flag("DataCenterDug"), df = Flag("FacilityDug"); ModContent.GetInstance<CenterSystem>().PostWorldLoad(); ModContent.GetInstance<FacilitySystem>().PostWorldLoad(); int hc2 = Holes(c), hf2 = Holes(f);
+				Flag("DataCenterDug", false); Flag("FacilityDug", false); ModContent.GetInstance<CenterSystem>().PostWorldLoad(); ModContent.GetInstance<FacilitySystem>().PostWorldLoad(); int hc3 = Holes(c), hf3 = Holes(f); say($"   noted that somebody has dug {dc}, {df}; the world loaded again: {hc - hc2} and {hf - hf2} cells put back; without the note {hc - hc3} and {hf - hf3} {Ok(dc && df && hc == hc2 && hf == hf2 && hc3 < hc && hf3 < hf)}");
+				var faults = new List<string>(); Batch98Test.Center(faults.Add); string rest = faults[0][(faults[0].LastIndexOf(';') + 1)..].Trim(); say($"   whole again but for what stood in it, which nothing puts back: {rest} {Ok(rest.Split(", ").All(q => q.StartsWith("no thing")))}");
+			}
+			// ---- its blocks anywhere else ----
+			{
+				Recorder.Field(); Point o = Recorder.At(120).ToTileCoordinates(); var told = new List<string>(); bool fine = true; int k = 0; foreach (int type in new[] { ModContent.TileType<FundamentalBrickTile>(), ModContent.TileType<FundamentalCoralTile>(), ModContent.TileType<FundamentalRuneTile>(), ModContent.TileType<RepositoryConcreteTile>() }) { int x = o.X + 3 * k++; WorldGen.PlaceTile(x, o.Y - 1, type, true, true); bool set = Main.tile[x, o.Y - 1].HasTile && Main.tile[x, o.Y - 1].TileType == type; AsOwner(() => { for (int q = 0; q < 4; q++) P.PickTile(x, o.Y - 1, 100); }); bool gone = !Main.tile[x, o.Y - 1].HasTile; told.Add($"{NameOf(type)} set {set}, taken up again {gone}"); fine &= set && gone; }
+				foreach (int wall in new[] { ModContent.WallType<FundamentalBrickWallTile>(), ModContent.WallType<FundamentalColumnWallTile>() }) { int x = o.X + 3 * k++; WorldGen.PlaceWall(x, o.Y - 2, wall, true); bool set = Main.tile[x, o.Y - 2].WallType == wall; bool swaps = WorldGen.ReplaceWall(x, o.Y - 2, WallID.Wood); WorldGen.KillWall(x, o.Y - 2); told.Add($"{WallOf(wall)} set {set}, swapped {swaps}, gone {Main.tile[x, o.Y - 2].WallType == 0}"); fine &= set && swaps && Main.tile[x, o.Y - 2].WallType == 0; } say($"   set down in somebody's house: {string.Join("; ", told)} {Ok(fine)}");
+			}
+			if (FundamentalRuinsSystem.Exists) { Rectangle a = FundamentalRuinsSystem.Area; int set = 0, gone = 0; for (int x = a.Left + 10; x < a.Right - 10 && set < 40; x += 3) for (int y = a.Top + 10; y < a.Bottom - 10 && set < 40; y += 7) { if (Main.tile[x, y].HasTile || Main.tile[x, y].WallType == 0 || !FundamentalRuinsSystem.Within(new Vector2(x * 16 + 8, y * 16 + 8))) continue; WorldGen.PlaceTile(x, y, TileID.Platforms, true, true, -1, 43); if (!Main.tile[x, y].HasTile || Main.tile[x, y].TileFrameY != 43 * 18) continue; set++; AsOwner(() => { for (int q = 0; q < 4; q++) P.PickTile(x, y, 100); }); if (!Main.tile[x, y].HasTile) gone++; else Main.tile[x, y].ClearTile(); } { Rectangle pit = Cogpunk.Content.Junkyard.JunkyardSystem.PoolArea; bool fell = pit.Width > 0 && WorldGen.meteor(pit.Right + 2, pit.Y + 4, true); say($"   a meteor on the tar pit's wall at {pit.Right + 2},{pit.Y + 4}: {fell} {Ok(!fell)}"); } say($"   forty stone platforms of a player's own in the ruins' rooms: {gone} of {set} taken up again {Ok(set > 20 && gone >= set - 3)}"); }
+			NPC.downedGolemBoss = golem; NPC.downedPlantBoss = plant; P.position = home;
+		}
+
+		static void Set(Type t, string f, object v) => t.GetField(f, Any).SetValue(null, v);
+		static bool Flag(string name, bool? to = null) { Type t = typeof(WorldFlagSystem); int id = (int)t.GetMethod("Register").Invoke(null, new object[] { name }); bool was = WorldFlagSystem.Get(id); if (to is bool b) WorldFlagSystem.Flag(id) = b; return was; }
+
+		// ---- no way in ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Ways(Action<string> say) {
+			bool golem = NPC.downedGolemBoss, plant = NPC.downedPlantBoss, m1 = NPC.downedMechBoss1, m2 = NPC.downedMechBoss2, m3 = NPC.downedMechBoss3; NPC.downedGolemBoss = NPC.downedPlantBoss = NPC.downedMechBoss1 = NPC.downedMechBoss2 = NPC.downedMechBoss3 = false; if (P.mount.Active) P.mount.Dismount(P); Vector2 home = P.position;
+			// whoever digs through everything that gives way: how far do they come?
+			foreach ((string name, Rectangle box, Func<int, int, bool> gate, Func<Vector2, bool> room, Action put) in new (string, Rectangle, Func<int, int, bool>, Func<Vector2, bool>, Action)[] {
+				("data center", CenterSystem.Area, (x, y) => CenterSystem.GateBox.Contains(x, y), CenterSystem.Within, () => P.GetModPlayer<FelGatePlayer>().PostUpdate()), ("disposal facility", FacilitySystem.Area, (x, y) => FacilitySystem.Gate.Contains(x, y), FacilitySystem.Within, () => P.GetModPlayer<Cogpunk.Content.DisposalFacility.Vines.VineBarrierPlayer>().PostUpdate()),
+				("fundamental ruins", FundamentalRuinsSystem.Area, (x, y) => (x <= FundamentalRuinsSystem.Area.Left || x >= FundamentalRuinsSystem.Area.Right - 1) && FundamentalRuinsSystem.Within(new Vector2(x * 16 + 8, y * 16 + 8)), FundamentalRuinsSystem.Within, () => P.GetModPlayer<FundamentalRuinsWardPlayer>().PostUpdate()) }) {
+				if (box.Width == 0) { say($"   no {name} in this world WRONG"); failed++; continue; } Rectangle near = box; near.Inflate(12, 12); near = Rectangle.Intersect(near, new Rectangle(42, 42, Main.maxTilesX - 84, Main.maxTilesY - 84)); int rooms = 0; for (int x = box.Left; x < box.Right; x++) for (int y = box.Top; y < box.Bottom; y++) if (room(new Vector2(x * 16 + 8, y * 16 + 8))) rooms++;
+				bool Passes(int x, int y) => !gate(x, y) && (!Main.tile[x, y].HasTile || !Main.tileSolid[Main.tile[x, y].TileType] || Main.tileSolidTop[Main.tile[x, y].TileType] || WorldGen.CanKillTile(x, y) || TileLoader.CanExplode(x, y));
+				var seen = new HashSet<Point>(); var todo = new Queue<Point>(); for (int x = near.Left; x < near.Right; x++) foreach (int y in new[] { near.Top, near.Bottom - 1 }) if (Passes(x, y) && seen.Add(new Point(x, y))) todo.Enqueue(new Point(x, y)); for (int y = near.Top; y < near.Bottom; y++) foreach (int x in new[] { near.Left, near.Right - 1 }) if (Passes(x, y) && seen.Add(new Point(x, y))) todo.Enqueue(new Point(x, y));
+				int inside = 0; Point first = default; while (todo.Count > 0) { Point q = todo.Dequeue(); if (room(new Vector2(q.X * 16 + 8, q.Y * 16 + 8))) { if (inside++ == 0) first = q; } for (int d = 0; d < 4; d++) { Point m = new(q.X + (d == 0 ? 1 : d == 1 ? -1 : 0), q.Y + (d == 2 ? 1 : d == 3 ? -1 : 0)); if (near.Contains(m) && Passes(m.X, m.Y) && seen.Add(m)) todo.Enqueue(m); } } yield return null;
+				// a rod or a potion, from outside and from the rock between the rooms; and somebody who is in there all the same
+				Point into = default, rock = default; var rand = new Random(5); for (int k = 0; k < 60000 && (into == default || rock == default); k++) { int x = rand.Next(box.Left + 3, box.Right - 3), y = rand.Next(box.Top + 3, box.Bottom - 4); Vector2 v = new(x * 16 + 8, y * 16 + 8); bool open = true; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 2; j++) open &= !Solid(x + i, y + j) && room(v + new Vector2(i * 16, j * 16)); if (open && into == default) into = new Point(x, y); if (rock == default && seen.Contains(new Point(x, y)) && !room(v)) rock = new Point(x, y); }
+				bool Lands(Vector2 who, string how) { P.Center = who; Vector2 at = into.ToWorldCoordinates() - P.Size * 0.5f; Point t = into; return CombinedHooks.CanBeTeleportedTo(P, at, t.X, t.Y, how); } Vector2 away = new((box.Left - 30) * 16, box.Center.Y * 16), between = rock.ToWorldCoordinates(); bool refused = !Lands(away, "TeleportRod") && !Lands(away, "CheckForGoodTeleportationSpot") && (rock == default || !Lands(between, "TeleportRod"));
+				P.Center = into.ToWorldCoordinates(); P.velocity = Vector2.Zero; P.oldPosition = P.position; bool was = room(P.Center); AsOwner(put); AsOwner(put); bool outNow = !room(P.Center), free = !Collision.SolidCollision(P.position, P.width, P.height); Point stands = P.Center.ToTileCoordinates(); P.Center = between; Vector2 there = P.Center; AsOwner(put); bool left = rock == default || P.Center == there;
+				say($"   {name}, shut: {rooms} cells of rooms; digging through everything that gives way one comes to {inside} of them{(inside > 0 ? $" (at {first.X - box.X}, {first.Y - box.Y})" : "")}; a rod and a potion into one {(refused ? "land nowhere" : "LAND")}, from outside and from the rock between them; whoever is in there {was} is out {outNow} at {stands.X - box.X}, {stands.Y - box.Y}, in the open {free}; who stands in the rock isn't moved {left} {Ok(rooms > 500 && inside == 0 && refused && was && outNow && free && left)}");
+			}
+			NPC.downedGolemBoss = golem; NPC.downedPlantBoss = plant; NPC.downedMechBoss1 = m1; NPC.downedMechBoss2 = m2; NPC.downedMechBoss3 = m3; P.position = home;
+		}
+
+		/// <summary>The drill at the data center's front, over its gate: what stands there every sixth tick (region_dig_NN.json), and where its rider and its beams are (trace_100_dig.json).</summary>
+		static IEnumerator FilmDig(Action<string> say) {
+			if (!CenterSystem.Exists) yield break; Rectangle a = CenterSystem.Area, r = new(a.X + CL.Front - 22, a.Y + CL.GateTop - 26, 48, 34); r.Y = Math.Max(r.Y, a.Y + 2); Vector2 at = new((a.X + CL.Front - 9) * 16f, (a.Y + CL.GateTop - 9) * 16f); var shots = new List<string>(); int n = 0;
+			AsOwner(() => { for (int k = 0; k < 20; k++) for (int y = -3; y <= 3; y++) for (int x = 0; x < 14; x++) P.PickTile(a.X + CL.Front - 4 + x, a.Y + CL.GateTop - 9 + y, 5000); });
+			for (int t = 0; t <= 210; t++) {
+				Vector2 from = at + new Vector2(Math.Max(0, t - 60) * 0.95f, 0f), aim = from + new Vector2(150f, 26f * MathF.Sin(t * 0.21f)); Ride(from); Aim(aim); P.controlUseItem = t > 20; P.controlUseTile = false; P.mount.UpdateDrill(P, false, false); AsOwner(() => P.mount.UseDrill(P)); P.controlUseItem = false;
+				if (t % 6 == 0) { object data = typeof(Mount).GetField("_mountSpecificData", Any).GetValue(P.mount); var beams = ((Array)data.GetType().GetField("beams", Any).GetValue(data)).Cast<object>().Select(b => (Point16)b.GetType().GetField("curTileTarget", Any).GetValue(b)).Where(b => b.X > 0).ToList(); Batch98Test.Picture(r, "dig_" + (n++).ToString("00")); shots.Add($"{{\"rider\":[{(int)from.X - r.X * 16},{(int)from.Y - r.Y * 16}],\"beams\":[{string.Join(",", beams.Select(b => $"[{b.X - r.X},{b.Y - r.Y}]"))}]}}"); }
+				if (t % 12 == 0) yield return null;
+			}
+			P.mount.Dismount(P); File.WriteAllText(Path.Combine(Main.SavePath, "trace_100_dig.json"), "[" + string.Join(",\n", shots) + "]"); say($"   {n} pictures of {r.Width}x{r.Height}");
+		}
+
+		// ---- the coil ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+		static IEnumerator Coil(Action<string> say) {
+			say($"   a coil's stroke: {TeslaBolt.PlayerHit} to a player in Expert, {TeslaBolt.EnemyHit} to an enemy {Ok(TeslaBolt.EnemyHit == 500 && TeslaBolt.PlayerHit == 200)}"); Recorder.Field(); NPC n = Batch96Test.Foe(200f); n.lifeMax = n.life = 60000; n.defense = 0; yield return null;
+			int least = 99999, most = 0; for (int k = 0; k < 40; k++) { int life = n.life; int b = Projectile.NewProjectile(null, n.Center, Vector2.Zero, ModContent.ProjectileType<TeslaBolt>(), TeslaBolt.Field, 0f, Main.myPlayer, TeslaCoilEntity.Encode(n)); for (int t = 0; t < 8; t++) yield return null; int took = life - n.life; if (took > 0) { least = Math.Min(least, took); most = Math.Max(most, took); } Main.projectile[b].active = false; for (int q = 0; q < NPC.maxBuffs; q++) { n.buffType[q] = 0; n.buffTime[q] = 0; } n.immune[255] = 0; }
+			say($"   forty of them at an enemy without armor: {least} to {most} each {Ok(least >= 420 && most <= 580)}");
+		}
+	}
+}

@@ -176,6 +176,10 @@ namespace CogTest
 			if (only == "batch96") { IEnumerator g = Batch96Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "batch97") { IEnumerator g = Batch97Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "batch98") { IEnumerator g = Batch98Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch99") { IEnumerator g = Batch99Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch100") { IEnumerator g = Batch100Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch101") { IEnumerator g = Batch101Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
+			if (only == "batch102") { IEnumerator g = Batch102Test.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "blows") { IEnumerator g = BlowsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "groups") { IEnumerator g = GroupsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }
 			if (only == "hits") { IEnumerator g = HitsTest.Run(Say); while (g.MoveNext()) yield return null; yield break; }

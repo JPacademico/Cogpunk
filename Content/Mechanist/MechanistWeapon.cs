@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
@@ -49,14 +50,23 @@ namespace Cogpunk.Content.Mechanist
 		/// </summary>
 		public virtual decimal SteamCostFor(Player player) => SteamCost;
 
-		protected decimal PrimarySteamCost => ApplyPrefix(CombinedSteamCost > 0 ? CombinedSteamCost : SteamCost, PrefixSteamMultiplier);
+		/// <summary>What else changes the cost of one very item (the Ascension Table's work on it): a multiplier on top of its reforge's. Set by whoever does.</summary>
+		internal static Func<Item, float> MoreOnCost;
+
+		protected decimal PrimarySteamCost => Reforged(CombinedSteamCost > 0 ? CombinedSteamCost : SteamCost);
+
+		/// <summary>With its reforge, and to the hundredth of a steam once somebody has improved that: on a whole number the few per cent would be lost.</summary>
+		private decimal Reforged(decimal cost) {
+			float more = MoreOnCost?.Invoke(Item) ?? 1f;
+			return more == 1f || cost <= 0 || !float.IsFinite(more) ? ApplyPrefix(cost, PrefixSteamMultiplier) : Math.Max(1m, Math.Round(cost * (decimal)(PrefixSteamMultiplier * more), 2));
+		}
 
 		/// <summary>What a use costs before the player's multiplier. Reforges retain the precision of fractional costs.
 		/// The Combinator only replaces a paid primary use.</summary>
 		public decimal ItemSteamCost(Player player) {
 			decimal raw = SteamCostFor(player);
 			return raw > 0 && CombinedSteamCost > 0 && player.altFunctionUse != 2
-				? PrimarySteamCost : ApplyPrefix(raw, PrefixSteamMultiplier);
+				? PrimarySteamCost : Reforged(raw);
 		}
 
 		/// <summary><paramref name="cost"/> after a reforge's steam multiplier, with at least one steam for paid attacks.</summary>

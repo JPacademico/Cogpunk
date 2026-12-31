@@ -11,7 +11,9 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent.Bestiary;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using R = Cogpunk.Content.Underworld.NPCs.DragoneteMiudoRigData;
 
@@ -60,6 +62,7 @@ namespace Cogpunk.Content.Underworld.NPCs
 		public const float RetreatSpeed = 5f;
 		public const int FlapTicks = 4;
 		public const float SpawnWeight = 0.12f;
+		public const int SoulOdds = 5;
 		/// <summary>The sprite's mass (head and body) sits this far ahead of its origin, game px: the hitbox is centred on it.</summary>
 		public const float AnchorShift = 10f;
 
@@ -129,9 +132,27 @@ namespace Cogpunk.Content.Underworld.NPCs
 			NPC.aiStyle = -1;
 		}
 
+		/// <summary>Only in the left half of the Underworld (0.99.0, user, 2026-12-30: "should only spawn from the left side of hell for lore purposes"): the other end is the cult's.</summary>
+		public static bool Home(int tileX) => tileX * 2 < Main.maxTilesX;
+
 		public override float SpawnChance(NPCSpawnInfo spawnInfo) {
 			Player p = spawnInfo.Player;
-			return p.ZoneUnderworldHeight && !spawnInfo.PlayerInTown && !spawnInfo.Invasion ? SpawnWeight : 0f;
+			return p.ZoneUnderworldHeight && Home(spawnInfo.SpawnTileX) && !spawnInfo.PlayerInTown && !spawnInfo.Invasion ? SpawnWeight : 0f;
+		}
+
+		/// <summary>A Soul of Light in Hardmode (user, 2026-12-30: "it should have a chance to drop soul of light on hardmode"), as often as vanilla's come from the enemies of the Underground Hallow (decompiled
+		/// <c>ItemDropDatabase.RegisterGlobalRules</c>: 1 in 5).</summary>
+		public override void ModifyNPCLoot(NPCLoot npcLoot) => npcLoot.Add(ItemDropRule.ByCondition(new InHardmode(), ItemID.SoulofLight, SoulOdds));
+
+		private sealed class InHardmode : IItemDropRuleCondition
+		{
+			private static LocalizedText text;
+
+			public bool CanDrop(DropAttemptInfo info) => Main.hardMode && !info.IsInSimulation;
+
+			public bool CanShowItemDropInUI() => true;
+
+			public string GetConditionDescription() => (text ??= Language.GetOrRegister("Mods.Cogpunk.DropConditions.Hardmode")).Value;
 		}
 
 		/// <summary>Server: one of its bolts is gone, having <paramref name="hit"/> someone or not (<see cref="DragoneteFireBolt"/>).</summary>

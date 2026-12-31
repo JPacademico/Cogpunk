@@ -7,11 +7,10 @@ using Terraria.ModLoader;
 namespace Cogpunk.Content.Coghaven.Walls
 {
 	/// <summary>
-	/// Vault Gearwork Wall: the Jade Vault's back wall: a hammer strikes it and nothing happens (<see
-	/// cref="KillWall"/> fails every hit, decompiled tModLoader 1.4.4 <c>ModWall.KillWall</c>), no explosion takes
-	/// it, and it drops nothing.
+	/// Vault Gearwork Wall: the Jade Vault's back wall: a hammer strikes it and nothing happens, no explosion and no other
+	/// wall takes its place, only the Drill Containment Unit does (<see cref="GuardedWall"/>), and it drops nothing.
 	/// </summary>
-	public class VaultGearworkWallTile : CogpunkWall
+	public class VaultGearworkWallTile : GuardedWall
 	{
 		public override void SetStaticDefaults() {
 			Main.wallHouse[Type] = true;
@@ -19,11 +18,7 @@ namespace Cogpunk.Content.Coghaven.Walls
 			AddMapEntry(new Color(61, 40, 18));
 		}
 
-		public override void KillWall(int i, int j, ref bool fail) {
-			fail = true;
-		}
-
-		public override bool CanExplode(int i, int j) => false;
+		protected override bool Guarded(int i, int j) => true;
 
 		public override bool Drop(int i, int j, ref int type) => false;
 	}

@@ -11,11 +11,10 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
 	/// <summary>
 	/// The arena's rune bricks: the Rune Brick's look and glow, lining the arena's vault and its dais.
-	/// <para>Unbreakable: no pickaxe, no explosion, no hammer, no actuator (<c>ActuatorGuard</c>), nothing placed over it, and world generation
-	/// can't clear it; it drops nothing. Merges with the ruins' other blocks (<see
+	/// <para>Unbreakable, but for the Drill Containment Unit (<see cref="GuardedTile"/>); world generation can't clear it either; it drops nothing. Merges with the ruins' other blocks (<see
 	/// cref="RuinBlocks.Merge"/>).</para>
 	/// </summary>
-	public class FundamentalArenaRuneTile : CogpunkTile
+	public class FundamentalArenaRuneTile : GuardedTile
 	{
 		private const string Sheet = "Cogpunk/Content/Secrets/Ruins/Tiles/FundamentalRuneTile";
 		private static Asset<Texture2D> glow;
@@ -43,16 +42,7 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 			AddMapEntry(new Color(46, 58, 100), CreateMapEntryName());
 		}
 
-		public override bool CanKillTile(int i, int j, ref bool blockDamaged) {
-			blockDamaged = false;
-			return false;
-		}
-
-		public override bool CanExplode(int i, int j) => false;
-
-		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
-
-		public override bool Slope(int i, int j) => false;
+		protected override bool Guarded(int i, int j) => true;
 
 		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
 			float k = FundamentalRuneTile.Breath(i, j);

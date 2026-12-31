@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.MechArmy.Items;
 using Cogpunk.Content.MechArmy.Armor;
 using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Configs;
@@ -103,6 +104,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedMetal>(), 1, 1, 2));
 			npcLoot.Add(ItemDropRule.OneFromOptions(ArmorPieceOdds, ModContent.ItemType<JaegerHelmet>(),
 				ModContent.ItemType<JaegerChestplate>(), ModContent.ItemType<JaegerGreaves>()));
+			npcLoot.Add(RustedHook.Drop(RustedHook.JaegerOdds));
 		}
 
 		public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry) {

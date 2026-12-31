@@ -10,11 +10,19 @@ using Terraria.Localization;
 
 namespace Cogpunk.Content.HellDataCenter.Tiles
 {
-	/// <summary>What stands and hangs in the Hellish Data Center (<see cref="StructureThing"/>; art/helldatacenter): only its builder sets one down, and there nothing takes it away again. Their lights quicken when the
+	/// <summary>What stands and hangs in the Hellish Data Center (<see cref="StructureThing"/>; art/helldatacenter): only its builder sets one down, and there nothing but the Drill Containment Unit takes it away again. Their lights quicken when the
 	/// stone's beat passes them (<see cref="CorePulse"/>).</summary>
 	public abstract class CenterThing : StructureThing
 	{
 		protected override bool Guarded(int i, int j) => CenterSystem.Guards(i, j);
+
+		/// <summary>What stands in the vault stays there while it is shut, the drill or not.</summary>
+		protected override bool Fixed(int i, int j) => Vault.CoilVault.Keeps(i, j);
+
+		protected override void Dug(int i, int j) {
+			base.Dug(i, j);
+			CenterSystem.NoteDug();
+		}
 
 		/// <summary>The part of its light that waits for the beat.</summary>
 		protected virtual float Beat => 0f;
@@ -138,24 +146,6 @@ namespace Cogpunk.Content.HellDataCenter.Tiles
 			Kind(Main.tile[i, j], out int column, out int row);
 			if (column < 3 && row is >= 3 and <= 5) {
 				(r, g, b) = (0.72f, 0.30f, 0.07f);
-			}
-		}
-	}
-
-	/// <summary>Pylons: fel light jumps off the ball on top.</summary>
-	public class PowerPylonTile : CenterThing
-	{
-		public override int Columns => 3;
-		public override int RowsTall => 9;
-		protected override int Frames => 6;
-		protected override int TicksPerFrame => 5;
-		protected override Color MapColor => new(223, 185, 78);
-
-		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
-			Kind(Main.tile[i, j], out int column, out int row);
-			if (row < 2 && column == 1) {
-				float k = Flicker(i, j, 17f);
-				(r, g, b) = (0.50f * k, 0.95f * k, 0.18f * k);
 			}
 		}
 	}

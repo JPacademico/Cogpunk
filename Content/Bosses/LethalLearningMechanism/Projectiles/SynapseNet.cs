@@ -3,6 +3,7 @@ using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -231,7 +232,7 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles
 					MindArt.Fill(sb, h.X - 3f, h.Y - 3f, 6f, 6f, MindArt.Added(pale, there));
 				}
 			}
-			if (live && MindFx.Open(sb)) {
+			if (live && LightningFx.Open(sb)) {
 				try {
 					for (int e = 0; e < Edges; e++) {
 						int t = Clock(e / Rows, age, out int pass);
@@ -245,11 +246,11 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles
 						look.Wide = 1.4f + k;
 						look.Glow = 11f + 12f * k;
 						look.Forks = 0.8f * k;
-						MindFx.Arc(sb, a - screen, b - screen, look);
+						LightningFx.Arc(sb, a - screen, b - screen, look);
 					}
 				}
 				finally {
-					MindFx.Shut(sb);
+					LightningFx.Shut(sb);
 				}
 			}
 			else if (live) {

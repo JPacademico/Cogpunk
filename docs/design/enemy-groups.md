@@ -34,7 +34,7 @@ of 20%"; a fifth before). The weapon's tooltip says so.
   Rainbow Rod, and the Empress of Light's weapons (her Bestiary entry has her cleanse the land in the Hallow's name). Of the **Paladin's Hammer** half (0.91.0, user: "make so the paladin hammer deals half of its damage as holy damage (scaling with melee damage)"): half of its blow is melee as ever, the other half a holy
   strike of its own that ignores defense and takes 10% more from the undead (`Content/Dungeon/Weapons/PaladinsHammer.cs`). Melee damage raises both halves; a critical blow doubles both.
 
-- **Fire** (0.90.0): flame itself: flamethrowers, fire and cursed flame magic, flaming, Hellfire and cursed ammo, shadowflame weapons, flares, meteors, the Solar Eruption and Daybreak, the Volcano, the Brand of the Inferno, the molten tools; the Sparkler, the Hellsparkler, and the Firesaw while it burns. A weapon that merely gives a burn (the Dark Lance) isn't.
+- **Fire** (0.90.0): flame itself: flamethrowers, fire and cursed flame magic, flaming, Hellfire and cursed ammo, shadowflame weapons, flares, meteors, the Solar Eruption and Daybreak, the Volcano, the Brand of the Inferno, the molten tools; the Sparkler, the Hellsparkler, and the Firesaw and the Fel Firesaw while they burn. A weapon that merely gives a burn (the Dark Lance) isn't.
 
 **Water** (0.90.0, user: "make so enemies on water or with the wet effect recieve 10% extra electric damage and -10% fire damage"; `Elements.Wet`): an enemy in water, or with the Wet effect on it, takes 10% more from electricity, added to a machine's weakness and to its shocks, and 10% less from fire, the blow and the burning after it: a wet slime burns like anybody else.
 Lava, honey and shimmer are no water. Players get neither.
@@ -65,7 +65,7 @@ least half a second apart, and for 5 seconds after a discharge nothing charges i
 - **A new electric or holy weapon** sets it on its projectile, `CogpunkSets.ElectricShot[Type] = true;` or `CogpunkSets.HolyShot[Type] = true;`, or, if its own swing is, on the item (`ElectricBlade`, `HolyBlade`). An enemy's shot goes into `ElectricShot` as well: it then shocks players by itself. An enemy whose touch is electric goes into `ElectricTouch`, or, if it is so only at times, says when: `ElectricCharge.LiveWhile`. A holy projectile that should also go through defense takes
   `HolyDamageClass` instead.
 - **A new water weapon** sets `CogpunkSets.WaterShot[Type] = true;` on its projectile: it then wets whoever it hits, and its weapon's tooltip says so.
-- **A new weapon of flame** sets `CogpunkSets.FireShot[Type] = true;` on its projectile, or `FireBlade` on the item if its own swing is; one that is so only at times says when (`IElementAtTimes`, the Firesaw).
+- **A new weapon of flame** sets `CogpunkSets.FireShot[Type] = true;` on its projectile, or `FireBlade` on the item if its own swing is; one that is so only at times says when (`IElementAtTimes`, the saw swords).
 - **A new fire burn** sets itself in its buff's `SetStaticDefaults`, `CogpunkSets.Burn[Type] = true;`, and multiplies the life it takes by `Burns.Factor(npc)`. Pyromania then lengthens it by itself.
 - **Ask** with `CogpunkSets.Is(npc, EnemyGroup.Plant)`, or for several groups at once with `CogpunkSets.GroupsOf(type)`. They are named tModLoader sets, so other mods can read them and add their own enemies.
 - **An immunity that goes by group** belongs in `Content/EnemyImmunities.cs`, which runs when every mod's enemies are there.

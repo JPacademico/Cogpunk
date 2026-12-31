@@ -1,3 +1,5 @@
+using Microsoft.Xna.Framework;
+
 namespace Cogpunk.Content.HellDataCenter.Generation
 {
 	/// <summary>
@@ -5,7 +7,7 @@ namespace Cogpunk.Content.HellDataCenter.Generation
 	/// <para><see cref="Rows"/>, a character a tile: a space the ground as it is, <c>A</c> ash; <c>#</c> plating near a room, ash elsewhere; <c>P</c> plating, <c>B</c> cult brass, <c>G</c> grating over
 	/// fire, <c>C</c> the line of fel light; <c>.</c> air, <c>o</c> the open Underworld before it, <c>=</c> a catwalk, <c>~</c> lava; <c>x</c> the gate's opening; and things by their left foot, or
 	/// (hanging, or on the wall) by their left head: <c>r</c> servers, <c>t</c> tape machine, <c>c</c> console, <c>p</c> pod, <c>O</c> operating rig, <c>m</c> shelf of minds, <c>k</c> crates, <c>F</c>
-	/// fan, <c>l</c> fel lantern, <c>e</c> ember lamp, <c>I</c> idol, <c>b</c> banner, <c>M</c> organ, <c>s</c> sign, <c>T</c> log, <c>y</c> pylon, <c>h</c> pump, <c>V</c> conveyor, <c>d</c>
+	/// fan, <c>l</c> fel lantern, <c>e</c> ember lamp, <c>I</c> idol, <c>b</c> banner, <c>M</c> organ, <c>s</c> sign, <c>T</c> log, <c>y</c> Tesla coil, <c>h</c> pump, <c>V</c> conveyor, <c>d</c>
 	/// candles, <c>w</c> pew, <c>g</c> cage, <c>q</c> locker, <c>i</c> chain, <c>j</c> cable (<see cref="Things"/> has each with its kind). <see cref="Walls"/>, a character a 2 x 2 cell: <c>p</c> panels, <c>r</c> racks, <c>a</c> the cult's
 	/// masonry, <c>s</c> the shaft's, <c>h</c> scorched brick, <c>w</c> a window onto the Underworld, <c>u</c> stained glass; a space none.</para>
 	/// </summary>
@@ -319,5 +321,9 @@ namespace Cogpunk.Content.HellDataCenter.Generation
 			new('j', 150, 96, 5), new('j', 156, 96, 3), new('j', 176, 96, 3), new('j', 192, 96, 3), new('i', 84, 97, 1), new('i', 101, 97, 1), new('i', 133, 97, 2), new('j', 156, 97, 4),
 			new('j', 176, 97, 5), new('j', 192, 97, 4), new('i', 84, 98, 2), new('i', 101, 98, 0), new('j', 156, 98, 5), new('j', 192, 98, 5), new('i', 101, 99, 2),
 		};
+
+		/// <summary>The Tesla coils among them, by their left foot; and the highest locker's kind.</summary>
+		public static readonly Point[] Coils = { new(17, 81), new(40, 81), new(157, 111), new(173, 112), new(222, 107), new(259, 107) };
+		public const int TopLocker = 2;
 	}
 }

@@ -74,6 +74,42 @@ Configs: {
 }
 
 Items: {
+	RunicPieceNight: {
+		DisplayName: Piece of the Night
+		Tooltip:
+			'''
+			A piece of a runic drawing
+			It belongs on the Puzzling Altar in the Fundamental Ruins
+			'''
+	}
+
+	RunicPieceSleep: {
+		DisplayName: Piece of the Sleep
+		Tooltip:
+			'''
+			A piece of a runic drawing
+			It belongs on the Puzzling Altar in the Fundamental Ruins
+			'''
+	}
+
+	RunicPieceStone: {
+		DisplayName: Piece of the Stone
+		Tooltip:
+			'''
+			A piece of a runic drawing
+			It belongs on the Puzzling Altar in the Fundamental Ruins
+			'''
+	}
+
+	RunicPieceSong: {
+		DisplayName: Piece of the Song
+		Tooltip:
+			'''
+			A piece of a runic drawing
+			It belongs on the Puzzling Altar in the Fundamental Ruins
+			'''
+	}
+
 	PortablePylon: {
 		DisplayName: Portable Pylon
 		Tooltip: Other players can select your pylon icon on the world map to teleport to you under Universal Pylon rules.
@@ -1115,12 +1151,22 @@ Items: {
 			'''
 	}
 
+	FelFiresaw: {
+		DisplayName: Fel Firesaw
+		Tooltip:
+			'''
+			Swings back and forth
+			Right click for a longer slash of cursed fire ({0} steam)
+			'It was never the engine that was hungry'
+			'''
+	}
+
 	Firesaw: {
 		DisplayName: Firesaw
 		Tooltip:
 			'''
 			Swings back and forth
-			Right click for a longer, fiery slash
+			Right click for a longer, fiery slash ({0} steam)
 			'Pull the cord, pump the fuel, mind the fingers'
 			'''
 	}
@@ -1722,6 +1768,24 @@ Items: {
 			'''
 	}
 
+	TeslaCoil: {
+		DisplayName: Tesla Coil
+		Tooltip:
+			'''
+			Charges for {0} seconds, then strikes the closest player or enemy within {1} blocks
+			It can't tell you from them
+			'''
+	}
+
+	RustedHook: {
+		DisplayName: Rusted Hook
+		Tooltip:
+			'''
+			Reaches {0} blocks and hauls you in fast
+			"Property of the army. Return after use."
+			'''
+	}
+
 	JunkyardKey: {
 		DisplayName: Junkyard Key
 		Tooltip: Unlocks the Junkyard Chest at the bottom of the tar pool
@@ -1960,6 +2024,101 @@ Items: {
 			They stay cold for {3} seconds before lighting up again
 			'She won't be needing them'
 			'''
+		Lines: {
+			GeigerCounter: "Every hit you take brings them {0} seconds closer to lighting up"
+			Decontamination: "They burn {0} seconds longer and wash one debuff off you as they catch fire"
+			Washed: "They wash one debuff off you as they catch fire"
+			ChainReaction: "While they burn, your attacks irradiate enemies for {0} seconds ({1} damage a second)\nIrradiated enemies explode when they die: {2} damage shared by all within {3} blocks, and it spreads"
+			HotZone: "Allies within {0} blocks share their power while they burn"
+			CriticalMass: "They burn for only {0} seconds, but every kill and every hit taken adds {1}, up to a minute\nWhile they burn you regenerate {2} more life a second"
+			HalfLife: "A hit that would kill you while they burn puts them out for {1} minutes instead and leaves you {0} life\nWhile they don't burn you regenerate {2} more life a second"
+			OmegaRay: "Omega Ray ({0}): while they burn, fires her beam for {2} seconds: {1} damage a second ({3} minute cooldown)\nIt turns slowly, pushes you back and spends the scales"
+			NoKey: "no key set"
+		}
+		Scram: Scram!
+	}
+
+	HallowedGoggles: {
+		DisplayName: Hallowed Goggles
+		Tooltip:
+			'''
+			{0}% increased mechanist damage
+			{1}% increased mechanist critical strike chance
+			Increases maximum steam by {2}
+			'''
+	}
+
+	CogOrb: {
+		DisplayName: Cog Orb
+		Tooltip:
+			'''
+			What is left of a disenchanted item
+			Improves equipment at the Ascension Table
+			'''
+	}
+
+	EnchantedCogOrb: {
+		DisplayName: Enchanted Cog Orb
+		Tooltip:
+			'''
+			Lay it beside the Cog Orbs at the Ascension Table: a stat is improved by 20% to 40%
+			Only elite enemies carry these
+			'''
+	}
+
+	ExaltedCogOrb: {
+		DisplayName: Exalted Cog Orb
+		Tooltip:
+			'''
+			Lay it beside the Cog Orbs at the Ascension Table: a stat is improved by 30% to 40%
+			Only elite enemies carry these
+			'''
+	}
+
+	FelOrb: {
+		DisplayName: Fel Orb
+		Tooltip:
+			'''
+			Corrupts an item at the Ascension Table: one more stat, good or bad
+			Only elite enemies carry these
+			'''
+	}
+
+	HollowOrb: {
+		DisplayName: Hollow Orb
+		Tooltip:
+			'''
+			Takes one improved stat out of an item at the Ascension Table
+			The item is destroyed
+			'''
+	}
+
+	FilledHollowOrb: {
+		DisplayName: Filled Hollow Orb
+		Tooltip: Put this stat on another item at the Ascension Table
+	}
+
+	CleansingOrb: {
+		DisplayName: Cleansing Orb
+		Tooltip:
+			'''
+			Takes everything off an item at the Ascension Table
+			Its modifier, improvements, corruption and ascensions
+			'''
+	}
+
+	DivinationOrb: {
+		DisplayName: Divination Orb
+		Tooltip: Ascends an item at the Ascension Table once all its stats are improved
+	}
+
+	AscensionTable: {
+		DisplayName: Ascension Table
+		Tooltip:
+			'''
+			Improves, corrupts, cleanses and ascends equipment that has a modifier
+			'It works on things. Only on things.'
+			'''
 	}
 }
 
@@ -2065,6 +2224,26 @@ Buffs: {
 	HornsWinded: {
 		DisplayName: Winded
 		Description: The Rhino Helmet's skill isn't ready yet
+	}
+
+	ColdScales: {
+		DisplayName: Cold Scales
+		Description: The Irradiated Scales have just saved a life. They can't light up yet
+	}
+
+	HotZone: {
+		DisplayName: Hot Zone
+		Description: "An ally's scales burn for you as well: {0}% increased damage, critical strike chance, movement speed and damage resistance"
+	}
+
+	IrradiatedFoe: {
+		DisplayName: Irradiated
+		Description: Losing life, and explodes on death
+	}
+
+	OmegaSpent: {
+		DisplayName: Afterglow
+		Description: Omega Ray isn't ready yet
 	}
 
 	StarCells: {
@@ -2487,6 +2666,41 @@ NPCs: {
 		}
 	}
 
+	BannedCultist: {
+		DisplayName: Banned Cultist
+		Bestiary: He carved the cogs for the cult's altars and asked too late what they were for. By then they had given him a brass arm. When he spoke up against ascending people who had not asked for it, they broke his mask and threw him out. He works on things now, never on people.
+
+		Dialogue: {
+			1: They call it ascending. I call it being taken apart while you watch.
+			2: I carved the cogs. Nobody told me they were meant to go inside people.
+			3: The arm? They did not ask. That was the whole trouble with them. They never asked.
+			4: I stood up in the choir and said no. One word. They broke my mask for it.
+			5: An item does not scream when I take it apart. That is the difference, and it is all the difference.
+			6: My table works on things. Only on things. If you lie down on it, I will hit you with a hammer.
+			7: I keep the red paint on their sign fresh. It reminds me which side of it I am on.
+			8: A good modifier is wasted on a bad blade. Bring it here and I will get the orbs out of it.
+			GoblinTinkerer: "{0} hits things until they turn out lucky. I like to know what I am doing."
+			DataCenter: The Golem is down, so the gate under the world is open. Whatever you find in the pods, it was somebody.
+		}
+
+		TownNPCMood: {
+			Content: Nobody here chants. I like it.
+			NoHome: I would like a door. One that locks from the inside.
+			FarFromHome: My tools are at home. What am I doing out here?
+			LoveSpace: Room to work, and nobody singing.
+			DislikeCrowded: This is starting to feel like a congregation.
+			HateCrowded: I count the hoods in every crowd. This is a big crowd.
+			LikeBiome: It is dry and quiet in {BiomeName}. Good for fine work.
+			DislikeBiome: The light in {BiomeName} never stops. It reminds me of the altar.
+			LoveNPC: I could talk shop with {NPCName} all day. Things, not people!
+			LikeNPC: They had {NPCName} under a curse once. We both got out.
+			DislikeNPC: The metal on {NPCName} was put there with a smile. I can't look at it.
+			HateNPC: Now {NPCName} has rites as well. I have had enough of rites.
+			LikeNPC_Princess: She asked before she hugged me. Nobody does that.
+			Princess_LovesNPC: The arm of {NPCName} goes tick, tick, tick! Like a clock that likes you!
+		}
+	}
+
 	Cogtuna: {
 		DisplayName: Cogtuna
 		Bestiary: A great tuna of riveted iron that never has to surface: a boiler breathes for it, and the furnace in its throat glows whenever it opens its jaws. Its plates turn most blades aside, it hits like a dropped anchor, and it will not leave the water to chase you.
@@ -2588,7 +2802,7 @@ NPCs: {
 
 	DragoneteMiudo: {
 		DisplayName: Dragonete Miúdo
-		Bestiary: A baby dragon of the Underworld, still more head than wings. It keeps its distance and spits three bolts of fire a breath, and if every one of them misses it loses its temper and comes flying in to bite. Its bite is worse than its bark.
+		Bestiary: A baby dragon of the Underworld, still more head than wings. It keeps its distance and spits three bolts of fire a breath, and if every one of them misses it loses its temper and comes flying in to bite. Its kind nests at the left end of the Underworld and nowhere else.
 	}
 
 	Cogscorpion: {
@@ -2755,6 +2969,8 @@ DamageClasses: {
 }
 
 Projectiles: {
+	TeslaBolt.DisplayName: Tesla Coil
+	RustedHookProjectile.DisplayName: Rusted Hook
 	SpiritCog.DisplayName: Spirit Cog
 	CultistArrow.DisplayName: Cultist Arrow
 	BezorroSlash.DisplayName: Bezorro's Slash
@@ -2772,6 +2988,10 @@ Projectiles: {
 	HornGore.DisplayName: Rhino Horns
 	HornClash.DisplayName: Clash
 	StampedeBeetle.DisplayName: Spectral Rhino Beetle
+	FalloutBlast.DisplayName: Chain Reaction
+	OmegaRay.DisplayName: Omega Ray
+	HalfLifeShell.DisplayName: Half-Life
+	RawCogOrb.DisplayName: Raw Cog Orb
 	OrbStar.DisplayName: Shooting Star
 	OrbWish.DisplayName: Floating Star
 	OrbSun.DisplayName: Second Sun
@@ -2943,6 +3163,8 @@ Projectiles: {
 }
 
 Tiles: {
+	VaultDoorTile.MapEntry: Vault Door
+	PuzzlingAltarTile.MapEntry: Puzzling Altar
 	GhedalarGoldOreTile.MapEntry: Ghedalar Gold Ore
 	RustedScrapTile.MapEntry: Rusted Scrap
 	PolishedMetalTile.MapEntry: Polished Metal
@@ -3008,12 +3230,13 @@ Tiles: {
 
 	SteamInjectorTile.MapEntry: Steam Injector
 	CombinatorTile.MapEntry: The Combinator
+	AscensionTableTile.MapEntry: Ascension Table
 
 	CoghavenChestTile: {
 		MapEntry0: Pagoda Chest
 		MapEntry1: Locked Pagoda Chest
 		MapEntry2: Jade Vault
-		PagodaLocked: The chest is locked. A Pagoda Key opens it.
+		PagodaLocked: The chest is locked. A Pagoda Key opens it, once Plantera has been defeated.
 		VaultSealed: Sealed
 	}
 
@@ -3045,7 +3268,7 @@ Tiles: {
 	CultConsoleTile.MapEntry: Cult Console
 	LogTerminalTile.MapEntry: Log
 	HeatPumpTile.MapEntry: Heat Pump
-	PowerPylonTile.MapEntry: Fel Mast
+	PowerPylonTile.MapEntry: Tesla Coil
 	GreatFanTile.MapEntry: Great Fan
 	PartsConveyorTile.MapEntry: Parts Conveyor
 	AscensionPodTile.MapEntry: Ascension Pod
@@ -3087,6 +3310,7 @@ WorldGen: {
 	GrottoGarden: Watering a grotto-garden under the jungle
 	DisposalFacility: Burying what should have stayed buried
 	HellDataCenter: Teaching hell to count
+	SpawnStone: Standing a stone where you will wake
 }
 
 UI.BossDefeated: Defeated
@@ -3151,6 +3375,9 @@ Conditions: {
 
 DropConditions: {
 	JunkyardKey: In the Junkyard, in Hardmode
+	PagodaKey: In Coghaven, in Hardmode
+	Hardmode: In Hardmode
+	MechArmy: During the Mech Army's invasion
 	TrashTr0mFirstKill: Only from the first defeat in a world
 	CombinatorFirstKill: Only from the first defeat in a world
 	ManualFirstKill: Once per world, on the first defeat: one for every player in the fight
@@ -3213,6 +3440,7 @@ Keybinds: {
 	Preserved.DisplayName: Preserved
 	HornCharge.DisplayName: Rhino Helmet Skill
 	OrbullomSkill.DisplayName: Orbullom Skill
+	OmegaRay.DisplayName: Omega Ray (Irradiated Scales)
 }
 
 Parry: {
@@ -3231,6 +3459,7 @@ Secrets: {
 	RubbleClearedRight: Distant rubble gives way to the east...
 	RubbleClearedLeft: Distant rubble gives way to the west...
 	StonesAsleep: The Fundamental Stones fall back asleep...
+	SpawnStoneNoRoom: "This world has no Fundamental Stone by its spawn point: there is no level, untouched ground for it anywhere near. Clear a place 6 tiles wide and load the world again."
 	StonesAligned: All five Fundamental Stones are awake.
 	RuinsWardsFall: The wards over the Fundamental Ruins have fallen...
 	RuinsWardSay: Sealed until all four mechanical bosses are defeated
@@ -3266,6 +3495,21 @@ Secrets: {
 		SameFruit: Another socket already holds that fruit.
 		CentreOnly: Only Purification Powder fits the heart.
 		FruitOnly: Only fruits fit here.
+	}
+
+	PuzzlingAltar: {
+		Look: Examine
+		Title: Puzzling Altar
+		Found: An altar hums in the ruins, a drawing in pieces on it... Secret quest unlocked: The Puzzling Altar!
+		Complete: The drawing is whole. The altar crumbles into runic dust, and something lost in time can be learned again. Secret quest complete: The Puzzling Altar!
+		Help: Drag a piece onto the tablet. Right-click turns it.
+		Whole: The drawing is whole again.
+		Missing: "Missing pieces: {0}"
+		Status: "Pieces on the altar: {0}/{1}"
+		Hint1: One of those who live in the ruins still carries it.
+		Hint2: It sleeps under the water.
+		Hint3: It never sleeps and never stays. Four halls know it.
+		Hint4: It was locked away with the treasure.
 	}
 
 	GluttonousSnail: {
@@ -3371,6 +3615,7 @@ Secrets: {
 Emotes: {
 	FriendoboEmote.Command: ghedalari
 	BrokerEmote.Command: broker
+	BannedCultistEmote.Command: bannedcultist
 	StonksEmote.Command: stonks
 	SilverBulletEmote.Command: silverbullet
 	FullMoonEmote.Command: fullmoon
@@ -3391,6 +3636,12 @@ DisposalFacility: {
 }
 
 HellDataCenter: {
+	Vault: {
+		Found: Six Tesla coils feed a door that nobody has opened in years... Secret quest unlocked: Current Affairs!
+		Fed: A Tesla coil drinks its fill, and its light turns green. ({0}/{1})
+		Opens: All six coils hum as one, and the vault over the lift grinds open. Secret quest complete: Current Affairs!
+		Status: "Coils infused: {0}/{1}"
+	}
 	Sign1: Intake. Leave here: weapons, relatives, your name.
 	Sign2: Flesh is the waiting room.
 	Sign3: Silence. The choir is at work.
@@ -3425,6 +3676,108 @@ Prefixes: {
 	Rattling.DisplayName: Rattling
 }
 
+Ascension: {
+	Title: Ascension Table
+	Tab: {
+		Improve: Improve
+		Extract: Extract
+		Imbue: Imbue
+		Corrupt: Corrupt
+		Ascend: Ascend
+		Cleanse: Cleanse
+	}
+	About: {
+		Improve: Makes one stat {0}% to {1}% better, picked at random. Each stat only once.
+		Extract: Moves the improved stat you click into a Hollow Orb. The item is destroyed.
+		Imbue: Puts the stat of a filled Hollow Orb on this item, in place of its own.
+		Corrupt: Adds one random stat, good or bad. Only once, until the item ascends.
+		Ascend: The improved stats stay for good, and it can be reforged again. Up to 10 times.
+		Cleanse: Takes off the modifier, the improvements, the corruption and the ascensions.
+	}
+	Do: {
+		Improve: Improve
+		Extract: Extract
+		Imbue: Imbue
+		Corrupt: Corrupt
+		Ascend: Ascend
+		Cleanse: Cleanse
+	}
+	Ready: {
+		Improve: "Stats left to improve: {0}"
+		Extract: The chosen stat goes into the orb.
+		Imbue: The orb fits this item.
+		Corrupt: It can't be reforged or sold afterwards.
+		Ascend: Every stat is improved.
+		Cleanse: It can be reforged and sold afterwards.
+	}
+	Refusal: {
+		Empty: Put an item with a modifier in the middle.
+		NotEquipment: Nothing can be done with this.
+		NoModifier: It has no modifier. Reforge it first.
+		Unreadable: The stats of this modifier can't be worked on.
+		AllImproved: Every stat is improved already.
+		NothingImproved: It has no improved stat.
+		NotAllImproved: Improve every stat of its modifier first.
+		AlreadyCorrupted: It is corrupted already.
+		Full: It has ascended 10 times. There is no more.
+		Clean: There is nothing to cleanse.
+		Artifact: An artifact can't be taken apart.
+		NoOrb: Put a filled Hollow Orb in the lower socket.
+		DoesNotFit: This item can't have that stat.
+	}
+	Done: {
+		Extract: The stat is in the orb
+		Ascend: It has ascended
+		Cleanse: It is plain again
+	}
+	Cost: Costs {0} (you have {1})
+	Sure: Press again
+	More: and {0} more
+	TakeOrb: Take the orb, or open the Imbue tab.
+	SlotTip:
+		'''
+		Put a weapon, an accessory or other equipment here
+		Or shift-click it in your inventory
+		'''
+	OrbTip: Put a filled Hollow Orb here
+	FuelTip: "{0} (you have {1})"
+	HelperTip:
+		'''
+		{0} (you have {1})
+		Improves by {2}% to {3}%
+		'''
+	Help:
+		'''
+		The Banned Cultist turns equipment you don't need into Cog Orbs.
+		With them you improve the stats of a modifier, one by one. Each costs more than the last.
+		An improved or corrupted item can't be reforged or sold, but it can still be disenchanted.
+		Hollow Orb: moves an improved stat to another item and destroys the first.
+		Enchanted and Exalted Cog Orbs: better improvements. Fel Orb: one more random stat, good or bad. Elite enemies drop all three.
+		Cleansing Orb: makes the item plain again.
+		Hollow and Cleansing Orbs are crafted at this table.
+		'''
+	ImprovedLine: "{0} (improved {1}%)"
+	CorruptedLine: "{0} (corrupted)"
+	AscendedLine: Ascended {0}
+	LockedLine: Can't be reforged or sold
+	UnsellableLine: Can't be sold
+	Disenchant: {
+		Title: Disenchanting
+		Button: Disenchant
+		SlotTip:
+			'''
+			Put an item with a modifier here
+			Or shift-click it in your inventory
+			'''
+		Gives: "Cog Orbs: {0}"
+		Fee: "His price: {0}"
+		Destroys: The item is destroyed
+		Poor: You can't afford it
+		Empty: Put an item with a modifier in the crucible. The rarer it is and the better the modifier, the more Cog Orbs.
+		Gave: "Cog Orbs: +{0}"
+	}
+}
+
 Combinator: {
 	Title: The Combinator
 	Base: Base
@@ -3438,6 +3791,7 @@ Combinator: {
 	StatusEmpty: Put a base and an augment weapon in
 	StatusReady: Makes {0} damage, {1} use time
 	StatusProduct: Rename it, or take it apart
+	StatusAscended: Cleanse it at an Ascension Table to take it apart
 	TooltipParts: Combination of {0} (augment) and {1} (base)
 	TooltipAlt: Right click: the attack of {0}
 
@@ -3591,6 +3945,10 @@ Research: {
 		TurtleShell: "{0} {$ItemName.TurtleShell}"
 		BeetleHusks: "{0} {$ItemName.BeetleHusk}"
 		ChlorophyteBars: "{0} {$ItemName.ChlorophyteBar}"
+		GlowingResidue: "{0} {$Mods.Cogpunk.Items.GlowingResidue.DisplayName}"
+		LifeFruit: "{0} {$ItemName.LifeFruit}"
+		PowerCells: "{0} {$ItemName.LihzahrdPowerCell}"
+		LunarFragments: "{0} lunar fragments of any kind"
 		LightShard: "{0} {$ItemName.LightShard}"
 		DarkShard: "{0} {$ItemName.DarkShard}"
 	}
@@ -3644,6 +4002,21 @@ Research: {
 		UmbuzeiroSagrado: {
 			DisplayName: Umbuzeiro Sagrado
 			Description: A Brazilian plum tree holds the evil back. Its hollow has room for a purifying powder and four different fruits.
+		}
+
+		PuzzlingAltar: {
+			DisplayName: The Puzzling Altar
+			Description: A stone table in the Fundamental Ruins with one piece of a runic drawing on it. The other four are somewhere in the ruins.
+		}
+
+		CurrentAffairs: {
+			DisplayName: Current Affairs
+			Description: A vault over the lift in the Hellish Data Center stays shut until each of the building's six Tesla coils has killed an enemy. One that has glows green.
+		}
+
+		KnowledgeLostInTime: {
+			DisplayName: Knowledge Lost in Time
+			Description: "Rare drops fall 20% more often from enemies you kill: a chance of 1% becomes 1.2%. Drops with a chance of 10% or more stay as they are."
 		}
 
 		GluttonousSnail: {
@@ -4385,6 +4758,41 @@ Research: {
 			Description: "Every attack you bounce sends a spectral rhino beetle charging through your enemies, for 300% of your weapon's damage"
 		}
 
+		GeigerCounter: {
+			DisplayName: Geiger Counter
+			Description: "Every hit you take brings the scales 1.5 seconds closer to lighting up"
+		}
+
+		Decontamination: {
+			DisplayName: Decontamination
+			Description: "The scales burn 5 seconds longer. As they catch fire they wash one of your debuffs off you, whichever it is, except {$BuffName.PotionSickness}"
+		}
+
+		ChainReaction: {
+			DisplayName: Chain Reaction
+			Description: "While the scales burn, all your attacks irradiate enemies for 2 seconds: they lose 50 life a second. An enemy that dies irradiated explodes: everyone within 6 blocks shares 150 damage and is irradiated as well"
+		}
+
+		HotZone: {
+			DisplayName: Hot Zone
+			Description: "While your scales burn, allies within 50 blocks have everything they do for you, except what makes them burn longer and Omega Ray"
+		}
+
+		CriticalMass: {
+			DisplayName: Critical Mass
+			Description: "The scales burn for only 5 seconds, but every kill you make and every hit you take meanwhile adds 2 more, up to a minute in all. While they burn you regenerate 4 more life a second"
+		}
+
+		HalfLife: {
+			DisplayName: Half-Life
+			Description: "A hit that would kill you while the scales burn puts them out instead, and leaves you with 120 life. They can't light up again for 3 minutes. While they don't burn you regenerate 4 more life a second"
+		}
+
+		OmegaRay: {
+			DisplayName: Omega Ray
+			Description: "A skill for while the scales burn; you set its key in the controls. Time slows down for a moment, then you fire her beam for 2.5 seconds. It turns after your cursor only slowly, and it pushes you back. It spends the scales, and is ready again after 3 minutes"
+		}
+
 		CosmicRevelation: {
 			DisplayName: Cosmic Revelation
 			Description: "After you use the Orbullom's skill, every magic attack counts as the fifth for 6 seconds. Each floating star you catch meanwhile adds 3 seconds instead, up to 15 in all. With Second Sun it also makes your next volley one more big star"
@@ -4580,6 +4988,11 @@ Artifacts: {
 			'''
 			It fell the way a star falls, but the sky it left was not this one. The sky it left is still in it.
 			Whoever puts it on finds that the stars in there have been counting their spells.
+			'''
+		ArtifactTeslaCoil:
+			'''
+			It was the first they built, before the choir and before the pods: a toy to light a room with. Then a moth flew into it, and it glowed brighter, and somebody wrote that down.
+			They locked it away when they noticed that it listened for footsteps.
 			'''
 		ArtifactTheReassemblers:
 			'''

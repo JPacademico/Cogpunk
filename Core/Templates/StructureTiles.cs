@@ -1,3 +1,5 @@
+using Cogpunk.Core.Safety;
+using Cogpunk.Core.Systems;
 using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -10,15 +12,28 @@ using Terraria.ObjectData;
 namespace Cogpunk.Core.Templates
 {
 	/// <summary>
-	/// A tile one of the mod's buildings is made of (the Ancient Disposal Facility's until 0.98.0, the Hellish Data Center's too since): where it is <see cref="Guarded"/> nothing breaks, blows up, replaces or
-	/// hammers it, and an actuator can't switch it off (<c>ActuatorGuard</c>), so the building's own way in is the only one; anywhere else it is a tile like any other.
+	/// A tile one of the mod's dungeons is made of (the Ancient Disposal Facility's until 0.98.0, the Hellish Data Center's too since, the Fundamental Ruins' and the Jade Vault's since 0.100.0): where it is <see cref="Guarded"/>
+	/// nothing breaks, blows up, replaces or hammers it, no meteor lands on it, and an actuator can't switch it off (<c>ActuatorGuard</c>), so the dungeon's own way in is the only one. The Drill Containment Unit alone digs it (<see
+	/// cref="DungeonDrill"/>), unless it is <see cref="Fixed"/>. Anywhere else it is a tile like any other.
 	/// </summary>
 	public abstract class GuardedTile : CogpunkTile
 	{
-		/// <summary>It stands in its building, and nobody is at work on that.</summary>
+		/// <summary>It stands in its dungeon, and nobody is at work on that.</summary>
 		protected abstract bool Guarded(int i, int j);
 
-		public override bool CanKillTile(int i, int j, ref bool blockDamaged) => !Guarded(i, j);
+		/// <summary>The drill doesn't take it either, nor the block under it: the dungeon needs it.</summary>
+		protected virtual bool Fixed(int i, int j) => false;
+
+		/// <summary>The drill has just taken it out of its dungeon (every side).</summary>
+		protected virtual void Dug(int i, int j) {
+		}
+
+		private bool Stays(int i, int j) => Guarded(i, j) && (!DungeonDrill.Digs(i, j) || Fixed(i, j) || UnderFixed(i, j));
+
+		private static bool UnderFixed(int i, int j) =>
+			TileSafety.TryGetTile(i, j - 1, out Tile above) && above.HasTile && TileLoader.GetTile(above.TileType) is GuardedTile thing && thing.Guarded(i, j - 1) && thing.Fixed(i, j - 1);
+
+		public override bool CanKillTile(int i, int j, ref bool blockDamaged) => !Stays(i, j);
 
 		public override bool CanExplode(int i, int j) => !Guarded(i, j);
 
@@ -27,7 +42,50 @@ namespace Cogpunk.Core.Templates
 		public override bool Slope(int i, int j) => !Guarded(i, j);
 
 		/// <summary>And whatever breaks tiles without asking first (<c>WorldGen.KillTile</c> itself asks nobody) only chips it.</summary>
-		public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem) => fail |= Guarded(i, j);
+		public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem) {
+			if (fail || !Guarded(i, j)) {
+				return;
+			}
+			if (Stays(i, j)) {
+				fail = true;
+				DungeonDrill.Refuse(i, j);
+			}
+			else if (!effectOnly) {
+				Dug(i, j);
+			}
+		}
+
+		public override void PostSetDefaults() => TileID.Sets.AvoidedByMeteorLanding[Type] = true;
+	}
+
+	/// <summary>A wall one of the mod's dungeons is made of: as its blocks are (<see cref="GuardedTile"/>), no hammer, no explosion and no other wall takes its place (<see cref="DungeonDrill"/>), the drill does.</summary>
+	public abstract class GuardedWall : CogpunkWall
+	{
+		/// <summary>It stands in its dungeon, and nobody is at work on that.</summary>
+		protected abstract bool Guarded(int i, int j);
+
+		/// <summary>The drill doesn't take it either.</summary>
+		protected virtual bool Fixed(int i, int j) => false;
+
+		/// <summary>The drill has just taken it out of its dungeon (every side).</summary>
+		protected virtual void Dug(int i, int j) {
+		}
+
+		internal bool Keeps(int i, int j) => Guarded(i, j);
+
+		public override void KillWall(int i, int j, ref bool fail) {
+			if (fail || !Guarded(i, j)) {
+				return;
+			}
+			if (DungeonDrill.Digs(i, j) && !Fixed(i, j)) {
+				Dug(i, j);
+			}
+			else {
+				fail = true;
+			}
+		}
+
+		public override bool CanExplode(int i, int j) => !Guarded(i, j);
 	}
 
 	/// <summary>A building's block. Those of one building join each other in one clump (<see cref="Joins"/>).</summary>
@@ -83,7 +141,10 @@ namespace Cogpunk.Core.Templates
 			AddMapEntry(MapColor, CreateMapEntryName());
 		}
 
-		public override void PostSetDefaults() => Main.tileNoSunLight[Type] = false;
+		public override void PostSetDefaults() {
+			base.PostSetDefaults();
+			Main.tileNoSunLight[Type] = false;
+		}
 	}
 
 	/// <summary>
@@ -118,6 +179,20 @@ namespace Cogpunk.Core.Templates
 
 		public override bool CanDrop(int i, int j) => false;
 
+		/// <summary>It goes whole: every other tile of it with the one the drill has taken.</summary>
+		protected override void Dug(int i, int j) {
+			Kind(Main.tile[i, j], out int column, out int row);
+			short from = (short)(Main.tile[i, j].TileFrameX - column * 18);
+			for (int x = 0; x < Columns; x++) {
+				for (int y = 0; y < RowsTall; y++) {
+					if ((x != column || y != row) && TileSafety.TryGetTile(i - column + x, j - row + y, out Tile t, TileSafety.EditMargin) && t.HasTile && t.TileType == Type && t.TileFrameX == from + x * 18
+						&& t.TileFrameY == y * 18) {
+						t.ClearTile();
+					}
+				}
+			}
+		}
+
 		public override void AnimateTile(ref int frame, ref int frameCounter) {
 			if (Frames > 1 && ++frameCounter >= TicksPerFrame) {
 				frameCounter = 0;
@@ -132,6 +207,9 @@ namespace Cogpunk.Core.Templates
 			row = tile.TileFrameY / 18;
 			return x / Columns;
 		}
+
+		/// <summary>Its lights' sheet, for whatever draws it apart from its tiles (null where there is none, and on a server).</summary>
+		internal Asset<Texture2D> Lights => glow;
 
 		/// <summary>How bright its lights are now (1: full).</summary>
 		protected virtual float Brightness(int i, int j) => 1f;

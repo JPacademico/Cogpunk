@@ -63,15 +63,16 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		// reflections, dodges and shield already stretch the fight), and 5% more of life and of every hit since 0.91.0 (user: "increase life and damage of all post skeletron bosses by 5%").
 		// 0.94.0 (user: "make so the ruins now only open after all 4 mech bosses are defeated. buff the enemies of the area ... to match the progression level"): until then Queen Slime (28800 life, 120 by
 		// touch) was his anchor: 33285 life, 26 defense, and every hit a sixth weaker, as hers is than Plantera's ---
-		public const int ExpertLife = 48510;
+		// 0.102.0 (user, 2026-12-31: "increase health and damage for all bosses after horacio by 5%"): once more 5% (48510; 122, 172, 116, 184, 184, 282 and the mark's 196 before)
+		public const int ExpertLife = 50936;
 		public const int Defense = 30;
 		public const float LifePerExtraPlayer = 0.35f;
-		public const int ContactDamage = 122;
-		public const int DashDamage = 172;
-		public const int SlashDamage = 116;
-		public const int CounterDamage = 184;
-		public const int ZDamage = 184;
-		public const int FinalDamage = 282;
+		public const int ContactDamage = 128;
+		public const int DashDamage = 181;
+		public const int SlashDamage = 122;
+		public const int CounterDamage = 194;
+		public const int ZDamage = 194;
+		public const int FinalDamage = 296;
 
 		// --- size: 1.5 times a player's 20 x 42 ---
 		public const int HitboxWidth = R.BodyWidth, HitboxHeight = R.BodyHeight;
@@ -146,7 +147,7 @@ namespace Cogpunk.Content.Bosses.Bezorro
 		public const int MarkDashEvery = 18;                         // "0.3 seconds between dashes"
 		public const int MarkDashTicks = 5, MarkCutLinger = 4;       // a stroke crosses its line in 5 ticks; its cut lasts 4 more
 		public const int MarkHold = 24, MarkSheathe = 16;
-		public const int MarkDamage = 196;                           // "high damage"; 168 until 0.94.0
+		public const int MarkDamage = 206;                           // "high damage"; 168 until 0.94.0
 		public const float MarkZoneHalfX = 70f * 16f, MarkZoneHalfY = 45f * 16f;
 
 		// --- every hit (0.46.0, user, 2026-12-16: "bezorro should ignore 50% of player defense in every attack") ---

@@ -2,6 +2,7 @@ using System;
 using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -18,7 +19,7 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles
 	/// <item><see cref="Turns"/>: it goes round him at one pace, one of two or three;</item>
 	/// <item><see cref="Stays"/>: a short shot that doesn't turn at all.</item>
 	/// </list>
-	/// Every side turns it alike; of the first the server says where it is now and then. Drawn by <see cref="MindFx.Beam"/>.
+	/// Every side turns it alike; of the first the server says where it is now and then. Drawn by <see cref="LightningFx.Beam"/>.
 	/// </summary>
 	public sealed class AttentionBeam : CogpunkProjectile, IMindShot, IBlastProjectile
 	{
@@ -166,7 +167,7 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles
 		public void Draw(Microsoft.Xna.Framework.Graphics.SpriteBatch sb, Vector2 screen, int age) {
 			Vector2 eye = Projectile.Center - screen, heading = Heading;
 			float open = Open(age);
-			if (!MindFx.Beam(sb, eye, heading, Length, Half, open, Projectile.whoAmI * 1.7f % 9f)) {        // no shader: plain light, for what hurts must be seen
+			if (!LightningFx.Beam(sb, eye, heading, Length, Half, open, Projectile.whoAmI * 1.7f % 9f)) {        // no shader: plain light, for what hurts must be seen
 				MindArt.Line(sb, eye, eye + heading * Length, Half * 2.6f * open, MindArt.Added(new Color(151, 14, 21), 0.6f * open));
 				MindArt.Line(sb, eye, eye + heading * Length, Half * 1.7f * open, MindArt.Added(Hot, 0.9f * open));
 				MindArt.Line(sb, eye, eye + heading * Length, Half * 0.7f * open, MindArt.Added(Color.White, open));

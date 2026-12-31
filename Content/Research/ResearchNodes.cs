@@ -186,6 +186,10 @@ namespace Cogpunk.Content.Research
 		// (Secrets.RatFever.RatFeverInvasion)
 		public const string LootStolen = "LootStolen", TheKing = "TheKing";
 		public const string GluttonousSnail = "GluttonousSnail";   // 0.73.0 (Secrets.GrottoGarden.GluttonousSnailSystem)
+		// 0.102.0 (user, 2026-12-31): the Fundamental Ruins' secret quest (Secrets.PuzzlingAltar), and the node its end reveals (RareFind)
+		public const string PuzzlingAltar = "PuzzlingAltar", KnowledgeLostInTime = "KnowledgeLostInTime";
+		public const int KnowledgeLostInTimeCost = 3;          // "costs 3 knowledge points"
+		public const string CurrentAffairs = "CurrentAffairs";  // 0.102.0 (user, same day): the Hellish Data Center's secret quest (HellDataCenter.Vault.CoilVault)
 		public const string Manamaxxing = "Manamaxxing";
 		public const string GoldenHour = "GoldenHour";
 		// Usurper (ResearchUsurper): periodically releases a bee in combat after the Queen Bee
@@ -259,6 +263,9 @@ namespace Cogpunk.Content.Research
 		// 0.96.0, the user's own since 0.97.0 (HeadFirst is Payback now): what each does, and its numbers: Bosses.Bezorro.Items.RhinoHelmetChain
 		public const string ThickSkinned = "ThickSkinned", Rhinoplasty = "Rhinoplasty", HeadFirst = "HeadFirst", Beetlemania = "Beetlemania", Kabuto = "Kabuto", Juggernaut = "Juggernaut", Stampede = "Stampede";
 		public const int RhinoMight = 5, RhinoChlorophyte = 10, RhinoShells = 1, RhinoEctoplasm = 10, RhinoForkCost = 2, RhinoHusks = 8, RhinoLastCost = 3, RhinoLastFragments = 20;
+		// 0.99.0 (user, 2026-12-30: "build the node chain for the salamancer artifact"), the user's own since 0.100.0 (what they take is mine). What each does, and its numbers: DisposalFacility.Scales.ScalesChain
+		public const string GeigerCounter = "GeigerCounter", Decontamination = "Decontamination", ChainReaction = "ChainReaction", HotZone = "HotZone", CriticalMass = "CriticalMass", HalfLife = "HalfLife", OmegaRay = "OmegaRay";
+		public const int ScalesChlorophyte = 10, ScalesEctoplasm = 10, ScalesLifeFruit = 3, ScalesHusks = 8, ScalesForkCost = 2, ScalesCells = 5, ScalesLastCost = 3, ScalesFragments = 20;
 		public const int OrbMeteorite = 10, OrbCrystals = 15, OrbSight = 5, OrbForkCost = 2, OrbForkEctoplasm = 10, OrbLastCost = 3, OrbLastFragments = 20;
 		public const int HammerFossils = 15, HammerSouls = 5, HammerForkCost = 2, HammerForkEctoplasm = 10, HammerForkJade = 15, HammerLastCost = 3, HammerLastFragments = 20;
 		public const int GlazedHoney = 5, LifeChangingBones = 15, PalateSouls = 10, FruitForkBars = 10, FlavourExplosionCost = 1, FlavourExplosionFragments = 10;
@@ -962,6 +969,28 @@ namespace Cogpunk.Content.Research
 			AddArtifactRecords(13, 14);                       // 0.92.0: The Reassemblers' record; their chain is the user's to give ("i will give the artifact node chain on future updates")
 			AddOrbullomChain();                               // 0.94.0, appended
 			AddRhinoHelmetChain();                            // 0.96.0, appended
+			AddIrradiatedScalesChain();                       // 0.99.0, appended
+			// 0.102.0, appended (an index is a sync bit): the Fundamental Ruins' secret quest, found with its altar, done when its drawing is whole; and the secret node it reveals, in the combat corner beside the Emperor Scorpion's
+			Add(new ResearchNode {
+				Name = PuzzlingAltar, Tab = SecretsTab, Column = 13, Row = 0, Record = true, Reveal = static _ => false,
+				IconTexture = "Cogpunk/Content/Secrets/PuzzlingAltar/PuzzlingAltarIcon",
+				Completed = static () => Secrets.PuzzlingAltar.PuzzlingAltarSystem.Done,
+				StatusText = static _ => Secrets.PuzzlingAltar.PuzzlingAltarSystem.StatusText,
+			});
+			Add(new ResearchNode {
+				Name = KnowledgeLostInTime, Branch = ResearchBranch.Combat, Column = 7, Row = -3, Cost = KnowledgeLostInTimeCost,
+				IconTexture = "Cogpunk/Content/Secrets/PuzzlingAltar/KnowledgeLostInTime", Requires = new[] { TheBasics },
+				Reveal = static _ => Secrets.PuzzlingAltar.PuzzlingAltarSystem.Done,
+			});
+			// 0.102.0, appended: the Hellish Data Center's secret quest, found with its vault's door (or the first coil that feeds), done as the door goes up; and the Tesla Coil's artifact record (its chain is the user's to give: "I will give the
+			// artifact node chain later")
+			Add(new ResearchNode {
+				Name = CurrentAffairs, Tab = SecretsTab, Column = 14, Row = 0, Record = true, Reveal = static _ => false,
+				IconTexture = "Cogpunk/Content/HellDataCenter/Vault/CurrentAffairsIcon",
+				Completed = static () => HellDataCenter.Vault.CoilVault.Open,
+				StatusText = static _ => HellDataCenter.Vault.CoilVault.StatusText,
+			});
+			AddArtifactRecords(14, 15);
 			ResearchItems.BuildWoodTable();
 			VerifyUniqueIcons();
 		}
@@ -1530,6 +1559,58 @@ namespace Cogpunk.Content.Research
 				Items = new[] { Scales(30), new ResearchItemCost(static item => item.type == ItemID.FragmentSolar, RhinoLastFragments, "SolarFragments") },
 				Condition = static p => p.GetModPlayer<ResearchPlayer>().Has(Kabuto) || p.GetModPlayer<ResearchPlayer>().Has(Juggernaut),
 				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(Kabuto).DisplayName.Value, Get(Juggernaut).DisplayName.Value),
+			});
+		}
+
+		/// <summary>The Irradiated Scales' (0.99.0; the user's own since 0.100.0), up from their record: four steps, the fork, and a last one reached from either side. Every step asks for Glowing Residue, what the sludge she lived in dries to, and for something
+		/// of its own time: Plantera's jungle, the dungeon after her, Golem and the temple's own reactor cells, the pillars.</summary>
+		private static void AddIrradiatedScalesChain() {
+			int scales = ModContent.ItemType<DisposalFacility.Items.IrradiatedScales>();
+			string record = ArtifactNode(nameof(DisposalFacility.Items.IrradiatedScales));
+			const string icons = "Cogpunk/Content/DisposalFacility/Scales/Node_";
+			static ResearchItemCost Residue(int amount) => new(static item => item.type == ModContent.ItemType<DisposalFacility.Items.GlowingResidue>(), amount, "GlowingResidue");
+			Add(new ResearchNode {
+				Name = GeigerCounter, Tab = ArtifactsTab, ArtifactItemType = scales, Column = 0, Row = 1, IconTexture = icons + GeigerCounter,
+				Requires = new[] { record }, Links = new[] { record },
+				Items = new[] { Residue(10), new ResearchItemCost(static item => item.type == ItemID.ChlorophyteBar, ScalesChlorophyte, "ChlorophyteBars") },
+			});
+			Add(new ResearchNode {
+				Name = Decontamination, Tab = ArtifactsTab, ArtifactItemType = scales, Column = 0, Row = 2, IconTexture = icons + Decontamination,
+				Requires = new[] { GeigerCounter }, Links = new[] { GeigerCounter },
+				Items = new[] { Residue(10), new ResearchItemCost(static item => item.type == ItemID.LifeFruit, ScalesLifeFruit, "LifeFruit") },
+			});
+			Add(new ResearchNode {
+				Name = ChainReaction, Tab = ArtifactsTab, ArtifactItemType = scales, Column = 0, Row = 3, IconTexture = icons + ChainReaction,
+				Requires = new[] { Decontamination }, Links = new[] { Decontamination },
+				Items = new[] { Residue(15), new ResearchItemCost(static item => item.type == ItemID.Ectoplasm, ScalesEctoplasm, "Ectoplasm") },
+			});
+			Add(new ResearchNode {
+				Name = HotZone, Tab = ArtifactsTab, ArtifactItemType = scales, Column = 0, Row = 4, IconTexture = icons + HotZone,
+				Requires = new[] { ChainReaction }, Links = new[] { ChainReaction },
+				Items = new[] { Residue(15), new ResearchItemCost(static item => item.type == ItemID.BeetleHusk, ScalesHusks, "BeetleHusks") },
+			});
+			Add(new ResearchNode {
+				Name = CriticalMass, Tab = ArtifactsTab, ArtifactItemType = scales, Column = -1, Row = 5, Cost = ScalesForkCost, IconTexture = icons + CriticalMass,
+				Requires = new[] { HotZone }, Links = new[] { HotZone },
+				Items = new[] { Residue(20), new ResearchItemCost(static item => item.type == ItemID.LihzahrdPowerCell, ScalesCells, "PowerCells") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(HalfLife),
+				ConditionText = static p => ForkText(p, HalfLife),
+			});
+			Add(new ResearchNode {
+				Name = HalfLife, Tab = ArtifactsTab, ArtifactItemType = scales, Column = 1, Row = 5, Cost = ScalesForkCost, IconTexture = icons + HalfLife,
+				Requires = new[] { HotZone }, Links = new[] { HotZone },
+				Items = new[] { Residue(20), new ResearchItemCost(static item => item.type == ItemID.LihzahrdPowerCell, ScalesCells, "PowerCells") },
+				Condition = static p => !p.GetModPlayer<ResearchPlayer>().Has(CriticalMass),
+				ConditionText = static p => ForkText(p, CriticalMass),
+			});
+			Add(new ResearchNode {
+				Name = OmegaRay, Tab = ArtifactsTab, ArtifactItemType = scales, Column = 0, Row = 6, Cost = ScalesLastCost, IconTexture = icons + OmegaRay, Links = new[] { CriticalMass, HalfLife },
+				Items = new[] {
+					Residue(30),
+					new ResearchItemCost(static item => item.type is ItemID.FragmentSolar or ItemID.FragmentVortex or ItemID.FragmentNebula or ItemID.FragmentStardust, ScalesFragments, "LunarFragments"),
+				},
+				Condition = static p => p.GetModPlayer<ResearchPlayer>().Has(CriticalMass) || p.GetModPlayer<ResearchPlayer>().Has(HalfLife),
+				ConditionText = static _ => Language.GetTextValue("Mods.Cogpunk.Research.RequiresEither", Get(CriticalMass).DisplayName.Value, Get(HalfLife).DisplayName.Value),
 			});
 		}
 

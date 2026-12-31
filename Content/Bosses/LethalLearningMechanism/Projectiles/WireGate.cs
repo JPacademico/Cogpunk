@@ -3,6 +3,7 @@ using Cogpunk.Content.Mechanist;
 using Cogpunk.Core.Combat;
 using Cogpunk.Core.Systems;
 using Cogpunk.Core.Templates;
+using Cogpunk.Core.Visuals;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -132,13 +133,13 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles
 				int index = aim + (age / 7 % 2) * R.ClawAims;
 				sb.Draw(MindArt.Claw, new Vector2(x, claw) - new Vector2(R.ClawCell * 0.5f), new Rectangle(index % R.ClawColumns * R.ClawPitch, index / R.ClawColumns * R.ClawPitch, R.ClawCell, R.ClawCell), Color.White * there);
 			}
-			if (MindFx.Open(sb)) {
+			if (LightningFx.Open(sb)) {
 				try {
 					for (int half = -1; half <= 1; half += 2) {
 						float edge = middle + half * (Gap * 0.5f + 8f), end = MathHelper.Clamp(Projectile.Center.Y + half * Tall - screen.Y, -60f, viewHeight + 60f);
 						ArcLook look = ArcLook.Of(Volt, 1.15f * there, Projectile.whoAmI * 3 + half + 2);
 						(look.Sway, look.Strands, look.Glow, look.Wide, look.Forks) = (17f, 3, 20f, 1.7f, 0.9f);
-						MindFx.Arc(sb, new Vector2(x, edge), new Vector2(x, end), look);                       // up and down between the cables
+						LightningFx.Arc(sb, new Vector2(x, edge), new Vector2(x, end), look);                       // up and down between the cables
 						int rung = 0;
 						for (float y = edge + half * 46f; half < 0 ? y > end : y < end; y += half * Rung, rung++) {
 							if (y < -40f || y > viewHeight + 40f) {
@@ -147,12 +148,12 @@ namespace Cogpunk.Content.Bosses.LethalLearningMechanism.Projectiles
 							ArcLook step = ArcLook.Of(Pale, 0.95f * there, Projectile.whoAmI * 5 + rung * 11 + half);
 							(step.Sway, step.Strands, step.Glow, step.Forks) = (7f, 1, 9f, 0f);
 							float lean = (rung + age / 9) % 2 == 0 ? 22f : -22f;                              // from cable to cable, leaning one way, then the other
-							MindFx.Arc(sb, new Vector2(x - Apart, y - lean), new Vector2(x + Apart, y + lean), step);
+							LightningFx.Arc(sb, new Vector2(x - Apart, y - lean), new Vector2(x + Apart, y + lean), step);
 						}
 					}
 				}
 				finally {
-					MindFx.Shut(sb);
+					LightningFx.Shut(sb);
 				}
 				return;
 			}

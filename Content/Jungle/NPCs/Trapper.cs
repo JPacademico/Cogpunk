@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.MechArmy.Items;
 using Cogpunk.Content.Jungle.Projectiles;
 using Cogpunk.Content.Mechanist.Weapons;
 using Cogpunk.Content.Scrap.Items;
@@ -92,6 +93,7 @@ namespace Cogpunk.Content.Jungle.NPCs
 			npcLoot.Add(ItemDropRule.Common(ItemID.SpikyBall, 1, 1, 10));
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedMetal>(), 1, 1, 2));
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<TrapperChain>(), 20));   // 1 in 20 = 5%
+			npcLoot.Add(RustedHook.Drop());
 		}
 
 		protected override void UpdateState() {

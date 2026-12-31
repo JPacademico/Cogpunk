@@ -1,3 +1,4 @@
+using Cogpunk.Core.Templates;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -6,6 +7,17 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.Secrets.Ruins.Tiles
 {
+	/// <summary>
+	/// The ruins' blocks a player can hold as well (Bezorro's hoard): nothing breaks one where world generation has laid it (<see cref="FundamentalRuinsSystem.Guards"/>), but the Drill Containment Unit in the ruins themselves; the Hidden
+	/// Grotto's and those under the stone by the spawn point stay for that, too. Set down anywhere else it is a block like any other (0.100.0: until then not even its owner could take it up again).
+	/// </summary>
+	public abstract class RuinBlock : GuardedTile
+	{
+		protected override bool Guarded(int i, int j) => FundamentalRuinsSystem.Guards(i, j);
+
+		protected override bool Fixed(int i, int j) => !FundamentalRuinsSystem.ContainsTile(new Point(i, j));
+	}
+
 	/// <summary>Helpers shared by the Fundamental Ruins' blocks.</summary>
 	public static class RuinBlocks
 	{

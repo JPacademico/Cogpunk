@@ -42,6 +42,6 @@ namespace Cogpunk.Content.HellDataCenter
 		public override bool AppliesToEntity(Item entity, bool lateInstantiation) => entity.type is ItemID.RodofDiscord or ItemID.RodOfHarmony;
 
 		public override bool CanUseItem(Item item, Player player) =>
-			player.whoAmI != Main.myPlayer || CenterSystem.Unlocked || !CenterSystem.InBuilding(Main.MouseWorld) || CenterSystem.Within(player.Center);
+			player.whoAmI != Main.myPlayer || !Vault.CoilVault.Within(Main.MouseWorld) && (CenterSystem.Unlocked || !CenterSystem.InBuilding(Main.MouseWorld) || CenterSystem.Within(player.Center));
 	}
 }

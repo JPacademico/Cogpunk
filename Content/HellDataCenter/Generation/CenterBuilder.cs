@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cogpunk.Content.HellDataCenter.Coils;
 using Cogpunk.Content.HellDataCenter.Tiles;
 using Cogpunk.Content.HellDataCenter.Walls;
 using Cogpunk.Content.Gems.Tiles;
@@ -460,7 +461,7 @@ namespace Cogpunk.Content.HellDataCenter.Generation
 			int lockers = 0;
 			foreach (L.Thing thing in L.Things) {
 				if (thing.What == 'q') {
-					Locker(area, thing.X, thing.Y, rand, best: ++lockers == 6);
+					Locker(area, thing.X, thing.Y, rand, best: ++lockers == 6, coil: thing.Kind == L.TopLocker);
 					continue;
 				}
 				StructureThing kind = Thing(thing.What);
@@ -484,7 +485,7 @@ namespace Cogpunk.Content.HellDataCenter.Generation
 			}
 		}
 
-		private static void Locker(Rectangle area, int x, int y, UnifiedRandom rand, bool best) {
+		private static void Locker(Rectangle area, int x, int y, UnifiedRandom rand, bool best, bool coil) {
 			Item kind = new();
 			kind.SetDefaults(ItemID.SteampunkChest);
 			int index = WorldGen.PlaceChest(area.X + x, area.Y + y, (ushort)kind.createTile, false, kind.placeStyle);
@@ -492,14 +493,25 @@ namespace Cogpunk.Content.HellDataCenter.Generation
 				SafeLog.Warn("DataCenter.NoLocker", "Hellish Data Center: a locker didn't fit at {0}.", (area.X + x) + ", " + (area.Y + y));
 				return;
 			}
-			CenterLoot.Fill(Main.chest[index], rand, best);
+			CenterLoot.Fill(Main.chest[index], rand, best, coil);
+		}
+
+		/// <summary>The server or a single player, as a world is loaded: each of its Tesla coils has what makes it work (a world's first load after its making, or after 0.98.0, when they were only things to look at).</summary>
+		public static void WakeCoils() {
+			TeslaCoilEntity kind = ModContent.GetInstance<TeslaCoilEntity>();
+			foreach (Point at in L.Coils) {
+				int left = CenterSystem.Area.X + at.X, top = CenterSystem.Area.Y + at.Y - PowerPylonTile.Tall + 1;
+				if (kind.IsTileValidForEntity(left, top) && kind.Find(left, top) < 0) {
+					kind.Place(left, top);
+				}
+			}
 		}
 
 		// ---- keeping it whole -----------------------------------------------------------------------------------------------------------------------------------
 
 		/// <summary>The server or a single player, as a world is loaded: what is missing of its blocks, walls and catwalks is put back, the lava in it and before it stands where it should and nowhere else, and its stone
-		/// stands. What players put in its rooms stays. Returns the cells mended.</summary>
-		public static int Mend() {
+		/// stands. What players put in its rooms stays. <paramref name="whole"/>: false when somebody has dug in it: then only its stone is looked at. Returns the cells mended.</summary>
+		public static int Mend(bool whole = true) {
 			Measure();
 			int mended = 0;
 			Rectangle area = CenterSystem.Area;
@@ -507,6 +519,9 @@ namespace Cogpunk.Content.HellDataCenter.Generation
 			try {
 				for (int y = 0; y < L.Height; y++) {
 					for (int x = 0; x < L.Width; x++) {
+						if (!whole && !(Vault.CoilVault.Shut && Vault.CoilVault.InShell(x, y))) {
+							continue;                                // dug: only what keeps the vault shut is looked after
+						}
 						int want = Wanted(x, y, area.Y + y);
 						if (want is Leave or Ground) {
 							continue;

@@ -903,6 +903,14 @@ namespace Cogpunk.Content.Research
 				|| Secrets.GrottoGarden.GluttonousSnailSystem.Failed)) {
 				DiscoverSecret(snail);                               // 0.73.0: Gluttonous Snail, somebody talked to it in this world, or drove it away
 			}
+			ResearchNode altar = ResearchNodes.Get(ResearchNodes.PuzzlingAltar);
+			if (altar != null && !Has(altar) && (Secrets.PuzzlingAltar.PuzzlingAltarSystem.Found || Secrets.PuzzlingAltar.PuzzlingAltarSystem.Done)) {
+				DiscoverSecret(altar);                               // 0.102.0: The Puzzling Altar, somebody found it in this world
+			}
+			ResearchNode vault = ResearchNodes.Get(ResearchNodes.CurrentAffairs);
+			if (vault != null && !Has(vault) && (HellDataCenter.Vault.CoilVault.Found || HellDataCenter.Vault.CoilVault.Open)) {
+				DiscoverSecret(vault);                               // 0.102.0: Current Affairs, somebody found the data center's vault, or a coil has fed
+			}
 			CheckReveals();
 			if (Main.mouseItem != null && !Main.mouseItem.IsAir) {
 				Collected(Main.mouseItem.type);                      // items crafted or bought onto the cursor (bench, Dynasty Wood, etc.)
@@ -1369,6 +1377,8 @@ namespace Cogpunk.Content.Research
 				RenameHammerNodes(revealed);
 				RenameOrbullomNodes(unlocked);
 				RenameOrbullomNodes(revealed);
+				RenameScalesNodes(unlocked);
+				RenameScalesNodes(revealed);
 				oreTiers = tag.GetByte("OreTiers");
 				edges = tag.GetByte("Edges");
 				if (!tag.GetBool("DistinctCoastVisits") && ReachedBothEdges && !unlocked.Contains(ResearchNodes.Jogger)) {
@@ -1422,6 +1432,21 @@ namespace Cogpunk.Content.Research
 			else if (set.Contains(ResearchNodes.Constellation) && !set.Contains(ResearchNodes.Alignment)) {
 				set.Remove(ResearchNodes.Constellation);                     // as the second of three
 				set.Add(ResearchNodes.Alignment);
+			}
+		}
+
+		/// <summary>The Irradiated Scales' chain of 0.99.0: its first four steps have changed places and what they do. Whoever had two, three or four of them has as many now, from the bottom up.</summary>
+		private static void RenameScalesNodes(HashSet<string> set) {
+			if (!set.Remove("Fallout")) {                               // the second of them then, and gone since
+				return;
+			}
+			bool third = set.Remove(ResearchNodes.Decontamination), fourth = set.Remove(ResearchNodes.ChainReaction);
+			set.Add(ResearchNodes.Decontamination);
+			if (third) {
+				set.Add(ResearchNodes.ChainReaction);
+			}
+			if (fourth) {
+				set.Add(ResearchNodes.HotZone);
 			}
 		}
 

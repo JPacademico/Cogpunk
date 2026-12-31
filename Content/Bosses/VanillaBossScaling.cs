@@ -25,6 +25,9 @@ namespace Cogpunk.Content.Bosses
 	/// 8% in their Expert life.</para>
 	/// <para>0.91.0 (user, 2026-12-29: "increase life and damage of all post skeletron bosses by 5%"): whoever comes after Skeletron takes <see cref="LateBoost"/> more, life and damage, on top of
 	/// the rest: Deerclops (the wiki's order, and this mod's), the Wall of Flesh and all of Hardmode's, this time the Destroyer and Moon Lord, too. Cogpunk's own carry it in their numbers.</para>
+	/// <para>0.102.0 (user, 2026-12-31: "increase health and damage for all bosses after horacio by 5%"): whoever comes after Horacio, who comes after Queen Slime and before the mechanical bosses, takes <see cref="LastBoost"/> more, life and damage, on top of all
+	/// that: the mechanical bosses, Plantera, the Golem, Duke Fishron, the Empress of Light, the Lunatic Cultist and Moon Lord. Cogpunk's own (the Rat King, the Lethal Learning Mechanism, Bezorro, the Salamancer, the Fungimancer) carry it in
+	/// their numbers.</para>
 	/// </summary>
 	public class VanillaBossScaling : GlobalNPC
 	{
@@ -33,6 +36,8 @@ namespace Cogpunk.Content.Bosses
 		public const float LifeExtra = 1.08f;
 		/// <summary>0.91.0: what the bosses after Skeletron have more, in life and in damage (<see cref="UpToSkeletron"/> are the others).</summary>
 		public const float LateBoost = 1.05f;
+		/// <summary>0.102.0: what the bosses after Horacio have more once again (<see cref="UpToHoracio"/> come before him).</summary>
+		public const float LastBoost = 1.05f;
 
 		private static readonly int[] BoostedTypes = {
 			NPCID.KingSlime, NPCID.EyeofCthulhu, NPCID.EaterofWorldsHead, NPCID.EaterofWorldsBody, NPCID.EaterofWorldsTail,
@@ -56,7 +61,10 @@ namespace Cogpunk.Content.Bosses
 			NPCID.BrainofCthulhu, NPCID.Creeper, NPCID.QueenBee, NPCID.SkeletronHead, NPCID.SkeletronHand,
 		};
 
-		private static bool[] boosted, extraLife, late;
+		/// <summary>After Skeletron, but before Horacio.</summary>
+		private static readonly int[] UpToHoracio = { NPCID.Deerclops, NPCID.WallofFlesh, NPCID.WallofFleshEye, NPCID.QueenSlimeBoss };
+
+		private static bool[] boosted, extraLife, late, last;
 
 		/// <summary>True for a vanilla boss part this boost covers (any id is safe to ask).</summary>
 		public static bool Boosts(int type) => boosted != null && type >= 0 && type < boosted.Length && boosted[type];
@@ -65,23 +73,27 @@ namespace Cogpunk.Content.Bosses
 			boosted = new bool[NPCID.Count];
 			extraLife = new bool[NPCID.Count];
 			late = new bool[NPCID.Count];
+			last = new bool[NPCID.Count];
 			foreach (int type in BoostedTypes) {
-				boosted[type] = extraLife[type] = late[type] = true;
+				boosted[type] = extraLife[type] = late[type] = last[type] = true;
 			}
 			foreach (int type in NoExtraLife) {
 				extraLife[type] = false;
 			}
 			foreach (int type in UpToSkeletron) {
-				late[type] = false;
+				late[type] = last[type] = false;
+			}
+			foreach (int type in UpToHoracio) {
+				last[type] = false;
 			}
 		}
 
-		public override void Unload() => boosted = extraLife = late = null;
+		public override void Unload() => boosted = extraLife = late = last = null;
 
 		private static bool In(bool[] set, int type) => set != null && type >= 0 && type < set.Length && set[type];
 
-		/// <summary>The damage multiplier of a boosted part: x1.12, and x1.05 more after Skeletron.</summary>
-		public static float DamageBoost(int type) => Boost * (In(late, type) ? LateBoost : 1f);
+		/// <summary>The damage multiplier of a boosted part: x1.12, x1.05 more after Skeletron, and x1.05 more after Horacio.</summary>
+		public static float DamageBoost(int type) => Boost * (In(late, type) ? LateBoost : 1f) * (In(last, type) ? LastBoost : 1f);
 
 		/// <summary>The life multiplier of a boosted part: as its damage, and x1.08 more unless it is a worm's or Moon Lord's.</summary>
 		public static float LifeBoost(int type) => DamageBoost(type) * (In(extraLife, type) ? LifeExtra : 1f);

@@ -1,4 +1,5 @@
 using System;
+using Cogpunk.Content.MechArmy.Items;
 using Cogpunk.Content.Scrap.Items;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Visuals;
@@ -77,6 +78,7 @@ namespace Cogpunk.Content.MechArmy.NPCs
 
 		public override void ModifyNPCLoot(NPCLoot npcLoot) {
 			npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RustedMetal>(), 1, 1, 2));
+			npcLoot.Add(RustedHook.Drop());
 		}
 
 		protected override void UpdateState() {

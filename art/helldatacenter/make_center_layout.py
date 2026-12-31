@@ -455,14 +455,16 @@ def render(path, scale=5):
     im.save(path)
 
 
-CS = """namespace Cogpunk.Content.HellDataCenter.Generation
+CS = """using Microsoft.Xna.Framework;
+
+namespace Cogpunk.Content.HellDataCenter.Generation
 {
 	/// <summary>
 	/// The Hellish Data Center's map, written by art/helldatacenter/make_center_layout.py (change it there): <see cref="Width"/> x <see cref="Height"/> tiles, its gate to the left, always.
 	/// <para><see cref="Rows"/>, a character a tile: a space the ground as it is, <c>A</c> ash; <c>#</c> plating near a room, ash elsewhere; <c>P</c> plating, <c>B</c> cult brass, <c>G</c> grating over
 	/// fire, <c>C</c> the line of fel light; <c>.</c> air, <c>o</c> the open Underworld before it, <c>=</c> a catwalk, <c>~</c> lava; <c>x</c> the gate's opening; and things by their left foot, or
 	/// (hanging, or on the wall) by their left head: <c>r</c> servers, <c>t</c> tape machine, <c>c</c> console, <c>p</c> pod, <c>O</c> operating rig, <c>m</c> shelf of minds, <c>k</c> crates, <c>F</c>
-	/// fan, <c>l</c> fel lantern, <c>e</c> ember lamp, <c>I</c> idol, <c>b</c> banner, <c>M</c> organ, <c>s</c> sign, <c>T</c> log, <c>y</c> pylon, <c>h</c> pump, <c>V</c> conveyor, <c>d</c>
+	/// fan, <c>l</c> fel lantern, <c>e</c> ember lamp, <c>I</c> idol, <c>b</c> banner, <c>M</c> organ, <c>s</c> sign, <c>T</c> log, <c>y</c> Tesla coil, <c>h</c> pump, <c>V</c> conveyor, <c>d</c>
 	/// candles, <c>w</c> pew, <c>g</c> cage, <c>q</c> locker, <c>i</c> chain, <c>j</c> cable (<see cref="Things"/> has each with its kind). <see cref="Walls"/>, a character a 2 x 2 cell: <c>p</c> panels, <c>r</c> racks, <c>a</c> the cult's
 	/// masonry, <c>s</c> the shaft's, <c>h</c> scorched brick, <c>w</c> a window onto the Underworld, <c>u</c> stained glass; a space none.</para>
 	/// </summary>
@@ -495,6 +497,10 @@ CS = """namespace Cogpunk.Content.HellDataCenter.Generation
 		public static readonly Thing[] Things = {
 %s
 		};
+
+		/// <summary>The Tesla coils among them, by their left foot; and the highest locker's kind.</summary>
+		public static readonly Point[] Coils = { %s };
+		public const int TopLocker = %d;
 	}
 }
 """
@@ -509,7 +515,8 @@ def write():
     cast = "\n".join("\t\t\t%s," % c for c in cast)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
-        f.write(CS % (W, H, GATE[0], GATE[2], GATE[1], GATE[3], 52, 208, 275, 49, 108, STONE[0], STONE[1], RING[0] + 1, RING[1], RING[2], SIGIL[0], SIGIL[1], LAKE, F, rows, cells, cast))
+        f.write(CS % (W, H, GATE[0], GATE[2], GATE[1], GATE[3], 52, 208, 275, 49, 108, STONE[0], STONE[1], RING[0] + 1, RING[1], RING[2], SIGIL[0], SIGIL[1], LAKE, F, rows, cells, cast,
+                      ", ".join("new(%d, %d)" % (x, y) for c, x, y, _ in placed if c == "y"), min((y, k) for c, _, y, k in placed if c == "q")[1]))
     print("wrote", OUT)
 
 

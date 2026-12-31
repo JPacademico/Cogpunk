@@ -649,7 +649,7 @@ def scene_scales(args):
     rng, w = random.Random(4), Wearer()
     k = w.k
     # (ticks, how many of the player's own ticks each of the picture's stands for, what they do, the caption)
-    parts = ((26, 1, "stand", "worn, cold"), (150, 4, "fight", "in combat: one after another, ten seconds in all (x4)"), (150, 1, "run", "all of them: 15 seconds of +10% damage, critical chance, speed and resistance"),
+    parts = ((26, 1, "stand", "worn, cold"), (150, 4, "fight", "in combat: one after another, ten seconds in all (x4)"), (150, 1, "run", "all of them: 10 seconds of +10% damage, critical chance, speed and resistance"),
              (0, 0, "skip", ""), (78, 1, "run", "and they go out; two seconds, and they start again"), (40, 1, "stand", "and they go out; two seconds, and they start again"))
     frames, scroll, motes, tick, W, H, FLOOR = [], 0.0, [], 0, 250, 118, 92
     for ticks, rate, what, note in parts:

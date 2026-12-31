@@ -43,6 +43,11 @@ namespace Cogpunk.Content.Secrets
 
 		public static bool Contains(Vector2 world) => Exists && Chamber.Contains(world.ToTileCoordinates());
 
+		/// <summary>In its chamber or its floor and vault (the clients know no more of it than that): what it is built of there stays.</summary>
+		internal static bool Keeps(int i, int j) => Exists && i >= Chamber.Left - Round && i < Chamber.Right + Round && j >= Chamber.Top - Round && j < Chamber.Bottom + Round;
+
+		private const int Round = 3;
+
 		/// <summary>Its name among the mod's structures (<see cref="StructureRegistry"/>).</summary>
 		internal const string StructureName = "HiddenGrotto";
 

@@ -118,6 +118,7 @@ namespace Cogpunk.Content.Combinator.Combination
 				new CombinatorTrait(TraitKind.Pierce, d: DiamondCutterBeam.MaxTargets - 1));
 			Register(ModContent.ItemType<CogLauncher>(), Debuff(ModContent.BuffType<TetanusDebuff>(), RustedCogTetanus.EnemyTicks, 1f));   // its rusted cog (it pierces nobody since 0.85.0)
 			Register(ModContent.ItemType<Firesaw>(), Debuff(BuffID.OnFire, 180, 0.25f));                                  // its burning blade
+			Register(ModContent.ItemType<FelFiresaw>(), Debuff(BuffID.CursedInferno, 180, 0.25f));                          // the same blade in cursed fire
 			Register(ModContent.ItemType<CogspringSword>(), new CombinatorTrait(TraitKind.FirstStrike, 1.5f));
 			Register(ModContent.ItemType<SmokerBook>(), new CombinatorTrait(TraitKind.Pierce, d: 3));
 			Register(ModContent.ItemType<JadeCursedGlaives>(), new CombinatorTrait(TraitKind.JadeCurse));

@@ -24,7 +24,7 @@ namespace Cogpunk.Content.Artifacts
 	{
 		/// <summary>The artifacts' item class names, in a fixed order (saved by name: never rename one; a new one goes at the end).</summary>
 		public static readonly string[] Names = { "JadeCursedGlaives", "StarOfHonor", "JadeCoin", "MechactusCore", "AncientGhedalarGoldBar", "AmberHammer",
-			"MudaDoUmbuzeiro", "ElderWand", "TheShitgun", "RhinoHelmet", "EternalFruit", "IrradiatedScales", "Orbullom", "TheReassemblers" };
+			"MudaDoUmbuzeiro", "ElderWand", "TheShitgun", "RhinoHelmet", "EternalFruit", "IrradiatedScales", "Orbullom", "TheReassemblers", "TeslaCoil" };
 
 		private static int[] flags = Array.Empty<int>();
 		private static int[] types = Array.Empty<int>();
@@ -238,6 +238,9 @@ namespace Cogpunk.Content.Artifacts
 						CheckAndPurgeWorldSlot(hatItems[i], notifyLocalPlayer: false);
 					}
 				}
+				else if (StandsAsTile(te, out int standing)) {
+					seenThisSweep[standing] = true;                         // set down, it is the world's one all the same
+				}
 			}
 
 			// 3. World ground items (Main.item)
@@ -269,6 +272,12 @@ namespace Cogpunk.Content.Artifacts
 						notifyPlayer: Main.netMode == NetmodeID.SinglePlayer && p == Main.myPlayer);
 				}
 			}
+		}
+
+		/// <summary>0.102.0: an artifact that is furniture (the Tesla Coil) and stands somewhere, set down by a player.</summary>
+		private static bool StandsAsTile(TileEntity te, out int artifact) {
+			artifact = te is HellDataCenter.Coils.TeslaCoilEntity coil && !HellDataCenter.CenterSystem.OwnCoil(coil.Position.X, coil.Position.Y) ? IndexOf(ModContent.ItemType<HellDataCenter.Coils.TeslaCoil>()) : -1;
+			return artifact >= 0;
 		}
 
 		private static void CheckAndPurgeWorldSlot(Item item, bool notifyLocalPlayer) {
@@ -385,6 +394,9 @@ namespace Cogpunk.Content.Artifacts
 					return true;
 				}
 				if (te is TEHatRack && hatRackItemsField?.GetValue(te) is Item[] hi && ArrayHasType(hi, targetType)) {
+					return true;
+				}
+				if (StandsAsTile(te, out int standing) && standing == artifactIdx) {
 					return true;
 				}
 			}

@@ -1,5 +1,6 @@
 using System;
 using Cogpunk.Content.Bosses.Jadey.Buffs;
+using Cogpunk.Core.Combat;
 using Cogpunk.Core.Configs;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
@@ -64,18 +65,13 @@ namespace Cogpunk.Content.Bosses.Jadey.Weapons
 				return;
 			}
 			Player me = Main.LocalPlayer;
-			if (me == null || !me.active || me.dead || !Allies(me, owner)) {
+			if (me == null || !me.active || me.dead || !Allies.Are(me, owner)) {
 				return;
 			}
 			if (Vector2.DistanceSquared(me.Center, Projectile.Center) > IncenseMace.AuraRadius * IncenseMace.AuraRadius) {
 				return;
 			}
 			Bless(me);
-		}
-
-		/// <summary>Anyone not an enemy in PvP (vanilla's rule: both hostile and not on the same team).</summary>
-		public static bool Allies(Player a, Player b) {
-			return a.whoAmI == b.whoAmI || !(a.hostile && b.hostile && (a.team == 0 || a.team != b.team));
 		}
 
 		/// <summary>The blessing on <paramref name="player"/> (call on that player's own client).</summary>

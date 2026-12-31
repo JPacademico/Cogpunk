@@ -1,0 +1,152 @@
+// A screen for a server that has none (0.101.0): a graphics device of the game's own library on a window nobody ever sees, and the game's asset services on it, in the order the client sets them up (decompiled Main.LoadContent). With it the
+// mod loads its packed pictures and effects through its own Load code, and its drawing code runs as it is and comes out as pictures: a crash in it, a SpriteBatch left open or words that don't fit show here instead of on a player's screen.
+// The font and vanilla's pictures come from the Terraria installation (COGTEST_TERRARIA, its Content folder). Main.dedServ is false only while something is drawn (On).
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
+using ReLogic.Content.Sources;
+using ReLogic.Graphics;
+using SDL2;
+using Terraria;
+using Terraria.GameContent;
+using Terraria.ID;
+using Terraria.Initializers;
+using Terraria.ModLoader;
+
+namespace CogTest
+{
+	public static class Screen
+	{
+		const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+
+		sealed class Holder : IGraphicsDeviceService, IDisposable                                          // the game disposes of its own as it quits: without this the test's server trips there, and hangs for a minute
+		{
+			public void Dispose() { }
+			public GraphicsDevice GraphicsDevice => Device;
+			public event EventHandler<EventArgs> DeviceCreated { add { } remove { } }
+			public event EventHandler<EventArgs> DeviceDisposing { add { } remove { } }
+			public event EventHandler<EventArgs> DeviceReset { add { } remove { } }
+			public event EventHandler<EventArgs> DeviceResetting { add { } remove { } }
+		}
+
+		public static GraphicsDevice Device { get; private set; }
+		static (int Wide, int Tall) size;
+
+		/// <summary>Opens it, once. <paramref name="mod"/> is made ready to ask for its pictures.</summary>
+		public static void Open(Mod mod, int wide = 1280, int tall = 720) {
+			if (Device != null) return;
+			if (SDL.SDL_Init(SDL.SDL_INIT_VIDEO) != 0) throw new Exception("SDL: " + SDL.SDL_GetError());
+			Assembly fna = typeof(GraphicsDevice).Assembly; Platform("Malloc", fna.GetType("Microsoft.Xna.Framework.SDL2_FNAPlatform").GetMethod("Malloc", Any)); Platform("Free", typeof(SDL).GetMethod("SDL_free", Any));
+			uint flags = (uint)typeof(GraphicsDevice).Assembly.GetType("Microsoft.Xna.Framework.Graphics.FNA3D").GetMethod("FNA3D_PrepareWindowAttributes", Any).Invoke(null, null);
+			nint window = SDL.SDL_CreateWindow("cogtest", 0, 0, 64, 64, SDL.SDL_WindowFlags.SDL_WINDOW_HIDDEN | (SDL.SDL_WindowFlags)flags);
+			Device = new GraphicsDevice(null, GraphicsProfile.HiDef, new PresentationParameters { BackBufferWidth = 64, BackBufferHeight = 64, DeviceWindowHandle = window, IsFullScreen = false, PresentationInterval = PresentInterval.Immediate });
+			GameServiceContainer services = Main.instance.Services;
+			if (services.GetService(typeof(IGraphicsDeviceService)) != null) services.RemoveService(typeof(IGraphicsDeviceService));
+			services.AddService(typeof(IGraphicsDeviceService), new Holder());
+			Texture2D none = new(Device, 1, 1); none.SetData(new[] { Color.Transparent }); Asset<Texture2D>.DefaultValue = none;
+			if (services.GetService(typeof(IAssetRepository)) == null) AssetInitializer.CreateAssetServices(services);
+			Main.Assets = (IAssetRepository)services.GetService(typeof(IAssetRepository));
+			string content = Environment.GetEnvironmentVariable("COGTEST_TERRARIA") ?? "E:/SteamLibrary/steamapps/common/Terraria/Content";
+			Main.Assets.SetSources(new IContentSource[] { new XnaDirectContentSource(new[] { content }) });
+			var manager = (GraphicsDeviceManager)RuntimeHelpers.GetUninitializedObject(typeof(GraphicsDeviceManager)); GC.SuppressFinalize(manager); typeof(GraphicsDeviceManager).GetField("graphicsDevice", Any).SetValue(manager, Device);
+			Main.graphics = manager; Main.spriteBatch = new SpriteBatch(Device); Main.GameViewMatrix = new Terraria.Graphics.SpriteViewMatrix(Device); Main.BackgroundViewMatrix = new Terraria.Graphics.SpriteViewMatrix(Device); typeof(Main).GetField("_uiScaleMatrix", Any).SetValue(null, Matrix.Identity);
+			FontAssets.MouseText = Main.Assets.Request<DynamicSpriteFont>("Fonts/Mouse_Text", AssetRequestMode.ImmediateLoad); TextureAssets.MagicPixel = Main.Assets.Request<Texture2D>("Images/MagicPixel", AssetRequestMode.ImmediateLoad);
+			FontAssets.ItemStack = Main.Assets.Request<DynamicSpriteFont>("Fonts/Item_Stack", AssetRequestMode.ImmediateLoad); Main.mouseTextColor = 255;                              // items in a text (coins): slots, and the light of words
+			foreach (FieldInfo back in typeof(TextureAssets).GetFields(Any).Where(f => f.Name.StartsWith("InventoryBack"))) if (File.Exists(content + "/Images/Inventory_Back" + back.Name[13..] + ".xnb")) back.SetValue(null, Main.Assets.Request<Texture2D>("Images/Inventory_Back" + back.Name[13..], AssetRequestMode.ImmediateLoad));
+			Dusts(mod); size = (wide, tall); typeof(Lighting).GetField("_activeEngine", Any).SetValue(null, new Daylight()); Lighting.GlobalBrightness = 1f;                 // a server has no lighting: whatever shines, shines into this
+			On(() => typeof(Mod).GetMethod("PrepareAssets", Any).Invoke(mod, null));                                          // on a server it reads no list of the mod's pictures
+			foreach (ModItem item in mod.GetContent<ModItem>()) TextureAssets.Item[item.Type] = null;                          // asked for as they are needed
+		}
+
+		/// <summary>A server starts the library without its platform's functions (FNA_PLATFORM_BACKEND=NONE), and effects and saved pictures ask it for memory: the one called so is given back. Its field is readonly, which reflection may no longer write.</summary>
+		static void Platform(string name, MethodInfo from) {
+			FieldInfo to = typeof(GraphicsDevice).Assembly.GetType("Microsoft.Xna.Framework.FNAPlatform").GetField(name, Any);
+			if (to == null || from == null || to.GetValue(null) != null) return;
+			DynamicMethod set = new("set", null, new[] { typeof(Delegate) }, typeof(Screen).Module, true); ILGenerator il = set.GetILGenerator(); il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Castclass, to.FieldType); il.Emit(OpCodes.Stsfld, to); il.Emit(OpCodes.Ret);
+			set.Invoke(null, new object[] { Delegate.CreateDelegate(to.FieldType, from) });
+		}
+
+		/// <summary>The lighting engine of a server that draws: light goes nowhere, and everything is as bright as day.</summary>
+		sealed class Daylight : Terraria.Graphics.Light.ILightingEngine { public void Rebuild() { } public void AddLight(int x, int y, Vector3 color) { } public void ProcessArea(Rectangle area) { } public Vector3 GetColor(int x, int y) => Vector3.One; public void Clear() { } }
+
+		/// <summary>The dust of the client that is played: a server's own tick wipes its dust (whatever lies under its little screen), so ours is kept apart.</summary>
+		public static readonly Dust[] Specks = Enumerable.Range(0, 6001).Select(k => new Dust { dustIndex = k }).ToArray();
+
+		/// <summary>The mod's own dust, which the game loads for clients alone (<c>[Autoload(Side = Client)]</c>), registered as decompiled ModDust.Register does it.</summary>
+		static void Dusts(Mod mod) {
+			var all = (System.Collections.Generic.IList<ModDust>)typeof(DustLoader).GetField("dusts", Any).GetValue(null);
+			foreach (Type t in mod.Code.GetTypes().Where(t => !t.IsAbstract && typeof(ModDust).IsAssignableFrom(t))) {
+				var d = (ModDust)Activator.CreateInstance(t); typeof(ModType).GetProperty("Mod").SetValue(d, mod); all.Add(d); typeof(ModDust).GetProperty("Type").SetValue(d, typeof(DustLoader).GetMethod("ReserveDustID", Any).Invoke(null, null)); ContentInstance.Register(d);
+			}
+			int were = ChildSafety.SafeDust.Length; Array.Resize(ref ChildSafety.SafeDust, DustID.Count + all.Count); Array.Fill(ChildSafety.SafeDust, true, were, ChildSafety.SafeDust.Length - were);
+		}
+
+		/// <summary>As on a client, in the owner's place.</summary>
+		public static void On(Action what) { bool was = Main.dedServ, map = Main.mapEnabled; Dust[] theirs = Main.dust; Main.dedServ = false; Main.mapEnabled = false; Main.dust = Specks;      // a server has no map: framing a tile as a client would write to it
+		 (Main.screenWidth, Main.screenHeight) = size;                  // a server's tick sets its own
+			try { ParryTest.On(NetmodeID.MultiplayerClient, 0, what); } finally { Main.dedServ = was; Main.mapEnabled = map; Main.dust = theirs; } }
+
+		/// <summary>Everything the mod has asked for is there.</summary>
+		public static void Loaded(Mod mod) => typeof(Mod).GetMethod("TransferAllAssets", Any).Invoke(mod, null);
+
+		/// <summary>An item's picture, where the game looks for it.</summary>
+		public static void Item(params int[] types) {
+			foreach (int type in types) {
+				if (TextureAssets.Item[type]?.IsLoaded != true) TextureAssets.Item[type] = type < ItemID.Count ? Main.Assets.Request<Texture2D>("Images/Item_" + type, AssetRequestMode.ImmediateLoad) : ModContent.Request<Texture2D>(ItemLoader.GetItem(type).Texture, AssetRequestMode.ImmediateLoad);
+			}
+		}
+
+		/// <summary>What <paramref name="draw"/> does in an interface layer in UI scale (begun and ended as decompiled GameInterfaceLayer.Draw does it), one part of it as a picture (none without a file). What isn't drawn on stays clear.</summary>
+		public static void Shot(string file, Rectangle part, Action<SpriteBatch> draw) {
+			using RenderTarget2D target = new(Device, Main.screenWidth, Main.screenHeight);
+			Device.SetRenderTarget(target); Device.Clear(Color.Transparent);
+			SpriteBatch sb = Main.spriteBatch; sb.Begin(SpriteSortMode.Deferred, null, null, null, null, null, Main.UIScaleMatrix);
+			try { draw(sb); } finally { sb.End(); Device.SetRenderTarget(null); }
+			if (file == null) return;
+			Color[] all = new Color[part.Width * part.Height]; target.GetData(0, part, all, 0, all.Length);
+			using Texture2D cut = new(Device, part.Width, part.Height); cut.SetData(all);
+			Directory.CreateDirectory(Path.GetDirectoryName(file)); using FileStream to = File.Create(file); cut.SaveAsPng(to, part.Width, part.Height);
+		}
+
+		/// <summary>How many pixels of the screen <paramref name="draw"/> leaves its mark on; it begins and ends its own batches.</summary>
+		public static int Lit(Action draw) {
+			using RenderTarget2D target = new(Device, size.Wide, size.Tall); Device.SetRenderTarget(target); Device.Clear(Color.Transparent);
+			try { draw(); } finally { Device.SetRenderTarget(null); }
+			Color[] all = new Color[size.Wide * size.Tall]; target.GetData(all); return all.Count(c => c.PackedValue != 0);
+		}
+
+		// ---- a piece of the world (0.102.0) --------------------------------------------------------------------------------------------------------------------------------
+
+		static Texture2D Sheet(ref Asset<Texture2D> slot, string vanilla, string mod) { if (slot?.IsLoaded != true) slot = mod != null ? ModContent.Request<Texture2D>(mod, AssetRequestMode.ImmediateLoad) : Main.Assets.Request<Texture2D>(vanilla, AssetRequestMode.ImmediateLoad); return slot.Value; }
+
+		/// <summary>A thing's sheet of lights, which it asks for as the mod loads: on a server it got none.</summary>
+		static void Lit(ModTile m) { FieldInfo f = typeof(Cogpunk.Core.Templates.StructureThing).GetField("glow", Any); if (m is Cogpunk.Core.Templates.StructureThing && f.GetValue(m) == null && ModContent.HasAsset(m.Texture + "_Glow")) f.SetValue(m, ModContent.Request<Texture2D>(m.Texture + "_Glow", AssetRequestMode.ImmediateLoad)); }
+
+		/// <summary>The world's own tiles and walls in a box, by their own sheets and frames, as bright as <paramref name="light"/> says (no lighting engine); then what <paramref name="over"/> draws, the dust, and it is a picture. The batch is
+		/// begun as the game begins the one for what a tile draws by itself; <c>Main.screenPosition</c> is the box's corner.</summary>
+		public static void World(string file, Rectangle tiles, Color light, Action<SpriteBatch> over) {
+			int w = tiles.Width * 16, h = tiles.Height * 16; using RenderTarget2D target = new(Device, w, h); Vector2 eye = Main.screenPosition; (int, int) was = (Main.screenWidth, Main.screenHeight);
+			Main.screenPosition = tiles.TopLeft() * 16f; (Main.screenWidth, Main.screenHeight) = (w, h); Main.GameViewMatrix.Zoom = Vector2.One; Device.SetRenderTarget(target); Device.Clear(new Color(14, 9, 14)); SpriteBatch sb = Main.spriteBatch;
+			void Begin() => sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
+			try {
+				Begin(); Color behind = Color.Lerp(Color.Black, light, 0.78f);
+				for (int x = tiles.Left - 1; x <= tiles.Right; x++) for (int y = tiles.Top - 1; y <= tiles.Bottom; y++) { Tile t = Main.tile[x, y]; if (t.WallType <= 0) continue; ModWall m = WallLoader.GetWall(t.WallType); sb.Draw(Sheet(ref TextureAssets.Wall[t.WallType], "Images/Wall_" + t.WallType, m?.Texture), new Vector2(x * 16 - 8, y * 16 - 8) - Main.screenPosition, new Rectangle(t.WallFrameX, t.WallFrameY + Main.wallFrame[t.WallType] * 180, 32, 32), behind); }
+				for (int x = tiles.Left; x < tiles.Right; x++) for (int y = tiles.Top; y < tiles.Bottom; y++) { Tile t = Main.tile[x, y]; if (t.LiquidAmount > 0 && !(t.HasTile && Main.tileSolid[t.TileType])) { int tall = t.LiquidAmount / 16; sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x * 16 - (int)Main.screenPosition.X, y * 16 - (int)Main.screenPosition.Y + 16 - tall, 16, tall), new Rectangle(0, 0, 1, 1), t.LiquidType == Terraria.ID.LiquidID.Lava ? new Color(150, 50, 10, 200) : new Color(20, 60, 76, 110)); } if (!t.HasTile) continue; ModTile m = TileLoader.GetTile(t.TileType); int wide = 16, down = 0, high = 16; short fx = t.TileFrameX, fy = t.TileFrameY; if (m != null) TileLoader.SetDrawPositions(x, y, ref wide, ref down, ref high, ref fx, ref fy);
+					sb.Draw(Sheet(ref TextureAssets.Tile[t.TileType], "Images/Tiles_" + t.TileType, m?.Texture), new Vector2(x * 16, y * 16 + down) - Main.screenPosition, new Rectangle(fx, fy + (m?.AnimationFrameHeight ?? 0) * Main.tileFrame[t.TileType], wide, high), light);
+					if (m == null) continue; Lit(m); (bool, bool) old = (Main.drawToScreen, Main.gamePaused); Main.drawToScreen = true; try { m.PostDraw(x, y, sb); } finally { Main.drawToScreen = old.Item1; } }
+				foreach (Item i in Main.item) if (i.active && tiles.Contains(i.Center.ToTileCoordinates())) { Item(i.type); Texture2D look = TextureAssets.Item[i.type].Value; sb.Draw(look, i.Bottom - Main.screenPosition - new Vector2(look.Width / 2, look.Height), Color.White); }
+				over?.Invoke(sb); Texture2D dust = Sheet(ref TextureAssets.Dust, "Images/Dust", null);
+				foreach (Dust d in Main.dust) if (d.active) { ModDust m = DustLoader.GetDust(d.type); sb.Draw(m == null ? dust : ModContent.Request<Texture2D>(m.Texture, AssetRequestMode.ImmediateLoad).Value, d.position - Main.screenPosition, d.frame, d.GetAlpha(d.noLight || m != null ? Color.White : Color.Lerp(light, Color.White, 0.7f)), d.rotation, new Vector2(4f), d.scale, SpriteEffects.None, 0f); }
+				sb.End();
+			}
+			finally { Device.SetRenderTarget(null); Main.screenPosition = eye; (Main.screenWidth, Main.screenHeight) = was; }
+			Color[] all = new Color[w * h]; target.GetData(all); for (int k = 0; k < all.Length; k++) all[k].A = 255; using Texture2D cut = new(Device, w, h); cut.SetData(all); Directory.CreateDirectory(Path.GetDirectoryName(file)); using FileStream to = File.Create(file); cut.SaveAsPng(to, w, h);
+		}
+	}
+}

@@ -19,13 +19,55 @@ OWN = "Content/HellDataCenter/"
 AMBIENT = (0.030, 0.022, 0.026)
 CODE = open(OWN + "Generation/CenterLayout.cs", encoding="utf-8").read()
 WHERE = {k: int(v) for k, v in re.findall(r"\b(\w+) = (\d+)", CODE.split("Rows = {")[0])}
-FRAMES = {"ServerRackTile": (6, 9, 7), "TapeMainframeTile": (8, 5, 6), "CultConsoleTile": (4, 13, 3), "LogTerminalTile": (3, 20, 3), "HeatPumpTile": (8, 7, 7), "PowerPylonTile": (6, 5, 9), "GreatFanTile": (8, 3, 8),
+FRAMES = {"ServerRackTile": (6, 9, 7), "TapeMainframeTile": (8, 5, 6), "CultConsoleTile": (4, 13, 3), "LogTerminalTile": (3, 20, 3), "HeatPumpTile": (8, 7, 7), "GreatFanTile": (8, 3, 8),
           "PartsConveyorTile": (8, 8, 4), "AscensionPodTile": (6, 11, 7), "OperatingRigTile": (8, 9, 6), "MindShelfTile": (4, 16, 5), "SteamOrganTile": (4, 14, 14), "CultBannerTile": (4, 17, 7), "CandleStandTile": (4, 7, 3)}
 SIZE = {"ServerRackTile": 3, "TapeMainframeTile": 5, "CultConsoleTile": 4, "LogTerminalTile": 2, "HeatPumpTile": 6, "PowerPylonTile": 3, "GreatFanTile": 8, "PartsConveyorTile": 7, "AscensionPodTile": 4, "OperatingRigTile": 8,
         "MindShelfTile": 5, "SteamOrganTile": 14, "CultBannerTile": 2, "CandleStandTile": 2, "AscendedIdolTile": 6, "HellCrateTile": 2}
 BEAT = {"ServerRackTile": 0.30, "AscensionPodTile": 0.18, "MindShelfTile": 0.35, "AscendedIdolTile": 0.45, "SteamOrganTile": 0.25}
 SOLID = ("InfernalPlatingTile", "CultBrassTile", "HellGrateTile", "FelConduitTile")
 SECONDS, SPEED, SECOND, FADE = 7.0, 90.0, 0.32, 0.85
+# the Tesla coils (0.99.0): the lower left tile of each; TeslaCoilArt's: how a charge of 0 to 1 looks
+COILS = [tuple(int(v) for v in q) for q in re.findall(r"new\((\d+), (\d+)\)", re.search(r"Point\[\] Coils = \{(.*?)\};", CODE).group(1))]
+HUE = (34, 132, 255)                                                           # TeslaBolt.Hue: blue since 0.102.0; one that has fed is green (118, 228, 0), with TeslaCoil_FedLights.png
+
+
+def ring(charge, k):
+    return max(0.0, min(1.0, charge * 5 - k))
+
+
+def shine(im, halo, x, y, w, h, colour, k):
+    """SoftHalo stretched to w x h round (x, y), added."""
+    if k <= 0.01:
+        return
+    t = halo.resize((int(w), int(h)), Image.BILINEAR)
+    a = t.getchannel("A")
+    lit = Image.merge("RGB", [ImageChops.multiply(ch, a).point(lambda v, c=c: int(v * c / 255 * k)) for ch, c in zip(t.convert("RGB").split(), colour)])
+    x, y = int(x - w / 2), int(y - h / 2)
+    box = (max(0, x), max(0, y), min(im.width, x + lit.width), min(im.height, y + lit.height))
+    if box[2] > box[0] and box[3] > box[1]:
+        im.paste(ImageChops.add(im.crop(box).convert("RGB"), lit.crop((box[0] - x, box[1] - y, box[2] - x, box[3] - y))), box[:2])
+
+
+def coil_lights(im, sheet, halo, x, y, charge, clock, tick, heat=0.0, who=0):
+    """TeslaCoilArt.Draw without its lightning: the coil whose upper left corner is at (x, y) on the picture."""
+    cell = lambda k: sheet.crop((k * 50, 0, k * 50 + 48, 144))                 # noqa: E731
+
+    def lay(k, a):
+        if a > 0.01:
+            c = cell(k)
+            c.putalpha(c.getchannel("A").point(lambda v: int(v * min(1.0, a))))
+            page = Image.new("RGBA", im.size)
+            page.paste(c, (x, y))
+            im.paste(Image.alpha_composite(im.convert("RGBA"), page).convert(im.mode))
+    lay(9, heat)
+    shine(im, halo, x + 24, y + 76, 90, 150, (255, 110, 30), 0.35 * heat)
+    for k in range(5):
+        lit = ring(charge, k) ** 2
+        shine(im, halo, x + 24, y + 103 - 16 * k, 86, 44, HUE, 0.34 * lit * (0.88 + 0.12 * math.sin(clock * 4 + k)))
+        lay(k, lit)
+    if charge >= 1:
+        shine(im, halo, x + 24, y + 18, 150, 100, HUE, 0.55 * (0.72 + 0.28 * math.sin(clock * 9 + who)))
+        lay(5 + tick // 4 % 4, 1.0)
 
 
 class View(Region):
@@ -38,6 +80,7 @@ class View(Region):
         self.line = n["hell"]                                              # Main.UnderworldLayer
         self.masks = {m[0]: re.findall(r'"([.ag]+)"', m[1]) for m in re.findall(r"string\[\] (\w+) = \{(.*?)\};", open(OWN + "Core/BackdropMasks.cs", encoding="utf-8").read(), re.S)}
         self.time, self.grids, self.shut = 0.0, None, True
+        self.charge = lambda k, time: min(1.0, (time * 60 + (k * 251 + 90) % 690) % 690 / 600)      # each coil's own moment (TeslaCoilEntity.WakeAll); None: they are drawn by somebody else
 
     def name(self, k):
         return os.path.basename(self.names.get(k, ""))
@@ -119,8 +162,12 @@ class View(Region):
                     add(0.18, 0.55, 0.10)
                 elif n == "HeatPumpTile" and col < 3 and 3 <= row <= 5:
                     add(0.72, 0.30, 0.07)
-                elif n == "PowerPylonTile" and row < 2 and col == 1:
-                    add(0.50, 0.95, 0.18, 0.86)
+                elif n == "PowerPylonTile" and col == 1 and row <= 6 and self.charge:
+                    full = self.charge(min(range(len(COILS)), key=lambda q: abs(COILS[q][0] + 1 - mx) + abs(COILS[q][1] - my)), 0.3)
+                    if row >= 2:
+                        add(0.26, 0.60, 0.06, ring(full, 6 - row))
+                    elif full >= 1:
+                        add(0.55, 1.05, 0.20, 0.86)
                 elif n == "GreatFanTile" and 2 <= col <= 5 and 2 <= row <= 5:
                     add(0.60, 0.22, 0.06, 0.86)
                 elif n == "PartsConveyorTile" and col == 3 and row == 0:
@@ -263,6 +310,10 @@ class View(Region):
         ground.alpha_composite(lava)
         ground.alpha_composite(glow)
         self.shield(ground, x0, y0, tick)
+        for k, (cx, cy) in enumerate(COILS if self.charge else ()):
+            px, py = (cx + self.ax - x0) * 16, (cy + self.ay - 8 - y0) * 16
+            if -48 < px < size[0] and -144 < py < size[1]:
+                coil_lights(ground, self.load(OWN + "Coils/TeslaCoil_Lights.png"), self.load("Assets/Effects/SoftHalo.png"), px, py, self.charge(k, time), time, tick, who=cx)
         return ground
 
     def shield(self, im, x0, y0, tick):
@@ -347,12 +398,9 @@ class View(Region):
             return
         if c[6] < 0:
             top = self.at(x, y - 1)
-            t = self.load("%s/Liquid_1.png" % self.vanilla)
-            s = t.crop((0, 6, 16, 14)).resize((16, 16), Image.NEAREST).convert("RGBA")          # the picture's upper rows are its surface: only the first tile has them
-            if not (top and top[6] < 0) and not self.solid(x, y - 1):
-                wave = 2 + (1 if (x + tick // 10) % 5 in (0, 1) else 0) * 2
-                s.paste((0, 0, 0, 0), (0, 0, 16, wave))
-                s.paste((255, 214, 120, 255), (0, wave, 16, wave + 2))
+            t = self.load("%s/Misc_water_1.png" % self.vanilla)                        # Images/Misc/water_1: 16 moments of 80 px, the surface first, what lies under it from 48 px on (LiquidRenderer)
+            f = (tick // 12) % 16 * 80
+            s = t.crop((16, f, 32, f + 16) if not (top and top[6] < 0) and not self.solid(x, y - 1) else (16, f + 48 + y % 2 * 16, 32, f + 64 + y % 2 * 16)).convert("RGBA")
             lava.alpha_composite(s, (px, py))
         k = c[0]
         if k < 0 or k == 373:

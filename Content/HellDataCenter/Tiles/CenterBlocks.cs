@@ -1,5 +1,6 @@
 using System;
 using Cogpunk.Content.HellDataCenter.Core;
+using Cogpunk.Content.HellDataCenter.Vault;
 using Cogpunk.Core.Safety;
 using Cogpunk.Core.Templates;
 using Cogpunk.Core.Visuals;
@@ -12,12 +13,17 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.HellDataCenter.Tiles
 {
-	/// <summary>The Hellish Data Center's blocks: guarded where it stands (<see cref="CenterSystem.Guards"/>, <see cref="GuardedTile"/>). They have no items yet: those come with the hoard of whoever will guard it.</summary>
+	/// <summary>The Hellish Data Center's blocks: guarded where it stands from everything but the Drill Containment Unit (<see cref="CenterSystem.Guards"/>, <see cref="GuardedTile"/>). They have no items yet: those come with the hoard of whoever will guard it.</summary>
 	public abstract class CenterBlock : StructureBlock
 	{
 		protected override int[] Joins => new[] { ModContent.TileType<InfernalPlatingTile>(), ModContent.TileType<CultBrassTile>(), ModContent.TileType<HellGrateTile>(), ModContent.TileType<FelConduitTile>(), TileID.Ash };
 
 		protected override bool Guarded(int i, int j) => CenterSystem.Guards(i, j);
+
+		/// <summary>Round the sealed vault the drill gets nowhere, either.</summary>
+		protected override bool Fixed(int i, int j) => CoilVault.Keeps(i, j);
+
+		protected override void Dug(int i, int j) => CenterSystem.NoteDug();
 
 		protected static Vector2 At(int i, int j) => new Vector2(i * 16 - (int)Main.screenPosition.X, j * 16 - (int)Main.screenPosition.Y) + (Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange));
 	}
@@ -113,5 +119,7 @@ namespace Cogpunk.Content.HellDataCenter.Tiles
 		protected override Color MapColor => new(148, 106, 106);
 
 		protected override bool Guarded(int i, int j) => CenterSystem.Guards(i, j);
+
+		protected override void Dug(int i, int j) => CenterSystem.NoteDug();
 	}
 }

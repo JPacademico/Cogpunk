@@ -10,7 +10,7 @@ namespace Cogpunk.Content.Coghaven.Generation
 	/// Coghaven's chests. there were two: the pagoda's top room and, the middle of the Jade Vault; a third, plain
 	/// one in the Main Hall's gallery. All are filled here as Dynasty chests and then turned into <see
 	/// cref="Tiles.CoghavenChestTile"/>s (<see cref="Convert"/>): the gallery's a Pagoda Chest, the pagoda's a
-	/// Locked Pagoda Chest (the Pagoda Key opens it), the vault's the Jade Vault (Jadey guards it), which also holds
+	/// Locked Pagoda Chest (the biome chest: stocked anew by <see cref="PagodaTreasure"/>), the vault's the Jade Vault (Jadey guards it), which also holds
 	/// the world's <see cref="Items.JadeEyedKoi"/>; the gallery's always holds a <see cref="Pets.JadeToken"/>. Each
 	/// is a vanilla Dynasty Chest (tile 21, style <see cref="DynastyChestStyle"/>, decompiled
 	/// <c>Item.SetDefaults</c> 2230) filled by vanilla's own <c>WorldGen.AddBuriedChest</c> around a primary item

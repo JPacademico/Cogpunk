@@ -13,10 +13,10 @@ namespace Cogpunk.Content.DisposalFacility.Walls
 	/// <summary>
 	/// The Ancient Disposal Facility's walls. Each sheet holds one picture 5 x 3 tiles large, and a wall shows the piece its place has in it (<see
 	/// cref="WallFrame"/>), so slabs, pipes and ribs run on over many tiles. Nobody can live between them. Where the facility stands they are guarded as
-	/// its blocks are, nothing teleports onto them while the vines hold (as vanilla keeps the rods out of the Jungle Temple until Plantera is dead), and
+	/// its blocks are (<see cref="GuardedWall"/>), nothing teleports onto them while the vines hold (as vanilla keeps the rods out of the Jungle Temple until Plantera is dead), and
 	/// the sludge in front of them glows (<see cref="ModifyLight"/>: vanilla asks a tile's wall for light whatever is in front of it).
 	/// </summary>
-	public abstract class FacilityWall : CogpunkWall
+	public abstract class FacilityWall : GuardedWall
 	{
 		public const int GlowTicks = 11, GlowFrames = 12;
 		private static Asset<Texture2D> veins;
@@ -41,9 +41,9 @@ namespace Cogpunk.Content.DisposalFacility.Walls
 			return true;
 		}
 
-		public override void KillWall(int i, int j, ref bool fail) => fail |= FacilitySystem.Guards(i, j);
+		protected override bool Guarded(int i, int j) => FacilitySystem.Guards(i, j);
 
-		public override bool CanExplode(int i, int j) => !FacilitySystem.Guards(i, j);
+		protected override void Dug(int i, int j) => FacilitySystem.NoteDug();
 
 		public override bool CanBeTeleportedTo(int i, int j, Player player, string context) =>
 			FacilitySystem.Unlocked || !FacilitySystem.ContainsTile(i, j) || FacilitySystem.Within(player.Center);

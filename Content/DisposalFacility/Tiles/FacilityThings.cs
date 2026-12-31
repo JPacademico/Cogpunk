@@ -9,10 +9,15 @@ using Terraria.ModLoader;
 
 namespace Cogpunk.Content.DisposalFacility.Tiles
 {
-	/// <summary>What stands in the Ancient Disposal Facility (<see cref="StructureThing"/>): only the facility's builder sets one down, and there nothing takes it away again (<see cref="FacilitySystem.Guards"/>).</summary>
+	/// <summary>What stands in the Ancient Disposal Facility (<see cref="StructureThing"/>): only the facility's builder sets one down, and there nothing but the Drill Containment Unit takes it away again (<see cref="FacilitySystem.Guards"/>).</summary>
 	public abstract class FacilityThing : StructureThing
 	{
 		protected override bool Guarded(int i, int j) => FacilitySystem.Guards(i, j);
+
+		protected override void Dug(int i, int j) {
+			base.Dug(i, j);
+			FacilitySystem.NoteDug();
+		}
 	}
 
 	/// <summary>Drums of waste: two standing, one that leaks, three stacked.</summary>

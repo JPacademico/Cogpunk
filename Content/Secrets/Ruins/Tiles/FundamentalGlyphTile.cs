@@ -125,6 +125,9 @@ namespace Cogpunk.Content.Secrets.Ruins.Tiles
 
 		public override bool CanExplode(int i, int j) => false;
 
+		/// <summary>Nor what breaks tiles without asking first (<c>WorldGen.KillTile</c> itself asks nobody).</summary>
+		public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem) => fail = true;
+
 		public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
 
 		public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak) => false;

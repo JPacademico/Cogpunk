@@ -26,7 +26,7 @@ namespace Cogpunk.Content.DisposalFacility.Boss
 	/// </summary>
 	public class RadiationBubble : CogpunkNPC, IFacilityNative
 	{
-		public const int Life = 500, TouchDamage = 84;              // Expert: about a second of one player's fire
+		public const int Life = 500, TouchDamage = 88;              // Expert: about a second of one player's fire
 		public const int DriftTicks = 4 * 60, LastTicks = 60, TurnTicks = 42, Shots = 12;
 		public const float ShotSpeed = 5.6f, DriftLeast = 1.1f, DriftMost = 2.3f, Follow = 0.035f;
 		public const int Box = 76;                                 // of the 92 px it is across: a square that doesn't reach out of the round of it
